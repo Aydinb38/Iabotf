@@ -1,4 +1,64 @@
-# IABot EURUSD v10.1 : robot de trading autonome 100 % EURUSD (MetaTrader 5, M5)
+# IABot EURUSD v11 : robot de trading autonome EURUSD pour MetaTrader 5 (M5)
+
+> **Version actuelle : v11 (1er décembre 2026).** Logique de trading de la v10 conservée, car elle reste la meilleure trouvée
+> après une revalidation complète. Les mises sont recalibrées par Monte Carlo, la sécurité renforcée (13 corrections issues
+> d'une revue indépendante) et les réglages préparés pour **IC Markets Raw, compte EUR de 2 000 €**.
+
+## À lire d'abord
+
+- **Rapport final (verdict, attentes réalistes, risques)** : [`docs/RAPPORT_FINAL.md`](docs/RAPPORT_FINAL.md)
+- **Installation pas à pas** : [`docs/GUIDE_INSTALLATION.md`](docs/GUIDE_INSTALLATION.md)
+- **Surveillance et règles d'arrêt** : [`docs/SURVEILLANCE.md`](docs/SURVEILLANCE.md)
+- Validation complète : [`docs/VALIDATION.md`](docs/VALIDATION.md) · Recherche (126 sources) : [`research/RAPPORT_RECHERCHE.md`](research/RAPPORT_RECHERCHE.md)
+- Spécification : [`docs/SPEC.md`](docs/SPEC.md) · Journal des essais : [`docs/JOURNAL_ESSAIS.md`](docs/JOURNAL_ESSAIS.md) · Revue du code : [`docs/REVUE.md`](docs/REVUE.md)
+
+Fichier à installer : [`MQL5/Experts/IABot/IABot_EURUSD.mq5`](MQL5/Experts/IABot/IABot_EURUSD.mq5), sur un graphique **EURUSD M5**, compte **hedging**.
+Préréglages : [`MQL5/Presets/`](MQL5/Presets).
+
+## v11 en bref
+
+| Profil (préréglage) | Mise de base | Coupe-circuit | 2007-2025 (en échantillon) | Drawdown max | Monte Carlo 1 an : gain médian / drawdown p95 |
+|---|---:|---:|---:|---:|---|
+| Prudent | 0,20 % | 15 % | +1 000 % (13,5 % par an) | 8,4 % | +13,8 % / 8,1 % |
+| **Équilibré (défaut)** | **0,30 %** | **20 %** | +3 131 % (20,1 % par an) | 10,4 % | +20,7 % / 11,7 % |
+| Dynamique | 0,39 % | 25 % | +8 561 % (26,6 % par an) | 13,1 % | +27,3 % / 14,7 % |
+| Maximum | 0,50 % | 30 % | +20 366 % (32,5 % par an) | 14,9 % | +33,2 % / 18,5 % |
+| Haute précision | 0,30 % | 20 % | environ −11 % de gain par an par rapport à Équilibré | | ~81 % de trades gagnants affichés par MT5 |
+
+Ces tests ont été faits sur le vrai code (émulateur MQL5), avec 2 000 au départ, un levier de 1:30 et les frais IC Markets Raw (≈ 1 pip par trade).
+- Environ 74 % de positions gagnantes, profit factor de 1,36 à 1,42, aucune année négative sur 19 ans.
+- **Estimation honnête (walk-forward hors échantillon) : environ la moitié de ces rendements.**
+- **Données jamais vues** (28/09 → 13/11/2026) : 71 positions, 76 % gagnantes, +5,4 % (période favorable aux ventes).
+
+**Ce qui change par rapport à la v10.1 :**
+- Profils recalibrés : Équilibré passe de 0,39 % à 0,30 %. Avec 0,39 %, le Monte Carlo par journées donnait un drawdown p95 de 30 % pour un coupe-circuit à 20 %.
+- Budget de perte du jour vérifié **avant** chaque entrée (pire cas : tous les SL touchés).
+- Pause des fêtes du 24/12 au 2/01.
+- Commission IC Markets Raw EUR par défaut (6,50 € par lot aller-retour).
+- Pas de renvoi d'ordre après un timeout ; coupe-circuit réarmable seulement volontairement ; dépôts et retraits suivis ; un seul graphique par numéro magique ; SL manquant reposé automatiquement.
+- Export des trades dans le testeur MT5 (pour `outils/validation.py`) et dates de la Fed 2027.
+
+**Étudié puis rejeté** (aucun gain hors échantillon) : module crypto BTC 7j/7, réoptimisation semestrielle, stop 3,5-4 ATR, niveaux ronds, veto des jours de forte hausse, plafond de risque ouvert, sorties plus précoces par défaut.
+
+> Aucun robot ne peut garantir des gains. Les performances passées ne garantissent rien ; ce n'est pas un conseil financier.
+> Commencez sur un compte démo. 73 % des comptes CFD de particuliers perdent de l'argent chez IC Markets EU.
+
+## Outils de validation
+
+```bash
+tools/data/fetch_data.sh                                   # données EURUSD MT5 2007-2025 + calendrier
+tools/mql5emu/build.sh MQL5/Experts/IABot/IABot_EURUSD.mq5 build/eurusd11   # compilation stricte + émulateur
+python3 tools/verify/run_scenarios.py build/eurusd11 data/m1 tools/verify/last_report_eurusd.md eurusd   # 19 scénarios
+python3 tools/research/v14_wf.py raw                      # walk-forward (coûts IC Markets Raw)
+python3 outils/validation.py trades.csv --depot 2000 --essais 500 --par-jour   # Monte Carlo + Sharpe dégonflé
+python3 outils/mc_horizon.py trades.csv --argent 2000 --annees 1 2 5           # Monte Carlo par horizon
+```
+
+---
+
+# Historique : documentation de la v10 / v10.1
+
+> Les sections ci-dessous décrivent la v10. **Les profils de risque et certains chiffres ont changé en v11** (tableau ci-dessus).
 
 Expert Advisor **entièrement automatique**, qui travaille **uniquement sur EURUSD**. Il ne lit **aucune autre paire** :
 un seul graphique et rien d'autre à configurer. Une fois lancé, il fait tout seul :

@@ -5,3 +5,8 @@ __pycache__/
 *.pyc
 *_grid.csv
 tools/research/v6_cache/
+emu_files/
+logs/
+# traces volumineuses regenerables (emulateur) : on garde les exports du robot, les resumes et le walk-forward
+reports/emu/v101_ic_2000_p*.csv
+reports/emu/v11_ic_2000_p*.csv

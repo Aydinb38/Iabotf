@@ -19,6 +19,16 @@
 //|   - mise pondérée selon l'heure (appris sur 2007-2018) : x1,5 à  |
 //|     8h, x1 de 9h à 12h, x0,6 à 12h, x0,4 à 13h, x0,2 à 14h.      |
 //|                                                                  |
+//|  v11 (décembre 2026) : profils de risque recalibrés par Monte     |
+//|  Carlo par journées (les positions d'un même jour sont liées) :  |
+//|  Prudent 0,20 % / Équilibré 0,30 % / Dynamique 0,39 % / Maximum  |
+//|  0,50 %. Commission IC Markets Raw (EUR) par défaut, export des   |
+//|  trades dans le testeur, dates Fed 2027, pause du 24/12 au 2/01, |
+//|  budget de perte du jour vérifié avant chaque entrée, pas de     |
+//|  renvoi d'ordre après un timeout, réarmement sur front montant,  |
+//|  dépôts/retraits suivis, un seul graphique par numéro magique.   |
+//|  Logique de trading v10 inchangée (plateau robuste, walk-forward).|
+//|                                                                  |
 //|  Gestion : SL = 3 x ATR(14) H1, TP = 2 R, break-even à +0,7 R,   |
 //|  70 % de la position encaissés à +1 R (moins de drawdown).       |
 //|  Sortie à 15h si la position est en gain, sinon elle est gardée  |
@@ -27,10 +37,11 @@
 //|  MACD, Bollinger, RSI, pivots, volatilité, calendrier MT5.       |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "10.10"
+#property version     "11.00"
 #property description "Robot autonome 100 % EURUSD (M5) : séance européenne 8h-15h, jusqu'à 10 trades/jour,"
 #property description "rebonds étirés (RSI + Bollinger), 10 contrôles avant chaque trade (calendrier, veille, volatilité,"
 #property description "news...), mise pondérée selon l'heure, SL 3 ATR H1, TP 2 R, BE 0,7 R, 70 % encaissés à +1 R, sortie 15h-17h."
+#property description "v11 : profils recalibrés par Monte Carlo (Prudent 0,20 / Équilibré 0,30 / Dynamique 0,39 / Maximum 0,50 %)."
 
 //+------------------------------------------------------------------+
 //| Enumerations                                                      |
@@ -44,10 +55,10 @@ enum ENUM_RISK_MODE
 
 enum ENUM_RISK_PROFILE
   {
-   RISK_PROFILE_PRUDENT  = 0, // Prudent : 0,33 % (drawdown 19 ans ~11,5 %)
-   RISK_PROFILE_BALANCED = 1, // Équilibré : 0,39 % (drawdown ~13,5 %)
-   RISK_PROFILE_DYNAMIC  = 2, // Dynamique : 0,44 % (drawdown ~15 %)
-   RISK_PROFILE_MAXIMUM  = 3  // Maximum : 0,50 % (drawdown ~17,5 %)
+   RISK_PROFILE_PRUDENT  = 0, // Prudent : 0,20 % (Monte Carlo 2 ans : drawdown p95 ~11 %)
+   RISK_PROFILE_BALANCED = 1, // Équilibré : 0,30 % (Monte Carlo 2 ans : drawdown p95 ~17 %)
+   RISK_PROFILE_DYNAMIC  = 2, // Dynamique : 0,39 % (Monte Carlo 2 ans : drawdown p95 ~21 %)
+   RISK_PROFILE_MAXIMUM  = 3  // Maximum : 0,50 % (Monte Carlo 2 ans : drawdown p95 ~27 %)
   };
 
 enum ENUM_FX_DIRECTION
@@ -112,8 +123,8 @@ input ENUM_RISK_PROFILE InpRiskProfile   = RISK_PROFILE_BALANCED; // Profil de r
 input double          InpRiskPercent      = 0.0;               // Risque personnalisé (%) : remplace le profil si > 0
 input double          InpFixedLot         = 0.01;              // Lot fixe (mode lot fixe)
 input double          InpMaxLot           = 50.0;              // Lot maximum
-input double          InpMinLotMaxRiskPct = 2.0;               // Risque max (%) toléré si le lot minimum est imposé
-input double          InpCommissionPerLot = 0.0;               // Commission aller-retour par lot (devise du compte)
+input double          InpMinLotMaxRiskPct = 0.75;              // Risque max (%) toléré si le lot minimum est imposé
+input double          InpCommissionPerLot = 6.5;               // Commission aller-retour par lot (devise du compte ; IC Markets Raw EUR : 6,5)
 input double          InpMaxDailyLossPct  = 3.0;               // Perte journalière max en % (0 = off)
 input bool            InpCloseOnDailyLoss = false;             // Fermer les positions si la perte journalière est atteinte
 input double          InpMaxDrawdownPct   = 20.0;              // Drawdown max depuis le sommet en % (0 = off)
@@ -149,6 +160,7 @@ input bool            InpCloseBeforeNews  = false;             // Fermer une pos
 input group "=== Intelligence de marché (v9, EURUSD seul) ==="
 input bool            InpSkipMonday       = true;              // Pas de trade le lundi (jour le plus faible, 13 années sur 19)
 input bool            InpSkipFOMC         = true;              // Pas de trade le jour d'une décision de la Fed (FOMC)
+input bool            InpSkipYearEnd      = true;              // Pas de trade du 24 décembre au 2 janvier (liquidité faible, -0,10 R/trade sur 2007-2025)
 input bool            InpSkipMonthEnd     = true;              // Pas de trade le dernier jour ouvré du mois
 input double          InpMinBollinger     = 1.5;               // Vente si le prix est > x écarts-types au-dessus de sa moyenne 20 M5 (0 = off)
 input double          InpMinAsiaRangeATR  = 0.0;               // Nuit asiatique (7h avant la fenêtre) : amplitude >= x ATR H1 (0 = off, non retenu)
@@ -527,13 +539,13 @@ double ProfileRiskPercent()
    switch(InpRiskProfile)
      {
       case RISK_PROFILE_PRUDENT:
-         return 0.33;
+         return 0.20;
       case RISK_PROFILE_DYNAMIC:
-         return 0.44;
+         return 0.39;
       case RISK_PROFILE_MAXIMUM:
          return 0.50;
       default:
-         return 0.39;
+         return 0.30;
      }
   }
 
@@ -790,9 +802,33 @@ bool IsRetryable(const uint rc)
            rc == TRADE_RETCODE_LOCKED);
   }
 
+// codes ambigus : la requête a peut-être été exécutée par le serveur malgré l'erreur
+bool IsAmbiguous(const uint rc)
+  {
+   return (rc == TRADE_RETCODE_TIMEOUT || rc == TRADE_RETCODE_CONNECTION || rc == TRADE_RETCODE_LOCKED);
+  }
+
+// après un code ambigu : l'ordre au marché a-t-il quand même été exécuté ? (évite les positions en double)
+bool DealExecutedAnyway(const MqlTradeRequest &req, const int posBefore, const double volBefore)
+  {
+   if(req.action != TRADE_ACTION_DEAL)
+      return false;
+   if(req.position == 0)
+      return (CountMyPositions() > posBefore);                 // ouverture : une position de plus
+   if(!PositionSelectByTicket(req.position))
+      return true;                                             // clôture totale déjà faite
+   return (PositionGetDouble(POSITION_VOLUME) < volBefore - 1e-9);   // clôture partielle déjà faite
+  }
+
 // envoie une requête avec nouvelles tentatives (requote, prix modifié, mode de remplissage...)
+// jamais de renvoi aveugle après un timeout : on vérifie d'abord si la position existe déjà
 bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
   {
+   int posBefore = CountMyPositions();
+   double volBefore = 0.0;
+   if(req.action == TRADE_ACTION_DEAL && req.position > 0 && PositionSelectByTicket(req.position))
+      volBefore = PositionGetDouble(POSITION_VOLUME);
+   int ambiguous = 0;
    for(int attempt = 0; attempt < 5; attempt++)
      {
       if(attempt > 0 && req.action == TRADE_ACTION_DEAL)
@@ -813,6 +849,23 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
         {
          req.type_filling = NextFilling(req.type_filling);
          g_filling = req.type_filling;
+         continue;
+        }
+      if(IsAmbiguous(rc) && req.action == TRADE_ACTION_DEAL)
+        {
+         if(!g_isTester)
+            Sleep(1500);
+         if(DealExecutedAnyway(req, posBefore, volBefore))
+           {
+            PrintFormat("IABot: %s - réponse %u mais l'ordre a bien été exécuté : pas de nouvel envoi", what, rc);
+            res.retcode = TRADE_RETCODE_DONE;
+            return true;
+           }
+         if(++ambiguous >= 2)
+           {
+            PrintFormat("IABot: %s abandonné après %d réponses ambiguës (%u) : aucun renvoi pour éviter un doublon", what, ambiguous, rc);
+            return false;
+           }
          continue;
         }
       if(IsRetryable(rc))
@@ -994,9 +1047,69 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, const double sl,
    return NormalizeVolume(lots);
   }
 
+// pire résultat possible des positions ouvertes du robot si tous leurs SL étaient touchés (devise du compte)
+double OpenWorstCase()
+  {
+   double total = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0 || !IsMyPosition(ticket))
+         continue;
+      ENUM_POSITION_TYPE pt = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+      double vol = PositionGetDouble(POSITION_VOLUME);
+      double open = PositionGetDouble(POSITION_PRICE_OPEN);
+      double psl = PositionGetDouble(POSITION_SL);
+      double pr = 0.0;
+      if(psl > 0.0 && OrderCalcProfit(pt == POSITION_TYPE_BUY ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, vol, open, psl, pr))
+         total += pr + PositionGetDouble(POSITION_SWAP) - MathMax(InpCommissionPerLot, 0.0) * 0.5 * vol;
+      else
+        {
+         // pas de SL lisible : on compte 1 R (distance mémorisée à l'ouverture) par prudence
+         double r = GVGet(TicketKey("R", ticket), 0.0);
+         if(r > 0.0)
+            total -= vol * LossPerLot(pt == POSITION_TYPE_BUY ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, open,
+                                      pt == POSITION_TYPE_BUY ? open - r : open + r);
+        }
+     }
+   return total;
+  }
+
+// réduit (ou refuse) le volume pour que la perte du jour, dans le pire cas (tous les SL touchés), reste sous la limite
+double FitDailyBudget(const ENUM_ORDER_TYPE type, const double price, const double sl, const double lots, string &msg)
+  {
+   if(InpMaxDailyLossPct <= 0.0 || g_dayStartBalance <= 0.0)
+      return lots;
+   double budget = g_dayStartBalance * InpMaxDailyLossPct / 100.0;
+   double realized = AccountInfoDouble(ACCOUNT_BALANCE) - g_dayStartBalance;   // résultat clôturé du jour
+   double room = budget + realized + OpenWorstCase();                          // perte encore possible
+   double perLot = LossPerLot(type, price, sl);
+   if(perLot <= 0.0)
+      return lots;
+   if(lots * perLot <= room)
+      return lots;
+   double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+   if(step <= 0.0)
+      step = vmin;
+   double fit = (room > 0.0) ? MathFloor(room / perLot / step + 1e-7) * step : 0.0;
+   if(fit < vmin - 1e-9)
+     {
+      msg = StringFormat("Budget de perte du jour épuisé (pire cas %.2f%% si tous les SL sont touchés)", InpMaxDailyLossPct);
+      return 0.0;
+     }
+   return NormalizeVolume(fit);
+  }
+
 //+------------------------------------------------------------------+
 //| Ouverture d'une position                                          |
 //+------------------------------------------------------------------+
+bool HasStoredRisk(const ulong ticket)
+  {
+   return GlobalVariableCheck(GVName(TicketKey("R", ticket)));
+  }
+
+// position la plus récente du robot qui n'a pas encore ses données mémorisées (R, volume initial)
 ulong FindNewestPosition()
   {
    ulong best = 0;
@@ -1009,6 +1122,8 @@ ulong FindNewestPosition()
       if(PositionGetString(POSITION_SYMBOL) != _Symbol)
          continue;
       if((ulong)PositionGetInteger(POSITION_MAGIC) != InpMagic)
+         continue;
+      if(HasStoredRisk(ticket))
          continue;
       long t = PositionGetInteger(POSITION_TIME_MSC);
       if(best == 0 || t >= bestTime)
@@ -1054,6 +1169,9 @@ bool OpenPosition(const int dir, const double slDist, string &msg)
      }
 
    double lots = CalcLots(type, price, sl, msg);
+   if(lots <= 0.0)
+      return false;
+   lots = FitDailyBudget(type, price, sl, lots, msg);
    if(lots <= 0.0)
       return false;
 
@@ -1108,9 +1226,15 @@ bool OpenPosition(const int dir, const double slDist, string &msg)
 
    // position créée : mémoriser R et le volume initial
    ulong ticket = 0;
-   if(res.order > 0 && PositionSelectByTicket(res.order))
+   if(res.deal > 0 && HistoryDealSelect(res.deal))
+     {
+      ulong pid = (ulong)HistoryDealGetInteger(res.deal, DEAL_POSITION_ID);
+      if(pid > 0 && PositionSelectByTicket(pid))
+         ticket = pid;
+     }
+   if(ticket == 0 && res.order > 0 && PositionSelectByTicket(res.order) && !HasStoredRisk(res.order))
       ticket = res.order;
-   else
+   if(ticket == 0)
       ticket = FindNewestPosition();
    if(ticket == 0 || !PositionSelectByTicket(ticket))
      {
@@ -1276,6 +1400,28 @@ void ManagePositions()
       double vol = PositionGetDouble(POSITION_VOLUME);
       datetime openTime = (datetime)PositionGetInteger(POSITION_TIME);
       double R = PositionRisk(ticket, openPrice, sl, tp);
+
+      // sécurité : une position du robot sans stop loss reçoit son SL, sinon elle est fermée
+      if(sl <= 0.0)
+        {
+         if(RecentlyFailed(ticket, now))
+            continue;
+         double rr = R;
+         double atrFix = 0.0;
+         if(rr <= 0.0 && GetIndicatorValue(g_hATR, 0, 1, atrFix))
+            rr = InpSL_ATR * atrFix;
+         bool fixedOk = false;
+         if(rr > 0.0)
+           {
+            double fsl = NormalizePrice(isBuy ? openPrice - rr : openPrice + rr);
+            double cur0 = isBuy ? tk.bid : tk.ask;
+            if((isBuy && cur0 - fsl > minDist) || (!isBuy && fsl - cur0 > minDist))
+               fixedOk = ModifyStops(ticket, fsl, tp, "pose du SL manquant");
+           }
+         if(!fixedOk && !ClosePosition(ticket, vol, "SL manquant"))
+            MarkFailed(ticket, now);
+         continue;
+        }
       if(R <= 0.0)
          continue;
 
@@ -1316,7 +1462,7 @@ void ManagePositions()
          double initVol = GVGet(TicketKey("V", ticket), 0.0);
          if(initVol > 0.0 && vol > initVol - step * 0.5)
            {
-            double cv = NormalizeVolume(initVol * InpPartialPercent / 100.0);
+            double cv = NormalizeVolume(MathRound(initVol * InpPartialPercent / 100.0 / step) * step);
             if(cv >= vmin && vol - cv >= vmin - 1e-9)
               {
                if(ClosePosition(ticket, cv, "clôture partielle"))
@@ -1518,6 +1664,50 @@ string NextNewsText(const datetime now)
 // sommet d'equity mémorisé. Un sommet incohérent (le compte a baissé de plus que le drawdown max alors que le robot
 // ne tournait pas : dépôt modifié, retrait, compte démo recréé) est réinitialisé, sinon le robot s'arrêterait à tort.
 bool g_peakReady = false;
+bool g_accountReady = false;   // état du compte initialisé (compte connecté)
+bool g_chartOwner = true;      // ce graphique pilote le robot (verrou par compte et numéro magique)
+
+// dépôts, retraits et autres mouvements de solde (hors trading) depuis le dernier contrôle
+double BalanceOperationsSince()
+  {
+   datetime from = (datetime)(long)GVGet("balop_t", 0.0);
+   datetime now = TimeCurrent();
+   double sum = 0.0;
+   if(from > 0 && now > from && HistorySelect(from + 1, now + 60))
+     {
+      for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+        {
+         ulong d = HistoryDealGetTicket(i);
+         if(d == 0)
+            continue;
+         ENUM_DEAL_TYPE t = (ENUM_DEAL_TYPE)HistoryDealGetInteger(d, DEAL_TYPE);
+         if(t == DEAL_TYPE_BALANCE || t == DEAL_TYPE_CREDIT || t == DEAL_TYPE_CHARGE || t == DEAL_TYPE_CORRECTION || t == DEAL_TYPE_BONUS)
+            sum += HistoryDealGetDouble(d, DEAL_PROFIT);
+        }
+     }
+   if(now > from)
+      GVSet("balop_t", (double)now);
+   return sum;
+  }
+
+// un dépôt ou un retrait n'est ni un gain ni une perte : le sommet et le solde de début de journée sont décalés d'autant
+void ApplyBalanceOps()
+  {
+   if(!g_peakReady)
+      return;
+   double ops = BalanceOperationsSince();
+   if(MathAbs(ops) < 0.005)
+      return;
+   g_peakEquity = MathMax(g_peakEquity + ops, AccountInfoDouble(ACCOUNT_EQUITY));
+   g_peakSaved = g_peakEquity;
+   GVSet("peak", g_peakEquity);
+   if(g_dayStartBalance > 0.0)
+     {
+      g_dayStartBalance += ops;
+      GVSet("daybal", g_dayStartBalance);
+     }
+   PrintFormat("IABot: mouvement de solde de %s (dépôt/retrait) pris en compte : sommet %s", FmtMoney(ops), FmtMoney(g_peakEquity));
+  }
 
 void InitPeakEquity()
   {
@@ -1525,13 +1715,21 @@ void InitPeakEquity()
    if(eq <= 0.0)
       return;                         // compte pas encore synchronisé : nouvel essai au prochain tick
    double stored = GVGet("peak", 0.0);
-   if(!g_ddHalt && InpMaxDrawdownPct > 0.0 && stored > 0.0 && CountMyPositions() == 0 &&
-      (stored - eq) / stored * 100.0 >= InpMaxDrawdownPct)
+   if(!GlobalVariableCheck(GVName("balop_t")))
      {
-      PrintFormat("IABot: sommet d'equity mémorisé (%s) incohérent avec le compte (%s) - dépôt, retrait ou compte modifié : sommet réinitialisé",
-                  FmtMoney(stored), FmtMoney(eq));
-      stored = eq;
+      // première installation (ou version < 11 sans suivi des dépôts/retraits) : un sommet incohérent avec le compte
+      // (dépôt modifié, compte démo recréé) est réinitialisé une seule fois
+      if(!g_ddHalt && InpMaxDrawdownPct > 0.0 && stored > 0.0 && CountMyPositions() == 0 &&
+         (stored - eq) / stored * 100.0 >= InpMaxDrawdownPct)
+        {
+         PrintFormat("IABot: sommet d'equity mémorisé (%s) incohérent avec le compte (%s) - sommet réinitialisé",
+                     FmtMoney(stored), FmtMoney(eq));
+         stored = eq;
+        }
+      GVSet("balop_t", (double)TimeCurrent());
      }
+   else
+      stored += BalanceOperationsSince();   // dépôts/retraits faits pendant que le robot était arrêté
    g_peakEquity = MathMax(stored, eq);
    g_peakSaved = g_peakEquity;
    GVSet("peak", g_peakEquity);
@@ -1563,12 +1761,21 @@ void UpdateProtections()
       double dd = (g_peakEquity - eq) / g_peakEquity * 100.0;
       if(dd >= InpMaxDrawdownPct)
         {
+         ApplyBalanceOps();   // un retrait n'est pas une perte de trading
+         dd = (g_peakEquity - eq) / g_peakEquity * 100.0;
+        }
+      if(dd >= InpMaxDrawdownPct)
+        {
          g_ddHalt = true;
-         GVSet("halt", 1.0);
-         string m = StringFormat("IABot: DRAWDOWN MAX ATTEINT (%.2f%%) - robot arrêté", dd);
+         GVSet("halt", (double)MathMax((long)TimeCurrent(), (long)1));
+         GlobalVariablesFlush();
+         string m = StringFormat("IABot %s : DRAWDOWN MAX ATTEINT (%.2f%%) - positions fermées, robot arrêté", _Symbol, dd);
          Print(m);
          if(!g_isTester)
+           {
             Alert(m);
+            SendNotification(m);
+           }
          if(InpCloseOnMaxDD)
             CloseAllMine("drawdown max");
         }
@@ -1578,6 +1785,11 @@ void UpdateProtections()
    if(InpMaxDailyLossPct > 0.0 && g_dayStartBalance > 0.0 && !g_dailyHalt)
      {
       double loss = (g_dayStartBalance - eq) / g_dayStartBalance * 100.0;
+      if(loss >= InpMaxDailyLossPct)
+        {
+         ApplyBalanceOps();
+         loss = (g_dayStartBalance - eq) / g_dayStartBalance * 100.0;
+        }
       if(loss >= InpMaxDailyLossPct)
         {
          g_dailyHalt = true;
@@ -1690,8 +1902,12 @@ bool CanOpenNewTrade(const datetime entryBarTime, string &why)
    if(InpMaxVolatility > 0.0)
      {
       double atrNow = 0.0, atrLong = 0.0;
-      if(GetIndicatorValue(g_hATR, 0, 1, atrNow) && GetIndicatorValue(g_hATRLong, 0, 1, atrLong) && atrLong > 0.0 &&
-         atrNow > InpMaxVolatility * atrLong)
+      if(!GetIndicatorValue(g_hATR, 0, 1, atrNow) || !GetIndicatorValue(g_hATRLong, 0, 1, atrLong) || atrLong <= 0.0)
+        {
+         why = "Volatilité indisponible (historique H1 insuffisant)";
+         return false;
+        }
+      if(atrNow > InpMaxVolatility * atrLong)
         {
          why = StringFormat("Volatilité trop élevée (ATR H1 = %.2f x sa moyenne > %.2f)", atrNow / atrLong, InpMaxVolatility);
          return false;
@@ -1709,7 +1925,7 @@ bool CanOpenNewTrade(const datetime entryBarTime, string &why)
 //+------------------------------------------------------------------+
 //| Intelligence de marché : calendrier et force des devises          |
 //+------------------------------------------------------------------+
-// décisions de la Fed (FOMC), heure serveur : 2007-2026 (calendrier officiel publié à l'avance)
+// décisions de la Fed (FOMC), heure serveur : 2007 - mars 2027 (calendrier officiel publié à l'avance)
 string FomcDates()
   {
    string d = "";
@@ -1732,7 +1948,8 @@ string FomcDates()
    d += "2023.02.01 2023.03.22 2023.05.03 2023.06.14 2023.07.26 2023.09.20 2023.11.01 2023.12.13 ";
    d += "2024.01.31 2024.03.20 2024.05.01 2024.06.12 2024.07.31 2024.09.18 2024.11.07 2024.12.18 ";
    d += "2025.01.29 2025.03.19 2025.05.07 2025.06.18 2025.07.30 2025.09.17 2025.10.29 2025.12.10 ";
-   d += "2026.01.28 2026.03.18 2026.04.29 2026.06.17 2026.07.29 2026.09.16 2026.10.28 2026.12.09";
+   d += "2026.01.28 2026.03.18 2026.04.29 2026.06.17 2026.07.29 2026.09.16 2026.10.28 2026.12.09 ";
+   d += "2027.01.27 2027.03.17";   // suite : détectée en direct dans le calendrier MT5 (IsFOMCDay)
    return d;
   }
 
@@ -1783,6 +2000,14 @@ bool IsMonthEnd(const datetime t)
    return (a.mon != b.mon);
   }
 
+// fêtes de fin d'année : du 24 décembre au 2 janvier inclus (marchés clairsemés, spreads larges, horaires réduits)
+bool IsYearEnd(const datetime t)
+  {
+   MqlDateTime d;
+   TimeToStruct(t, d);
+   return ((d.mon == 12 && d.day >= 24) || (d.mon == 1 && d.day <= 2));
+  }
+
 // jour écarté par le calendrier : renvoie la raison (vide = jour tradable)
 string CalendarDayBlock(const datetime t)
   {
@@ -1790,6 +2015,8 @@ string CalendarDayBlock(const datetime t)
       return "lundi (jour historiquement défavorable)";
    if(InpSkipFOMC && IsFOMCDay(t))
       return "décision de la Fed (FOMC) aujourd'hui";
+   if(InpSkipYearEnd && IsYearEnd(t))
+      return "fêtes de fin d'année (24/12 - 2/01 : liquidité faible)";
    if(InpSkipMonthEnd && IsMonthEnd(t))
       return "dernier jour ouvré du mois (flux de fin de mois)";
    return "";
@@ -2318,9 +2545,14 @@ bool ValidateInputs()
       Print("IABot: SL/TP invalides");
       ok = false;
      }
-   if(InpRiskMode != RISK_FIXED_LOT && (InpRiskPercent < 0.0 || InpRiskPercent > 10.0))
+   if(InpRiskMode != RISK_FIXED_LOT && (InpRiskPercent < 0.0 || InpRiskPercent > 1.0))
      {
-      Print("IABot: le risque par trade doit être compris entre 0 et 10 %");
+      Print("IABot: le risque personnalisé doit être compris entre 0 et 1 % (x1,5 à 8h, jusqu'à 10 positions liées par jour)");
+      ok = false;
+     }
+   if(InpMagic == 0 || InpSlippagePoints < 0 || InpMinLotMaxRiskPct <= 0.0 || InpMinLotMaxRiskPct > 2.0)
+     {
+      Print("IABot: numéro magique (> 0), glissement (>= 0) ou risque au lot minimum (0-2 %) invalides");
       ok = false;
      }
    if(InpRiskMode == RISK_FIXED_LOT && InpFixedLot <= 0.0)
@@ -2349,6 +2581,71 @@ bool ValidateInputs()
       ok = false;
      }
    return ok;
+  }
+
+//+------------------------------------------------------------------+
+//| État du compte : initialisé seulement quand le compte est connecté |
+//+------------------------------------------------------------------+
+bool AccountAvailable()
+  {
+   return (AccountInfoInteger(ACCOUNT_LOGIN) > 0 && AccountInfoDouble(ACCOUNT_BALANCE) > 0.0);
+  }
+
+// un seul graphique actif par compte et numéro magique (sinon chaque signal serait ouvert deux fois)
+bool AcquireChartLock()
+  {
+   if(g_isTester)
+      return true;
+   string lk = GVName("chart");
+   string hb = GVName("chart_hb");
+   double me = (double)ChartID();
+   if(GlobalVariableCheck(lk) && GlobalVariableGet(lk) != me && GlobalVariableCheck(hb) &&
+      TimeLocal() - (datetime)(long)GlobalVariableGet(hb) < 180)
+      return false;
+   GlobalVariableSet(lk, me);
+   GlobalVariableSet(hb, (double)TimeLocal());
+   return true;
+  }
+
+void InitAccountState()
+  {
+   ENUM_ACCOUNT_MARGIN_MODE mm = (ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE);
+   g_isHedging = (mm == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
+   g_gvPrefix = "IAB_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + IntegerToString((long)InpMagic) + "_";
+   // testeur : chaque passe démarre avec des protections propres
+   if(g_isTester && CountMyPositions() == 0)
+     {
+      GVDel("halt");
+      GVDel("peak");
+      GVDel("balop_t");
+      GVDel("rearm_input");
+     }
+   // réarmement seulement quand le paramètre passe de false à true (pas à chaque redémarrage du terminal)
+   bool prevReset = (GVGet("rearm_input", 0.0) > 0.5);
+   if(InpResetProtection && !prevReset)
+     {
+      GVDel("halt");
+      GVDel("peak");
+      GVDel("balop_t");
+      Print("IABot: protection drawdown réarmée - remettez maintenant 'Réarmer le robot' sur false");
+     }
+   else
+      if(InpResetProtection)
+         Print("IABot: 'Réarmer le robot' est resté sur true : sans effet (le repasser à false, puis à true pour un nouveau réarmement)");
+   GVSet("rearm_input", InpResetProtection ? 1.0 : 0.0);
+   g_ddHalt = (GVGet("halt", 0.0) > 0.5);
+   g_chartOwner = AcquireChartLock();
+   if(!g_chartOwner)
+      Print("IABot: ATTENTION - ce robot tourne déjà sur un autre graphique avec le même numéro magique : ce graphique reste inactif");
+   g_peakReady = false;
+   InitPeakEquity();
+   g_dayStart = 0;
+   UpdateDayAnchor();
+   ComputeTodayStats();
+   ComputeMonthStats();
+   g_accountReady = true;
+   if(g_ddHalt)
+      Print("IABot: ATTENTION - le robot est à l'arrêt (drawdown max atteint précédemment). Passez 'Réarmer le robot' de false à true pour reprendre.");
   }
 
 //+------------------------------------------------------------------+
@@ -2382,10 +2679,8 @@ int OnInit()
                   InpPartialAtR, g_tpR);
 
    g_isTester = (MQLInfoInteger(MQL_TESTER) != 0);
-   ENUM_ACCOUNT_MARGIN_MODE mm = (ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE);
-   g_isHedging = (mm == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
    g_filling = DetectFilling();
-   g_gvPrefix = "IAB_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + IntegerToString((long)InpMagic) + "_";
+   g_accountReady = false;
 
    g_hATR = iATR(_Symbol, InpATRTF, InpATRPeriod);
    g_hRSI = iRSI(_Symbol, InpSignalTF, InpRSIPeriod, PRICE_CLOSE);
@@ -2398,25 +2693,17 @@ int OnInit()
    g_hRSI14 = iRSI(_Symbol, PERIOD_M5, 14, PRICE_CLOSE);
    g_hEma12H1 = iMA(_Symbol, PERIOD_H1, 12, 0, MODE_EMA, PRICE_CLOSE);
    g_hEma26H1 = iMA(_Symbol, PERIOD_H1, 26, 0, MODE_EMA, PRICE_CLOSE);
-   if(g_hATR == INVALID_HANDLE || g_hRSI == INVALID_HANDLE)
+   if(g_hATR == INVALID_HANDLE || g_hRSI == INVALID_HANDLE || g_hATRLong == INVALID_HANDLE)
      {
       PrintFormat("IABot: impossible de créer les indicateurs (erreur %d)", GetLastError());
       return INIT_FAILED;
      }
 
-   // protections persistantes
-   if(InpResetProtection)
-     {
-      GVDel("halt");
-      GVDel("peak");
-      Print("IABot: protection drawdown réarmée");
-     }
-   g_ddHalt = (GVGet("halt", 0.0) > 0.5);
-   InitPeakEquity();
-   g_dayStart = 0;
-   UpdateDayAnchor();
-   ComputeTodayStats();
-   ComputeMonthStats();
+   // état du compte (protections, sommet d'equity, statistiques) : dès que le compte est connecté
+   if(AccountAvailable())
+      InitAccountState();
+   else
+      Print("IABot: compte pas encore connecté - les protections seront initialisées à la connexion");
 
    BuildNewsCurrencies();
    RefreshNews();
@@ -2432,8 +2719,6 @@ int OnInit()
                _Symbol, (g_isHedging ? "hedging" : "netting"), (int)g_filling, ProfileRiskPercent(), InpSL_ATR, g_tpR, InpSessionStart, InpSessionEnd, InpMaxPositions);
    if(TradeBias() == 0)
       PrintFormat("IABot: ATTENTION - robot 100 %% EURUSD : %s n'est pas tradé. Placez le robot sur un graphique EURUSD.", _Symbol);
-   if(g_ddHalt)
-      Print("IABot: ATTENTION - le robot est à l'arrêt (drawdown max atteint précédemment). Réglez 'Réarmer le robot' sur true pour reprendre.");
 
    EventSetTimer(30);
    g_status = "En attente de la prochaine bougie " + TFToString(InpSignalTF);
@@ -2444,8 +2729,15 @@ int OnInit()
 void OnDeinit(const int reason)
   {
    EventKillTimer();
-   if(g_peakEquity > 0.0)
+   if(g_accountReady && g_peakEquity > 0.0)
       GVSet("peak", g_peakEquity);
+   if(g_accountReady && g_chartOwner && !g_isTester)
+     {
+      GVDel("chart");
+      GVDel("chart_hb");
+     }
+   if(g_accountReady)
+      GlobalVariablesFlush();
    if(g_hATR != INVALID_HANDLE)
       IndicatorRelease(g_hATR);
    if(g_hRSI != INVALID_HANDLE)
@@ -2485,12 +2777,43 @@ void OnDeinit(const int reason)
 
 void OnTimer()
   {
+   if(!g_accountReady)
+     {
+      if(!AccountAvailable())
+         return;
+      InitAccountState();
+     }
+   if(!g_chartOwner)
+      g_chartOwner = AcquireChartLock();
+   else
+      if(!g_isTester)
+         GlobalVariableSet(GVName("chart_hb"), (double)TimeLocal());
+   ApplyBalanceOps();
+   // arrêt drawdown : nouvel essai de fermeture tant qu'il reste des positions
+   if(g_chartOwner && g_ddHalt && InpCloseOnMaxDD && CountMyPositions() > 0)
+      CloseAllMine("drawdown max (nouvel essai)");
    RefreshNews();
    UpdatePanel(true);
   }
 
 void OnTick()
   {
+   if(!g_accountReady)
+     {
+      if(!AccountAvailable())
+         return;
+      InitAccountState();
+     }
+   if(!g_chartOwner)
+     {
+      g_chartOwner = AcquireChartLock();
+      if(!g_chartOwner)
+        {
+         g_status = "Inactif : ce robot tourne déjà sur un autre graphique (même numéro magique)";
+         UpdatePanel(false);
+         return;
+        }
+     }
    UpdateDayAnchor();
    UpdateProtections();
    ManagePositions();
@@ -2557,8 +2880,84 @@ void OnTick()
 //+------------------------------------------------------------------+
 //| Critère personnalisé pour l'optimisation (testeur de stratégie)   |
 //+------------------------------------------------------------------+
+// export des positions clôturées (une ligne par position) dans le dossier commun des terminaux :
+// <dossier commun>\Files\IABot_EURUSD_<symbole>_trades.csv, lisible par outils/validation.py (Monte Carlo, DSR)
+void ExportTrades()
+  {
+   if(MQLInfoInteger(MQL_OPTIMIZATION) || !HistorySelect(0, TimeCurrent() + 86400))
+      return;
+   long     pid[];
+   datetime tOut[];
+   double   vol[];
+   double   gross[];
+   double   comm[];
+   double   swp[];
+   int      dir[];
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total; i++)
+     {
+      ulong tk = HistoryDealGetTicket(i);
+      if(tk == 0 || (ulong)HistoryDealGetInteger(tk, DEAL_MAGIC) != InpMagic || HistoryDealGetString(tk, DEAL_SYMBOL) != _Symbol)
+         continue;
+      long id = HistoryDealGetInteger(tk, DEAL_POSITION_ID);
+      int k = ArraySize(pid) - 1;
+      while(k >= 0 && pid[k] != id)
+         k--;
+      if(k < 0)
+        {
+         k = ArraySize(pid);
+         ArrayResize(pid, k + 1);
+         ArrayResize(tOut, k + 1);
+         ArrayResize(vol, k + 1);
+         ArrayResize(gross, k + 1);
+         ArrayResize(comm, k + 1);
+         ArrayResize(swp, k + 1);
+         ArrayResize(dir, k + 1);
+         pid[k] = id;
+         tOut[k] = 0;
+         vol[k] = 0.0;
+         gross[k] = 0.0;
+         comm[k] = 0.0;
+         swp[k] = 0.0;
+         dir[k] = 0;
+        }
+      gross[k] += HistoryDealGetDouble(tk, DEAL_PROFIT);
+      comm[k] += HistoryDealGetDouble(tk, DEAL_COMMISSION) + HistoryDealGetDouble(tk, DEAL_FEE);
+      swp[k] += HistoryDealGetDouble(tk, DEAL_SWAP);
+      ENUM_DEAL_ENTRY entry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(tk, DEAL_ENTRY);
+      if(entry == DEAL_ENTRY_IN)
+        {
+         vol[k] = HistoryDealGetDouble(tk, DEAL_VOLUME);
+         dir[k] = ((ENUM_DEAL_TYPE)HistoryDealGetInteger(tk, DEAL_TYPE) == DEAL_TYPE_BUY) ? 1 : -1;
+        }
+      else
+         tOut[k] = (datetime)HistoryDealGetInteger(tk, DEAL_TIME);
+     }
+   string name = "IABot_EURUSD_" + _Symbol + "_trades.csv";
+   int h = FileOpen(name, FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ',');
+   if(h == INVALID_HANDLE)
+     {
+      PrintFormat("IABot: export des trades impossible (erreur %d)", GetLastError());
+      return;
+     }
+   FileWrite(h, "close_time", "direction", "volume", "gross_pnl", "commission", "swap", "net_pnl");
+   int written = 0;
+   for(int k = 0; k < ArraySize(pid); k++)
+     {
+      if(tOut[k] <= 0)
+         continue;
+      FileWrite(h, TimeToString(tOut[k], TIME_DATE | TIME_SECONDS), dir[k], DoubleToString(vol[k], 2),
+                DoubleToString(gross[k], 2), DoubleToString(comm[k], 2), DoubleToString(swp[k], 2),
+                DoubleToString(gross[k] + comm[k] + swp[k], 2));
+      written++;
+     }
+   FileClose(h);
+   PrintFormat("IABot: %d positions exportées dans %s\\Files\\%s", written, TerminalInfoString(TERMINAL_COMMONDATA_PATH), name);
+  }
+
 double OnTester()
   {
+   ExportTrades();
    double trades = TesterStatistics(STAT_TRADES);
    double profit = TesterStatistics(STAT_PROFIT);
    double pf = TesterStatistics(STAT_PROFIT_FACTOR);

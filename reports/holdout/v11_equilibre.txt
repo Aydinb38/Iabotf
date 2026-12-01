@@ -1,0 +1,196 @@
+2026.09.28 01:00:00  IABot: démarré sur EURUSD | compte hedging | remplissage 0 | risque 0.30% | SL 3.0 ATR | TP 2.0 R | fenêtre 8h-15h | 10 positions max
+2026.10.01 08:00:00  IABot: VENTE 0.03 lot(s) @ 1.13288  SL=1.13561  TP=1.12741  (R=0.00273, risque 0.45%)
+2026.10.01 10:05:00  IABot: VENTE 0.02 lot(s) @ 1.13239  SL=1.13472  TP=1.12773  (R=0.00233, risque 0.27%)
+2026.10.01 10:40:30  IABot: #1000 break-even -> SL=1.13261 TP=1.12741
+2026.10.01 10:41:30  IABot: #1002 break-even -> SL=1.13216 TP=1.12773
+2026.10.01 11:31:30  IABot: #1002 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.01 11:31:30  IABot: #1000 clôturé 0.02 lot(s) - raison : clôture partielle
+2026.10.02 12:10:00  IABot: VENTE 0.01 lot(s) @ 1.12682  SL=1.12989  TP=1.12068  (R=0.00307, risque 0.18%)
+2026.10.02 12:46:30  IABot: #1008 break-even -> SL=1.12651 TP=1.12068
+2026.10.02 15:00:00  IABot: #1008 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.06 11:20:00  IABot: VENTE 0.02 lot(s) @ 1.12194  SL=1.12449  TP=1.11684  (R=0.00255, risque 0.30%)
+2026.10.06 11:35:00  IABot: VENTE 0.02 lot(s) @ 1.12217  SL=1.12472  TP=1.11707  (R=0.00255, risque 0.30%)
+2026.10.06 11:50:00  IABot: VENTE 0.02 lot(s) @ 1.12284  SL=1.12539  TP=1.11774  (R=0.00255, risque 0.30%)
+2026.10.06 12:05:00  IABot: VENTE 0.01 lot(s) @ 1.12382  SL=1.12695  TP=1.11757  (R=0.00313, risque 0.18%)
+2026.10.06 12:40:00  IABot: VENTE 0.01 lot(s) @ 1.12420  SL=1.12733  TP=1.11795  (R=0.00313, risque 0.18%)
+2026.10.06 13:35:00  IABot: VENTE 0.01 lot(s) @ 1.12455  SL=1.12800  TP=1.11765  (R=0.00345, risque 0.12%)
+2026.10.06 14:10:00  IABot: VENTE 0.01 lot(s) @ 1.12472  SL=1.12831  TP=1.11754  (R=0.00359, risque 0.06%)
+2026.10.06 15:00:00  IABot: #1025 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.06 15:00:00  IABot: #1023 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.08 09:05:00  IABot: VENTE 0.02 lot(s) @ 1.12064  SL=1.12322  TP=1.11548  (R=0.00258, risque 0.30%)
+2026.10.08 09:20:00  IABot: VENTE 0.02 lot(s) @ 1.12067  SL=1.12325  TP=1.11551  (R=0.00258, risque 0.30%)
+2026.10.08 11:00:30  IABot: #1034 break-even -> SL=1.12041 TP=1.11551
+2026.10.08 11:00:30  IABot: #1032 break-even -> SL=1.12038 TP=1.11548
+2026.10.08 13:57:30  IABot: #1034 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.08 13:57:30  IABot: #1032 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.08 15:00:00  IABot: #1034 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.08 15:00:00  IABot: #1032 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.13 09:45:00  IABot: VENTE 0.02 lot(s) @ 1.11739  SL=1.11952  TP=1.11313  (R=0.00213, risque 0.30%)
+2026.10.13 10:00:00  IABot: VENTE 0.02 lot(s) @ 1.11795  SL=1.11982  TP=1.11421  (R=0.00187, risque 0.27%)
+2026.10.13 10:50:00  IABot: VENTE 0.02 lot(s) @ 1.11827  SL=1.12014  TP=1.11453  (R=0.00187, risque 0.27%)
+2026.10.13 11:05:00  IABot: VENTE 0.02 lot(s) @ 1.11831  SL=1.12026  TP=1.11441  (R=0.00195, risque 0.30%)
+2026.10.13 11:20:00  IABot: VENTE 0.02 lot(s) @ 1.11886  SL=1.12081  TP=1.11496  (R=0.00195, risque 0.30%)
+2026.10.13 11:35:00  IABot: VENTE 0.02 lot(s) @ 1.11935  SL=1.12130  TP=1.11545  (R=0.00195, risque 0.30%)
+2026.10.13 13:18:15  IABot: #1050 break-even -> SL=1.11915 TP=1.11545
+2026.10.13 14:35:00  IABot: VENTE 0.01 lot(s) @ 1.11854  SL=1.12105  TP=1.11351  (R=0.00251, risque 0.06%)
+2026.10.13 15:00:00  IABot: #1050 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.13 15:00:00  IABot: #1048 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.13 17:00:00  IABot: #1053 clôturé 0.01 lot(s) - raison : sortie de fin de séance
+2026.10.13 17:00:00  IABot: #1046 clôturé 0.02 lot(s) - raison : sortie de fin de séance
+2026.10.13 17:00:00  IABot: #1044 clôturé 0.02 lot(s) - raison : sortie de fin de séance
+2026.10.13 17:00:00  IABot: #1042 clôturé 0.02 lot(s) - raison : sortie de fin de séance
+2026.10.14 10:35:00  IABot: VENTE 0.03 lot(s) @ 1.12094  SL=1.12262  TP=1.11759  (R=0.00168, risque 0.27%)
+2026.10.14 12:00:30  IABot: #1061 break-even -> SL=1.12077 TP=1.11759
+2026.10.14 13:29:30  IABot: #1061 clôturé 0.02 lot(s) - raison : clôture partielle
+2026.10.14 15:00:00  IABot: #1061 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 08:00:00  IABot: VENTE 0.02 lot(s) @ 1.12370  SL=1.12717  TP=1.11675  (R=0.00347, risque 0.45%)
+2026.10.16 10:20:00  IABot: VENTE 0.01 lot(s) @ 1.12317  SL=1.12637  TP=1.11676  (R=0.00320, risque 0.27%)
+2026.10.16 10:35:00  IABot: VENTE 0.01 lot(s) @ 1.12342  SL=1.12662  TP=1.11701  (R=0.00320, risque 0.27%)
+2026.10.16 10:50:00  IABot: VENTE 0.01 lot(s) @ 1.12357  SL=1.12677  TP=1.11716  (R=0.00320, risque 0.27%)
+2026.10.16 11:05:00  IABot: VENTE 0.01 lot(s) @ 1.12375  SL=1.12707  TP=1.11712  (R=0.00332, risque 0.30%)
+2026.10.16 11:30:00  IABot: VENTE 0.01 lot(s) @ 1.12444  SL=1.12776  TP=1.11781  (R=0.00332, risque 0.30%)
+2026.10.16 12:25:00  IABot: VENTE 0.01 lot(s) @ 1.12437  SL=1.12777  TP=1.11757  (R=0.00340, risque 0.18%)
+2026.10.16 13:00:00  IABot: VENTE 0.01 lot(s) @ 1.12449  SL=1.12787  TP=1.11772  (R=0.00338, risque 0.12%)
+2026.10.16 13:15:00  IABot: VENTE 0.01 lot(s) @ 1.12563  SL=1.12901  TP=1.11886  (R=0.00338, risque 0.12%)
+2026.10.16 14:05:00  IABot: VENTE 0.01 lot(s) @ 1.12594  SL=1.12943  TP=1.11897  (R=0.00349, risque 0.06%)
+2026.10.16 15:00:15  IABot: #1083 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 15:35:15  IABot: #1081 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 16:43:30  IABot: #1079 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 16:46:30  IABot: #1075 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 16:53:30  IABot: #1077 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.16 17:00:00  IABot: #1073 clôturé 0.01 lot(s) - raison : sortie de fin de séance
+2026.10.16 17:00:00  IABot: #1065 clôturé 0.02 lot(s) - raison : sortie de fin de séance
+2026.10.20 08:30:00  IABot: VENTE 0.03 lot(s) @ 1.12318  SL=1.12540  TP=1.11874  (R=0.00222, risque 0.45%)
+2026.10.20 08:45:00  IABot: VENTE 0.03 lot(s) @ 1.12329  SL=1.12551  TP=1.11885  (R=0.00222, risque 0.45%)
+2026.10.20 09:05:00  IABot: VENTE 0.02 lot(s) @ 1.12340  SL=1.12547  TP=1.11926  (R=0.00207, risque 0.30%)
+2026.10.20 09:25:00  IABot: VENTE 0.02 lot(s) @ 1.12350  SL=1.12557  TP=1.11936  (R=0.00207, risque 0.30%)
+2026.10.20 11:25:00  IABot: VENTE 0.03 lot(s) @ 1.12324  SL=1.12509  TP=1.11953  (R=0.00185, risque 0.30%)
+2026.10.20 12:45:00  IABot: VENTE 0.01 lot(s) @ 1.12328  SL=1.12509  TP=1.11965  (R=0.00181, risque 0.18%)
+2026.10.20 12:56:30  IABot: #1105 break-even -> SL=1.12310 TP=1.11965
+2026.10.20 12:56:30  IABot: #1103 break-even -> SL=1.12305 TP=1.11953
+2026.10.20 12:56:30  IABot: #1101 break-even -> SL=1.12329 TP=1.11936
+2026.10.20 12:56:30  IABot: #1099 break-even -> SL=1.12319 TP=1.11926
+2026.10.20 13:02:30  IABot: #1097 break-even -> SL=1.12307 TP=1.11885
+2026.10.20 13:02:30  IABot: #1095 break-even -> SL=1.12296 TP=1.11874
+2026.10.20 13:04:30  IABot: #1103 clôturé 0.02 lot(s) - raison : clôture partielle
+2026.10.20 13:04:30  IABot: #1101 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.20 13:04:30  IABot: #1099 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.20 13:13:30  IABot: #1097 clôturé 0.02 lot(s) - raison : clôture partielle
+2026.10.20 13:13:30  IABot: #1095 clôturé 0.02 lot(s) - raison : clôture partielle
+2026.10.20 15:00:00  IABot: #1105 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.20 15:00:00  IABot: #1103 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.20 15:00:00  IABot: #1101 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.20 15:00:00  IABot: #1099 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.20 15:00:00  IABot: #1097 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.20 15:00:00  IABot: #1095 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.21 08:15:00  IABot: VENTE 0.03 lot(s) @ 1.12289  SL=1.12553  TP=1.11761  (R=0.00264, risque 0.45%)
+2026.10.21 11:30:00  IABot: VENTE 0.03 lot(s) @ 1.12259  SL=1.12437  TP=1.11903  (R=0.00178, risque 0.30%)
+2026.10.21 11:50:00  IABot: VENTE 0.03 lot(s) @ 1.12265  SL=1.12443  TP=1.11909  (R=0.00178, risque 0.30%)
+2026.10.21 14:25:00  IABot: VENTE 0.01 lot(s) @ 1.12258  SL=1.12458  TP=1.11859  (R=0.00200, risque 0.06%)
+2026.10.21 14:45:00  IABot: VENTE 0.01 lot(s) @ 1.12271  SL=1.12471  TP=1.11872  (R=0.00200, risque 0.06%)
+2026.10.21 16:36:30  IABot: #1118 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.21 16:39:30  IABot: #1126 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.21 16:39:30  IABot: #1122 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.21 17:00:00  IABot: #1124 clôturé 0.01 lot(s) - raison : sortie de fin de séance
+2026.10.21 17:00:00  IABot: #1120 clôturé 0.03 lot(s) - raison : sortie de fin de séance
+2026.10.23 10:15:00  IABot: VENTE 0.02 lot(s) @ 1.12117  SL=1.12345  TP=1.11660  (R=0.00228, risque 0.27%)
+2026.10.23 10:30:00  IABot: VENTE 0.02 lot(s) @ 1.12148  SL=1.12376  TP=1.11691  (R=0.00228, risque 0.27%)
+2026.10.23 11:15:30  IABot: #1135 break-even -> SL=1.12125 TP=1.11691
+2026.10.23 11:19:30  IABot: #1133 break-even -> SL=1.12094 TP=1.11660
+2026.10.23 11:26:30  IABot: #1135 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.23 12:34:15  IABot: #1133 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.10.23 14:00:00  IABot: VENTE 0.01 lot(s) @ 1.11998  SL=1.12268  TP=1.11457  (R=0.00270, risque 0.06%)
+2026.10.23 15:00:00  IABot: #1139 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.23 15:00:00  IABot: #1135 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.23 15:00:00  IABot: #1133 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.27 13:45:00  IABot: VENTE 0.01 lot(s) @ 1.11448  SL=1.11674  TP=1.10995  (R=0.00226, risque 0.12%)
+2026.10.27 14:00:00  IABot: VENTE 0.01 lot(s) @ 1.11479  SL=1.11722  TP=1.10994  (R=0.00243, risque 0.06%)
+2026.10.27 14:25:00  IABot: VENTE 0.01 lot(s) @ 1.11497  SL=1.11740  TP=1.11012  (R=0.00243, risque 0.06%)
+2026.10.27 15:00:00  IABot: #1148 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.27 15:00:00  IABot: #1146 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.10.27 16:34:30  IABot: #1144 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.03 08:15:00  IABot: VENTE 0.03 lot(s) @ 1.11947  SL=1.12243  TP=1.11356  (R=0.00296, risque 0.45%)
+2026.11.03 09:20:00  IABot: VENTE 0.02 lot(s) @ 1.11983  SL=1.12273  TP=1.11402  (R=0.00290, risque 0.30%)
+2026.11.03 09:35:00  IABot: VENTE 0.02 lot(s) @ 1.12040  SL=1.12330  TP=1.11459  (R=0.00290, risque 0.30%)
+2026.11.03 10:10:00  IABot: VENTE 0.01 lot(s) @ 1.12053  SL=1.12364  TP=1.11432  (R=0.00311, risque 0.27%)
+2026.11.03 12:02:30  IABot: #1159 break-even -> SL=1.12022 TP=1.11432
+2026.11.03 12:02:30  IABot: #1157 break-even -> SL=1.12011 TP=1.11459
+2026.11.03 13:16:30  IABot: #1155 break-even -> SL=1.11954 TP=1.11402
+2026.11.03 15:00:00  IABot: #1159 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.03 15:00:00  IABot: #1157 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.03 15:00:00  IABot: #1155 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.03 15:00:00  IABot: #1153 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.05 08:25:00  IABot: VENTE 0.02 lot(s) @ 1.12631  SL=1.12996  TP=1.11902  (R=0.00365, risque 0.45%)
+2026.11.05 08:55:00  IABot: VENTE 0.02 lot(s) @ 1.12644  SL=1.13009  TP=1.11915  (R=0.00365, risque 0.45%)
+2026.11.05 10:02:30  IABot: #1167 break-even -> SL=1.12608 TP=1.11915
+2026.11.05 10:02:30  IABot: #1165 break-even -> SL=1.12595 TP=1.11902
+2026.11.05 11:05:00  IABot: VENTE 0.01 lot(s) @ 1.12488  SL=1.12797  TP=1.11870  (R=0.00309, risque 0.30%)
+2026.11.05 12:39:15  IABot: #1167 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.05 13:00:30  IABot: #1169 break-even -> SL=1.12457 TP=1.11870
+2026.11.05 13:00:30  IABot: #1165 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.05 15:00:00  IABot: #1169 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.05 15:00:00  IABot: #1167 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.05 15:00:00  IABot: #1165 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 08:15:00  IABot: VENTE 0.03 lot(s) @ 1.12304  SL=1.12534  TP=1.11845  (R=0.00230, risque 0.45%)
+2026.11.10 09:20:00  IABot: VENTE 0.02 lot(s) @ 1.12319  SL=1.12539  TP=1.11879  (R=0.00220, risque 0.30%)
+2026.11.10 09:40:00  IABot: VENTE 0.02 lot(s) @ 1.12371  SL=1.12591  TP=1.11931  (R=0.00220, risque 0.30%)
+2026.11.10 09:55:00  IABot: VENTE 0.02 lot(s) @ 1.12386  SL=1.12606  TP=1.11946  (R=0.00220, risque 0.30%)
+2026.11.10 10:35:00  IABot: VENTE 0.02 lot(s) @ 1.12452  SL=1.12686  TP=1.11984  (R=0.00234, risque 0.27%)
+2026.11.10 10:50:00  IABot: VENTE 0.02 lot(s) @ 1.12479  SL=1.12713  TP=1.12011  (R=0.00234, risque 0.27%)
+2026.11.10 11:10:30  IABot: #1186 break-even -> SL=1.12456 TP=1.12011
+2026.11.10 11:10:30  IABot: #1184 break-even -> SL=1.12429 TP=1.11984
+2026.11.10 11:53:30  IABot: #1186 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.10 11:55:30  IABot: #1182 break-even -> SL=1.12364 TP=1.11946
+2026.11.10 12:11:30  IABot: #1184 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.10 12:11:30  IABot: #1180 break-even -> SL=1.12349 TP=1.11931
+2026.11.10 13:45:30  IABot: #1182 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.10 13:45:30  IABot: #1178 break-even -> SL=1.12297 TP=1.11879
+2026.11.10 13:47:30  IABot: #1180 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.10 13:53:15  IABot: #1176 break-even -> SL=1.12281 TP=1.11845
+2026.11.10 15:00:00  IABot: #1186 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 15:00:00  IABot: #1184 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 15:00:00  IABot: #1182 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 15:00:00  IABot: #1180 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 15:00:00  IABot: #1178 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.10 15:00:00  IABot: #1176 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 09:45:00  IABot: VENTE 0.02 lot(s) @ 1.10812  SL=1.11102  TP=1.10231  (R=0.00290, risque 0.30%)
+2026.11.12 10:00:00  IABot: VENTE 0.01 lot(s) @ 1.10852  SL=1.11160  TP=1.10237  (R=0.00308, risque 0.27%)
+2026.11.12 10:20:00  IABot: VENTE 0.01 lot(s) @ 1.10887  SL=1.11195  TP=1.10272  (R=0.00308, risque 0.27%)
+2026.11.12 10:35:00  IABot: VENTE 0.01 lot(s) @ 1.10932  SL=1.11240  TP=1.10317  (R=0.00308, risque 0.27%)
+2026.11.12 12:20:00  IABot: VENTE 0.01 lot(s) @ 1.10984  SL=1.11295  TP=1.10362  (R=0.00311, risque 0.18%)
+2026.11.12 12:35:00  IABot: VENTE 0.01 lot(s) @ 1.10978  SL=1.11289  TP=1.10356  (R=0.00311, risque 0.18%)
+2026.11.12 12:50:00  IABot: VENTE 0.01 lot(s) @ 1.11010  SL=1.11321  TP=1.10388  (R=0.00311, risque 0.18%)
+2026.11.12 15:00:00  IABot: #1210 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:00:00  IABot: #1208 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:00:00  IABot: #1206 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:00:00  IABot: #1204 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:02:30  IABot: #1202 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:08:30  IABot: #1200 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.12 15:10:15  IABot: #1198 clôturé 0.02 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.13 08:05:00  IABot: VENTE 0.03 lot(s) @ 1.10615  SL=1.10859  TP=1.10128  (R=0.00244, risque 0.45%)
+2026.11.13 08:40:00  IABot: VENTE 0.03 lot(s) @ 1.10627  SL=1.10871  TP=1.10140  (R=0.00244, risque 0.45%)
+2026.11.13 08:55:00  IABot: VENTE 0.03 lot(s) @ 1.10624  SL=1.10868  TP=1.10137  (R=0.00244, risque 0.45%)
+2026.11.13 09:10:00  IABot: VENTE 0.02 lot(s) @ 1.10695  SL=1.10939  TP=1.10207  (R=0.00244, risque 0.30%)
+2026.11.13 12:43:15  IABot: #1225 break-even -> SL=1.10671 TP=1.10207
+2026.11.13 14:47:30  IABot: #1225 clôturé 0.01 lot(s) - raison : clôture partielle
+2026.11.13 14:47:30  IABot: #1223 break-even -> SL=1.10600 TP=1.10137
+2026.11.13 14:47:30  IABot: #1221 break-even -> SL=1.10603 TP=1.10140
+2026.11.13 15:00:00  IABot: #1225 clôturé 0.01 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.13 15:00:00  IABot: #1223 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.13 15:00:00  IABot: #1221 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.13 15:00:00  IABot: #1219 clôturé 0.03 lot(s) - raison : sortie de fin de séance (en gain)
+2026.11.13 23:58:45  IABot: 71 positions exportées dans reports/holdout/files_v11/common\Files\IABot_EURUSD_EURUSD_trades.csv
+2026.11.13 23:58:45  IABot: arrêté (raison 0)
+==== IABot emulator report: EURUSD  2026.09.28 00:00 -> 2026.11.13 23:58 ====
+ticks processed       : 176018
+initial deposit       : 2000.00
+final balance         : 2108.03  (net +108.03, +5.40%)
+trades                : 71  (won 54, lost 17, win rate 76.1%)
+profit factor         : 3.12
+avg trade (R)         : +0.252   best +1.47R  worst -1.00R
+max equity drawdown   : 50.91 (2.52%)
+requests / modifies / rejected : 180 / 30 / 0
+exit reasons          : EA=60 SL=9 TP=2
+events                : close_EA=79 close_SL=9 close_TP=2 modify=30 open=71
+by year (trades, net) : 2026:(71, +108)
+OnTester criterion    : 17.4028

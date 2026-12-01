@@ -1,0 +1,9 @@
+33  2025-07   60  2.0  3.5     8   0.9     0.53  0.56       6.4       13.9     80       84.4
+                       label     n  per_yr  win_pos  win_deals    expR     PF  sumRw  t_day  cagr    dd  mois_pos  mois_med  mois_p10
+0  WF OOS concatene (raw150)  5643     333     72.9       79.1  0.0786  1.357  443.4   4.51  10.6  13.5      65.7      0.88     -2.71
+WFE (R pondere annualise OOS / IS) = 0.77 ; fenetres OOS positives = 76% ; v10 fixe sur les memes fenetres : 88% positives, moyenne 47.7 R/an vs WF 26.1
+rsi {60: 16, 75: 10, 65: 7, 70: 1}
+bb {2.0: 22, 1.0: 10, 1.5: 2}
+slk {3.5: 26, 2.5: 7, 3.0: 1}
+prev {8: 26, 4: 6, 0: 2}
+volr {0.9: 19, 0.0: 11, 1.0: 3, 1.2: 1}

@@ -232,6 +232,33 @@ string AccountInfoString(ENUM_ACCOUNT_INFO_STRING p) {
   if (p == ACCOUNT_CURRENCY) return string("USD");
   return string("Emulator");
 }
+// files: written under $EMU_FILES_DIR (default ./emu_files), FILE_COMMON -> sub-folder "common"
+struct EmuFile { FILE* f = nullptr; char delim = '\t'; };
+static std::vector<EmuFile> g_files;
+static std::string emu_files_dir() { const char* d = std::getenv("EMU_FILES_DIR"); return d ? d : "emu_files"; }
+string TerminalInfoString(ENUM_TERMINAL_INFO_STRING p) {
+  if (p == TERMINAL_COMMONDATA_PATH) return string(emu_files_dir() + "/common");
+  return string(emu_files_dir());
+}
+int FileOpen(const string& name, int flags, int delimiter, unsigned) {
+  if (!(flags & FILE_WRITE)) { E.last_error = 5004; return INVALID_HANDLE; }
+  std::string dir = emu_files_dir() + ((flags & FILE_COMMON) ? "/common" : "");
+  std::string cmd = "mkdir -p '" + dir + "'";
+  if (std::system(cmd.c_str()) != 0) { E.last_error = 5004; return INVALID_HANDLE; }
+  FILE* f = fopen((dir + "/" + name.s).c_str(), "w");
+  if (!f) { E.last_error = 5004; return INVALID_HANDLE; }
+  g_files.push_back(EmuFile{f, (char)delimiter});
+  return (int)g_files.size() - 1;
+}
+void FileClose(int h) {
+  if (h >= 0 && h < (int)g_files.size() && g_files[h].f) { fclose(g_files[h].f); g_files[h].f = nullptr; }
+}
+bool emu_file_line(int h, const std::vector<std::string>& cols) {
+  if (h < 0 || h >= (int)g_files.size() || !g_files[h].f) return false;
+  for (size_t i = 0; i < cols.size(); i++) { if (i) fputc(g_files[h].delim, g_files[h].f); fputs(cols[i].c_str(), g_files[h].f); }
+  fputc('\n', g_files[h].f);
+  return true;
+}
 int TerminalInfoInteger(ENUM_TERMINAL_INFO_INTEGER p) {
   if (p == TERMINAL_TRADE_ALLOWED) return E.cfg.algo_allowed ? 1 : 0;
   if (p == TERMINAL_CONNECTED) return 1;
@@ -699,6 +726,12 @@ bool HistorySelectByPosition(long position_id) {
   for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) E.hist_sel.push_back(i);
   return true;
 }
+bool HistoryDealSelect(ulong ticket) {
+  for (size_t i = 0; i < E.deals.size(); i++)
+    if (E.deals[i].ticket == ticket) { E.hist_sel.clear(); E.hist_sel.push_back(i); return true; }
+  E.last_error = 4755; return false;
+}
+bool SendNotification(const string& text) { emu_print_line("NOTIFICATION: " + text.s); return true; }
 int HistoryDealsTotal() { return (int)E.hist_sel.size(); }
 ulong HistoryDealGetTicket(int index) {
   if (index < 0 || index >= (int)E.hist_sel.size()) return 0;

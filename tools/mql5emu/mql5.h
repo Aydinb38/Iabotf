@@ -110,7 +110,7 @@ enum ENUM_ORDER_TYPE_TIME { ORDER_TIME_GTC = 0, ORDER_TIME_DAY, ORDER_TIME_SPECI
 enum ENUM_TRADE_REQUEST_ACTIONS { TRADE_ACTION_DEAL = 1, TRADE_ACTION_PENDING = 5, TRADE_ACTION_SLTP = 6,
                                   TRADE_ACTION_MODIFY = 7, TRADE_ACTION_REMOVE = 8, TRADE_ACTION_CLOSE_BY = 10 };
 enum ENUM_POSITION_TYPE { POSITION_TYPE_BUY = 0, POSITION_TYPE_SELL = 1 };
-enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE };
+enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT, DEAL_TYPE_CHARGE, DEAL_TYPE_CORRECTION, DEAL_TYPE_BONUS };
 enum ENUM_DEAL_ENTRY { DEAL_ENTRY_IN = 0, DEAL_ENTRY_OUT, DEAL_ENTRY_INOUT, DEAL_ENTRY_OUT_BY };
 enum ENUM_DEAL_REASON { DEAL_REASON_CLIENT = 0, DEAL_REASON_MOBILE, DEAL_REASON_WEB, DEAL_REASON_EXPERT, DEAL_REASON_SL,
                         DEAL_REASON_TP, DEAL_REASON_SO };
@@ -473,6 +473,25 @@ template <class... A> void PrintFormat(const string& fmt, const A&... a) {
   std::vector<FmtArg> v{fmt_arg(a)...};
   emu_print_line(emu_format(fmt.s, v));
 }
+
+// ------------------------------------------------------------------ files (minimal: text/CSV writing, used by OnTester exports)
+enum ENUM_FILE_FLAGS { FILE_READ = 1, FILE_WRITE = 2, FILE_BIN = 4, FILE_CSV = 8, FILE_TXT = 16, FILE_ANSI = 32, FILE_UNICODE = 64,
+                       FILE_SHARE_READ = 128, FILE_SHARE_WRITE = 256, FILE_REWRITE = 512, FILE_COMMON = 4096 };
+enum ENUM_TERMINAL_INFO_STRING { TERMINAL_LANGUAGE, TERMINAL_COMPANY, TERMINAL_NAME, TERMINAL_PATH, TERMINAL_DATA_PATH, TERMINAL_COMMONDATA_PATH };
+string TerminalInfoString(ENUM_TERMINAL_INFO_STRING p);
+int FileOpen(const string& name, int flags, int delimiter = '\t', unsigned codepage = 0);
+void FileClose(int h);
+bool emu_file_line(int h, const std::vector<std::string>& cols);
+template <class... A> unsigned FileWrite(int h, const A&... a) {
+  std::vector<std::string> v{emu_to_text(a)...};
+  return emu_file_line(h, v) ? 1u : 0u;
+}
+
+// ------------------------------------------------------------------ misc (stubs for live-only features)
+inline long ChartID() { return 1; }
+inline void GlobalVariablesFlush() {}
+bool SendNotification(const string& text);
+bool HistoryDealSelect(ulong ticket);
 
 // ------------------------------------------------------------------ info functions
 double SymbolInfoDouble(const string& sym, ENUM_SYMBOL_INFO_DOUBLE p);

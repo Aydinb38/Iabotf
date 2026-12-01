@@ -1,0 +1,53 @@
+{
+  "statistiques": {
+    "trades": 2384,
+    "trades_par_an": 125.92277657266811,
+    "win_rate_%": 69.50503355704699,
+    "profit_factor": 1.4289575704642563,
+    "gain_moyen": 344.22077851538927,
+    "perte_moyenne": -549.0423521320495,
+    "ratio_gain_perte": 0.6269475882483492,
+    "esperance_par_trade": 71.82048657718121,
+    "rendement_total_%": 8561.001999999959,
+    "cagr_%": 26.57334719303106,
+    "max_dd_%": 10.963347520875766,
+    "pertes_consecutives_max": 7,
+    "sharpe_par_trade": 0.1645660419076909,
+    "t_stat": 8.035138172029567,
+    "skew": -0.36689387533993884,
+    "kurtosis": 3.784456919197143,
+    "dsr": 0.9999991850259125,
+    "trades_individuels": 11437
+  },
+  "monte_carlo": {
+    "dd_p50_%": 17.012495726746447,
+    "dd_p95_%": 24.64799946893916,
+    "dd_p99_%": 29.222647116622813,
+    "rendement_p05_%": 3317.6449597409296,
+    "rendement_p50_%": 8542.175971444365,
+    "proba_dd_sup_seuil_%": 4.32,
+    "proba_perte_%": 0.0
+  },
+  "portes": {
+    "trades >= 200": true,
+    "profit factor >= 1.25": true,
+    "t-stat >= 2": true,
+    "DSR >= 0.95": true,
+    "DD Monte Carlo p95 <= 25.0%": true
+  },
+  "alertes": [],
+  "parametres": {
+    "csv": "reports/emu/files_p2/common/IABot_EURUSD_EURUSD_trades.csv",
+    "depot": 2000.0,
+    "essais": 500,
+    "var_essais": null,
+    "sims": 5000,
+    "skip": 0.0,
+    "cout_lot": 0.0,
+    "seuil_dd": 25.0,
+    "min_trades": 200,
+    "pf_min": 1.25,
+    "json": "reports/validation_v11_p2.json",
+    "par_jour": true
+  }
+}

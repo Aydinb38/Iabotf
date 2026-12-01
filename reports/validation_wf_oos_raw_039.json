@@ -1,0 +1,55 @@
+{
+  "statistiques": {
+    "trades": 1704,
+    "trades_par_an": 100.35246694614641,
+    "win_rate_%": 71.36150234741784,
+    "profit_factor": 1.2624168346480547,
+    "gain_moyen": 53.45940789473684,
+    "perte_moyenne": -105.52008196721312,
+    "ratio_gain_perte": 0.5066278086416536,
+    "esperance_par_trade": 7.930070422535211,
+    "rendement_total_%": 675.6419999999961,
+    "cagr_%": 12.822104068629269,
+    "max_dd_%": 23.935681064881344,
+    "pertes_consecutives_max": 6,
+    "sharpe_par_trade": 0.11568879836487789,
+    "t_stat": 4.775579787455589,
+    "skew": -0.5412053772758417,
+    "kurtosis": 5.46861449591727,
+    "dsr": 0.9513948574686664,
+    "trades_individuels": 7067
+  },
+  "monte_carlo": {
+    "dd_p50_%": 17.493795876418574,
+    "dd_p95_%": 27.530459085929216,
+    "dd_p99_%": 33.750304015732894,
+    "rendement_p05_%": 213.07808666001483,
+    "rendement_p50_%": 538.8995774008441,
+    "proba_dd_sup_seuil_%": 30.72,
+    "proba_perte_%": 0.0
+  },
+  "portes": {
+    "trades >= 200": true,
+    "profit factor >= 1.25": true,
+    "t-stat >= 2": true,
+    "DSR >= 0.95": true,
+    "DD Monte Carlo p95 <= 20.0%": false
+  },
+  "alertes": [
+    "Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote)."
+  ],
+  "parametres": {
+    "csv": "/tmp/claude-0/-home-user-Iabotf/ea284cd2-503f-5387-bf36-06f128e2ed5b/scratchpad/wf_raw_2000.csv",
+    "depot": 2000.0,
+    "essais": 500,
+    "var_essais": null,
+    "sims": 5000,
+    "skip": 0.1,
+    "cout_lot": 0.0,
+    "seuil_dd": 20.0,
+    "min_trades": 200,
+    "pf_min": 1.25,
+    "json": "reports/validation_wf_oos_raw_039.json",
+    "par_jour": true
+  }
+}
