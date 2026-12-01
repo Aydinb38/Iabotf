@@ -1,4 +1,16 @@
-# IABot EURUSD v11 : robot de trading autonome EURUSD pour MetaTrader 5 (M5)
+# IABot EURUSD v12 : robot de trading autonome EURUSD pour MetaTrader 5 (M5)
+
+> **v12 (1er décembre 2026) : deux modes dans le même fichier.**
+> - **v12 Multi** (défaut) : comité de 12 variantes qui votent, environ 24 % de trades en plus, mise proportionnelle aux votes,
+>   sans clôture partielle. En backtest, **v12 Maximum fait plus que la v14 Équilibré sur 19 ans** (+15 409 % contre +14 259 %,
+>   drawdown 18,9 % contre 19,2 %), à égalité sur 2015-2025. Données jamais vues de fin 2026 : mitigé (+4,5 % / −1,6 % selon le flux).
+> - **v11 Classique** (`InpUseCommittee=false`, préréglages `IABot_EURUSD_v11_*.set`) : validé sur toutes les portes, y compris les données jamais vues.
+>
+> Détails : [`docs/V12_MULTI.md`](docs/V12_MULTI.md) · comparaison avec la v14 : [`docs/COMPARAISON_V14.md`](docs/COMPARAISON_V14.md).
+
+---
+
+# Version v11 (base de la v12)
 
 > **Version actuelle : v11 (1er décembre 2026).** Logique de trading de la v10 conservée, car elle reste la meilleure trouvée
 > après une revalidation complète. Les mises sont recalibrées par Monte Carlo, la sécurité renforcée (13 corrections issues

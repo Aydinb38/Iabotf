@@ -19,6 +19,12 @@
 //|   - mise pondérée selon l'heure (appris sur 2007-2018) : x1,5 à  |
 //|     8h, x1 de 9h à 12h, x0,6 à 12h, x0,4 à 13h, x0,2 à 14h.      |
 //|                                                                  |
+//|  v12 (décembre 2026) : plus de trades, à risque égal. Comité de   |
+//|  12 variantes (tendance H1 oui/non x veille >= 4/5/6 ATR x        |
+//|  Bollinger > 1,5/2,0) : mise = risque x votes/12, 3 votes minimum.|
+//|  Clôture partielle désactivée (moins bonne à risque égal avec des |
+//|  exécutions réalistes). Profils 0,28 / 0,45 / 0,60 / 0,80 %.      |
+//|                                                                  |
 //|  v11 (décembre 2026) : profils de risque recalibrés par Monte     |
 //|  Carlo par journées (les positions d'un même jour sont liées) :  |
 //|  Prudent 0,20 % / Équilibré 0,30 % / Dynamique 0,39 % / Maximum  |
@@ -37,11 +43,11 @@
 //|  MACD, Bollinger, RSI, pivots, volatilité, calendrier MT5.       |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "11.00"
+#property version     "12.00"
 #property description "Robot autonome 100 % EURUSD (M5) : séance européenne 8h-15h, jusqu'à 10 trades/jour,"
 #property description "rebonds étirés (RSI + Bollinger), 10 contrôles avant chaque trade (calendrier, veille, volatilité,"
 #property description "news...), mise pondérée selon l'heure, SL 3 ATR H1, TP 2 R, BE 0,7 R, 70 % encaissés à +1 R, sortie 15h-17h."
-#property description "v11 : profils recalibrés par Monte Carlo (Prudent 0,20 / Équilibré 0,30 / Dynamique 0,39 / Maximum 0,50 %)."
+#property description "v12 : comité de 12 variantes (plus de trades, mise x votes/12), sans clôture partielle, sécurités v11."
 
 //+------------------------------------------------------------------+
 //| Enumerations                                                      |
@@ -55,10 +61,10 @@ enum ENUM_RISK_MODE
 
 enum ENUM_RISK_PROFILE
   {
-   RISK_PROFILE_PRUDENT  = 0, // Prudent : 0,20 % (Monte Carlo 2 ans : drawdown p95 ~11 %)
-   RISK_PROFILE_BALANCED = 1, // Équilibré : 0,30 % (Monte Carlo 2 ans : drawdown p95 ~17 %)
-   RISK_PROFILE_DYNAMIC  = 2, // Dynamique : 0,39 % (Monte Carlo 2 ans : drawdown p95 ~21 %)
-   RISK_PROFILE_MAXIMUM  = 3  // Maximum : 0,50 % (Monte Carlo 2 ans : drawdown p95 ~27 %)
+   RISK_PROFILE_PRUDENT  = 0, // Prudent : v12 0,28 % à 12/12 votes / v11 0,20 % (coupe-circuit conseillé 18 / 15 %)
+   RISK_PROFILE_BALANCED = 1, // Équilibré : v12 0,45 % / v11 0,30 % (coupe-circuit 20 %)
+   RISK_PROFILE_DYNAMIC  = 2, // Dynamique : v12 0,60 % / v11 0,39 % (coupe-circuit 25 %)
+   RISK_PROFILE_MAXIMUM  = 3  // Maximum : v12 0,80 % / v11 0,50 % (coupe-circuit 30 %)
   };
 
 enum ENUM_FX_DIRECTION
@@ -99,6 +105,8 @@ input int               InpATRPeriod        = 14;                // Période ATR
 input int               InpExitHour         = 15;                // Heure de sortie forcée (référence horaire de la session)
 input int               InpMaxPositions     = 10;                // Positions simultanées max
 input int               InpMinMinutesBetween = 15;               // Minutes minimum entre deux entrées
+input bool              InpUseCommittee     = true;              // Mode : true = v12 Multi (comité de 12 variantes, plus de trades) / false = v11 Classique
+input int               InpCommitteeMinVotes = 3;                // v12 : votes minimum sur 12 pour entrer (1-12)
 
 input group "=== Stop loss / Take profit / Break-even ==="
 input ENUM_FX_PROFILE   InpProfile          = FX_PROFILE_WINRATE; // Profil de sortie
@@ -112,14 +120,14 @@ input double            InpBE_LockR         = 0.1;               // Gain verroui
 input bool              InpUseTrailing      = false;             // Activer le trailing stop
 input double            InpTrailStartR      = 2.0;               // Trailing actif à partir de +R
 input double            InpTrailDistR       = 1.5;               // Distance du trailing (R)
-input bool              InpUsePartialClose  = true;              // Clôture partielle (encaisse une partie du gain)
+input bool              InpUsePartialClose  = false;             // Clôture partielle (v12 : désactivée, moins bonne à risque égal en exécution réelle)
 input double            InpPartialAtR       = 1.0;               // Clôture partielle à +R (doit être inférieur au TP)
 input double            InpPartialPercent   = 70.0;              // % du volume clôturé
 input int               InpMaxHoldHours     = 0;                 // Durée max d'un trade en heures (0 = illimitée)
 
 input group "=== Gestion du risque ==="
 input ENUM_RISK_MODE  InpRiskMode         = RISK_PCT_BALANCE;  // Calcul du lot
-input ENUM_RISK_PROFILE InpRiskProfile   = RISK_PROFILE_BALANCED; // Profil de risque (mise de base par trade, x1,5 à 8h ... x0,2 à 14h)
+input ENUM_RISK_PROFILE InpRiskProfile   = RISK_PROFILE_BALANCED; // Profil de risque (mise à 12/12 votes, x votes/12, x1,5 à 8h ... x0,2 à 14h)
 input double          InpRiskPercent      = 0.0;               // Risque personnalisé (%) : remplace le profil si > 0
 input double          InpFixedLot         = 0.01;              // Lot fixe (mode lot fixe)
 input double          InpMaxLot           = 50.0;              // Lot maximum
@@ -222,6 +230,8 @@ double   g_prevRangeATR    = 0.0;   // amplitude de la veille en ATR H1 (filtre 
 
 string   g_status          = "Initialisation";
 double   g_lastBB          = 0.0;   // dernier écart Bollinger M5 (écarts-types)
+double   g_signalWeight    = 1.0;   // v12 : fraction de la mise (votes du comité / 12)
+int      g_votes           = 12;    // v12 : votes du dernier signal
 double   g_monthPL         = 0.0;   // gain clôturé du mois en cours
 double   g_prevMonthPL     = 0.0;   // gain clôturé du mois précédent
 int      g_monthTrades     = 0;     // trades ouverts ce mois-ci
@@ -539,13 +549,13 @@ double ProfileRiskPercent()
    switch(InpRiskProfile)
      {
       case RISK_PROFILE_PRUDENT:
-         return 0.20;
+         return InpUseCommittee ? 0.28 : 0.20;
       case RISK_PROFILE_DYNAMIC:
-         return 0.39;
+         return InpUseCommittee ? 0.60 : 0.39;
       case RISK_PROFILE_MAXIMUM:
-         return 0.50;
+         return InpUseCommittee ? 0.80 : 0.50;
       default:
-         return 0.30;
+         return InpUseCommittee ? 0.45 : 0.30;
      }
   }
 
@@ -1005,7 +1015,7 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, const double sl,
    if(InpRiskMode == RISK_FIXED_LOT)
       lots = InpFixedLot;
    else
-      lots = capital * EffectiveRiskPercent() / 100.0 / lossPerLot;
+      lots = capital * EffectiveRiskPercent() * g_signalWeight / 100.0 / lossPerLot;
 
    lots = MathMin(lots, InpMaxLot);
    lots = MathMin(lots, vmax);
@@ -1272,7 +1282,9 @@ bool OpenPosition(const int dir, const double slDist, string &msg)
                (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(posVol, VolumeDigits()),
                DoubleToString(openPrice, SymDigits()), DoubleToString(sl, SymDigits()),
                DoubleToString(tp, SymDigits()), DoubleToString(slDist, SymDigits()),
-               InpRiskMode == RISK_FIXED_LOT ? 0.0 : EffectiveRiskPercent());
+               InpRiskMode == RISK_FIXED_LOT ? 0.0 : EffectiveRiskPercent() * g_signalWeight);
+   if(InpUseCommittee)
+      PrintFormat("IABot: comité %d/12 votes -> mise x%.2f", g_votes, g_signalWeight);
    msg = "Position ouverte";
    return true;
   }
@@ -2099,10 +2111,45 @@ int TradeBias()
   }
 
 // dir : +1 achat, -1 vente, 0 rien. slDist : distance du stop loss en prix
+// v12 : niveaux des 12 variantes du comité = 2 (tendance H1 baissière oui / non) x 3 (veille >= 4 / 5 / 6 ATR)
+// x 2 (Bollinger > seuil / seuil + 0,5). Chaque variante qui valide le signal donne une voix ; mise = risque x voix / 12.
+double CommitteePrevLevel(const int k)
+  {
+   return (k <= 0) ? 4.0 : ((k == 1) ? 5.0 : 6.0);
+  }
+
+double CommitteeBBLevel(const int k)
+  {
+   double b = (InpMinBollinger > 0.0) ? InpMinBollinger : 1.5;
+   return (k <= 0) ? b : b + 0.5;
+  }
+
+int CommitteeVotes(const int dir, const double prevR, const double z, const bool trendWith)
+  {
+   double zDir = z * (dir < 0 ? 1.0 : -1.0);
+   int votes = 0;
+   for(int t = 0; t < 2; t++)
+     {
+      if(t == 1 && !trendWith)
+         continue;
+      for(int p = 0; p < 3; p++)
+        {
+         if(prevR < CommitteePrevLevel(p))
+            continue;
+         for(int b = 0; b < 2; b++)
+            if(zDir > CommitteeBBLevel(b))
+               votes++;
+        }
+     }
+   return votes;
+  }
+
 bool GetSignal(const datetime entryBarTime, int &dir, double &slDist, string &why)
   {
    dir = 0;
    slDist = 0.0;
+   g_signalWeight = 1.0;
+   g_votes = 12;
    double atr = 0.0, rsi = 0.0;
    if(!GetIndicatorValue(g_hATR, 0, 1, atr) ||
       !GetIndicatorValue(g_hRSI, 0, 1, rsi))
@@ -2136,16 +2183,17 @@ bool GetSignal(const datetime entryBarTime, int &dir, double &slDist, string &wh
    double pdLow = iLow(_Symbol, PERIOD_D1, 1);
    if(pdHigh > 0.0 && pdLow > 0.0)
       g_prevRangeATR = (pdHigh - pdLow) / atr;
-   if(InpMinPrevRangeATR > 0.0)
+   double minPrev = InpUseCommittee ? CommitteePrevLevel(0) : InpMinPrevRangeATR;
+   if(minPrev > 0.0)
      {
       if(pdHigh <= 0.0 || pdLow <= 0.0)
         {
          why = "Bougie journalière de la veille indisponible";
          return false;
         }
-      if(g_prevRangeATR < InpMinPrevRangeATR)
+      if(g_prevRangeATR < minPrev)
         {
-         why = StringFormat("Journée écartée : amplitude de la veille %.1f x ATR (< %.1f)", g_prevRangeATR, InpMinPrevRangeATR);
+         why = StringFormat("Journée écartée : amplitude de la veille %.1f x ATR (< %.1f)", g_prevRangeATR, minPrev);
          return true;
         }
      }
@@ -2186,7 +2234,7 @@ bool GetSignal(const datetime entryBarTime, int &dir, double &slDist, string &wh
       return true;
      }
    // rebond suffisamment étiré : écart du prix à sa moyenne 20 (Bollinger M5), en écarts-types
-   if(InpMinBollinger > 0.0)
+   if(InpMinBollinger > 0.0 || InpUseCommittee)
      {
       double z = 0.0;
       if(!BollingerZ(1, z))
@@ -2196,11 +2244,33 @@ bool GetSignal(const datetime entryBarTime, int &dir, double &slDist, string &wh
          return true;
         }
       g_lastBB = z;
-      if(z * (dir < 0 ? 1.0 : -1.0) <= InpMinBollinger)
+      double zMin = InpUseCommittee ? CommitteeBBLevel(0) : InpMinBollinger;
+      if(z * (dir < 0 ? 1.0 : -1.0) <= zMin)
         {
-         why = StringFormat("Rebond pas assez étiré : Bollinger %+.2f écart-type (seuil %.2f)", z, InpMinBollinger);
+         why = StringFormat("Rebond pas assez étiré : Bollinger %+.2f écart-type (seuil %.2f)", z, zMin);
          dir = 0;
          return true;
+        }
+      // v12 : comité de 12 variantes
+      if(InpUseCommittee)
+        {
+         double ema = 0.0;
+         double hc = iClose(_Symbol, PERIOD_H1, 1);
+         if(!GetIndicatorValue(g_hEmaH1, 0, 1, ema) || hc <= 0.0)
+           {
+            why = "Tendance H1 indisponible (comité)";
+            dir = 0;
+            return false;
+           }
+         bool trendWith = (dir < 0) ? (hc < ema) : (hc > ema);
+         g_votes = CommitteeVotes(dir, g_prevRangeATR, z, trendWith);
+         if(g_votes < InpCommitteeMinVotes)
+           {
+            why = StringFormat("Comité : %d/12 votes (minimum %d) - pas de trade", g_votes, InpCommitteeMinVotes);
+            dir = 0;
+            return true;
+           }
+         g_signalWeight = (double)g_votes / 12.0;
         }
      }
    why = (dir > 0) ? "Signal ACHAT" : "Signal VENTE";
@@ -2550,6 +2620,11 @@ bool ValidateInputs()
       Print("IABot: le risque personnalisé doit être compris entre 0 et 1 % (x1,5 à 8h, jusqu'à 10 positions liées par jour)");
       ok = false;
      }
+   if(InpCommitteeMinVotes < 1 || InpCommitteeMinVotes > 12)
+     {
+      Print("IABot: nombre de votes minimum du comité invalide (1 à 12)");
+      ok = false;
+     }
    if(InpMagic == 0 || InpSlippagePoints < 0 || InpMinLotMaxRiskPct <= 0.0 || InpMinLotMaxRiskPct > 2.0)
      {
       Print("IABot: numéro magique (> 0), glissement (>= 0) ou risque au lot minimum (0-2 %) invalides");
@@ -2693,7 +2768,7 @@ int OnInit()
    g_hRSI14 = iRSI(_Symbol, PERIOD_M5, 14, PRICE_CLOSE);
    g_hEma12H1 = iMA(_Symbol, PERIOD_H1, 12, 0, MODE_EMA, PRICE_CLOSE);
    g_hEma26H1 = iMA(_Symbol, PERIOD_H1, 26, 0, MODE_EMA, PRICE_CLOSE);
-   if(g_hATR == INVALID_HANDLE || g_hRSI == INVALID_HANDLE || g_hATRLong == INVALID_HANDLE)
+   if(g_hATR == INVALID_HANDLE || g_hRSI == INVALID_HANDLE || g_hATRLong == INVALID_HANDLE || (InpUseCommittee && g_hEmaH1 == INVALID_HANDLE))
      {
       PrintFormat("IABot: impossible de créer les indicateurs (erreur %d)", GetLastError());
       return INIT_FAILED;

@@ -11,3 +11,4 @@ logs/
 reports/emu/v101_ic_2000_p*.csv
 reports/emu/v11_ic_2000_p*.csv
 reports/v14/*.csv
+reports/v12/*.csv

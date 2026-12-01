@@ -1,0 +1,13 @@
+==== IABot emulator report: EURUSD  2007.01.01 00:00 -> 2025.12.31 21:59 ====
+ticks processed       : 23390217
+initial deposit       : 2000.00
+final balance         : 17078.52  (net +15078.52, +753.93%)
+trades                : 14480  (won 10617, lost 3863, win rate 73.3%)
+profit factor         : 1.39
+avg trade (R)         : +0.083   best +2.11R  worst -1.24R
+max equity drawdown   : 959.28 (14.15%)
+requests / modifies / rejected : 28742 / 4916 / 0
+exit reasons          : EA=9346 SL=3191 SL(moved)=1392 TP=551
+events                : close_EA=9346 close_SL=4583 close_TP=551 modify=4916 open=14480
+by year (trades, net) : 2007:(622, -58) 2008:(609, +286) 2009:(709, +642) 2010:(693, +454) 2011:(670, +343) 2012:(690, +720) 2013:(730, +249) 2014:(786, +725) 2015:(788, +584) 2016:(741, +236) 2017:(692, +739) 2018:(798, +1383) 2019:(778, +1355) 2020:(876, +1526) 2021:(851, +988) 2022:(851, +1218) 2023:(918, +1800) 2024:(909, +485) 2025:(769, +1404)
+OnTester criterion    : 40.7096

@@ -1,5 +1,15 @@
 # Changelog
 
+## v12.00 — 1er décembre 2026
+
+- Nouveau mode **v12 Multi** (par défaut) : comité de 12 variantes (tendance H1 oui/non × veille ≥ 4/5/6 ATR × Bollinger > 1,5/2,0). La mise vaut risque × votes/12, avec 3 votes minimum.
+- Résultat : environ 24 % de positions en plus. À risque égal (Monte Carlo p95), 34,5 % par an contre 30,0 % pour la v14 sur 2007-2025 ; égalité sur 2015-2025.
+- Clôture partielle désactivée par défaut : elle est moins bonne à risque égal avec des exécutions réalistes (l'émulateur la flattait).
+- Profils v12 (mise à 12/12 votes) : 0,28 / 0,45 / 0,60 / 0,80 %, coupe-circuit 18 / 20 / 25 / 30 %. Les profils v11 (0,20 / 0,30 / 0,39 / 0,50 %) s'appliquent automatiquement en mode v11 Classique (`InpUseCommittee=false`).
+- Préréglages : `IABot_EURUSD_{Prudent,Equilibre,Dynamique,Maximum}.set` (v12), `IABot_EURUSD_v11_*.set`, `IABot_EURUSD_HautePrecision.set` (v11).
+- Données jamais vues (28/09-30/11/2026) : +4,5 % (HistData) et −1,6 % (Dukascopy). Résultat mitigé, à incuber en démo.
+- Émulateur : `ArrayCopy`, `ArraySort`, `MathRand`. Outil `outils/compare_equal_risk.py`.
+
 ## v11.00 — 1er décembre 2026
 
 - Revalidation complète :

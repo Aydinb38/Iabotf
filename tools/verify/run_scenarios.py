@@ -29,8 +29,8 @@ PROFILES = {
     # IABot EURUSD v3 : profil « taux de réussite » (sortie en gain, maintien jusqu'à 17 h), filtre d'amplitude, 3 positions espacées d'1 h, risque 0,5 %
     # EA EURUSD v9 (100 % EURUSD) : ventes 8h-15h, 10 positions/jour (15 min d'écart), SL 3 ATR, TP 2 R, BE 0,7 R, sortie 15h-17h,
     # risque de base 0,30 % (v11, profil Équilibré) pondéré selon l'heure (x1,5 à 8h ... x0,2 à 14h), 70 % encaissés à +1 R
-    "eurusd": dict(title="IABot_EURUSD v11", sym="EURUSD", tp=2.0, trailing=False, win=(8, 15), win_incl_end=False, exit_hour=17,
-                   max_day=10, max_pos=10, min_gap=15, risk=0.30, risk_max_mult=1.5, adaptive=True, eurusd_only=True,
+    "eurusd": dict(title="IABot_EURUSD v12", sym="EURUSD", tp=2.0, trailing=False, win=(8, 15), win_incl_end=False, exit_hour=17,
+                   max_day=10, max_pos=10, min_gap=15, risk=0.45, committee=True, risk_max_mult=1.5, adaptive=True, eurusd_only=True,
                    risk_pairs=[("GBPUSD", []), ("EURJPY", [])], gmt=(6, 13),
                    min_trades=500, min_be=20, extra=["--set", "InpExitHour=13", "--set", "InpHoldUntilHour=15"]),
 }
@@ -126,7 +126,8 @@ def s_baseline(check):
     tgt = P["risk"]
     mx = tgt * P["risk_max_mult"]
     check(riskpct.max() <= mx * 1.12, f"risque par trade <= {mx:g} % (+commission) : max {riskpct.max():.3f} %")
-    check(riskpct.median() >= tgt * 0.45, f"risque médian cohérent avec la cible ({riskpct.median():.3f} %, risque adaptatif inclus)")
+    lo_med = 0.15 if P.get("committee") else 0.45     # v12 : mise x votes/12 (3 à 12 votes)
+    check(riskpct.median() >= tgt * lo_med, f"risque médian cohérent avec la cible ({riskpct.median():.3f} %, comité / risque adaptatif inclus)")
     check(not re.search(r"échec|refusé|impossible|introuvable", log), "aucun échec d'ordre dans le journal")
     # break-even : SL = ouverture +/- 0.1 R
     tk = tr.set_index("ticket")
@@ -398,7 +399,8 @@ def s_adaptive(check):
         check(True, "sans objet pour ce robot")
         return
     out, log, tr = run("adaptive", ["--data", os.path.join(DATA, f"{SYM}_ALL.csv") if os.path.exists(os.path.join(DATA, f"{SYM}_ALL.csv")) else XAU,
-                                    "--symbol", SYM, "--from", "2010-01-01", "--to", "2014-01-01", "--set", "InpUseAdaptiveRisk=true", "--set", "InpHourWeighting=false"])
+                                    "--symbol", SYM, "--from", "2010-01-01", "--to", "2014-01-01", "--set", "InpUseAdaptiveRisk=true", "--set", "InpHourWeighting=false",
+                                    "--set", "InpUseCommittee=false"])
     reduced = False; ok = bad = 0; n_red = n_norm = 0
     for line in log.splitlines():
         if "risque adaptatif -> RÉDUIT" in line: reduced = True; n_red += 1
