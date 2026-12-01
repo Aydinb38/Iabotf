@@ -421,6 +421,20 @@ string StringFormat(const string& fmt, const A&... a) {
 
 // ------------------------------------------------------------------ arrays
 template <class T> int ArraySize(const MqlArray<T>& a) { return (int)a.v.size(); }
+const int WHOLE_ARRAY = -1;
+template <class T, class U> int ArrayCopy(MqlArray<T>& dst, const MqlArray<U>& src, int dst_start = 0, int src_start = 0, int count = WHOLE_ARRAY) {
+  int ns = (int)src.v.size();
+  if (src_start < 0 || src_start > ns) return 0;
+  int n = (count < 0) ? ns - src_start : std::min(count, ns - src_start);
+  if ((int)dst.v.size() < dst_start + n) dst.v.resize((size_t)(dst_start + n));
+  for (int i = 0; i < n; i++) dst.v[(size_t)(dst_start + i)] = (T)src.v[(size_t)(src_start + i)];
+  return n;
+}
+template <class T> bool ArraySort(MqlArray<T>& a) { std::sort(a.v.begin(), a.v.end()); return true; }
+inline unsigned& emu_rand_state() { static unsigned s = 1; return s; }
+inline void MathSrand(int seed) { emu_rand_state() = (unsigned)seed; }
+inline int MathRand() { emu_rand_state() = emu_rand_state() * 1103515245u + 12345u; return (int)((emu_rand_state() >> 16) & 0x7FFF); }
+
 template <class T> int ArrayResize(MqlArray<T>& a, int n, int reserve = 0) {
   (void)reserve;
   if (n < 0) return -1;

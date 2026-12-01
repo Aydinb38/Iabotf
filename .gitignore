@@ -10,3 +10,4 @@ logs/
 # traces volumineuses regenerables (emulateur) : on garde les exports du robot, les resumes et le walk-forward
 reports/emu/v101_ic_2000_p*.csv
 reports/emu/v11_ic_2000_p*.csv
+reports/v14/*.csv
