@@ -38,3 +38,5 @@ Les coûts suivent le modèle IC Markets Raw : spread des données − 0,8 pip, 
 | 01/12 | BTC — H2 cassure de canal 24/48/96 h, achats ou deux sens, stop suiveur 2 ATR | 6 variantes | 2018-2022 → 2023-2026 | 320 à 1 588 | – | Négatif sur l'apprentissage (−6 à −16 pb), faiblement positif ensuite (t < 1,3). Rejeté. |
 | 01/12 | BTC — H3 contre-tendance après une heure extrême (> 2 ou 3 ATR) | 2 variantes | 2018-2022 → 2023-2026 | 168 à 696 | – | Négatif partout. Rejeté. |
 | 01/12 | Profils de risque recalibrés par Monte Carlo par journées (émulateur, 2 000, levier 1:30) | 0,20 / 0,30 / 0,39 / 0,50 % | 2007-2025 | ~11 900 | 1,34-1,38 | Voir `docs/VALIDATION.md`. Équilibré passe de 0,39 % à 0,30 %. |
+| 01/12 | **Holdout** (une seule fois, réglages finaux) — HistData | Équilibré v11 | 28/09 → 13/11/2026 | 71 | 3,12 | +5,4 %, drawdown 2,5 %. Période favorable aux ventes (EURUSD de 1,17 à 1,10). |
+| 01/12 | **Holdout complémentaire** — Dukascopy (spread réel) | Équilibré v11 | 28/09 → 30/11/2026 | 102 | 1,39 | +2,3 %, drawdown 3,3 % ; octobre à l'équilibre, novembre +2,2 %. |

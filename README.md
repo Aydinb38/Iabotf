@@ -28,7 +28,7 @@ Préréglages : [`MQL5/Presets/`](MQL5/Presets).
 Ces tests ont été faits sur le vrai code (émulateur MQL5), avec 2 000 au départ, un levier de 1:30 et les frais IC Markets Raw (≈ 1 pip par trade).
 - Environ 74 % de positions gagnantes, profit factor de 1,36 à 1,42, aucune année négative sur 19 ans.
 - **Estimation honnête (walk-forward hors échantillon) : environ la moitié de ces rendements.**
-- **Données jamais vues** (28/09 → 13/11/2026) : 71 positions, 76 % gagnantes, +5,4 % (période favorable aux ventes).
+- **Données jamais vues** (fin sept. → nov. 2026, période favorable aux ventes) : HistData +5,4 % (71 positions, PF 3,1) ; Dukascopy, spread réel, +2,3 % (102 positions, PF 1,4).
 
 **Ce qui change par rapport à la v10.1 :**
 - Profils recalibrés : Équilibré passe de 0,39 % à 0,30 %. Avec 0,39 %, le Monte Carlo par journées donnait un drawdown p95 de 30 % pour un coupe-circuit à 20 %.

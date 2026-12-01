@@ -1769,7 +1769,7 @@ void UpdateProtections()
          g_ddHalt = true;
          GVSet("halt", (double)MathMax((long)TimeCurrent(), (long)1));
          GlobalVariablesFlush();
-         string m = StringFormat("IABot %s : DRAWDOWN MAX ATTEINT (%.2f%%) - positions fermées, robot arrêté", _Symbol, dd);
+         string m = StringFormat("IABot: DRAWDOWN MAX ATTEINT (%.2f%%) sur %s - positions fermées, robot arrêté", dd, _Symbol);
          Print(m);
          if(!g_isTester)
            {

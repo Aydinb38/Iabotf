@@ -8,7 +8,7 @@
 
 **VALIDÉ** pour une incubation en démo puis un passage en réel au profil Prudent ou Équilibré, sur votre décision. Toutes les portes du §8.4 sont franchies (tableau 7). Deux réserves :
 1. Les paramètres v10/v11 ont été choisis par les sessions précédentes en regardant 2007-2025 : les résultats « 19 ans » sont **en échantillon**. L'estimation honnête est celle du walk-forward (section 3), environ **deux fois moins** de rendement.
-2. Le holdout (sept.-nov. 2026) est très bon, mais court (71 positions) et dans une période où l'EURUSD a baissé, ce qui favorise un robot vendeur.
+2. Le holdout (sept.-nov. 2026) est positif sur deux flux de données : HistData +5,4 % (PF 3,1) ; Dukascopy +2,3 % (PF 1,4). Mais il est court (71 à 102 positions) et dans une période où l'EURUSD a baissé, ce qui favorise un robot vendeur.
 
 ## 2. Résultats du vrai code (émulateur), 2007 → 2025, 2 000 au départ, levier 1:30, frais IC Markets Raw
 
@@ -74,15 +74,18 @@ EURUSD M1 HistData du **28/09/2026 au 13/11/2026**. Les versions précédentes s
 
 | Version | Positions | Gagnantes | PF | Résultat | Drawdown max |
 |---|---:|---:|---:|---:|---:|
-| **v11 Équilibré (code final)** | 71 | 76,1 % | 3,12 | **+5,4 %** (+108) | 2,5 % |
-| v10.1 (0,39 %, pour comparaison, sans sélection) | 71 | 76,1 % | 2,86 | +7,2 % | 4,2 % |
+| **v11 Équilibré (code final), HistData 28/09 → 13/11** | 71 | 76,1 % | 3,12 | **+5,4 %** (+108) | 2,5 % |
+| v10.1 (0,39 %, pour comparaison, sans sélection), HistData | 71 | 76,1 % | 2,86 | +7,2 % | 4,2 % |
+| **v11 Équilibré, Dukascopy 28/09 → 30/11** (flux ECN, spread réel bid/ask : médiane 0,3 pip, p95 0,5 pip aux heures de trading) | 102 | 68,6 % | 1,39 | **+2,3 %** (+46) | 3,3 % |
 
-Porte (PF ≥ 1,1, drawdown dans la bande p95) : **franchie**. Réserves :
+Sur Dukascopy, octobre est à l'équilibre (+0,9 sur 49 positions) et novembre à +44,6 (53 positions). **Deux flux de données différents sur la même période donnent 71 et 102 positions et des PF de 3,1 et 1,4.** Les bougies M5 diffèrent légèrement, donc les signaux aussi. Le résultat Dukascopy, proche de la moyenne sur 19 ans (PF 1,39), est le plus représentatif.
+
+Porte (PF ≥ 1,1, drawdown dans la bande p95) : **franchie sur les deux flux**. Réserves :
 - 71 positions, c'est peu ;
 - l'EURUSD est passé de 1,17 à 1,10 sur la période, un régime favorable aux ventes ;
 - un PF supérieur à 3 n'est pas durable : la moyenne sur 19 ans est de 1,4.
 
-Le flux Dukascopy jusqu'au 30/11 (`tools/data/dukascopy_m1.py`) servira de contrôle complémentaire quand il sera complet.
+Données : `data/fresh/` (régénérables avec `tools/data/dukascopy_m1.py` et HistData) ; rapports : `reports/holdout/`.
 
 ## 7. Portes du §8.4
 
@@ -97,7 +100,7 @@ Le flux Dukascopy jusqu'au 30/11 (`tools/data/dukascopy_m1.py`) servira de contr
 | Drawdown Monte Carlo p95 ≤ toléré | coupe-circuit du profil | 13,8 / 19,6 / 24,7 / 29,6 % pour 15 / 20 / 25 / 30 % | OK |
 | Coûts +50 % | PF ≥ 1,1 | 1,30 (fixe) ; 1,36 (WF) | OK |
 | Voisinage | ≥ 70 % rentables | 100 % | OK |
-| Holdout | PF ≥ 1,1, drawdown dans la bande | PF 3,12, drawdown 2,5 % | OK (petit échantillon) |
+| Holdout | PF ≥ 1,1, drawdown dans la bande | HistData PF 3,12, drawdown 2,5 % ; Dukascopy PF 1,39, drawdown 3,3 % | OK (petits échantillons) |
 | Alarme PF > 3 ou Sharpe > 3 | à expliquer | PF 3,12 sur le seul holdout | Expliqué : 71 trades dans une baisse de l'EURUSD ; 1,4 sur 19 ans |
 
 ## 8. Vérification du code (19 scénarios automatiques)

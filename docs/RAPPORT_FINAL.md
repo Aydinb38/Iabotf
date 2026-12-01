@@ -38,9 +38,10 @@ Toutes les portes de validation sont franchies (`docs/VALIDATION.md`, section 7)
 |---|---:|---:|---:|---:|---:|
 | 2007-2025, Équilibré, 2 000 au départ, frais IC Raw (en échantillon) | 11 733 | 74,2 % | 1,39 | +3 131 % (≈ 20 % par an) | 10,4 % |
 | Walk-forward 2009-2025 (hors échantillon, réglages réoptimisés à l'aveugle) | 7 067 | 74,9 % | 1,34 | ≈ 10 % par an à 0,30 % | – |
-| **Holdout 28/09 → 13/11/2026** (jamais vu, testé une fois) | 71 | 76,1 % | 3,12 | **+5,4 %** (+108 €) | 2,5 % |
+| **Holdout HistData 28/09 → 13/11/2026** (jamais vu, testé une fois) | 71 | 76,1 % | 3,12 | **+5,4 %** (+108 €) | 2,5 % |
+| **Holdout Dukascopy 28/09 → 30/11/2026** (flux ECN, spread réel) | 102 | 68,6 % | 1,39 | **+2,3 %** (+46 €) | 3,3 % |
 
-Le holdout est bon, mais court, et l'EURUSD a baissé pendant cette période, ce qui aide un robot vendeur. Il ne faut pas en tirer un rendement « normal ».
+Le holdout est positif sur les deux flux de données, mais court, et l'EURUSD a baissé pendant cette période, ce qui aide un robot vendeur. Le résultat Dukascopy (octobre à l'équilibre, novembre positif) est le plus représentatif. Il ne faut pas en tirer un rendement « normal ».
 
 ### Monte Carlo (journées tirées au hasard, 2 000 €, sur 1 an)
 
@@ -88,6 +89,6 @@ Voir `docs/SURVEILLANCE.md` :
 1. Vous : compiler (F7), lancer le testeur MT5 en ticks réels (2019 → aujourd'hui) avec `IABot_EURUSD_Equilibre.set`, puis m'envoyer le rapport et le fichier `IABot_EURUSD_EURUSD_trades.csv`. Je calcule le Monte Carlo sur **vos** données de courtier.
 2. Démo pendant 3 mois.
 3. Contrôle trimestriel avec `outils/validation.py`, sans retoucher les réglages pour « coller » au dernier trimestre.
-4. Compléter le holdout avec le flux Dukascopy jusqu'au 30/11/2026 (téléchargement limité en débit).
+4. Refaire un holdout tous les 3 mois sur les nouvelles données (`tools/data/dukascopy_m1.py`).
 
 *Les performances passées ne garantissent pas les performances futures. Ce document n'est pas un conseil en investissement. Le trading de CFD sur marge comporte un risque élevé de perte en capital.*

@@ -186,7 +186,10 @@ def s_baseline(check):
 def s_fx(check):
     if P["eurusd_only"]:
         for sym, extra in P["risk_pairs"]:
-            out, log, tr = run("fx_" + sym, ["--data", os.path.join(DATA, f"{sym}_IS.csv"), "--symbol", sym] + extra + Y2016)
+            src = os.path.join(DATA, f"{sym}_IS.csv")
+            if not os.path.exists(src):                      # EURJPY : seules les données MT5 2007-2025 sont téléchargées
+                src = os.path.join(DATA, f"{sym}_MT5c.csv")
+            out, log, tr = run("fx_" + sym, ["--data", src, "--symbol", sym] + extra + Y2016)
             s = summary(out)
             check(len(tr) == 0 and s["requests"] == 0, f"{sym} : aucun ordre envoyé ({len(tr)} trades)")
             check("robot 100 % EURUSD" in log, f"{sym} : message clair dans le journal")
@@ -270,19 +273,24 @@ def s_partial(check):
     check(len(tickets) == len(set(tickets)), "jamais deux clôtures partielles sur la même position")
 
 
-@scenario("10. Limite de perte journalière (risque 4 %, limite 3 %) : arrêt pour la journée")
+@scenario("10. Limite de perte journalière (risque 1 %, limite 1,5 %) : budget vérifié avant chaque entrée, arrêt pour la journée")
 def s_daily(check):
-    out, log, tr = run("daily", ["--data", XAU, "--symbol", SYM, "--set", "InpRiskPercent=4", "--set", "InpMaxDailyLossPct=3",
+    lim = 1.5
+    out, log, tr = run("daily", ["--data", XAU, "--symbol", SYM, "--set", "InpRiskPercent=1", "--set", f"InpMaxDailyLossPct={lim}",
                                  "--set", "InpMaxDrawdownPct=0", "--set", "InpCloseOnDailyLoss=true", "--set", "InpMaxTradesPerDay=4"] + Y2016)
     hits = [datetime.strptime(m.group(1), "%Y.%m.%d %H:%M:%S") for m in re.finditer(r"^(\S+ \S+)  IABot: perte journalière max", log, re.M)]
-    check(len(hits) > 0, f"limite journalière déclenchée ({len(hits)} jour(s))")
     bad = sum(((tr.open_time > h) & (tr.open_time.dt.date == h.date())).sum() for h in hits)
-    check(bad == 0, "aucun nouveau trade le jour même après la limite")
+    check(bad == 0, f"aucun nouveau trade le jour même après la limite ({len(hits)} déclenchement(s))")
+    check("Budget de perte du jour" in log, "budget de perte du jour appliqué avant les entrées (entrées refusées les mauvais jours)")
+    b0 = balance_before(tr).groupby(tr.close_time.dt.date).min()
+    dl = tr.groupby(tr.close_time.dt.date).profit.sum()
+    worst = float((-dl / b0).max() * 100)
+    check(worst <= lim + 0.35, f"perte d'une journée bornée : pire jour {worst:.2f} % (limite {lim} % + glissement)")
 
 
-@scenario("11. Coupe-circuit drawdown max (risque 3 %, limite 10 %) : arrêt définitif + fermeture")
+@scenario("11. Coupe-circuit drawdown max (risque 1 %, limite 5 %) : arrêt définitif + fermeture")
 def s_maxdd(check):
-    out, log, tr = run("maxdd", ["--data", XAU, "--symbol", SYM, "--set", "InpRiskPercent=3", "--set", "InpMaxDrawdownPct=10",
+    out, log, tr = run("maxdd", ["--data", XAU, "--symbol", SYM, "--set", "InpRiskPercent=1", "--set", "InpMaxDrawdownPct=5",
                                  "--set", "InpMaxDailyLossPct=0"])
     m = re.search(r"^(\S+ \S+)  IABot: DRAWDOWN MAX ATTEINT", log, re.M)
     check(m is not None, "coupe-circuit déclenché")
