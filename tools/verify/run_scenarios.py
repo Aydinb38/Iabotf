@@ -30,7 +30,7 @@ PROFILES = {
     # EA EURUSD v9 (100 % EURUSD) : ventes 8h-15h, 10 positions/jour (15 min d'écart), SL 3 ATR, TP 2 R, BE 0,7 R, sortie 15h-17h,
     # risque de base 0,30 % (v11, profil Équilibré) pondéré selon l'heure (x1,5 à 8h ... x0,2 à 14h), 70 % encaissés à +1 R
     "eurusd": dict(title="IABot_EURUSD v12", sym="EURUSD", tp=2.0, trailing=False, win=(8, 15), win_incl_end=False, exit_hour=17,
-                   max_day=10, max_pos=10, min_gap=15, risk=0.45, committee=True, risk_max_mult=1.5, adaptive=True, eurusd_only=True,
+                   max_day=10, max_pos=10, min_gap=15, risk=0.45, risk_classic=0.30, committee=True, risk_max_mult=1.5, adaptive=True, eurusd_only=True,
                    risk_pairs=[("GBPUSD", []), ("EURJPY", [])], gmt=(6, 13),
                    min_trades=500, min_be=20, extra=["--set", "InpExitHour=13", "--set", "InpHoldUntilHour=15"]),
 }
@@ -407,7 +407,7 @@ def s_adaptive(check):
         elif "risque adaptatif -> normal" in line: reduced = False; n_norm += 1
         m = re.search(r"IABot: (VENTE|ACHAT) .*risque ([\d.]+)%\)", line)
         if m:
-            exp = P["risk"] * (0.5 if reduced else 1.0)
+            exp = P.get("risk_classic", P["risk"]) * (0.5 if reduced else 1.0)   # scénario lancé en mode v11 Classique
             if abs(float(m.group(2)) - exp) < 0.0051: ok += 1   # journal à 2 décimales (0,125 % s'affiche 0.12 %)
             else: bad += 1
     check(n_red > 5 and n_norm > 5, f"bascule en mode réduit ({n_red} fois) et retour à la normale ({n_norm} fois)")
