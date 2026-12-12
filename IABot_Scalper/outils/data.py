@@ -1,0 +1,180 @@
+"""data.py - chargeurs de donnees du projet IABot_Scalper.
+
+Tous les chargeurs rendent un dict numpy : t (epoch UTC, ouverture de la barre M1), o, h, l, c (BID), sp (spread
+en prix, NaN si inconnu), v (volume de ticks).  Les heures serveur MT5 (UTC+2 hiver / UTC+3 ete US) sont
+converties en UTC par la regle des serveurs "cloture de New York".
+"""
+import glob
+import io
+import os
+import zipfile
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+HF = os.path.join(ROOT, "data", "hf")
+CACHE = os.path.join(ROOT, "data", "cache")
+os.makedirs(CACHE, exist_ok=True)
+
+
+# ----------------------------------------------------------------------------------------------
+# heure : regles des serveurs MT5 "cloture New York" et heure de New York / Londres
+# ----------------------------------------------------------------------------------------------
+def _nth_sunday(year, month, n):
+    d = datetime(year, month, 1)
+    first = 1 + (6 - d.weekday()) % 7          # weekday(): lundi=0 ... dimanche=6
+    return first + 7 * (n - 1)
+
+
+def _last_sunday(year, month):
+    if month == 12:
+        nxt = datetime(year + 1, 1, 1)
+    else:
+        nxt = datetime(year, month + 1, 1)
+    last = nxt.toordinal() - 1
+    dd = datetime.fromordinal(last)
+    return dd.day - (dd.weekday() + 1) % 7
+
+
+def us_dst_utc_bounds(year):
+    """Debut/fin de l'heure d'ete US en epoch UTC (2e dimanche de mars 2h locale -> 1er dimanche de nov.)."""
+    s = datetime(year, 3, _nth_sunday(year, 3, 2), 7, 0, tzinfo=timezone.utc).timestamp()   # 2h EST = 7h UTC
+    e = datetime(year, 11, _nth_sunday(year, 11, 1), 6, 0, tzinfo=timezone.utc).timestamp()  # 2h EDT = 6h UTC
+    return int(s), int(e)
+
+
+def uk_dst_utc_bounds(year):
+    s = datetime(year, 3, _last_sunday(year, 3), 1, 0, tzinfo=timezone.utc).timestamp()
+    e = datetime(year, 10, _last_sunday(year, 10), 1, 0, tzinfo=timezone.utc).timestamp()
+    return int(s), int(e)
+
+
+def _dst_mask(t_utc, bounds_fn):
+    t_utc = np.asarray(t_utc, np.int64)
+    years = pd.to_datetime(t_utc, unit="s").year.values
+    mask = np.zeros(len(t_utc), bool)
+    for y in np.unique(years):
+        s, e = bounds_fn(int(y))
+        sel = years == y
+        mask[sel] = (t_utc[sel] >= s) & (t_utc[sel] < e)
+    return mask
+
+
+def ny_offset(t_utc):
+    """Decalage (secondes) de l'heure de New York : -5h ou -4h."""
+    return np.where(_dst_mask(t_utc, us_dst_utc_bounds), -4 * 3600, -5 * 3600)
+
+
+def london_offset(t_utc):
+    return np.where(_dst_mask(t_utc, uk_dst_utc_bounds), 3600, 0)
+
+
+def server_to_utc(t_server, winter=2):
+    """Serveur 'cloture NY' : UTC+winter hors heure d'ete US, UTC+winter+1 pendant.
+    L'heure d'ete est evaluee sur l'heure serveur approchee (erreur possible d'une heure pendant 1 h par an)."""
+    t_server = np.asarray(t_server, np.int64)
+    approx_utc = t_server - winter * 3600
+    dst = _dst_mask(approx_utc, us_dst_utc_bounds)
+    return t_server - (winter + dst.astype(np.int64)) * 3600
+
+
+def tod(t_utc, offset):
+    """Secondes depuis minuit dans le fuseau donne (offset en secondes, scalaire ou tableau)."""
+    return (np.asarray(t_utc, np.int64) + offset) % 86400
+
+
+# ----------------------------------------------------------------------------------------------
+# chargeurs
+# ----------------------------------------------------------------------------------------------
+def _pack(df):
+    out = {"t": df["t"].values.astype(np.int64)}
+    for k in ("o", "h", "l", "c"):
+        out[k] = df[k].values.astype(np.float64)
+    out["sp"] = df["sp"].values.astype(np.float64) if "sp" in df else np.full(len(df), np.nan)
+    out["v"] = df["v"].values.astype(np.float64) if "v" in df else np.zeros(len(df))
+    return out
+
+
+def load_bnq(server, symbol, tf="1m", winter=2, utc=True):
+    """Barres MT5 publiees par bnq-ii (heure serveur -> UTC)."""
+    files = sorted(glob.glob(os.path.join(HF, f"bnq-ii__MT5_{server}_{symbol}", tf, "*.parquet")))
+    if not files:
+        raise FileNotFoundError(f"aucune donnee bnq-ii pour {server} {symbol} {tf}")
+    df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    df = df.rename(columns={"time": "t", "open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
+    df = df.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    if utc:
+        df["t"] = server_to_utc(df["t"].values, winter)
+    return _pack(df)
+
+
+def load_oanda(name, gran="1"):
+    """Bougies OANDA publiees par bunqi (UTC). name ex. 'XAUUSD_Gold' ou 'NAS100USD_US-Nas-100'."""
+    files = sorted(glob.glob(os.path.join(HF, f"bunqi__OANDA_{name}", gran, "*.parquet")))
+    if not files:
+        raise FileNotFoundError(name)
+    df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+    cols = {c.lower(): c for c in df.columns}
+    tcol = cols.get("time")
+    if np.issubdtype(df[tcol].dtype, np.number):
+        t = df[tcol].values.astype(np.int64)
+    else:
+        t = pd.to_datetime(df[tcol], utc=True).astype("int64").values // 10**9
+    out = pd.DataFrame({"t": t, "o": df[cols["open"]], "h": df[cols["high"]], "l": df[cols["low"]],
+                        "c": df[cols["close"]], "v": df[cols.get("volume", cols["close"])]})
+    out = out.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    return _pack(out)
+
+
+def ticks_to_m1(df, tcol="timestamp", bid="bid_price", ask="ask_price"):
+    """Agrege des ticks bid/ask en barres M1 bid + spread median de la minute."""
+    t = pd.to_datetime(df[tcol], utc=True).astype("int64").values // 10**9 if not np.issubdtype(
+        df[tcol].dtype, np.integer) else df[tcol].values // 1000
+    m = (t // 60) * 60
+    g = pd.DataFrame({"m": m, "b": df[bid].values, "s": df[ask].values - df[bid].values})
+    agg = g.groupby("m").agg(o=("b", "first"), h=("b", "max"), l=("b", "min"), c=("b", "last"),
+                             sp=("s", "median"), v=("b", "size")).reset_index().rename(columns={"m": "t"})
+    return agg
+
+
+def load_binance(symbol, market="spot"):
+    """Klines 1m Binance (zips mensuels deja telecharges dans data/binance/<symbol>/)."""
+    files = sorted(glob.glob(os.path.join(ROOT, "data", "binance", market, symbol, "*.zip")))
+    parts = []
+    for f in files:
+        with zipfile.ZipFile(f) as z:
+            raw = z.read(z.namelist()[0])
+        d = pd.read_csv(io.BytesIO(raw), header=None)
+        if not str(d.iloc[0, 0]).isdigit():
+            d = d.iloc[1:].astype(float)
+        parts.append(d)
+    d = pd.concat(parts, ignore_index=True)
+    t = d[0].astype(np.int64).values
+    t = np.where(t > 10**14, t // 1000, t) // 1000     # microsecondes (2025+) ou millisecondes
+    out = pd.DataFrame({"t": t, "o": d[1].astype(float), "h": d[2].astype(float), "l": d[3].astype(float),
+                        "c": d[4].astype(float), "v": d[5].astype(float)})
+    out = out.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    return _pack(out)
+
+
+def save_cache(name, d):
+    np.savez_compressed(os.path.join(CACHE, name + ".npz"), **{k: v for k, v in d.items() if v is not None})
+
+
+def load_cache(name):
+    z = np.load(os.path.join(CACHE, name + ".npz"))
+    return {k: z[k] for k in z.files}
+
+
+def slice_time(d, t0=None, t1=None):
+    t = d["t"]
+    a = 0 if t0 is None else int(np.searchsorted(t, t0))
+    b = len(t) if t1 is None else int(np.searchsorted(t, t1))
+    return {k: (v[a:b] if isinstance(v, np.ndarray) and len(v) == len(t) else v) for k, v in d.items()}
+
+
+def ts(s):
+    """'2024-01-31' ou '2024-01-31 12:00' -> epoch UTC."""
+    return int(pd.Timestamp(s, tz="UTC").timestamp())
