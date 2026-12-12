@@ -345,6 +345,7 @@ def run_dev(a, spec):
             "10_pas_d_alarme": not (s.get("pf", 0) > g["alarme_pf"] or (sh_an == sh_an and sh_an > g["alarme_sharpe_an"])),
             "11_complet_positif": blk["periodes"]["P_complet"].get("expR", -1) > g["complet_esperance_min"],
         }
+        portes = {key: bool(ok) for key, ok in portes.items()}        # numpy.bool_ -> bool (JSON)
         blk.update({"wf_decisif": {"wfe": rnd(wfe, 3), "fenetres_pos": rnd(share, 3), "n_fenetres": len(det)},
                     "wf_complet_info": {"wfe": rnd(wfe_c, 3), "fenetres_pos": rnd(share_c, 3), "n_fenetres": len(det_c)},
                     "validation_P_oos": vs, "monte_carlo_P_oos": mc, "couts_x1.5_P_oos": s_stress,
@@ -526,7 +527,7 @@ def run_holdout(a, spec):
     dd = max_dd_pct(rets[np.argsort(ho["t_out"])]) if len(rets) else 0.0
     out = {"variante": vid, "holdout": [h0, h1], "stats": s, "dd_pct_risque_0.5": rnd(dd, 2),
            "bande_dd_p95_pct": rnd(band, 2), "apres_2026_07_01": stats_block(after),
-           "portes": {"pf": s.get("pf", 0) >= spec["holdout_portes"]["pf_min"], "dd_dans_bande": dd <= band}}
+           "portes": {"pf": bool(s.get("pf", 0) >= spec["holdout_portes"]["pf_min"]), "dd_dans_bande": bool(dd <= band)}}
     out["passe"] = all(out["portes"].values())
     save_trades(ho, os.path.join(OUT, f"holdout_{vid}_trades.csv"))
     with open(path, "w", encoding="utf-8") as f:

@@ -209,13 +209,13 @@
    "sharpe_annualise_P_oos": 1.06,
    "portes": {
     "1_trades": true,
-    "2_pf": "False",
+    "2_pf": false,
     "3_t": true,
     "4_dsr": false,
     "5_wfe": true,
     "6_fenetres": false,
     "7_dd_mc": true,
-    "8_couts_x1.5": "False",
+    "8_couts_x1.5": false,
     "9_voisinage": true,
     "10_pas_d_alarme": true,
     "11_complet_positif": true
@@ -1395,13 +1395,13 @@
    "sharpe_annualise_P_oos": 0.41,
    "portes": {
     "1_trades": true,
-    "2_pf": "False",
+    "2_pf": false,
     "3_t": false,
     "4_dsr": false,
     "5_wfe": true,
     "6_fenetres": true,
     "7_dd_mc": true,
-    "8_couts_x1.5": "False",
+    "8_couts_x1.5": false,
     "9_voisinage": false,
     "10_pas_d_alarme": true,
     "11_complet_positif": true
@@ -2606,13 +2606,13 @@
    "sharpe_annualise_P_oos": 1.0,
    "portes": {
     "1_trades": true,
-    "2_pf": "False",
+    "2_pf": false,
     "3_t": true,
     "4_dsr": false,
     "5_wfe": true,
     "6_fenetres": true,
     "7_dd_mc": true,
-    "8_couts_x1.5": "False",
+    "8_couts_x1.5": false,
     "9_voisinage": false,
     "10_pas_d_alarme": true,
     "11_complet_positif": true
@@ -4373,6 +4373,7 @@
  },
  "selection": null,
  "passent": [],
+ "reproduction_base": "C8",
  "reproduction": {
   "P_ancien": {
    "S": {
@@ -4411,5 +4412,5 @@
    }
   }
  },
- "duree_s": 43
+ "duree_s": 41
 }
