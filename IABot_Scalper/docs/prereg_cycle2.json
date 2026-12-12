@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "ecrit_le": "2026-12-12",
+  "note": "Specification du cycle 2 ecrite AVANT tout test de rendement (docs/PREREG.md, addendum 2 ; le texte prime en cas d'ecart). Ne pas modifier apres le premier lancement : toute modification = nouvel addendum date et nouveaux essais au journal.",
+  "donnees": {
+    "source": "OANDA M1 (bunqi), prix moyens ; bid = mid - spread/2",
+    "fin_dev": "2025-12-01",
+    "holdout": ["2025-12-01", "2026-12-12"],
+    "sous_bilan_holdout_apres": "2026-07-01"
+  },
+  "periodes": {
+    "P_ancien": ["2008-07-01", "2016-07-01"],
+    "P_nouveau": ["2016-07-01", "2020-01-01"],
+    "P_oos": ["2020-01-01", "2025-12-01"],
+    "P_complet": ["2008-07-01", "2025-12-01"]
+  },
+  "wf": {
+    "is_mois": 24,
+    "oos_mois": 6,
+    "pas_mois": 6,
+    "debut_is_decisif": "2018-01-01",
+    "debut_is_complet": "2006-07-01"
+  },
+  "ancre": {
+    "zone": "frankfurt",
+    "bascule": "2016-07-01",
+    "minute_avant": 855,
+    "minute_apres": 840,
+    "regime_ancien_sortie_remplacee": {"870": 869}
+  },
+  "L": 15,
+  "k": 3.0,
+  "n_sigma": 20,
+  "jours": "12345",
+  "exclusions": {
+    "bce": "outils/donnees/bce_decisions.csv",
+    "target": ["vendredi_saint", "lundi_paques", "01-05"],
+    "fin_annee": true
+  },
+  "couts": {
+    "spread_rule": {
+      "liquide_debut": 420,
+      "liquide_fin": 1200,
+      "mult_liquide": 1.0,
+      "mult_calme": 2.5,
+      "mult_rollover": 6.0,
+      "rollover_min": 60
+    },
+    "commission_rel": 4.5e-05,
+    "spread_et_glissement": "outils/couts_fusion.json",
+    "stress": 1.5,
+    "fixe_bp": 1.0
+  },
+  "jambes": {
+    "S": {"usd_dir": 1, "entree": "A-L", "sortie": "A", "zone": "frankfurt"},
+    "L": {"usd_dir": -1, "entree": "A", "sortie": "A+L", "zone": "frankfurt"},
+    "M": {"usd_dir": 1, "entree": "frankfurt 480", "sortie": "A", "zone": "frankfurt"},
+    "N": {"usd_dir": -1, "entree": "london 960", "sortie": "ny 960", "zone": "london"}
+  },
+  "variantes": {
+    "C6": {"famille": "W europeen, jambe avant le benchmark", "sym": "EURUSD", "jambes": ["S"], "eligible": true},
+    "C7": {"famille": "W europeen, jambe apres le benchmark", "sym": "EURUSD", "jambes": ["L"], "eligible": true},
+    "C8": {"famille": "W europeen, deux jambes", "sym": "EURUSD", "jambes": ["S", "L"], "eligible": true},
+    "D1": {"famille": "regle (a') KMW, matinee europeenne", "sym": "EURUSD", "jambes": ["M"], "eligible": false},
+    "D2": {"famille": "regle (a) KMW, version Fusion", "sym": "EURUSD", "jambes": ["M", "N"], "eligible": false},
+    "D3": {"famille": "W europeen sur GBPUSD", "sym": "GBPUSD", "jambes": ["S", "L"], "eligible": false},
+    "D4": {"famille": "W europeen sur USDJPY", "sym": "USDJPY", "jambes": ["S", "L"], "eligible": false},
+    "D5": {"famille": "experience naturelle : ancres inversees", "sym": "EURUSD", "jambes": ["S", "L"], "ancres_inversees": true, "eligible": false},
+    "D6": {"famille": "variante retenue, a plat 6 mois apres un IS de 24 mois negatif", "base": "retenue", "eligible": false}
+  },
+  "voisinage": {"L": [10, 15, 20], "k": [2.4, 3.0, 3.6], "part_min": 0.70},
+  "portes": {
+    "trades_min": 200,
+    "pf_min": 1.25,
+    "t_min": 2.0,
+    "t_journalier_min_C8": 2.0,
+    "dsr_min": 0.95,
+    "wfe_min": 0.5,
+    "fenetres_pos_min": 0.60,
+    "dd_mc_p95_max": 20.0,
+    "risque_mc_pct": 0.5,
+    "sims": 10000,
+    "skip": 0.10,
+    "pf_stress_min": 1.10,
+    "alarme_pf": 3.0,
+    "alarme_sharpe_an": 3.0,
+    "complet_esperance_min": 0.0
+  },
+  "essais_avant_cycle2": 175,
+  "essais_cycle2_prevus": 10,
+  "selection": "t le plus eleve sur P_oos parmi les variantes qui passent toutes les portes ; egalite a 0,01 pres -> C8",
+  "holdout_portes": {"pf_min": 1.10, "dd_dans_bande_p95": true}
+}
