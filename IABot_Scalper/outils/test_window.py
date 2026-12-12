@@ -78,6 +78,17 @@ def test_entry_exactly_at_local_minute_and_exit_after():
     assert np.all(lmin_out[~stopped] == 855)
 
 
+def test_no_entry_when_exit_after_friday_close():
+    d = synth(seed=9)
+    # entree 16:00 Londres, sortie 16:55 New York = 23:55 serveur : refusee le vendredi seulement
+    tr = sw.run_module(d, COST, zone_in="london", min_in=960, zone_out="ny", min_out=1015, direction=1, k=3.0)
+    wd = ((tr["t_in"] + sw.zone_offset("london", tr["t_in"])) // 86400 + 3) % 7
+    assert len(tr["r"]) > 100 and not np.any(wd == 4)
+    tr2 = sw.run_module(d, COST, zone_in="london", min_in=960, zone_out="ny", min_out=1005, direction=1, k=3.0)
+    wd2 = ((tr2["t_in"] + sw.zone_offset("london", tr2["t_in"])) // 86400 + 3) % 7
+    assert np.any(wd2 == 4)        # 16:45 New York = 23:45 serveur : autorise
+
+
 def test_pair_direction_usd():
     assert exp_wf2.pair_direction("EURUSD", 1) == -1     # acheter des dollars = vendre EURUSD
     assert exp_wf2.pair_direction("USDJPY", 1) == 1

@@ -125,6 +125,7 @@ ModuleCfg   g_mod[MAX_MODULES];
 ModuleState g_st[MAX_MODULES];
 
 bool     g_isTester = false;
+bool     g_hedging = true;
 ENUM_ORDER_TYPE_FILLING g_filling = ORDER_FILLING_FOK;
 datetime g_lastBarTime = 0;
 datetime g_newsUtc[];
@@ -849,6 +850,16 @@ bool YearEndBlocked(const datetime utc)
    return ((s.mon == 12 && s.day >= 24) || (s.mon == 1 && s.day <= 2));
   }
 
+// sortie prevue un samedi, un dimanche ou apres le vendredi 23:50 (heure serveur) : la position passerait le week-end
+bool ExitAfterWeekClose(const datetime exitUtc)
+  {
+   datetime srv = UtcToServer(exitUtc);
+   int dow = DayOfWeek(srv);
+   if(dow == 6 || dow == 0)
+      return true;
+   return (dow == 5 && MinuteOfDay(srv) > 23 * 60 + 50);
+  }
+
 bool RolloverBlocked(const datetime server)
   {
    if(InpRolloverBlockMin <= 0)
@@ -1078,6 +1089,16 @@ void ModuleOnBar(const int k, const datetime utcNow)
    datetime exitUtc = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, utcNow), g_mod[k].exitMin);
    if(exitUtc <= utcNow)
       exitUtc += 86400;
+   if(ExitAfterWeekClose(exitUtc))
+     {
+      LogDecision("REFUS", k, "sortie prevue apres la cloture du vendredi");
+      return;
+     }
+   if(!g_hedging && CountMyPositions() > 0)
+     {
+      LogDecision("REFUS", k, "compte netting : une position de l'EA est deja ouverte");
+      return;
+     }
    if(NewsBlocked(utcNow, why))
      {
       LogDecision("REFUS", k, why);
@@ -1114,7 +1135,6 @@ void ModuleOnBar(const int k, const datetime utcNow)
 //+------------------------------------------------------------------+
 void RestoreState()
   {
-   datetime utcNow = ServerToUtc(TimeCurrent());
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong tk = PositionGetTicket(i);
@@ -1133,8 +1153,6 @@ void RestoreState()
       PrintFormat("IABot_Scalper: position #%I64u du module %d reprise, sortie prevue %s UTC", tk, k + 1,
                   TimeToString(exitUtc, TIME_DATE | TIME_MINUTES));
      }
-   if(utcNow <= 0)
-      return;
   }
 
 //+------------------------------------------------------------------+
@@ -1240,14 +1258,15 @@ void ExportTrades()
       double swp = HistoryDealGetDouble(tk, DEAL_SWAP);
       double vol = HistoryDealGetDouble(tk, DEAL_VOLUME);
       int dir = (HistoryDealGetInteger(tk, DEAL_TYPE) == DEAL_TYPE_SELL) ? 1 : -1;   // sortie vendeuse = position acheteuse
-      // commission de l'entree (meme position)
-      for(int j = 0; j < total; j++)
+      // commission de l'entree (meme position) : le deal d'entree precede la sortie, recherche a rebours
+      for(int j = i - 1; j >= 0; j--)
         {
          ulong tj = HistoryDealGetTicket(j);
          if(tj == 0 || HistoryDealGetInteger(tj, DEAL_POSITION_ID) != pid || HistoryDealGetInteger(tj, DEAL_ENTRY) != DEAL_ENTRY_IN)
             continue;
          comm += HistoryDealGetDouble(tj, DEAL_COMMISSION) + HistoryDealGetDouble(tj, DEAL_FEE);
          swp += HistoryDealGetDouble(tj, DEAL_SWAP);
+         break;
         }
       datetime tOut = (datetime)HistoryDealGetInteger(tk, DEAL_TIME);
       FileWrite(h, TimeToString(tOut, TIME_DATE | TIME_SECONDS), IntegerToString(dir), DoubleToString(vol, 2),
@@ -1316,8 +1335,9 @@ int OnInit()
    double stored = GlobalVariableCheck(Key("peak")) ? GlobalVariableGet(Key("peak")) : 0.0;
    g_peakEquity = MathMax(stored, AccountInfoDouble(ACCOUNT_EQUITY));
    GlobalVariableSet(Key("peak"), g_peakEquity);
-   if(AccountInfoInteger(ACCOUNT_MARGIN_MODE) != ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
-      Print("IABot_Scalper: compte en netting : un seul module a la fois est conseille");
+   g_hedging = (AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
+   if(!g_hedging)
+      Print("IABot_Scalper: compte en netting : une seule position de l'EA a la fois (les autres entrees sont refusees)");
    if(!g_isTester)
      {
       int live = (int)MathRound((double)(TimeTradeServer() - TimeGMT()) / 3600.0);

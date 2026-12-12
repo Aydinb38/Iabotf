@@ -10,7 +10,8 @@ Un module = (fuseau et minute d'entree, fuseau et minute de sortie, sens, k, N) 
   plus, au moins N/2 jours valides, sinon pas de trade) ; le prix d'une fenetre a l'instant T = cloture de la
   derniere barre ouverte au plus tard a T - 60 s, si elle date de moins de 10 minutes ;
 - jours autorises (1 = lundi ... 5 = vendredi, jour local du fuseau d'entree), pas d'entree du 24/12 au 02/01 (date
-  UTC), ni a moins de 60 minutes de minuit serveur (serveur = New York + 7 h).
+  UTC), ni a moins de 60 minutes de minuit serveur (serveur = New York + 7 h), ni si la sortie prevue tombe apres
+  le vendredi 23:50 serveur ou le week-end.
 Aucune information posterieure a la decision n'est utilisee : sigma ne depend que des jours precedents.
 """
 import numpy as np
@@ -116,6 +117,11 @@ def module_signals(d, zone_in, min_in, zone_out, min_out, direction, k, n_sigma=
     if rollover_min > 0:
         srv_min = ((tin + zone_offset("server", tin)) % 86400) // 60
         ok &= ~((srv_min < rollover_min) | (srv_min >= 1440 - rollover_min))
+    # sortie apres la cloture du vendredi (23:50 serveur) ou le week-end : pas d'entree (meme regle que l'EA)
+    srv_out = tout + zone_offset("server", tout)
+    wd_out = ((srv_out // 86400) + 3) % 7
+    min_out_srv = (srv_out % 86400) // 60
+    ok &= ~((wd_out >= 5) | ((wd_out == 4) & (min_out_srv > 1430)))
     sel = np.flatnonzero(ok)
     ei = e[sel]
     px = c[ei - 1]
