@@ -18,6 +18,8 @@ def local_minutes(t_utc, zone):
         off = data.london_offset(t_utc)
     elif zone == "frankfurt":
         off = data.london_offset(t_utc) + 3600       # CET/CEST = Londres + 1 h (memes dates de changement)
+    elif zone == "tokyo":
+        off = np.full(len(t_utc), 9 * 3600, np.int64)   # JST, pas d'heure d'ete
     elif zone == "utc":
         off = np.zeros(len(t_utc), np.int64)
     else:
