@@ -140,6 +140,11 @@ enum ENUM_ACCOUNT_INFO_INTEGER { ACCOUNT_LOGIN, ACCOUNT_TRADE_MODE, ACCOUNT_LEVE
 enum ENUM_ACCOUNT_INFO_STRING { ACCOUNT_NAME, ACCOUNT_SERVER, ACCOUNT_CURRENCY, ACCOUNT_COMPANY };
 enum ENUM_TERMINAL_INFO_INTEGER { TERMINAL_CONNECTED, TERMINAL_TRADE_ALLOWED, TERMINAL_DLLS_ALLOWED, TERMINAL_PING_LAST };
 enum ENUM_MQL_INFO_INTEGER { MQL_TESTER, MQL_OPTIMIZATION, MQL_VISUAL_MODE, MQL_TRADE_ALLOWED, MQL_DEBUG, MQL_PROFILER };
+enum ENUM_MQL_INFO_STRING { MQL_PROGRAM_NAME, MQL_PROGRAM_PATH };
+enum ENUM_TERMINAL_INFO_STRING { TERMINAL_LANGUAGE, TERMINAL_COMPANY, TERMINAL_NAME, TERMINAL_PATH, TERMINAL_DATA_PATH,
+                                 TERMINAL_COMMONDATA_PATH };
+const int FILE_READ = 1, FILE_WRITE = 2, FILE_BIN = 4, FILE_CSV = 8, FILE_TXT = 16, FILE_ANSI = 32, FILE_UNICODE = 64,
+          FILE_SHARE_READ = 128, FILE_SHARE_WRITE = 256, FILE_REWRITE = 512, FILE_COMMON = 4096;
 enum ENUM_POSITION_PROPERTY_DOUBLE { POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_SL, POSITION_TP, POSITION_PRICE_CURRENT,
                                      POSITION_SWAP, POSITION_PROFIT };
 enum ENUM_POSITION_PROPERTY_INTEGER { POSITION_TICKET, POSITION_TIME, POSITION_TIME_MSC, POSITION_TIME_UPDATE, POSITION_TYPE,
@@ -269,6 +274,7 @@ struct EmuConfig {
   double requote_prob = 0; bool ignore_sltp_on_open = false; bool reject_sltp = false; bool algo_allowed = true;
   long warmup_days = 30; datetime from = 0, to = 0; bool quiet = false; bool visual = false;
   std::string news_file; double quote_usd = 1.0;
+  std::string files_dir = "emu_files";            // MQL5\Files (and common Files) of the emulated terminal
 };
 
 struct Emu {
@@ -484,6 +490,37 @@ long AccountInfoInteger(ENUM_ACCOUNT_INFO_INTEGER p);
 string AccountInfoString(ENUM_ACCOUNT_INFO_STRING p);
 int TerminalInfoInteger(ENUM_TERMINAL_INFO_INTEGER p);
 int MQLInfoInteger(ENUM_MQL_INFO_INTEGER p);
+string MQLInfoString(ENUM_MQL_INFO_STRING p);
+string TerminalInfoString(ENUM_TERMINAL_INFO_STRING p);
+bool SendNotification(const string& text);
+datetime StringToTime(const string& s);
+
+// ------------------------------------------------------------------ files (MQL5\Files and common folder share one directory)
+struct EmuFile { std::FILE* f = nullptr; int flags = 0; char delim = '\t'; bool line_end = false; };
+std::vector<EmuFile>& emu_files();
+int FileOpen(const string& name, int flags, short delimiter = '\t', uint codepage = 0);
+void FileClose(int h);
+void FileFlush(int h);
+bool FileIsExist(const string& name, int common_flag = 0);
+bool FileDelete(const string& name, int common_flag = 0);
+bool FileIsEnding(int h);
+bool FileIsLineEnding(int h);
+string FileReadString(int h, int length = -1);
+uint FileWriteString(int h, const string& text, int length = -1);
+std::string emu_file_text(const string& v);
+std::string emu_file_text(const char* v);
+template <class T>
+std::string emu_file_text(const T& v) {
+  if constexpr (std::is_floating_point<T>::value) { char b[64]; snprintf(b, sizeof b, "%.8g", (double)v); return b; }
+  else if constexpr (std::is_enum<T>::value) return std::to_string((long long)v);
+  else if constexpr (std::is_same<T, bool>::value) return v ? "true" : "false";
+  else return std::to_string((long long)v);
+}
+uint emu_file_write_line(int h, const std::vector<std::string>& parts);
+template <class... A> uint FileWrite(int h, const A&... a) {
+  std::vector<std::string> parts{emu_file_text(a)...};
+  return emu_file_write_line(h, parts);
+}
 
 // ------------------------------------------------------------------ series & indicators
 int Bars(const string& sym, ENUM_TIMEFRAMES tf);

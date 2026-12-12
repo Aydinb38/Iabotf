@@ -71,6 +71,7 @@ int main(int argc, char** argv) {
     else if (a == "--live") E.cfg.tester = false;
     else if (a == "--visual") E.cfg.visual = true;
     else if (a == "--news") E.cfg.news_file = next();
+    else if (a == "--files-dir") E.cfg.files_dir = next();
     else if (a == "--aux") {  // SYMBOL=path.csv : extra symbol readable by the EA (iClose, iTime, iBarShift...)
       std::string kv = next(); auto p = kv.find('='); EmuAux ax; ax.sym = kv.substr(0, p);
       ax.digits = ax.sym.find("JPY") != std::string::npos ? 3 : 5;

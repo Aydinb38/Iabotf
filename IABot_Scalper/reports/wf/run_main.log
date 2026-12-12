@@ -1,0 +1,11 @@
+  252 seances courtes (feries, demi-seances, trous) exclues
+[C1_NAS100_OANDA] 35 fenetres | OOS n=2138 win=39.3 pf=1.076 expR=0.0092 t=1.11 ddR=20.9 /an=123.0 | WFE=5.22 fenetres+=57% | 30s
+  252 seances courtes (feries, demi-seances, trous) exclues
+[C3_NAS100_OANDA] 35 fenetres | OOS n=620 win=36.8 pf=0.778 expR=-0.1261 t=-2.78 ddR=78.9 /an=38.2 | WFE=nan fenetres+=6% | 10s
+  445 seances courtes (feries, demi-seances, trous) exclues
+[C5_XAUUSD_OANDA] 35 fenetres | OOS n=1865 win=37.1 pf=1.13 expR=0.0103 t=1.52 ddR=7.3 /an=107.2 | WFE=0.66 fenetres+=57% | 25s
+  252 seances courtes (feries, demi-seances, trous) exclues
+[C2_NAS100_OANDA] 35 fenetres | OOS n=1309 win=47.8 pf=1.045 expR=0.0118 t=0.56 ddR=24.5 /an=75.2 | WFE=nan fenetres+=20% | 14s
+  252 seances courtes (feries, demi-seances, trous) exclues
+[C4_NAS100_OANDA] 35 fenetres | OOS n=1641 win=37.8 pf=0.972 expR=-0.0162 t=-0.47 ddR=95.9 /an=103.3 | WFE=nan fenetres+=26% | 22s
+FIN

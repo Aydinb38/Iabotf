@@ -35,7 +35,7 @@
 5. **Un win rate élevé est un choix de géométrie, pas un avantage.**
    - Raschke : on obtient 2 à 4 ticks 85 % du temps en cassure de barre 15 min, « probably not » de quoi vivre. Un système à 70 % de gagnants aura six pertes d'affilée à un moment (PR-12).
    - Les EA marketing à 82-91 % de gagnants montrent une perte moyenne supérieure au gain moyen et des « Sharpe » MT5 de 36 à 94 (PR-33). Ce sont des signaux d'alarme.
-   - Les stratégies qui tiennent ont des taux de réussite de 33-44 % (PR-01, PR-14, PR-16).
+   - Les stratégies qui tiennent le mieux dans les sources lues gagnent moins d'un trade sur deux : 37 % par trade et 43 % par jour pour Concretum (PR-01), moins de 45 % pour le système de Davey (PR-27).
 6. **Or (XAUUSD) :** légère persistance intraday (exposant de Hurst 0,505 sur GLD) mais retour à la moyenne sur plusieurs jours (0,469) (PR-18).
    - Les mèches punissent les cassures à stop serré et les scalps à petit objectif (PR-30, qualitatif).
    - Un modèle de scalping « structure de marché » codé ne bat pas des entrées aléatoires (PR-29).
@@ -92,7 +92,7 @@
 | PR-34 | technique | Zhuo Kai Chen (article MQL5) | 16/01/2025 | Hidden Markov Models for Trend-Following Volatility Prediction | C | integral | https://www.mql5.com/en/articles/16830 |
 | PR-35 | technique | Adewumi B. Gbadebo (article MQL5) | 28/09/2026 | Hidden Semi-Markov Models for Duration-Aware Regime Detection in MQL5 | C | integral | https://www.mql5.com/en/articles/24460 |
 
-Répartition : 22 praticien/technique/contexte, 8 retour d'expérience, 5 podcasts lus via transcription (ou YouTube auto-transcrit), 1 broker. Aucune note A dans cet axe : c'est normal pour des praticiens. Les papiers académiques sont traités dans les axes SI et SV.
+Répartition : 20 praticien/technique/contexte (16 + 3 + 1), 9 retours d'expérience, 5 podcasts lus via transcription (ou YouTube auto-transcrit), 1 broker, soit 35 sources. Aucune note A dans cet axe : c'est normal pour des praticiens. Les papiers académiques sont traités dans les axes SI et SV.
 
 ---
 
@@ -132,10 +132,22 @@ FAQ (données jusqu'à décembre 2024) :
   - Sharpe moyen 0,60 ; portefeuille diversifié 1,65.
   - S&P 500 : Sharpe 1,32, CAGR 19,8 %, MDD 23 %. Nasdaq : 1,23, 16,8 %, MDD 26 %. S&P 400 : 0,80. Russell : 0,45.
   - Matières premières anonymisées : Sharpe de −0,30 à 1,11.
-- ETF et actions liquides 2018-août 2024 : portefeuille diversifié avec un Sharpe « exceeds 2 ».
+- ETF et actions liquides 2018-août 2024 (dont BITO, l'ETF bitcoin) : un portefeuille diversifié « would have produced a Sharpe Ratio that exceeds 2 » (graphique seulement, pas de tableau).
 - Heures : la tendance paie de 10:00 à midi, marque une pause au déjeuner, puis reprend de 14:00 à la clôture.
 - Régime : la régression du rendement journalier de la stratégie sur le RSI(5) du SPY de la veille donne un bêta de −3,25 (bp par point de RSI), p = 0,001. Après une hausse récente, le momentum intraday rapporte moins. Les auteurs l'expliquent par la couverture en gamma des dealers.
 - Le VIX ne prédit pas la rentabilité des shorts (p = 0,91).
+- Volatilité : le Sharpe monte avec le VIX d'ouverture, environ 1,50 quand le VIX dépasse 6 et 3,50 au-delà de 40 ; il redescend plus haut, faute d'observations.
+- Figures de la veille (tableau 5, sur 2 620 jours ; l'ensemble fait 12 bp/jour, t 5,34, hit 43 %, Sharpe 1,7) :
+
+  | Figure | Jours | bp/jour | t | Sharpe |
+  |---|---|---|---|---|
+  | NR4 (plus petite étendue des 4 derniers jours) | 660 | 22 | 5,14 | 3,2 |
+  | NR7 | 367 | 16 | 3,07 | 2,5 |
+  | Triangle | 664 | 14 | 3,19 | 2,0 |
+  | Jour de tendance | 215 | −2 | −0,24 | −0,3 |
+
+  Les auteurs jugent le trading quotidien inconditionnel plus fiable, mais suggèrent d'augmenter la mise après NR4, NR7 ou Triangle.
+- Jour de la semaine (tableau 6) : mercredi 18 bp (t 3,42), jeudi 12 bp (t 2,39), vendredi 13 bp (t 2,39), lundi 9 bp (t 1,84), mardi 9 bp (t 2,00).
 - Pires trimestres du S&P 500, stratégie positive à chaque fois :
 
   | Trimestre | S&P 500 | Stratégie |
@@ -164,8 +176,8 @@ FAQ (données jusqu'à décembre 2024) :
 - Signaux en MATLAB, exécution entièrement automatisée.
 - Objectif : environ 10 % par an avec un drawdown faible, sans levier au niveau de chaque stratégie, avec une analyse du pire scénario.
 - Chaque nouvelle stratégie passe d'abord en réel avec 100 000 $ pendant six mois.
-- Loi des grands nombres : avec 60 % de gagnants à 1:1 et un trade par mois, on a environ 20 % de risque d'une année perdante.
-- Il a cessé de suivre les news et les fondamentaux.
+- Loi des grands nombres : avec 60 % de gagnants à 1:1 et un trade par mois, on a environ 20 % de risque d'une année perdante, d'où « it's better to develop strategies that trade more frequently ».
+- « I stopped focusing on fundamentals and news » : selon lui, ces éléments ajoutent du bruit et des biais dangereux aux systèmes automatisés.
 - Coûts : non chiffrés. Note C (entretien, pas de données).
 
 **PR-03 — « Improving the Opening Range Breakout Strategy on SPY » (A. Pagani, 08/07/2026) — résumé seulement (article payant)**
@@ -206,7 +218,9 @@ FAQ (données jusqu'à décembre 2024) :
   | 300 | 13,9 | 1,77 | −7,5 | — | −14,6 |
   | 900 | 3,24 | −1,98 | — | — | −5,9 |
 
-- Hypothèses de remplissage (Sharpe annualisé, colonnes H/K = 120/0,8, 300/0,8, 900/0,8, 120/0,85, 300/0,85) :
+  Cases « — » : non publiées par l'auteur. Pour H = 300, le texte confirme que la dernière valeur correspond à K = 1,25. Pour H = 900, trois valeurs sont publiées sans que la colonne soit précisée : je les attribue à K = 0,8 / 0,85 / 1,25 d'après le tableau des écarts-types (calcul personnel). Lignes publiées mais omises ici : H = 240 → 17,0 / 3,8 / −7,7 / −14,1 / −17,7 ; H = 600 → 6,3 / −1,53.
+
+- Hypothèses de remplissage (Sharpe annualisé, colonnes H/K = 120/0,8, 300/0,8, 900/0,8, 120/0,85, 300/0,85 ; autre tirage que le tableau précédent, les chiffres ne se comparent qu'entre eux ; variantes CLS2/CPS2 à glissement des deux côtés omises : 32,2 / 15,4 / 3,7 / 16,5 / 4,1 et −115 / −66 / −34 / −109 / −56) :
 
   | Hypothèse | 120/0,8 | 300/0,8 | 900/0,8 | 120/0,85 | 300/0,85 |
   |---|---|---|---|---|---|
@@ -255,10 +269,10 @@ Retour à la moyenne absolu sur 3 ans : Sharpe −0,48 (médiane par instrument 
 - Un Sharpe raisonnable à attendre est d'environ 0,24 par instrument. Exemple Eurodollar : au maximum environ 9,3 trades par an.
 - Pour le trading rapide, les coûts ne se prévoient pas : il faut des chiffres issus de trades réels.
 
-**PR-08 — Top Traders Unplugged SI335 avec Rob Carver (15/02/2025) — transcription lue (≈ 0-34 min et segment 1:02-1:09)**
+**PR-08 — Top Traders Unplugged SI335 avec Rob Carver (15/02/2025) — transcription lue (passages sur les horizons et les coûts)**
 - Moins d'une heure, surtout autour de 5 minutes : retour à la moyenne. « Do not do that » à la légère, cela demande une ingénierie lourde.
 - De 1 heure à 1 an : momentum, mais aux horizons courts les coûts le rendent très difficile. Au-delà de 1-2 ans : retour à la moyenne.
-- « Test what you trade and trade what you test ». La diversification entre marchés passe avant tout.
+- « Test what you trade and trade what you test ».
 - Aucun chiffre de performance.
 
 **PR-26 — Kevin Davey, « 3 Common Mistakes in Algorithmic Trading »**
@@ -272,7 +286,7 @@ Retour à la moyenne absolu sur 3 ans : Sharpe −0,48 (médiane par instrument 
 - Système or + euro : ordres au marché à heure fixe (8:00 ET pour l'or, 8:20 ET pour l'euro), suivi de tendance, sortie temporelle, 4 paramètres. Stop au plus petit de 2 500 $ ou de 2 × ATR(15). « Limit orders can be deceiving ».
 - Coûts modélisés : 35 $ par aller-retour (5 $ de commission + 30 $ de glissement).
 - Coûts mesurés en incubation sur plus de 60 trades : euro 15,2 $, or 38,5 $ (« slightly worse than predicted »), ensemble 30,3 $.
-- Résultats annoncés « hypothetical » : walk-forward jusqu'en juin 2009 puis réel jusqu'en juillet 2012, 248 215 $ sur 1 contrat de chaque (2006-2012 YTD). Win rate inférieur à 45 %. Drawdown de 25 855 $ sur l'or et 27 325 $ sur l'ensemble (equity journalière). Le système or gagne très peu à la vente.
+- Résultats présentés comme hypothétiques (courbe 1/2006-7/2012 qui sépare « walkforward development testing » et « real time performance », 1 contrat de chaque, 35 $ de coûts inclus) : 248 215 $ au total, toutes les années positives (2008 : or +130 $ seulement). Win rate inférieur à 45 % pour chaque marché. Drawdown en trades clôturés de 25 855 $ sur l'or et 10 263 $ sur l'euro ; 27 325 $ pour l'ensemble en equity journalière. « Gold System makes very little on Short Side » ; « Walkforward period was primarily uptrend ». Les coûts d'incubation sont étiquetés « Actual (treat as hypothetical) ».
 - Monte Carlo : avec 25 000 $ de départ, 29 % de ruine et 44,8 % de drawdown médian ; avec 50 000 $, 2 % et 26,9 %.
 - Exemple ES 5 min : « System created in 5 minutes… but will NEVER work in real time ».
 - Drapeau : webinaire commercial qui vend le code du système (200 $ de réduction).
@@ -289,12 +303,12 @@ Ce qu'elle observe sur les sessions :
 
 Ce qui marche ou casse :
 - Les « simple volatility breakout systems will always have an edge ». Problème : la friction, car on entre dans le sens du mouvement à des moments de moindre liquidité. On ne peut pas y mettre beaucoup de taille et c'est beaucoup de travail.
-- Win rate : une cassure de canal avec un très petit objectif donne 70 % de gagnants. Une cassure de barre 15 minutes à certaines heures donne 2 à 4 ticks 85 % du temps (« Are you going to make a living off that? Probably not »). Un système à 70 % aura six pertes d'affilée à un moment.
+- Win rate : une cassure de canal avec un très petit objectif donne 70 % de gagnants. Une cassure de barre 15 minutes à certaines heures donne 2 à 4 ticks 85 % du temps (« Are you going to make a living off that? Probably not »). Un nouveau plus haut ou plus bas de taux de variation sur 30 barres donne « 0.5 ATR more in the direction of that about 70 percent of the time ». Un système à 70 % aura six pertes d'affilée à un moment.
 - Persistance de tendance : 7 clôtures consécutives du même côté de la SMA 5, ce qui arrive 9-12 fois par an. Entrer à la clôture du jour 7 ne gagne qu'un peu plus d'une fois sur deux, mais sur un panier de 14 marchés ce n'a « never had a losing year » (déclaratif).
 - 10 % des trades font environ 60 % des profits. Il faut augmenter le levier quand le volume et l'étendue confirment, et le réduire dans le « low volume chop ».
 
 Méthode :
-- Modèles à « no more than two variables and maybe one filter », échantillons de centaines de cas, tests multi-marchés, blocs de 2 ans comparés.
+- Modèles à « no more than two variables and maybe one filter », échantillons de centaines de cas, tests multi-marchés, résultats découpés en segments de 5 et 10 ans. Pour un système, elle développe sur le milieu des données puis teste sur les blocs du début et de la fin.
 - Retirer les 3 plus gros gains et les 3 plus grosses pertes pour vérifier la robustesse.
 - Stops plus larges qu'avant (3 ATR contre 2,5) parce que les consolidations sont plus bruitées.
 
@@ -307,22 +321,22 @@ Expérience personnelle :
 Drapeaux : tout est déclaratif, sans chiffres audités.
 
 **PR-13 — Active Trader, août 2000, entretien de Linda Bradford Raschke (« The rituals of trading »)**
-- Sur le S&P, elle tient ses positions environ 10 minutes en moyenne, fait 2 à 6 trades par jour et 90 % au marché.
+- Sur le S&P, elle tient ses positions environ 10 minutes en moyenne, fait 2 à 6 trades par jour et 90 % au marché. En parallèle, elle garde des positions sur les futures Nasdaq « two weeks or so » (ils « trend more than the S&Ps » mais le spread y était d'environ 1 000 $).
 - Règle : plus un marché est volatil, ou plus sa « intraday line » est longue (le chemin total parcouru dans la journée), plus on peut scalper court.
 - Marché en tendance avec du volume : ordres au marché. Range ou « chop » : ordres limites, et l'objectif doit être placé à l'avance.
 - Scalp de 2 à 4 points sur le S&P : 3 points de risque. Sur la plupart des autres marchés : 500 $ par contrat.
-- « Your execution skills account for at least 50 percent of your bottom line ». Ordres en « bracket » (limite en dessous + buy stop au-dessus).
+- « Your execution skills account for at least 50 percent of your bottom line ». En range, elle place l'ordre de sortie à l'avance (« If I buy the S&Ps at 1,420, I need to have an offer out there at 1,424 »).
+- Sorties en deux morceaux (« I usually do my trades in two pieces… take half off »). Pas d'entrée progressive (« I usually don't average into trades »). Jamais de stop-and-reverse, mais elle cherche les signaux ratés, qui donnent souvent de forts mouvements en sens inverse.
 - Beaucoup de traders gagnent le matin et rendent tout dans la dernière heure.
-- 90 % de son travail porte sur le prix seul. Les indicateurs servent à repérer de nouveaux plus hauts ou plus bas de momentum. Elle suit le TICK et le TRIN.
+- « Ninety percent of what I do is price-based ». Les indicateurs servent à repérer de nouveaux plus hauts ou plus bas de momentum, signe de continuation ; elle utilise un simple taux de variation. Elle se sert du TICK NYSE comme d'un oscillateur de momentum.
 - Pas de chiffres de performance.
 
 **PR-09 — Top Traders Unplugged ép. 75, Barnaby Cardwell (2015) — transcription lue**
 - CTA court terme entièrement automatisé : plus de 50 systèmes, environ 60 marchés futures, 3-4 jours de détention moyenne, drawdown visé 10 %, environ 100 M$ gérés, positif chaque année depuis novembre 2008 (déclaratif).
 - Entrées : « burst » de momentum intraday suivi d'une pause de consolidation. Stop fixe et sorties temporelles. Les stops qui collent à la volatilité échouent en intraday à cause des faux départs.
-- Effets d'ouverture et de gap (Crabel). Les systèmes doivent marcher sur tous les marchés. Il choisit des zones de paramètres plutôt que des optimums.
-- Il incube jusqu'à un nouveau plus haut d'equity avant le réel.
-- « Data » est le plus gros problème. Il vérifie les P&L suspects autour des annonces de 13:30 (heure de Londres) et réévalue sans cesse le glissement.
-- Garde-fous en couches : limite de trades par seconde et par minute.
+- Effets d'ouverture et de gap : point de départ trouvé chez Toby Crabel (« the market moves differently on the open than it does in any other parts of the day »). « Our models have to trade, have to work on all markets… That's how we know our system is robust. »
+- « Data is the biggest problem » en intraday (changements de tick, d'horaires, liquidité). Il conteste les backtests qui gagnent beaucoup autour de 13:30 (heure de Londres), heure de publication des chiffres économiques : « Is it realistic we're getting those prices? »
+- Déploiement : simulateur, puis « very small size in the real market ». Garde-fous en couches : « We limit the amount of trades we can do per second, or minute, or market ». Au moins deux personnes surveillent l'exécution en permanence (« Anyone who says things don't go wrong with auto-execution is lying »).
 
 **PR-02** (voir 2.1) : incubation de six mois avec 100 000 $ réels.
 
@@ -353,7 +367,7 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 - En test, elle échoue sur les trois critères : Sharpe −0,18 au prix de déclenchement, −0,005 R par trade, et elle ne bat que 30 % des tirages aléatoires. Seules 2017 et 2018 sont positives.
 - Autres constats lus dans le post :
   - les 10 meilleurs trades font 66 % du profit ; le trade médian est −1 R ;
-  - le cinquième de jours le plus calme fait −27 bp/jour, le plus large +37 bp ;
+  - classées selon l'étendue du jour, les 24 règles de gap perdent 27 bp/jour dans le cinquième de jours le plus calme et gagnent 37 bp dans le plus large ; mais cette étendue n'est connue qu'après la clôture (« cannot be traded ») : le classement montre seulement d'où un avantage devrait venir ;
   - glissement 0,16 R en données minute contre 0,04 R en données seconde ;
   - la version qui prend signal et volume dans les futures a un Sharpe de −0,31 ;
   - le volume de la barre d'ouverture du fournisseur a sauté (×4 en mars 2025, ÷10 en mai 2026).
@@ -363,8 +377,8 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 **PR-15 — D. Melchin, « Opening Range Breakout for Stocks in Play » (QuantConnect Research, 13/12/2024)**
 - Backtest sur la seule année 2016 (drapeau rouge : moins de 2 ans) : Sharpe 2,396 ; 17 des 25 combinaisons de paramètres battent le benchmark.
 - Un filtre ATR supérieur à 1 % du prix donne un Sharpe de 2,237, PSR 97 %.
-- Statistiques intégrées : win rate 17 %, ratio gain/perte 6,14, frais 693 808 $ pour 10 M$.
-- Commentaires de lecteurs : « backtest doesn't look good for other years », coûts d'environ 25 %, décalage entre backtest et réel selon la résolution (minute ou seconde) des stops.
+- Statistiques du backtest intégré (Sharpe 2,237, capital 10 M$) : CAR 15,248 %, drawdown 2,3 %, win rate 17 %, ratio gain/perte 6,14, frais 693 808 $, capacité estimée 1,8 M$.
+- Commentaires de lecteurs : « The backtest doesn't look good for other years. Does it overfit? » ; un autre juge les coûts difficiles à contenir (« 25% that's only trading 6 symbols ») ; le placement du stop diffère selon que le backtest tourne en résolution minute ou seconde.
 
 **PR-16 — Réplication GitHub de Zarattini & Aziz (2023), ORB 5 min sur QQQ, janv. 2016-févr. 2023**
 - Reproduction : 1 775 trades contre 1 795 dans le papier, Sharpe 1,06 contre 1,12.
@@ -390,7 +404,7 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 
 *Exemples où sauter une règle change le signe*
 - Spread instantané contre ticks réels sur les indices synthétiques Drift Switch : sur DSI30, spread moyen 0,069 %, soit environ 9 fois l'instantané. Il s'élargit avec la tendance : 0,038 % quand les 15 dernières minutes ont peu bougé, 0,120 % quand elles ont bougé de plus de 2 écarts-types. DSI30 15 min : +43,6 % brut, −20,6 % net sur 31 jours.
-- Swap ignoré : un test or overnight gagne 1 136 $ brut, alors que le swap payé sur les mêmes nuits vaut environ 1 590 $.
+- Swap ignoré : un test or overnight dans le Strategy Tester Deriv (472 nuits, 2023-2026, achat 22:15 serveur, vente 07:00, 0,05 lot) gagne +1 136 $ (t 0,46 : non significatif ; à 17:15 New York l'hiver, cette version entrait avant la réouverture) ; le swap payé sur les mêmes nuits vaut environ 1 590 $, « more than half of the gross gain ». « Without swap the rule looks twice as good as it is. »
 - Choisir le meilleur réglage en échantillon : positif hors échantillon seulement 49 % du temps. Même le 1 % des meilleurs Sharpe en échantillon (≥ 3,25) n'est positif hors échantillon que 50 % du temps.
 - Sans référence : l'effet « Gotobi » fait +2,20 bp (t 5,1), mais les jours ordinaires font +1,56 bp. Le vrai apport n'est que d'environ 0,6 bp.
 
@@ -409,14 +423,14 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 
 *Autres familles*
 - Smart Money Concepts (BOS, MSS, sweep, FVG, order block) : 21 sur 50 battent l'entrée aléatoire, alors qu'un pile ou face en donnerait 25. Aucune n'est significative (t maximal 1,04). Sur le forex M5 de Deriv, le spread vaut 28-34 % de l'ATR 5 minutes.
-- Cassure contre fade de la bougie 1 heure (12 symboles, 91 943 trades par variante) :
+- Cassure contre fade de la bougie 1 heure précédente (12 symboles FTMO, mai 2025-oct. 2026, rejoué en M5 avec le spread médian de la barre, 91 943 trades par variante ; extrait de 2 des 5 variantes) :
 
   | Variante | Win rate | R moyen |
   |---|---|---|
   | Cassure, stop au bord opposé, objectif 1 R | 48,6 % | −0,057 |
   | Fade, stop d'un range, objectif au milieu | 63,1 % | −0,051 |
 
-  Les deux s'additionnent à environ « moins deux spreads ».
+  Le fade est le miroir de la cassure : le fade « objectif au bord opposé » (−0,044 R) et la cassure « stop au bord opposé » (−0,057 R) s'additionnent à « minus two spreads » (≈ −0,10 R). « A 63% win rate did not help: the losses were larger than the wins. »
 - Effets lents :
   - Lundi long en séance cash sur 6 indices : +7,7 bp, t 2,37 sur 389 lundis ; hors échantillon +8,7 bp, t 2,34. « Small edge, watch ».
   - Achat de creux en tendance haussière (au-dessus de la SMA 200, RSI(2) < 10) : +40,7 bp hors échantillon mais −2,8 bp en échantillon. Une entrée aléatoire les jours de tendance fait aussi bien : c'est un pari sur le marché haussier.
@@ -437,9 +451,10 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
   | 40 % finaux | 1 228 | +5,49 bp | 3,57 |
   | Avant swap | 2 489 | +4,44 bp | 4,63 |
 
-- Le mercredi est négatif (−1,07 bp). Le dimanche est exclu car il ferait chuter à +1,56 bp (t 1,68).
-- L'effet n'apparaît que vers 2019 et n'est fort que depuis 2021. Écart-type d'environ 48 bp par nuit.
-- Un stop serré de 2 % transforme +1 136 $ en −83 $.
+- Par jour d'ouverture : lundi +3,02 bp, mardi +5,58 bp, mercredi −1,07 bp, jeudi +3,46 bp. Le mercredi soir porte le triple swap chez un broker GMT : l'auteur dit que l'exclure y est « a cost rule rather than a curve fit ». Le dimanche est exclu ; l'inclure ferait chuter le résultat à +1,56 bp (t 1,68), et l'auteur reconnaît que ce choix a été fait après avoir vu les données.
+- Référence : la même détention de 9 h lancée à chacune des 23 autres heures « never did as well ». Mais les heures voisines sont proches de zéro (17:00 négatif, 19:00 à peine positif) : un pic sur une seule heure peut aussi être un résultat de fouille de données.
+- L'effet n'apparaît que vers 2019 et n'est fort que depuis 2021 ; de 2012 à 2018, la simulation à lot fixe est à plat (−106 $ en sept ans). Écart-type d'environ 48 bp par nuit (l'avantage vaut environ 1/17 du bruit).
+- Un stop d'urgence de 2 % transforme +1 136 $ en −83 $ (le test Strategy Tester à 22:15 serveur). La simulation monétaire de l'auteur utilise lundi, mardi et jeudi soir avec un stop de 2,3 %.
 - Le spread de l'or vaut environ 15 points la majeure partie de la journée, mais 28 à 35 points autour du rollover quotidien sur un broker GMT. La version réelle attend jusqu'à 90 minutes un spread normal.
 - Sur un serveur GMT+2/+3, la détention reste dans une seule journée serveur et ne paie aucun swap.
 
@@ -450,6 +465,7 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 *Note C* : retour d'expérience très détaillé, avec méthode et code publics, mais non revu par des pairs. Aucun produit payant dans l'article. **C'est la source la plus directement transposable à notre EA.**
 
 **PR-29 — R. Baraja, « A gold scalping model with half a million views, coded step by step » (09/12/2026)**
+- Codage des règles d'une vidéo YouTube de Brad Goh (The Trading Geek) vue plus d'un demi-million de fois ; l'auteur du blog se dit non affilié.
 - Modèle « structure de marché » sur trois unités de temps : H1 pour la direction, M15 pour les zones en partie bon marché ou chère, M5 pour le déclencheur après un sweep. Objectif ≥ 2 R.
 - Test : XAUUSD M5 de janv. 2021 à nov. 2026, environ 410 000 barres, spread réel des barres + commission, 1 % de risque, stop compté en premier.
 - Entonnoir : 4 387 zones → 2 128 → 579 changements de structure → 247 remplissages → 222 trades (version B) et 118 (version A).
@@ -543,8 +559,8 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 - L'autocorrélation négative des rendements minute reflète un retournement bruité. Conclusion de l'auteur : « unlikely to yield profit after costs ».
 
 **PR-21 — K. Longmore, « How To Trade Forex: A No-Nonsense FX Guide for Retail Traders » (FXEmpire, 25/07/2025)**
-- 70 à 90 % des comptes forex de particuliers perdent. Points à surveiller : CFD contre broker, « last look », ordres limites des particuliers qui peuvent glisser.
-- « no sense for retail to attempt scalping in FX », « brain surgery on a roller coaster ». Il recommande des détentions de quelques jours à quelques semaines.
+- 70 à 90 % des comptes forex de particuliers perdent. Désavantages d'exécution cités, dont le « last look » (le broker voit l'ordre puis l'accepte, le rejette ou le recote).
+- « it makes no sense for retail traders to attempt "scalping" trades in FX. Even if you have an edge, you'll get eaten by costs ». « Trying to scalp retail FX is like trying to perform brain surgery on a roller coaster. » Il recommande des détentions de quelques jours à quelques semaines.
 - Spreads : EUR/USD à 0,1 pip pendant le chevauchement Londres-New York (8-12 h EST) ; GBP/USD à 3-5 pips en séance asiatique contre 0,8 pip à Londres.
 - Avantages faibles cités :
   - les devises étrangères tendent à s'apprécier contre l'USD pendant les heures ouvrées américaines (bruité, l'auteur a arrêté quand la volatilité FX était faible) ;
@@ -553,11 +569,11 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 - Un portefeuille forex à Sharpe 1 est « a win ». Mieux vaut combiner plusieurs avantages moyens.
 
 **PR-24 — C. Alvarez, « Out-of-sample testing and luck » (12/07/2017)**
-- Retour à la moyenne sur actions du S&P 500 avec ConnorsRSI, environ 1 000 variantes. Échantillon 2007-2016, test 2002-2006 puis inversé.
-- La variante n°1 en échantillon finit 925e sur 1 000 hors échantillon. La n°50 finit 138e.
-- Le décile supérieur fait 26,52 % de CAR hors échantillon, soit 3,4 fois une stratégie SPY au-dessus de la MM200. Mais seulement 38 % de ses variantes restent dans les 20 % meilleures.
-- En choisissant une seule variante du top 100, on pouvait tomber à 14,4 % de CAR.
-- Méthode : juger le concept par décile, pas une variante unique. Une stratégie aléatoire donne une droite de régression plate.
+- Retour à la moyenne sur actions du S&P 500 avec ConnorsRSI, environ 1 000 variantes (AmiBroker, données Norgate). Découpage 1 : échantillon 2007-2016, test 2002-2006. Découpage 2 : échantillon 2002-2011, test 2012-2016.
+- Découpage 1 : la variante n°1 en échantillon finit 925e sur 1 000 hors échantillon ; la n°50 finit 138e.
+- Découpage 1 : le décile supérieur fait 26,52 % de CAR hors échantillon, soit 3,4 fois une stratégie SPY au-dessus de la MM200. Mais seulement 38 % de ses variantes restent dans les 20 % meilleures (« over a 60% chance of picking a variation that did not pass »), et 4 % tombent dans les 20 % pires.
+- Découpage 2 : décile supérieur à 27,59 % de CAR (2,5 fois la référence), 34 % dans les 20 % meilleures, 8 % dans les 20 % pires ; seules 24 % des variantes du top 100 font plus de deux fois la référence, donc 76 % de risque d'en choisir une qui échoue.
+- Méthode : juger le concept par décile, pas une variante unique. Une stratégie d'entrées et sorties aléatoires donne une droite de régression « basically flat ».
 
 **PR-25 — StockCharts ChartSchool, « RSI(2) » (Larry Connors, 18/03/2024)**
 - Filtre de tendance : SMA 200. Acheter si RSI(2) < 10 (mieux < 5), vendre si > 90 (mieux > 95). Sortie au passage au-dessus ou en dessous de la SMA 5.
@@ -589,7 +605,7 @@ Drapeaux : tout est déclaratif, sans chiffres audités.
 - « Mid-frequency » : de quelques minutes à quelques semaines. Le glissement peut dominer les coûts d'un ordre de grandeur.
 - La loi d'impact en racine carrée crée, en simulation, un paradoxe d'arbitrage.
 - Le backtest sert à valider, pas à chercher, et il est toujours optimiste. Il faut réconcilier chaque jour le backtest et le réel.
-- Spreads du G10 forex inférieurs à 1 bp, donc avantages faibles et facile de se tromper soi-même. Les papiers académiques ont 5-10 ans de retard sur l'industrie.
+- Spreads du G10 forex inférieurs à 1 bp. En devises, les avantages sont « very very weak », au point qu'il devient « much easier to fool yourself and just find effects that are not really there ». Les papiers académiques ont 5-10 ans de retard sur l'industrie.
 - Pas de chiffres de performance.
 
 **PR-09** (voir 2.3) : garde-fous en couches, vérification des données autour des annonces, glissement réévalué en continu.
@@ -672,7 +688,7 @@ Les praticiens sont unanimes : le win rate se règle par la géométrie objectif
 - EA à 82-91 % de gagnants avec une perte moyenne supérieure au gain moyen (PR-33) ;
 - point mort à 66,67 % quand on risque 2 pour gagner 1 (PR-11).
 
-Les stratégies robustes lues gagnent entre 33 % et 44 % des trades : 37 % par trade et 43 % par jour pour Concretum, 33,6 % pour l'ORB de Marx, moins de 45 % pour Davey.
+Les stratégies qui tiennent le mieux dans les sources lues gagnent entre 32 % et 45 % des trades : 37 % par trade et 43 % par jour pour Concretum, moins de 45 % pour Davey, 32,56 % pour le walk-forward HMM (PR-34). Le modèle or de Baraja (34,7 % à 2 R) montre qu'un win rate bas n'est pas non plus un gage de qualité : il faut regarder l'espérance nette.
 
 **Recommandation** : présenter le win rate comme un paramètre de profil (par exemple un profil « haut win rate » avec objectif proche et stop plus large), en avertissant du skew négatif. Ne jamais l'optimiser seul : optimiser l'espérance nette et le drawdown, puis choisir le profil.
 
@@ -681,8 +697,8 @@ Les stratégies robustes lues gagnent entre 33 % et 44 % des trades : 37 % par t
 - **Praticiens :**
   - réduire l'activité dans le « low volume chop » et l'augmenter quand volume et étendue se dilatent (PR-12) ;
   - le contexte se détecte plus vite à l'œil qu'avec un modèle (PR-12) ;
-  - le RSI(5) de la veille prédit négativement le momentum intraday (PR-01) ;
-  - les journées calmes sont perdantes pour l'ORB (−27 bp/jour pour le quintile le plus calme contre +37 bp pour le plus large) (PR-14) ;
+  - le RSI(5) de la veille prédit négativement le momentum intraday (PR-01) ; le même momentum gagne davantage après un jour NR4 (22 bp/jour contre 12) et quand le VIX d'ouverture est élevé (PR-01) ;
+  - les journées calmes sont perdantes pour les règles de gap et d'ORB (−27 bp/jour pour le cinquième le plus calme contre +37 bp pour le plus large), mais l'étendue du jour n'est connue qu'après la clôture : il faudrait un indicateur qui l'annonce à l'avance (PR-14) ;
   - les règles de régime ne marchent que dans leur régime (PR-28).
 - **Modèles MT5 :**
   - HMM de volatilité : PF 1,73 contre 1,48 sur une seule année hors échantillon, mais seulement 1,10 en walk-forward depuis 2004 (PR-34) ;
@@ -725,14 +741,14 @@ Chaîne qui revient chez Davey (PR-27), Cardwell (PR-09), Zarattini (PR-02), Mar
   - bandes construites sur la moyenne de |close(HH:MM)/open − 1| sur N jours, ajustées du gap ;
   - décisions à HH:00 et HH:30 entre 10:00 et 15:30 New York ;
   - stop = max(bande, VWAP) pour un long et min(bande, VWAP) pour un short ;
-  - sortie à 15:55 New York (22:55 serveur) ;
+  - sortie à la clôture cash (le papier sort à la clôture ; 15:55 New York = 22:55 serveur dans notre adaptation, pour éviter l'élargissement du spread de fin de séance — à tester) ;
   - taille visant 2 % de volatilité quotidienne, levier plafonné.
 - *Paramètres à explorer en zones (pas en optimum)* : lookback de 14 à 90 jours ; multiplicateur de 1,0 à 1,5 ; option de filtre RSI(5) ; option de pause au déjeuner (12:00-14:00 NY).
 - *Fréquence* : environ 1 à 2 trades par jour et par indice. *Unité de temps* : M1 pour les bandes et le VWAP, décision toutes les 30 min.
 - *Sensibilité aux coûts* : moyenne à forte (edge de l'ordre de quelques bp par trade). Le test doit inclure le spread réel de l'heure et la commission.
 - *Preuves* :
   - pour : PR-01 (SPY 2007-2024, Sharpe 1,33 net ; future S&P Sharpe 1,32 ; Nasdaq 1,23), PR-04 (17 %/an net) ;
-  - contre : PR-28 (une définition voisine échoue sur CFD), années 2016-2017 négatives, 2025 plat.
+  - contre : PR-28 (une définition voisine échoue sur CFD), années 2016 (−12,8 %) et 2017 (−6,9 %) négatives, 2025 quasi plat (+1,0 % de janvier à août).
 
 **H-PR2 — ORB 5/15/30 min filtré, sur USTEC et US500 (secondaire, ou filtre de H-PR1)**
 - *Règles* :
@@ -747,7 +763,7 @@ Chaîne qui revient chez Davey (PR-27), Cardwell (PR-09), Zarattini (PR-02), Mar
   - contre : PR-14 (échec hors échantillon pré-enregistré), PR-28 (t ≤ 1,35), PR-15 (une seule année).
 
 **H-PR3 — XAUUSD : module de session prudent**
-- *a)* Règle overnight « réouverture des métaux » : achat à 18:00 New York (01:00 serveur), vente à 03:00 New York (10:00 serveur), du lundi au jeudi soir. On attend que le spread redevienne normal (jusqu'à 90 min). Stop large (3 sigma, pas 2 %).
+- *a)* Règle overnight « réouverture des métaux » : achat à 18:00 New York (01:00 serveur), vente à 03:00 New York (10:00 serveur), du lundi au jeudi soir ; variante à tester sans le mercredi, comme dans la simulation monétaire de l'auteur. On attend que le spread redevienne normal (jusqu'à 90 min). Stop d'urgence large : l'auteur utilise 2,3 %, alors qu'un stop de 2 % a détruit le résultat dans son test au Strategy Tester. La règle s'écrit en heure de New York, pas en heure serveur fixe.
 - *b)* Test d'un momentum intraday de type « Noise Area » sur l'or pendant la séance de Londres et de New York (H = 0,505 intraday).
 - *Sensibilité aux coûts* : forte. *Preuves* : PR-28 (+2,74 bp par trade, t 2,86, effet depuis 2019-2021), PR-18 ; contre : PR-29, PR-30.
 - Ce n'est pas du scalping. À présenter comme module de diversification, sous réserve de validation.
@@ -760,9 +776,10 @@ Chaîne qui revient chez Davey (PR-27), Cardwell (PR-09), Zarattini (PR-02), Mar
 - À coder dans le banc de test pour vérifier que le moteur de simulation ne crée pas de profits fantômes (rebond bid-ask, ordre intra-barre). Preuves : PR-05, PR-06. Si ce contrôle sort très positif en ticks réels, le moteur ou le modèle de remplissage est suspect.
 
 **H-PR6 — Filtre de régime « participation / volatilité » (transversal)**
-- Variables candidates : étendue de l'opening range rapportée à sa moyenne sur 14 jours, volatilité réalisée relative, RSI(5) de la veille (Concretum), efficiency ratio (PR-35).
-- But : couper l'activité dans le chop calme, pas prédire la direction.
-- Preuves : PR-01 (RSI(5), p = 0,001), PR-14 (quintile calme négatif), PR-12, PR-34 (faible).
+- Variables candidates : étendue de l'opening range rapportée à sa moyenne sur 14 jours, volatilité réalisée relative, RSI(5) de la veille (Concretum), figure NR4/NR7 de la veille (Concretum), efficiency ratio (PR-35).
+- But : moduler la taille ou couper l'activité dans le chop calme, pas prédire la direction.
+- Preuves : PR-01 (RSI(5), p = 0,001 ; NR4 22 bp/jour, t 5,14, contre 12 bp inconditionnel ; Sharpe plus élevé quand le VIX est haut), PR-14 (cinquième de jours calme négatif, mais classement fait après la clôture), PR-12, PR-34 (faible).
+- Attention : les figures de la veille et le VIX ont été testés par les auteurs sur le même échantillon que la stratégie. Ce sont des pistes de modulation, à revalider hors échantillon.
 
 **H-PR7 — Module d'exécution et de budget de coûts (transversal, obligatoire)**
 - Pas d'entrée si le spread courant dépasse k × le spread médian de l'heure (k de 1,5 à 2).

@@ -794,3 +794,69 @@ double TesterStatistics(ENUM_STATISTICS s) {
     default: return 0;
   }
 }
+
+
+// ------------------------------------------------------------------ strings, notifications, files
+string MQLInfoString(ENUM_MQL_INFO_STRING p) { return p == MQL_PROGRAM_NAME ? string("EmuEA") : string("emu"); }
+string TerminalInfoString(ENUM_TERMINAL_INFO_STRING p) {
+  if (p == TERMINAL_COMMONDATA_PATH || p == TERMINAL_DATA_PATH) return string(E.cfg.files_dir);
+  return string("MQL5 emulator");
+}
+bool SendNotification(const string& text) { emu_print_line("NOTIFICATION: " + text.s); E.event_counts["notification"]++; return true; }
+datetime StringToTime(const string& s) {
+  int y = 0, m = 0, d = 0, hh = 0, mi = 0, ss = 0; char sep1 = 0, sep2 = 0;
+  int k = sscanf(s.s.c_str(), "%d%c%d%c%d %d:%d:%d", &y, &sep1, &m, &sep2, &d, &hh, &mi, &ss);
+  if (k < 5) return 0;
+  MqlDateTime t{}; t.year = y; t.mon = m; t.day = d; t.hour = hh; t.min = mi; t.sec = ss;
+  return StructToTime(t);
+}
+std::vector<EmuFile>& emu_files() { static std::vector<EmuFile> v; return v; }
+static std::string emu_file_path(const string& name) {
+  std::string n = name.s; for (auto& c : n) if (c == '\\') c = '/';
+  return E.cfg.files_dir + "/" + n;
+}
+int FileOpen(const string& name, int flags, short delimiter, uint) {
+  std::string path = emu_file_path(name);
+  std::string dir = path.substr(0, path.find_last_of('/'));
+  std::string cmd = "mkdir -p '" + dir + "'"; if (system(cmd.c_str()) != 0) {}
+  const char* mode = (flags & FILE_WRITE) ? ((flags & FILE_READ) ? "a+" : "w") : "r";
+  std::FILE* f = std::fopen(path.c_str(), mode);
+  if (!f) { E.last_error = 5004; return INVALID_HANDLE; }
+  EmuFile ef; ef.f = f; ef.flags = flags; ef.delim = (char)delimiter;
+  auto& v = emu_files(); v.push_back(ef); return (int)v.size() - 1;
+}
+static EmuFile* emu_fh(int h) { auto& v = emu_files(); if (h < 0 || h >= (int)v.size() || !v[(size_t)h].f) return nullptr; return &v[(size_t)h]; }
+void FileClose(int h) { if (EmuFile* f = emu_fh(h)) { std::fclose(f->f); f->f = nullptr; } }
+void FileFlush(int h) { if (EmuFile* f = emu_fh(h)) std::fflush(f->f); }
+bool FileIsExist(const string& name, int) { std::FILE* f = std::fopen(emu_file_path(name).c_str(), "r"); if (!f) return false; std::fclose(f); return true; }
+bool FileDelete(const string& name, int) { return std::remove(emu_file_path(name).c_str()) == 0; }
+bool FileIsEnding(int h) {
+  EmuFile* f = emu_fh(h); if (!f) return true;
+  int c = std::fgetc(f->f); if (c == EOF) return true; std::ungetc(c, f->f); return false;
+}
+bool FileIsLineEnding(int h) { EmuFile* f = emu_fh(h); return f ? f->line_end : true; }
+string FileReadString(int h, int) {
+  EmuFile* f = emu_fh(h); if (!f) return string("");
+  std::string out; int c; f->line_end = false;
+  bool csv = (f->flags & FILE_CSV) != 0;
+  while ((c = std::fgetc(f->f)) != EOF) {
+    if (c == '\r') continue;
+    if (c == '\n') { f->line_end = true; break; }
+    if (csv && c == f->delim) break;
+    out.push_back((char)c);
+  }
+  if (c == EOF) f->line_end = true;
+  return string(out);
+}
+uint FileWriteString(int h, const string& text, int) {
+  EmuFile* f = emu_fh(h); if (!f) return 0; std::fputs(text.s.c_str(), f->f); return (uint)text.s.size();
+}
+std::string emu_file_text(const string& v) { return v.s; }
+std::string emu_file_text(const char* v) { return v; }
+uint emu_file_write_line(int h, const std::vector<std::string>& parts) {
+  EmuFile* f = emu_fh(h); if (!f) return 0;
+  std::string line;
+  char d = (f->flags & FILE_CSV) ? f->delim : '\t';
+  for (size_t i = 0; i < parts.size(); i++) { if (i) line.push_back(d); line += parts[i]; }
+  line += "\r\n"; std::fputs(line.c_str(), f->f); return (uint)line.size();
+}

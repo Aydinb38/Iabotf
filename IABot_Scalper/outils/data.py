@@ -45,9 +45,15 @@ def _last_sunday(year, month):
 
 
 def us_dst_utc_bounds(year):
-    """Debut/fin de l'heure d'ete US en epoch UTC (2e dimanche de mars 2h locale -> 1er dimanche de nov.)."""
-    s = datetime(year, 3, _nth_sunday(year, 3, 2), 7, 0, tzinfo=timezone.utc).timestamp()   # 2h EST = 7h UTC
-    e = datetime(year, 11, _nth_sunday(year, 11, 1), 6, 0, tzinfo=timezone.utc).timestamp()  # 2h EDT = 6h UTC
+    """Debut/fin de l'heure d'ete US en epoch UTC.
+    Depuis 2007 : 2e dimanche de mars 2h locale -> 1er dimanche de novembre 2h locale.
+    1987-2006   : 1er dimanche d'avril 2h locale -> dernier dimanche d'octobre 2h locale."""
+    if year >= 2007:
+        s = datetime(year, 3, _nth_sunday(year, 3, 2), 7, 0, tzinfo=timezone.utc).timestamp()   # 2h EST = 7h UTC
+        e = datetime(year, 11, _nth_sunday(year, 11, 1), 6, 0, tzinfo=timezone.utc).timestamp()  # 2h EDT = 6h UTC
+    else:
+        s = datetime(year, 4, _nth_sunday(year, 4, 1), 7, 0, tzinfo=timezone.utc).timestamp()
+        e = datetime(year, 10, _last_sunday(year, 10), 6, 0, tzinfo=timezone.utc).timestamp()
     return int(s), int(e)
 
 
