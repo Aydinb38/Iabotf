@@ -23,7 +23,7 @@ def base(n_sess=1, price=100.0):
 
 def run(o, h, lo, c, sp, sess, k, ub, lb, vwap, exit_mode=0, comm=0.0, slip=0.0, slip_stop=0.0, last_k=388):
     return ss._sim_noise(o, h, lo, c, sp, sess, k, ub, lb, vwap, 30, 30, last_k, 30, comm, slip, slip_stop,
-                         exit_mode, True, True, 0.0, 0.01)
+                         exit_mode, True, True, 0.0, 0.01, False)
 
 
 def test_long_eod():
@@ -155,6 +155,41 @@ def test_fixed_exit():
     e, x, r, g, code = ss.sim_fixed_exit(o, h, lo, c, sp, np.array([9]), np.array([1]), np.array([20]),
                                          np.array([0.5]), 0.0, 0.0, 0.0)
     assert code[0] == 0 and x[0] == 15 and abs(g[0] + 0.5) < 1e-12
+
+
+def test_levels_tp_after_5min():
+    n = 60
+    o = np.full(n, 100.0)
+    h = o + 0.01
+    lo = o - 0.01
+    c = o.copy()
+    sp = np.full(n, 0.02)
+    h[12] = 101.0          # objectif touche 2 minutes apres l'entree (11) : ignore (regle des 5 minutes)
+    h[20] = 101.0          # touche a nouveau apres 9 minutes : sortie a l'objectif
+    e, x, d, r, g, risk, code = ss.sim_levels(o, h, lo, c, sp, np.array([10]), np.array([1]), np.array([50]),
+                                              np.array([99.0]), np.array([100.9]), np.array([0.0]),
+                                              0.0, 0.0, 0.0, 0.1, 5)
+    assert code[0] == 1 and x[0] == 20 and abs(g[0] - (100.9 - 100.02)) < 1e-12, (code, x, g)
+    assert abs(risk[0] - (100.02 - 99.0)) < 1e-12
+
+
+def test_levels_short_tp_r_and_stop():
+    n = 60
+    o = np.full(n, 100.0)
+    h = o + 0.01
+    lo = o - 0.01
+    c = o.copy()
+    sp = np.full(n, 0.02)
+    lo[30] = 97.0          # vente a 100 (bid), stop 101 -> R = 1 ; objectif 2R = 98 (sortie au ask : l + sp <= 98)
+    e, x, d, r, g, risk, code = ss.sim_levels(o, h, lo, c, sp, np.array([10]), np.array([-1]), np.array([50]),
+                                              np.array([101.0]), np.array([np.nan]), np.array([2.0]),
+                                              0.0, 0.0, 0.0, 0.1, 5)
+    assert code[0] == 1 and abs(r[0] - 2.0) < 1e-12, (code, r)
+    h[15] = 101.5          # le stop est touche avant
+    e, x, d, r, g, risk, code = ss.sim_levels(o, h, lo, c, sp, np.array([10]), np.array([-1]), np.array([50]),
+                                              np.array([101.0]), np.array([np.nan]), np.array([2.0]),
+                                              0.0, 0.0, 0.0, 0.1, 5)
+    assert code[0] == 0 and x[0] == 15 and abs(r[0] + 1.0) < 1e-12, (code, x, r)
 
 
 if __name__ == "__main__":
