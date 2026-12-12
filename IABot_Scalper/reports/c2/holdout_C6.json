@@ -1,0 +1,52 @@
+{
+ "variante": "C6",
+ "holdout": [
+  "2025-12-01",
+  "2026-12-12"
+ ],
+ "stats": {
+  "n": 250,
+  "win": 45.6,
+  "pf": 0.841,
+  "expR": -0.0238,
+  "totR": -6.0,
+  "ddR": 6.8,
+  "avg_win": 0.275,
+  "avg_loss": -0.274,
+  "t": -1.06,
+  "sr": -0.0673,
+  "per_year": 243.5,
+  "S_n": 250,
+  "S_rw_bp": 0.307,
+  "S_gross_bp": 0.148,
+  "S_net_bp": -0.302,
+  "S_expR": -0.0238,
+  "stops_pct": 1.2
+ },
+ "dd_pct_risque_0.5": 3.36,
+ "bande_dd_p95_pct": 4.07,
+ "apres_2026_07_01": {
+  "n": 114,
+  "win": 42.1,
+  "pf": 0.76,
+  "expR": -0.0363,
+  "totR": -4.1,
+  "ddR": 6.3,
+  "avg_win": 0.273,
+  "avg_loss": -0.261,
+  "t": -1.17,
+  "sr": -0.1092,
+  "per_year": 255.4,
+  "S_n": 114,
+  "S_rw_bp": 0.218,
+  "S_gross_bp": 0.076,
+  "S_net_bp": -0.374,
+  "S_expR": -0.0363,
+  "stops_pct": 0.88
+ },
+ "portes": {
+  "pf": false,
+  "dd_dans_bande": true
+ },
+ "passe": false
+}

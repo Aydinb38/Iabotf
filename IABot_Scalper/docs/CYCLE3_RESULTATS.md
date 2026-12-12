@@ -98,3 +98,29 @@ légèrement des PF en R du tableau précédent.
   un DSR de 0,95).
 - Prochaine étape, pour information seulement : holdout du 2025-12-01 au 2026-12-11, avec les règles figées de C6,
   mesuré une seule fois.
+
+## Holdout du candidat livré (mesuré une seule fois, pour information)
+
+Commande : `python3 -I outils/exp_c2.py --spec docs/prereg_cycle2.json --holdout C6 --confirmer-holdout`
+(`reports/c2/holdout_C6.json`, `reports/c2/holdout_C6_trades.csv`, ligne `c2_holdout_C6` du journal).
+Données jamais chargées avant ce calcul. Règles figées de C6, coûts et exclusions identiques.
+
+| Mesure | Holdout 2025-12-01 → 2026-12-11 | Dont après le 2026-07-01 | Seuil |
+|---|---:|---:|---|
+| Trades | 250 | 114 | — |
+| Taux de réussite | 45,6 % | 42,1 % | — |
+| Gain moyen / perte moyenne (R) | 0,275 / −0,274 | 0,273 / −0,261 | — |
+| Profit factor | **0,841** | 0,760 | ≥ 1,10 |
+| Espérance (R) / t | −0,024 / −1,06 | −0,036 / −1,17 | — |
+| Drawdown (risque 0,5 %) | 3,36 % | — | ≤ bande p95 : 4,07 % |
+| Rendement brut de la fenêtre (pb, sens de la jambe) | +0,31 | +0,22 | — |
+| Net par trade (pb) | −0,30 | −0,37 | — |
+
+- **Échec de la porte du profit factor** (0,84 < 1,10). Le drawdown reste dans la bande attendue.
+- Le motif brut garde le bon signe (+0,31 pb en moyenne, 9 mois sur 13 positifs), mais il est tombé sous le coût d'un
+  aller-retour (environ 0,6 pb). En 2020–2025, il valait 0,88 pb.
+- Mois par mois (somme des R) : 2025-12 −3,5 ; 2026-01 −0,2 ; 02 −0,6 ; 03 +0,8 ; 04 −0,2 ; 05 +2,3 ; 06 −0,4 ;
+  07 +0,5 ; 08 −1,8 ; 09 −1,8 ; 10 +0,2 ; 11 −1,5 ; 12 (partiel) +0,2. Total −6,0 R, soit environ −3 % du capital au
+  risque de 0,5 % par trade.
+- Verdict définitif : **NON VALIDÉ**. L'argent réel est déconseillé. Le robot est livré pour la démonstration, la démo
+  et le suivi de l'effet, pas pour gagner de l'argent.
