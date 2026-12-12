@@ -6,7 +6,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data  # noqa: E402
-import exp_wf2  # noqa: E402
+import fx  # noqa: E402
 import strat_window as sw  # noqa: E402
 
 
@@ -90,16 +90,16 @@ def test_no_entry_when_exit_after_friday_close():
 
 
 def test_pair_direction_usd():
-    assert exp_wf2.pair_direction("EURUSD", 1) == -1     # acheter des dollars = vendre EURUSD
-    assert exp_wf2.pair_direction("USDJPY", 1) == 1
-    assert exp_wf2.pair_direction("GBPUSD", -1) == 1
+    assert fx.pair_direction("EURUSD", 1) == -1     # acheter des dollars = vendre EURUSD
+    assert fx.pair_direction("USDJPY", 1) == 1
+    assert fx.pair_direction("GBPUSD", -1) == 1
 
 
 def test_fx_spread_rule():
     rule = {"liquide_debut": 420, "liquide_fin": 1200, "mult_liquide": 1.0, "mult_calme": 2.5,
             "mult_rollover": 6.0, "rollover_min": 60}
     t = np.array([data.ts("2024-01-15 10:00"), data.ts("2024-01-15 03:00"), data.ts("2024-01-15 22:10")])
-    sp = exp_wf2.fx_spread(t, 1.0, rule)
+    sp = fx.fx_spread(t, 1.0, rule)
     assert list(sp) == [1.0, 2.5, 6.0]     # 10:00 Londres liquide, 03:00 calme, 00:10 serveur = rollover
 
 

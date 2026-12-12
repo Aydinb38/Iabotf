@@ -75,9 +75,11 @@ def price_before(t, c, instants, max_age=600):
 
 
 def module_signals(d, zone_in, min_in, zone_out, min_out, direction, k, n_sigma=20, days_allowed="12345",
-                   year_end=True, rollover_min=60):
+                   year_end=True, rollover_min=60, exclude_days=None):
     """Signaux d'un module sur toutes les journees des donnees.  Rend sig_i (barre de decision = entree - 1), sig_d,
-    sig_exit (indice de la barre de sortie), sig_sl (distance du stop en prix), plus jour local et sigma."""
+    sig_exit (indice de la barre de sortie), sig_sl (distance du stop en prix), plus jour local et sigma.
+    exclude_days : jours locaux (fuseau d'entree, numeros depuis 1970-01-01) sans entree ; ils restent dans le calcul
+    de sigma, comme dans l'EA."""
     t = np.asarray(d["t"], np.int64)
     c = np.asarray(d["c"], float)
     day0 = int(utc_to_local_day(zone_in, t[:1])[0]) - 1
@@ -111,6 +113,8 @@ def module_signals(d, zone_in, min_in, zone_out, min_out, direction, k, n_sigma=
     x = np.searchsorted(t, tout, side="left")
     allowed = np.array([str(w + 1) in days_allowed for w in wd]) & (wd < 5)
     ok = has_bar & allowed & np.isfinite(sigma) & (sigma > 0) & (x < len(t)) & (x > e)
+    if exclude_days is not None and len(exclude_days):
+        ok &= ~np.isin(days, np.asarray(exclude_days, np.int64))
     if year_end:
         md = _month_day(tin)
         ok &= ~(((md[0] == 12) & (md[1] >= 24)) | ((md[0] == 1) & (md[1] <= 2)))
@@ -139,8 +143,12 @@ def _month_day(t_utc):
 
 
 def run_module(d, cost, **kw):
-    """Simule un module : rend un dict de trades (e, x, r en R net, gross, code, t_in, t_out)."""
-    s = module_signals(d, **kw)
+    """Simule un module : rend un dict de trades (e, x, r en R net, gross, code, t_in, t_out, dist)."""
+    return simulate_signals(d, cost, module_signals(d, **kw))
+
+
+def simulate_signals(d, cost, s):
+    """Simule des signaux de module_signals (tries par sig_i, une position a la fois)."""
     if len(s["sig_i"]) == 0:
         return {"e": np.zeros(0, np.int64), "x": np.zeros(0, np.int64), "r": np.zeros(0), "gross": np.zeros(0),
                 "code": np.zeros(0, np.int64), "t_in": np.zeros(0, np.int64), "t_out": np.zeros(0, np.int64),
@@ -152,4 +160,9 @@ def run_module(d, cost, **kw):
     t = np.asarray(d["t"], np.int64)
     # distance du stop de chaque trade simule (memes signaux, ordre conserve ; une position a la fois)
     pos = np.searchsorted(s["sig_i"] + 1, e)
-    return {"e": e, "x": x, "r": r, "gross": g, "code": code, "t_in": t[e], "t_out": t[x], "dist": s["sig_sl"][pos]}
+    dist = s["sig_sl"][pos]
+    comm_rel = float(cost.get("comm_rel", 0.0))
+    if comm_rel > 0.0:
+        # commission proportionnelle au notionnel en dollars (compte Zero, entite UE) : comm_rel x prix d'entree
+        r = r - comm_rel * np.asarray(d["o"], float)[e] / dist
+    return {"e": e, "x": x, "r": r, "gross": g, "code": code, "t_in": t[e], "t_out": t[x], "dist": dist}
