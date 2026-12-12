@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""exp_c2.py - cycle 2 : le W du dollar autour du benchmark europeen, regles figees AVANT tout test dans
-docs/prereg_cycle2.json et docs/PREREG.md (addendum 2, qui prime en cas d'ecart).
+"""exp_c2.py - cycles 2 et 3 : le W du dollar autour du benchmark europeen, regles figees AVANT tout test dans
+docs/prereg_cycle2.json (addendum 2) et docs/prereg_cycle3.json (addendum 3) ; docs/PREREG.md prime en cas d'ecart.
 
 Usage :
-  python3 exp_c2.py [--essais N] [--no-journal]
-      periode de developpement seulement (< 2025-12-01) : variantes C6-C8, diagnostics D1-D6, portes, selection.
-  python3 exp_c2.py --holdout VARIANTE --confirmer-holdout
-      UNE SEULE FOIS, a la fin, avec la variante retenue : refuse si un resultat de holdout existe deja.
-Sorties : reports/c2/ (trades par variante, resume.json, resume.md) + lignes dans docs/JOURNAL_ESSAIS.md.
+  python3 exp_c2.py [--spec docs/prereg_cycleN.json] [--essais N] [--no-journal] [--sortie DOSSIER]
+      periode de developpement seulement (< 2025-12-01) : variantes eligibles, diagnostics, portes, selection
+      (cycle 3 : si rien ne passe, candidat a livrer NON VALIDE = DSR le plus eleve parmi C6-C10).
+  python3 exp_c2.py --spec ... --holdout VARIANTE --confirmer-holdout
+      UNE SEULE FOIS, a la fin, avec la variante retenue ou livree : refuse si un resultat de holdout existe deja
+      dans n'importe quel dossier reports/*/.
+Sorties : spec["sortie"] (defaut reports/c2) : trades par variante, resume.json, resume.md ; lignes dans
+docs/JOURNAL_ESSAIS.md.
 """
 import argparse
+import itertools
 import json
 import math
 import os
@@ -33,10 +37,68 @@ import wf  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 SPEC_PATH = os.path.join(ROOT, "docs", "prereg_cycle2.json")
-OUT = os.path.join(ROOT, "reports", "c2")
+OUT = os.path.join(ROOT, "reports", "c2")      # remplace dans main() par spec["sortie"] ou --sortie
 YEAR = 365.25 * 86400
 DEPOT = 5000.0
-KMW = {"P_ancien": {"S": -0.89, "L": 0.96}, "P_nouveau": {"S": -1.33, "L": 1.04}}   # pb, sens EURUSD
+# references publiees (KMW 2024, Table VI), pb par fenetre, sens EURUSD, selon la longueur de la jambe S
+# (S30 regime 14:15 = 13:45-14:00 + 14:00-14:15 ; S30 regime 14:00 : 13:30-13:45 non publie -> None)
+KMW = {15: {"P_ancien": {"S": -0.89, "L": 0.96}, "P_nouveau": {"S": -1.33, "L": 1.04}},
+       30: {"P_ancien": {"S": -1.50, "L": 0.96}, "P_nouveau": {"S": None, "L": 1.04}}}
+
+
+def cycle_of(spec):
+    return int(spec.get("cycle", 2))
+
+
+def tag(spec, x):
+    return f"c{cycle_of(spec)}_{x}"
+
+
+def n_essais(spec):
+    return int(spec.get("essais_avant", spec.get("essais_avant_cycle2", 0))) + \
+        int(spec.get("essais_prevus", spec.get("essais_cycle2_prevus", 0)))
+
+
+def params_text(spec, legs):
+    if "L_par_jambe" not in spec:
+        return (f"jambes {'+'.join(legs)} ; L {spec['L']} ; k {spec['k']} ; ancre 14:15 -> 14:00 au 2016-07-01 ; "
+                f"couts x1")
+    lt = "+".join(f"{leg}{sf.leg_length(leg, spec)}" if leg in ("S", "L") else leg for leg in legs)
+    return f"jambes {lt} ; k {spec['k']} ; ancre 14:15 -> 14:00 au 2016-07-01 ; pas d'ordre a 08:30 NY ; couts x1"
+
+
+def neighbour_grid(spec, vid):
+    """Voisins du centre (hors centre) : cycle 2 = L commun aux jambes x k ; cycle 3 = grille par variante."""
+    vz = spec["voisinage"]
+    k0 = float(spec["k"])
+    out = []
+    if "par_variante" in vz:
+        g = vz["par_variante"][vid]
+        legs = [x for x in ("S", "L") if x in g]
+        center = {leg: sf.leg_length(leg, spec) for leg in legs}
+        for combo in itertools.product(*[g[leg] for leg in legs], g["k"]):
+            Ls = {leg: int(x) for leg, x in zip(legs, combo[:-1])}
+            k = float(combo[-1])
+            if Ls == center and abs(k - k0) < 1e-9:
+                continue
+            out.append({"L": Ls, "k": k})
+        return out
+    for L in vz["L"]:
+        for k in vz["k"]:
+            if int(L) == int(spec["L"]) and abs(float(k) - k0) < 1e-9:
+                continue
+            out.append({"L": int(L), "k": float(k)})
+    return out
+
+
+def holdout_already_touched():
+    """Dossier reports/* qui contient deja un resultat de holdout (None sinon)."""
+    base = os.path.join(ROOT, "reports")
+    for dn in sorted(os.listdir(base)):
+        p = os.path.join(base, dn)
+        if os.path.isdir(p) and any(fn.startswith("holdout_") for fn in os.listdir(p)):
+            return p
+    return None
 
 
 # ----------------------------------------------------------------------------------------------- outils
@@ -222,7 +284,7 @@ def run_dev(a, spec):
     P = {name: per(spec, name) for name in spec["periodes"]}
     po0, po1 = P["P_oos"]
     g = spec["portes"]
-    essais = a.essais or int(spec["essais_avant_cycle2"]) + int(spec["essais_cycle2_prevus"])
+    essais = a.essais or n_essais(spec)
     risk = float(g["risque_mc_pct"])
 
     cache = {}
@@ -262,13 +324,10 @@ def run_dev(a, spec):
         s_stress = stats_block(subset(run(vid, mult=float(spec["couts"]["stress"])), po0, po1))
         # voisinage
         nb = []
-        for L in spec["voisinage"]["L"]:
-            for k in spec["voisinage"]["k"]:
-                if int(L) == int(spec["L"]) and abs(float(k) - float(spec["k"])) < 1e-9:
-                    continue
-                sn = stats_block(subset(run(vid, L=int(L), k=float(k)), po0, po1))
-                nb.append({"L": int(L), "k": float(k), "n": sn.get("n"), "expR": sn.get("expR"), "pf": sn.get("pf"),
-                           "t": sn.get("t")})
+        for x in neighbour_grid(spec, vid):
+            sn = stats_block(subset(run(vid, L=x["L"], k=x["k"]), po0, po1))
+            nb.append({"L": x["L"], "k": x["k"], "n": sn.get("n"), "expR": sn.get("expR"), "pf": sn.get("pf"),
+                       "t": sn.get("t")})
         nb_pos = float(np.mean([x["expR"] is not None and x["expR"] > 0 for x in nb])) if nb else float("nan")
         t_day = daily_t(oos)
         sh_an = sharpe_annual(oos, risk)
@@ -298,14 +357,14 @@ def run_dev(a, spec):
         res["variantes"][vid] = blk
         pc = blk["periodes"]["P_complet"]
         journal.append(journal_line(
-            f"c2_{vid}", v["famille"], v["sym"], f"jambes {'+'.join(v['jambes'])} ; L {spec['L']} ; k {spec['k']} ; "
-            f"ancre 14:15 -> 14:00 au 2016-07-01 ; couts x1", "P_oos 2020-01 -> 2025-11", s, "oui (compte 1)",
+            tag(spec, vid), v["famille"], v["sym"], params_text(spec, v["jambes"]), "P_oos 2020-01 -> 2025-11", s,
+            "oui (compte 1)",
             f"t {s.get('t')} ; esp {s.get('expR')}R ; DSR {vs.get('dsr')} (N={essais}) ; WFE {rnd(wfe, 2)} ; "
             f"fenetres+ {rnd(share, 2)} ; MC DD p95 {mc['dd_p95_%']}% ; PF couts x1.5 {s_stress.get('pf')} ; "
             f"voisins+ {rnd(nb_pos, 2)} ; P_complet n {pc.get('n')} PF {pc.get('pf')} t {pc.get('t')} ; "
             f"portes {'OK' if blk['passe'] else 'ECHEC ' + ','.join(k for k, ok in portes.items() if not ok)}"))
-        journal.append(journal_line(f"c2_{vid}_stress", v["famille"] + " (couts x1.5, 1 pb fixe, retard 1 min, "
-                                    "8 voisins)", v["sym"], "memes regles", "P_oos", s_stress,
+        journal.append(journal_line(tag(spec, f"{vid}_stress"), v["famille"] + " (couts x1.5, 1 pb fixe, retard 1 "
+                                    f"min, {len(nb)} voisins)", v["sym"], "memes regles", "P_oos", s_stress,
                                     "non (meme strategie : couts, execution ou voisinage)",
                                     f"PF x1.5 {s_stress.get('pf')} ; 1 pb {blk['cout_fixe_1pb_P_oos'].get('pf')} ; "
                                     f"retard {blk['retard_1min_P_oos'].get('pf')} ; voisins+ {rnd(nb_pos, 2)}"))
@@ -318,7 +377,8 @@ def run_dev(a, spec):
     if passing:
         best = max(res["variantes"][vid]["periodes"]["P_oos"]["t"] for vid in passing)
         tied = [vid for vid in passing if res["variantes"][vid]["periodes"]["P_oos"]["t"] >= best - 0.01]
-        sel = "C8" if "C8" in tied else tied[0]
+        # egalite -> la variante a deux jambes (C8 au cycle 2, C10 au cycle 3), sinon la premiere eligible
+        sel = max(tied, key=lambda x: (len(spec["variantes"][x]["jambes"]), -eligible.index(x)))
     res["selection"] = sel
     res["passent"] = passing
 
@@ -332,7 +392,7 @@ def run_dev(a, spec):
         res["diagnostics"][vid] = blk
         s = blk["periodes"]["P_oos"]
         pc = blk["periodes"]["P_complet"]
-        journal.append(journal_line(f"c2_{vid}", v["famille"], v["sym"], f"jambes {'+'.join(v['jambes'])} ; L "
+        journal.append(journal_line(tag(spec, vid), v["famille"], v["sym"], f"jambes {'+'.join(v['jambes'])} ; L "
                                     f"{spec['L']} ; k {spec['k']}" + (" ; ancres inversees" if v.get("ancres_inversees")
                                                                      else ""),
                                     "P_oos 2020-01 -> 2025-11", s,
@@ -341,31 +401,42 @@ def run_dev(a, spec):
                                     f"{pc.get('pf')} t {pc.get('t')}"))
         print(f"[{vid}] P_oos n={s.get('n')} pf={s.get('pf')} t={s.get('t')} | P_complet pf={pc.get('pf')} "
               f"t={pc.get('t')}", flush=True)
-    base6 = sel or "C8"
-    tr6 = run(base6)
-    det6, wfe6, share6, kept6 = wf_fixed(tr6, spec["wf"]["debut_is_decisif"], end, flat_after_negative_is=True)
-    det6c, _, share6c, kept6c = wf_fixed(tr6, spec["wf"]["debut_is_complet"], end, flat_after_negative_is=True)
-    s6 = stats_block(subset(kept6, po0, po1))
-    res["diagnostics"]["D6"] = {"base": base6, "P_oos": s6, "fenetres_pos": rnd(share6, 3),
-                                "P_complet": stats_block(subset(kept6c, *P["P_complet"])),
-                                "fenetres_pos_complet": rnd(share6c, 3)}
-    journal.append(journal_line("c2_D6", spec["variantes"]["D6"]["famille"], "EURUSD", f"base {base6}",
-                                "P_oos 2020-01 -> 2025-11", s6, "oui (compte 1)",
-                                f"diagnostic non eligible ; t {s6.get('t')}"))
+    two = [vid for vid in eligible if {"S", "L"} <= set(spec["variantes"][vid]["jambes"])]
+    if "D6" in spec["variantes"]:
+        base6 = sel or (two[0] if two else eligible[0])
+        tr6 = run(base6)
+        det6, wfe6, share6, kept6 = wf_fixed(tr6, spec["wf"]["debut_is_decisif"], end, flat_after_negative_is=True)
+        det6c, _, share6c, kept6c = wf_fixed(tr6, spec["wf"]["debut_is_complet"], end, flat_after_negative_is=True)
+        s6 = stats_block(subset(kept6, po0, po1))
+        res["diagnostics"]["D6"] = {"base": base6, "P_oos": s6, "fenetres_pos": rnd(share6, 3),
+                                    "P_complet": stats_block(subset(kept6c, *P["P_complet"])),
+                                    "fenetres_pos_complet": rnd(share6c, 3)}
+        journal.append(journal_line(tag(spec, "D6"), spec["variantes"]["D6"]["famille"], "EURUSD", f"base {base6}",
+                                    "P_oos 2020-01 -> 2025-11", s6, "oui (compte 1)",
+                                    f"diagnostic non eligible ; t {s6.get('t')}"))
 
     # ---- controle de reproduction (rendement de fenetre brut, sens de la jambe -> sens EURUSD)
     rep = {}
-    for name in ("P_ancien", "P_nouveau", "P_oos"):
-        trc = subset(run("C8"), *P[name])
-        row = {}
-        for leg in ("S", "L"):
-            m = trc["leg"] == leg
-            # rw_bp est dans le sens de la jambe ; sens EURUSD = - sens dollar (S vend l'EURUSD)
-            sign = -1.0 if leg == "S" else 1.0
-            row[leg] = {"n": int(m.sum()), "fenetre_eurusd_bp": rnd(sign * np.nanmean(trc["rw_bp"][m]), 3),
-                        "kmw_bp": KMW.get(name, {}).get(leg)}
-        rep[name] = row
+    if two:
+        ref = KMW.get(sf.leg_length("S", spec), {})
+        tr_rep = run(two[0])
+        for name in ("P_ancien", "P_nouveau", "P_oos"):
+            trc = subset(tr_rep, *P[name])
+            row = {}
+            for leg in ("S", "L"):
+                m = trc["leg"] == leg
+                # rw_bp est dans le sens de la jambe ; sens EURUSD = - sens dollar (S vend l'EURUSD)
+                sign = -1.0 if leg == "S" else 1.0
+                row[leg] = {"n": int(m.sum()), "fenetre_eurusd_bp": rnd(sign * np.nanmean(trc["rw_bp"][m]), 3),
+                            "kmw_bp": ref.get(name, {}).get(leg)}
+            rep[name] = row
+        res["reproduction_base"] = two[0]
     res["reproduction"] = rep
+
+    # ---- cycle 3 : si rien ne passe, candidat livre NON VALIDE = DSR le plus eleve (meme N) parmi C6-C10
+    liv = spec.get("livraison_si_echec")
+    if liv and not passing:
+        res["livraison"] = delivery_if_failure(spec, res, essais, liv)
     res["duree_s"] = round(time.time() - t0)
 
     with open(os.path.join(OUT, "resume.json"), "w", encoding="utf-8") as f:
@@ -377,8 +448,30 @@ def run_dev(a, spec):
     print(f"selection : {sel} ; variantes qui passent : {passing} ; {res['duree_s']} s", flush=True)
 
 
+def delivery_if_failure(spec, res, essais, liv):
+    """DSR sur P_oos de chaque candidat (trades sauvegardes de son cycle), recalcule avec le meme N."""
+    g = spec["portes"]
+    risk = float(g["risque_mc_pct"])
+    po0, po1 = per(spec, "P_oos")
+    prev_dir = os.path.join(ROOT, os.path.dirname(liv["resume_cycle2"]))
+    rows = {}
+    for vid in liv["candidats"]:
+        src = os.path.join(OUT if vid in res["variantes"] else prev_dir, f"{vid}_trades.csv")
+        df = pd.read_csv(src)
+        df = df[(df["t_in"] >= po0) & (df["t_in"] < po1)]
+        tr = {"r": df["r"].to_numpy(float), "t_out": df["t_out"].to_numpy(np.int64)}
+        vs, mc, _ = validation_block(tr, risk, essais, int(g["sims"]), float(g["skip"]), float(g["dd_mc_p95_max"]))
+        rows[vid] = {"source": os.path.relpath(src, ROOT), "n": vs.get("trades"), "pf": vs.get("profit_factor"),
+                     "t": vs.get("t_stat"), "sharpe_par_trade": vs.get("sharpe_par_trade"), "dsr": vs.get("dsr"),
+                     "dd_mc_p95_%": mc.get("dd_p95_%")}
+    best = max(rows, key=lambda x: -1.0 if rows[x]["dsr"] is None else rows[x]["dsr"])
+    spec_best = res["spec"] if best in res["variantes"] else "docs/prereg_cycle2.json"
+    return {"essais_N": essais, "candidats": rows, "candidat_livre": best, "spec_du_candidat": spec_best,
+            "verdict": liv.get("verdict", "NON VALIDE"), "holdout": liv.get("holdout")}
+
+
 def write_markdown(res, spec):
-    lines = ["# Cycle 2 - resume genere par outils/exp_c2.py", "",
+    lines = [f"# Cycle {cycle_of(spec)} - resume genere par outils/exp_c2.py", "",
              f"N (essais pour le DSR) = {res['essais_N']} ; selection : {res['selection']}", "",
              "| Variante | Periode | Trades | Reussite % | PF | Esp. R | t | Gain moyen R | Perte moyenne R | DD (R) |",
              "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
@@ -394,6 +487,13 @@ def write_markdown(res, spec):
     for name, row in res["reproduction"].items():
         lines.append(f"- {name} : " + " ; ".join(f"{leg} {v['fenetre_eurusd_bp']} (KMW {v['kmw_bp']}, n {v['n']})"
                                                  for leg, v in row.items()))
+    if res.get("livraison"):
+        lv = res["livraison"]
+        lines += ["", f"## Livraison si echec (N = {lv['essais_N']})", ""]
+        for vid, r in lv["candidats"].items():
+            lines.append(f"- {vid} : n {r['n']} ; PF {r['pf']} ; t {r['t']} ; DSR {r['dsr']} ; MC DD p95 "
+                         f"{r['dd_mc_p95_%']}%")
+        lines.append(f"- candidat livre : {lv['candidat_livre']} ({lv['spec_du_candidat']}) - {lv['verdict']}")
     with open(os.path.join(OUT, "resume.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -402,8 +502,10 @@ def write_markdown(res, spec):
 def run_holdout(a, spec):
     vid = a.holdout
     path = os.path.join(OUT, f"holdout_{vid}.json")
-    if any(fn.startswith("holdout_") for fn in os.listdir(OUT)):
-        raise SystemExit("refus : un resultat de holdout existe deja (le holdout ne se touche qu'une fois)")
+    touched = holdout_already_touched()
+    if touched:
+        raise SystemExit(f"refus : un resultat de holdout existe deja dans {touched} (le holdout ne se touche "
+                         "qu'une fois)")
     if not a.confirmer_holdout:
         raise SystemExit("refus : ajouter --confirmer-holdout (une seule fois, variante finale)")
     v = spec["variantes"][vid]
@@ -430,7 +532,8 @@ def run_holdout(a, spec):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1, default=str)
     with open(os.path.join(ROOT, "docs", "JOURNAL_ESSAIS.md"), "a", encoding="utf-8") as f:
-        f.write(journal_line(f"c2_holdout_{vid}", v["famille"], v["sym"], "regles figees", f"holdout {h0} -> {h1}", s,
+        f.write(journal_line(tag(spec, f"holdout_{vid}"), v["famille"], v["sym"], "regles figees",
+                             f"holdout {h0} -> {h1}", s,
                              "non (holdout de la variante retenue)",
                              f"PF {s.get('pf')} ; DD {rnd(dd, 2)}% (bande p95 {rnd(band, 2)}%) ; apres 2026-07-01 : "
                              f"n {out['apres_2026_07_01'].get('n')} PF {out['apres_2026_07_01'].get('pf')} ; "
@@ -439,14 +542,18 @@ def run_holdout(a, spec):
 
 
 def main():
+    global OUT, SPEC_PATH
     ap = argparse.ArgumentParser()
     ap.add_argument("--essais", type=int, default=None)
     ap.add_argument("--no-journal", action="store_true")
     ap.add_argument("--holdout", default=None)
     ap.add_argument("--confirmer-holdout", action="store_true")
     ap.add_argument("--spec", default=SPEC_PATH)
+    ap.add_argument("--sortie", default=None, help="dossier de sortie (defaut : spec['sortie'] ou reports/c2)")
     a = ap.parse_args()
-    spec = json.load(open(a.spec, encoding="utf-8"))
+    SPEC_PATH = os.path.abspath(a.spec)
+    spec = json.load(open(SPEC_PATH, encoding="utf-8"))
+    OUT = os.path.abspath(a.sortie) if a.sortie else os.path.join(ROOT, spec.get("sortie", "reports/c2"))
     os.makedirs(OUT, exist_ok=True)
     if a.holdout:
         run_holdout(a, spec)
