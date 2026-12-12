@@ -58,7 +58,7 @@ UNIVERS = [
     ("AUDJPY", "FundedNext-Server-3", "AUDJPY", "forex", 20),
     ("BTCUSD", "binance", "BTCUSDT", "crypto", 2),
     ("ETHUSD", "binance", "ETHUSDT", "crypto", 2),
-    ("XTIUSD", "MetaQuotes-Demo", "WTI", "energie", 10),
+    # petrole : aucune donnee M1 recente disponible ("WTI" de MetaQuotes-Demo = action W&T Offshore, NYSE)
 ]
 
 

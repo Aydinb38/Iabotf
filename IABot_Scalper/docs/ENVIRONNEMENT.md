@@ -7,8 +7,8 @@ Date : 2026-12-12. Projet : **IABot_Scalper**, nouvel EA de scalping MetaTrader 
 
 | Sujet | Réponse | Conséquence |
 |---|---|---|
-| Courtier | **Fusion Markets** | Coûts et symboles de Fusion (compte « Zero » = spread brut + commission, à confirmer par la recherche). |
-| Entité / levier | **Entité UE** (règles de type ESMA) | Levier max : 1:30 forex majeurs, 1:20 or et grands indices, 1:2 crypto. Contrainte forte sur le scalping à stops serrés : la marge doit rester raisonnable. Fusion Markets n'a peut-être pas d'entité UE (à vérifier) ; on retient l'hypothèse la plus contraignante, qui reste valable avec un levier plus élevé. |
+| Courtier | **Fusion Markets** | Coûts et symboles de Fusion (compte « Zero » = spread brut + commission). Détails sourcés : `research/notes/fusion_markets.md`. |
+| Entité / levier | **Entité UE** (règles de type ESMA) | Levier max : 1:30 forex majeurs, 1:20 or et grands indices, 1:2 crypto. Contrainte forte sur le scalping à stops serrés : la marge doit rester raisonnable. Entité UE vérifiée : Fusion Markets EU Ltd (CySEC 444/24). On retient ces limites, les plus contraignantes. |
 | Capital | **2 000 à 10  000 $** | Dépôt de référence des tests : 5 000 $ ; contrôle du lot minimum à 2 000 $. |
 | Drawdown | « le meilleur compromis pour avoir le maximum de gain possible » | Seuil de la porte Monte Carlo : drawdown p95 ≤ **20 %** (maximum de la méthode). Le risque par trade par défaut sera calibré par Monte Carlo pour maximiser la croissance médiane sous cette contrainte ; 3 profils livrés (Prudent / Standard / Dynamique). |
 
@@ -22,6 +22,36 @@ relative minimale est : SL / prix ≥ r / (m × L).
 Avec r = 0,5 % et m = 50 % : forex (L = 30) ≥ 0,033 % ; or et indices (L = 20) ≥ 0,05 % ; crypto (L = 2) ≥ 0,5 %.
 Exemples : or à 4 000 $ → SL ≥ 2 $ ; Nasdaq 100 à 21 000 → SL ≥ 10,5 points ; EURUSD → SL ≥ 3,7 pips ;
 BTC à 90 000 $ → SL ≥ 450 $ (le scalping crypto à stops serrés est donc presque impossible avec un levier 1:2).
+
+## Fusion Markets : conditions retenues (recherche du 12/12/2026, `research/notes/fusion_markets.md`)
+
+- **Compte Zero** : forex et métaux 4,50 USD de commission aller-retour par lot ; indices, pétrole et crypto sans
+  commission (tout est dans le spread). Spreads moyens publiés (12–16/10/2026) : NAS100 0,80 pt, US500 0,32,
+  US30 1,74, GER40 1,29, UK100 1,20, JPN225 6,00 ; XAUUSD 0,078 $ ; EURUSD 0,03 pip ; BTC 17,59 $.
+  Table des coûts utilisée par les tests : `outils/couts_fusion.json` (spread + commission + glissement estimé).
+- **Contrats** : indices US et européens 1 lot = 1 unité de devise par point ; XAUUSD 100 oz ; forex 100 000.
+  Lots min et pas : 0,01 (forex, métaux, crypto) ; indices non publiés (à lire dans MT5). Max 100 lots par ordre,
+  200 positions + ordres. Exécution au marché, serveurs Equinix NY4, compte MT5 hedging.
+- **Heure serveur MT5 de Fusion** : UTC+2, UTC+3 pendant l'heure d'été américaine (clôture de New York).
+  Pause quotidienne indices US et or 23:59–01:00 serveur ; GER40 23:00–03:15.
+- **ATTENTION — contrat de l'entité UE** : le scalping y est défini comme des positions fermées en **moins de
+  5 minutes** et classé « abusive trading » (profits annulables) ; la clause 15.14 **interdit les robots sans accord
+  écrit préalable** de Fusion. Conséquences pour le projet : (1) l'EA ne ferme jamais volontairement une position
+  avant 5 minutes et ses stops sont dimensionnés pour que les sorties de moins de 5 minutes restent rares ;
+  (2) l'utilisateur doit **obtenir l'accord écrit de Fusion Markets EU avant d'activer l'EA** (rappelé dans le guide
+  d'installation et le rapport final). L'entité mondiale (FSA/VFSC) autorise les EA mais pas avec le levier UE.
+
+## Horloge des données (vérifiée)
+
+Les deux serveurs dont viennent les barres M1 (FundedNext-Server-3, FivePercentOnline-Real) sont à
+**heure de New York + 5 h** (UTC+0 l'hiver américain, UTC+1 l'été américain) — vérifié sur la coupure quotidienne
+17:00–18:00 New York, l'ouverture du cash US (9:30 NY), les annonces de 8:30 NY et l'ouverture de Francfort, y compris
+pendant les semaines où les heures d'été américaine et européenne divergent. FundedNext a avancé son horloge d'une
+heure le 2024-07-08 vers 10:37 (trou d'exactement 1 h sur tous les symboles). Conversion codée dans
+`outils/data.py` (`SERVER_CLOCK`) ; contrôle : les deux sources donnent les mêmes prix minute par minute en
+décembre 2026 (corrélation des rendements 1 min 0,99 à 0,998). Toutes les stratégies sont définies en heure locale
+de la bourse (New York, Francfort), donc indépendantes de l'heure serveur du courtier.
+Le symbole « WTI » de MetaQuotes-Demo est l'action W&T Offshore (séance NYSE 9:30–16:00), pas le pétrole : écarté.
 
 ## Machine de travail
 

@@ -80,6 +80,25 @@ def server_to_utc(t_server, winter=2):
     return t_server - (winter + dst.astype(np.int64)) * 3600
 
 
+def london_to_utc(t_server):
+    """Serveur a l'heure de Londres (UTC+0 hiver, UTC+1 ete britannique)."""
+    t_server = np.asarray(t_server, np.int64)
+    dst = _dst_mask(t_server - 3600, uk_dst_utc_bounds)
+    return t_server - dst.astype(np.int64) * 3600
+
+
+# Horloge des serveurs dont on utilise les donnees, verifiee sur la coupure quotidienne (17:00-18:00 New York),
+# l'ouverture du cash US (9:30 NY), les annonces de 8:30 NY et l'ouverture de Francfort, y compris pendant les
+# semaines ou les heures d'ete US et UK divergent (voir docs/ENVIRONNEMENT.md) :
+#   heure serveur = heure de New York + k heures  <=>  decalage UTC "hiver" = k - 5 (+1 pendant l'heure d'ete US).
+# Liste de (debut de validite en heure serveur, decalage hiver). FundedNext a avance son horloge d'une heure
+# le 2024-07-08 vers 10:37 serveur (trou d'exactement 1 h sur tous les symboles, coupure deplacee de 21:00 a 22:00).
+SERVER_CLOCK = {
+    "FundedNext-Server-3": [(None, -1), ("2024-07-08 10:37", 0)],
+    "FivePercentOnline-Real": [(None, 0)],
+}
+
+
 def tod(t_utc, offset):
     """Secondes depuis minuit dans le fuseau donne (offset en secondes, scalaire ou tableau)."""
     return (np.asarray(t_utc, np.int64) + offset) % 86400
@@ -97,8 +116,8 @@ def _pack(df):
     return out
 
 
-def load_bnq(server, symbol, tf="1m", winter=2, utc=True):
-    """Barres MT5 publiees par bnq-ii (heure serveur -> UTC)."""
+def load_bnq(server, symbol, tf="1m", winter=2, utc=True, tz=None):
+    """Barres MT5 publiees par bnq-ii (heure serveur -> UTC selon SERVER_CLOCK ; tz='london'/'utc' pour forcer)."""
     files = sorted(glob.glob(os.path.join(HF, f"bnq-ii__MT5_{server}_{symbol}", tf, "*.parquet")))
     if not files:
         raise FileNotFoundError(f"aucune donnee bnq-ii pour {server} {symbol} {tf}")
@@ -106,7 +125,21 @@ def load_bnq(server, symbol, tf="1m", winter=2, utc=True):
     df = df.rename(columns={"time": "t", "open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
     df = df.drop_duplicates("t").sort_values("t").reset_index(drop=True)
     if utc:
-        df["t"] = server_to_utc(df["t"].values, winter)
+        ts_server = df["t"].values.astype(np.int64)
+        if tz == "london":
+            df["t"] = london_to_utc(ts_server)
+        elif tz == "utc":
+            pass
+        else:
+            clock = SERVER_CLOCK.get(server, [(None, winter)])
+            out = ts_server.copy()
+            for k, (start, w) in enumerate(clock):
+                lo = -np.inf if start is None else ts(start)
+                hi = np.inf if k + 1 == len(clock) else ts(clock[k + 1][0])
+                sel = (ts_server >= lo) & (ts_server < hi)
+                out[sel] = server_to_utc(ts_server[sel], w)
+            df["t"] = out
+        df = df.drop_duplicates("t").sort_values("t").reset_index(drop=True)
     return _pack(df)
 
 

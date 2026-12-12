@@ -1,0 +1,199 @@
+{
+ "XAUUSD": {
+  "spread": 0.078,
+  "commission_rt_prix": 0.045,
+  "slippage": 0.06,
+  "slippage_par_cote": 0.03,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1) ; commission 4,50 USD/lot de 100 oz"
+ },
+ "XAGUSD": {
+  "spread": 0.0257,
+  "commission_rt_prix": 0.0009,
+  "slippage": 0.01,
+  "slippage_par_cote": 0.005,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1) ; commission 4,50 USD/lot de 5 000 oz"
+ },
+ "XPTUSD": {
+  "spread": 1.5,
+  "commission_rt_prix": 0.045,
+  "slippage": 0.6,
+  "slippage_par_cote": 0.3,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "NAS100": {
+  "spread": 0.8,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.6,
+  "slippage_par_cote": 0.3,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1) ; indices sans commission"
+ },
+ "US500": {
+  "spread": 0.32,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.2,
+  "slippage_par_cote": 0.1,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "US30": {
+  "spread": 1.74,
+  "commission_rt_prix": 0.0,
+  "slippage": 1.2,
+  "slippage_par_cote": 0.6,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "US2000": {
+  "spread": 0.3,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.2,
+  "slippage_par_cote": 0.1,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "GER40": {
+  "spread": 1.29,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.8,
+  "slippage_par_cote": 0.4,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "UK100": {
+  "spread": 1.2,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.6,
+  "slippage_par_cote": 0.3,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "FRA40": {
+  "spread": 1.2,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.6,
+  "slippage_par_cote": 0.3,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "EUSTX50": {
+  "spread": 1.5,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.8,
+  "slippage_par_cote": 0.4,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "JPN225": {
+  "spread": 6.0,
+  "commission_rt_prix": 0.0,
+  "slippage": 4.0,
+  "slippage_par_cote": 2.0,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "AUS200": {
+  "spread": 1.0,
+  "commission_rt_prix": 0.0,
+  "slippage": 0.6,
+  "slippage_par_cote": 0.3,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "HK50": {
+  "spread": 8.0,
+  "commission_rt_prix": 0.0,
+  "slippage": 4.0,
+  "slippage_par_cote": 2.0,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "EURUSD": {
+  "spread": 3e-06,
+  "commission_rt_prix": 4.5e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1) ; commission 4,50 USD/lot"
+ },
+ "GBPUSD": {
+  "spread": 6e-06,
+  "commission_rt_prix": 4.5e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "USDJPY": {
+  "spread": 0.0006,
+  "commission_rt_prix": 0.007236,
+  "slippage": 0.001,
+  "slippage_par_cote": 0.0005,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "AUDUSD": {
+  "spread": 2e-06,
+  "commission_rt_prix": 4.5e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "USDCAD": {
+  "spread": 1.2e-05,
+  "commission_rt_prix": 6.417e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "USDCHF": {
+  "spread": 1e-05,
+  "commission_rt_prix": 3.82e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "NZDUSD": {
+  "spread": 1e-05,
+  "commission_rt_prix": 4.5e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "EURGBP": {
+  "spread": 2e-05,
+  "commission_rt_prix": 3.459e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "EURJPY": {
+  "spread": 0.001,
+  "commission_rt_prix": 0.007236,
+  "slippage": 0.001,
+  "slippage_par_cote": 0.0005,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "GBPJPY": {
+  "spread": 0.002,
+  "commission_rt_prix": 0.007236,
+  "slippage": 0.002,
+  "slippage_par_cote": 0.001,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "EURCHF": {
+  "spread": 2e-05,
+  "commission_rt_prix": 3.82e-05,
+  "slippage": 1e-05,
+  "slippage_par_cote": 5e-06,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "AUDJPY": {
+  "spread": 0.001,
+  "commission_rt_prix": 0.007236,
+  "slippage": 0.001,
+  "slippage_par_cote": 0.0005,
+  "source": "ESTIMATION du projet (spread non publie par Fusion) - a verifier dans MT5"
+ },
+ "BTCUSD": {
+  "spread": 17.59,
+  "commission_rt_prix": 0.0,
+  "slippage": 10.0,
+  "slippage_par_cote": 5.0,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1) ; crypto sans commission"
+ },
+ "ETHUSD": {
+  "spread": 2.7,
+  "commission_rt_prix": 0.0,
+  "slippage": 1.0,
+  "slippage_par_cote": 0.5,
+  "source": "Fusion Markets, spread moyen publie compte Zero 12-16/10/2026 (research/notes/fusion_markets.md, S1)"
+ },
+ "_note": "Cout aller-retour = spread + commission_rt_prix + slippage (2 x slippage_par_cote). Spreads moyens sur la semaine (pas l'heure exacte du signal) : les tests de stress a +50 % et +100 % couvrent l'ecart."
+}
