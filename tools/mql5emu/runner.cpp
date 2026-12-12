@@ -21,6 +21,11 @@ static const SymPreset PRESETS[] = {
   {"EURGBP", "EUR", "GBP", 5, 100000, 6, 7.0, -6.0, -6.0, 1.30},
   {"EURCHF", "EUR", "CHF", 5, 100000, 9, 7.0, -6.0, -6.0, 1.02},
   {"GBPJPY", "GBP", "JPY", 3, 100000, 17, 7.0, -6.0, -6.0, 0.0090},
+  // index CFDs (1 lot = 1 unit of quote currency per point), Fusion Markets Zero averages; swaps conservative
+  {"NAS100", "NAS", "USD", 2, 1, 80, 0.0, -6.0, -2.0},
+  {"US500", "SPX", "USD", 2, 1, 32, 0.0, -2.0, -1.0},
+  {"US30", "DJI", "USD", 2, 1, 174, 0.0, -14.0, -4.0},
+  {"GER40", "DAX", "EUR", 2, 1, 129, 0.0, -6.0, -2.0, 1.08},
 };
 
 static datetime parse_date(const std::string& s) {
@@ -32,7 +37,7 @@ static datetime parse_date(const std::string& s) {
 int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state; bool spread_set = false, comm_set = false, swap_set = false;
-  double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true;
+  double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true, has_tv = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto next = [&]() -> std::string { if (i + 1 >= argc) { fprintf(stderr, "missing value for %s\n", a.c_str()); exit(2); } return argv[++i]; };
@@ -138,14 +143,16 @@ int main(int argc, char** argv) {
   }
 
   // load M1 data
-  struct M1 { datetime t; double o, h, l, c; double sp; };
+  struct M1 { datetime t; double o, h, l, c; double sp; long tv; };
   std::vector<M1> m1; m1.reserve(2000000);
   { FILE* f = fopen(data.c_str(), "r"); if (!f) { fprintf(stderr, "cannot open %s\n", data.c_str()); return 2; }
     char line[256]; if (!fgets(line, sizeof line, f)) return 2;
     has_spread = std::string(line).find("spread") != std::string::npos;
+    has_tv = std::string(line).find("tick_volume") != std::string::npos;   // optional 7th column
     while (fgets(line, sizeof line, f)) {
-      M1 b; long t; b.sp = 0;
-      int k = sscanf(line, "%ld,%lf,%lf,%lf,%lf,%lf", &t, &b.o, &b.h, &b.l, &b.c, &b.sp);
+      M1 b; long t; b.sp = 0; b.tv = -1;
+      int k = sscanf(line, "%ld,%lf,%lf,%lf,%lf,%lf,%ld", &t, &b.o, &b.h, &b.l, &b.c, &b.sp, &b.tv);
+      if (!has_tv || k < 7) b.tv = -1;
       if (k >= 5) { b.t = t; m1.push_back(b); }
     }
     fclose(f); }
@@ -167,7 +174,7 @@ int main(int argc, char** argv) {
     if (has_spread && use_data_spread) E.cfg.spread_points = std::max(1.0, b.sp) + spread_add;
     for (int k = 0; k < 4; k++) {
       if (k > 0 && p[k] == p[k - 1]) continue;
-      E.on_tick_price(b.t + k * 15, p[k], k == 0);
+      E.on_tick_price(b.t + k * 15, p[k], k == 0, b.tv);
       if (b.t < start) continue;
       if (!E.started) {
         E.started = true;

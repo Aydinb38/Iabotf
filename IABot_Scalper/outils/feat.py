@@ -107,6 +107,36 @@ def _noise_sigma(sess, k, c, sopen, nsess, lookback, length):
     return out
 
 
+def drop_short_sessions(S, length, min_frac=0.8, max_early=10):
+    """Exclut les seances incompletes (feries, demi-seances, trous de donnees) : derniere barre plus de `max_early`
+    minutes avant la fermeture, ou moins de `min_frac` des minutes attendues.  Renumerote les seances restantes."""
+    sess = S["sess"].copy()
+    idx = np.flatnonzero(sess >= 0)
+    if len(idx) == 0:
+        return S, 0
+    ids = sess[idx]
+    nsess = int(ids.max()) + 1
+    cnt = np.bincount(ids, minlength=nsess)
+    lastk = np.full(nsess, -1, np.int64)
+    np.maximum.at(lastk, ids, S["k"][idx])
+    bad = (cnt < min_frac * length) | (lastk < length - 1 - max_early)
+    newid = np.cumsum(~bad) - 1
+    out = dict(S)
+    keep = ~bad[ids]
+    sess_new = np.full(len(sess), -1, np.int64)
+    sess_new[idx[keep]] = newid[ids[keep]]
+    out["sess"] = sess_new
+    drop_bars = idx[~keep]
+    k = S["k"].copy()
+    k[drop_bars] = -1
+    out["k"] = k
+    for key in ("sopen", "vwap", "shi", "slo"):
+        a = S[key].copy()
+        a[drop_bars] = np.nan
+        out[key] = a
+    return out, int(bad.sum())
+
+
 def noise_sigma(S, c, lookback=14, length=390):
     nsess = int(S["sess"].max()) + 1 if np.any(S["sess"] >= 0) else 0
     return _noise_sigma(S["sess"], S["k"], c, S["sopen"], nsess, lookback, length)

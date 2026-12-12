@@ -24,7 +24,7 @@ def profile(files):
     acc = []
     for f in files:
         df = pd.read_parquet(f, columns=["timestamp", "bid_price", "ask_price"])
-        t = pd.to_datetime(df["timestamp"], utc=True).astype("int64").values // 10**9
+        t = data.epoch_s(df["timestamp"])
         sp = (df["ask_price"] - df["bid_price"]).values
         ok = np.isfinite(sp) & (sp >= 0)
         t, sp = t[ok], sp[ok]

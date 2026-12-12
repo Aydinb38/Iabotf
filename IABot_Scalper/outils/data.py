@@ -22,6 +22,12 @@ os.makedirs(CACHE, exist_ok=True)
 # ----------------------------------------------------------------------------------------------
 # heure : regles des serveurs MT5 "cloture New York" et heure de New York / Londres
 # ----------------------------------------------------------------------------------------------
+
+def epoch_s(x):
+    """Horodatages -> secondes epoch UTC (int64), quelle que soit l'unite interne de pandas (ns, us, ms, s)."""
+    ts = pd.to_datetime(x, utc=True)
+    return ((ts - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(seconds=1)).to_numpy(np.int64)
+
 def _nth_sunday(year, month, n):
     d = datetime(year, month, 1)
     first = 1 + (6 - d.weekday()) % 7          # weekday(): lundi=0 ... dimanche=6
@@ -154,7 +160,7 @@ def load_oanda(name, gran="1"):
     if np.issubdtype(df[tcol].dtype, np.number):
         t = df[tcol].values.astype(np.int64)
     else:
-        t = pd.to_datetime(df[tcol], utc=True).astype("int64").values // 10**9
+        t = epoch_s(df[tcol])
     out = pd.DataFrame({"t": t, "o": df[cols["open"]], "h": df[cols["high"]], "l": df[cols["low"]],
                         "c": df[cols["close"]], "v": df[cols.get("volume", cols["close"])]})
     out = out.drop_duplicates("t").sort_values("t").reset_index(drop=True)
@@ -163,7 +169,7 @@ def load_oanda(name, gran="1"):
 
 def ticks_to_m1(df, tcol="timestamp", bid="bid_price", ask="ask_price"):
     """Agrege des ticks bid/ask en barres M1 bid + spread median de la minute."""
-    t = pd.to_datetime(df[tcol], utc=True).astype("int64").values // 10**9 if not np.issubdtype(
+    t = epoch_s(df[tcol]) if not np.issubdtype(
         df[tcol].dtype, np.integer) else df[tcol].values // 1000
     m = (t // 60) * 60
     g = pd.DataFrame({"m": m, "b": df[bid].values, "s": df[ask].values - df[bid].values})

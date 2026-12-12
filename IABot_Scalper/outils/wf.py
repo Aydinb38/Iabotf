@@ -92,12 +92,16 @@ def walk_forward(trades, shape, wins, min_trades_is=60):
             raw.append(score_t(r, min_trades_is))
             exp_is.append(r.mean() if len(r) else -1.0)
         pl = plateau_scores(raw, shape)
-        best = int(np.argmax(pl))
+        tie = np.flatnonzero(pl >= pl.max() - 1e-12)          # egalite de plateau : meilleur score propre
+        best = int(tie[np.argmax(np.asarray(raw)[tie])])
         r_is, _ = window_r(trades[best], is0, is1)
         r_oos, t_oos = window_r(trades[best], o0, o1)
+        flat = bool(pl[best] <= 0.0)          # aucun reglage positif en IS -> a plat pendant l'OOS
+        if flat:
+            r_oos, t_oos = r_oos[:0], t_oos[:0]
         yrs_is = (is1 - is0) / (365.25 * 86400)
         yrs_oos = max((o1 - o0) / (365.25 * 86400), 1e-9)
-        rows.append(dict(is0=is0, is1=is1, oos0=o0, oos1=o1, choix=best, score_plateau=round(pl[best], 2),
+        rows.append(dict(is0=is0, is1=is1, oos0=o0, oos1=o1, choix=best, a_plat=flat, score_plateau=round(pl[best], 2),
                          voisins_pos=round(neighbour_positive_share(np.asarray(exp_is), best, shape), 2),
                          n_is=len(r_is), exp_is=round(float(r_is.mean()), 4) if len(r_is) else np.nan,
                          R_an_is=round(float(r_is.sum()) / yrs_is, 2) if len(r_is) else np.nan,

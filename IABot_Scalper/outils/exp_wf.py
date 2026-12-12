@@ -94,7 +94,7 @@ GRIDS = {
     "C1": {"vm": [0.7, 1.0, 1.3, 1.6, 2.0], "lookback": [7, 14, 21, 30], "step": [15, 30, 60]},
     "C2": {"decide": [330, 360, 375], "k": [0.0, 0.25, 0.5, 1.0]},
     "C3": {"z": [0.75, 1.0, 1.5, 2.0], "m": [0.5, 1.0, 1.5], "step": [15, 30]},
-    "C4": {"orm": [5, 15, 30], "tp": [2.0, 5.0, 0.0], "limit": [90, 210]},
+    "C4": {"orm": [5, 15, 30], "tp": [2.0, 5.0, 0.0], "limit": [90, 210]},   # limite 11:00 / 13:00 New York
 }
 GRIDS["C5"] = GRIDS["C1"]
 
@@ -204,7 +204,7 @@ def gen_c4(d, S, cost, sess, grid_points):
         for a, b in zip(starts, ends):
             ii = np.arange(a, b + 1)
             kk = S["k"][ii]
-            win = ii[(kk >= p["orm"]) & (kk < p["orm"] + p["limit"])]
+            win = ii[(kk >= p["orm"]) & (kk < p["limit"])]      # heure limite absolue (minutes depuis l'ouverture)
             if len(win) == 0:
                 continue
             hi, lo = orh[win[0]], orl[win[0]]
@@ -237,6 +237,25 @@ def summarize(r, t):
     return s
 
 
+FAMILY = {"C1": "zone de bruit + VWAP (momentum intraday)", "C2": "momentum de fin de seance",
+          "C3": "retour au VWAP", "C4": "cassure du range d'ouverture", "C5": "zone de bruit + VWAP (or)"}
+
+
+def journal(a, tag, combos, s, wfe, share, rows, nwin):
+    """Ajoute une ligne au journal des essais (chaque point de grille est detaille dans <tag>_grid_full.csv)."""
+    path = os.path.join(ROOT, "docs", "JOURNAL_ESSAIS.md")
+    grid = GRIDS[a.cand]
+    gtxt = "; ".join(f"{k}={'/'.join(str(x) for x in v)}" for k, v in grid.items())
+    npos = sum(1 for r in rows if r.get("n", 0) > 0 and r.get("expR", -1) > 0)
+    line = (f"| {time.strftime('%Y-%m-%d')} | {tag} | {FAMILY.get(a.cand, a.cand)} | {a.sym} | grille {len(combos)} pts : "
+            f"{gtxt} ; couts x{a.cost_mult:g} | WF {a.start} -> {a.end} ({nwin} fen. OOS) | {s.get('n', 0)} | "
+            f"{s.get('pf', '-')} | {s.get('sr', '-')} | {len(combos)} pts (zones : a estimer) | "
+            f"OOS concatene : esp {s.get('expR', '-')}R t={s.get('t', '-')} ; WFE {wfe:.2f} ; fenetres+ {share:.0%} ; "
+            f"points a esperance>0 sur la periode : {npos}/{len(combos)} |\n")
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(line)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sym", required=True)
@@ -250,6 +269,8 @@ def main():
     t0 = time.time()
     d, cost, sess = load(a.sym, a.end, a.cost_mult)
     S = feat.session(d, *sess)
+    S, n_drop = feat.drop_short_sessions(S, session_len(sess))
+    print(f"  {n_drop} seances courtes (feries, demi-seances, trous) exclues", flush=True)
     names, combos, shape = wf.make_grid(GRIDS[a.cand])
     trades = GEN[a.cand](d, S, cost, sess, combos)
     t_start = data.ts(a.start)
@@ -270,6 +291,7 @@ def main():
     pd.DataFrame(rows).to_csv(os.path.join(out, f"{tag}_grid_full.csv"), index=False)
     pd.DataFrame({"t_out": t_oos, "r": r_oos}).to_csv(os.path.join(out, f"{tag}_oos_trades.csv"), index=False)
     s = bt.stats(r_oos, t_oos) if len(r_oos) else {"n": 0}
+    journal(a, tag, combos, s, wfe, share, rows, len(wins))
     print(f"[{tag}] {len(wins)} fenetres | OOS n={s.get('n')} win={s.get('win')} pf={s.get('pf')} expR={s.get('expR')} "
           f"t={s.get('t')} ddR={s.get('ddR')} /an={s.get('per_year')} | WFE={wfe:.2f} fenetres+={share:.0%} "
           f"| {time.time() - t0:.0f}s", flush=True)

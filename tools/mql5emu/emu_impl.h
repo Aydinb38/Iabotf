@@ -267,15 +267,17 @@ EmuSeries& Emu::ser(int tf) {
   series.push_back(ns);
   return series.back();
 }
-void Emu::on_tick_price(datetime t, double bid, bool bar_open) {
+void Emu::on_tick_price(datetime t, double bid, bool bar_open, long tv_data) {
   prev_tick_time = tick.time;
   tick.time = t; tick.bid = bid; tick.ask = NormalizeDouble(bid + cfg.spread_points * point, cfg.digits);
   tick.last = 0; tick.volume = 1; tick.time_msc = t * 1000; tick_is_bar_open = bar_open;
   if (series.empty()) ser(PERIOD_M1);
   for (auto& s : series) {
     datetime st = bar_start(t, s.sec);
-    if (s.bars.empty() || st > s.bars.back().t) s.bars.push_back(EmuBar{st, bid, bid, bid, bid, 1});
-    else { auto& x = s.bars.back(); x.h = std::max(x.h, bid); x.l = std::min(x.l, bid); x.c = bid; x.tv++; }
+    // tick volume: from the data file when available (added once per M1 bar, on its opening tick), else 1 per tick
+    long add = tv_data >= 0 ? (bar_open ? tv_data : 0) : 1;
+    if (s.bars.empty() || st > s.bars.back().t) s.bars.push_back(EmuBar{st, bid, bid, bid, bid, add});
+    else { auto& x = s.bars.back(); x.h = std::max(x.h, bid); x.l = std::min(x.l, bid); x.c = bid; x.tv += add; }
   }
 }
 static EmuSeries& S(const string& sym, ENUM_TIMEFRAMES tf) { check_symbol(sym); return E.ser(tf); }

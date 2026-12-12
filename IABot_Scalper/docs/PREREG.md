@@ -100,3 +100,26 @@ quelques dizaines de minutes à quelques heures, toujours à plat en fin de séa
   = nombre d'essais du journal, coûts +50 % PF ≥ 1,1, voisins ≥ 70 %, Monte Carlo DD p95 ≤ 20 %, holdout PF ≥ 1,1).
 - Si aucun candidat ne passe : retour en conception (3 cycles au maximum), puis, à défaut, livraison du meilleur
   candidat marqué **NON VALIDÉ**, argent réel déconseillé.
+
+## 4. Addendum 1 — 2026-12-12, AVANT tout lancement du walk-forward (aucun résultat vu)
+
+Précisions d'implémentation fixées avant le premier essai (elles ne dépendent d'aucun résultat) :
+1. **Fenêtre WF sans réglage positif** : si, sur l'IS d'une fenêtre, le meilleur score de plateau est ≤ 0 (aucune
+   combinaison à espérance positive avec assez de trades), le candidat reste à plat pendant l'OOS de cette fenêtre
+   (0 trade, rendement 0) au lieu de trader la première combinaison par défaut.
+2. **C4** : l'heure limite est absolue (11:00 ou 13:00 New York), pas « OR + durée ».
+3. **Jours fériés et demi-séances** : les séances dont la dernière barre arrive plus de 10 minutes avant l'heure
+   de fermeture de référence, ou qui comptent moins de 80 % des minutes attendues, sont exclues du trading et du
+   calcul de σ (calendrier connu d'avance en réel ; l'EA aura un filtre équivalent).
+4. **Données OANDA** : prix moyens (mid) ; bid = mid − spread/2 ; spread = spread moyen Fusion × multiplicateur
+   horaire q75 mesuré sur les échantillons de ticks (profils `outils/profils/`).
+5. **Égalité de plateau** : si plusieurs combinaisons ont le même score de plateau, on retient celle dont le score
+   propre (t-stat IS) est le plus élevé.
+6. **Départ** : premier IS 2006-07-01 → 2008-06-30 si la densité des données le permet (or : couverture ≥ 96 % des
+   minutes de séance dès 2007 ; Nasdaq : à vérifier avant lancement), sinon premier IS repoussé et noté ici.
+   Vérifié le 2026-12-12 avant lancement : Nasdaq OANDA couverture 95,5 % des minutes de séance en 2006 (3,5 % de
+   barres figées), ≥ 96,6 % dès 2007 (< 2 % figées) → départ maintenu au 2006-07-01 pour les deux symboles.
+7. **Profils de spread** (calculés avant tout test, ticks 2021-06, 2022-06, 2023-03, 2024-04, 2025-04) : Nasdaq
+   ×1,03 (q75) de 9:30 à 16:00, ×2,44 hors séance cash (barème quasi fixe de la source : le pic réel des
+   premières minutes n'est pas capté ; aucune entrée des candidats avant 9:36) ; or ×1,12–1,15 en journée,
+   ×1,33 vers 8:30 et ×1,40 après 16:30. Spread de référence × moyenne publiée Fusion (journée entière) : prudent.

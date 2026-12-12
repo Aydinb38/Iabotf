@@ -319,7 +319,7 @@ struct Emu {
     return m;
   }
   EmuSeries& ser(int tf);
-  void on_tick_price(datetime t, double bid, bool bar_open);
+  void on_tick_price(datetime t, double bid, bool bar_open, long tv_data = -1);
   void check_stops();
   void close_volume(size_t idx, double vol, double price, int reason, const string& comment);
   void calc_ind(EmuInd& ind, size_t upto_inclusive);

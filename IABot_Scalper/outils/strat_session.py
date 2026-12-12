@@ -68,7 +68,7 @@ def _sim_noise(o, h, l, c, sp, sess, k, ub, lb, vwap, step, first_k, last_k, ope
                 pending_flip = 0
             if pending == 1 or pending == -1:
                 d = pending
-                if sess[i] >= 0 and k[i] <= last_k:
+                if sess[i] >= 0 and sess[i] == sess[i - 1] and k[i] <= last_k:
                     entry = (o[i] + sp[i] + slip) if d > 0 else (o[i] - slip)
                     half = (ub[i - 1] - lb[i - 1]) / 2.0
                     if hard_mult > 0:
