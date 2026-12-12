@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "ecrit_le": "2026-12-12",
+  "note": "Specification du cycle 3 (le dernier), ecrite apres le cycle 2 et AVANT tout calcul du cycle 3 (docs/PREREG.md, addendum 3 ; le texte prime en cas d'ecart). Ne pas modifier apres le premier lancement.",
+  "donnees": {
+    "source": "OANDA M1 (bunqi), prix moyens ; bid = mid - spread/2",
+    "fin_dev": "2025-12-01",
+    "holdout": [
+      "2025-12-01",
+      "2026-12-12"
+    ],
+    "sous_bilan_holdout_apres": "2026-07-01"
+  },
+  "periodes": {
+    "P_ancien": [
+      "2008-07-01",
+      "2016-07-01"
+    ],
+    "P_nouveau": [
+      "2016-07-01",
+      "2020-01-01"
+    ],
+    "P_oos": [
+      "2020-01-01",
+      "2025-12-01"
+    ],
+    "P_complet": [
+      "2008-07-01",
+      "2025-12-01"
+    ]
+  },
+  "wf": {
+    "is_mois": 24,
+    "oos_mois": 6,
+    "pas_mois": 6,
+    "debut_is_decisif": "2018-01-01",
+    "debut_is_complet": "2006-07-01"
+  },
+  "ancre": {
+    "zone": "frankfurt",
+    "bascule": "2016-07-01",
+    "minute_avant": 855,
+    "minute_apres": 840,
+    "eviter_minute_ny": 510
+  },
+  "L": 15,
+  "k": 3.0,
+  "n_sigma": 20,
+  "jours": "12345",
+  "exclusions": {
+    "bce": "outils/donnees/bce_decisions.csv",
+    "target": [
+      "vendredi_saint",
+      "lundi_paques",
+      "01-05"
+    ],
+    "fin_annee": true
+  },
+  "couts": {
+    "spread_rule": {
+      "liquide_debut": 420,
+      "liquide_fin": 1200,
+      "mult_liquide": 1.0,
+      "mult_calme": 2.5,
+      "mult_rollover": 6.0,
+      "rollover_min": 60
+    },
+    "commission_rel": 4.5e-05,
+    "spread_et_glissement": "outils/couts_fusion.json",
+    "stress": 1.5,
+    "fixe_bp": 1.0
+  },
+  "jambes": {
+    "S": {
+      "usd_dir": 1,
+      "entree": "A-L",
+      "sortie": "A",
+      "zone": "frankfurt"
+    },
+    "L": {
+      "usd_dir": -1,
+      "entree": "A",
+      "sortie": "A+L",
+      "zone": "frankfurt"
+    },
+    "M": {
+      "usd_dir": 1,
+      "entree": "frankfurt 480",
+      "sortie": "A",
+      "zone": "frankfurt"
+    },
+    "N": {
+      "usd_dir": -1,
+      "entree": "london 960",
+      "sortie": "ny 960",
+      "zone": "london"
+    }
+  },
+  "variantes": {
+    "C9": {
+      "famille": "W asymetrique, jambe avant de 30 min",
+      "sym": "EURUSD",
+      "jambes": [
+        "S"
+      ],
+      "eligible": true
+    },
+    "C10": {
+      "famille": "W asymetrique, jambe avant de 30 min + jambe apres de 15 min",
+      "sym": "EURUSD",
+      "jambes": [
+        "S",
+        "L"
+      ],
+      "eligible": true
+    }
+  },
+  "voisinage": {
+    "par_variante": {
+      "C9": {
+        "S": [
+          20,
+          30,
+          40
+        ],
+        "k": [
+          2.4,
+          3.0,
+          3.6
+        ]
+      },
+      "C10": {
+        "S": [
+          20,
+          30,
+          40
+        ],
+        "L": [
+          10,
+          15,
+          20
+        ],
+        "k": [
+          2.4,
+          3.0,
+          3.6
+        ]
+      }
+    },
+    "part_min": 0.7
+  },
+  "portes": {
+    "trades_min": 200,
+    "pf_min": 1.25,
+    "t_min": 2.0,
+    "t_journalier_min_C8": 2.0,
+    "dsr_min": 0.95,
+    "wfe_min": 0.5,
+    "fenetres_pos_min": 0.6,
+    "dd_mc_p95_max": 20.0,
+    "risque_mc_pct": 0.5,
+    "sims": 10000,
+    "skip": 0.1,
+    "pf_stress_min": 1.1,
+    "alarme_pf": 3.0,
+    "alarme_sharpe_an": 3.0,
+    "complet_esperance_min": 0.0
+  },
+  "selection": "t le plus eleve sur P_oos parmi C9 et C10 qui passent toutes les portes ; egalite a 0,01 pres -> C10",
+  "holdout_portes": {
+    "pf_min": 1.1,
+    "dd_dans_bande_p95": true
+  },
+  "cycle": 3,
+  "sortie": "reports/c3",
+  "L_par_jambe": {
+    "S": 30,
+    "L": 15
+  },
+  "essais_avant": 185,
+  "essais_prevus": 2,
+  "livraison_si_echec": {
+    "candidats": [
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "C10"
+    ],
+    "critere": "DSR le plus eleve sur P_oos",
+    "resume_cycle2": "reports/c2/resume.json",
+    "verdict": "NON VALIDE",
+    "holdout": "une fois, pour information"
+  }
+}

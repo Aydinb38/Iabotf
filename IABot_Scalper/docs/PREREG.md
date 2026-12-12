@@ -254,3 +254,62 @@ publication (McLean & Pontiff 2016) : **un échec est le résultat le plus proba
 ### 5.12 EA si une variante passe
 Modules à heure fixe en heure de Francfort, défauts = variante retenue, filtre de news désactivé par défaut (non
 testé), exclusions BCE et TARGET, contrôle de parité EA ↔ simulateur relancé avant le holdout.
+
+## 6. Addendum 3 — cycle 3 (le dernier) : W asymétrique (écrit le 2026-12-12, après le cycle 2, AVANT tout calcul du cycle 3)
+
+Spécification lisible par machine : `docs/prereg_cycle3.json` (en cas d'écart, ce texte prime).
+
+### 6.1 Ce qui a été vu avant d'écrire
+- **Vu** : tous les résultats agrégés du cycle 2 (`docs/CYCLE2_RESULTATS.md`), par période, y compris la période
+  décisive 2020–2025, les 8 voisins (L 10/15/20 × k) et les diagnostics D1 à D6.
+- **Pas regardé** : les ventilations par année, jour, tercile de σ, semaines de décalage et fins de mois.
+- **Jamais calculé seul** : le rendement de la fenêtre 13:30–13:45 du régime 14:00. Elle n'apparaît que partiellement,
+  dans le voisin L = 20 (13:40–14:00) et dans D1 (08:00–14:00).
+- **Conséquence** : la période 2020–2025 n'est plus vierge pour cette famille. Le DSR compte tous les essais
+  (N = 187), et le holdout, jamais chargé, devient le juge décisif.
+
+### 6.2 Hypothèse H7 (tirée de la littérature)
+- Le coût est fixe par aller-retour, environ 0,57 pb. Une jambe de 15 minutes ne laisse qu'une marge mince :
+  environ 0,9 pb brut en 2020–2025.
+- KMW, Table VI, panel B (ancre 14:15, 2000–2016) : la pression acheteuse de dollars s'étale sur les 30 minutes
+  qui précèdent le benchmark. 13:45–14:00 : −0,61 (t −4,76) ; 14:00–14:15 : −0,89 (t −7,31).
+- Après le benchmark, le retournement tient dans les 15 premières minutes. Panel C, après la bascule de 2016 :
+  14:15–14:30 = −0,07.
+- Le motif suit l'ancre (D5). Si sa forme a suivi aussi, une jambe « avant » de 30 minutes capte environ 1,7 fois
+  plus d'avantage brut pour environ 1,4 fois plus de bruit, au même coût : le Sharpe net par trade doit nettement
+  monter. La jambe « après » reste à 15 minutes.
+
+### 6.3 Règles
+Identiques au cycle 2 (§5.3), sauf :
+- **Jambe S de 30 minutes** : [A − 30, A), soit 13:45–14:15 avant le 01/07/2016 et 13:30–14:00 ensuite.
+- **Jambe L de 15 minutes** : [A, A + 15).
+- **Règle d'exécution générale**, qui remplace l'exception du §5.3 : aucun ordre à 08:30 heure de New York (heure
+  des publications US). Une entrée qui tomberait à 08:30 NY passe à 08:31 ; une sortie passe à 08:29. Effets :
+  - régime 14:15, sortie de la jambe L à 14:30 Berlin → 14:29, hors semaines de décalage (comme au cycle 2) ;
+  - régime 14:00, entrée de la jambe S à 13:30 Berlin pendant les semaines de décalage (= 08:30 NY) → 13:31.
+- Variantes éligibles (2 essais) : **C9** = jambe S30 seule ; **C10** = S30 + L15. Pas de nouveau diagnostic.
+
+### 6.4 Périodes, coûts et portes
+- Identiques au cycle 2 (§5.5 à 5.7) : période décisive 2020-01 → 2025-11 (déjà utilisée au cycle 2 pour cette
+  famille) ; cohérence sur 2008–2025 ; N = 185 + 2 = 187.
+- Voisinage :
+  - C9 : L_S ∈ {20, 30, 40} × k ∈ {2,4 ; 3,0 ; 3,6}, soit 8 voisins ;
+  - C10 : L_S ∈ {20, 30, 40} × L_L ∈ {10, 15, 20} × k ∈ {2,4 ; 3,0 ; 3,6}, soit 26 voisins ;
+  - au moins 70 % des voisins doivent avoir une espérance nette > 0.
+
+### 6.5 Sélection et livraison
+- Parmi C9 et C10, celles qui passent toutes les portes : t le plus élevé ; égalité → C10. Holdout une seule fois.
+- Si aucune ne passe, les cycles sont terminés (3 sur 3) :
+  - le candidat livré est la variante éligible des cycles 2 et 3 (C6 à C10) dont le DSR sur 2020–2025 est le plus
+    élevé, marquée **NON VALIDÉ** ;
+  - son holdout est mesuré une seule fois, pour information ; le verdict reste NON VALIDÉ quel que soit le
+    résultat ;
+  - l'argent réel est déconseillé.
+
+### 6.6 Attentes
+- Si 13:30–13:45 porte la même part de pression qu'en régime 14:15 (environ 40 % de la jambe de 30 minutes), la jambe
+  S30 pourrait atteindre t ≈ 4 à 5 sur 2020–2025. Estimation de puissance à partir des proportions du panel B, non
+  vérifiée.
+- Si la pression ne commence qu'à 13:45 dans le nouveau régime, S30 revient à S15 plus du bruit, et fait moins bien
+  que C6.
+- Les deux issues sont possibles.
