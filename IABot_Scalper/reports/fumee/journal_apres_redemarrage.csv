@@ -1,0 +1,21 @@
+server_time,utc_time,event,module,detail
+2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
+2025.10.01 15:00:00,2025.10.01 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.17344 ask=1.17345 prix_execute=1.17345
+2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
+2025.10.02 15:00:00,2025.10.02 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.17501 ask=1.17502 prix_execute=1.17502
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
+2025.10.03 15:00:00,2025.10.03 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.17339 ask=1.17340 prix_execute=1.17340
+2025.10.06 14:45:00,2025.10.06 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.16752 ask=1.16753 prix_execute=1.16752 stop=1.16913 risque_pct=0.50
+2025.10.06 15:00:00,2025.10.06 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16751 ask=1.16752 prix_execute=1.16752
+2025.10.07 14:45:00,2025.10.07 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.16619 ask=1.16620 prix_execute=1.16619 stop=1.16780 risque_pct=0.50
+2025.10.07 15:00:00,2025.10.07 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16624 ask=1.16625 prix_execute=1.16625
+2025.10.08 14:45:00,2025.10.08 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.16275 ask=1.16276 prix_execute=1.16275 stop=1.16432 risque_pct=0.50
+2025.10.08 15:00:00,2025.10.08 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16261 ask=1.16262 prix_execute=1.16262
+2025.10.09 14:45:00,2025.10.09 11:45:00,ENTREE,0,sens=VENTE lots=0.16 bid=1.16203 ask=1.16204 prix_execute=1.16203 stop=1.16353 risque_pct=0.50
+2025.10.09 15:00:00,2025.10.09 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16121 ask=1.16122 prix_execute=1.16122
+2025.10.10 14:45:00,2025.10.10 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.15671 ask=1.15672 prix_execute=1.15671 stop=1.15830 risque_pct=0.50
+2025.10.10 15:00:00,2025.10.10 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.15609 ask=1.15610 prix_execute=1.15610
+2025.10.13 14:45:00,2025.10.13 11:45:00,ENTREE,0,sens=VENTE lots=0.14 bid=1.15741 ask=1.15742 prix_execute=1.15741 stop=1.15904 risque_pct=0.50
+2025.10.13 15:00:00,2025.10.13 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.15685 ask=1.15686 prix_execute=1.15686
+2025.10.14 14:45:00,2025.10.14 11:45:00,ENTREE,0,sens=VENTE lots=0.14 bid=1.15548 ask=1.15549 prix_execute=1.15548 stop=1.15711 risque_pct=0.50
+2025.10.14 15:00:00,2025.10.14 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.15521 ask=1.15522 prix_execute=1.15522

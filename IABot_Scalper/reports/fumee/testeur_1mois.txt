@@ -1,0 +1,19 @@
+2025.10.01 00:04:00  IABot_Scalper: 225 dates de decision BCE chargees (derniere : 2027.12.16)
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
+==== IABot emulator report: EURUSD  2025.10.01 00:00 -> 2025.10.31 23:59 ====
+ticks processed       : 111731
+initial deposit       : 5000.00
+final balance         : 5034.52  (net +34.52, +0.69%)
+trades                : 22  (won 15, lost 7, win rate 68.2%)
+profit factor         : 1.86
+avg trade (R)         : +0.064   best +0.47R  worst -0.68R
+max equity drawdown   : 28.67 (0.57%)
+requests / modifies / rejected : 44 / 0 / 0
+exit reasons          : EA=22
+events                : close_EA=22 open=22
+by year (trades, net) : 2025:(22, +35)
+OnTester criterion    : 0.0000
+
+real	0m8.192s
+user	0m7.546s
+sys	0m0.627s

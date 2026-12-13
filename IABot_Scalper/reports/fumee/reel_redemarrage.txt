@@ -1,0 +1,36 @@
+2025.10.01 00:04:00  IABot_Scalper: 225 dates de decision BCE chargees (derniere : 2027.12.16)
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
+2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5000.00, DD 0.00%, actif
+2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5003.90, DD 0.04%, actif
+2025.10.03 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5007.65, DD 0.01%, actif
+2025.10.06 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5017.40, DD 0.01%, actif
+2025.10.07 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5016.35, DD 0.08%, actif
+2025.10.08 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5014.40, DD 0.25%, actif
+state saved at 2025.10.08 14:49:45 with 1 open position(s), balance 5013.88
+=== redemarrage : reprise de l'etat sauvegarde (position ouverte) ===
+2025.10.08 14:50:00  IABot_Scalper: 225 dates de decision BCE chargees (derniere : 2027.12.16)
+2025.10.08 14:50:00  IABot_Scalper: position #1015 du module 1 reprise, sortie prevue 2025.10.08 12:00 UTC
+2025.10.08 14:50:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
+2025.10.08 14:51:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5010.27, DD 0.33%, actif
+2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5015.30, DD 0.23%, actif
+2025.10.10 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5027.14, DD 0.01%, actif
+2025.10.13 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5035.24, DD 0.01%, actif
+2025.10.14 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5041.96, DD 0.08%, actif
+==== IABot emulator report: EURUSD  2025.10.08 14:50 -> 2025.10.14 23:59 ====
+ticks processed       : 21724
+initial deposit       : 5000.00
+final balance         : 5044.62  (net +44.62, +0.89%)
+trades                : 10  (won 8, lost 2, win rate 80.0%)
+profit factor         : 15.87
+avg trade (R)         : +0.181   best +0.47R  worst -0.08R
+max equity drawdown   : 8.36 (0.17%)
+requests / modifies / rejected : 9 / 0 / 0
+exit reasons          : EA=10
+events                : close_EA=5 notification=5 open=4
+by year (trades, net) : 2025:(10, +45)
+OnTester criterion    : 0.0000
+last chart comment    :
+IABot_Scalper EURUSD | actif
+UTC 20:59 | New York 16:59 | Londres 21:59
+Module 1 : vente 13:45 -> 14:00 | en attente
+Risque 0.50% | DD depuis le pic 0.04% (max 15.0%)

@@ -4,11 +4,13 @@
 //| places financieres), risque fixe par trade, garde-fous en dur.    |
 //| v2.00 : benchmark europeen (BCE), jours BCE et TARGET exclus,     |
 //| ancre datee, aucun ordre a 08:30 New York, commission notionnelle.|
+//| v2.01 : suivi en reel (export quotidien des trades, cotes et prix |
+//| executes au journal), journal ajoute en fin de fichier.           |
 //| Fichier autonome (aucun include) : execution par OrderSend brut.  |
 //| Code en ASCII pur.                                                |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "2.00"
+#property version     "2.01"
 #property description "IABot_Scalper : modules intraday a heures fixes (New York, Londres, Francfort, Tokyo)."
 #property description "Defaut : vente EURUSD 13:45-14:00 Francfort avant le benchmark BCE (candidat C6, NON VALIDE)."
 #property description "Stop loss obligatoire, risque en % du capital, perte du jour et drawdown plafonnes."
@@ -147,6 +149,7 @@ int      g_logHandle = INVALID_HANDLE;
 double   g_peakEquity = 0.0;
 bool     g_halted = false;
 datetime g_lastDailyReport = 0;
+bool     g_exportPending = false;  // reel : export des trades a faire (cloture detectee)
 string   g_status = "";
 datetime g_ecb[];                 // jours (minuit) de decision BCE, heure de Francfort
 int      g_ecbCount = 0;
@@ -359,13 +362,26 @@ void LogOpen()
    if(!InpLogDecisions || MQLInfoInteger(MQL_OPTIMIZATION))
       return;
    string name = StringFormat("IABot_Scalper_%s_%I64d_log.csv", _Symbol, InpMagic);
-   g_logHandle = FileOpen(name, FILE_READ | FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ, ',');
+   // testeur : journal neuf a chaque passe. Reel : ajout en fin de fichier (FILE_READ|FILE_WRITE ouvre au debut
+   // sans tronquer : sans FileSeek, un redemarrage ecraserait le debut du journal)
+   int flags = FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ;
+   if(!g_isTester)
+      flags |= FILE_READ;
+   g_logHandle = FileOpen(name, flags, ',');
    if(g_logHandle == INVALID_HANDLE)
      {
       PrintFormat("IABot_Scalper: journal CSV impossible (erreur %d)", GetLastError());
       return;
      }
-   FileWrite(g_logHandle, "server_time", "utc_time", "event", "module", "detail");
+   if(!FileSeek(g_logHandle, 0, SEEK_END))
+     {
+      PrintFormat("IABot_Scalper: journal CSV, positionnement en fin de fichier impossible (erreur %d)", GetLastError());
+      FileClose(g_logHandle);
+      g_logHandle = INVALID_HANDLE;
+      return;
+     }
+   if(FileSize(g_logHandle) == 0)
+      FileWrite(g_logHandle, "server_time", "utc_time", "event", "module", "detail");
   }
 
 void LogDecision(const string event, const int module, const string detail)
@@ -373,8 +389,10 @@ void LogDecision(const string event, const int module, const string detail)
    if(g_logHandle == INVALID_HANDLE)
       return;
    datetime now = TimeCurrent();
+   string d = detail;
+   StringReplace(d, ",", ";");   // le detail reste une seule colonne du CSV
    FileWrite(g_logHandle, TimeToString(now, TIME_DATE | TIME_SECONDS),
-             TimeToString(ServerToUtc(now), TIME_DATE | TIME_SECONDS), event, IntegerToString(module), detail);
+             TimeToString(ServerToUtc(now), TIME_DATE | TIME_SECONDS), event, IntegerToString(module), d);
    FileFlush(g_logHandle);
   }
 
@@ -527,6 +545,53 @@ bool SendWithRetry(MqlTradeRequest &req, MqlTradeResult &res, const string what,
    return false;
   }
 
+// prix d'execution confirme d'un ordre au marche (0 si inconnu) ; HistoryDealSelect remplace la selection
+// d'historique : toute boucle sur l'historique commence donc par son propre HistorySelect
+double DealPrice(const MqlTradeResult &res)
+  {
+   if(res.deal > 0 && HistoryDealSelect(res.deal))
+     {
+      double p = HistoryDealGetDouble(res.deal, DEAL_PRICE);
+      if(p > 0.0)
+         return p;
+     }
+   return res.price;
+  }
+
+// prix, stop et motif de la derniere sortie d'une position (journal) ; false si introuvable
+bool LastExitDeal(const ulong positionId, double &price, double &sl, long &reason)
+  {
+   price = 0.0;
+   sl = 0.0;
+   reason = -1;
+   if(!HistorySelectByPosition((long)positionId))
+      return false;
+   for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+     {
+      ulong d = HistoryDealGetTicket(i);
+      if(d == 0 || HistoryDealGetInteger(d, DEAL_ENTRY) != DEAL_ENTRY_OUT)
+         continue;
+      price = HistoryDealGetDouble(d, DEAL_PRICE);
+      sl = HistoryDealGetDouble(d, DEAL_SL);
+      reason = HistoryDealGetInteger(d, DEAL_REASON);
+      return true;
+     }
+   return false;
+  }
+
+string DealReasonText(const long reason)
+  {
+   if(reason == DEAL_REASON_EXPERT)
+      return "EA";
+   if(reason == DEAL_REASON_SL)
+      return "SL";
+   if(reason == DEAL_REASON_TP)
+      return "TP";
+   if(reason == DEAL_REASON_SO)
+      return "SO";
+   return "AUTRE";
+  }
+
 //+------------------------------------------------------------------+
 //| Volume par le risque                                              |
 //+------------------------------------------------------------------+
@@ -676,10 +741,13 @@ ulong OpenModule(const int module, const int dir, const double stopDist)
    datetime before = TimeCurrent() - 5;
    if(!SendWithRetry(req, res, StringFormat("ouverture module %d", module + 1), module))
       return 0;
+   double fill = DealPrice(res);
    ulong tk2 = FindModulePosition(module, before);
-   LogDecision("ENTREE", module, StringFormat("%s %s lots, prix %s, stop %s, risque %.2f%%",
-               (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(lots, VolumeDigits()), DoubleToString(price, SymDigits()),
-               DoubleToString(sl, SymDigits()), InpRiskPct));
+   // cotes au moment de la decision et prix execute : outils/surveillance.py en deduit le cout reel
+   LogDecision("ENTREE", module, StringFormat("sens=%s lots=%s bid=%s ask=%s prix_execute=%s stop=%s risque_pct=%.2f",
+               (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(lots, VolumeDigits()), DoubleToString(tk.bid, SymDigits()),
+               DoubleToString(tk.ask, SymDigits()), DoubleToString(fill, SymDigits()), DoubleToString(sl, SymDigits()),
+               InpRiskPct));
    return tk2;
   }
 
@@ -721,7 +789,12 @@ bool CloseTicket(const ulong ticket, const string reason, const bool emergency)
    req.comment = InpComment;
    bool ok = SendWithRetry(req, res, "cloture (" + reason + ")", module);
    if(ok)
-      LogDecision("SORTIE", module, reason);
+     {
+      g_exportPending = true;
+      LogDecision("SORTIE", module, StringFormat("%s sens=%s bid=%s ask=%s prix_execute=%s", reason,
+                  (req.type == ORDER_TYPE_BUY ? "ACHAT" : "VENTE"), DoubleToString(tk.bid, SymDigits()),
+                  DoubleToString(tk.ask, SymDigits()), DoubleToString(DealPrice(res), SymDigits())));
+     }
    return ok;
   }
 
@@ -1265,8 +1338,15 @@ void SyncModuleTickets()
      {
       if(g_st[k].ticket > 0 && !IsMyPosition(g_st[k].ticket))
         {
-         LogDecision("FERMEE", k, "position fermee (stop ou externe)");
+         double px = 0.0, slx = 0.0;
+         long why = -1;
+         if(LastExitDeal(g_st[k].ticket, px, slx, why))
+            LogDecision("FERMEE", k, StringFormat("position fermee (stop ou externe) motif=%s prix_execute=%s stop=%s",
+                        DealReasonText(why), DoubleToString(px, SymDigits()), DoubleToString(slx, SymDigits())));
+         else
+            LogDecision("FERMEE", k, "position fermee (stop ou externe)");
          g_st[k].ticket = 0;
+         g_exportPending = true;
         }
      }
   }
@@ -1495,14 +1575,16 @@ void ExportTrades()
   {
    if(MQLInfoInteger(MQL_OPTIMIZATION) || !HistorySelect(0, TimeCurrent() + 86400))
       return;
-   string name = StringFormat("IABot_Scalper_%s_trades.csv", _Symbol);
+   string name = StringFormat("IABot_Scalper_%s_%I64d_trades.csv", _Symbol, InpMagic);
    int h = FileOpen(name, FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ',');
    if(h == INVALID_HANDLE)
      {
       PrintFormat("IABot_Scalper: export des trades impossible (erreur %d)", GetLastError());
       return;
      }
-   FileWrite(h, "close_time", "direction", "volume", "gross_pnl", "commission", "swap", "net_pnl");
+   // 7 premieres colonnes : format de outils/validation.py ; suivantes : suivi (R = net_pnl / risk_money)
+   FileWrite(h, "close_time", "direction", "volume", "gross_pnl", "commission", "swap", "net_pnl",
+             "open_time", "open_price", "close_price", "init_sl", "risk_money", "exit_reason");
    int total = HistoryDealsTotal();
    for(int i = 0; i < total; i++)
      {
@@ -1517,7 +1599,10 @@ void ExportTrades()
       double swp = HistoryDealGetDouble(tk, DEAL_SWAP);
       double vol = HistoryDealGetDouble(tk, DEAL_VOLUME);
       int dir = (HistoryDealGetInteger(tk, DEAL_TYPE) == DEAL_TYPE_SELL) ? 1 : -1;   // sortie vendeuse = position acheteuse
-      // commission de l'entree (meme position) : le deal d'entree precede la sortie, recherche a rebours
+      // deal d'entree (meme position) : il precede la sortie, recherche a rebours
+      datetime tIn = 0;
+      double pIn = 0.0;
+      double slIn = 0.0;
       for(int j = i - 1; j >= 0; j--)
         {
          ulong tj = HistoryDealGetTicket(j);
@@ -1525,12 +1610,23 @@ void ExportTrades()
             continue;
          comm += HistoryDealGetDouble(tj, DEAL_COMMISSION) + HistoryDealGetDouble(tj, DEAL_FEE);
          swp += HistoryDealGetDouble(tj, DEAL_SWAP);
+         tIn = (datetime)HistoryDealGetInteger(tj, DEAL_TIME);
+         pIn = HistoryDealGetDouble(tj, DEAL_PRICE);
+         slIn = HistoryDealGetDouble(tj, DEAL_SL);
          break;
         }
+      // risque initial : perte au stop initial + commission estimee (meme calcul que le dimensionnement)
+      double risk = 0.0;
+      if(pIn > 0.0 && slIn > 0.0)
+         risk = LossPerLot(dir > 0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, pIn, slIn) * vol;
       datetime tOut = (datetime)HistoryDealGetInteger(tk, DEAL_TIME);
+      double pOut = HistoryDealGetDouble(tk, DEAL_PRICE);
       FileWrite(h, TimeToString(tOut, TIME_DATE | TIME_SECONDS), IntegerToString(dir), DoubleToString(vol, 2),
                 DoubleToString(gross, 2), DoubleToString(comm, 2), DoubleToString(swp, 2),
-                DoubleToString(gross + comm + swp, 2));
+                DoubleToString(gross + comm + swp, 2),
+                (tIn > 0 ? TimeToString(tIn, TIME_DATE | TIME_SECONDS) : ""), DoubleToString(pIn, SymDigits()),
+                DoubleToString(pOut, SymDigits()), DoubleToString(slIn, SymDigits()), DoubleToString(risk, 2),
+                DealReasonText(HistoryDealGetInteger(tk, DEAL_REASON)));
      }
    FileClose(h);
   }
@@ -1627,6 +1723,8 @@ int OnInit()
 void OnDeinit(const int reason)
   {
    EventKillTimer();
+   if(!g_isTester)
+      ExportTrades();
    if(g_logHandle != INVALID_HANDLE)
      {
       FileClose(g_logHandle);
@@ -1641,18 +1739,25 @@ void OnDeinit(const int reason)
 void OnTimer()
   {
    CheckDrawdown();
-   // bilan quotidien (reel) a la premiere minute apres minuit serveur
-   if(!g_isTester && InpNotify)
+   if(g_isTester)
+      return;   // testeur : export unique dans OnTester
+   // reel : export des trades (dossier commun, lu par outils/surveillance.py) apres chaque cloture et chaque jour,
+   // bilan quotidien a partir de 00:05 serveur
+   datetime d = ServerDayStart();
+   bool newDay = (d != g_lastDailyReport && MinuteOfDay(TimeCurrent()) >= 5);
+   if(g_exportPending || newDay)
      {
-      datetime d = ServerDayStart();
-      if(d != g_lastDailyReport && MinuteOfDay(TimeCurrent()) >= 5)
-        {
-         g_lastDailyReport = d;
+      ExportTrades();
+      g_exportPending = false;
+     }
+   if(newDay)
+     {
+      g_lastDailyReport = d;
+      if(InpNotify)
          SendNotification(StringFormat("IABot_Scalper %s : equity %.2f, DD %.2f%%, %s", _Symbol,
                           AccountInfoDouble(ACCOUNT_EQUITY),
                           g_peakEquity > 0.0 ? (g_peakEquity - AccountInfoDouble(ACCOUNT_EQUITY)) / g_peakEquity * 100.0 : 0.0,
                           g_halted ? "ARRETE" : "actif"));
-        }
      }
   }
 

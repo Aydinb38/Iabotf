@@ -701,6 +701,12 @@ bool HistorySelectByPosition(long position_id) {
   for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) E.hist_sel.push_back(i);
   return true;
 }
+// MT5: on success the list of selected deals is replaced by this single deal
+bool HistoryDealSelect(ulong ticket) {
+  for (size_t i = 0; i < E.deals.size(); i++)
+    if (E.deals[i].ticket == ticket) { E.hist_sel.clear(); E.hist_sel.push_back(i); return true; }
+  E.last_error = 4755; return false;
+}
 int HistoryDealsTotal() { return (int)E.hist_sel.size(); }
 ulong HistoryDealGetTicket(int index) {
   if (index < 0 || index >= (int)E.hist_sel.size()) return 0;
@@ -819,8 +825,11 @@ int FileOpen(const string& name, int flags, short delimiter, uint) {
   std::string path = emu_file_path(name);
   std::string dir = path.substr(0, path.find_last_of('/'));
   std::string cmd = "mkdir -p '" + dir + "'"; if (system(cmd.c_str()) != 0) {}
-  const char* mode = (flags & FILE_WRITE) ? ((flags & FILE_READ) ? "a+" : "w") : "r";
-  std::FILE* f = std::fopen(path.c_str(), mode);
+  // MT5: FILE_WRITE alone truncates; FILE_READ|FILE_WRITE keeps the content with the pointer at the start
+  // (create the file if missing); FILE_READ alone requires an existing file
+  std::FILE* f = nullptr;
+  if ((flags & FILE_WRITE) && (flags & FILE_READ)) { f = std::fopen(path.c_str(), "r+"); if (!f) f = std::fopen(path.c_str(), "w+"); }
+  else f = std::fopen(path.c_str(), (flags & FILE_WRITE) ? "w" : "r");
   if (!f) { E.last_error = 5004; return INVALID_HANDLE; }
   EmuFile ef; ef.f = f; ef.flags = flags; ef.delim = (char)delimiter;
   auto& v = emu_files(); v.push_back(ef); return (int)v.size() - 1;
@@ -848,9 +857,21 @@ string FileReadString(int h, int) {
   if (c == EOF) f->line_end = true;
   return string(out);
 }
+static void emu_before_write(EmuFile* f) { if ((f->flags & FILE_READ) && (f->flags & FILE_WRITE)) std::fseek(f->f, 0, SEEK_CUR); }
 uint FileWriteString(int h, const string& text, int) {
-  EmuFile* f = emu_fh(h); if (!f) return 0; std::fputs(text.s.c_str(), f->f); return (uint)text.s.size();
+  EmuFile* f = emu_fh(h); if (!f) return 0; emu_before_write(f); std::fputs(text.s.c_str(), f->f); return (uint)text.s.size();
 }
+bool FileSeek(int h, long offset, ENUM_FILE_POSITION origin) {
+  EmuFile* f = emu_fh(h); if (!f) { E.last_error = 5008; return false; }
+  return std::fseek(f->f, offset, origin) == 0;
+}
+ulong FileSize(int h) {
+  EmuFile* f = emu_fh(h); if (!f) { E.last_error = 5008; return 0; }
+  std::fflush(f->f);
+  long cur = std::ftell(f->f); std::fseek(f->f, 0, SEEK_END); long n = std::ftell(f->f); std::fseek(f->f, cur, SEEK_SET);
+  return n < 0 ? 0 : (ulong)n;
+}
+ulong FileTell(int h) { EmuFile* f = emu_fh(h); if (!f) { E.last_error = 5008; return 0; } long p = std::ftell(f->f); return p < 0 ? 0 : (ulong)p; }
 std::string emu_file_text(const string& v) { return v.s; }
 std::string emu_file_text(const char* v) { return v; }
 uint emu_file_write_line(int h, const std::vector<std::string>& parts) {
@@ -858,5 +879,5 @@ uint emu_file_write_line(int h, const std::vector<std::string>& parts) {
   std::string line;
   char d = (f->flags & FILE_CSV) ? f->delim : '\t';
   for (size_t i = 0; i < parts.size(); i++) { if (i) line.push_back(d); line += parts[i]; }
-  line += "\r\n"; std::fputs(line.c_str(), f->f); return (uint)line.size();
+  line += "\r\n"; emu_before_write(f); std::fputs(line.c_str(), f->f); return (uint)line.size();
 }

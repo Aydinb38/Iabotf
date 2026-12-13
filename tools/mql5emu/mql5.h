@@ -507,6 +507,11 @@ bool FileIsEnding(int h);
 bool FileIsLineEnding(int h);
 string FileReadString(int h, int length = -1);
 uint FileWriteString(int h, const string& text, int length = -1);
+// ENUM_FILE_POSITION: SEEK_SET / SEEK_CUR / SEEK_END are the C macros, whose values (0, 1, 2) match MQL5
+typedef int ENUM_FILE_POSITION;
+bool FileSeek(int h, long offset, ENUM_FILE_POSITION origin);
+ulong FileSize(int h);
+ulong FileTell(int h);
 std::string emu_file_text(const string& v);
 std::string emu_file_text(const char* v);
 template <class T>
@@ -555,6 +560,7 @@ string PositionGetString(ENUM_POSITION_PROPERTY_STRING p);
 inline int OrdersTotal() { return 0; }
 bool HistorySelect(datetime from, datetime to);
 bool HistorySelectByPosition(long position_id);
+bool HistoryDealSelect(ulong ticket);
 int HistoryDealsTotal();
 ulong HistoryDealGetTicket(int index);
 double HistoryDealGetDouble(ulong ticket, ENUM_DEAL_PROPERTY_DOUBLE p);

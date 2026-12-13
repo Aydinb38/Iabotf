@@ -1,4 +1,8 @@
-# Parité EA ↔ simulateur (IABot_Scalper v2.00)
+# Parité EA ↔ simulateur (IABot_Scalper v2.00, confirmée pour la v2.01)
+
+**v2.01 (2026-12-13).** Les changements portent sur le suivi : journal, export des trades et cotes au journal. Les
+trades de C6, C8 et C10 sont **identiques octet pour octet** à ceux de la v2.00 (`emulateur_runs_v201.txt`).
+La parité ci-dessous vaut donc aussi pour la v2.01 (`../fumee/LISEZMOI.md`).
 
 Date : 2026-12-13. **Non exécuté par Claude dans MetaTrader 5** (Wine/MT5 indisponibles dans le conteneur, voir
 `docs/ENVIRONNEMENT.md`). L'EA a été compilé et exécuté dans l'émulateur MQL5 du projet (`tools/mql5emu` :
@@ -30,12 +34,20 @@ Les règles horaires sont vérifiées sur les minutes de Francfort observées :
   divergent (règle « pas d'ordre à 08:30 New York ») ;
 - sortie de la jambe L de l'ancien régime à 14:29 au lieu de 14:30 quand 14:30 tombe à 08:30 New York.
 
-Résultats de l'émulateur à titre indicatif (dépôt 5 000 USD, risque 0,5 %, coûts Fusion Zero, 2008-2025, période
-qui contient l'IS des walk-forward) : C6 PF 1,16, +50,8 %, drawdown max 7,4 %, réussite 54,5 %. **Ce ne sont pas des
-résultats hors échantillon** : la validation qui fait foi est celle des cycles 2-3 (`docs/CYCLE2_RESULTATS.md`,
+Résultats de l'émulateur à titre indicatif : C6 PF 1,16, +50,8 %, drawdown max 7,4 %, réussite 54,5 %.
+Conditions du run :
+- dépôt 5 000 USD, risque 0,5 %, période 2008-2025, qui contient l'IS des walk-forward ;
+- coûts du préréglage de l'émulateur, différents du modèle Fusion des cycles 2 et 3 :
+  - spread constant d'un point (0,1 pip) ;
+  - commission de 7 USD par lot aller-retour, au-dessus des 4,9 à 5,3 USD environ par lot de Fusion Zero sur
+    EURUSD (4,50 USD par 100 000 USD de notionnel) ;
+  - aucun glissement.
+
+**Ce ne sont pas des résultats hors échantillon** : la validation qui fait foi est celle des cycles 2-3 (`docs/CYCLE2_RESULTATS.md`,
 `docs/CYCLE3_RESULTATS.md`) et le holdout (`reports/c2/holdout_C6.json`, PF 0,84, échec).
 
 Fichiers :
 - `emulateur_runs.txt` : rapports de l'émulateur ;
 - `parite_ea_simulateur.txt` : sorties brutes des trois contrôles ;
-- `emu_C6_trades.csv` : trades de l'EA avec les réglages par défaut.
+- `emu_C6_trades.csv` : trades de l'EA avec les réglages par défaut ;
+- `emulateur_runs_v201.txt` : relance de la v2.01 (non-régression).
