@@ -165,17 +165,29 @@ Paramètres modifiables :
 Crédits et bonus sont traités comme les dépôts et les retraits. Corrections de solde, frais, commissions, intérêts,
 dividendes et taxes comptent dans le résultat.
 - Le pic d'equity est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal). Le drawdown en % reste
-  donc celui d'avant l'opération, et un retrait ne provoque pas de faux arrêt de sécurité.
-- Tant que l'opération n'apparaît pas dans l'historique du compte, l'EA attend : il ne relève pas le pic, ne décide
-  aucun arrêt et n'ouvre aucune position.
-- Au démarrage de l'EA, un écart positif qui ne bouge plus pendant 10 minutes (historique archivé) est pris comme
-  référence (ligne `ATTENTION`). Un écart apparu en cours de route, ou négatif, est une opération en transit : l'EA
-  l'attend sans entrer, prévient après 10 minutes et ne le prend comme référence qu'après 24 heures.
-- Si l'historique du compte est archivé, cette attente de 10 minutes revient à chaque démarrage de l'EA (terminal,
-  VPS, changement de paramètre). Un démarrage entre 13:35 et 13:45 Francfort fait alors sauter l'entrée du jour
-  (ligne `REFUS`).
-- Un dépôt ou un retrait fait juste avant 13:45 Francfort peut donc faire sauter l'entrée du jour, le temps que
-  l'historique le reçoive (ligne `REFUS`).
+  celui d'avant l'opération : un retrait ne provoque pas de faux arrêt de sécurité, et un dépôt n'efface pas le
+  drawdown en cours (sauf dans les cas rares de la fin de cette liste).
+- L'EA garde une référence : le solde du compte à un instant donné (premier démarrage, réarmement). Le solde doit
+  être égal à cette référence plus les deals de l'historique datés d'après. La référence est enregistrée avec le pic
+  (variables globales et fichier `_etat.csv`) : un redémarrage, un changement de paramètre ou un relais d'instance
+  ne la perd pas.
+- Une opération entre dans le solde et dans l'historique, parfois l'un avant l'autre. Tant que les deux ne
+  concordent pas, l'EA attend : il ne relève pas le pic, ne décide aucun arrêt et n'ouvre aucune position. Il
+  prévient au bout de 10 minutes (ligne `ATTENTION` et notification). Un dépôt ou un retrait fait juste avant
+  13:45 Francfort peut donc faire sauter l'entrée du jour (ligne `REFUS`).
+- Un écart qui dure 24 heures est traité comme un dépôt ou un retrait : pic décalé, nouvelle référence, ligne
+  `ATTENTION` et notification « depuis 24 h ». Regardez alors l'onglet `Historique` du terminal (un deal annulé par
+  le courtier, par exemple). Cette attente n'a lieu qu'une fois : la nouvelle référence est enregistrée.
+- Cas rares, à éviter :
+  - une opération déjà dans l'historique, mais pas encore dans le solde, au moment où une référence est prise
+    (premier démarrage, réarmement, écart de 24 heures) : l'EA attend 24 heures avant de la traiter comme un dépôt
+    ou un retrait ;
+  - premier démarrage de la v2.03 à la place d'une version précédente : une opération en cours à cet instant peut
+    être mal reportée sur le pic (oubliée ou comptée deux fois). Vérifiez le pic affiché au démarrage (onglet
+    `Experts`).
+
+  Pour les éviter : pas de dépôt ni de retrait juste avant un premier démarrage, un réarmement ou une mise à jour de
+  l'EA.
 
 ## 6. Passage en réel (déconseillé)
 
@@ -195,14 +207,18 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
   il n'a alors aucune position.
   - Retirer l'EA, fermer le graphique ou couper Algo Trading **ne ferme pas** une position en cours. Elle n'est plus
     gérée, ne sera pas fermée à 14:00, et seul son stop la protège. L'EA envoie alors une notification.
+  - Si la notification compte une position **SANS STOP chez le courtier**, posez le stop à la main (le prix `stop=`
+    de la ligne `ENTREE` du journal) ou relancez l'EA. Ne la fermez à la main qu'après 5 min 30 de détention, sauf si
+    le prix a déjà franchi ce stop.
   - Si une position est ouverte, attendre la ligne `SORTIE` de 14:00 au journal, ou la fermer à la main **après au
     moins 5 min 30 de détention**.
 - **Arrêt de sécurité automatique.** Il se déclenche quand le drawdown depuis le pic atteint le seuil du profil, ou
   dès qu'une seule perte au stop suffirait à l'atteindre. L'EA :
   - refuse toute nouvelle entrée ;
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
-  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée dès que le prix franchit
-    son stop voulu, même avant 5 minutes, et un échec est notifié tout de suite ;
+  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée à la première cotation
+    au-delà de son stop voulu, même avant 5 minutes. La fermeture se fait au prix du marché : si le prix saute, la
+    perte peut dépasser le risque prévu. Un échec est notifié tout de suite ;
   - envoie une notification.
 
   L'arrêt survit aux redémarrages : il est gardé dans les variables globales et dans le fichier `_etat.csv`.

@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state, login_from_s; bool spread_set = false, comm_set = false, swap_set = false;
   std::vector<std::pair<std::string, double>> balance_ops_s;
-  bool idle_timer = false; long balance_lag = 0; long deinit_login = -1; long timer_phase = -1;
+  bool idle_timer = false; long balance_lag = 0; long deinit_login = -1; long timer_phase = -1; int fine_ticks = 0;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true, has_tv = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -166,6 +166,10 @@ int main(int argc, char** argv) {
     }
     else if (a == "--timer-phase") timer_phase = std::stol(next());   // first OnTimer N s after OnInit (attach phase)
     else if (a == "--idle-timer") idle_timer = true;          // live: OnTimer keeps running between quotes
+    else if (a == "--fine-ticks") {                           // N quotes per 15 s leg of the bar path (2..15)
+      fine_ticks = std::stoi(next());
+      if (fine_ticks < 2 || fine_ticks > 15) { fprintf(stderr, "--fine-ticks: 2 to 15\n"); return 2; }
+    }
     else if (a == "--balance-lag") balance_lag = std::stol(next());   // seconds before a balance deal is visible
     else if (a == "--deinit-login") deinit_login = std::stol(next()); // ACCOUNT_LOGIN seen by OnDeinit on --stop-at
     else if (a == "--close-deal-lag-ms") E.cfg.close_deal_lag_ms = std::stol(next()); // closing deal late in the history
@@ -301,10 +305,24 @@ int main(int argc, char** argv) {
     if (std::fabs(b.h - b.o) < std::fabs(b.o - b.l)) { p[1] = b.h; p[2] = b.l; } else { p[1] = b.l; p[2] = b.h; }
     p[3] = b.c;
     if (has_spread && use_data_spread) E.cfg.spread_points = std::max(1.0, b.sp) + spread_add;
-    for (int k = 0; k < 4; k++) {
-      if (k > 0 && p[k] == p[k - 1]) continue;
-      E.on_tick_price(b.t + k * 15, p[k], k == 0, b.tv);
-      if (b.t < start) continue;
+    // quotes of the bar: open, nearer extreme, farther extreme, close, 15 s apart; with --fine-ticks N each 15 s leg
+    // is cut into N quotes on the straight line between its ends (price rounded to the point), for checks made at
+    // every quote (the price then crosses the levels between the extremes)
+    datetime qt[1 + 3 * 15]; double qp[1 + 3 * 15]; int nq = 0;
+    qt[nq] = b.t; qp[nq++] = p[0];
+    for (int k = 1; k < 4; k++) {
+      if (fine_ticks > 1) {
+        for (int j = 1; j <= fine_ticks; j++) {
+          qt[nq] = b.t + (k - 1) * 15 + (15 * j) / fine_ticks;
+          qp[nq++] = (j == fine_ticks) ? p[k] : std::round((p[k - 1] + (p[k] - p[k - 1]) * j / fine_ticks) / E.point) * E.point;
+        }
+      } else { qt[nq] = b.t + k * 15; qp[nq++] = p[k]; }
+    }
+    for (int k = 0; k < nq; k++) {
+      if (k > 0 && (qp[k] == qp[k - 1] || qt[k] == qt[k - 1])) continue;
+      if (stop_at > 0 && qt[k] >= stop_at && E.started) { E.stopped = true; break; }   // --stop-at to the second
+      E.on_tick_price(qt[k], qp[k], k == 0, b.tv);
+      if (qt[k] < start) continue;                                                      // --from to the second
       if (!E.started) {
         E.started = true;
         // like MT5 (tester and real accounts): the initial deposit is the first balance deal of the history. Ticket 1,

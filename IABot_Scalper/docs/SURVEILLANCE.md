@@ -204,6 +204,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
    - **Entre 13:45 et 14:00 Francfort**, attendre la ligne `SORTIE` de 14:00 au journal, puis retirer l'EA.
    - Sinon, fermer la position à la main, **après au moins 5 min 30 de détention** : une clôture avant 5 minutes est
      abusive au sens du contrat de Fusion UE.
+   - Si la notification compte une position **SANS STOP chez le courtier**, poser le stop à la main (le prix `stop=`
+     de la ligne `ENTREE` du journal) ou relancer l'EA. Ne la fermer avant 5 min 30 que si le prix a déjà franchi ce
+     stop.
    - En dehors de cette fenêtre, l'EA n'a aucune position et peut être retiré à tout moment.
    - Avec une instance passive sur un autre graphique, la notification « EA arrete » est suivie dans la minute de
      « relais pris par cette instance » : c'est alors elle qui gère la position. Pour arrêter le robot, retirer
@@ -224,8 +227,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   profil (10 / 15 / 20 %), l'EA :
   - refuse toute nouvelle entrée ;
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
-  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée dès que le prix franchit
-    son stop voulu, même avant 5 minutes, et un échec de cette fermeture est notifié tout de suite ;
+  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée à la première cotation
+    au-delà de son stop voulu, même avant 5 minutes, au prix du marché (si le prix saute, la perte peut dépasser le
+    risque prévu) ; un échec de cette fermeture est notifié tout de suite ;
   - envoie une notification ;
   - attend un réarmement manuel : `InpResetHalt=true`, puis le remettre à `false`. Le réarmement ne vaut qu'une
     fois : laissé à `true`, le paramètre ne réarme pas de nouveau au redémarrage suivant, et l'EA le signale. Pour
@@ -235,20 +239,21 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   lieu d'ouvrir le trade. L'arrêt peut donc survenir un peu avant le seuil nominal, d'au plus le risque d'un trade.
 - **Confirmation avant l'arrêt.** En réel, un franchissement du seuil n'arrête l'EA que s'il dure encore 30 secondes
   plus tard (ligne `ATTENTION`).
-- **Solde contrôlé contre l'historique (v2.03).** Un dépôt ou un retrait entre dans le solde, puis dans l'historique
-  du compte, parfois avec du retard (le week-end, par exemple). Tant que le solde n'est pas expliqué par
-  l'historique, l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas. Juste après sa propre clôture, il
-  attend jusqu'à 2 secondes que l'historique rattrape le solde. Au démarrage de l'EA, un écart positif qui ne bouge
-  plus pendant 10 minutes (historique archivé) est pris comme référence, avec une ligne `ATTENTION`. Un écart apparu
-  en cours de route, ou négatif, est une opération en transit : l'EA l'attend sans entrer, prévient après
-  10 minutes et ne le prend comme référence qu'après 24 heures. Avec un historique archivé, l'attente de 10 minutes
-  revient à chaque démarrage de l'EA. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en
-  attente » au lieu d'un drawdown calculé sur un pic provisoire.
+- **Solde contrôlé contre l'historique (v2.03).** Un dépôt ou un retrait entre dans le solde et dans l'historique
+  du compte, parfois l'un avant l'autre (le week-end, par exemple). L'EA garde une référence : le solde à un instant
+  donné (premier démarrage, réarmement), enregistrée avec le pic. Le solde doit être égal à cette référence plus les
+  deals de l'historique datés d'après. Tant que ce n'est pas le cas, l'EA ne relève pas le pic, ne décide aucun
+  arrêt et n'entre pas ; il prévient au bout de 10 minutes. Juste après sa propre clôture, il attend jusqu'à
+  2 secondes que l'historique rattrape le solde. Un écart qui dure 24 heures est traité comme un dépôt ou un retrait
+  (pic décalé, nouvelle référence enregistrée, ligne `ATTENTION`, notification) : regarder alors l'onglet
+  `Historique` du terminal. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en attente » au lieu
+  d'un drawdown calculé sur un pic provisoire. Cas rares, à éviter (GUIDE §5) : une opération en cours au moment
+  précis d'un premier démarrage, d'un réarmement ou d'une mise à jour de l'EA.
 - **Dépôts et retraits.** Crédits et bonus compris, ils ne comptent ni comme un gain ni comme une perte : le pic
   est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal), et le drawdown en % reste celui
   d'avant l'opération. Ils sont vus même faits le week-end ou pendant l'arrêt de l'EA. Corrections de solde, frais,
   commissions, intérêts, dividendes et taxes comptent dans le résultat.
-- **État durable.** Le pic et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
+- **État durable.** Le pic, la référence du solde et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
   `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui, n'expire pas. Un
   arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé : une coupure pendant
   l'écriture laisse l'ancien intact. S'il est illisible, l'EA en garde une copie (`_etat.bak`) si elle peut être
@@ -265,8 +270,8 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   il refuse l'entrée, l'écrit au journal et envoie une notification.
 - **Entrée manquée.** S'il n'y a pas de barre à 13:45 Francfort (coupure, trou de cotation, démarrage tardif),
   l'entrée n'est pas rattrapée. Une ligne `REFUS` en donne le motif : jour exclu (férié TARGET, décision BCE, fin
-  d'année), démarrage ou relais après l'heure d'entrée, solde pas encore expliqué par l'historique (démarrage avec
-  historique archivé, ou opération en transit), ou `entree manquee`. Si l'entrée du jour avait déjà été faite avant
+  d'année), démarrage ou relais après l'heure d'entrée, solde et historique pas encore concordants (opération en
+  transit), ou `entree manquee`. Si l'entrée du jour avait déjà été faite avant
   un redémarrage, l'EA ne l'écrit pas au journal comme un refus (une ligne dans l'onglet `Experts`).
 - **Symbole.** En démo et en réel, l'EA ne démarre que sur un symbole dont le nom contient `EURUSD` (suffixe du
   courtier accepté, par exemple `EURUSD.a`).
