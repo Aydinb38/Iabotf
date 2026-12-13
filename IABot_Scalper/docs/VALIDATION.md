@@ -1,11 +1,14 @@
-# Validation — IABot_Scalper v2.01, candidat livré C6
+# Validation — IABot_Scalper v2.02, candidat livré C6
 
-**Verdict : NON VALIDÉ.** Quatre portes sur onze échouent sur la période décisive 2020-2025, et le holdout est
-perdant. L'argent réel est déconseillé.
+**Verdict : NON VALIDÉ.** Cinq portes sur onze échouent sur la période décisive 2020-2025, et le holdout est
+perdant. Sans la correction pour la dépendance entre trades, apportée par la revue, quatre portes échouaient.
+L'argent réel est déconseillé.
 
-Date : 2026-12-13. Chaque chiffre renvoie à un fichier du dépôt. Le backtest en ticks réels dans le testeur MT5
-**n'a pas été exécuté par Claude dans MT5** (Wine et MT5 indisponibles, voir `docs/ENVIRONNEMENT.md`). Il reste à
-faire par l'utilisateur ; les étapes sont dans `docs/GUIDE_INSTALLATION.md`, §4.
+Date : 2026-12-13. Chaque chiffre renvoie à un fichier du dépôt.
+
+Le backtest en ticks réels dans le testeur MT5 **n'a pas été exécuté par Claude dans MT5** : Wine et MT5 sont
+indisponibles (voir `docs/ENVIRONNEMENT.md`). Il reste à faire par l'utilisateur ; les étapes sont dans
+`docs/GUIDE_INSTALLATION.md`, §4.
 
 ## 0. En bref
 
@@ -15,49 +18,67 @@ faire par l'utilisateur ; les étapes sont dans `docs/GUIDE_INSTALLATION.md`, §
   - 187 essais comptés pour le Sharpe dégonflé (DSR) ;
   - aucun candidat ne passe toutes les portes.
 - **Candidat livré : C6**, désigné par la règle écrite avant le cycle 3 : la variante dont le DSR sur 2020-2025 est
-  le plus élevé. C6 vend l'EURUSD de 13:45 à 14:00 heure de Francfort, juste avant le benchmark de change européen.
-  Aucun paramètre n'est optimisé.
-- **2020-2025** (hors de l'échantillon de la littérature) : 1 444 trades, PF 1,19, t 2,53. Mais le DSR vaut 0,41,
-  et le PF tombe à 1,03 à coûts ×1,5.
-- **Holdout** 2025-12-01 → 2026-12-11, mesuré une seule fois : 250 trades, PF 0,84, t −1,06. L'effet brut reste
-  positif (+0,31 pb par trade), mais il est passé sous le coût d'un aller-retour (≈ 0,57 pb).
-- **Code** : l'EA reproduit trade pour trade le simulateur qui a servi à la validation (parité exacte sur 4 329
-  trades de C6). Les tests de fumée et de redémarrage sont propres.
+  le plus élevé.
+  - C6 vend l'EURUSD de 13:45 à 14:00 heure de Francfort, juste avant le benchmark de change européen.
+  - Aucun paramètre n'est optimisé.
+- **2020-2025** (hors de l'échantillon de la littérature) : 1 444 trades, PF 1,19.
+  - Le t vaut 2,53 si l'on suppose les trades indépendants. Il tombe à 1,79 une fois corrigé de leur dépendance
+    (Newey-West).
+  - Le DSR vaut 0,41, et le PF tombe à 1,03 à coûts ×1,5.
+- **Holdout** 2025-12-01 → 2026-12-11, mesuré une seule fois : 250 trades, PF 0,84, t −1,06.
+  - L'effet brut mesuré vaut +0,31 pb par trade. Son intervalle de confiance à 95 % va d'environ −0,45 à
+    +1,07 pb.
+  - On ne peut donc le distinguer ni de zéro, ni du coût d'un aller-retour (≈ 0,57 pb).
+- **Code** :
+  - l'EA reproduit trade pour trade le simulateur qui a servi à la validation : parité exacte sur les 4 329 trades
+    de C6 ;
+  - la v2.02, qui corrige les constats de la revue indépendante (`docs/REVUE.md`), donne des trades identiques ;
+  - ses 22 scénarios de robustesse sont propres.
 
 ## 1. Protocole
 
 | Élément | Choix | Où |
 |---|---|---|
 | Pré-enregistrement | Hypothèses, règles, portes et règle de sélection commitées avant tout calcul de rendement | `docs/PREREG.md` §1-6, commits cités dans `docs/CYCLE2_RESULTATS.md` et `docs/CYCLE3_RESULTATS.md` |
-| Données | OANDA M1 en prix moyens, bid = mid − spread/2, chargées jusqu'au 2025-11-30. Le holdout n'a pas été chargé avant le verdict | `docs/PREREG.md` §5.6 |
+| Données | OANDA M1 en prix moyens, bid = mid − spread/2, jusqu'au 2025-11-30 (détail sous le tableau) | `docs/PREREG.md` §5.6, `outils/data.py` |
 | Coûts (Fusion Zero, UE) | Spread moyen publié (EURUSD 0,03 pip) × profil horaire, glissement de 0,05 pip par côté (stops compris), commission de 4,50 USD par 100 000 USD de notionnel. Total ≈ 0,57 pb par aller-retour à 1,10 | `docs/PREREG.md` §5.5, `outils/couts_fusion.json` |
 | Périodes | P_ancien 2008-07 → 2016-06 ; P_nouveau 2016-07 → 2019-12 ; **P_oos 2020-01 → 2025-11 (décisive)** ; holdout 2025-12-01 → 2026-12-11 | `docs/PREREG.md` §5.6 |
 | Walk-forward | Cycle 1 : IS de 24 mois, OOS de 6 mois, pas de 6 mois, 35 fenêtres OOS, choix au centre du plateau. Cycles 2-3 : règles figées (rien à optimiser), 12 fenêtres OOS de 6 mois sur P_oos pour la WFE | `docs/CYCLE1_RESULTATS.md`, `docs/PREREG.md` §5.7 |
 | Essais comptés (N) | 175 au cycle 1 (points de grille et diagnostics) + 10 au cycle 2 + 2 au cycle 3 = **187** | `docs/JOURNAL_ESSAIS.md`, `docs/PREREG.md` §5.7 et §6 |
-| Monte Carlo et DSR | `outils/validation.py` (annexe B de la méthode) sur les trades convertis à 0,5 % de risque : 10 000 tirages, 10 % de trades sautés | `reports/c2/C6_P_oos_validation.csv`, `reports/c2/resume.json` |
+| Monte Carlo et DSR | `outils/validation.py` (annexe B de la méthode) sur les trades convertis à 0,5 % de risque : 10 000 tirages, 10 % de trades sautés. Depuis la revue : **bootstrap circulaire par blocs de 60 trades** et t de Newey-West à 60 retards (§6) | `reports/c2/C6_P_oos_validation.csv`, `reports/revue/` |
 | Holdout | Une seule fois, règles figées, avec une commande qui exige une confirmation explicite | `reports/c2/holdout_C6.json` |
+
+**Données et holdout : correction de la revue (constat recherche-4).**
+- Jusqu'à la revue, le chargeur lisait en mémoire tous les fichiers mensuels, y compris ceux du holdout, puis
+  écartait les barres postérieures au 2025-11-30 avant tout calcul. Aucun calcul de développement n'a utilisé ces
+  prix, mais ils étaient chargés, contrairement à ce que disaient les documents.
+- Depuis la v2.02, le chargeur (`outils/data.py`) ne lit plus les fichiers du holdout. Il refuse toute date à partir
+  du 2025-12-01 sans autorisation explicite (test `test_load_oanda_ne_lit_jamais_le_holdout`).
+- Les trades de C6 recalculés avec ce chargeur sont identiques octet pour octet à `reports/c2/C6_trades.csv`.
+- Le fichier de barres de l'émulateur, régénéré de même, est identique à celui de la parité.
 
 ## 2. Les trois cycles
 
 | Cycle | Candidats | Résultat | Détail |
 |---|---|---|---|
 | 1 | C1 zone de bruit + VWAP, C2 momentum de fin de séance, C3 retour au VWAP, C4 cassure du range d'ouverture (NAS100) ; C5 zone de bruit (or) | Aucun t ≥ 2. C3 et C4 perdent sur toutes les combinaisons de la grille. Le meilleur est C5 : PF 1,13, t 1,52 | `docs/CYCLE1_RESULTATS.md` |
-| 2 | Le « W » du dollar autour du benchmark européen sur EURUSD : C6 (jambe avant), C7 (jambe après), C8 (les deux) ; diagnostics D1-D6 | Effet réel et causal (ancres inversées : PF 0,65, t −14,7 sur 2008-2025), mais aucune variante ne passe | `docs/CYCLE2_RESULTATS.md` |
+| 2 | Le « W » du dollar autour du benchmark européen sur EURUSD : C6 (jambe avant), C7 (jambe après), C8 (les deux) ; diagnostics D1-D6 | Effet réel et lié à l'heure du benchmark : avec les ancres inversées, l'effet brut change de signe, t −5,1 sur 2008-2025 (§5.6). Mais aucune variante ne passe | `docs/CYCLE2_RESULTATS.md` |
 | 3 (dernier) | C9 (jambe avant de 30 min), C10 (C9 + jambe après) | Échec : PF, DSR et coûts ×1,5. La règle de livraison désigne C6 | `docs/CYCLE3_RESULTATS.md` |
 
 ## 3. Portes de C6 sur la période décisive (P_oos, 2020-01 → 2025-11)
 
-Source : `reports/c2/resume.json` (variante C6).
+Sources : `reports/c2/resume.json` (variante C6) et, pour les corrections de la revue,
+`reports/revue/validation_C6_P_oos_bloc60.txt`.
 
 | Porte (§8.4, seuils parfois durcis) | Seuil | C6 | Résultat |
 |---|---|---|---|
 | Trades OOS | ≥ 200 | 1 444 | OK |
 | Profit factor net | ≥ 1,25 | **1,194** | **ÉCHEC** |
-| Espérance et t | > 0, t ≥ 2 | +0,0234 R, t 2,53 | OK |
+| Espérance et t | > 0, t ≥ 2 | +0,0234 R. t 2,53 si les trades sont indépendants ; **1,79** avec la correction de Newey-West (60 retards ; 2,07 à 20 retards, 1,59 à 120) | **ÉCHEC** (avec la correction) |
 | DSR (N = 185 à l'évaluation ; 187 après le cycle 3) | ≥ 0,95 | **0,416 (0,414)** | **ÉCHEC** |
 | WFE (12 fenêtres) | ≥ 0,5 | 0,934 | OK |
 | Fenêtres OOS positives | ≥ 60 % | **58,3 %** | **ÉCHEC** |
-| Drawdown Monte Carlo p95 (risque 0,5 %) | ≤ 20 % | 6,47 % | OK |
+| Drawdown Monte Carlo p95 (risque 0,5 %) | ≤ 20 % | 10,35 % par blocs (6,56 % en tirage indépendant) | OK |
 | Coûts ×1,5 | PF ≥ 1,10 | **1,032** | **ÉCHEC** |
 | Voisinage (L ∈ {10, 15, 20} min × k ∈ {2,4 ; 3 ; 3,6}) | ≥ 70 % des voisins positifs | 100 % (8 sur 8) | OK |
 | Alarme (PF > 3 ou Sharpe annualisé > 3) | aucune | PF 1,19 ; Sharpe annualisé 1,06 | OK |
@@ -68,8 +89,23 @@ Ce que donne un trade moyen sur 2020-2025 :
 - **Gain moyen et perte moyenne** : 0,277 R et −0,251 R ;
 - **Taux de réussite d'équilibre** : 47,6 %.
 
-**Pourquoi le DSR échoue** : 187 idées ont été essayées. Le hasard de la sélection suffit alors à expliquer un t de
-2,5. Il faudrait t ≈ 4,4 pour un DSR de 0,95 (`docs/CYCLE3_RESULTATS.md`).
+**Pourquoi corriger le t.**
+- Les résultats de C6 ne sont pas indépendants d'un trade à l'autre : les bonnes et les mauvaises périodes durent.
+- Sur 2020-2025, la variance de la somme de 60 trades vaut 2,0 fois celle de 60 trades indépendants (2,6 fois sur
+  120 trades ; `reports/surveillance/calibration_C6.txt`).
+- Le t classique surestime donc la précision. Le t de Newey-West en tient compte (`outils/validation.py`, fonction
+  `t_hac`).
+
+**Pourquoi le DSR échoue.**
+- 187 idées ont été essayées. Le hasard de la sélection suffit alors à expliquer un t de 2,5.
+- Il faudrait t ≈ 4,4 pour un DSR de 0,95 (`docs/CYCLE3_RESULTATS.md`).
+- Sensibilité :
+  - en comptant aussi les points de voisinage (N = 245), le DSR vaut 0,38 ;
+  - la formule par défaut fixe la variance des Sharpe des essais à 1/(T−1), ce qui suppose des essais indépendants
+    de Sharpe nul ;
+  - avec la variance empirique des essais, la revue obtient de 0,00 à 0,71 selon les essais retenus (constat
+    recherche-2, jugé incertain).
+- Dans tous les cas, on reste loin de 0,95.
 
 ## 4. Résistance aux coûts et à l'exécution (P_oos)
 
@@ -84,8 +120,13 @@ Source : `reports/c2/resume.json`.
 | Voisins L = 10 min (k = 2,4 / 3 / 3,6) | 1,005 / 1,016 / 1,015 | ≈ 0 | ≤ 0,23 |
 | Voisins L = 20 min (k = 2,4 / 3 / 3,6) | 1,205 / 1,207 / 1,199 | +0,020 à +0,031 | 2,56 à 2,66 |
 
-**Lecture.** L'avantage net tient à une marge d'environ 0,3 pb par trade. Il disparaît entre 0,85 et 1 pb de coût
-par aller-retour. La qualité d'exécution décide donc de tout.
+**Lecture.**
+- L'avantage net tient à une marge d'environ 0,3 pb par trade. Il disparaît entre 0,85 et 1 pb de coût par
+  aller-retour. La qualité d'exécution décide donc de tout.
+- Contrôle indépendant : l'EA, rejoué dans l'émulateur avec 0,72 pb de coût mesuré, ne donne plus que PF 1,10
+  (`reports/surveillance/suivi_emulateur_2020_2025.txt`).
+- Les t de ce tableau supposent des trades indépendants. Pour la ligne des coûts modélisés, la correction de
+  Newey-West les fait passer de 2,53 à 1,79 (§3).
 
 ## 5. Robustesse
 
@@ -100,8 +141,11 @@ Source : `reports/c2/resume.json`, sections `periodes`, `rapports_P_oos` et `rap
 | **2020-01 → 2025-11** | 1 444 | 51,9 % | **1,194** | 2,53 | 0,88 | 0,32 |
 | Holdout 2025-12 → 2026-12 | 250 | 45,6 % | **0,841** | −1,06 | 0,31 | −0,30 |
 
-L'effet décroît régulièrement : 1,46, puis 1,18, 0,88 et 0,31 pb. C'est le schéma classique d'une anomalie publiée
-qui s'érode : KMW, *Journal of Finance* 2024 (McLean et Pontiff : −58 % après publication en moyenne).
+L'effet décroît régulièrement : 1,46, puis 1,18, 0,88 et 0,31 pb.
+- C'est le schéma classique d'une anomalie publiée qui s'érode : KMW, *Journal of Finance* 2024. McLean et Pontiff
+  mesurent en moyenne −58 % après publication.
+- Le dernier point repose sur 250 trades. Son intervalle de confiance à 95 % (≈ −0,45 à +1,07 pb) est compatible
+  avec la tendance comme avec le bruit : il ne prouve pas à lui seul que l'effet a disparu.
 
 ### 5.2 Par année (PF ; 2020-2025)
 
@@ -120,9 +164,10 @@ qui s'érode : KMW, *Journal of Finance* 2024 (McLean et Pontiff : −58 % aprè
 | Vendredi | 295 | 1,84 | 3,70 |
 
 **Le vendredi porte une grande part de l'avantage.** Sur 2008-2025 : PF 1,74, t 5,92. Le lundi est le plus faible.
-C'est une **observation faite après coup**. Elle n'est **pas** transformée en règle : filtrer sur le jour maintenant
-serait du sur-ajustement, puisque la période a déjà été vue. Elle pourra devenir une hypothèse pré-enregistrée,
-testée seulement sur des données futures (`docs/RAPPORT_FINAL.md`, prochaines étapes).
+- C'est une **observation faite après coup**. Elle n'est **pas** transformée en règle : filtrer sur le jour
+  maintenant serait du sur-ajustement, puisque la période a déjà été vue.
+- Elle pourra devenir une hypothèse pré-enregistrée, testée seulement sur des données futures
+  (`docs/RAPPORT_FINAL.md`, prochaines étapes).
 
 ### 5.4 Par tercile de volatilité de la fenêtre (σ sur 20 jours)
 
@@ -145,34 +190,58 @@ Aucun régime de volatilité n'est systématiquement perdant. Aucun filtre de r�
 - **USDJPY** (D4) : PF 0,87.
 - L'avantage brut y est plus petit que les coûts. C'est cohérent avec la littérature : l'effet est le plus fort sur
   l'euro.
-- **Ancres inversées** (D5, l'ancre 14:15 appliquée après 2016 et l'ancre 14:00 avant) : PF 0,65, t −14,7 sur
-  2008-2025. Le motif suit l'heure du benchmark, ce n'est pas un artefact.
+- **Ancres inversées** (D5) : l'ancre 14:15 est appliquée après 2016 et l'ancre 14:00 avant.
+  - Net de coûts : PF 0,65, t −14,7 sur 2008-2025. Ce t net mélange l'effet et les coûts : un effet brut nul
+    donnerait déjà un t net d'environ −8 à −10.
+  - **L'effet brut seul change de signe** : −0,37 pb par trade sur 2008-2025, t −5,1 (−4,4 en Newey-West) ;
+    −0,26 pb sur 2020-2025, t −2,5 (−2,2).
+  - Le motif suit donc bien l'heure du benchmark, mais la preuve est moins écrasante que ne le laissait croire le
+    t net, publié avant la revue (constat recherche-3).
+  - Calcul : `reports/c2/D5_trades.csv`, colonne `rw_bp`.
 
 ## 6. Monte Carlo
 
+**Changement de méthode après la revue (constat recherche-1).**
+- Les tirages se font par blocs de 60 trades consécutifs (bootstrap circulaire de Politis et Romano), et non plus
+  trade par trade.
+- Le tirage trade par trade supposait des trades indépendants. Il sous-estimait les drawdowns et la probabilité de
+  perte.
+- La longueur de 60 trades correspond à environ 3 mois. La méthode automatique de Politis et White ne donne ici rien
+  d'utilisable : elle propose des blocs d'un seul trade, alors que la variance des sommes croît jusqu'à 120-250
+  trades.
+
 ### 6.1 Validation (méthode, 10 % de trades sautés)
 
-Source : `reports/c2/resume.json`, `monte_carlo_P_oos` ; risque 0,5 %, 1 444 trades.
+Sources : `reports/revue/validation_C6_P_oos_bloc60.txt` (par blocs) et `reports/revue/validation_C6_P_oos_bloc1.txt`
+(tirage indépendant). Risque 0,5 %, 1 444 trades.
 
-- **Drawdown** : p50 3,65 % ; p95 6,47 % ; p99 8,36 %.
-- **Rendement sur la période** : p05 +4,55 % ; p50 +16,37 %.
-- **Probabilité de perte** : 1,1 %.
-- **Rendement annuel composé réalisé** : 2,87 % ; drawdown maximal réalisé : 6,54 %.
+| Mesure | Par blocs de 60 trades | Tirage indépendant |
+|---|---:|---:|
+| Drawdown p50 / p95 / p99 | 5,49 % / 10,35 % / 13,13 % | 3,80 % / 6,56 % / 8,23 % |
+| Rendement sur la période p05 / p50 | +0,94 % / +18,24 % | +5,99 % / +18,08 % |
+| Probabilité de perte | 3,96 % | 0,67 % |
 
-### 6.2 Par profil de risque (sans trade sauté)
+- **Réalisé** : rendement annuel composé 2,87 % ; drawdown maximal 6,54 %.
+- Les tirages avec trades sautés gardent maintenant leur longueur de 1 444 trades. Avant la revue, les trades sautés
+  raccourcissaient les tirages. La version précédente publiait un drawdown p95 de 6,47 % (`reports/c2/resume.json`).
 
-Source : `reports/surveillance/calibration_C6.json`, produit par `outils/surveillance.py calibrer`.
+### 6.2 Par profil de risque (sans trade sauté, par blocs)
+
+Source : `reports/surveillance/calibration_C6.json`, produit par `outils/surveillance.py calibrer`. L'ancienne
+version en tirage indépendant reste dans `reports/surveillance/calibration_C6_bloc1.txt`.
 
 | Profil | Risque par trade | Arrêt de l'EA | DD p95 / p99 sur 250 trades (≈ 1 an) | DD p95 / p99 sur 1 444 trades | Rendement sur 250 trades p05 / p50 / p95 | P(perte) sur 1 an |
 |---|---:|---:|---|---|---|---:|
-| Prudent | 0,25 % | 10 % | 2,07 % / 2,67 % | 3,37 % / 4,32 % | −0,81 % / +1,43 % / +3,80 % | 14,7 % |
-| Standard | 0,5 % | 15 % | 4,11 % / 5,27 % | 6,65 % / 8,50 % | −1,63 % / +2,86 % / +7,73 % | 15,0 % |
-| Dynamique | 1 % | 20 % | 8,09 % / 10,31 % | 12,97 % / 16,38 % | −3,30 % / +5,72 % / +15,97 % | 15,3 % |
+| Prudent | 0,25 % | 10 % | 2,93 % / 3,83 % | 5,43 % / 6,91 % | −1,77 % / +1,52 % / +4,71 % | 22,9 % |
+| Standard | 0,5 % | 15 % | 5,79 % / 7,52 % | 10,61 % / 13,38 % | −3,53 % / +3,04 % / +9,63 % | 23,1 % |
+| Dynamique | 1 % | 20 % | 11,28 % / 14,53 % | 20,22 % / 25,16 % | −7,00 % / +6,08 % / +20,09 % | 23,4 % |
 
-**Attention.** Ces bandes supposent que l'avenir ressemble à 2020-2025. Le holdout ne lui ressemble pas : son PF
-de 0,84 correspond à un rendement d'environ −3 % en un an au profil Standard. La prudence recommandée par la méthode
-(diviser l'attente par deux) ne suffit pas ici. Il faut **compter sur une espérance nulle ou négative** tant
-qu'une démo n'a pas montré mieux.
+- Au profil Dynamique, la probabilité d'atteindre l'arrêt de 20 % en 1 444 trades (environ 6 ans) vaut 5,3 %, même
+  si l'avenir ressemble à 2020-2025.
+- **Attention.** Ces bandes supposent que l'avenir ressemble à 2020-2025. Le holdout ne lui ressemble pas : son PF
+  de 0,84 correspond à un rendement d'environ −3 % en un an au profil Standard.
+- La prudence recommandée par la méthode (diviser l'attente par deux) ne suffit pas ici. Il faut **compter sur une
+  espérance nulle ou négative** tant qu'une démo n'a pas montré mieux.
 
 ## 7. Holdout (mesuré une seule fois)
 
@@ -185,11 +254,23 @@ Source : `reports/c2/holdout_C6.json` ; commande et détail mensuel dans `docs/C
 | Gain moyen / perte moyenne (R) | 0,275 / −0,274 | 0,273 / −0,261 | — |
 | Profit factor | **0,841** | 0,760 | ≥ 1,10 |
 | Espérance (R) / t | −0,024 / −1,06 | −0,036 / −1,17 | — |
-| Drawdown (risque 0,5 %) | 3,36 % | — | ≤ bande p95 : 4,07 % (OK) |
+| Drawdown (risque 0,5 %) | 3,36 % | — | ≤ bande p95 : 4,07 % en tirage indépendant, 5,78 % par blocs (OK dans les deux cas) |
 | Effet brut de la fenêtre / net par trade (pb) | +0,31 / −0,30 | +0,22 / −0,37 | — |
 
 La partie postérieure au 2026-07-01 est la seule totalement à l'abri des souvenirs de marché du modèle (date de
 connaissances : juin 2026). C'est aussi la plus mauvaise.
+
+**Ce que le holdout peut dire, et ce qu'il ne peut pas dire (constat recherche-6).**
+- Sur 250 trades, la porte « PF ≥ 1,10 » a peu de puissance. La revue estime qu'elle passerait dans environ 28 % des
+  cas avec un avantage nul.
+- Inversement, l'échec ne prouve pas que l'effet a disparu. L'effet brut (+0,31 pb, intervalle de confiance à 95 %
+  d'environ −0,45 à +1,07 pb, t 0,80) ne se distingue ni de zéro ni du coût.
+- Ce que le holdout montre, c'est qu'**aucun avantage net n'est visible** sur l'année la plus récente. Avec un
+  effet en baisse continue depuis 2008, c'est la lecture prudente.
+- Pour un futur holdout, la porte devrait être posée comme un test (par exemple, borne basse de l'intervalle de
+  confiance de l'espérance nette > 0), avec sa puissance publiée avant usage.
+- La bande de drawdown a été recalculée par blocs sans recharger les données du holdout : seul le drawdown déjà
+  enregistré (3,36 %) est comparé (`reports/revue/bande_dd_holdout_blocs.json`).
 
 ## 8. Code : parité, fumée, garde-fous
 
@@ -197,34 +278,52 @@ connaissances : juin 2026). C'est aussi la plus mauvaise.
   - C6 : 4 329 trades = 4 329, sorties à l'heure identiques à 100 % ;
   - C8 : 8 658 trades, parité exacte ;
   - C10 : un seul écart, expliqué par l'arrondi du stop au tick.
-  - La v2.01 donne des trades identiques octet pour octet à la v2.00.
-- **Tests de fumée** (`reports/fumee/LISEZMOI.md`) :
-  - un mois dans le testeur avec la version instrumentée ASan/UBSan : 0 rejet, aucune erreur ;
-  - mode réel simulé avec redémarrage pendant une position ouverte : position reprise et clôturée à l'heure,
-    journal complété, export à jour.
+  - Les v2.01 et v2.02 donnent des trades identiques octet pour octet à la v2.00 (`reports/parite/emulateur_runs_v202.txt`).
+- **Tests de fumée et scénarios** (`reports/fumee/LISEZMOI.md`), avec la version instrumentée ASan/UBSan :
+  - un mois dans le testeur : 0 rejet, aucune erreur ;
+  - mode réel simulé avec redémarrage pendant une position ouverte : position reprise et clôturée à l'heure, journal
+    complété, export à jour ;
+  - 22 scénarios de robustesse, tous conformes. Ils couvrent les retraits, l'arrêt de sécurité sous requotes, le
+    netting, le stop refusé, le verrou d'instance, l'horloge décalée, les dates BCE, la barre manquante, les
+    variables globales effacées et le réarmement.
 - **Profils `.set`** (`sets/`, générés par `outils/genere_sets.py`) :
   - chargés dans l'émulateur : les 48 paramètres sont reconnus ;
   - le profil Standard reproduit exactement les défauts ;
-  - Prudent et Dynamique ne changent que le volume.
+  - Prudent et Dynamique ne changent que le volume ;
+  - perte du jour maximale de 2 % dans les trois profils.
 - **Garde-fous durs codés dans l'EA** :
-  - stop loss obligatoire ;
-  - perte du jour maximale ;
-  - drawdown maximal avec arrêt définitif et réarmement manuel ;
+  - stop loss obligatoire, vérifié et reposé s'il manque ;
+  - drawdown maximal avec arrêt définitif et réarmement manuel. L'arrêt est anticipé d'un trade, retenté jusqu'à la
+    fermeture des positions et durable : variables globales et fichier d'état ;
+  - pic d'equity corrigé des dépôts et retraits ;
+  - perte du jour maximale. Elle n'agit qu'entre deux entrées du même jour serveur, donc jamais pour C6, qui n'entre
+    qu'une fois par jour ;
   - plafond d'entrées par jour et filtre de spread ;
   - durée minimale de 330 s avant toute clôture volontaire (contrat UE de Fusion) ;
-  - état reconstruit au redémarrage.
+  - une seule instance active par compte, symbole et magic ;
+  - contrôle de l'horloge du serveur avant chaque entrée ;
+  - état reconstruit au redémarrage, positions reprises par leur résultat d'ordre ou leur heure d'ouverture.
 
 ## 9. Limites de cette validation
 
-1. **Pas de passage dans le testeur MT5.** Ni ticks réels, ni spreads réels de Fusion, ni rapport `.htm`. Le
-   simulateur et l'émulateur reproduisent les règles, pas le flux de prix du courtier.
-2. **Données OANDA, pas Fusion.** Les prix moyens OANDA servent de référence et les coûts de Fusion sont modélisés
-   à partir des spreads moyens publiés. Le spread réel à 13:45 Francfort, et surtout le glissement, sont les deux
-   inconnues qui décident du résultat. La démo doit les mesurer (`docs/SURVEILLANCE.md`).
-3. **Biais de mémoire.** L'effet a été publié (KMW 2024) bien avant la date de connaissances du modèle. Les cycles 2
-   et 3 ont donc été conçus d'après une littérature connue. P_oos reste hors de l'échantillon de cette littérature.
-   La partie du holdout postérieure à juin 2026 est la seule vraiment vierge.
-4. **Le holdout est consommé.** Toute nouvelle variante devra être jugée sur des données postérieures au
-   2026-12-11 (démo ou historique futur).
-5. **Barres M1.** Le stop est testé sur les plus hauts et plus bas des barres d'une minute. Le simulateur
-   python et l'émulateur appliquent la même convention. Les sorties au stop représentent environ 1 % des trades.
+1. **Pas de passage dans le testeur MT5 ni dans MetaEditor.**
+   - Ni ticks réels, ni spreads réels de Fusion, ni rapport `.htm`. Le simulateur et l'émulateur reproduisent les
+     règles, pas le flux de prix du courtier.
+   - La compilation par MetaEditor et le comportement réel de MT5 n'ont pas été vérifiés : variables globales,
+     fichier d'état, calendrier économique, notifications.
+2. **Données OANDA, pas Fusion.**
+   - Les prix moyens OANDA servent de référence, et les coûts de Fusion sont modélisés à partir des spreads moyens
+     publiés.
+   - Le spread réel à 13:45 Francfort, et surtout le glissement, sont les deux inconnues qui décident du résultat.
+     La démo doit les mesurer (`docs/SURVEILLANCE.md`).
+3. **Biais de mémoire.** L'effet a été publié (KMW 2024) bien avant la date de connaissances du modèle.
+   - Les cycles 2 et 3 ont donc été conçus d'après une littérature connue.
+   - P_oos reste hors de l'échantillon de cette littérature.
+   - La partie du holdout postérieure à juin 2026 est la seule vraiment vierge.
+4. **Le holdout est consommé.** Toute nouvelle variante devra être jugée sur des données postérieures au 2026-12-11
+   (démo ou historique futur).
+5. **Barres M1.** Le stop est testé sur les plus hauts et plus bas des barres d'une minute. Le simulateur Python et
+   l'émulateur appliquent la même convention. Les sorties au stop représentent environ 1,6 % des trades.
+6. **Dépendance entre trades.** Les blocs de 60 trades sont un choix raisonnable, pas une vérité. Avec des blocs de
+   120 trades, la bande de drawdown du holdout passerait de 5,78 % à 6,01 % et le t de 1,79 à 1,59. Les conclusions
+   ne changent pas.

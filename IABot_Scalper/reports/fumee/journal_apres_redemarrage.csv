@@ -10,6 +10,7 @@ server_time,utc_time,event,module,detail
 2025.10.07 14:45:00,2025.10.07 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.16619 ask=1.16620 prix_execute=1.16619 stop=1.16780 risque_pct=0.50
 2025.10.07 15:00:00,2025.10.07 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16624 ask=1.16625 prix_execute=1.16625
 2025.10.08 14:45:00,2025.10.08 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.16275 ask=1.16276 prix_execute=1.16275 stop=1.16432 risque_pct=0.50
+2025.10.08 14:50:00,2025.10.08 11:50:00,REPRISE,0,position #1015 ouverte a 2025.10.08 11:45 UTC suivie ; sortie prevue 2025.10.08 12:00 UTC ; stop 1.16432
 2025.10.08 15:00:00,2025.10.08 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16261 ask=1.16262 prix_execute=1.16262
 2025.10.09 14:45:00,2025.10.09 11:45:00,ENTREE,0,sens=VENTE lots=0.16 bid=1.16203 ask=1.16204 prix_execute=1.16203 stop=1.16353 risque_pct=0.50
 2025.10.09 15:00:00,2025.10.09 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.16121 ask=1.16122 prix_execute=1.16122

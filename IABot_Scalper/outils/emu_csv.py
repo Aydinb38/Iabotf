@@ -49,8 +49,10 @@ def main():
     ap.add_argument("--from", dest="t0", required=True)
     ap.add_argument("--to", dest="t1", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--autoriser-holdout", action="store_true",
+                    help="autorise --to apres le debut du holdout (2025-12-01) : jamais pour une decision")
     a = ap.parse_args()
-    d = data.load_oanda(a.oanda)
+    d = data.load_oanda(a.oanda, end=a.t1, allow_holdout=a.autoriser_holdout)
     d = data.slice_time(d, data.ts(a.t0), data.ts(a.t1))
     n = write_csv(d, a.out, a.digits, a.spread_price)
     print(f"{n} barres ecrites dans {a.out}")

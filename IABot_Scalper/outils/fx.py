@@ -3,7 +3,8 @@
 Couts (docs/PREREG.md, addendum 2, point 5.5) : spread moyen publie Fusion x multiplicateur horaire, glissement par
 cote, commission proportionnelle au notionnel en dollars (4,50 USD par 100 000 USD aller-retour, soit comm_rel x prix
 d'entree en unite de prix, pour les paires cotees en dollars comme pour celles dont le dollar est la base).
-Le holdout (>= 2025-12-01) n'est charge que sur demande explicite (allow_holdout=True).
+Le holdout (>= 2025-12-01) n'est lu que sur demande explicite (allow_holdout=True) : sans elle, data.load_oanda
+ne lit que les fichiers mensuels anterieurs a la fin demandee.
 """
 import json
 import os
@@ -49,7 +50,7 @@ def load_fx(sym, end, rule, comm_rel, cost_mult=1.0, fixed_bp=None, start=None, 
     name, _ = FX[sym]
     if not allow_holdout and data.ts(end) > data.ts(HOLDOUT_START):
         raise SystemExit("refus : la periode demandee touche le holdout")
-    d = data.load_oanda(name)
+    d = data.load_oanda(name, end=end, allow_holdout=allow_holdout)
     keep = d["t"] < data.ts(end)
     if start is not None:
         keep &= d["t"] >= data.ts(start)

@@ -1,0 +1,47 @@
+# IABot_Scalper v2.02 (sha256 079e9475...f32a9), emulateur MQL5, barres par_eurusd.csv, 2008-01-01 -> 2025-12-01, depot 5000
+# Comparaison octet pour octet des fichiers de trades avec ceux de la v2.00 (cmp) :
+#   c6 : trades identiques a v2.00 (et v2.01)
+#   c8 : trades identiques a v2.00 (et v2.01)
+#   c10 : trades identiques a v2.00 (et v2.01)
+=== C6
+==== IABot emulator report: EURUSD  2008.01.01 00:00 -> 2025.11.28 23:59 ====
+ticks processed       : 21056419
+initial deposit       : 5000.00
+final balance         : 7538.98  (net +2538.98, +50.78%)
+trades                : 4329  (won 2358, lost 1971, win rate 54.5%)
+profit factor         : 1.16
+avg trade (R)         : +0.020   best +3.04R  worst -1.00R
+max equity drawdown   : 534.36 (7.44%)
+requests / modifies / rejected : 8589 / 0 / 0
+exit reasons          : EA=4260 SL=69
+events                : close_EA=4260 close_SL=69 open=4329
+by year (trades, net) : 2008:(238, +118) 2009:(238, +278) 2010:(240, +501) 2011:(241, +479) 2012:(239, +281) 2013:(238, -293) 2014:(238, +460) 2015:(242, -67) 2016:(245, -4) 2017:(243, +240) 2018:(242, -145) 2019:(241, +56) 2020:(243, -197) 2021:(244, +331) 2022:(245, +390) 2023:(243, +400) 2024:(243, -274) 2025:(226, -15)
+OnTester criterion    : 15.7852
+=== C8
+==== IABot emulator report: EURUSD  2008.01.01 00:00 -> 2025.11.28 23:59 ====
+ticks processed       : 21056419
+initial deposit       : 5000.00
+final balance         : 9466.61  (net +4466.61, +89.33%)
+trades                : 8658  (won 4622, lost 4036, win rate 53.4%)
+profit factor         : 1.11
+avg trade (R)         : +0.016   best +3.28R  worst -1.00R
+max equity drawdown   : 1368.27 (14.21%)
+requests / modifies / rejected : 17166 / 0 / 0
+exit reasons          : EA=8508 SL=150
+events                : close_EA=8508 close_SL=150 open=8658
+by year (trades, net) : 2008:(475, +164) 2009:(476, +500) 2010:(480, +736) 2011:(482, +927) 2012:(478, +549) 2013:(476, -534) 2014:(476, +480) 2015:(484, +172) 2016:(490, +394) 2017:(486, +968) 2018:(484, -403) 2019:(483, -164) 2020:(486, -421) 2021:(488, +295) 2022:(490, +505) 2023:(486, +612) 2024:(486, -212) 2025:(452, -100)
+OnTester criterion    : 13.9454
+=== C10
+==== IABot emulator report: EURUSD  2008.01.01 00:00 -> 2025.11.28 23:59 ====
+ticks processed       : 21056419
+initial deposit       : 5000.00
+final balance         : 10627.56  (net +5627.56, +112.55%)
+trades                : 8654  (won 4581, lost 4073, win rate 52.9%)
+profit factor         : 1.13
+avg trade (R)         : +0.019   best +3.28R  worst -1.00R
+max equity drawdown   : 1740.69 (15.97%)
+requests / modifies / rejected : 17163 / 0 / 0
+exit reasons          : EA=8509 SL=145
+events                : close_EA=8509 close_SL=145 open=8654
+by year (trades, net) : 2008:(475, +123) 2009:(476, +503) 2010:(480, +821) 2011:(482, +874) 2012:(477, +528) 2013:(476, +50) 2014:(475, +602) 2015:(484, +589) 2016:(490, +715) 2017:(486, +834) 2018:(484, -704) 2019:(482, -106) 2020:(486, -576) 2021:(488, +201) 2022:(490, +856) 2023:(486, +526) 2024:(485, -299) 2025:(452, +90)
+OnTester criterion    : 15.8996

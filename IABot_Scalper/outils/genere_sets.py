@@ -17,7 +17,7 @@ ENUMS = {"DIR_LONG": 1, "DIR_SHORT": -1, "ZONE_NEW_YORK": 0, "ZONE_LONDON": 1, "
 PROFILS = {
     "Prudent": {"InpRiskPct": "0.25", "InpMaxDDPct": "10.0", "InpMaxDailyLossPct": "2.0"},
     "Standard": {"InpRiskPct": "0.50", "InpMaxDDPct": "15.0", "InpMaxDailyLossPct": "2.0"},
-    "Dynamique": {"InpRiskPct": "1.00", "InpMaxDDPct": "20.0", "InpMaxDailyLossPct": "3.0"},
+    "Dynamique": {"InpRiskPct": "1.00", "InpMaxDDPct": "20.0", "InpMaxDailyLossPct": "2.0"},
 }
 
 LIGNE = re.compile(r'^input\s+(\w+)\s+(\w+)\s*=\s*(.+?);\s*//\s*(.*)$')
@@ -61,7 +61,7 @@ def main():
         assert set(p) <= noms, set(p) - noms
     os.makedirs(a.sortie, exist_ok=True)
     for prof, surcharge in PROFILS.items():
-        lignes = [f"; IABot_Scalper v2.01 - profil {prof} (candidat C6, NON VALIDE : demo uniquement)",
+        lignes = [f"; IABot_Scalper v2.02 - profil {prof} (candidat C6, NON VALIDE : demo uniquement)",
                   f"; risque {surcharge['InpRiskPct']} % par trade, arret definitif a {surcharge['InpMaxDDPct']} % de "
                   f"drawdown, perte du jour max {surcharge['InpMaxDailyLossPct']} %",
                   "; graphique : copier dans MQL5\\Presets puis Charger dans l'onglet Parametres de l'EA",

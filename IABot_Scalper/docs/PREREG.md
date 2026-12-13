@@ -19,6 +19,8 @@ nouvel essai dans `JOURNAL_ESSAIS.md` (elle augmente N dans le Sharpe dégonflé
   stratégie autonome.
 - **Contrat Fusion Markets UE** : positions fermées en moins de 5 minutes = « scalping abusif » ; robots soumis à
   accord écrit. Toutes les règles ci-dessous détiennent les positions bien plus de 5 minutes par construction.
+  *[Note de la revue, 2026-12-13 : seul un stop de catastrophe peut fermer une position avant 5 minutes, toujours
+  en perte. Pour C6, cela concerne 10 trades sur 5 037 de 2005 à 2025 (`docs/SPEC.md` §1).]*
 
 Conséquence : on cherche un **EA intrajournalier « scalping » au sens large** (analyse M1 en temps réel, positions de
 quelques dizaines de minutes à quelques heures, toujours à plat en fin de séance), sur NAS100 en priorité.
@@ -199,6 +201,9 @@ Signe négatif = baisse de l'EURUSD (dollar en hausse).
 ### 5.6 Périodes
 - Données : OANDA M1 (prix moyens, bid = mid − spread/2), chargées jusqu'au 2025-11-30. Le holdout n'est pas
   chargé avant le verdict.
+  *[Note de la revue, 2026-12-13 : en pratique, le chargeur lisait aussi en mémoire les fichiers mensuels du
+  holdout, puis écartait ces barres avant tout calcul. Corrigé en v2.02 : le chargeur ne lit plus ces fichiers, et les
+  trades recalculés sont identiques (`docs/VALIDATION.md` §1).]*
 - P_ancien = 2008-07-01 → 2016-06-30 (ancre 14:15, dans l'échantillon de KMW).
 - P_nouveau = 2016-07-01 → 2019-12-31 (ancre 14:00, échantillon où KMW ont trouvé le motif).
 - **P_oos = 2020-01-01 → 2025-11-30 : période décisive**, postérieure à l'échantillon de la littérature.
@@ -266,7 +271,9 @@ Spécification lisible par machine : `docs/prereg_cycle3.json` (en cas d'écart,
 - **Jamais calculé seul** : le rendement de la fenêtre 13:30–13:45 du régime 14:00. Elle n'apparaît que partiellement,
   dans le voisin L = 20 (13:40–14:00) et dans D1 (08:00–14:00).
 - **Conséquence** : la période 2020–2025 n'est plus vierge pour cette famille. Le DSR compte tous les essais
-  (N = 187), et le holdout, jamais chargé, devient le juge décisif.
+  (N = 187), et le holdout, jamais chargé, devient le juge décisif. *[Note de la revue, 2026-12-13 : « jamais
+  chargé » est inexact. Ses fichiers étaient lus en mémoire, puis écartés avant tout calcul ; voir
+  `docs/VALIDATION.md` §1.]*
 
 ### 6.2 Hypothèse H7 (tirée de la littérature)
 - Le coût est fixe par aller-retour, environ 0,57 pb. Une jambe de 15 minutes ne laisse qu'une marge mince :

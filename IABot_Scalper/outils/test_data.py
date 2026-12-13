@@ -44,3 +44,34 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def test_load_oanda_ne_lit_jamais_le_holdout(tmp_path, monkeypatch):
+    import pandas as pd
+    import pytest
+    dossier = tmp_path / "bunqi__OANDA_TEST_TEST" / "1"
+    dossier.mkdir(parents=True)
+    mois = ["2025-10-01_to_2025-10-31", "2025-11-01_to_2025-11-30", "2025-12-01_to_2025-12-31",
+            "2026-01-01_to_2026-01-31"]
+    for m in mois:
+        (dossier / f"OANDA_TEST_TEST_1_{m}.parquet").write_bytes(b"")
+    lus = []
+
+    def faux_parquet(path):
+        lus.append(os.path.basename(path))
+        debut = os.path.basename(path).split("_1_")[1][:10]
+        t0 = data.ts(debut)
+        t = [t0, t0 + 29 * 86400 + 23 * 3600 + 59 * 60]   # epoch : une barre au debut, une a la fin du mois
+        return pd.DataFrame({"time": t, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1})
+
+    monkeypatch.setattr(data, "HF", str(tmp_path))
+    monkeypatch.setattr(data.pd, "read_parquet", faux_parquet)
+    d = data.load_oanda("TEST_TEST")                                   # fin par defaut : debut du holdout
+    assert lus == [f"OANDA_TEST_TEST_1_{m}.parquet" for m in mois[:2]]
+    assert int(d["t"].max()) < data.ts(data.HOLDOUT_START)
+    for fin in ("2026-01-01", None):                                   # holdout demande sans autorisation
+        with pytest.raises(SystemExit):
+            data.load_oanda("TEST_TEST", end=fin)
+    lus.clear()
+    d = data.load_oanda("TEST_TEST", end="2026-01-01", allow_holdout=True)
+    assert len(lus) == 3 and int(d["t"].max()) < data.ts("2026-01-01")

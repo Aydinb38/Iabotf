@@ -219,7 +219,7 @@ double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p) {
 }
 long AccountInfoInteger(ENUM_ACCOUNT_INFO_INTEGER p) {
   switch (p) {
-    case ACCOUNT_LOGIN: return 5012345;
+    case ACCOUNT_LOGIN: return (E.cfg.login_from > 0 && E.tick.time < E.cfg.login_from) ? 0 : E.cfg.login;
     case ACCOUNT_LEVERAGE: return (long)E.cfg.leverage;
     case ACCOUNT_TRADE_ALLOWED: return 1;
     case ACCOUNT_TRADE_EXPERT: return 1;

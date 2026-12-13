@@ -36,7 +36,8 @@ static datetime parse_date(const std::string& s) {
 
 int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
-  std::string from_s, to_s, stop_s, save_state, load_state; bool spread_set = false, comm_set = false, swap_set = false;
+  std::string from_s, to_s, stop_s, save_state, load_state, login_from_s; bool spread_set = false, comm_set = false, swap_set = false;
+  std::vector<std::pair<std::string, double>> balance_ops_s;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true, has_tv = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -83,6 +84,15 @@ int main(int argc, char** argv) {
     else if (a == "--warmup-days") E.cfg.warmup_days = std::stol(next());
     else if (a == "--trades") trades_out = next();
     else if (a == "--stop-at") stop_s = next();
+    else if (a == "--deinit-reason") E.cfg.deinit_reason = std::stoi(next());
+    else if (a == "--chart-id") E.cfg.chart_id = std::stol(next());
+    else if (a == "--login") E.cfg.login = std::stol(next());
+    else if (a == "--login-from") login_from_s = next();
+    else if (a == "--balance-op") {  // "YYYY-MM-DD HH:MM=amount": deposit (+) or withdrawal (-) at that server time
+      std::string kv = next(); auto p = kv.find('=');
+      if (p == std::string::npos) { fprintf(stderr, "bad --balance-op %s\n", kv.c_str()); exit(2); }
+      balance_ops_s.push_back({kv.substr(0, p), std::stod(kv.substr(p + 1))});
+    }
     else if (a == "--save-state") save_state = next();
     else if (a == "--load-state") load_state = next();
     else if (a == "--equity") equity_out = next();
@@ -162,6 +172,11 @@ int main(int argc, char** argv) {
   datetime end = to_s.empty() ? m1.back().t + 60 : parse_date(to_s);
   datetime stop_at = stop_s.empty() ? 0 : parse_date(stop_s);
   E.cfg.from = start; E.cfg.to = end;
+  if (!login_from_s.empty()) E.cfg.login_from = parse_date(login_from_s);
+  std::vector<std::pair<datetime, double>> balance_ops;
+  for (auto& bo : balance_ops_s) balance_ops.push_back({parse_date(bo.first), bo.second});
+  size_t next_bop = 0;
+  std::sort(balance_ops.begin(), balance_ops.end());
 
   int init_rc = -1; E.peak_equity = E.cfg.deposit; E.peak_balance = E.cfg.deposit;
   long n_ticks = 0;
@@ -193,6 +208,14 @@ int main(int argc, char** argv) {
         for (auto& ps : E.pos) ps.swap += (ps.type == 0 ? E.cfg.swap_long : E.cfg.swap_short) * ps.volume * mult;
         E.last_day = day;
       }
+      // deposits and withdrawals (balance deals, magic 0)
+      while (next_bop < balance_ops.size() && balance_ops[next_bop].first <= E.tick.time) {
+        EmuPos none{}; double amt = balance_ops[next_bop].second;
+        E.balance += amt;
+        add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, amt, 0, 0, DEAL_REASON_CLIENT, string(amt >= 0 ? "deposit" : "withdrawal"));
+        if (!E.cfg.quiet) printf("balance operation %+.2f at %s\n", amt, fmt_time(E.tick.time).c_str());
+        next_bop++;
+      }
       E.check_stops();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
@@ -211,7 +234,7 @@ int main(int argc, char** argv) {
   }
   if (!E.started) { fprintf(stderr, "test range contains no data\n"); return 3; }
   if (stop_at > 0 && E.stopped) {  // simulated terminal shutdown: keep positions, persist state
-    OnDeinit(9);
+    OnDeinit(E.cfg.deinit_reason);
     std::ofstream sf(save_state);
     sf.precision(10);
     sf << "balance " << E.balance << "\nnext_ticket " << E.next_ticket << "\n";

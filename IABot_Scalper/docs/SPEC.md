@@ -27,7 +27,7 @@ ce qui a été testé et ce qui est livré.
 | Levier maximal (ESMA) | 1:30 FX majeurs, 1:20 or et indices majeurs, 1:2 crypto | FM-E7, CO §6 |
 | Coûts EURUSD (Zero) | Commission 4,50 USD par 100 000 de notionnel aller-retour ; spread publié moyen 0,03 pip (12-16/10/2026), modélisé × profil horaire ; glissement 0,05 pip par côté | `docs/PREREG.md` §5.5 |
 | Heure serveur | New York + 7 h (UTC+2, UTC+3 pendant l'heure d'été US) ; pause FX de 23:59 à 00:02 | FM-S1, FM-S6, FM-S7 |
-| **Contrat UE : durée minimale** | Une position fermée en moins de 5 minutes est du « Scalping » classé « Abusive Trading » ; les profits peuvent être annulés | FM-E5, FM-E8 |
+| **Contrat UE : durée minimale** | Une position fermée en moins de 5 minutes est du « Scalping » classé « Abusive Trading » ; les profits peuvent être annulés. L'EA ne ferme jamais volontairement avant 330 s. Seul le stop de catastrophe, placé chez le courtier, peut fermer plus tôt, toujours en perte : 10 trades sur 5 037 de 2005 à 2025, dont 2 sur 2020-2025 (`reports/c2/C6_trades.csv`). Point à signaler à Fusion dans la demande d'accord | FM-E5, FM-E8 |
 | **Contrat UE : robots** | Interdits sans **accord écrit préalable** de Fusion (clause 15.14) | FM-E5, FM-E8 |
 | Drawdown toléré | Meilleur compromis demandé, traduit en trois profils : Prudent 0,25 % / 10 %, Standard 0,5 % / 15 %, Dynamique 1 % / 20 % (risque par trade / arrêt sur drawdown) | Cadrage, `docs/REGLES.md` |
 
@@ -92,14 +92,14 @@ KMW mesurent, sur l'EUR en 2016-2019, −1,33 pb entre 13:45 et 14:00 CET (t −
 | Symbole | EURUSD (n'importe quel suffixe : l'EA s'attache au graphique) |
 | Sens | **Vente** d'EURUSD, c'est-à-dire achat de dollars |
 | Entrée | 13:45:00 heure de Francfort (14:00 avant le 01/07/2016), à l'ouverture de la barre M1 qui s'ouvre exactement à cette minute, ordre au marché |
-| Sortie | Ordre au marché à 14:00:00 Francfort (14:15 avant le 01/07/2016), à l'ouverture de la première barre M1 à cette heure ou après. La position dure 15 minutes, au-delà des 5 minutes imposées (`InpMinHoldSec` = 330) |
+| Sortie | Ordre au marché à 14:00:00 Francfort (14:15 avant le 01/07/2016), à l'ouverture de la première barre M1 à cette heure ou après. La position dure 15 minutes, au-delà des 5 minutes imposées (`InpMinHoldSec` = 330). Seule une sortie au stop peut durer moins de 5 minutes (environ une tous les deux ans, §1) |
 | Stop (garde-fou) | Placé avec l'ordre : 3 × σ × prix. σ est la moyenne quadratique des rendements log de la même fenêtre sur les 20 derniers jours ouvrés (au moins 10). Aucun take profit. Touché dans ≈ 1 à 2 % des trades |
 | Jours | Du lundi au vendredi |
 | Exclusions | Jours de décision de la BCE (217 dates de 2005 à 2026 intégrées, calendrier 2027, ajout possible par input, calendrier MT5 en direct) ; jours fériés TARGET (Vendredi saint, lundi de Pâques, 1er mai, 25-26/12, 1/1) ; du 24/12 au 02/01 ; à moins de 60 min de minuit serveur ; si la sortie tombe après la clôture du vendredi |
-| Règle 08:30 New York | Aucun ordre à 08:30 NY : entrée +1 min, sortie −1 min. Pour C6 elle ne s'applique jamais. Elle sert aux options C8 et C10 pendant les semaines où les heures d'été US et UE divergent |
+| Règle 08:30 New York | Aucun ordre à 08:30 NY : entrée +1 min, sortie −1 min. Jambe L (C8, C10) : avant le 01/07/2016, hors semaines de décalage, la sortie de 14:30 Francfort tombe à 08:30 NY ; elle est avancée à 14:29. Jambe S30 (C10) : après le 01/07/2016, pendant les semaines de décalage, l'entrée de 13:30 tombe à 08:30 NY ; elle est décalée à 13:31. Jamais pour C6 |
 | Spread maximal | 20 points (2 pips). C'est une sécurité qui ne joue pas en temps normal |
 | Taille | Risque par trade (0,25 / 0,5 / 1 % selon le profil) sur le minimum entre equity et balance, divisé par la perte au stop **plus la commission**. Volume arrondi au pas inférieur. Pas de trade si le lot minimal dépasse le risque autorisé de plus de `InpMinLotMaxRiskPct` |
-| Garde-fous | Perte du jour ≤ 2 % (puis plus d'entrée jusqu'au lendemain) ; drawdown maximal depuis le pic 10 / 15 / 20 % selon le profil (arrêt définitif, positions fermées, notification, réarmement manuel) ; 4 entrées par jour au maximum |
+| Garde-fous | Drawdown maximal depuis le pic : 10 / 15 / 20 % selon le profil. À ce seuil, arrêt définitif : plus d'entrée, positions fermées dès 5 min 30 de détention avec un nouvel essai chaque minute, notification, réarmement manuel. L'arrêt est anticipé si une seule perte au stop suffirait à franchir le seuil. En réel, il est confirmé 30 s plus tard. Le pic est corrigé des dépôts et retraits. L'état est gardé en variables globales et dans un fichier. Perte du jour ≤ 2 % pour les trois profils : elle n'agit qu'entre deux entrées du même jour serveur, donc jamais pour C6, qui n'entre qu'une fois par jour. 4 entrées par jour au maximum. Une seule instance active par compte, symbole et magic (verrou) |
 
 ### 3.3 Paramètres
 - **Optimisés : aucun** (0 sur 5 autorisés). Toutes les valeurs sont fixées par les institutions ou par la logique
@@ -147,7 +147,7 @@ KMW mesurent, sur l'EUR en 2016-2019, −1,33 pb entre 13:45 et 14:00 CET (t −
 | Filtre de news | `InpNewsFilter=true` | Pas d'entrée à ±30 min des annonces USD/EUR à fort impact (calendrier MT5 ; CSV dans le testeur) | Hors stratégie testée : le calendrier historique disponible n'avait pas d'heures fiables |
 
 Les modules sont génériques : deux jambes, chacune avec son sens, ses heures d'entrée et de sortie, son fuseau
-(Francfort, Londres, New York, Tokyo ou UTC), son stop en σ et ses jours. Toute autre combinaison est un **nouvel
+(Francfort, Londres, New York, Tokyo ou heure du serveur), son stop en σ et ses jours. Toute autre combinaison est un **nouvel
 essai non validé**.
 
 ---
@@ -158,10 +158,10 @@ essai non validé**.
 |---|---|---|
 | 1. Normalisation par la volatilité | Oui | Stop en σ de la fenêtre sur 20 jours, taille au risque (commission comprise) |
 | 2. Filtre de régime | **Non** | Aucun filtre n'a été validé. En ajouter un après avoir vu les résultats serait du sur-ajustement. Les rapports par tercile de σ ne désignent pas de régime systématiquement perdant (`reports/c2/resume.json`) |
-| 3. Réoptimisation walk-forward planifiée | Sans objet | Il n'y a aucun paramètre à réoptimiser. On **revalide l'effet** chaque trimestre sur les nouvelles données, avec les mêmes portes et le même code (`docs/SURVEILLANCE.md`) |
-| 4. Garde-fous | Oui (durs) | Perte du jour, drawdown maximal avec arrêt définitif, plafond d'entrées, filtre de spread. Surveillance du PF glissant et des bandes Monte Carlo par `outils/surveillance.py` (alerte, pas d'action automatique non validée) |
+| 3. Réoptimisation walk-forward planifiée | Sans objet | Il n'y a aucun paramètre à réoptimiser. On **revalide l'effet** chaque trimestre sur toutes les données de la démo, avec les mêmes portes et le même code (`docs/SURVEILLANCE.md` §2.4). Avec environ 60 trades par trimestre, ces portes n'ont aucune puissance : on cumule les trimestres |
+| 4. Garde-fous | Oui (durs) | Drawdown maximal avec arrêt définitif (anticipé d'un trade, état durable), perte du jour, plafond d'entrées, filtre de spread. Surveillance du PF glissant et des bandes Monte Carlo par `outils/surveillance.py` : alerte seulement, pas d'action automatique non validée |
 | 5. Pas d'apprentissage en ligne | Oui | Aucun paramètre ne change tout seul en réel |
-| Calendrier et horloge | Oui | Ancre datée (2016), dates BCE et jours fériés TARGET, heures d'été US et UE codées par règle, calendrier MT5 en direct hors testeur, contrôle de l'heure serveur en réel |
+| Calendrier et horloge | Oui | Ancre datée (2016), dates BCE et jours fériés TARGET, heures d'été US et UE codées par règle, calendrier MT5 en direct hors testeur, contrôle de l'heure serveur avant chaque entrée en réel |
 
 ---
 
@@ -171,11 +171,16 @@ essai non validé**.
 |---|---:|---:|---|---:|---:|---:|---|
 | 2008-2016 (ancien régime, IS de la littérature) | 1 918 | 57,7 % | 0,257 / −0,265 | 1,322 | +0,036 | 4,46 | — |
 | 2016-2019 (échantillon KMW) | 848 | 55,9 % | 0,233 / −0,249 | 1,183 | +0,020 | 1,82 | — |
-| **2020-2025 (hors échantillon décisif)** | 1 444 | 51,9 % | 0,277 / −0,251 | **1,194** | +0,023 | 2,53 | 6,5 % (MC p95 6,5 %) |
-| **Holdout 2025-12 → 2026-12 (une fois)** | 250 | 45,6 % | 0,275 / −0,274 | **0,841** | −0,024 | −1,06 | 3,4 % (bande p95 4,1 %) |
+| **2020-2025 (hors échantillon décisif)** | 1 444 | 51,9 % | 0,277 / −0,251 | **1,194** | +0,023 | 2,53 (1,79 corrigé¹) | 6,5 % (MC p95 : 6,5 % en tirage indépendant, 10,4 % par blocs²) |
+| **Holdout 2025-12 → 2026-12 (une fois)** | 250 | 45,6 % | 0,275 / −0,274 | **0,841** | −0,024 | −1,06 | 3,4 % (bande p95 : 4,1 % en tirage indépendant, 5,8 % par blocs²) |
+
+¹ t de Newey-West à 60 retards, qui tient compte de la dépendance entre trades (`outils/validation.py`).
+² Bootstrap circulaire par blocs de 60 trades : les bonnes et les mauvaises périodes de C6 durent
+(`docs/VALIDATION.md` §6).
 
 Portes 2020-2025 en échec :
 - PF 1,19 pour une exigence de 1,25 ;
+- t corrigé de la dépendance entre trades : 1,79 pour 2 (le t classique, 2,53, suppose des trades indépendants) ;
 - DSR 0,41 pour 0,95 ;
 - 58 % de fenêtres positives pour 60 % ;
 - PF 1,03 à coûts ×1,5 pour 1,10.

@@ -1,113 +1,224 @@
-# Surveillance de la démo — IABot_Scalper v2.01 (candidat C6, NON VALIDÉ)
+# Surveillance de la démo — IABot_Scalper v2.02 (candidat C6, NON VALIDÉ)
 
-Ce document dit quoi surveiller, comment et quand arrêter. Les critères d'arrêt ont été fixés dans `docs/SPEC.md`
-(§3.5) avant toute démo. Ce document les précise sans les assouplir. Les chiffres viennent de
-`reports/surveillance/calibration_C6.json` (`python3 -I outils/surveillance.py calibrer`).
+Ce document dit quoi surveiller, comment, et quand arrêter. Les critères d'arrêt ont été fixés dans `docs/SPEC.md`
+(§3.5) avant toute démo. Ce document les précise sans les assouplir.
+
+Les chiffres viennent de `reports/surveillance/calibration_C6.json`, produit par
+`python3 -I outils/surveillance.py calibrer`.
+
+**Changement de la v2.02 : les tirages se font par blocs.** Les simulations tirent des blocs de 60 trades consécutifs
+au lieu de trades isolés. Les résultats de C6 ne sont pas indépendants d'un trade à l'autre : les bonnes et les
+mauvaises périodes durent. Sur 2020-2025, la variance de la somme des R vaut, par rapport à des trades
+indépendants :
+- 1,5 fois sur 20 trades ;
+- 2,0 fois sur 60 trades ;
+- 2,6 fois sur 120 trades ;
+- 2,4 fois sur 250 trades.
+
+Un tirage trade par trade donnait donc des bandes et des drawdowns trop étroits, ainsi que des fausses alertes
+sous-estimées. Les chiffres de l'ancienne méthode restent consultables dans
+`reports/surveillance/calibration_C6_bloc1.txt`.
 
 ## 1. Ce que la démo peut montrer, et ce qu'elle ne peut pas montrer
 
 **L'avantage est trop mince pour être confirmé vite.**
-- Sur 2020-2025, le Sharpe par trade vaut 0,067. Il faudrait environ (2 / 0,067)² ≈ 900 trades, soit **3 ans et
-  demi de démo**, pour qu'une espérance de cette taille donne t = 2.
-- Sur 60 trades (3 mois), la somme des R d'une stratégie qui fonctionne comme en 2020-2025 tombe entre −4,0 et
-  +6,7 R dans 95 % des cas. Une stratégie qui ne gagne plus rien avant coûts se situerait en moyenne vers −2,3 R :
-  les deux se recouvrent largement.
+- Sur 2020-2025, le Sharpe par trade vaut 0,067.
+- Avec des trades indépendants, il faudrait environ (2 / 0,067)² ≈ 900 trades pour qu'une espérance de cette taille
+  donne t = 2.
+- Avec la dépendance mesurée, il en faut 2 à 2,6 fois plus, soit **1 800 à 2 300 trades : 7 à 9 ans de démo**.
+- Sur 60 trades (3 mois), une stratégie qui fonctionne comme en 2020-2025 finit avec une somme des R entre −6,0 et
+  +8,2 R dans 95 % des cas.
+- Une stratégie qui ne gagne plus rien avant coûts finirait en moyenne vers −2,3 R : les deux cas se recouvrent
+  largement.
 
 **Ce que la démo mesure vite et bien : le coût réel d'exécution.** C'est l'inconnue qui décide de tout.
 - Le résultat net tient à environ 0,3 pb par trade.
 - Il disparaît entre 0,85 et 1 pb de coût par aller-retour (`docs/VALIDATION.md` §4).
-- À partir de la v2.01, l'EA note au journal le bid, l'ask et le prix exécuté de chaque ordre. Le coût moyen par
-  aller-retour se mesure donc avec précision en quelques semaines. La variabilité de ce coût d'un trade à l'autre
-  (spread, glissement) est bien plus faible que celle du résultat.
+- L'EA note au journal le bid, l'ask et le prix exécuté de chaque ordre. Le coût moyen par aller-retour se mesure
+  donc avec précision en quelques semaines : il varie bien moins d'un trade à l'autre que le résultat.
 
 **Ce qu'elle montre aussi :**
 - le bon fonctionnement sur le flux réel de Fusion : heures d'entrée, ordres acceptés, aucun rejet, reprise après
   redémarrage ;
-- l'effet brut de la fenêtre (mouvement du milieu de fourchette pendant le trade). Il valait +0,88 pb en 2020-2025
-  et +0,31 pb sur le holdout. Son écart-type est d'environ 6 pb par trade : l'erreur type de sa moyenne est donc
-  d'environ 0,8 pb sur 60 trades et 0,4 pb sur 250 trades (`reports/surveillance/suivi_emulateur_2020_2025.txt` :
-  0,159 pb sur 1 444 trades).
+- l'effet brut de la fenêtre, c'est-à-dire le mouvement du milieu de fourchette pendant le trade.
+  - Il valait +0,88 pb en 2020-2025 et +0,31 pb sur le holdout.
+  - Son écart-type est d'environ 6 pb par trade. L'erreur type de sa moyenne vaut donc environ 0,8 pb sur 60 trades
+    et 0,4 pb sur 250 trades, si les trades sont indépendants. Avec la dépendance observée, elle est probablement
+    plus large.
+  - Référence : `reports/surveillance/suivi_emulateur_2020_2025.txt`, 0,159 pb sur 1 444 trades.
 
 ## 2. Procédure
 
-**Chaque semaine** (5 minutes) :
-1. Ouvrir le dossier commun de MT5 : `Fichier > Ouvrir le dossier des données`, remonter d'un niveau, puis
-   `Common\Files`. Sur Windows, c'est d'habitude `%APPDATA%\MetaQuotes\Terminal\Common\Files`.
-2. Copier les deux fichiers de l'EA :
-   - `IABot_Scalper_EURUSD_26120101_trades.csv`, l'export des trades. Il est réécrit après chaque clôture, chaque
-     jour à 00:05 serveur et à l'arrêt de l'EA ;
-   - `IABot_Scalper_EURUSD_26120101_log.csv`, le journal des décisions.
-3. Lancer, depuis le dossier `IABot_Scalper` (Python 3.8 ou plus récent, sans autre bibliothèque) :
+### 2.1 Les fichiers de l'EA
+
+Ils sont dans le dossier commun de MT5 : `Fichier > Ouvrir le dossier des données`, remonter d'un niveau, puis
+`Common\Files`. Sur Windows, c'est d'habitude `%APPDATA%\MetaQuotes\Terminal\Common\Files`.
+
+Le numéro du compte fait partie du nom (`<login>` ci-dessous) : une démo et un compte réel ne mélangent jamais leurs
+fichiers.
+
+| Fichier | Contenu | Quand il change |
+|---|---|---|
+| `IABot_Scalper_EURUSD_26120101_<login>_trades.csv` | Export de tous les trades clos de l'EA sur ce compte | Après chaque clôture, chaque jour à 00:05 serveur et à l'arrêt de l'EA |
+| `IABot_Scalper_EURUSD_26120101_<login>_log.csv` | Journal des décisions : entrées, sorties, refus, alertes, avec les cotes | À chaque décision (ajout en fin de fichier) |
+| `IABot_Scalper_EURUSD_26120101_<login>_etat.csv` | Copie de l'état : pic d'equity, arrêt de sécurité | À chaque nouveau pic et à chaque arrêt. **Ne pas supprimer** |
+
+Les fichiers du testeur portent `_tester` à la place du numéro de compte, par exemple
+`IABot_Scalper_EURUSD_26120101_tester_trades.csv`. **Ne jamais les utiliser pour le suivi de la démo.**
+
+### 2.2 Chaque semaine (5 minutes)
+
+1. Copier l'export et le journal du compte de démo.
+2. Lancer, depuis le dossier `IABot_Scalper` (Python 3.8 ou plus récent, sans autre bibliothèque) :
    ```
    python -I outils/surveillance.py suivi --trades <export> --journal <journal> --risque 0.5 --depot 5000
    ```
-   - `--risque` : risque du profil choisi (0.25, 0.5 ou 1).
-   - `--depot` : capital au début de la démo.
-4. Lire la dernière ligne :
-   - `VERDICT : rien a signaler` → continuer ;
-   - `VERDICT : ARRETER ET ENQUETER -> …` → retirer l'EA du graphique et suivre le §4.
+   - `--risque` : le risque du profil choisi (0.25, 0.5 ou 1).
+   - `--depot` : le capital au début de la démo.
+   - `--devise-compte EUR` si le compte est en euros (USD par défaut) : le coût en pb dépend de la devise.
+   - `--entree-attendue` : laisser `auto`. L'outil vérifie que chaque entrée a eu lieu à 13:45 Francfort.
+3. Lire la dernière ligne :
 
-   Code retour : 0 si tout va bien, 1 si un critère est atteint, 2 en cas d'erreur de lecture.
+| Dernière ligne | Code retour | Que faire |
+|---|---:|---|
+| `VERDICT : rien a signaler` | 0 | Continuer |
+| `VERDICT : ARRETER ET ENQUETER -> …` | 1 | Un critère d'arrêt est atteint : suivre le §5 |
+| `VERDICT : A EXAMINER AVANT DE CONCLURE -> …` | 2 | Les fichiers posent problème : entrée hors de l'heure prévue, journal antérieur au premier trade (fichier d'un autre essai), plus de 10 % de trades sans risque connu, lignes illisibles, fichier inattendu. Corriger la cause, puis relancer |
 
-**Chaque jour** : lire la notification de bilan (equity, drawdown, état) et le journal `Experts` de MT5. Il ne doit
-y avoir ni `echec`, ni `ERREUR_ORDRE`, ni `ATTENTION`.
+### 2.3 Chaque jour
 
-**Chaque trimestre** :
-- noter dans `CHANGELOG.md` (à créer) le nombre de trades, le coût mesuré, l'effet brut et la somme des R ;
-- vérifier la liste des dates BCE. L'EA prévient 60 jours avant la fin de sa liste intégrée (dernière date :
-  2027-12-16). Les dates suivantes se saisissent dans `InpEcbExtraDates`, au format `AAAA.MM.JJ;AAAA.MM.JJ`, depuis
-  le calendrier publié par la BCE.
+- Lire la notification de bilan : equity, drawdown, état actif ou ARRETE.
+- Lire le journal `Experts` de MT5. Il ne doit y avoir ni `echec`, ni `ERREUR_ORDRE`, ni `ANOMALIE`, ni `ATTENTION`.
+- L'EA envoie aussi une notification pour chacun des cas suivants :
+  - arrêt de sécurité ;
+  - clôture impossible ;
+  - stop absent ;
+  - position introuvable ;
+  - horloge du serveur décalée (entrée refusée) ;
+  - seconde instance passive ;
+  - EA retiré avec une position ouverte ;
+  - liste BCE bientôt épuisée.
+
+### 2.4 Chaque trimestre
+
+1. **Noter dans `CHANGELOG.md`**, section « Suivi de la démo » : le nombre de trades, le coût mesuré, l'effet brut
+   et la somme des R.
+2. **Revalider l'effet sur toutes les données de la démo**, avec le même code et les mêmes portes que la validation
+   (`docs/VALIDATION.md` §3) :
+   ```
+   python -I outils/validation.py <export> --depot 5000 --essais 187 --seuil-dd 15
+   ```
+   - L'export de l'EA contient déjà tous ses trades depuis le début du compte.
+   - **Environ 60 trades par trimestre n'ont aucune puissance statistique.** Un trimestre seul ne prouve rien,
+     ni dans un sens ni dans l'autre. On cumule les trimestres, et la revalidation ne peut rien conclure avant au
+     moins 200 trades (porte « trades OOS »).
+   - Un verdict « VALIDE » ne permet pas de passer en réel tant que les conditions du `docs/GUIDE_INSTALLATION.md`
+     §6 ne sont pas toutes réunies.
+3. **Vérifier la liste des dates BCE.**
+   - La liste intégrée à l'EA s'arrête au 2027-12-16.
+   - Dans les 60 jours qui précèdent cette date, l'EA envoie une notification. Il vérifie chaque jour, et prévient
+     une fois tant qu'il n'est pas redémarré.
+   - Au-delà de cette date, il s'appuie sur le calendrier économique de MT5 (`InpEcbLiveCalendar`). Si ce calendrier
+     ne répond pas, il l'écrit au journal et envoie une notification.
+   - Les dates suivantes se saisissent dans `InpEcbExtraDates`, au format `AAAA.MM.JJ;AAAA.MM.JJ`, d'après le
+     calendrier publié par la BCE. Une date mal écrite empêche l'EA de démarrer, avec un message dans l'onglet
+     `Experts` : aucune date n'est perdue en silence.
 
 ## 3. Critères d'arrêt (fixés d'avance) et leur fiabilité
 
-« Fausse alerte » : probabilité que le critère se déclenche alors que la stratégie fonctionne exactement comme en
-2020-2025. « Détection » : probabilité qu'il se déclenche si l'avantage brut a disparu, de sorte que seuls les
-coûts restent (espérance −0,038 R par trade). Tirages : bootstrap des 1 444 trades de 2020-2025.
+Définitions :
+- **« Fausse alerte »** : probabilité que le critère se déclenche alors que la stratégie fonctionne exactement comme
+  en 2020-2025.
+- **« Détection »** : probabilité qu'il se déclenche si l'avantage brut a disparu et que seuls les coûts restent,
+  soit une espérance de −0,038 R par trade.
+
+Tirages : bootstrap circulaire par blocs de 60 trades consécutifs, sur les 1 444 trades de 2020-2025, avec
+10 000 simulations.
 
 | # | Critère (déclencheur) | Fausse alerte en 60 / 120 / 250 trades | Détection en 60 / 120 / 250 trades |
 |---|---|---|---|
 | 0 | **Pas d'accord écrit de Fusion EU** (clause 15.14) : jamais de compte réel | — | — |
 | 1 | **Coût réel** : coût moyen mesuré par aller-retour > 0,85 pb | Très faible : le coût se mesure avec précision | Sans objet : il mesure l'exécution, pas l'avantage |
-| 2 | **Drawdown** : drawdown réalisé > p99 du drawdown simulé sur le même nombre de trades | 3,0 % / 3,8 % / 5,1 % | 18,8 % / 37,1 % / 67,6 % |
-| 3 | **Espérance** : somme des R sous la borne basse de la bande à 95 %, vérifiée après chaque trade dès le 20e | 9,7 % / 13,1 % / 16,6 % | 43,4 % / 66,2 % / 89,2 % |
-| 4 | **PF glissant** : PF des 40 derniers trades, évalué tous les 20 trades, < 0,8 deux fois de suite | 6,7 % / 21,0 % / 43,8 % | 40,5 % / 76,0 % / 96,6 % |
+| 2 | **Drawdown** : drawdown réalisé > p99 du drawdown simulé sur le même nombre de trades, vérifié après chaque trade dès le 20e | 3,5 % / 5,3 % / 6,8 % | 20,8 % / 31,9 % / 48,6 % |
+| 3 | **Espérance** : somme des R sous la borne basse de la bande à 95 %, vérifiée après chaque trade dès le 20e | 7,7 % / 11,7 % / 14,3 % | 27,1 % / 41,7 % / 64,8 % |
+| 4 | **PF glissant** : PF des 40 derniers trades, évalué tous les 20 trades, < 0,8 deux fois de suite | 14,1 % / 33,8 % / 61,5 % | 38,2 % / 71,1 % / 94,5 % |
 | 5 | **Changement institutionnel** : heure du benchmark WM/Reuters ou des décisions BCE modifiée | — | — |
 
 **Comment lire ce tableau.**
-- La règle du PF glissant est **très sensible**. Sur un an, elle arrêterait à tort une stratégie saine dans 44 %
-  des cas.
-- Elle est gardée telle quelle, parce que les erreurs n'ont pas le même coût :
+- Avec des trades dépendants, les critères 2 et 3 détectent moins bien que ne l'annonçait l'ancienne méthode. La
+  règle du PF glissant déclenche plus souvent, à tort comme à raison.
+- La règle du PF glissant est **très sensible**. Sur un an, elle arrêterait à tort une stratégie saine dans 62 % des
+  cas.
+- Cela se vérifie sur la période de référence elle-même. L'EA, rejoué dans l'émulateur sur 2020-2025 puis passé dans
+  `surveillance.py`, déclenche cette règle dès le 120e trade (`reports/surveillance/suivi_emulateur_2020_2025.txt`).
+- La règle est gardée telle quelle, parce que les erreurs n'ont pas le même coût :
   - arrêter à tort une stratégie **non validée** ne coûte presque rien ;
   - continuer une stratégie dont l'avantage a disparu fait perdre de l'argent, et le holdout va dans ce sens.
-- Un déclenchement des critères 3 ou 4 sans critère 1 ni 2 veut dire « l'avantage n'est plus visible ». Ce n'est
-  pas la preuve qu'il a disparu. **La décision reste la même : on arrête.** Toute reprise est une nouvelle version,
-  à revalider (`docs/SPEC.md` §3.5).
+- Un déclenchement des critères 3 ou 4, sans le critère 1 ni le 2, veut dire « l'avantage n'est plus visible ».
+  Ce n'est pas la preuve qu'il a disparu. **La décision reste la même : on arrête.** Toute reprise est une nouvelle
+  version, à revalider (`docs/SPEC.md` §3.5).
+
+Ces critères sont des **alertes** : l'EA ne s'arrête pas tout seul sur eux. Seuls ses garde-fous durs l'arrêtent
+(§6).
 
 ## 4. Bandes de référence par profil
 
-Drawdown maximal simulé en % du capital (p95 / p99), d'après les trades de 2020-2025 :
+Drawdown maximal simulé, en % du capital (p95 / p99), d'après les trades de 2020-2025, tirés par blocs :
 
 | Profil | Risque | 60 trades (≈ 3 mois) | 120 trades | 250 trades (≈ 1 an) | Arrêt dur de l'EA |
 |---|---:|---|---|---|---:|
-| Prudent | 0,25 % | 1,16 % / 1,54 % | 1,55 % / 2,05 % | 2,07 % / 2,67 % | 10 % |
-| Standard | 0,5 % | 2,31 % / 3,06 % | 3,08 % / 4,07 % | 4,11 % / 5,27 % | 15 % |
-| Dynamique | 1 % | 4,57 % / 6,03 % | 6,08 % / 7,98 % | 8,09 % / 10,31 % | 20 % |
+| Prudent | 0,25 % | 1,54 % / 1,93 % | 2,06 % / 2,74 % | 2,93 % / 3,83 % | 10 % |
+| Standard | 0,5 % | 3,07 % / 3,83 % | 4,08 % / 5,41 % | 5,79 % / 7,52 % | 15 % |
+| Dynamique | 1 % | 6,06 % / 7,52 % | 8,01 % / 10,56 % | 11,28 % / 14,53 % | 20 % |
 
 Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
-- 60 trades : −3,95 / +1,34 / +6,71 ;
-- 120 trades : −4,59 / +2,76 / +10,41 ;
-- 250 trades : −5,02 / +5,72 / +16,75.
+- 60 trades : −6,00 / +1,72 / +8,17 ;
+- 120 trades : −8,00 / +3,00 / +12,88 ;
+- 250 trades : −9,49 / +6,06 / +20,87.
 
 `surveillance.py suivi` recalcule ces bandes pour le nombre exact de trades réalisés.
 
 ## 5. En cas d'arrêt
 
-1. Retirer l'EA du graphique (ou désactiver Algo Trading). La position en cours éventuelle se ferme seule à 14:00
-   Francfort, ou bien la fermer à la main.
-2. Conserver l'export, le journal et les journaux `Experts` du terminal.
+1. **Ne pas retirer l'EA pendant une position.** Retirer l'EA du graphique, fermer le graphique ou couper Algo
+   Trading **ne ferme pas** la position en cours. Elle n'est plus gérée : elle ne sera pas fermée à 14:00 Francfort,
+   et seul son stop la protège. L'EA envoie alors une notification.
+   - **Entre 13:45 et 14:00 Francfort**, attendre la ligne `SORTIE` de 14:00 au journal, puis retirer l'EA.
+   - Sinon, fermer la position à la main, **après au moins 5 min 30 de détention** : une clôture avant 5 minutes est
+     abusive au sens du contrat de Fusion UE.
+   - En dehors de cette fenêtre, l'EA n'a aucune position et peut être retiré à tout moment.
+2. Conserver l'export, le journal, le fichier d'état et les journaux `Experts` du terminal.
 3. Chercher la cause dans le journal :
-   - coût : spread à la décision et glissement entrée/sortie ;
-   - heures d'entrée hors de 13:45 Francfort ;
-   - rejets d'ordres.
+   - coût : spread à la décision et glissement à l'entrée et à la sortie ;
+   - heures d'entrée hors de 13:45 Francfort (`surveillance.py` les signale) ;
+   - rejets d'ordres (`ERREUR_ORDRE`) ;
+   - lignes `ATTENTION` (horloge, calendrier BCE) et `ANOMALIE`.
 4. Ne rien modifier pour « réparer » le résultat. Toute modification ouvre une nouvelle version, à revalider sur des
-   données postérieures au 2026-12-11. Le holdout a déjà servi.
+   données postérieures au 2026-12-11 : le holdout a déjà servi.
+
+## 6. Ce que l'EA fait tout seul (garde-fous durs)
+
+- **Arrêt de sécurité sur drawdown.** Le drawdown se mesure depuis le pic d'equity. Quand il atteint le seuil du
+  profil (10 / 15 / 20 %), l'EA :
+  - refuse toute nouvelle entrée ;
+  - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
+  - envoie une notification ;
+  - attend un réarmement manuel : `InpResetHalt=true`, puis le remettre à `false`.
+- **Arrêt anticipé.** Si une seule perte au stop suffisait à franchir le seuil, l'EA s'arrête à l'heure d'entrée au
+  lieu d'ouvrir le trade. L'arrêt peut donc survenir un peu avant le seuil nominal, d'au plus le risque d'un trade.
+- **Confirmation avant l'arrêt.** En réel, un franchissement du seuil n'arrête l'EA que s'il dure encore 30 secondes
+  plus tard. Un retrait peut en effet apparaître dans l'equity avant d'apparaître dans l'historique du compte.
+- **Dépôts et retraits.** Ils ne comptent ni comme un gain ni comme une perte : le pic est décalé du même montant
+  (ligne `SOLDE` au journal).
+- **État durable.** Le pic et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
+  `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui, n'expire pas. Un
+  arrêt survit donc à un redémarrage, même long.
+- **Verrou d'instance.** Une seule instance est active par compte, symbole et magic. Une seconde (deuxième graphique,
+  profil chargé deux fois) reste passive, sans aucun ordre. Elle prend le relais si la première se tait plus de
+  3 minutes.
+- **Horloge.** Avant chaque entrée, l'EA compare l'heure du serveur à la règle « New York + 7 h ». En cas d'écart,
+  il refuse l'entrée, l'écrit au journal et envoie une notification.
+- **Entrée manquée.** S'il n'y a pas de barre à 13:45 Francfort (coupure, trou de cotation, démarrage tardif),
+  l'entrée n'est pas rattrapée. Une ligne `REFUS … entree manquee` est écrite au journal.
+- **Perte du jour (2 %).** Elle n'agit qu'entre deux entrées du même jour serveur. C6 n'entre qu'une fois par jour :
+  elle ne peut donc pas se déclencher avec les réglages livrés. C'est une sécurité pour les options à deux jambes.

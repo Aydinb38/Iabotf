@@ -1,6 +1,8 @@
-# Essai de bout en bout : EA v2.01 dans l'emulateur sur 2020-01-01 -> 2025-12-01 (defauts, depot 5000), puis
+# Essai de bout en bout : EA v2.02 dans l'emulateur sur 2020-01-01 -> 2025-12-01 (defauts, depot 5000), puis
 # python3 -I outils/surveillance.py suivi --trades <export de l'EA> --journal <journal de l'EA> --risque 0.5 --depot 5000
+# (bootstrap par blocs de 60 trades, controle de l'heure d'entree, journal limite a la periode de l'export)
 # Couts de l'emulateur : commission 7 USD/lot + spread 1 point = 0,72 pb mesures (modele de la validation : 0,57 pb).
+# Resultat de l'EA identique a la v2.01 (meme solde final, memes 1 444 trades). Code retour de suivi : 1.
 # Rapport de l'emulateur :
 #   ==== IABot emulator report: EURUSD  2020.01.01 00:00 -> 2025.11.28 23:59 ====
 #   ticks processed       : 7307925
@@ -16,15 +18,17 @@
 #   by year (trades, net) : 2020:(243, -143) 2021:(244, +233) 2022:(245, +284) 2023:(243, +288) 2024:(243, -196) 2025:(226, -11)
 #   OnTester criterion    : 2.9579
 
-Export : /tmp/claude-0/s/358393342508/scratchpad/surv_e2e/IABot_Scalper_EURUSD_26120101_trades.csv  (1444 trades)
+Export : IABot_Scalper_EURUSD_26120101_tester_trades.csv  (1444 trades)
 Periode : 2020-01-03 -> 2025-11-28 (2156 jours)
 Taux de reussite 50.7 %  gain moyen +0.265 R  perte moyenne -0.250 R  PF 1.100  esperance +0.0126 R  somme +18.16 R  resultat +453.75
 Sorties : EA 1426, SL 18
 Incubation minimale (>= 50 trades et >= 3 mois) : atteinte
-Cout mesure par aller-retour : 0.722 pb (entree 0.045, sortie 0.045, commission 0.632) ; spread moyen a la decision 0.090 pb ; modele de la validation : 0,57 pb ; seuil d'arret : 0.85 pb
+Simulations : 4000, bootstrap par blocs de 60 trades
+Heure d'entree : 1444 entree(s), toutes a l'heure prevue (13:45 (14:00 avant le 01/07/2016) a Francfort)
+Cout mesure par aller-retour : 0.722 pb (entree 0.045, sortie 0.045, commission 0.632, compte en USD) ; spread moyen a la decision 0.090 pb ; modele de la validation : 0,57 pb ; seuil d'arret : 0.85 pb
 Effet brut (milieu de fourchette, sens de la position, stops compris) : +0.882 pb +/- 0.159 (erreur type, 1444 trades) ; 2020-2025 : +0,88 pb ; holdout : +0,31 pb
-Drawdown realise (trades clos) : 6.63 %  ; p99 simule sur 1444 trades au risque 0.5 % : 8.28 %
-Somme des R : +18.16 ; bande a 95 % apres 1444 trades : [+8.75 ; +59.37] (mediane +33.56)
+Drawdown realise (trades clos) : 6.63 %  ; p99 simule apres 1444 trades au risque 0.5 % : 13.91 % (regle verifiee apres chaque trade a partir du 20e)
+Somme des R : +18.16 ; bande a 95 % apres 1444 trades : [-3.68 ; +69.55] (mediane +33.85)
 PF glissant (40 trades) : 1340:0.76  1360:1.09  1380:0.95  1400:0.58  1420:0.88  1440:0.63
   note : 18 sortie(s) au stop, glissement moyen +0.000 pb (positif = defavorable pour une vente)
-VERDICT : ARRETER ET ENQUETER -> esperance cumulee sous la bande a 95 % (premier franchissement au trade 214) ; PF sur 40 trades < 0.8 deux fois de suite (au trade 120)
+VERDICT : ARRETER ET ENQUETER -> PF sur 40 trades < 0.8 deux fois de suite (au trade 120)

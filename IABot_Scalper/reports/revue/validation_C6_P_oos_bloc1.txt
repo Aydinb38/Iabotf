@@ -1,0 +1,37 @@
+=== Statistiques ===
+  trades                       1444
+  trades_par_an                244.6294
+  win_rate_%                   51.9391
+  profit_factor                1.1880
+  gain_moyen                   7.6494
+  perte_moyenne                -6.9584
+  ratio_gain_perte             1.0993
+  esperance_par_trade          0.6287
+  rendement_total_%            18.1582
+  cagr_%                       2.8670
+  max_dd_%                     6.5342
+  pertes_consecutives_max      13
+  sharpe_par_trade             0.0666
+  t_stat                       2.5294
+  t_stat_hac                   2.5294
+  retards_hac                  0
+  skew                         0.2630
+  kurtosis                     5.0806
+  dsr                          0.4143
+=== Monte Carlo (10000 simulations, tirage independant, 10% de trades sautes) ===
+  dd_p50_%                     3.80
+  dd_p95_%                     6.56
+  dd_p99_%                     8.23
+  rendement_p05_%              5.99
+  rendement_p50_%              18.08
+  proba_dd_sup_seuil_%         0.00
+  proba_perte_%                0.67
+  bloc                         1
+=== Portes de validation ===
+  [OK ] trades >= 200
+  [ECHEC] profit factor >= 1.25
+  [OK ] t-stat >= 2
+  [ECHEC] DSR >= 0.95
+  [OK ] DD Monte Carlo p95 <= 20.0%
+  ALERTE : Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote).
+VERDICT : NON VALIDE

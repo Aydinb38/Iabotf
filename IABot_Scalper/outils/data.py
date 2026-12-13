@@ -7,6 +7,7 @@ converties en UTC par la regle des serveurs "cloture de New York".
 import glob
 import io
 import os
+import re
 import zipfile
 from datetime import datetime, timezone
 
@@ -17,6 +18,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 HF = os.path.join(ROOT, "data", "hf")
 CACHE = os.path.join(ROOT, "data", "cache")
 os.makedirs(CACHE, exist_ok=True)
+HOLDOUT_START = "2025-12-01"   # holdout : jamais lu sans allow_holdout=True (docs/PREREG.md)
+_PERIODE = re.compile(r"_(\d{4}-\d{2}-\d{2})_to_\d{4}-\d{2}-\d{2}\.parquet$")
 
 
 # ----------------------------------------------------------------------------------------------
@@ -155,9 +158,23 @@ def load_bnq(server, symbol, tf="1m", winter=2, utc=True, tz=None):
     return _pack(df)
 
 
-def load_oanda(name, gran="1"):
-    """Bougies OANDA publiees par bunqi (UTC). name ex. 'XAUUSD_Gold' ou 'NAS100USD_US-Nas-100'."""
+def load_oanda(name, gran="1", end=HOLDOUT_START, allow_holdout=False):
+    """Bougies OANDA publiees par bunqi (UTC). name ex. 'XAUUSD_Gold' ou 'NAS100USD_US-Nas-100'.
+    Seuls les fichiers mensuels qui commencent avant 'end' sont lus, et les barres >= end sont ecartees : sans
+    allow_holdout=True, 'end' ne peut pas depasser le debut du holdout (le holdout n'est alors jamais lu)."""
+    if not allow_holdout and (end is None or ts(end) > ts(HOLDOUT_START)):
+        raise SystemExit(f"refus : la periode demandee touche le holdout (>= {HOLDOUT_START})")
     files = sorted(glob.glob(os.path.join(HF, f"bunqi__OANDA_{name}", gran, "*.parquet")))
+    if end is not None:
+        t_end = ts(end)
+        garde = []
+        for f in files:
+            m = _PERIODE.search(os.path.basename(f))
+            if m is None:
+                raise SystemExit(f"nom de fichier inattendu (periode illisible) : {f}")
+            if ts(m.group(1)) < t_end:
+                garde.append(f)
+        files = garde
     if not files:
         raise FileNotFoundError(name)
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
@@ -170,6 +187,8 @@ def load_oanda(name, gran="1"):
     out = pd.DataFrame({"t": t, "o": df[cols["open"]], "h": df[cols["high"]], "l": df[cols["low"]],
                         "c": df[cols["close"]], "v": df[cols.get("volume", cols["close"])]})
     out = out.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    if end is not None:
+        out = out[out["t"] < ts(end)].reset_index(drop=True)
     return _pack(out)
 
 

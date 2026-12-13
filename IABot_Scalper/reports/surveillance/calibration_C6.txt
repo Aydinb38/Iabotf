@@ -1,34 +1,37 @@
 Reference : reports/c2/C6_trades.csv [2020-01-01 ; 2025-12-01[  1444 trades, esperance +0.0234 R, PF 1.194, cout moyen 0.0382 R
-Simulations : 10000 (graine 42)
+Rapport de variance des sommes de R (1 = trades independants) : 20 trades 1.49  60 trades 2.00  120 trades 2.59  250 trades 2.39
+Simulations : 10000 (graine 42), bootstrap circulaire par blocs, blocs de 60 trades
 
-Profils (bootstrap des R de la reference, interets composes)
+Profils (interets composes)
   risque 0.25 % / arret a 10.0 % de drawdown
-       60 trades : DD p50 0.54 %  p95 1.16 %  p99 1.54 %  P(DD >= arret) 0.00 %  rendement p05 -0.77 %  p50 +0.33 %  p95 +1.48 %  P(perte) 30.9 %
-      120 trades : DD p50 0.76 %  p95 1.55 %  p99 2.05 %  P(DD >= arret) 0.00 %  rendement p05 -0.86 %  p50 +0.69 %  p95 +2.30 %  P(perte) 23.7 %
-      250 trades : DD p50 1.04 %  p95 2.07 %  p99 2.67 %  P(DD >= arret) 0.00 %  rendement p05 -0.81 %  p50 +1.43 %  p95 +3.80 %  P(perte) 14.7 %
-     1444 trades : DD p50 1.92 %  p95 3.37 %  p99 4.32 %  P(DD >= arret) 0.00 %  rendement p05 +2.95 %  p50 +8.76 %  p95 +14.90 %  P(perte) 0.6 %
+       60 trades : DD p50 0.57 %  p95 1.54 %  p99 1.93 %  P(DD >= arret) 0.00 %  rendement p05 -1.25 %  p50 +0.43 %  p95 +1.86 %  P(perte) 35.9 %
+      120 trades : DD p50 0.80 %  p95 2.06 %  p99 2.74 %  P(DD >= arret) 0.00 %  rendement p05 -1.54 %  p50 +0.75 %  p95 +2.91 %  P(perte) 30.1 %
+      250 trades : DD p50 1.36 %  p95 2.93 %  p99 3.83 %  P(DD >= arret) 0.00 %  rendement p05 -1.77 %  p50 +1.52 %  p95 +4.71 %  P(perte) 22.9 %
+     1444 trades : DD p50 2.84 %  p95 5.43 %  p99 6.91 %  P(DD >= arret) 0.03 %  rendement p05 +0.54 %  p50 +8.80 %  p95 +17.43 %  P(perte) 3.9 %
   risque 0.5 % / arret a 15.0 % de drawdown
-       60 trades : DD p50 1.09 %  p95 2.31 %  p99 3.06 %  P(DD >= arret) 0.00 %  rendement p05 -1.53 %  p50 +0.66 %  p95 +2.98 %  P(perte) 31.0 %
-      120 trades : DD p50 1.51 %  p95 3.08 %  p99 4.07 %  P(DD >= arret) 0.00 %  rendement p05 -1.73 %  p50 +1.37 %  p95 +4.64 %  P(perte) 24.0 %
-      250 trades : DD p50 2.07 %  p95 4.11 %  p99 5.27 %  P(DD >= arret) 0.00 %  rendement p05 -1.63 %  p50 +2.86 %  p95 +7.73 %  P(perte) 15.0 %
-     1444 trades : DD p50 3.81 %  p95 6.65 %  p99 8.50 %  P(DD >= arret) 0.00 %  rendement p05 +5.87 %  p50 +18.16 %  p95 +31.87 %  P(perte) 0.6 %
+       60 trades : DD p50 1.13 %  p95 3.07 %  p99 3.83 %  P(DD >= arret) 0.00 %  rendement p05 -2.49 %  p50 +0.86 %  p95 +3.75 %  P(perte) 35.9 %
+      120 trades : DD p50 1.59 %  p95 4.08 %  p99 5.41 %  P(DD >= arret) 0.00 %  rendement p05 -3.06 %  p50 +1.49 %  p95 +5.90 %  P(perte) 30.2 %
+      250 trades : DD p50 2.71 %  p95 5.79 %  p99 7.52 %  P(DD >= arret) 0.00 %  rendement p05 -3.53 %  p50 +3.04 %  p95 +9.63 %  P(perte) 23.1 %
+     1444 trades : DD p50 5.62 %  p95 10.61 %  p99 13.38 %  P(DD >= arret) 0.41 %  rendement p05 +0.96 %  p50 +18.25 %  p95 +37.75 %  P(perte) 4.0 %
   risque 1.0 % / arret a 20.0 % de drawdown
-       60 trades : DD p50 2.16 %  p95 4.57 %  p99 6.03 %  P(DD >= arret) 0.00 %  rendement p05 -3.06 %  p50 +1.32 %  p95 +6.03 %  P(perte) 31.3 %
-      120 trades : DD p50 3.01 %  p95 6.08 %  p99 7.98 %  P(DD >= arret) 0.00 %  rendement p05 -3.46 %  p50 +2.73 %  p95 +9.43 %  P(perte) 24.4 %
-      250 trades : DD p50 4.12 %  p95 8.09 %  p99 10.31 %  P(DD >= arret) 0.00 %  rendement p05 -3.30 %  p50 +5.72 %  p95 +15.97 %  P(perte) 15.3 %
-     1444 trades : DD p50 7.52 %  p95 12.97 %  p99 16.38 %  P(DD >= arret) 0.15 %  rendement p05 +11.58 %  p50 +39.00 %  p95 +73.10 %  P(perte) 0.7 %
+       60 trades : DD p50 2.26 %  p95 6.06 %  p99 7.52 %  P(DD >= arret) 0.00 %  rendement p05 -4.92 %  p50 +1.71 %  p95 +7.62 %  P(perte) 36.2 %
+      120 trades : DD p50 3.17 %  p95 8.01 %  p99 10.56 %  P(DD >= arret) 0.00 %  rendement p05 -6.06 %  p50 +2.97 %  p95 +12.10 %  P(perte) 30.5 %
+      250 trades : DD p50 5.36 %  p95 11.28 %  p99 14.53 %  P(DD >= arret) 0.01 %  rendement p05 -7.00 %  p50 +6.08 %  p95 +20.09 %  P(perte) 23.4 %
+     1444 trades : DD p50 10.99 %  p95 20.22 %  p99 25.16 %  P(DD >= arret) 5.29 %  rendement p05 +1.47 %  p50 +39.20 %  p95 +88.92 %  P(perte) 4.2 %
 
 Esperance cumulee (somme des R) : bande a 95 %
-     60 trades : p2,5 -3.95  p50 +1.34  p97,5 +6.71
-    120 trades : p2,5 -4.59  p50 +2.76  p97,5 +10.41
-    250 trades : p2,5 -5.02  p50 +5.72  p97,5 +16.75
-   1444 trades : p2,5 +7.68  p50 +33.82  p97,5 +59.99
+     60 trades : p2,5 -6.00  p50 +1.72  p97,5 +8.17
+    120 trades : p2,5 -8.00  p50 +3.00  p97,5 +12.88
+    250 trades : p2,5 -9.49  p50 +6.06  p97,5 +20.87
+   1444 trades : p2,5 -3.54  p50 +33.97  p97,5 +70.05
 
-regle_pf40 : fausse alerte (reference) 60 trades 6.7 %  120 trades 21.0 %  250 trades 43.8 %
-             detection (avantage disparu) 60 trades 40.5 %  120 trades 76.0 %  250 trades 96.6 %
+regle_drawdown : p99 du drawdown maximal au risque 0,5 % apres 20 trades 2.03 %  60 trades 3.91 %  120 trades 5.13 %  250 trades 7.21 %
 
-regle_esperance : fausse alerte (reference) 60 trades 9.7 %  120 trades 13.1 %  250 trades 16.6 %
-                  detection (avantage disparu) 60 trades 43.4 %  120 trades 66.2 %  250 trades 89.2 %
+regle_pf40 : fausse alerte (reference) 60 trades 14.1 %  120 trades 33.8 %  250 trades 61.5 %
+             detection (avantage disparu) 60 trades 38.2 %  120 trades 71.1 %  250 trades 94.5 %
 
-regle_drawdown : fausse alerte (reference) 60 trades 3.0 %  120 trades 3.8 %  250 trades 5.1 %
-                 detection (avantage disparu) 60 trades 18.8 %  120 trades 37.1 %  250 trades 67.6 %
+regle_esperance : fausse alerte (reference) 60 trades 7.7 %  120 trades 11.7 %  250 trades 14.3 %
+                  detection (avantage disparu) 60 trades 27.1 %  120 trades 41.7 %  250 trades 64.8 %
+
+regle_drawdown : fausse alerte (reference) 60 trades 3.5 %  120 trades 5.3 %  250 trades 6.8 %
+                 detection (avantage disparu) 60 trades 20.8 %  120 trades 31.9 %  250 trades 48.6 %

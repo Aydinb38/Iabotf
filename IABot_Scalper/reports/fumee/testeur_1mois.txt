@@ -13,7 +13,4 @@ exit reasons          : EA=22
 events                : close_EA=22 open=22
 by year (trades, net) : 2025:(22, +35)
 OnTester criterion    : 0.0000
-
-real	0m8.192s
-user	0m7.546s
-sys	0m0.627s
+rc=0

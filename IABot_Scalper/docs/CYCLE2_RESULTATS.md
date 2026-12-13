@@ -24,8 +24,13 @@ Rendement brut moyen par fenêtre de 15 minutes, en points de base, dans le sens
 | **2020-01 → 2025-11 (hors échantillon de KMW)** | **−0,88** | **+0,69** |
 
 - **Le motif suit l'institution.** D5 applique chaque ancre à la mauvaise période (14:15 après 2016, 14:00 avant).
-  Résultat : PF 0,65, t = −14,7 sur 2008–2025. Le retournement se produit à l'heure du benchmark, et nulle part
-  ailleurs.
+  - Résultat net de coûts : PF 0,65, t = −14,7 sur 2008–2025.
+  - *Correction de la revue (constat recherche-3).* Ce t net mélange l'effet et les coûts : un effet brut nul
+    donnerait déjà un t net d'environ −8 à −10.
+  - Le bon test porte sur l'effet brut (colonne `rw_bp` de `reports/c2/D5_trades.csv`). Il change bien de signe :
+    −0,37 pb par trade, t −5,1 (−4,4 en Newey-West) sur 2008–2025.
+  - Le retournement suit donc l'heure du benchmark, avec une preuve solide mais moins écrasante que ne le laissait
+    croire le t net.
 - **L'effet persiste après l'échantillon de la littérature**, à environ 70 % de sa taille de 2016–2019. La
   prévision du §5.11 était juste : à 75 % de l'effet, t ≈ 2,4 et échec au DSR.
 
@@ -66,12 +71,21 @@ Rendement brut moyen par fenêtre de 15 minutes, en points de base, dans le sens
 **Aucune variante ne passe. Le cycle 2 est en échec** (règle du §5.8). Retour en conception pour le cycle 3,
 le dernier.
 
+*Note de la revue (v2.02, `docs/VALIDATION.md` §3 et §6).* Les t et les Monte Carlo de ce tableau supposent des
+trades indépendants.
+- Corrigé de la dépendance entre trades (Newey-West, 60 retards), le t de C6 tombe de 2,53 à 1,79 : la porte t
+  échoue aussi.
+- Par blocs de 60 trades, le drawdown p95 de C6 passe de 6,5 % à 10,4 %.
+- Le verdict du cycle n'en est pas changé.
+
 ## Diagnostics (non éligibles)
 - D1, règle (a′), matinée 08:00 → benchmark : PF 1,09, t 1,29 en 2020–2025 (1,20 et 4,58 sur 2008–2025).
 - D2, règle (a), avec la jambe de fin de journée : PF 1,02, t 0,30 en 2020–2025.
 - D3, W sur GBPUSD : PF 0,92 ; D4, W sur USDJPY : PF 0,87. Négatifs après coûts : l'avantage brut y est plus petit
   que sur l'euro.
-- D5, ancres inversées : PF 0,62, t −9,7 en 2020–2025. Confirme le mécanisme.
+- D5, ancres inversées : PF 0,62, t net −9,7 en 2020–2025. Effet brut : −0,26 pb par trade, t −2,5 (−2,2 en
+  Newey-West), alors qu'un effet brut nul donnerait déjà un t net d'environ −6. Confirme le mécanisme, avec la
+  nuance ci-dessus.
 - D6, C8 à plat 6 mois après un IS négatif : PF 1,11, t 1,82. Moins bien que la version toujours active.
 
 ## Lecture
@@ -85,4 +99,5 @@ le dernier.
   - le multiple de stop k ne change presque rien ;
   - la jambe avant le benchmark est plus forte que la jambe après.
 - Toute conception du cycle 3 tirée de ces observations a donc vu la période 2020–2025 : elle sera signalée comme
-  telle, et le holdout (jamais chargé) reste le seul juge vraiment indépendant.
+  telle, et le holdout (jamais chargé) reste le seul juge vraiment indépendant. *[Note de la revue, 2026-12-13 :
+  ses fichiers étaient lus en mémoire puis écartés avant tout calcul ; voir `docs/VALIDATION.md` §1.]*

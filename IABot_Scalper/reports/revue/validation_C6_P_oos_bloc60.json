@@ -1,0 +1,57 @@
+{
+  "statistiques": {
+    "trades": 1444,
+    "trades_par_an": 244.62940630797775,
+    "win_rate_%": 51.93905817174515,
+    "profit_factor": 1.188007728132099,
+    "gain_moyen": 7.64936,
+    "perte_moyenne": -6.958371757925072,
+    "ratio_gain_perte": 1.0993031510982356,
+    "esperance_par_trade": 0.6287465373961219,
+    "rendement_total_%": 18.15819999999979,
+    "cagr_%": 2.867023179128503,
+    "max_dd_%": 6.534240722421336,
+    "pertes_consecutives_max": 13,
+    "sharpe_par_trade": 0.06656217883133349,
+    "t_stat": 2.5293627955906723,
+    "t_stat_hac": 1.7903381614519878,
+    "retards_hac": 60,
+    "skew": 0.26303076906710304,
+    "kurtosis": 5.080584003815029,
+    "dsr": 0.41433652131593257
+  },
+  "monte_carlo": {
+    "dd_p50_%": 5.494360500038143,
+    "dd_p95_%": 10.350516592369752,
+    "dd_p99_%": 13.129438997340714,
+    "rendement_p05_%": 0.9432060191407077,
+    "rendement_p50_%": 18.24380020368741,
+    "proba_dd_sup_seuil_%": 0.01,
+    "proba_perte_%": 3.96,
+    "bloc": 60
+  },
+  "portes": {
+    "trades >= 200": true,
+    "profit factor >= 1.25": false,
+    "t-stat >= 2 (Newey-West, 60 retards)": false,
+    "DSR >= 0.95": false,
+    "DD Monte Carlo p95 <= 20.0%": true
+  },
+  "alertes": [
+    "Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote)."
+  ],
+  "parametres": {
+    "csv": "reports/c2/C6_P_oos_validation.csv",
+    "depot": 5000.0,
+    "essais": 187,
+    "var_essais": null,
+    "sims": 10000,
+    "skip": 0.1,
+    "bloc": 60,
+    "cout_lot": 0.0,
+    "seuil_dd": 20.0,
+    "min_trades": 200,
+    "pf_min": 1.25,
+    "json": "reports/revue/validation_C6_P_oos_bloc60.json"
+  }
+}

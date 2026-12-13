@@ -103,7 +103,9 @@ légèrement des PF en R du tableau précédent.
 
 Commande : `python3 -I outils/exp_c2.py --spec docs/prereg_cycle2.json --holdout C6 --confirmer-holdout`
 (`reports/c2/holdout_C6.json`, `reports/c2/holdout_C6_trades.csv`, ligne `c2_holdout_C6` du journal).
-Données jamais chargées avant ce calcul. Règles figées de C6, coûts et exclusions identiques.
+Données jamais utilisées dans un calcul avant celui-ci. Règles figées de C6, coûts et exclusions identiques.
+*[Note de la revue, 2026-12-13 : le texte d'origine disait « jamais chargées ». C'est inexact : les fichiers du
+holdout étaient lus en mémoire puis écartés avant tout calcul. Voir `docs/VALIDATION.md` §1.]*
 
 | Mesure | Holdout 2025-12-01 → 2026-12-11 | Dont après le 2026-07-01 | Seuil |
 |---|---:|---:|---|

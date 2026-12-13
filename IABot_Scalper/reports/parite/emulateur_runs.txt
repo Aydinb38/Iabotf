@@ -1,6 +1,6 @@
 # EA IABot_Scalper v2.00 dans l'emulateur MQL5 (tools/mql5emu), barres M1 OANDA EURUSD converties en heure serveur Fusion
 # depot 5000 USD, levier 1:30, InpMaxDDPct=50 (garde-fou desserre pour comparer tous les trades), InpLogDecisions=false
-# commande : emu --data /tmp/claude-0/s/358393342508/scratchpad/par_eurusd.csv --symbol EURUSD --from 2008-01-01 --to 2025-12-01 --deposit 5000 --leverage 30 --files-dir /tmp/claude-0/s/358393342508/scratchpad/emufiles_p --set InpMaxDDPct=50 --set InpLogDecisions=false [--set ...]
+# commande : emu --data $S/par_eurusd.csv --symbol EURUSD --from 2008-01-01 --to 2025-12-01 --deposit 5000 --leverage 30 --files-dir $S/emufiles_p --set InpMaxDDPct=50 --set InpLogDecisions=false [--set ...]
 === C6 (defauts de l'EA)
 ==== IABot emulator report: EURUSD  2008.01.01 00:00 -> 2025.11.28 23:59 ====
 ticks processed       : 21056419

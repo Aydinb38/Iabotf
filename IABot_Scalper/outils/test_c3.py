@@ -111,7 +111,8 @@ def test_holdout_guard_scans_every_reports_folder():
             assert exp_c2.holdout_already_touched().endswith(os.path.join("reports", "c2"))
     finally:
         exp_c2.ROOT = old
-    assert exp_c2.holdout_already_touched() is None                    # rien n'a encore touche le holdout
+    # le holdout a ete mesure une fois (reports/c2/holdout_C6.json) : la garde doit le voir
+    assert exp_c2.holdout_already_touched().endswith(os.path.join("reports", "c2"))
 
 
 if __name__ == "__main__":

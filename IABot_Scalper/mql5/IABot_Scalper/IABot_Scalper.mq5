@@ -6,11 +6,17 @@
 //| ancre datee, aucun ordre a 08:30 New York, commission notionnelle.|
 //| v2.01 : suivi en reel (export quotidien des trades, cotes et prix |
 //| executes au journal), journal ajoute en fin de fichier.           |
+//| v2.02 (revue independante) : fichiers du testeur separes du reel  |
+//| (login dans le nom), pic corrige des depots et retraits, arret de |
+//| securite reessaye sans cloture avant 5 min, etat durable (flush), |
+//| position rattachee par le resultat de l'ordre, positions non      |
+//| suivies reprises, stop verifie, verrou d'instance, controles BCE  |
+//| et horloge, entree manquee journalisee.                           |
 //| Fichier autonome (aucun include) : execution par OrderSend brut.  |
 //| Code en ASCII pur.                                                |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "2.01"
+#property version     "2.02"
 #property description "IABot_Scalper : modules intraday a heures fixes (New York, Londres, Francfort, Tokyo)."
 #property description "Defaut : vente EURUSD 13:45-14:00 Francfort avant le benchmark BCE (candidat C6, NON VALIDE)."
 #property description "Stop loss obligatoire, risque en % du capital, perte du jour et drawdown plafonnes."
@@ -87,7 +93,7 @@ input int    InpRolloverBlockMin = 60;     // Pas d'entree a moins de N min de m
 
 input group "=== Benchmark europeen et calendrier ==="
 input bool   InpSkipEcbDays          = true;   // Pas d'entree les jours de decision de politique monetaire de la BCE
-input string InpEcbExtraDates        = "";     // Dates BCE supplementaires "AAAA.MM.JJ;AAAA.MM.JJ" (au-dela de la liste integree)
+input string InpEcbExtraDates        = "";     // Dates BCE supplementaires "AAAA.MM.JJ;AAAA.MM.JJ" (au-dela de la liste integree ; ',' accepte)
 input bool   InpEcbLiveCalendar      = true;   // En reel : verifier aussi le calendrier economique MT5 (decision BCE du jour)
 input bool   InpSkipTargetHolidays   = true;   // Pas d'entree les jours feries TARGET (Vendredi saint, lundi de Paques, 1er mai, 25-26/12, 1/1)
 input bool   InpBenchmarkAnchorRule  = true;   // Avant le 01/07/2016 : heures de Francfort +15 min (benchmark 14:15 -> 14:00), backtests longs
@@ -98,10 +104,10 @@ input int           InpServerUtcWinter = 2;       // Decalage UTC du serveur en 
 input ENUM_DST_RULE InpServerDst       = DST_US;  // Regle d'heure d'ete du serveur (Fusion Markets : US)
 
 input group "=== Execution ==="
-input long   InpMagic           = 26120101;        // Numero magique (unique par graphique)
+input long   InpMagic           = 26120101;        // Numero magique (un seul graphique par compte, symbole et magic)
 input int    InpDeviationPoints = 50;              // Glissement max accepte (points)
 input int    InpMinHoldSec      = 330;             // Duree min avant toute cloture volontaire (s, >= 300)
-input string InpComment         = "IABot_Scalper"; // Commentaire des ordres
+input string InpComment         = "IABot_Scalper"; // Commentaire des ordres (24 caracteres max, sans '|')
 
 input group "=== Securite et journal ==="
 input bool   InpResetHalt    = false;  // Rearmer apres un arret de securite (remettre a false ensuite)
@@ -131,6 +137,7 @@ struct ModuleState
    datetime          lastEntryDay;  // jour local (minuit UTC du jour local) de la derniere entree
    ulong             ticket;        // position ouverte par le module (0 si aucune)
    datetime          plannedExitUtc;
+   double            stopPrice;     // stop voulu de la position ouverte (pose de nouveau s'il manque)
    double            sigma;         // ecart-type des rendements de la fenetre (fraction)
    int               sigmaCount;
   };
@@ -147,21 +154,122 @@ int      g_newsCount = 0;
 datetime g_newsLoadedUntil = 0;
 int      g_logHandle = INVALID_HANDLE;
 double   g_peakEquity = 0.0;
+double   g_balOps = 0.0;           // depots, retraits et credits cumules depuis g_peakSince (deja reportes sur le pic)
+datetime g_peakSince = 0;          // debut du suivi du pic
 bool     g_halted = false;
 datetime g_lastDailyReport = 0;
 bool     g_exportPending = false;  // reel : export des trades a faire (cloture detectee)
-string   g_status = "";
 datetime g_ecb[];                 // jours (minuit) de decision BCE, heure de Francfort
 int      g_ecbCount = 0;
 datetime g_ecbLast = 0;
+bool     g_ecbWarned = false;      // avertissement "liste BCE bientot epuisee" deja envoye
 datetime g_anchorSwitch = 0;      // 2016-07-01 : bascule du benchmark de 14:15 a 14:00 (Francfort)
+double   g_token = 0.0;            // jeton de cette instance (verrou : une instance par compte, symbole et magic)
+bool     g_passive = false;        // une autre instance active detient le verrou : aucune action
+datetime g_lastHaltNotify = 0;     // derniere notification "positions encore ouvertes" pendant l'arret
+ulong    g_closeFailTicket = 0;    // derniere position dont l'echec de cloture a ete notifie
+ulong    g_stopFailTicket = 0;     // derniere position dont l'absence de stop a ete notifiee
+ulong    g_orphanTicket = 0;       // derniere position sans module journalisee
+datetime g_ddBreachAt = 0;         // reel : premier constat du seuil de drawdown (arret confirme 30 s plus tard)
+datetime g_ecbCalFailDay = 0;      // reel : dernier jour signale "jour BCE non verifiable"
+bool     g_ready = false;          // etat lie au compte initialise (numero de compte connu)
+
+// fin du suivi d'une position par un module (le stop voulu n'a plus d'objet)
+void ClearModule(const int k)
+  {
+   g_st[k].ticket = 0;
+   g_st[k].stopPrice = 0.0;
+  }
 
 //+------------------------------------------------------------------+
 //| Outils de chaines et de nombres                                   |
 //+------------------------------------------------------------------+
+// variables globales du terminal : propres au compte, au symbole et au magic (un compte demo et un compte reel
+// dans le meme terminal ne partagent ni le pic ni l'arret)
 string Key(const string suffix)
   {
-   return StringFormat("IABotScalper_%I64d_%s", InpMagic, suffix);
+   return StringFormat("IABotScalper_%I64d_%s_%I64d_%s", AccountInfoInteger(ACCOUNT_LOGIN), _Symbol, InpMagic, suffix);
+  }
+
+// racine des fichiers du dossier commun : "_tester" dans le testeur, numero de compte en reel (un backtest ne
+// melange jamais ses lignes au journal ni a l'export de la demo ou du reel)
+string FileBase()
+  {
+   if(g_isTester)
+      return StringFormat("IABot_Scalper_%s_%I64d_tester", _Symbol, InpMagic);
+   return StringFormat("IABot_Scalper_%s_%I64d_%I64d", _Symbol, InpMagic, AccountInfoInteger(ACCOUNT_LOGIN));
+  }
+
+// copie de l'etat dans un fichier du dossier commun : les variables globales sont effacees par MT5 apres 4 semaines
+// sans acces (terminal eteint) ; le fichier, lui, n'expire pas
+string StateFileName()
+  {
+   return FileBase() + "_etat.csv";
+  }
+
+void SaveStateFile()
+  {
+   int h = FileOpen(StateFileName(), FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ',');
+   if(h == INVALID_HANDLE)
+      return;
+   FileWrite(h, "peak", DoubleToString(g_peakEquity, 2));
+   FileWrite(h, "since", IntegerToString((long)g_peakSince));
+   FileWrite(h, "balops", DoubleToString(g_balOps, 2));
+   FileWrite(h, "halt", g_halted ? "1" : "0");
+   FileClose(h);
+  }
+
+// relit la copie de l'etat ; false si absente ou incomplete
+bool LoadStateFile(double &peak, datetime &since, double &balops, bool &halt)
+  {
+   if(!FileIsExist(StateFileName(), FILE_COMMON))
+      return false;
+   int h = FileOpen(StateFileName(), FILE_READ | FILE_CSV | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ, ',');
+   if(h == INVALID_HANDLE)
+      return false;
+   int got = 0;
+   while(!FileIsEnding(h))
+     {
+      string key = FileReadString(h);
+      string val = FileReadString(h);
+      if(key == "peak")
+        {
+         peak = StringToDouble(val);
+         got++;
+        }
+      else if(key == "since")
+        {
+         since = (datetime)StringToInteger(val);
+         got++;
+        }
+      else if(key == "balops")
+        {
+         balops = StringToDouble(val);
+         got++;
+        }
+      else if(key == "halt")
+        {
+         halt = (val == "1");
+         got++;
+        }
+     }
+   FileClose(h);
+   return (got == 4 && peak > 0.0);
+  }
+
+// variables globales ecrites sur disque tout de suite (sinon seulement a l'arret normal du terminal), et copie
+// dans le fichier d'etat
+void SaveState()
+  {
+   if(g_isTester)
+      return;
+   GlobalVariableSet(Key("peak"), g_peakEquity);
+   GlobalVariableSet(Key("since"), (double)g_peakSince);
+   GlobalVariableSet(Key("balops"), g_balOps);
+   if(g_halted)
+      GlobalVariableSet(Key("halt"), (double)TimeCurrent());
+   GlobalVariablesFlush();
+   SaveStateFile();
   }
 
 int SymDigits()
@@ -361,7 +469,7 @@ void LogOpen()
   {
    if(!InpLogDecisions || MQLInfoInteger(MQL_OPTIMIZATION))
       return;
-   string name = StringFormat("IABot_Scalper_%s_%I64d_log.csv", _Symbol, InpMagic);
+   string name = FileBase() + "_log.csv";
    // testeur : journal neuf a chaque passe. Reel : ajout en fin de fichier (FILE_READ|FILE_WRITE ouvre au debut
    // sans tronquer : sans FileSeek, un redemarrage ecraserait le debut du journal)
    int flags = FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ;
@@ -425,11 +533,19 @@ int CountMyPositions()
    return n;
   }
 
-// module d'une position, lu dans son commentaire "<InpComment>|M<k>"
+// module d'une position, lu dans son commentaire "<InpComment>|M<k>" (derniere occurrence de "|M")
 int ModuleOfComment(const string comment)
   {
    int p = StringFind(comment, "|M");
    if(p < 0)
+      return -1;
+   int q = StringFind(comment, "|M", p + 1);
+   while(q >= 0)
+     {
+      p = q;
+      q = StringFind(comment, "|M", p + 1);
+     }
+   if(p + 3 != StringLen(comment))
       return -1;
    int k = (int)StringToInteger(StringSubstr(comment, p + 2, 1)) - 1;
    if(k < 0 || k >= MAX_MODULES)
@@ -702,8 +818,62 @@ bool StopsDistanceOk(const ENUM_ORDER_TYPE type, const double price, const doubl
    return (sl > price + minDist);
   }
 
-ulong OpenModule(const int module, const int dir, const double stopDist)
+// position ouverte par un ordre au marche : par le deal (identifiant de position), puis par le ticket de l'ordre,
+// puis par le commentaire ; 0 si introuvable (la reprise des positions non suivies la rattachera ensuite)
+ulong PositionFromResult(const MqlTradeResult &res, const int module, const datetime since)
   {
+   long pid = 0;
+   if(res.deal > 0 && HistoryDealSelect(res.deal))
+      pid = HistoryDealGetInteger(res.deal, DEAL_POSITION_ID);
+   if(pid <= 0 && res.order > 0)
+      pid = (long)res.order;
+   if(pid > 0)
+     {
+      for(int i = PositionsTotal() - 1; i >= 0; i--)
+        {
+         ulong tk = PositionGetTicket(i);
+         if(tk > 0 && IsMyPosition(tk) && PositionGetInteger(POSITION_IDENTIFIER) == pid)
+            return tk;
+        }
+     }
+   return FindModulePosition(module, since);
+  }
+
+// stop obligatoire : si la position n'a pas de stop (courtier qui ignore le stop de l'ordre), le poser par une
+// modification ; rend true si la position a un stop
+bool EnsureStop(const ulong ticket, const double sl, const int module)
+  {
+   if(sl <= 0.0 || !IsMyPosition(ticket))
+      return false;
+   if(PositionGetDouble(POSITION_SL) > 0.0)
+      return true;
+   MqlTradeRequest req;
+   MqlTradeResult res;
+   ZeroMemory(req);
+   ZeroMemory(res);
+   req.action = TRADE_ACTION_SLTP;
+   req.position = ticket;
+   req.symbol = _Symbol;
+   req.sl = sl;
+   req.tp = PositionGetDouble(POSITION_TP);
+   req.magic = (ulong)InpMagic;
+   if(SendWithRetry(req, res, "pose du stop", module))
+     {
+      LogDecision("STOP", module, "stop pose par modification : " + DoubleToString(sl, SymDigits()));
+      return true;
+     }
+   if(ticket != g_stopFailTicket)
+     {
+      g_stopFailTicket = ticket;
+      Notify(StringFormat("IABot_Scalper %s : STOP ABSENT sur la position #%I64u (pose refusee), nouvel essai a chaque minute",
+                          _Symbol, ticket));
+     }
+   return false;
+  }
+
+ulong OpenModule(const int module, const int dir, const double stopDist, double &slSent)
+  {
+   slSent = 0.0;
    MqlTick tk;
    if(!SymbolInfoTick(_Symbol, tk) || tk.bid <= 0.0 || tk.ask <= 0.0)
       return 0;
@@ -741,13 +911,23 @@ ulong OpenModule(const int module, const int dir, const double stopDist)
    datetime before = TimeCurrent() - 5;
    if(!SendWithRetry(req, res, StringFormat("ouverture module %d", module + 1), module))
       return 0;
+   slSent = sl;
    double fill = DealPrice(res);
-   ulong tk2 = FindModulePosition(module, before);
+   ulong tk2 = PositionFromResult(res, module, before);
    // cotes au moment de la decision et prix execute : outils/surveillance.py en deduit le cout reel
    LogDecision("ENTREE", module, StringFormat("sens=%s lots=%s bid=%s ask=%s prix_execute=%s stop=%s risque_pct=%.2f",
                (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(lots, VolumeDigits()), DoubleToString(tk.bid, SymDigits()),
                DoubleToString(tk.ask, SymDigits()), DoubleToString(fill, SymDigits()), DoubleToString(sl, SymDigits()),
                InpRiskPct));
+   if(tk2 == 0)
+     {
+      LogDecision("ANOMALIE", module, StringFormat("position introuvable apres l'ouverture (retcode=%u ordre=%I64u deal=%I64u) : reprise a la barre suivante",
+                  res.retcode, res.order, res.deal));
+      Notify(StringFormat("IABot_Scalper %s : position du module %d introuvable apres l'ouverture (retcode %u), reprise a la barre suivante",
+                          _Symbol, module + 1, res.retcode));
+     }
+   else
+      EnsureStop(tk2, sl, module);
    return tk2;
   }
 
@@ -759,7 +939,21 @@ long PositionAgeSec(const ulong ticket)
    return (long)(TimeCurrent() - (datetime)PositionGetInteger(POSITION_TIME));
   }
 
-// fermeture volontaire : refusee avant InpMinHoldSec sauf urgence (arret de securite)
+// module d'une position : celui qui la suit, sinon celui de son commentaire
+int ModuleOfTicket(const ulong ticket)
+  {
+   for(int k = 0; k < MAX_MODULES; k++)
+     {
+      if(g_st[k].ticket == ticket)
+         return k;
+     }
+   if(!PositionSelectByTicket(ticket))
+      return -1;
+   return ModuleOfComment(PositionGetString(POSITION_COMMENT));
+  }
+
+// fermeture volontaire : refusee avant InpMinHoldSec sauf urgence ; rend true seulement si la position est
+// entierement fermee (une execution partielle ou un ordre seulement place garde la position suivie)
 bool CloseTicket(const ulong ticket, const string reason, const bool emergency)
   {
    if(!IsMyPosition(ticket))
@@ -770,8 +964,10 @@ bool CloseTicket(const ulong ticket, const string reason, const bool emergency)
    MqlTick tk;
    if(!SymbolInfoTick(_Symbol, tk))
       return false;
+   int module = ModuleOfTicket(ticket);
+   if(!PositionSelectByTicket(ticket))
+      return false;
    ENUM_POSITION_TYPE ptype = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
-   int module = ModuleOfComment(PositionGetString(POSITION_COMMENT));
    MqlTradeRequest req;
    MqlTradeResult res;
    ZeroMemory(req);
@@ -787,15 +983,25 @@ bool CloseTicket(const ulong ticket, const string reason, const bool emergency)
    req.type_filling = g_filling;
    req.type_time = ORDER_TIME_GTC;
    req.comment = InpComment;
-   bool ok = SendWithRetry(req, res, "cloture (" + reason + ")", module);
-   if(ok)
+   if(!SendWithRetry(req, res, "cloture (" + reason + ")", module))
+      return false;
+   g_exportPending = true;
+   string quotes = StringFormat("sens=%s bid=%s ask=%s prix_execute=%s", (req.type == ORDER_TYPE_BUY ? "ACHAT" : "VENTE"),
+                                DoubleToString(tk.bid, SymDigits()), DoubleToString(tk.ask, SymDigits()),
+                                DoubleToString(DealPrice(res), SymDigits()));
+   bool gone = !PositionSelectByTicket(ticket);
+   bool full = gone || (res.retcode == TRADE_RETCODE_DONE && (res.volume <= 0.0 || res.volume >= req.volume - 1e-8));
+   if(full)
      {
-      g_exportPending = true;
-      LogDecision("SORTIE", module, StringFormat("%s sens=%s bid=%s ask=%s prix_execute=%s", reason,
-                  (req.type == ORDER_TYPE_BUY ? "ACHAT" : "VENTE"), DoubleToString(tk.bid, SymDigits()),
-                  DoubleToString(tk.ask, SymDigits()), DoubleToString(DealPrice(res), SymDigits())));
+      LogDecision("SORTIE", module, reason + " " + quotes);
+      return true;
      }
-   return ok;
+   if(res.retcode == TRADE_RETCODE_PLACED)
+      LogDecision("SORTIE_EN_ATTENTE", module, reason + " : ordre de cloture place, position verifiee a la barre suivante");
+   else
+      LogDecision("SORTIE_PARTIELLE", module, StringFormat("%s volume_execute=%s sur %s ; reste ferme a la barre suivante %s",
+                  reason, DoubleToString(res.volume, VolumeDigits()), DoubleToString(req.volume, VolumeDigits()), quotes));
+   return false;
   }
 
 void CloseAllMine(const string reason, const bool emergency)
@@ -803,21 +1009,57 @@ void CloseAllMine(const string reason, const bool emergency)
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong tk = PositionGetTicket(i);
-      if(tk > 0 && IsMyPosition(tk))
-         CloseTicket(tk, reason, emergency);
+      if(tk > 0 && IsMyPosition(tk) && CloseTicket(tk, reason, emergency))
+        {
+         for(int k = 0; k < MAX_MODULES; k++)
+           {
+            if(g_st[k].ticket == tk)
+               ClearModule(k);
+           }
+        }
      }
+  }
+
+// echec de cloture d'une position qui a l'age minimal (Algo Trading coupe, marche ferme, rejet) : une notification
+void NotifyCloseFailure(const ulong ticket, const string what)
+  {
+   if(ticket == g_closeFailTicket || !IsMyPosition(ticket) || PositionAgeSec(ticket) < InpMinHoldSec)
+      return;
+   g_closeFailTicket = ticket;
+   Notify(StringFormat("IABot_Scalper %s : cloture impossible de la position #%I64u (%s) ; seul son stop la protege, nouvel essai a chaque minute",
+                       _Symbol, ticket, what));
   }
 
 //+------------------------------------------------------------------+
 //| Garde-fous : drawdown depuis le pic, perte du jour, nb de trades  |
 //+------------------------------------------------------------------+
+// arret definitif : plus aucune entree ; les positions de l'EA sont fermees des qu'elles ont la duree minimale
+// (leur stop les protege entre-temps), avec un nouvel essai a chaque barre et chaque minute jusqu'a fermeture
 void Halt(const string reason)
   {
    g_halted = true;
-   GlobalVariableSet(Key("halt"), (double)TimeCurrent());
-   CloseAllMine("arret de securite : " + reason, true);
+   SaveState();
    LogDecision("ARRET", -1, reason);
-   Notify(StringFormat("IABot_Scalper %s ARRET DE SECURITE : %s (rearmement manuel : InpResetHalt=true)", _Symbol, reason));
+   CloseAllMine("arret de securite : " + reason, false);
+   int left = CountMyPositions();
+   g_lastHaltNotify = TimeCurrent();
+   Notify(StringFormat("IABot_Scalper %s ARRET DE SECURITE : %s (rearmement manuel : InpResetHalt=true)%s", _Symbol, reason,
+                       left > 0 ? StringFormat(" ; %d position(s) encore ouverte(s) : nouvel essai de fermeture a chaque minute, jamais avant 5 min 30 de detention", left) : ""));
+  }
+
+// pendant l'arret : nouvel essai de fermeture ; notification toutes les heures tant qu'une position reste ouverte
+void HaltCloseRetry()
+  {
+   if(!g_halted || CountMyPositions() == 0)
+      return;
+   CloseAllMine("arret de securite (nouvel essai)", false);
+   int left = CountMyPositions();
+   if(left > 0 && TimeCurrent() - g_lastHaltNotify >= 3600)
+     {
+      g_lastHaltNotify = TimeCurrent();
+      Notify(StringFormat("IABot_Scalper %s ARRETE : %d position(s) encore ouverte(s) malgre l'arret ; seul le stop protege",
+                          _Symbol, left));
+     }
   }
 
 // debut du jour de trading = minuit serveur
@@ -863,23 +1105,93 @@ double FloatingPnL()
    return f;
   }
 
-// verifie le drawdown max (arret definitif) ; rend false si l'EA est arrete
+// depots, retraits et credits (deals de solde du compte) depuis `since` ; false si l'historique est indisponible
+bool BalanceOpsSince(const datetime since, double &sum)
+  {
+   sum = 0.0;
+   if(!HistorySelect(since, TimeCurrent() + 86400))
+      return false;
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total; i++)
+     {
+      ulong tk = HistoryDealGetTicket(i);
+      if(tk == 0)
+         continue;
+      long type = HistoryDealGetInteger(tk, DEAL_TYPE);
+      if(type == DEAL_TYPE_BALANCE || type == DEAL_TYPE_CREDIT)
+         sum += HistoryDealGetDouble(tk, DEAL_PROFIT);
+     }
+   return true;
+  }
+
+// un depot ou un retrait n'est ni un gain ni une perte : le pic est decale du meme montant (reel seulement ; le
+// testeur n'a pas d'operation de solde)
+void AdjustPeakForBalanceOps()
+  {
+   if(g_isTester)
+      return;
+   double ops = 0.0;
+   if(!BalanceOpsSince(g_peakSince, ops))
+      return;
+   double delta = ops - g_balOps;
+   if(MathAbs(delta) < 0.005)
+      return;
+   double before = g_peakEquity;
+   g_peakEquity = MathMax(g_peakEquity + delta, 0.0);
+   g_balOps = ops;
+   SaveState();
+   LogDecision("SOLDE", -1, StringFormat("depot/retrait %.2f : pic %.2f -> %.2f", delta, before, g_peakEquity));
+  }
+
+// verifie le drawdown max (arret definitif) ; rend false si aucune entree n'est permise (arret, ou seuil atteint
+// en attente de confirmation)
 bool CheckDrawdown()
   {
    if(g_halted)
       return false;
+   AdjustPeakForBalanceOps();
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
    if(eq > g_peakEquity)
      {
       g_peakEquity = eq;
-      GlobalVariableSet(Key("peak"), g_peakEquity);
+      SaveState();
      }
-   if(g_peakEquity > 0.0 && (g_peakEquity - eq) / g_peakEquity * 100.0 >= InpMaxDDPct)
+   double dd = (g_peakEquity > 0.0) ? (g_peakEquity - eq) / g_peakEquity * 100.0 : 0.0;
+   if(dd < InpMaxDDPct)
      {
-      Halt(StringFormat("drawdown %.1f%% >= %.1f%%", (g_peakEquity - eq) / g_peakEquity * 100.0, InpMaxDDPct));
-      return false;
+      g_ddBreachAt = 0;
+      return true;
      }
-   return true;
+   // reel : un retrait peut apparaitre dans l'equity avant l'historique des operations de solde ; l'arret n'est
+   // prononce que si le seuil est encore atteint 30 s plus tard (aucune entree entre-temps)
+   if(!g_isTester)
+     {
+      if(g_ddBreachAt == 0)
+        {
+         g_ddBreachAt = TimeLocal();
+         LogDecision("ATTENTION", -1, StringFormat("drawdown %.2f%% >= %.1f%% : arret de securite s'il se confirme", dd, InpMaxDDPct));
+         return false;
+        }
+      if(TimeLocal() - g_ddBreachAt < 30)
+         return false;
+     }
+   Halt(StringFormat("drawdown %.1f%% >= %.1f%%", dd, InpMaxDDPct));
+   return false;
+  }
+
+// marge avant l'arret de securite : une entree dont le risque la depasse pourrait declencher l'arret (et une
+// fermeture) pendant le trade ; rend true si l'entree est permise
+bool RoomBeforeHaltOk(string &why)
+  {
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   double capital = MathMin(eq, AccountInfoDouble(ACCOUNT_BALANCE));
+   double risk = capital * InpRiskPct / 100.0;
+   double room = eq - (1.0 - InpMaxDDPct / 100.0) * g_peakEquity;
+   if(room > risk)
+      return true;
+   why = StringFormat("marge avant l'arret de securite %.2f <= risque du trade %.2f (drawdown %.2f%% pour un arret a %.1f%%)", room, risk,
+                      g_peakEquity > 0.0 ? (g_peakEquity - eq) / g_peakEquity * 100.0 : 0.0, InpMaxDDPct);
+   return false;
   }
 
 // perte du jour et nombre d'entrees : rend true si une nouvelle entree est permise
@@ -942,6 +1254,22 @@ bool SpreadOk(string &why)
       return false;
      }
    return true;
+  }
+
+// reel : decalage horaire du serveur conforme a la regle (sinon toutes les heures d'entree seraient decalees d'une
+// heure) ; controle a chaque entree (le testeur n'a pas d'horloge independante)
+bool ServerClockOk(string &why)
+  {
+   if(g_isTester)
+      return true;
+   datetime gmt = TimeGMT();
+   int live = (int)MathRound((double)(TimeTradeServer() - gmt) / 3600.0);
+   int rule = ServerOffsetSec(gmt) / 3600;
+   if(live == rule)
+      return true;
+   why = StringFormat("horloge du serveur a UTC%+d mais la regle donne UTC%+d : verifier InpServerUtcWinter et InpServerDst ainsi que l'heure du PC",
+                      live, rule);
+   return false;
   }
 
 bool YearEndBlocked(const datetime utc)
@@ -1157,22 +1485,27 @@ string EcbBuiltinDates()
    return s;
   }
 
-void AddEcbDates(const string list)
+// ajoute des dates "AAAA.MM.JJ" separees par ';' (',' accepte, '-' accepte dans la date) ; format strict : une date
+// inexistante ou mal ecrite rend false (l'EA refuse de demarrer plutot que de perdre une date en silence)
+bool AddEcbDates(const string list, const bool user)
   {
+   string src = list;
+   StringReplace(src, ",", ";");
    string parts[];
-   int n = StringSplit(list, ';', parts);
+   int n = StringSplit(src, ';', parts);
    for(int i = 0; i < n; i++)
      {
       string p = parts[i];
       StringTrimLeft(p);
       StringTrimRight(p);
-      if(StringLen(p) < 8)
+      StringReplace(p, "-", ".");
+      if(StringLen(p) == 0)
          continue;
-      datetime t = StringToTime(p);
-      if(t <= 0)
+      datetime t = (StringLen(p) == 10) ? StringToTime(p) : 0;
+      if(t <= 0 || TimeToString(DayStart(t), TIME_DATE) != p)
         {
-         PrintFormat("IABot_Scalper: date BCE ignoree (format AAAA.MM.JJ attendu) : %s", p);
-         continue;
+         PrintFormat("IABot_Scalper: date BCE invalide \"%s\" (format AAAA.MM.JJ, date existante, separateur ';')", p);
+         return false;
         }
       t = DayStart(t);
       if(g_ecbCount >= ArraySize(g_ecb))
@@ -1181,16 +1514,20 @@ void AddEcbDates(const string list)
       g_ecbCount++;
       if(t > g_ecbLast)
          g_ecbLast = t;
+      if(user)
+         PrintFormat("IABot_Scalper: date BCE ajoutee : %s", p);
      }
+   return true;
   }
 
-void LoadEcbDates()
+bool LoadEcbDates()
   {
    g_ecbCount = 0;
    g_ecbLast = 0;
    ArrayResize(g_ecb, 0);
-   AddEcbDates(EcbBuiltinDates());
-   AddEcbDates(InpEcbExtraDates);
+   if(!AddEcbDates(EcbBuiltinDates(), false))
+      return false;
+   return AddEcbDates(InpEcbExtraDates, true);
   }
 
 // evenement du calendrier MT5 correspondant a une decision de taux de la BCE
@@ -1212,7 +1549,18 @@ bool EcbDecisionInCalendar(const datetime frankfurtDay)
    datetime fromSrv = UtcToServer(ZoneMinuteToUtc(ZONE_FRANKFURT, frankfurtDay, 0));
    MqlCalendarValue vals[];
    if(!CalendarValueHistory(vals, fromSrv, fromSrv + 86400, "EU", "EUR"))
+     {
+      // au-dela de la liste integree, le calendrier est la seule source : son absence est signalee (une fois par jour)
+      if(frankfurtDay > g_ecbLast && frankfurtDay != g_ecbCalFailDay)
+        {
+         g_ecbCalFailDay = frankfurtDay;
+         LogDecision("ATTENTION", -1, StringFormat("calendrier MT5 indisponible (erreur %d) : decision BCE du %s non verifiable",
+                     GetLastError(), TimeToString(frankfurtDay, TIME_DATE)));
+         Notify(StringFormat("IABot_Scalper %s : liste BCE epuisee et calendrier MT5 indisponible ; ajouter les dates BCE dans InpEcbExtraDates",
+                             _Symbol));
+        }
       return false;
+     }
    for(int j = 0; j < ArraySize(vals); j++)
      {
       MqlCalendarEvent ev;
@@ -1229,6 +1577,21 @@ bool IsEcbDay(const datetime localDay)
      {
       if(g_ecb[i] == d0)
          return true;
+     }
+   if(d0 > g_ecbLast)
+     {
+      if(g_isTester && !g_ecbWarned)
+        {
+         g_ecbWarned = true;
+         PrintFormat("IABot_Scalper: ATTENTION le %s est apres la derniere date BCE connue (%s) : jours BCE non exclus au-dela (InpEcbExtraDates)",
+                     TimeToString(d0, TIME_DATE), TimeToString(g_ecbLast, TIME_DATE));
+        }
+      if(!g_isTester && !InpEcbLiveCalendar && d0 != g_ecbCalFailDay)
+        {
+         g_ecbCalFailDay = d0;
+         LogDecision("ATTENTION", -1, StringFormat("liste BCE epuisee (derniere date %s) : decision BCE du %s non verifiable",
+                     TimeToString(g_ecbLast, TIME_DATE), TimeToString(d0, TIME_DATE)));
+        }
      }
    if(!g_isTester && InpEcbLiveCalendar)
       return EcbDecisionInCalendar(d0);
@@ -1345,21 +1708,50 @@ void SyncModuleTickets()
                         DealReasonText(why), DoubleToString(px, SymDigits()), DoubleToString(slx, SymDigits())));
          else
             LogDecision("FERMEE", k, "position fermee (stop ou externe)");
-         g_st[k].ticket = 0;
+         ClearModule(k);
          g_exportPending = true;
         }
      }
   }
 
-// sortie a l'heure prevue (jamais avant la duree minimale), meme si le module a ete desactive depuis l'entree
+// prix au-dela du stop voulu (position dont le stop n'est pas pose)
+bool StopBreached(const ulong ticket, const double stop)
+  {
+   MqlTick t;
+   if(stop <= 0.0 || !PositionSelectByTicket(ticket) || !SymbolInfoTick(_Symbol, t))
+      return false;
+   if(PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY)
+      return (t.bid <= stop);
+   return (t.ask >= stop);
+  }
+
+// sortie a l'heure prevue (jamais avant la duree minimale), meme si le module a ete desactive depuis l'entree ;
+// stop obligatoire : pose de nouveau s'il manque, cloture immediate si le prix l'a deja franchi
 void ModuleExit(const int k, const datetime utcNow)
   {
-   if(g_st[k].ticket == 0)
+   ulong tk = g_st[k].ticket;
+   if(tk == 0)
       return;
+   if(g_st[k].stopPrice > 0.0 && IsMyPosition(tk) && PositionGetDouble(POSITION_SL) <= 0.0)
+     {
+      if(StopBreached(tk, g_st[k].stopPrice))
+        {
+         if(CloseTicket(tk, "stop voulu franchi sur une position sans stop", true))
+           {
+            ClearModule(k);
+            return;
+           }
+         NotifyCloseFailure(tk, "stop voulu franchi");
+        }
+      else
+         EnsureStop(tk, g_st[k].stopPrice, k);
+     }
    if(utcNow >= g_st[k].plannedExitUtc)
      {
-      if(CloseTicket(g_st[k].ticket, "heure de sortie du module", false))
-         g_st[k].ticket = 0;
+      if(CloseTicket(tk, "heure de sortie du module", false))
+         ClearModule(k);
+      else
+         NotifyCloseFailure(tk, "sortie a l'heure prevue");
      }
   }
 
@@ -1374,9 +1766,20 @@ void ModuleEntry(const int k, const datetime utcNow)
    datetime tIn = 0;
    datetime tOut = 0;
    ModuleInstants(k, local, inMin, outMin, tIn, tOut);
-   if(MinuteOfDay(local) != inMin)
-      return;
+   int lm = MinuteOfDay(local);
    datetime day = DayStart(local);
+   if(lm != inMin)
+     {
+      // barre de l'heure d'entree absente (trou de cotation, coupure, demarrage tardif) : pas de rattrapage, une
+      // ligne au journal pour distinguer ce jour d'un jour exclu
+      if(lm > inMin && lm <= inMin + 15 && g_st[k].lastEntryDay != day && DayAllowed(g_mod[k].days, local))
+        {
+         g_st[k].lastEntryDay = day;
+         LogDecision("REFUS", k, StringFormat("entree manquee : aucune barre traitee a %02d:%02d (premiere barre %02d:%02d)",
+                     inMin / 60, inMin % 60, lm / 60, lm % 60));
+        }
+      return;
+     }
    if(g_st[k].lastEntryDay == day)
       return;
    if(!DayAllowed(g_mod[k].days, local))
@@ -1385,12 +1788,25 @@ void ModuleEntry(const int k, const datetime utcNow)
    string why = "";
    if(g_halted || !CheckDrawdown())
      {
-      LogDecision("REFUS", k, "EA arrete (securite)");
+      LogDecision("REFUS", k, g_halted ? "EA arrete (securite)" : "drawdown au seuil d'arret (confirmation en cours)");
       return;
      }
    if(!TradingPermitted(why) || !DailyLimitsOk(why) || !SpreadOk(why))
      {
       LogDecision("REFUS", k, why);
+      return;
+     }
+   if(!ServerClockOk(why))
+     {
+      LogDecision("REFUS", k, why);
+      Notify(StringFormat("IABot_Scalper %s : entree refusee, %s", _Symbol, why));
+      return;
+     }
+   // une perte de plus au stop ferait depasser le drawdown max : arret de securite des maintenant
+   if(!RoomBeforeHaltOk(why))
+     {
+      LogDecision("REFUS", k, why);
+      Halt(why);
       return;
      }
    if(YearEndBlocked(utcNow))
@@ -1419,9 +1835,9 @@ void ModuleEntry(const int k, const datetime utcNow)
       LogDecision("REFUS", k, "sortie prevue apres la cloture du vendredi");
       return;
      }
-   if(!g_hedging && CountMyPositions() > 0)
+   if(!g_hedging && PositionSelect(_Symbol))
      {
-      LogDecision("REFUS", k, "compte netting : une position de l'EA est deja ouverte");
+      LogDecision("REFUS", k, "compte netting : une position est deja ouverte sur le symbole (de l'EA ou non)");
       return;
      }
    if(NewsBlocked(utcNow, why))
@@ -1446,7 +1862,9 @@ void ModuleEntry(const int k, const datetime utcNow)
      }
    double price = iClose(_Symbol, PERIOD_M1, 1);
    double stopDist = g_mod[k].stopSigma * g_st[k].sigma * price;
-   ulong tk = OpenModule(k, g_mod[k].dir, stopDist);
+   double slSent = 0.0;
+   ulong tk = OpenModule(k, g_mod[k].dir, stopDist, slSent);
+   g_st[k].stopPrice = slSent;   // garde aussi le stop voulu si la position n'est retrouvee qu'a la barre suivante
    if(tk > 0)
      {
       g_st[k].ticket = tk;
@@ -1456,31 +1874,96 @@ void ModuleEntry(const int k, const datetime utcNow)
   }
 
 //+------------------------------------------------------------------+
-//| Reprise apres redemarrage : positions existantes de l'EA          |
+//| Reprise des positions de l'EA non suivies                         |
 //+------------------------------------------------------------------+
-void RestoreState()
+bool IsTracked(const ulong ticket)
+  {
+   for(int k = 0; k < MAX_MODULES; k++)
+     {
+      if(g_st[k].ticket == ticket)
+         return true;
+     }
+   return false;
+  }
+
+// rattache une position de l'EA non suivie a un module libre : celui de son commentaire "<InpComment>|M<k>", sinon le
+// module actif de meme sens dont l'entree du jour d'ouverture est la plus proche (30 min au plus) ; false sinon
+bool AdoptPosition(const ulong ticket)
+  {
+   if(!IsMyPosition(ticket))
+      return false;
+   datetime openUtc = ServerToUtc((datetime)PositionGetInteger(POSITION_TIME));
+   double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+   double posSl = PositionGetDouble(POSITION_SL);
+   bool isBuy = (PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+   int k = ModuleOfComment(PositionGetString(POSITION_COMMENT));
+   int inMin = 0;
+   int outMin = 0;
+   datetime tIn = 0;
+   datetime tOut = 0;
+   if(k < 0)
+     {
+      long best = 1801;
+      for(int m = 0; m < MAX_MODULES; m++)
+        {
+         if(!g_mod[m].enabled || g_st[m].ticket > 0 || (g_mod[m].dir > 0) != isBuy)
+            continue;
+         ModuleInstants(m, UtcToZone(g_mod[m].entryZone, openUtc), inMin, outMin, tIn, tOut);
+         long gap = MathAbs((long)openUtc - (long)tIn);
+         if(gap < best)
+           {
+            best = gap;
+            k = m;
+           }
+        }
+     }
+   if(k < 0 || g_st[k].ticket > 0)
+      return false;
+   datetime local = UtcToZone(g_mod[k].entryZone, openUtc);
+   ModuleInstants(k, local, inMin, outMin, tIn, tOut);
+   // sortie prevue du jour d'ouverture ; si elle est deja passee (ouverture anormale), sortie apres la duree minimale
+   datetime exitUtc = (datetime)MathMax((long)tOut, (long)openUtc + InpMinHoldSec);
+   g_st[k].ticket = ticket;
+   g_st[k].plannedExitUtc = exitUtc;
+   g_st[k].lastEntryDay = DayStart(local);
+   if(posSl > 0.0)
+      g_st[k].stopPrice = posSl;
+   else if(g_st[k].stopPrice <= 0.0)
+     {
+      // stop perdu (redemarrage avant sa pose) : recalcule comme a l'entree, depuis le prix d'ouverture
+      ComputeSigma(k, local, inMin, outMin);
+      if(g_st[k].sigma > 0.0 && openPrice > 0.0)
+        {
+         double dist = g_mod[k].stopSigma * g_st[k].sigma * openPrice;
+         g_st[k].stopPrice = NormPrice(isBuy ? openPrice - dist : openPrice + dist);
+        }
+     }
+   LogDecision("REPRISE", k, StringFormat("position #%I64u ouverte a %s UTC suivie ; sortie prevue %s UTC ; stop %s", ticket,
+               TimeToString(openUtc, TIME_DATE | TIME_MINUTES), TimeToString(exitUtc, TIME_DATE | TIME_MINUTES),
+               DoubleToString(g_st[k].stopPrice, SymDigits())));
+   PrintFormat("IABot_Scalper: position #%I64u du module %d reprise, sortie prevue %s UTC", ticket, k + 1,
+               TimeToString(exitUtc, TIME_DATE | TIME_MINUTES));
+   return true;
+  }
+
+// a chaque barre (et au demarrage) : toute position de l'EA non suivie est rattachee a son module, sinon fermee des
+// qu'elle a la duree minimale (l'EA ne garde pas une position qu'il ne sait pas gerer)
+void AdoptOrphans()
   {
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong tk = PositionGetTicket(i);
-      if(tk == 0 || !IsMyPosition(tk))
+      if(tk == 0 || !IsMyPosition(tk) || IsTracked(tk))
          continue;
-      int k = ModuleOfComment(PositionGetString(POSITION_COMMENT));
-      if(k < 0)
+      if(AdoptPosition(tk))
          continue;
-      g_st[k].ticket = tk;
-      datetime openUtc = ServerToUtc((datetime)PositionGetInteger(POSITION_TIME));
-      int inMin = 0;
-      int outMin = 0;
-      datetime tIn = 0;
-      datetime tOut = 0;
-      ModuleInstants(k, UtcToZone(g_mod[k].entryZone, openUtc), inMin, outMin, tIn, tOut);
-      // sortie prevue du jour d'ouverture ; si elle est deja passee (ouverture anormale), sortie apres la duree minimale
-      datetime exitUtc = (datetime)MathMax((long)tOut, (long)openUtc + InpMinHoldSec);
-      g_st[k].plannedExitUtc = exitUtc;
-      g_st[k].lastEntryDay = DayStart(UtcToZone(g_mod[k].entryZone, openUtc));
-      PrintFormat("IABot_Scalper: position #%I64u du module %d reprise, sortie prevue %s UTC", tk, k + 1,
-                  TimeToString(exitUtc, TIME_DATE | TIME_MINUTES));
+      if(tk != g_orphanTicket)
+        {
+         g_orphanTicket = tk;
+         LogDecision("REPRISE", -1, StringFormat("position #%I64u sans module libre : fermeture des la duree minimale", tk));
+        }
+      if(!CloseTicket(tk, "position de l'EA sans module", false))
+         NotifyCloseFailure(tk, "position sans module");
      }
   }
 
@@ -1565,6 +2048,18 @@ bool ValidateInputs()
       Print("IABot_Scalper: InpAvoidNyMinute doit valoir -1 ou une minute du jour (0-1439)");
       return false;
      }
+   // le module est lu a la fin du commentaire "<InpComment>|M<k>" (31 caracteres au plus chez MT5)
+   if(StringLen(InpComment) > 24 || StringFind(InpComment, "|") >= 0)
+     {
+      Print("IABot_Scalper: InpComment doit compter 24 caracteres au plus, sans '|'");
+      return false;
+     }
+   // noms des variables globales : 63 caracteres au plus (numero de compte de 12 chiffres au plus)
+   if(StringLen(StringFormat("IABotScalper_%I64d_%s_%I64d_balops", (long)999999999999, _Symbol, InpMagic)) > 63)
+     {
+      Print("IABot_Scalper: numero magique ou nom de symbole trop long pour les variables globales");
+      return false;
+     }
    return LoadModules();
   }
 
@@ -1575,7 +2070,7 @@ void ExportTrades()
   {
    if(MQLInfoInteger(MQL_OPTIMIZATION) || !HistorySelect(0, TimeCurrent() + 86400))
       return;
-   string name = StringFormat("IABot_Scalper_%s_%I64d_trades.csv", _Symbol, InpMagic);
+   string name = FileBase() + "_trades.csv";
    int h = FileOpen(name, FILE_WRITE | FILE_CSV | FILE_ANSI | FILE_COMMON, ',');
    if(h == INVALID_HANDLE)
      {
@@ -1589,7 +2084,7 @@ void ExportTrades()
    for(int i = 0; i < total; i++)
      {
       ulong tk = HistoryDealGetTicket(i);
-      if(tk == 0 || HistoryDealGetInteger(tk, DEAL_MAGIC) != InpMagic)
+      if(tk == 0 || HistoryDealGetInteger(tk, DEAL_MAGIC) != InpMagic || HistoryDealGetString(tk, DEAL_SYMBOL) != _Symbol)
          continue;
       if(HistoryDealGetInteger(tk, DEAL_ENTRY) != DEAL_ENTRY_OUT)
          continue;
@@ -1608,8 +2103,11 @@ void ExportTrades()
          ulong tj = HistoryDealGetTicket(j);
          if(tj == 0 || HistoryDealGetInteger(tj, DEAL_POSITION_ID) != pid || HistoryDealGetInteger(tj, DEAL_ENTRY) != DEAL_ENTRY_IN)
             continue;
-         comm += HistoryDealGetDouble(tj, DEAL_COMMISSION) + HistoryDealGetDouble(tj, DEAL_FEE);
-         swp += HistoryDealGetDouble(tj, DEAL_SWAP);
+         // sortie partielle : part de l'entree au prorata du volume sorti (une sortie totale prend tout)
+         double inVol = HistoryDealGetDouble(tj, DEAL_VOLUME);
+         double share = (inVol > 0.0) ? MathMin(vol / inVol, 1.0) : 1.0;
+         comm += share * (HistoryDealGetDouble(tj, DEAL_COMMISSION) + HistoryDealGetDouble(tj, DEAL_FEE));
+         swp += share * HistoryDealGetDouble(tj, DEAL_SWAP);
          tIn = (datetime)HistoryDealGetInteger(tj, DEAL_TIME);
          pIn = HistoryDealGetDouble(tj, DEAL_PRICE);
          slIn = HistoryDealGetDouble(tj, DEAL_SL);
@@ -1671,60 +2169,215 @@ void UpdatePanel(const datetime utcNow)
   }
 
 //+------------------------------------------------------------------+
+//| Verrou d'instance (reel)                                          |
+//+------------------------------------------------------------------+
+// une seule instance active par compte, symbole et magic dans ce terminal : une autre instance (second graphique,
+// profil en double) reste passive tant que l'active signale sa presence (battement toutes les 60 s)
+void LockBeat()
+  {
+   GlobalVariableSet(Key("owner"), g_token);
+   GlobalVariableSet(Key("beat"), (double)TimeLocal());
+  }
+
+bool LockHeldByOther()
+  {
+   if(!GlobalVariableCheck(Key("owner")) || !GlobalVariableCheck(Key("beat")))
+      return false;
+   if(GlobalVariableGet(Key("owner")) == g_token)
+      return false;
+   return ((double)TimeLocal() - GlobalVariableGet(Key("beat")) < 180.0);
+  }
+
+void SetPassive(const string why)
+  {
+   g_passive = true;
+   LogDecision("VERROU", -1, why + " : instance passive (aucun ordre)");
+   Notify(StringFormat("IABot_Scalper %s : %s ; cette instance reste passive (aucun ordre)", _Symbol, why));
+   Comment(StringFormat("IABot_Scalper %s | PASSIF : une autre instance (meme compte, symbole et magic) est active", _Symbol));
+  }
+
+void AcquireLock()
+  {
+   g_passive = false;
+   if(g_isTester)
+      return;
+   if(LockHeldByOther())
+     {
+      SetPassive("une autre instance avec le meme compte et le meme symbole et le meme magic est deja active");
+      return;
+     }
+   LockBeat();
+  }
+
+// OnTimer : battement de l'instance active ; une instance passive prend le relais si l'active s'est tue (3 min)
+void LockTimer()
+  {
+   if(g_isTester)
+      return;
+   if(!g_passive)
+     {
+      if(LockHeldByOther())
+        {
+         SetPassive("le verrou a ete pris par une autre instance");
+         return;
+        }
+      LockBeat();
+      return;
+     }
+   if(LockHeldByOther())
+      return;
+   g_passive = false;
+   LockBeat();
+   LogDecision("VERROU", -1, "verrou libre : instance active");
+   Print("IABot_Scalper: verrou libre, cette instance devient active");
+   AdoptOrphans();
+  }
+
+void ReleaseLock()
+  {
+   if(g_isTester || g_passive)
+      return;
+   if(GlobalVariableCheck(Key("owner")) && GlobalVariableGet(Key("owner")) == g_token)
+     {
+      GlobalVariableDel(Key("owner"));
+      GlobalVariableDel(Key("beat"));
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| Etat lie au compte                                                |
+//+------------------------------------------------------------------+
+// pic d'equity : relu des variables globales (puis corrige des depots et retraits faits pendant l'arret de l'EA),
+// sinon equity actuelle
+void InitPeak()
+  {
+   double fPeak = 0.0;
+   double fBalOps = 0.0;
+   datetime fSince = 0;
+   bool fHalt = false;
+   if(!g_isTester && GlobalVariableCheck(Key("peak")) && GlobalVariableCheck(Key("since")))
+     {
+      g_peakEquity = GlobalVariableGet(Key("peak"));
+      g_peakSince = (datetime)GlobalVariableGet(Key("since"));
+      g_balOps = GlobalVariableCheck(Key("balops")) ? GlobalVariableGet(Key("balops")) : 0.0;
+      AdjustPeakForBalanceOps();
+     }
+   else if(!g_isTester && LoadStateFile(fPeak, fSince, fBalOps, fHalt))
+     {
+      // variables globales effacees (terminal eteint plus de 4 semaines) : etat relu dans le fichier
+      g_peakEquity = fPeak;
+      g_peakSince = fSince;
+      g_balOps = fBalOps;
+      if(fHalt)
+         g_halted = true;
+      PrintFormat("IABot_Scalper: etat relu dans %s (variables globales absentes)%s", StateFileName(),
+                  fHalt ? " : ARRET DE SECURITE maintenu" : "");
+      AdjustPeakForBalanceOps();
+     }
+   else
+     {
+      g_peakEquity = AccountInfoDouble(ACCOUNT_EQUITY);
+      g_peakSince = TimeCurrent();
+      g_balOps = 0.0;
+      if(!g_isTester && !BalanceOpsSince(g_peakSince, g_balOps))
+         g_balOps = 0.0;
+     }
+   double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+   if(eq > g_peakEquity)
+      g_peakEquity = eq;
+   SaveState();
+   if(!g_isTester)
+      PrintFormat("IABot_Scalper: pic d'equity %.2f (suivi depuis le %s)", g_peakEquity, TimeToString(g_peakSince, TIME_DATE | TIME_MINUTES));
+  }
+
+// initialisation qui depend du compte (numero de compte dans les noms des variables et des fichiers) : differee tant
+// que le terminal n'est pas connecte (numero de compte encore nul au demarrage du terminal) ; true quand c'est fait
+bool InitAccountState()
+  {
+   if(g_ready)
+      return true;
+   if(!g_isTester && AccountInfoInteger(ACCOUNT_LOGIN) == 0)
+      return false;
+   if(InpResetHalt || g_isTester)
+     {
+      GlobalVariableDel(Key("halt"));
+      GlobalVariableDel(Key("peak"));
+      GlobalVariableDel(Key("since"));
+      GlobalVariableDel(Key("balops"));
+      if(InpResetHalt && !g_isTester)
+        {
+         FileDelete(StateFileName(), FILE_COMMON);
+         Print("IABot_Scalper: arret de securite rearme, pic remis a l'equity actuelle. Remettre InpResetHalt a false.");
+        }
+     }
+   g_halted = GlobalVariableCheck(Key("halt"));
+   LogOpen();
+   InitPeak();
+   g_hedging = (AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
+   if(!g_hedging)
+      Print("IABot_Scalper: compte en netting : aucune entree si une position est deja ouverte sur le symbole");
+   if(!g_isTester)
+     {
+      string why = "";
+      if(!ServerClockOk(why))
+         Print("IABot_Scalper: ATTENTION " + why + " (les entrees seront refusees tant que l'ecart demeure)");
+      PrintFormat("IABot_Scalper: journal %s_log.csv et export %s_trades.csv dans %s\\Files", FileBase(), FileBase(),
+                  TerminalInfoString(TERMINAL_COMMONDATA_PATH));
+     }
+   AcquireLock();
+   if(!g_passive)
+      AdoptOrphans();
+   g_ready = true;
+   if(g_halted)
+      Print("IABot_Scalper: EA en ARRET DE SECURITE (rearmement : InpResetHalt=true)");
+   return true;
+  }
+
+//+------------------------------------------------------------------+
 //| Gestionnaires                                                     |
 //+------------------------------------------------------------------+
 int OnInit()
   {
    g_isTester = (MQLInfoInteger(MQL_TESTER) != 0);
    g_anchorSwitch = MakeUtc(2016, 7, 1, 0);
+   g_token = (double)(((ulong)ChartID()) % 1000000007) + 1.0;
+   g_ready = false;
    if(!ValidateInputs())
       return INIT_PARAMETERS_INCORRECT;
-   LoadEcbDates();
+   if(!LoadEcbDates())
+      return INIT_PARAMETERS_INCORRECT;
    PrintFormat("IABot_Scalper: %d dates de decision BCE chargees (derniere : %s)", g_ecbCount,
                TimeToString(g_ecbLast, TIME_DATE));
    if(!g_isTester && InpSkipEcbDays && g_ecbLast < TimeCurrent() + 60 * 86400)
       Print("IABot_Scalper: ATTENTION liste des decisions BCE bientot epuisee : ajouter les dates suivantes dans ",
             "InpEcbExtraDates (le calendrier MT5 sert de secours si InpEcbLiveCalendar = true)");
    g_filling = DetectFilling();
-   if(InpResetHalt || g_isTester)
-     {
-      GlobalVariableDel(Key("halt"));
-      GlobalVariableDel(Key("peak"));
-      if(InpResetHalt && !g_isTester)
-         Print("IABot_Scalper: arret de securite rearme. Remettre InpResetHalt a false.");
-     }
-   g_halted = GlobalVariableCheck(Key("halt"));
-   double stored = GlobalVariableCheck(Key("peak")) ? GlobalVariableGet(Key("peak")) : 0.0;
-   g_peakEquity = MathMax(stored, AccountInfoDouble(ACCOUNT_EQUITY));
-   GlobalVariableSet(Key("peak"), g_peakEquity);
-   g_hedging = (AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
-   if(!g_hedging)
-      Print("IABot_Scalper: compte en netting : une seule position de l'EA a la fois (les autres entrees sont refusees)");
-   if(!g_isTester)
-     {
-      int live = (int)MathRound((double)(TimeTradeServer() - TimeGMT()) / 3600.0);
-      int rule = ServerOffsetSec(TimeGMT()) / 3600;
-      if(live != rule)
-         PrintFormat("IABot_Scalper: ATTENTION serveur a UTC%+d mais la regle donne UTC%+d : verifier InpServerUtcWinter/InpServerDst",
-                     live, rule);
-     }
    if(g_isTester && InpNewsFilter)
       LoadNewsFile();
-   LogOpen();
-   RestoreState();
+   if(!InitAccountState())
+      Print("IABot_Scalper: compte pas encore connecte : initialisation au premier tick ou a la minute suivante");
    EventSetTimer(60);
    PrintFormat("IABot_Scalper: pret sur %s (risque %.2f%%, DD max %.1f%%, perte du jour max %.1f%%)", _Symbol,
                InpRiskPct, InpMaxDDPct, InpMaxDailyLossPct);
-   if(g_halted)
-      Print("IABot_Scalper: EA en ARRET DE SECURITE (rearmement : InpResetHalt=true)");
    return INIT_SUCCEEDED;
   }
 
 void OnDeinit(const int reason)
   {
    EventKillTimer();
-   if(!g_isTester)
+   if(!g_isTester && g_ready && !g_passive)
+     {
       ExportTrades();
+      SaveState();
+      // retrait de l'EA, fermeture du graphique ou du terminal, changement de compte : les positions ouvertes ne sont
+      // plus gerees (aucune sortie a l'heure prevue)
+      int open = CountMyPositions();
+      if(open > 0 && (reason == REASON_REMOVE || reason == REASON_CHARTCLOSE || reason == REASON_ACCOUNT ||
+                      reason == REASON_CLOSE || reason == REASON_PROGRAM || reason == REASON_INITFAILED))
+         Notify(StringFormat("IABot_Scalper %s : EA arrete (raison %d) avec %d position(s) ouverte(s) : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30 de detention",
+                             _Symbol, reason, open));
+      ReleaseLock();
+     }
    if(g_logHandle != INVALID_HANDLE)
      {
       FileClose(g_logHandle);
@@ -1732,13 +2385,19 @@ void OnDeinit(const int reason)
      }
    if(!g_isTester)
       Comment("");
-   if(reason < 0)
-      Print("IABot_Scalper: arret");
+   if(!g_isTester)
+      PrintFormat("IABot_Scalper: arret (raison %d)", reason);
   }
 
 void OnTimer()
   {
+   if(!InitAccountState())
+      return;
+   LockTimer();
+   if(g_passive)
+      return;
    CheckDrawdown();
+   HaltCloseRetry();
    if(g_isTester)
       return;   // testeur : export unique dans OnTester
    // reel : export des trades (dossier commun, lu par outils/surveillance.py) apres chaque cloture et chaque jour,
@@ -1753,6 +2412,13 @@ void OnTimer()
    if(newDay)
      {
       g_lastDailyReport = d;
+      SaveState();   // variables globales rafraichies (sans acces, MT5 les efface apres 4 semaines)
+      if(InpSkipEcbDays && !g_ecbWarned && g_ecbLast < TimeCurrent() + 60 * 86400)
+        {
+         g_ecbWarned = true;
+         Notify(StringFormat("IABot_Scalper %s : liste des decisions BCE epuisee le %s ; ajouter les dates suivantes dans InpEcbExtraDates",
+                             _Symbol, TimeToString(g_ecbLast, TIME_DATE)));
+        }
       if(InpNotify)
          SendNotification(StringFormat("IABot_Scalper %s : equity %.2f, DD %.2f%%, %s", _Symbol,
                           AccountInfoDouble(ACCOUNT_EQUITY),
@@ -1763,18 +2429,29 @@ void OnTimer()
 
 void OnTick()
   {
+   if(!InitAccountState() || g_passive)
+      return;
    datetime bar = iTime(_Symbol, PERIOD_M1, 0);
    if(bar == 0 || bar == g_lastBarTime)
       return;
    g_lastBarTime = bar;
    datetime utcNow = ServerToUtc(bar);   // ouverture de la barre courante = cloture de la precedente
-   if(!CheckDrawdown())
-      return;
    SyncModuleTickets();
+   AdoptOrphans();
+   bool entriesOk = CheckDrawdown();
+   if(g_halted)
+     {
+      HaltCloseRetry();
+      UpdatePanel(utcNow);
+      return;
+     }
    for(int k = 0; k < MAX_MODULES; k++)
       ModuleExit(k, utcNow);       // toutes les sorties avant toute entree (une jambe sort quand l'autre entre)
-   for(int m = 0; m < MAX_MODULES; m++)
-      ModuleEntry(m, utcNow);
+   if(entriesOk)
+     {
+      for(int m = 0; m < MAX_MODULES; m++)
+         ModuleEntry(m, utcNow);
+     }
    UpdatePanel(utcNow);
   }
 

@@ -204,13 +204,21 @@ def validation_block(tr, risk_pct, essais, sims, skip, seuil, csv_path=None):
            {k: rnd(v, 3) for k, v in mc.items()}, rets
 
 
-def mc_dd_quantile(rets, n, q=0.95, sims=10000, seed=7):
-    """Quantile du drawdown max d'un echantillon bootstrap de n trades tires dans rets (bande du holdout)."""
+def mc_dd_quantile(rets, n, q=0.95, sims=10000, seed=7, bloc=1):
+    """Quantile du drawdown max d'un echantillon bootstrap de n trades tires dans rets (bande du holdout).
+    bloc > 1 : bootstrap circulaire par blocs de 'bloc' trades consecutifs (rets dans l'ordre des dates). Le verdict
+    du holdout (reports/c2/holdout_C6.json) a ete rendu avec bloc = 1 ; la bande par blocs de 60 trades est donnee
+    dans docs/VALIDATION.md (section 7) et reports/revue/."""
     rng = np.random.default_rng(seed)
     rets = np.asarray(rets, float)
     out = np.empty(sims)
     for i in range(sims):
-        x = rets[rng.integers(0, len(rets), n)]
+        if bloc <= 1:
+            x = rets[rng.integers(0, len(rets), n)]
+        else:
+            k = -(-n // bloc)
+            idx = (rng.integers(0, len(rets), k)[:, None] + np.arange(bloc)[None, :]) % len(rets)
+            x = rets[idx.ravel()[:n]]
         eq = np.cumprod(1.0 + x)
         peak = np.maximum.accumulate(np.r_[1.0, eq])[1:]
         out[i] = float(np.max(1.0 - eq / peak)) if n else 0.0

@@ -2,28 +2,40 @@
 """surveillance.py - suivi de la demo (ou du reel) d'IABot_Scalper contre des references fixees d'avance.
 
 Commandes
-  calibrer : bandes de reference par bootstrap des trades 2020-2025 du candidat C6 (R nets de couts) :
-             esperance cumulee, drawdown par profil de risque, et taux de fausse alerte des regles d'arret.
+  calibrer : bandes de reference tirees des trades 2020-2025 du candidat C6 (R nets de couts) par bootstrap
+             circulaire par blocs : esperance cumulee, drawdown par profil de risque, taux de fausse alerte et de
+             detection des regles d'arret.
   suivi    : lit l'export des trades de l'EA (et son journal de decisions) et applique les criteres d'arret
              de docs/SPEC.md (section 3.5).
 
 Usage
-  python3 -I outils/surveillance.py calibrer [--json reports/surveillance/calibration_C6.json]
-  python3 -I outils/surveillance.py suivi --trades IABot_Scalper_EURUSD_26120101_trades.csv \
-          [--journal IABot_Scalper_EURUSD_26120101_log.csv] --risque 0.5 --depot 5000 [--json etat.json]
+  python3 -I outils/surveillance.py calibrer [--bloc 60] [--json reports/surveillance/calibration_C6.json]
+  python3 -I outils/surveillance.py suivi --trades IABot_Scalper_EURUSD_26120101_<login>_trades.csv \
+          [--journal IABot_Scalper_EURUSD_26120101_<login>_log.csv] --risque 0.5 --depot 5000 \
+          [--devise-compte USD] [--entree-attendue auto] [--json etat.json]
 
-Code retour de "suivi" : 0 = rien a signaler ; 1 = au moins un critere d'arret atteint ; 2 = erreur de lecture.
+Codes retour
+  0 = rien a signaler ;
+  1 = au moins un critere d'arret atteint (l'emporte sur le code 2) ;
+  2 = erreur de lecture, fichier inattendu (colonnes absentes, fichiers inverses, reference trop courte, option
+      invalide) ou anomalie a examiner avant de conclure : lignes du journal anterieures au premier trade de
+      l'export, entrees hors de l'heure prevue, plus de 10 % de trades sans risque initial, lignes illisibles.
 
 Regles (fixees dans docs/SPEC.md avant toute demo, definitions precises ici)
   1. Cout reel : moyenne mesuree par aller-retour (demi-spread + glissement a l'entree et a la sortie, d'apres les
      cotes du journal, plus la commission de l'export) > 0,85 pb.
-  2. Drawdown : drawdown realise (trades clos, en % du capital) > p99 du drawdown maximal simule sur le meme nombre
-     de trades, au risque du profil.
-  3. Esperance : somme des R realises sous le quantile 2,5 % de la somme de n R tires dans la reference (bande a
-     95 %), verifiee apres chaque trade a partir du 20e.
+  2. Drawdown : drawdown realise (trades clos, en % du capital) au-dela du p99 du drawdown maximal simule sur le
+     meme nombre de trades, au risque du profil ; verifie apres chaque trade a partir du 20e.
+  3. Esperance : somme des R realises sous le quantile 2,5 % de la somme de n R simules (bande a 95 %), verifiee
+     apres chaque trade a partir du 20e.
   4. PF glissant : PF (en R) des 40 derniers trades evalue tous les 20 trades (40, 60, 80...) ; arret si deux
      evaluations consecutives sont < 0,8.
 Ces regles sont des alertes : l'EA ne s'arrete pas tout seul sur elles (seuls ses garde-fous durs le font).
+
+Simulations : bootstrap circulaire par blocs (Politis et Romano, 1992) de 60 trades consecutifs de la reference
+(--bloc ; 1 = tirage independant). Les R de C6 sont faiblement mais durablement autocorreles : sur 2020-2025, la
+variance de leur somme vaut 1,5 fois celle d'un tirage independant a 20 trades, 2,0 fois a 60 et 2,4 a 2,6 fois a
+120-250 trades (commande calibrer). Un tirage independant donnerait des bandes et des drawdowns trop etroits.
 
 Bibliotheque standard uniquement (Python 3.8 ou plus recent), pour tourner aussi sur le PC ou le VPS de MT5.
 """
@@ -36,7 +48,8 @@ import random
 import re
 import statistics as st
 import sys
-from datetime import datetime, timezone
+from array import array
+from datetime import date, datetime, timedelta, timezone
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 REF_DEFAUT = os.path.join(ICI, "..", "reports", "c2", "C6_trades.csv")
@@ -48,7 +61,18 @@ SEUIL_PF40 = 0.8
 FENETRE_PF = 40
 PAS_PF = 20
 MIN_ESP = 20
+BLOC_DEFAUT = 60
+PART_SANS_RISQUE_MAX = 0.10    # au-dela : anomalie (code 2), les calculs en R ne representent plus le compte
+TOL_ENTREE_S = 120             # l'EA entre pendant la minute prevue : deal accepte jusqu'a 2 minutes apres
+MARGE_JOURNAL_S = 600          # tolerance autour de la periode de l'export pour les lignes du journal
 PROFILS = ((0.25, 10.0), (0.5, 15.0), (1.0, 20.0))   # (risque % par trade, arret de l'EA a ce drawdown %)
+FMT_MT5 = "%Y.%m.%d %H:%M:%S"
+COLS_EXPORT = ("close_time", "net_pnl")
+COLS_JOURNAL = ("server_time", "event", "module", "detail")
+
+
+class ErreurEntree(Exception):
+    """Fichier absent, illisible ou inattendu : code retour 2."""
 
 
 # ------------------------------------------------------------------ lecture
@@ -57,84 +81,195 @@ def epoch(date_iso):
 
 
 def lire_reference(path, debut, fin):
-    """R nets de la reference et leur part de cout (en R), trades clos dans [debut, fin)."""
+    """R nets de la reference et leur part de cout (en R), trades clos dans [debut, fin), dans l'ordre des dates."""
     t0, t1 = epoch(debut), epoch(fin)
-    R, cout = [], []
+    lignes = []
     with open(path, newline="", encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
+        lec = csv.DictReader(f)
+        manque = {"t_out", "r"} - set(lec.fieldnames or ())
+        if manque:
+            raise ErreurEntree(f"reference {path} : colonnes absentes ({', '.join(sorted(manque))})")
+        for r in lec:
             t = int(float(r["t_out"]))
             if not (t0 <= t < t1):
                 continue
-            R.append(float(r["r"]))
+            c = None
             sig = float(r.get("sigma") or 0.0)
             if sig > 0 and r.get("rw_bp") not in (None, "") and r.get("net_bp") not in (None, ""):
-                cout.append((float(r["rw_bp"]) - float(r["net_bp"])) / (K_STOP * sig * 1e4))
-    if len(R) < 100:
-        raise SystemExit(f"reference trop courte ({len(R)} trades) : verifier --reference et la periode")
-    return R, cout
+                c = (float(r["rw_bp"]) - float(r["net_bp"])) / (K_STOP * sig * 1e4)
+            lignes.append((t, float(r["r"]), c))
+    if len(lignes) < 100:
+        raise ErreurEntree(f"reference trop courte ({len(lignes)} trades) : verifier --reference et la periode")
+    lignes.sort(key=lambda x: x[0])   # le bootstrap par blocs suppose l'ordre chronologique
+    return [x[1] for x in lignes], [x[2] for x in lignes if x[2] is not None]
+
+
+def lire_date(s):
+    return datetime.strptime((s or "").strip(), FMT_MT5)
 
 
 def lire_export(path):
-    """Export de l'EA (IABot_Scalper_<symbole>_<magic>_trades.csv), trie par date de cloture."""
-    rows = []
+    """Export de l'EA (IABot_Scalper_<symbole>_<magic>_<login>_trades.csv), trie par date de cloture.
+    Rend (trades, nombre de lignes illisibles)."""
+    rows, rejets = [], 0
     with open(path, newline="", encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
+        lec = csv.DictReader(f)
+        manque = set(COLS_EXPORT) - set(lec.fieldnames or ())
+        if manque:
+            raise ErreurEntree(f"{path} n'est pas un export de trades de l'EA (colonnes absentes : "
+                               f"{', '.join(sorted(manque))}) : --trades et --journal inverses ?")
+        for r in lec:
             try:
-                t = datetime.strptime(r["close_time"].strip(), "%Y.%m.%d %H:%M:%S")
+                t = lire_date(r["close_time"])
                 pnl = float(r["net_pnl"])
-            except (KeyError, ValueError):
+                risk = float(r.get("risk_money") or 0.0)
+                vol = float(r.get("volume") or 0.0)
+                comm = float(r.get("commission") or 0.0)
+                prix = float(r.get("open_price") or 0.0)
+                ouv = lire_date(r["open_time"]) if (r.get("open_time") or "").strip() else None
+            except (AttributeError, TypeError, ValueError):
+                rejets += 1
                 continue
-            risk = float(r.get("risk_money") or 0.0)
-            rows.append({
-                "t": t, "pnl": pnl, "vol": float(r.get("volume") or 0.0),
-                "comm": float(r.get("commission") or 0.0),
-                "open": float(r.get("open_price") or 0.0),
-                "risk": risk, "R": pnl / risk if risk > 0 else None,
-                "sortie": (r.get("exit_reason") or "").strip(),
-            })
+            rows.append({"t": t, "pnl": pnl, "vol": vol, "comm": comm, "open": prix, "ouv": ouv,
+                         "risk": risk, "R": pnl / risk if risk > 0 else None,
+                         "sortie": (r.get("exit_reason") or "").strip()})
     rows.sort(key=lambda x: x["t"])
-    return rows
+    return rows, rejets
 
 
 KV = re.compile(r"(\w+)=([^\s;]+)")
 
 
-def lire_journal(path):
+def lire_journal(path, fenetre=None):
     """Jambes executees (ENTREE, SORTIE) avec cotes, sorties au stop (FERMEE) et effet brut de chaque trade :
     mouvement du milieu de fourchette entre la decision d'entree et la sortie, en pb, dans le sens de la position
     (sortie au stop : prix execute a la place du milieu, l'ecart etant tres petit devant la distance du stop ; sans
-    ces trades, l'effet serait surestime d'environ 0,3 pb)."""
-    jambes, stops, effets = [], [], []
+    ces trades, l'effet serait surestime d'environ 0,3 pb).
+    fenetre = (debut, fin) en heure du serveur : seules les lignes ENTREE, SORTIE et FERMEE de cette periode sont
+    gardees ; les autres sont comptees dans 'avant', 'apres' ou 'sans_date'."""
+    res = {"jambes": [], "stops": [], "effets": [], "avant": 0, "apres": 0, "sans_date": 0}
     ouvertes = {}
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
-        for r in csv.DictReader(f):
+        lec = csv.DictReader(f)
+        manque = set(COLS_JOURNAL) - set(lec.fieldnames or ())
+        if manque:
+            raise ErreurEntree(f"{path} n'est pas un journal de l'EA (colonnes absentes : "
+                               f"{', '.join(sorted(manque))}) : --trades et --journal inverses ?")
+        for r in lec:
             ev = (r.get("event") or "").strip()
+            if ev not in ("ENTREE", "SORTIE", "FERMEE"):
+                continue
+            if fenetre is not None:
+                try:
+                    t = lire_date(r.get("server_time"))
+                except ValueError:
+                    res["sans_date"] += 1
+                    continue
+                if t < fenetre[0]:
+                    res["avant"] += 1
+                    continue
+                if t > fenetre[1]:
+                    res["apres"] += 1
+                    continue
             mod = (r.get("module") or "").strip()
             kv = dict(KV.findall(r.get("detail") or ""))
             try:
                 if ev in ("ENTREE", "SORTIE") and {"sens", "bid", "ask", "prix_execute"} <= kv.keys():
                     bid, ask, px = float(kv["bid"]), float(kv["ask"]), float(kv["prix_execute"])
                     if bid > 0 and ask >= bid and px > 0:
-                        jambes.append({"ev": ev, "sens": kv["sens"], "bid": bid, "ask": ask, "px": px})
+                        res["jambes"].append({"ev": ev, "sens": kv["sens"], "bid": bid, "ask": ask, "px": px})
                         mid = (bid + ask) / 2.0
                         if ev == "ENTREE":
                             ouvertes[mod] = (kv["sens"], mid)
                         elif mod in ouvertes:
                             sens, mid_in = ouvertes.pop(mod)
                             signe = 1.0 if sens == "ACHAT" else -1.0
-                            effets.append(signe * (mid - mid_in) / mid_in * 1e4)
+                            res["effets"].append(signe * (mid - mid_in) / mid_in * 1e4)
                 elif ev == "FERMEE":
                     px, sl = float(kv.get("prix_execute", 0)), float(kv.get("stop", 0))
                     if mod in ouvertes:
                         sens, mid_in = ouvertes.pop(mod)
                         if px > 0:   # sortie au stop : prix execute pris pour le milieu (ecart << distance du stop)
                             signe = 1.0 if sens == "ACHAT" else -1.0
-                            effets.append(signe * (px - mid_in) / mid_in * 1e4)
+                            res["effets"].append(signe * (px - mid_in) / mid_in * 1e4)
                     if kv.get("motif") == "SL" and px > 0 and sl > 0:
-                        stops.append({"px": px, "sl": sl})
+                        res["stops"].append({"px": px, "sl": sl})
             except ValueError:
                 continue
-    return jambes, stops, effets
+    return res
+
+
+# ------------------------------------------------------------------ heure (regles de l'EA)
+def nieme_dimanche(annee, mois, n):
+    return 1 + (6 - date(annee, mois, 1).weekday()) % 7 + 7 * (n - 1)
+
+
+def dernier_dimanche(annee, mois):
+    fin = date(annee + (mois == 12), mois % 12 + 1, 1) - timedelta(days=1)
+    return fin.day - (fin.weekday() + 1) % 7
+
+
+def ete_us(utc):
+    """Heure d'ete US (instant UTC) : depuis 2007, du 2e dimanche de mars 7:00 UTC au 1er dimanche de novembre
+    6:00 UTC ; avant 2007, du 1er dimanche d'avril au dernier dimanche d'octobre."""
+    y = utc.year
+    if y >= 2007:
+        a, b = datetime(y, 3, nieme_dimanche(y, 3, 2), 7), datetime(y, 11, nieme_dimanche(y, 11, 1), 6)
+    else:
+        a, b = datetime(y, 4, nieme_dimanche(y, 4, 1), 7), datetime(y, 10, dernier_dimanche(y, 10), 6)
+    return a <= utc < b
+
+
+def ete_ue(utc):
+    """Heure d'ete de l'UE : du dernier dimanche de mars 1:00 UTC au dernier dimanche d'octobre 1:00 UTC."""
+    y = utc.year
+    return datetime(y, 3, dernier_dimanche(y, 3), 1) <= utc < datetime(y, 10, dernier_dimanche(y, 10), 1)
+
+
+def serveur_vers_utc(t, hiver=2, dst="us"):
+    """Heure du serveur -> UTC, comme ServerToUtc de l'EA (InpServerUtcWinter, InpServerDst)."""
+    def decalage(u):
+        ete = (dst == "us" and ete_us(u)) or (dst == "ue" and ete_ue(u))
+        return timedelta(hours=hiver + (1 if ete else 0))
+    return t - decalage(t - timedelta(hours=hiver))
+
+
+def heure_francfort(t_serveur, hiver=2, dst="us"):
+    utc = serveur_vers_utc(t_serveur, hiver, dst)
+    return utc + timedelta(hours=2 if ete_ue(utc) else 1)
+
+
+def minute_attendue(entree, jour):
+    """Minute du jour (Francfort) de l'entree attendue ; 'auto' : 13:45, ou 14:00 avant le 01/07/2016 (regle
+    d'ancrage du benchmark, InpBenchmarkAnchorRule)."""
+    if entree == "auto":
+        return 14 * 60 if jour < date(2016, 7, 1) else 13 * 60 + 45
+    h, m = entree.split(":")
+    return int(h) * 60 + int(m)
+
+
+def entrees_hors_heure(trades, entree, hiver, dst):
+    """Trades dont l'ouverture (heure du serveur convertie en heure de Francfort) n'est pas dans les 2 minutes qui
+    suivent l'heure prevue : (ouverture serveur, ouverture Francfort)."""
+    ecarts = []
+    for t in trades:
+        if t["ouv"] is None:
+            continue
+        fr = heure_francfort(t["ouv"], hiver, dst)
+        s = (fr.hour * 60 + fr.minute) * 60 + fr.second - 60 * minute_attendue(entree, fr.date())
+        if not 0 <= s < TOL_ENTREE_S:
+            ecarts.append((t["ouv"], fr))
+    return ecarts
+
+
+def type_entree(v):
+    v = v.strip().lower()
+    if v in ("auto", "non"):
+        return v
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", v)
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise argparse.ArgumentTypeError("attendu : auto, non ou HH:MM (heure de Francfort)")
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
 
 
 # ------------------------------------------------------------------ statistiques
@@ -144,20 +279,86 @@ def pf(xs):
     return g / p if p > 0 else float("inf")
 
 
-def max_dd_pct(pnls, depot):
+def dd_courant(pnls, depot):
+    """Drawdown maximal (%) atteint apres chaque trade, sur l'equity des trades clos."""
     eq = peak = depot
     mdd = 0.0
+    out = []
     for p in pnls:
         eq += p
         peak = max(peak, eq)
         if peak > 0:
             mdd = max(mdd, (peak - eq) / peak)
-    return 100.0 * mdd
+        out.append(100.0 * mdd)
+    return out
+
+
+def max_dd_pct(pnls, depot):
+    c = dd_courant(pnls, depot)
+    return c[-1] if c else 0.0
 
 
 def q(xs, p):
     s = sorted(xs)
     return s[min(len(s) - 1, max(0, int(p * len(s))))]
+
+
+def commission_pb(t, contrat, devise):
+    """Commission (valeur absolue) en pb du nominal. Compte USD : nominal = lots x contrat x prix d'entree (paire
+    XXXUSD comme EURUSD) ; compte EUR : nominal = lots x contrat (paire EURXXX). None si incalculable."""
+    if t["vol"] <= 0:
+        return None
+    if devise == "USD":
+        if t["open"] <= 0:
+            return None
+        nominal = t["vol"] * contrat * t["open"]
+    else:
+        nominal = t["vol"] * contrat
+    return abs(t["comm"]) / nominal * 1e4
+
+
+def rapport_variance(R, k):
+    """Variance des sommes de k R consecutifs (fenetres chevauchantes) divisee par k fois la variance des R :
+    1 sans autocorrelation, plus de 1 quand les bonnes et les mauvaises periodes durent."""
+    n = len(R)
+    v = st.pvariance(R)
+    if n < 2 * k or v <= 0:
+        return float("nan")
+    c = sum(R[:k])
+    sommes = [c]
+    for i in range(k, n):
+        c += R[i] - R[i - k]
+        sommes.append(c)
+    return st.pvariance(sommes) / (k * v)
+
+
+class Tireur:
+    """Bootstrap circulaire par blocs (Politis et Romano, 1992) : chemins de k trades faits de blocs de 'bloc'
+    trades consecutifs de la reference (dans l'ordre des dates), commences a des positions tirees au hasard et
+    prolonges au debut de la reference quand ils en depassent la fin. bloc = 1 : tirage independant avec remise."""
+
+    def __init__(self, ref, bloc, rnd):
+        if bloc < 1:
+            raise ErreurEntree("--bloc doit valoir au moins 1")
+        self.ref = list(ref)
+        self.n = len(self.ref)
+        self.bloc = min(int(bloc), self.n)
+        self.boucle = self.ref + self.ref[:self.bloc]
+        self.rnd = rnd
+
+    def tirer(self, k):
+        if self.bloc == 1:
+            return self.rnd.choices(self.ref, k=k)
+        out = []
+        while len(out) < k:
+            s = self.rnd.randrange(self.n)
+            out.extend(self.boucle[s:s + self.bloc])
+        del out[k:]
+        return out
+
+
+def colonnes(horizon, sims):
+    return [array("d", bytes(8 * sims)) for _ in range(horizon)]
 
 
 def regle_pf40(R):
@@ -172,57 +373,72 @@ def regle_pf40(R):
     return evals, decl
 
 
-def bandes_cumul(ref, horizon, sims, rnd):
-    """Quantiles 2,5 / 50 / 97,5 % de la somme de n R tires avec remise, pour n = 1..horizon."""
-    cum = [[0.0] * sims for _ in range(horizon)]
+def bandes_cumul(tireur, horizon, sims):
+    """Quantiles 2,5 / 50 / 97,5 % de la somme des n premiers R des chemins simules, pour n = 1..horizon."""
+    cols = colonnes(horizon, sims)
     for s in range(sims):
         c = 0.0
-        for i, r in enumerate(rnd.choices(ref, k=horizon)):
+        for i, r in enumerate(tireur.tirer(horizon)):
             c += r
-            cum[i][s] = c
-    return [(q(col, 0.025), q(col, 0.5), q(col, 0.975)) for col in cum]
+            cols[i][s] = c
+    return [(q(col, 0.025), q(col, 0.5), q(col, 0.975)) for col in cols]
 
 
-def dd_simules(ref, horizon, risque, sims, rnd):
-    """Drawdown maximal (%) de sims chemins de 'horizon' trades au risque donne (interets composes)."""
-    out = []
+def table_dd(tireur, horizon, risque, sims, p=0.99):
+    """Quantile p du drawdown maximal (%) atteint apres chaque trade i = 1..horizon des chemins simules, au risque
+    donne (interets composes). Le drawdown maximal ne fait que croitre le long d'un chemin : la table aussi."""
     f = risque / 100.0
-    for _ in range(sims):
+    cols = colonnes(horizon, sims)
+    for s in range(sims):
         eq = peak = 1.0
         mdd = 0.0
-        for r in rnd.choices(ref, k=horizon):
+        for i, r in enumerate(tireur.tirer(horizon)):
             eq *= 1.0 + f * r
             if eq > peak:
                 peak = eq
             elif 1.0 - eq / peak > mdd:
                 mdd = 1.0 - eq / peak
-        out.append(100.0 * mdd)
-    return out
+            cols[i][s] = mdd
+    return [100.0 * q(c, p) for c in cols]
+
+
+def premier_franchissement(valeurs, limites, dessous):
+    """Premier trade i >= MIN_ESP (compte a partir de 1) ou valeurs[i-1] passe sous (dessous=True) ou au-dessus de
+    limites[i-1] ; None sinon."""
+    for i in range(MIN_ESP, min(len(valeurs), len(limites)) + 1):
+        v, lim = valeurs[i - 1], limites[i - 1]
+        if (v < lim) if dessous else (v > lim):
+            return i
+    return None
 
 
 # ------------------------------------------------------------------ calibrer
 def calibrer(a):
     ref, cout = lire_reference(a.reference, a.debut, a.fin)
     rnd = random.Random(a.graine)
+    tir = Tireur(ref, a.bloc, rnd)
     n_ref = len(ref)
     m_cout = st.mean(cout) if cout else float("nan")
-    # scenario "avantage disparu" : meme dispersion, esperance = -cout moyen
+    # scenario "avantage disparu" : memes ecarts et meme ordre (autocorrelation comprise), esperance = -cout moyen
     decal = st.mean(ref) + (m_cout if cout else 0.0)
-    ref0 = [r - decal for r in ref]
+    tir0 = Tireur([r - decal for r in ref], a.bloc, rnd)
     res = {"reference": {"fichier": os.path.relpath(a.reference), "debut": a.debut, "fin": a.fin, "trades": n_ref,
                          "esperance_R": st.mean(ref), "pf_R": pf(ref), "ecart_type_R": st.pstdev(ref),
-                         "cout_moyen_R": m_cout},
+                         "cout_moyen_R": m_cout,
+                         "rapport_variance": {str(k): rapport_variance(ref, k) for k in (20, 60, 120, 250)}},
+           "bootstrap": {"methode": "circulaire par blocs" if tir.bloc > 1 else "independant (avec remise)",
+                         "bloc": tir.bloc},
            "sims": a.sims, "graine": a.graine}
     horizons = (60, 120, 250, n_ref)
     hmax = max(horizons)
-    # chemins de la reference : drawdown par profil, esperance cumulee, regle PF40, franchissement de la bande
+    # chemins de la reference : drawdown par profil, esperance cumulee, regle PF40
     dd = {p[0]: {h: [] for h in horizons} for p in PROFILS}
     fin_r = {p[0]: {h: [] for h in horizons} for p in PROFILS}
     cum_h = {h: [] for h in horizons}
     pf40_ref = {60: 0, 120: 0, 250: 0}
     pf40_0 = {60: 0, 120: 0, 250: 0}
     for s in range(a.sims):
-        path = rnd.choices(ref, k=hmax)
+        path = tir.tirer(hmax)
         for risque, _ in PROFILS:
             f = risque / 100.0
             eq = peak = 1.0
@@ -252,7 +468,7 @@ def calibrer(a):
         _, d = regle_pf40(path[:250])
         for h in pf40_ref:
             pf40_ref[h] += (d is not None and d <= h)
-        _, d0 = regle_pf40(rnd.choices(ref0, k=250))
+        _, d0 = regle_pf40(tir0.tirer(250))
         for h in pf40_0:
             pf40_0[h] += (d0 is not None and d0 <= h)
     res["profils"] = {}
@@ -273,27 +489,28 @@ def calibrer(a):
     # franchissement de la bande ponctuelle a 95 % (verifiee apres chaque trade a partir du 20e)
     hb = 250
     sims_b = max(1000, a.sims // 5)
-    bandes = bandes_cumul(ref, hb, sims_b, rnd)
-    def franchit(path):
-        c = 0.0
-        for i, r in enumerate(path, 1):
+    bas = [b[0] for b in bandes_cumul(tir, hb, sims_b)]
+
+    def cumul(path):
+        c, out = 0.0, []
+        for r in path:
             c += r
-            if i >= MIN_ESP and c < bandes[i - 1][0]:
-                return i
-        return None
+            out.append(c)
+        return out
+
     fa = {60: 0, 120: 0, 250: 0}
     de = {60: 0, 120: 0, 250: 0}
     for _ in range(sims_b):
-        i = franchit(rnd.choices(ref, k=hb))
-        i0 = franchit(rnd.choices(ref0, k=hb))
+        i = premier_franchissement(cumul(tir.tirer(hb)), bas, dessous=True)
+        i0 = premier_franchissement(cumul(tir0.tirer(hb)), bas, dessous=True)
         for h in fa:
             fa[h] += (i is not None and i <= h)
             de[h] += (i0 is not None and i0 <= h)
     res["regle_esperance"] = {"sims": sims_b,
                               "fausse_alerte_%": {str(h): 100.0 * v / sims_b for h, v in fa.items()},
                               "detection_si_avantage_disparu_%": {str(h): 100.0 * v / sims_b for h, v in de.items()}}
-    # drawdown au-dela du p99 de son propre horizon, verifie apres chaque trade (frequence de fausse alerte)
-    res["regle_drawdown"] = regle_dd_calibration(ref, ref0, rnd, sims_b)
+    # drawdown au-dela du p99 de son propre horizon, verifie apres chaque trade (comme dans suivi)
+    res["regle_drawdown"] = regle_dd_calibration(tir, tir0, sims_b)
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
         with open(a.json, "w", encoding="utf-8") as f:
@@ -302,46 +519,51 @@ def calibrer(a):
     return 0
 
 
-def regle_dd_calibration(ref, ref0, rnd, sims):
-    """Fausse alerte de la regle 'drawdown > p99 a horizon egal', au risque 0,5 % (la regle est quasi invariante
-    au risque : le drawdown est presque proportionnel au risque)."""
+def regle_dd_calibration(tir, tir0, sims):
+    """Fausse alerte et detection de la regle 'drawdown > p99 a horizon egal, verifie apres chaque trade a partir
+    du 20e', au risque 0,5 % (le drawdown est presque proportionnel au risque : la regle l'est aussi). La table des
+    p99 vient d'une simulation, les taux de chemins tires ensuite."""
     risque = 0.5
     hb = 250
-    tables = {}
-    for h in range(MIN_ESP, hb + 1, 10):
-        tables[h] = q(dd_simules(ref, h, risque, max(500, sims // 2), rnd), 0.99)
-    def declenche(path):
-        f = risque / 100.0
+    table = table_dd(tir, hb, risque, max(2000, sims))
+    f = risque / 100.0
+
+    def courant(path):
         eq = peak = 1.0
         mdd = 0.0
-        for i, r in enumerate(path, 1):
+        out = []
+        for r in path:
             eq *= 1.0 + f * r
             peak = max(peak, eq)
             mdd = max(mdd, 1.0 - eq / peak)
-            if i >= MIN_ESP and i % 10 == 0 and 100.0 * mdd > tables[i]:
-                return i
-        return None
+            out.append(100.0 * mdd)
+        return out
+
     fa = {60: 0, 120: 0, 250: 0}
     de = {60: 0, 120: 0, 250: 0}
     for _ in range(sims):
-        i = declenche(rnd.choices(ref, k=hb))
-        i0 = declenche(rnd.choices(ref0, k=hb))
+        i = premier_franchissement(courant(tir.tirer(hb)), table, dessous=False)
+        i0 = premier_franchissement(courant(tir0.tirer(hb)), table, dessous=False)
         for h in fa:
             fa[h] += (i is not None and i <= h)
             de[h] += (i0 is not None and i0 <= h)
-    return {"risque_%": risque, "verifie_tous_les": 10, "sims": sims,
-            "p99_par_horizon_%": {str(h): v for h, v in tables.items() if h in (20, 60, 120, 250)},
+    return {"risque_%": risque, "verifie": f"apres chaque trade a partir du {MIN_ESP}e", "sims": sims,
+            "p99_par_horizon_%": {str(h): table[h - 1] for h in (20, 60, 120, 250)},
             "fausse_alerte_%": {str(h): 100.0 * v / sims for h, v in fa.items()},
             "detection_si_avantage_disparu_%": {str(h): 100.0 * v / sims for h, v in de.items()}}
 
 
 def imprimer_calibration(res):
     r = res["reference"]
+    b = res["bootstrap"]
     print(f"Reference : {r['fichier']} [{r['debut']} ; {r['fin']}[  {r['trades']} trades, esperance "
           f"{r['esperance_R']:+.4f} R, PF {r['pf_R']:.3f}, cout moyen {r['cout_moyen_R']:.4f} R")
-    print(f"Simulations : {res['sims']} (graine {res['graine']})")
-    print("\nProfils (bootstrap des R de la reference, interets composes)")
-    for k, lig in res["profils"].items():
+    print("Rapport de variance des sommes de R (1 = trades independants) : "
+          + "  ".join(f"{k} trades {v:.2f}" for k, v in r["rapport_variance"].items()))
+    print(f"Simulations : {res['sims']} (graine {res['graine']}), bootstrap {b['methode']}"
+          + (f", blocs de {b['bloc']} trades" if b["bloc"] > 1 else ""))
+    print("\nProfils (interets composes)")
+    for lig in res["profils"].values():
         print(f"  risque {lig['risque_%']} % / arret a {lig['arret_dd_%']} % de drawdown")
         for h, v in lig.items():
             if not h.startswith("h"):
@@ -352,6 +574,9 @@ def imprimer_calibration(res):
     print("\nEsperance cumulee (somme des R) : bande a 95 %")
     for h, v in res["esperance_cumulee_R"].items():
         print(f"  {h:>5} trades : p2,5 {v['p2_5']:+.2f}  p50 {v['p50']:+.2f}  p97,5 {v['p97_5']:+.2f}")
+    p99 = res["regle_drawdown"]["p99_par_horizon_%"]
+    print("\nregle_drawdown : p99 du drawdown maximal au risque 0,5 % apres "
+          + "  ".join(f"{h} trades {v:.2f} %" for h, v in p99.items()))
     for nom in ("regle_pf40", "regle_esperance", "regle_drawdown"):
         v = res[nom]
         fa = "  ".join(f"{h} trades {x:.1f} %" for h, x in v["fausse_alerte_%"].items())
@@ -361,22 +586,28 @@ def imprimer_calibration(res):
 
 # ------------------------------------------------------------------ suivi
 def suivi(a):
-    try:
-        trades = lire_export(a.trades)
-    except OSError as e:
-        print(f"lecture impossible : {e}", file=sys.stderr)
-        return 2
+    trades, rejets = lire_export(a.trades)
     ref, _ = lire_reference(a.reference, a.debut, a.fin)
     rnd = random.Random(a.graine)
-    alertes, notes = [], []
+    tir = Tireur(ref, a.bloc, rnd)
+    alertes, anomalies, notes = [], [], []
     n = len(trades)
     print(f"Export : {a.trades}  ({n} trades)")
+    if rejets:
+        anomalies.append(f"{rejets} ligne(s) illisible(s) dans l'export (fichier en cours d'ecriture ou abime ?)")
     if n == 0:
         print("Aucun trade clos : rien a evaluer.")
-        return 0
+        for m in anomalies:
+            print("  ANOMALIE :", m)
+        return 2 if anomalies else 0
     R = [t["R"] for t in trades if t["R"] is not None]
-    if len(R) < n:
-        notes.append(f"{n - len(R)} trade(s) sans risque initial connu : exclus des calculs en R")
+    sans_risque = n - len(R)
+    if sans_risque:
+        msg = f"{sans_risque} trade(s) sur {n} sans risque initial connu (risk_money) : exclus des calculs en R"
+        if sans_risque > PART_SANS_RISQUE_MAX * n:
+            anomalies.append(msg + f" (plus de {PART_SANS_RISQUE_MAX:.0%} : regles en R peu fiables)")
+        else:
+            notes.append(msg)
     pnls = [t["pnl"] for t in trades]
     jours = max((trades[-1]["t"] - trades[0]["t"]).days, 1)
     gains = [x for x in R if x > 0]
@@ -391,14 +622,41 @@ def suivi(a):
     print("Sorties : " + ", ".join(f"{k} {v}" for k, v in sorted(sorties.items())))
     incub = n >= 50 and jours >= 90
     print(f"Incubation minimale (>= 50 trades et >= 3 mois) : {'atteinte' if incub else 'pas encore'}")
+    print(f"Simulations : {a.sims}, bootstrap {'par blocs de %d trades' % tir.bloc if tir.bloc > 1 else 'independant'}")
+
+    # 0. heure d'entree (controle de l'horloge : une entree hors de l'heure prevue fausse tout le reste)
+    if a.entree_attendue != "non":
+        avec = [t for t in trades if t["ouv"] is not None]
+        if not avec:
+            notes.append("heure d'entree non controlee : export sans open_time")
+        else:
+            ecarts = entrees_hors_heure(avec, a.entree_attendue, a.serveur_utc_hiver, a.serveur_dst)
+            prevue = "13:45 (14:00 avant le 01/07/2016)" if a.entree_attendue == "auto" else a.entree_attendue
+            if ecarts:
+                ex = " ; ".join(f"{o:%Y.%m.%d %H:%M:%S} serveur = {fr:%H:%M:%S} Francfort" for o, fr in ecarts[:3])
+                anomalies.append(f"{len(ecarts)} entree(s) sur {len(avec)} hors de l'heure prevue ({prevue} a Francfort, "
+                                 f"2 minutes de tolerance) : {ex} ; verifier l'horloge (InpServerUtcWinter, InpServerDst ; "
+                                 f"ici --serveur-utc-hiver {a.serveur_utc_hiver} --serveur-dst {a.serveur_dst}) et les "
+                                 "modules actifs (--entree-attendue non si un autre module que C6 est active)")
+            else:
+                print(f"Heure d'entree : {len(avec)} entree(s), toutes a l'heure prevue ({prevue} a Francfort)")
 
     # 1. couts reels
     if a.journal:
-        try:
-            jambes, stops, effets = lire_journal(a.journal)
-        except OSError as e:
-            print(f"journal illisible : {e}", file=sys.stderr)
-            return 2
+        ouv = [t["ouv"] for t in trades if t["ouv"] is not None]
+        debut = (min(ouv) if ouv else trades[0]["t"] - timedelta(hours=1)) - timedelta(seconds=MARGE_JOURNAL_S)
+        fin = trades[-1]["t"] + timedelta(seconds=MARGE_JOURNAL_S)
+        jr = lire_journal(a.journal, (debut, fin))
+        if jr["avant"]:
+            anomalies.append(f"journal : {jr['avant']} ligne(s) ENTREE/SORTIE/FERMEE anterieure(s) au premier trade de "
+                             "l'export (autre periode ou autre compte ?) : ignorees ; prendre le journal et l'export "
+                             "du meme compte et de la meme periode")
+        if jr["sans_date"]:
+            anomalies.append(f"journal : {jr['sans_date']} ligne(s) ENTREE/SORTIE/FERMEE sans date lisible : ignorees")
+        if jr["apres"]:
+            notes.append(f"journal : {jr['apres']} ligne(s) posterieure(s) au dernier trade clos de l'export "
+                         "(position en cours ou export plus ancien que le journal) : ignorees")
+        jambes, stops, effets = jr["jambes"], jr["stops"], jr["effets"]
         cj = {"ENTREE": [], "SORTIE": []}
         spreads = []
         for j in jambes:
@@ -406,17 +664,18 @@ def suivi(a):
             side = 1.0 if j["sens"] == "ACHAT" else -1.0
             cj[j["ev"]].append(side * (j["px"] - mid) / mid * 1e4)
             spreads.append((j["ask"] - j["bid"]) / mid * 1e4)
-        comm_bp = [abs(t["comm"]) / (t["vol"] * a.contrat * t["open"]) * 1e4
-                   for t in trades if t["vol"] > 0 and t["open"] > 0]
+        comm_bp = [c for c in (commission_pb(t, a.contrat, a.devise_compte) for t in trades) if c is not None]
         if cj["ENTREE"] and cj["SORTIE"] and comm_bp:
             cout = st.mean(cj["ENTREE"]) + st.mean(cj["SORTIE"]) + st.mean(comm_bp)
             print(f"Cout mesure par aller-retour : {cout:.3f} pb (entree {st.mean(cj['ENTREE']):.3f}, sortie "
-                  f"{st.mean(cj['SORTIE']):.3f}, commission {st.mean(comm_bp):.3f}) ; spread moyen a la decision "
-                  f"{st.mean(spreads):.3f} pb ; modele de la validation : 0,57 pb ; seuil d'arret : {SEUIL_COUT_BP} pb")
+                  f"{st.mean(cj['SORTIE']):.3f}, commission {st.mean(comm_bp):.3f}, compte en {a.devise_compte}) ; "
+                  f"spread moyen a la decision {st.mean(spreads):.3f} pb ; modele de la validation : 0,57 pb ; "
+                  f"seuil d'arret : {SEUIL_COUT_BP} pb")
             if cout > SEUIL_COUT_BP:
                 alertes.append(f"cout reel {cout:.3f} pb > {SEUIL_COUT_BP} pb")
         else:
-            notes.append("cout reel non mesurable : journal sans cotes (EA anterieur a la v2.01) ou sans sortie a l'heure")
+            notes.append("cout reel non mesurable : journal sans cotes (EA anterieur a la v2.01) ou sans sortie a "
+                         "l'heure sur la periode de l'export")
         if len(effets) >= 2:
             m = st.mean(effets)
             se = st.stdev(effets) / math.sqrt(len(effets))
@@ -429,27 +688,34 @@ def suivi(a):
     else:
         notes.append("pas de journal (--journal) : cout reel non mesure")
 
-    # 2. drawdown contre le p99 simule a horizon egal
-    dd = max_dd_pct(pnls, a.depot)
-    h = max(len(R), MIN_ESP)
-    p99 = q(dd_simules(ref, h, a.risque, a.sims, rnd), 0.99)
-    print(f"Drawdown realise (trades clos) : {dd:.2f} %  ; p99 simule sur {h} trades au risque {a.risque} % : {p99:.2f} %")
-    if dd > p99:
-        alertes.append(f"drawdown {dd:.2f} % > p99 {p99:.2f} %")
+    # 2. drawdown apres chaque trade contre le p99 simule au meme nombre de trades
+    h = max(n, MIN_ESP)
+    table = table_dd(tir, h, a.risque, a.sims)
+    dd_c = dd_courant(pnls, a.depot)
+    dd = dd_c[-1]
+    franch_dd = premier_franchissement(dd_c, table, dessous=False)
+    print(f"Drawdown realise (trades clos) : {dd:.2f} %  ; p99 simule apres {n} trades au risque {a.risque} % : "
+          f"{table[n - 1]:.2f} % (regle verifiee apres chaque trade a partir du {MIN_ESP}e)")
+    if franch_dd is not None:
+        alertes.append(f"drawdown {dd_c[franch_dd - 1]:.2f} % > p99 {table[franch_dd - 1]:.2f} % "
+                       f"(premier franchissement au trade {franch_dd})")
+    elif n < MIN_ESP:
+        notes.append(f"regle de drawdown verifiee a partir de {MIN_ESP} trades")
 
     # 3. esperance cumulee contre la bande a 95 %
+    franch_esp = None
     if len(R) >= MIN_ESP:
-        bandes = bandes_cumul(ref, len(R), max(1000, a.sims // 2), rnd)
-        c, sortie = 0.0, None
-        for i, r in enumerate(R, 1):
+        bandes = bandes_cumul(tir, len(R), max(1000, a.sims // 2))
+        cum, c = [], 0.0
+        for r in R:
             c += r
-            if i >= MIN_ESP and c < bandes[i - 1][0] and sortie is None:
-                sortie = i
+            cum.append(c)
+        franch_esp = premier_franchissement(cum, [b[0] for b in bandes], dessous=True)
         b = bandes[len(R) - 1]
         print(f"Somme des R : {c:+.2f} ; bande a 95 % apres {len(R)} trades : [{b[0]:+.2f} ; {b[2]:+.2f}] "
               f"(mediane {b[1]:+.2f})")
-        if sortie is not None:
-            alertes.append(f"esperance cumulee sous la bande a 95 % (premier franchissement au trade {sortie})")
+        if franch_esp is not None:
+            alertes.append(f"esperance cumulee sous la bande a 95 % (premier franchissement au trade {franch_esp})")
     else:
         notes.append(f"bande d'esperance verifiee a partir de {MIN_ESP} trades")
 
@@ -464,15 +730,30 @@ def suivi(a):
 
     for m in notes:
         print("  note :", m)
-    print("VERDICT :", "ARRETER ET ENQUETER -> " + " ; ".join(alertes) if alertes else "rien a signaler")
+    for m in anomalies:
+        print("  ANOMALIE :", m)
+    if alertes:
+        code = 1
+        verdict = "ARRETER ET ENQUETER -> " + " ; ".join(alertes)
+        if anomalies:
+            verdict += f" (et {len(anomalies)} anomalie(s) a examiner)"
+    elif anomalies:
+        code = 2
+        verdict = "A EXAMINER AVANT DE CONCLURE -> " + " ; ".join(anomalies)
+    else:
+        code = 0
+        verdict = "rien a signaler"
+    print("VERDICT :", verdict)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
-            json.dump({"trades": n, "drawdown_%": dd, "p99_%": p99, "somme_R": sum(R), "alertes": alertes,
-                       "notes": notes, "incubation_atteinte": incub}, f, ensure_ascii=False, indent=2)
-    return 1 if alertes else 0
+            json.dump({"trades": n, "drawdown_%": dd, "p99_%": table[n - 1], "drawdown_franchissement": franch_dd,
+                       "somme_R": sum(R), "esperance_franchissement": franch_esp, "alertes": alertes,
+                       "anomalies": anomalies, "notes": notes, "incubation_atteinte": incub, "code": code,
+                       "bloc": tir.bloc}, f, ensure_ascii=False, indent=2)
+    return code
 
 
-def main():
+def analyser(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for nom in ("calibrer", "suivi"):
@@ -481,6 +762,8 @@ def main():
         p.add_argument("--debut", default=DEBUT_DEFAUT)
         p.add_argument("--fin", default=FIN_DEFAUT)
         p.add_argument("--graine", type=int, default=42)
+        p.add_argument("--bloc", type=int, default=BLOC_DEFAUT,
+                       help="longueur des blocs du bootstrap, en trades (1 = tirage independant)")
         p.add_argument("--json", default=None)
     c = sub.choices["calibrer"]
     c.add_argument("--sims", type=int, default=10000)
@@ -490,9 +773,31 @@ def main():
     s.add_argument("--risque", type=float, required=True, help="risque par trade du profil, en %%")
     s.add_argument("--depot", type=float, required=True, help="capital au debut du suivi")
     s.add_argument("--contrat", type=float, default=100000.0, help="taille du contrat (EURUSD : 100 000)")
+    s.add_argument("--devise-compte", type=str.upper, choices=("USD", "EUR"), default="USD",
+                   help="devise du compte, pour la commission en pb (autre devise : non geree)")
+    s.add_argument("--entree-attendue", type=type_entree, default="auto",
+                   help="heure d'entree attendue a Francfort : auto (13:45 ; 14:00 avant le 01/07/2016), HH:MM ou non")
+    s.add_argument("--serveur-utc-hiver", type=int, default=2, help="comme InpServerUtcWinter (Fusion Markets : 2)")
+    s.add_argument("--serveur-dst", choices=("us", "ue", "aucune"), default="us",
+                   help="comme InpServerDst (Fusion Markets : us)")
     s.add_argument("--sims", type=int, default=4000)
-    a = ap.parse_args()
-    return calibrer(a) if a.cmd == "calibrer" else suivi(a)
+    a = ap.parse_args(argv)
+    if a.sims < 100:
+        ap.error("--sims doit valoir au moins 100")
+    if a.bloc < 1:
+        ap.error("--bloc doit valoir au moins 1")
+    return a
+
+
+def main(argv=None):
+    a = analyser(argv)
+    try:
+        return calibrer(a) if a.cmd == "calibrer" else suivi(a)
+    except ErreurEntree as e:
+        print(f"ERREUR : {e}", file=sys.stderr)
+    except (OSError, UnicodeDecodeError, ValueError, KeyError, TypeError, csv.Error) as e:
+        print(f"ERREUR de lecture : {e.__class__.__name__} : {e}", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

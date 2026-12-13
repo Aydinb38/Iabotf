@@ -110,7 +110,11 @@ enum ENUM_ORDER_TYPE_TIME { ORDER_TIME_GTC = 0, ORDER_TIME_DAY, ORDER_TIME_SPECI
 enum ENUM_TRADE_REQUEST_ACTIONS { TRADE_ACTION_DEAL = 1, TRADE_ACTION_PENDING = 5, TRADE_ACTION_SLTP = 6,
                                   TRADE_ACTION_MODIFY = 7, TRADE_ACTION_REMOVE = 8, TRADE_ACTION_CLOSE_BY = 10 };
 enum ENUM_POSITION_TYPE { POSITION_TYPE_BUY = 0, POSITION_TYPE_SELL = 1 };
-enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE };
+enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT, DEAL_TYPE_CHARGE, DEAL_TYPE_CORRECTION,
+                      DEAL_TYPE_BONUS };
+// OnDeinit reasons (MQL5 constants)
+enum ENUM_DEINIT_REASON { REASON_PROGRAM = 0, REASON_REMOVE = 1, REASON_RECOMPILE = 2, REASON_CHARTCHANGE = 3, REASON_CHARTCLOSE = 4,
+                          REASON_PARAMETERS = 5, REASON_ACCOUNT = 6, REASON_TEMPLATE = 7, REASON_INITFAILED = 8, REASON_CLOSE = 9 };
 enum ENUM_DEAL_ENTRY { DEAL_ENTRY_IN = 0, DEAL_ENTRY_OUT, DEAL_ENTRY_INOUT, DEAL_ENTRY_OUT_BY };
 enum ENUM_DEAL_REASON { DEAL_REASON_CLIENT = 0, DEAL_REASON_MOBILE, DEAL_REASON_WEB, DEAL_REASON_EXPERT, DEAL_REASON_SL,
                         DEAL_REASON_TP, DEAL_REASON_SO };
@@ -275,6 +279,9 @@ struct EmuConfig {
   long warmup_days = 30; datetime from = 0, to = 0; bool quiet = false; bool visual = false;
   std::string news_file; double quote_usd = 1.0;
   std::string files_dir = "emu_files";            // MQL5\Files (and common Files) of the emulated terminal
+  long chart_id = 1;                              // ChartID() of the emulated chart
+  long login = 5012345; datetime login_from = 0;  // ACCOUNT_LOGIN (0 before login_from: terminal not yet connected)
+  int deinit_reason = 9;                          // OnDeinit reason on --stop-at (9 = REASON_CLOSE)
 };
 
 struct Emu {
@@ -444,14 +451,31 @@ datetime StructToTime(MqlDateTime& s);
 string TimeToString(datetime t, int mode = TIME_DATE | TIME_MINUTES);
 inline datetime TimeCurrent() { return E.tick.time; }
 inline datetime TimeTradeServer() { return E.tick.time; }
+// US daylight saving time of a "New York close" server, by server day (exact on trading days): since 2007 from the
+// 2nd Sunday of March to the 1st Sunday of November, before 2007 from the 1st Sunday of April to the last Sunday of October
+inline bool emu_us_dst_server_day(datetime t) {
+  MqlDateTime d; TimeToStruct(t, d);
+  int dow1 = ((d.day_of_week - (d.day - 1)) % 7 + 7) % 7;  // weekday of the 1st of the month
+  int first_sunday = 1 + (7 - dow1) % 7;
+  if (d.year >= 2007) {
+    if (d.mon < 3 || d.mon > 11) return false;
+    if (d.mon > 3 && d.mon < 11) return true;
+    if (d.mon == 3) return d.day >= first_sunday + 7;
+    return d.day < first_sunday;
+  }
+  if (d.mon < 4 || d.mon > 10) return false;
+  if (d.mon > 4 && d.mon < 10) return true;
+  if (d.mon == 4) return d.day >= first_sunday;
+  int last_sunday = first_sunday + 28 <= 31 ? first_sunday + 28 : first_sunday + 21;
+  return d.day < last_sunday;
+}
 inline datetime TimeGMT() {
   if (E.cfg.tester) return E.tick.time;  // like MT5's tester
-  MqlDateTime d; TimeToStruct(E.tick.time, d);
   long off = E.cfg.gmt_offset_live * 3600L;
-  // US DST approximation for the simulated broker clock
-  if (E.cfg.live_dst && d.mon > 3 && d.mon < 11) off += 3600;
+  if (E.cfg.live_dst && emu_us_dst_server_day(E.tick.time)) off += 3600;
   return E.tick.time - off;
 }
+inline long ChartID() { return E.cfg.chart_id; }
 inline datetime TimeLocal() { return TimeGMT(); }
 inline uint GetTickCount() { return (uint)((ulong)E.tick.time * 1000UL); }
 inline ulong GetMicrosecondCount() { return (ulong)E.tick.time * 1000000UL; }
@@ -572,6 +596,7 @@ bool GlobalVariableCheck(const string& name);
 double GlobalVariableGet(const string& name);
 datetime GlobalVariableSet(const string& name, double value);
 bool GlobalVariableDel(const string& name);
+inline void GlobalVariablesFlush() {}
 int GlobalVariablesTotal();
 string GlobalVariableName(int index);
 

@@ -5,7 +5,8 @@ Usage : python3 exp_wf.py --sym NAS100_OANDA --cand C1 [--start 2006-07-01] [--e
                           [--cost-mult 1.0] [--min-trades-is 60] [--tag nom]
 Sorties : reports/wf/<tag>_detail.csv (fenetres), <tag>_oos_trades.csv, <tag>_grid_full.csv (chaque point de grille
 sur toute la periode, pour le voisinage) et une ligne de resume imprimee.
-Le holdout (>= 2025-12-01) n'est JAMAIS charge par ce script (coupe a --end, refus au-dela).
+Le holdout (>= 2025-12-01) n'est jamais utilise par ce script (refus au-dela de --end) : les fichiers OANDA du
+holdout ne sont pas lus ; les barres bnq-ii sont chargees en memoire puis coupees a --end avant tout calcul.
 """
 import argparse
 import json
@@ -64,16 +65,16 @@ def spread_array(t, key, profile, mult=1.0):
 def load(sym, end, cost_mult=1.0):
     src, key, profile, sess = SYMS[sym]
     kind, _, rest = src.partition(":")
-    if kind == "oanda":
-        d = data.load_oanda(rest)
-        mid = True
-    else:
-        server, symbol = rest.split(":")
-        d = data.load_bnq(server, symbol)
-        mid = False
     t_end = data.ts(end)
     if t_end > data.ts(HOLDOUT_START):
         raise SystemExit("refus : la periode demandee touche le holdout")
+    if kind == "oanda":
+        d = data.load_oanda(rest, end=end)    # fichiers du holdout jamais lus
+        mid = True
+    else:
+        server, symbol = rest.split(":")
+        d = data.load_bnq(server, symbol)     # charge en memoire puis coupe a 'end' avant tout calcul
+        mid = False
     keep = d["t"] < t_end
     d = {k: (v[keep] if isinstance(v, np.ndarray) and len(v) == len(keep) else v) for k, v in d.items()}
     sp = spread_array(d["t"], key, profile, cost_mult)

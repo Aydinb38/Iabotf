@@ -1,0 +1,9 @@
+{
+ "trades_P_oos": 1444,
+ "n_holdout": 250,
+ "dd_holdout_%": 3.36,
+ "bande_p95_bloc1_%": 4.07,
+ "bande_p95_bloc20_%": 4.91,
+ "bande_p95_bloc60_%": 5.78,
+ "bande_p95_bloc120_%": 6.01
+}

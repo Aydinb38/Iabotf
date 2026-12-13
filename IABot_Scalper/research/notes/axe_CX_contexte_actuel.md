@@ -534,4 +534,4 @@ Conclusions :
 - Amplitude : haut − bas du jour (pips : × 10 000 pour EUR/USD, × 100 pour USD/JPY). Week-ends exclus pour l'or.
 - Centiles : interpolation linéaire sur les clôtures Cboe (6 mois = depuis le 12/06/2026 ; 12 mois = depuis le 11/12/2025 ; long terme = depuis le 01/01/2016).
 - Coût/σ : coût d'aller-retour divisé par σ_h, avec σ_h = prix × IV × √(1/252) × √(h / minutes de cotation par jour) (1 380 pour l'or, 1 440 pour le FX).
-- Fichiers de travail : scratchpad de session, hors dépôt (`/tmp/claude-0/s/358393342508/scratchpad/cx/data/`).
+- Fichiers de travail : scratchpad de session, hors dépôt (`$S/cx/data/`).
