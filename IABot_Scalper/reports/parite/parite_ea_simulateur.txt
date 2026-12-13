@@ -1,0 +1,27 @@
+=== C6 : EA (defauts) contre strat_fix, specification du cycle 2, jambe S
+trades Python : 4329 {'S': np.int64(4329)}   trades EA : 4329 {'S': np.int64(4329)}
+entrees communes : 4329   seulement Python : 0   seulement EA : 0
+sorties a l'heure : 4260, identiques : 100.00% ; stops touches (Python) : 69 ; ecart relatif du stop : median 0.1032%, max 0.5846%
+  minutes d'entree (Francfort) : {825: np.int64(2292), 840: np.int64(2037)}
+  minutes de sortie EA (Francfort, sorties a l'heure) : {840: np.int64(2265), 855: np.int64(1994), 860: np.int64(1)}
+PARITE : OK
+code retour : 0
+
+=== C8 : EA (InpM2Enabled=true) contre strat_fix, specification du cycle 3, S15 + L15
+trades Python : 8658 {'S': np.int64(4329), 'L': np.int64(4329)}   trades EA : 8658 {'S': np.int64(4329), 'L': np.int64(4329)}
+entrees communes : 8658   seulement Python : 0   seulement EA : 0
+sorties a l'heure : 8508, identiques : 100.00% ; stops touches (Python) : 150 ; ecart relatif du stop : median 0.1056%, max 0.5846%
+  minutes d'entree (Francfort) : {825: np.int64(2292), 840: np.int64(4330), 855: np.int64(2036)}
+  minutes de sortie EA (Francfort, sorties a l'heure) : {840: np.int64(2265), 855: np.int64(4252), 860: np.int64(1), 869: np.int64(1847), 870: np.int64(143)}
+PARITE : OK
+code retour : 0
+
+=== C10 : EA (M2 + entree 13:30) contre strat_fix, specification du cycle 3, S30 + L15
+trades Python : 8654 {'L': np.int64(4329), 'S': np.int64(4325)}   trades EA : 8654 {'L': np.int64(4329), 'S': np.int64(4325)}
+entrees communes : 8654   seulement Python : 0   seulement EA : 0
+sorties a l'heure : 8510, identiques : 99.99% ; stops touches (Python) : 144 ; ecart relatif du stop : median 0.0898%, max 0.5690%
+   sortie differente : 2020-02-27 12:30:00 S py 2020-02-27 13:00:00 ea 2020-02-27 12:58:30 sortie_ea SL
+  minutes d'entree (Francfort) : {810: np.int64(2135), 811: np.int64(155), 825: np.int64(2035), 840: np.int64(2293), 855: np.int64(2036)}
+  minutes de sortie EA (Francfort, sorties a l'heure) : {838: np.int64(1), 840: np.int64(2258), 855: np.int64(4260), 860: np.int64(1), 869: np.int64(1847), 870: np.int64(143)}
+PARITE : ECARTS A EXPLIQUER
+code retour : 1

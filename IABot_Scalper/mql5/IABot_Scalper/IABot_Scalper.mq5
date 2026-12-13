@@ -2,12 +2,15 @@
 //| IABot_Scalper.mq5                                                |
 //| Expert Advisor intraday a fenetres horaires (heure locale des     |
 //| places financieres), risque fixe par trade, garde-fous en dur.    |
+//| v2.00 : benchmark europeen (BCE), jours BCE et TARGET exclus,     |
+//| ancre datee, aucun ordre a 08:30 New York, commission notionnelle.|
 //| Fichier autonome (aucun include) : execution par OrderSend brut.  |
 //| Code en ASCII pur.                                                |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "1.00"
+#property version     "2.00"
 #property description "IABot_Scalper : modules intraday a heures fixes (New York, Londres, Francfort, Tokyo)."
+#property description "Defaut : vente EURUSD 13:45-14:00 Francfort avant le benchmark BCE (candidat C6, NON VALIDE)."
 #property description "Stop loss obligatoire, risque en % du capital, perte du jour et drawdown plafonnes."
 #property description "Ne cloture jamais volontairement une position de moins de 5 minutes (contrat UE)."
 
@@ -39,23 +42,23 @@ enum ENUM_MODULE_DIR
 //+------------------------------------------------------------------+
 //| Parametres                                                        |
 //+------------------------------------------------------------------+
-input group "=== Module 1 ==="
+input group "=== Module 1 (defaut : jambe S, achat de dollars avant le benchmark de 14:00) ==="
 input bool            InpM1Enabled   = true;            // Module 1 actif
-input ENUM_MODULE_DIR InpM1Dir       = DIR_SHORT;       // Module 1 : sens
+input ENUM_MODULE_DIR InpM1Dir       = DIR_SHORT;       // Module 1 : sens (EURUSD : vente = achat de dollars)
 input ENUM_ZONE       InpM1EntryZone = ZONE_FRANKFURT;  // Module 1 : fuseau de l'entree
-input int             InpM1EntryHHMM = 800;             // Module 1 : heure d'entree (HHMM, ex. 800 = 08:00)
+input int             InpM1EntryHHMM = 1345;            // Module 1 : heure d'entree (HHMM, ex. 1345 = 13:45)
 input ENUM_ZONE       InpM1ExitZone  = ZONE_FRANKFURT;  // Module 1 : fuseau de la sortie
-input int             InpM1ExitHHMM  = 1415;            // Module 1 : heure de sortie (HHMM)
+input int             InpM1ExitHHMM  = 1400;            // Module 1 : heure de sortie (HHMM)
 input double          InpM1StopSigma = 3.0;             // Module 1 : stop = k x ecart-type de la fenetre (20 j)
 input string          InpM1Days      = "12345";         // Module 1 : jours autorises (1 = lundi ... 5 = vendredi)
 
-input group "=== Module 2 ==="
-input bool            InpM2Enabled   = false;           // Module 2 actif
+input group "=== Module 2 (option : jambe L, revente des dollars apres le benchmark ; candidat C8 si actif) ==="
+input bool            InpM2Enabled   = false;           // Module 2 actif (desactive par defaut : DSR plus faible)
 input ENUM_MODULE_DIR InpM2Dir       = DIR_LONG;        // Module 2 : sens
-input ENUM_ZONE       InpM2EntryZone = ZONE_LONDON;     // Module 2 : fuseau de l'entree
-input int             InpM2EntryHHMM = 1600;            // Module 2 : heure d'entree (HHMM)
-input ENUM_ZONE       InpM2ExitZone  = ZONE_NEW_YORK;   // Module 2 : fuseau de la sortie
-input int             InpM2ExitHHMM  = 1645;            // Module 2 : heure de sortie (HHMM)
+input ENUM_ZONE       InpM2EntryZone = ZONE_FRANKFURT;  // Module 2 : fuseau de l'entree
+input int             InpM2EntryHHMM = 1400;            // Module 2 : heure d'entree (HHMM)
+input ENUM_ZONE       InpM2ExitZone  = ZONE_FRANKFURT;  // Module 2 : fuseau de la sortie
+input int             InpM2ExitHHMM  = 1415;            // Module 2 : heure de sortie (HHMM)
 input double          InpM2StopSigma = 3.0;             // Module 2 : stop = k x ecart-type de la fenetre (20 j)
 input string          InpM2Days      = "12345";         // Module 2 : jours autorises
 
@@ -66,18 +69,27 @@ input double InpMaxDDPct         = 15.0;   // Drawdown max depuis le pic (%) : a
 input int    InpMaxTradesPerDay  = 4;      // Nombre max d'entrees par jour (tous modules)
 input double InpMaxLot           = 50.0;   // Volume max par position
 input double InpMinLotMaxRiskPct = 1.0;    // Lot min autorise si son risque reste <= ce % (sinon pas de trade)
-input double InpCommissionPerLot = 4.5;    // Commission aller-retour par lot (devise du compte), pour le calcul du lot
+input double InpCommissionPerLot = 0.0;    // Commission aller-retour fixe par lot (devise du compte), pour le calcul du lot
+input double InpCommissionPer100k = 4.5;   // Commission aller-retour par 100 000 de notionnel (devise du compte ; Fusion Zero UE : 4.5)
 input int    InpSigmaDays        = 20;     // Nombre de jours pour l'ecart-type de chaque fenetre
 
 input group "=== Filtres ==="
-input int    InpMaxSpreadPoints  = 0;      // Spread max a l'entree (points ; 0 = pas de filtre)
-input bool   InpNewsFilter       = true;   // Pas d'entree autour des annonces a fort impact
+input int    InpMaxSpreadPoints  = 20;     // Spread max a l'entree (points ; 0 = pas de filtre ; securite, ne joue pas en temps normal)
+input bool   InpNewsFilter       = false;  // Pas d'entree autour des annonces a fort impact (hors strategie validee : false)
 input int    InpNewsBeforeMin    = 30;     // Minutes avant l'annonce
 input int    InpNewsAfterMin     = 30;     // Minutes apres l'annonce
 input string InpNewsCurrencies   = "USD,EUR"; // Devises surveillees (separees par des virgules)
 input string InpNewsFile         = "IABot_news.csv"; // Testeur : fichier d'annonces (dossier commun, heure UTC)
 input bool   InpYearEndPause     = true;   // Pas d'entree du 24/12 au 02/01
 input int    InpRolloverBlockMin = 60;     // Pas d'entree a moins de N min de minuit serveur (rollover)
+
+input group "=== Benchmark europeen et calendrier ==="
+input bool   InpSkipEcbDays          = true;   // Pas d'entree les jours de decision de politique monetaire de la BCE
+input string InpEcbExtraDates        = "";     // Dates BCE supplementaires "AAAA.MM.JJ;AAAA.MM.JJ" (au-dela de la liste integree)
+input bool   InpEcbLiveCalendar      = true;   // En reel : verifier aussi le calendrier economique MT5 (decision BCE du jour)
+input bool   InpSkipTargetHolidays   = true;   // Pas d'entree les jours feries TARGET (Vendredi saint, lundi de Paques, 1er mai, 25-26/12, 1/1)
+input bool   InpBenchmarkAnchorRule  = true;   // Avant le 01/07/2016 : heures de Francfort +15 min (benchmark 14:15 -> 14:00), backtests longs
+input int    InpAvoidNyMinute        = 510;    // Aucun ordre a cette minute de New York (510 = 08:30 ; -1 = desactive)
 
 input group "=== Horloge du serveur ==="
 input int           InpServerUtcWinter = 2;       // Decalage UTC du serveur en hiver (Fusion Markets : 2)
@@ -136,6 +148,10 @@ double   g_peakEquity = 0.0;
 bool     g_halted = false;
 datetime g_lastDailyReport = 0;
 string   g_status = "";
+datetime g_ecb[];                 // jours (minuit) de decision BCE, heure de Francfort
+int      g_ecbCount = 0;
+datetime g_ecbLast = 0;
+datetime g_anchorSwitch = 0;      // 2016-07-01 : bascule du benchmark de 14:15 a 14:00 (Francfort)
 
 //+------------------------------------------------------------------+
 //| Outils de chaines et de nombres                                   |
@@ -514,6 +530,20 @@ bool SendWithRetry(MqlTradeRequest &req, MqlTradeResult &res, const string what,
 //+------------------------------------------------------------------+
 //| Volume par le risque                                              |
 //+------------------------------------------------------------------+
+// commission aller-retour d'un lot : fixe + proportionnelle au notionnel (converti en devise du compte)
+double CommissionPerLot(const double price)
+  {
+   double c = MathMax(InpCommissionPerLot, 0.0);
+   if(InpCommissionPer100k > 0.0)
+     {
+      double tv = SymbolInfoDouble(_Symbol, SYMBOL_TRADE_TICK_VALUE);
+      double ts = TickSize();
+      if(tv > 0.0 && ts > 0.0 && price > 0.0)
+         c += InpCommissionPer100k * price * (tv / ts) / 100000.0;   // price x tv/ts = notionnel d'un lot
+     }
+   return c;
+  }
+
 double LossPerLot(const ENUM_ORDER_TYPE type, const double price, const double sl)
   {
    double profit = 0.0;
@@ -531,7 +561,7 @@ double LossPerLot(const ENUM_ORDER_TYPE type, const double price, const double s
      }
    if(loss <= 0.0)
       return 0.0;
-   return loss + MathMax(InpCommissionPerLot, 0.0);
+   return loss + CommissionPerLot(price);
   }
 
 double CalcLots(const ENUM_ORDER_TYPE type, const double price, const double sl, string &why)
@@ -977,6 +1007,205 @@ bool NewsBlocked(const datetime utc, string &why)
   }
 
 //+------------------------------------------------------------------+
+//| Calendrier : jours feries TARGET et decisions de la BCE           |
+//+------------------------------------------------------------------+
+// date de Paques (calendrier gregorien, algorithme anonyme)
+void EasterDate(const int y, int &mon, int &day)
+  {
+   int ga = y % 19;
+   int gb = y / 100;
+   int gc = y % 100;
+   int gd = gb / 4;
+   int ge = gb % 4;
+   int gf = (gb + 8) / 25;
+   int gg = (gb - gf + 1) / 3;
+   int gh = (19 * ga + gb - gd - gg + 15) % 30;
+   int gi = gc / 4;
+   int gk = gc % 4;
+   int gl = (32 + 2 * ge + 2 * gi - gh - gk) % 7;
+   int gm = (ga + 11 * gh + 22 * gl) / 451;
+   mon = (gh + gl - 7 * gm + 114) / 31;
+   day = ((gh + gl - 7 * gm + 114) % 31) + 1;
+  }
+
+// jour ferie TARGET (paiements de la zone euro) ; localDay = jour local du fuseau d'entree (Francfort)
+bool IsTargetHoliday(const datetime localDay)
+  {
+   MqlDateTime s;
+   TimeToStruct(localDay, s);
+   if((s.mon == 5 && s.day == 1) || (s.mon == 12 && (s.day == 25 || s.day == 26)) || (s.mon == 1 && s.day == 1))
+      return true;
+   int em = 0;
+   int ed = 0;
+   EasterDate(s.year, em, ed);
+   datetime easter = MakeUtc(s.year, em, ed, 0);
+   datetime d0 = DayStart(localDay);
+   return (d0 == easter - 2 * 86400 || d0 == easter + 86400);
+  }
+
+// decisions de politique monetaire de la BCE (source : ecb.europa.eu, consultee le 12/12/2026 ; 17/12/2026 et 2027 :
+// calendrier annonce par la BCE). Au-dela : InpEcbExtraDates et, en reel, le calendrier economique MT5.
+string EcbBuiltinDates()
+  {
+   string s = "";
+   s += "2005.01.13;2005.02.03;2005.03.03;2005.04.07;2005.05.04;2005.06.02;2005.07.07;2005.08.04;";
+   s += "2005.09.01;2005.10.06;2005.11.03;2005.12.01;";
+   s += "2006.01.12;2006.02.02;2006.03.02;2006.04.06;2006.05.04;2006.06.08;2006.07.06;2006.08.03;";
+   s += "2006.08.31;2006.10.05;2006.11.02;2006.12.07;";
+   s += "2007.01.11;2007.02.08;2007.03.08;2007.04.12;2007.05.10;2007.06.06;2007.07.05;2007.08.02;";
+   s += "2007.09.06;2007.10.04;2007.11.08;2007.12.06;";
+   s += "2008.01.10;2008.02.07;2008.03.06;2008.04.10;2008.05.08;2008.06.05;2008.07.03;2008.08.07;";
+   s += "2008.09.04;2008.10.02;2008.10.08;2008.11.06;2008.12.04;";
+   s += "2009.01.15;2009.02.05;2009.03.05;2009.04.02;2009.05.07;2009.06.04;2009.07.02;2009.08.06;";
+   s += "2009.09.03;2009.10.08;2009.11.05;2009.12.03;";
+   s += "2010.01.14;2010.02.04;2010.03.04;2010.04.08;2010.05.06;2010.06.10;2010.07.08;2010.08.05;";
+   s += "2010.09.02;2010.10.07;2010.11.04;2010.12.02;";
+   s += "2011.01.13;2011.02.03;2011.03.03;2011.04.07;2011.05.05;2011.06.09;2011.07.07;2011.08.04;";
+   s += "2011.09.08;2011.10.06;2011.11.03;2011.12.08;";
+   s += "2012.01.12;2012.02.09;2012.03.08;2012.04.04;2012.05.03;2012.06.06;2012.07.05;2012.08.02;";
+   s += "2012.09.06;2012.10.04;2012.11.08;2012.12.06;";
+   s += "2013.01.10;2013.02.07;2013.03.07;2013.04.04;2013.05.02;2013.06.06;2013.07.04;2013.08.01;";
+   s += "2013.09.05;2013.10.02;2013.11.07;2013.12.05;";
+   s += "2014.01.09;2014.02.06;2014.03.06;2014.04.03;2014.05.08;2014.06.05;2014.07.03;2014.08.07;";
+   s += "2014.09.04;2014.10.02;2014.11.06;2014.12.04;";
+   s += "2015.01.22;2015.03.05;2015.04.15;2015.06.03;2015.07.16;2015.09.03;2015.10.22;2015.12.03;";
+   s += "2016.01.21;2016.03.10;2016.04.21;2016.06.02;2016.07.21;2016.09.08;2016.10.20;2016.12.08;";
+   s += "2017.01.19;2017.03.09;2017.04.27;2017.06.08;2017.07.20;2017.09.07;2017.10.26;2017.12.14;";
+   s += "2018.01.25;2018.03.08;2018.04.26;2018.06.14;2018.07.26;2018.09.13;2018.10.25;2018.12.13;";
+   s += "2019.01.24;2019.03.07;2019.04.10;2019.06.06;2019.07.25;2019.09.12;2019.10.24;2019.12.12;";
+   s += "2020.01.23;2020.03.12;2020.04.30;2020.06.04;2020.07.16;2020.09.10;2020.10.29;2020.12.10;";
+   s += "2021.01.21;2021.03.11;2021.04.22;2021.06.10;2021.07.22;2021.09.09;2021.10.28;2021.12.16;";
+   s += "2022.02.03;2022.03.10;2022.04.14;2022.06.09;2022.07.21;2022.09.08;2022.10.27;2022.12.15;";
+   s += "2023.02.02;2023.03.16;2023.05.04;2023.06.15;2023.07.27;2023.09.14;2023.10.26;2023.12.14;";
+   s += "2024.01.25;2024.03.07;2024.04.11;2024.06.06;2024.07.18;2024.09.12;2024.10.17;2024.12.12;";
+   s += "2025.01.30;2025.03.06;2025.04.17;2025.06.05;2025.07.24;2025.09.11;2025.10.30;2025.12.18;";
+   s += "2026.02.05;2026.03.19;2026.04.30;2026.06.11;2026.07.23;2026.09.10;2026.10.29;2026.12.17;";
+   s += "2027.02.04;2027.03.18;2027.04.29;2027.06.10;2027.07.22;2027.09.09;2027.10.28;2027.12.16;";
+   return s;
+  }
+
+void AddEcbDates(const string list)
+  {
+   string parts[];
+   int n = StringSplit(list, ';', parts);
+   for(int i = 0; i < n; i++)
+     {
+      string p = parts[i];
+      StringTrimLeft(p);
+      StringTrimRight(p);
+      if(StringLen(p) < 8)
+         continue;
+      datetime t = StringToTime(p);
+      if(t <= 0)
+        {
+         PrintFormat("IABot_Scalper: date BCE ignoree (format AAAA.MM.JJ attendu) : %s", p);
+         continue;
+        }
+      t = DayStart(t);
+      if(g_ecbCount >= ArraySize(g_ecb))
+         ArrayResize(g_ecb, g_ecbCount + 64);
+      g_ecb[g_ecbCount] = t;
+      g_ecbCount++;
+      if(t > g_ecbLast)
+         g_ecbLast = t;
+     }
+  }
+
+void LoadEcbDates()
+  {
+   g_ecbCount = 0;
+   g_ecbLast = 0;
+   ArrayResize(g_ecb, 0);
+   AddEcbDates(EcbBuiltinDates());
+   AddEcbDates(InpEcbExtraDates);
+  }
+
+// evenement du calendrier MT5 correspondant a une decision de taux de la BCE
+bool IsEcbRateEvent(const MqlCalendarEvent &ev)
+  {
+   string code = ev.event_code;
+   string name = ev.name;
+   StringToLower(code);
+   StringToLower(name);
+   if(StringFind(code, "interest-rate-decision") >= 0 || StringFind(code, "deposit-facility-rate") >= 0)
+      return true;
+   return (StringFind(name, "interest rate decision") >= 0 || StringFind(name, "deposit facility rate") >= 0 ||
+           StringFind(name, "monetary policy statement") >= 0);
+  }
+
+// en reel : decision de la BCE inscrite au calendrier MT5 pour le jour de Francfort frankfurtDay
+bool EcbDecisionInCalendar(const datetime frankfurtDay)
+  {
+   datetime fromSrv = UtcToServer(ZoneMinuteToUtc(ZONE_FRANKFURT, frankfurtDay, 0));
+   MqlCalendarValue vals[];
+   if(!CalendarValueHistory(vals, fromSrv, fromSrv + 86400, "EU", "EUR"))
+      return false;
+   for(int j = 0; j < ArraySize(vals); j++)
+     {
+      MqlCalendarEvent ev;
+      if(CalendarEventById(vals[j].event_id, ev) && IsEcbRateEvent(ev))
+         return true;
+     }
+   return false;
+  }
+
+bool IsEcbDay(const datetime localDay)
+  {
+   datetime d0 = DayStart(localDay);
+   for(int i = 0; i < g_ecbCount; i++)
+     {
+      if(g_ecb[i] == d0)
+         return true;
+     }
+   if(!g_isTester && InpEcbLiveCalendar)
+      return EcbDecisionInCalendar(d0);
+   return false;
+  }
+
+//+------------------------------------------------------------------+
+//| Heures effectives d'un module pour un jour donne                  |
+//+------------------------------------------------------------------+
+// minutes et instants UTC d'entree et de sortie du module k pour le jour local localDay (fuseau d'entree) :
+// (1) avant le 01/07/2016, heures de Francfort decalees de +15 min (benchmark BCE a 14:15, puis 14:00) ;
+// (2) aucun ordre a la minute InpAvoidNyMinute de New York : ce jour-la, entree 1 min plus tard, sortie 1 min plus tot.
+void ModuleInstants(const int k, const datetime localDay, int &inMin, int &outMin, datetime &tIn, datetime &tOut)
+  {
+   inMin = g_mod[k].entryMin;
+   outMin = g_mod[k].exitMin;
+   if(InpBenchmarkAnchorRule && DayStart(localDay) < g_anchorSwitch)
+     {
+      if(g_mod[k].entryZone == ZONE_FRANKFURT && inMin + 15 < 1440)
+         inMin += 15;
+      if(g_mod[k].exitZone == ZONE_FRANKFURT && outMin + 15 < 1440)
+         outMin += 15;
+     }
+   tIn = ZoneMinuteToUtc(g_mod[k].entryZone, localDay, inMin);
+   tOut = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, tIn), outMin);
+   if(tOut <= tIn)
+      tOut += 86400;
+   if(InpAvoidNyMinute < 0)
+      return;
+   bool moved = false;
+   if(MinuteOfDay(UtcToZone(ZONE_NEW_YORK, tIn)) == InpAvoidNyMinute && inMin < 1439)
+     {
+      inMin += 1;
+      moved = true;
+     }
+   if(MinuteOfDay(UtcToZone(ZONE_NEW_YORK, tOut)) == InpAvoidNyMinute && outMin > 0)
+     {
+      outMin -= 1;
+      moved = true;
+     }
+   if(moved)
+     {
+      tIn = ZoneMinuteToUtc(g_mod[k].entryZone, localDay, inMin);
+      tOut = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, tIn), outMin);
+      if(tOut <= tIn)
+         tOut += 86400;
+     }
+  }
+
+//+------------------------------------------------------------------+
 //| Ecart-type des rendements d'une fenetre horaire (M1, jours passes)|
 //+------------------------------------------------------------------+
 // cours de cloture M1 a l'instant UTC donne (derniere barre dont l'ouverture precede l'instant)
@@ -993,7 +1222,8 @@ bool PriceAtUtc(const datetime utc, double &px)
    return (px > 0.0);
   }
 
-void ComputeSigma(const int k, const datetime localToday)
+// ecart-type des rendements de la fenetre [inMin, outMin] du jour, mesure sur les jours ouvres precedents
+void ComputeSigma(const int k, const datetime localToday, const int inMin, const int outMin)
   {
    double sum2 = 0.0;
    int cnt = 0;
@@ -1003,8 +1233,8 @@ void ComputeSigma(const int k, const datetime localToday)
       int dow = DayOfWeek(ref);
       if(dow == 0 || dow == 6)
          continue;
-      datetime tIn = ZoneMinuteToUtc(g_mod[k].entryZone, ref, g_mod[k].entryMin);
-      datetime tOut = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, tIn), g_mod[k].exitMin);
+      datetime tIn = ZoneMinuteToUtc(g_mod[k].entryZone, ref, inMin);
+      datetime tOut = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, tIn), outMin);
       if(tOut <= tIn)
          tOut += 86400;
       double a = 0.0, b = 0.0;
@@ -1041,23 +1271,30 @@ void SyncModuleTickets()
      }
   }
 
-void ModuleOnBar(const int k, const datetime utcNow)
+// sortie a l'heure prevue (jamais avant la duree minimale), meme si le module a ete desactive depuis l'entree
+void ModuleExit(const int k, const datetime utcNow)
   {
-   if(!g_mod[k].enabled)
+   if(g_st[k].ticket == 0)
       return;
-   // ---- sortie a l'heure prevue (jamais avant la duree minimale)
-   if(g_st[k].ticket > 0)
+   if(utcNow >= g_st[k].plannedExitUtc)
      {
-      if(utcNow >= g_st[k].plannedExitUtc)
-        {
-         if(CloseTicket(g_st[k].ticket, "heure de sortie du module", false))
-            g_st[k].ticket = 0;
-        }
-      return;
+      if(CloseTicket(g_st[k].ticket, "heure de sortie du module", false))
+         g_st[k].ticket = 0;
      }
-   // ---- entree a l'heure du module
+  }
+
+// entree a l'heure effective du module
+void ModuleEntry(const int k, const datetime utcNow)
+  {
+   if(!g_mod[k].enabled || g_st[k].ticket > 0)
+      return;
    datetime local = UtcToZone(g_mod[k].entryZone, utcNow);
-   if(MinuteOfDay(local) != g_mod[k].entryMin)
+   int inMin = 0;
+   int outMin = 0;
+   datetime tIn = 0;
+   datetime tOut = 0;
+   ModuleInstants(k, local, inMin, outMin, tIn, tOut);
+   if(MinuteOfDay(local) != inMin)
       return;
    datetime day = DayStart(local);
    if(g_st[k].lastEntryDay == day)
@@ -1086,9 +1323,17 @@ void ModuleOnBar(const int k, const datetime utcNow)
       LogDecision("REFUS", k, "fenetre de rollover");
       return;
      }
-   datetime exitUtc = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, utcNow), g_mod[k].exitMin);
-   if(exitUtc <= utcNow)
-      exitUtc += 86400;
+   if(InpSkipTargetHolidays && IsTargetHoliday(local))
+     {
+      LogDecision("REFUS", k, "jour ferie TARGET");
+      return;
+     }
+   if(InpSkipEcbDays && IsEcbDay(local))
+     {
+      LogDecision("REFUS", k, "jour de decision de la BCE");
+      return;
+     }
+   datetime exitUtc = tOut;
    if(ExitAfterWeekClose(exitUtc))
      {
       LogDecision("REFUS", k, "sortie prevue apres la cloture du vendredi");
@@ -1113,7 +1358,7 @@ void ModuleOnBar(const int k, const datetime utcNow)
          return;
         }
      }
-   ComputeSigma(k, local);
+   ComputeSigma(k, local, inMin, outMin);
    if(g_st[k].sigma <= 0.0)
      {
       LogDecision("REFUS", k, StringFormat("historique M1 insuffisant (%d jours)", g_st[k].sigmaCount));
@@ -1145,9 +1390,13 @@ void RestoreState()
          continue;
       g_st[k].ticket = tk;
       datetime openUtc = ServerToUtc((datetime)PositionGetInteger(POSITION_TIME));
-      datetime exitUtc = ZoneMinuteToUtc(g_mod[k].exitZone, UtcToZone(g_mod[k].exitZone, openUtc), g_mod[k].exitMin);
-      if(exitUtc <= openUtc)
-         exitUtc += 86400;
+      int inMin = 0;
+      int outMin = 0;
+      datetime tIn = 0;
+      datetime tOut = 0;
+      ModuleInstants(k, UtcToZone(g_mod[k].entryZone, openUtc), inMin, outMin, tIn, tOut);
+      // sortie prevue du jour d'ouverture ; si elle est deja passee (ouverture anormale), sortie apres la duree minimale
+      datetime exitUtc = (datetime)MathMax((long)tOut, (long)openUtc + InpMinHoldSec);
       g_st[k].plannedExitUtc = exitUtc;
       g_st[k].lastEntryDay = DayStart(UtcToZone(g_mod[k].entryZone, openUtc));
       PrintFormat("IABot_Scalper: position #%I64u du module %d reprise, sortie prevue %s UTC", tk, k + 1,
@@ -1224,6 +1473,16 @@ bool ValidateInputs()
    if(InpServerUtcWinter < -12 || InpServerUtcWinter > 14)
      {
       Print("IABot_Scalper: decalage horaire du serveur invalide");
+      return false;
+     }
+   if(InpCommissionPerLot < 0.0 || InpCommissionPer100k < 0.0 || InpMaxSpreadPoints < 0)
+     {
+      Print("IABot_Scalper: commission ou spread max negatifs");
+      return false;
+     }
+   if(InpAvoidNyMinute < -1 || InpAvoidNyMinute > 1439)
+     {
+      Print("IABot_Scalper: InpAvoidNyMinute doit valoir -1 ou une minute du jour (0-1439)");
       return false;
      }
    return LoadModules();
@@ -1321,8 +1580,15 @@ void UpdatePanel(const datetime utcNow)
 int OnInit()
   {
    g_isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   g_anchorSwitch = MakeUtc(2016, 7, 1, 0);
    if(!ValidateInputs())
       return INIT_PARAMETERS_INCORRECT;
+   LoadEcbDates();
+   PrintFormat("IABot_Scalper: %d dates de decision BCE chargees (derniere : %s)", g_ecbCount,
+               TimeToString(g_ecbLast, TIME_DATE));
+   if(!g_isTester && InpSkipEcbDays && g_ecbLast < TimeCurrent() + 60 * 86400)
+      Print("IABot_Scalper: ATTENTION liste des decisions BCE bientot epuisee : ajouter les dates suivantes dans ",
+            "InpEcbExtraDates (le calendrier MT5 sert de secours si InpEcbLiveCalendar = true)");
    g_filling = DetectFilling();
    if(InpResetHalt || g_isTester)
      {
@@ -1401,7 +1667,9 @@ void OnTick()
       return;
    SyncModuleTickets();
    for(int k = 0; k < MAX_MODULES; k++)
-      ModuleOnBar(k, utcNow);
+      ModuleExit(k, utcNow);       // toutes les sorties avant toute entree (une jambe sort quand l'autre entre)
+   for(int m = 0; m < MAX_MODULES; m++)
+      ModuleEntry(m, utcNow);
    UpdatePanel(utcNow);
   }
 
