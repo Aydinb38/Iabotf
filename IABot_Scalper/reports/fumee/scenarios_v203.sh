@@ -8,6 +8,7 @@
 # v2.03 : le solde doit etre explique par l'historique des deals avant tout pic, drawdown ou entree. Comme sur un vrai
 # compte, l'historique commence donc par le depot initial (deal de solde) : l'emulateur l'ajoute a un demarrage neuf,
 # les etats ecrits a la main ci-dessous le contiennent (ligne $DEP), sauf T34 qui teste justement son absence.
+# T37 a T48 : constats de la troisieme revue (options de l'emulateur --timer-phase, --acct-op, --hist-deal, --reinit-at).
 set -u
 S=${S:?definir S (dossier de travail)}
 D=$S/scen203
@@ -225,4 +226,82 @@ show $D/t36a $LIVE_LOG "ENTREE|REFUS" 3
 echo "retard de 5 s : entree refusee, motif ecrit"
 run t36b --live --from 2025-10-01 --to 2025-10-02 --set InpM2Enabled=true --close-deal-lag-ms 5000
 show $D/t36b $LIVE_LOG "ENTREE|REFUS" 3
+echo "### T37 arret de securite pendant une position sans stop au-dela de son stop (30/11/2011, pic 5840, minuteur a :30) : sortie d'urgence maintenue"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_peak 5840\ngv %s_since 1322006400\ngv %s_balops 0\n' "deal 1 1 1320105600 1320105600000 2 0 0 0 0 0 5000 0 0 0 0 0 0 deposit" $K $K $K > $D/t37_state.txt
+run t37 --live --idle-timer --timer-phase 30 --ignore-sltp-on-open --reject-sltp --load-state $D/t37_state.txt --from "2011-11-30 10:00" --to "2011-11-30 16:00"
+grep -E "final balance|NOTIFICATION.*(ARRET|fermee par l'EA)|rc=" $D/t37/out.txt
+show $D/t37 $LIVE_LOG "ENTREE|ATTENTION|ARRET|SORTIE" 6
+echo "### T38 sortie d'urgence impossible (Algo Trading coupe apres un redemarrage) : notifiee tout de suite, sans stop chez le courtier"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_peak 5000\ngv %s_since 1322006400\ngv %s_balops 0\n' "deal 1 1 1320105600 1320105600000 2 0 0 0 0 0 5000 0 0 0 0 0 0 deposit" $K $K $K > $D/t38_state.txt
+run t38a --live --ignore-sltp-on-open --reject-sltp --load-state $D/t38_state.txt --from "2011-11-30 10:00" --stop-at "2011-11-30 15:01" --save-state $D/t38a/state.txt
+grep -E "NOTIFICATION|rc=" $D/t38a/out.txt
+grep -E "^pos " $D/t38a/state.txt
+again t38b t38a --live --reject-sltp --algo-off --load-state $D/t38a/state.txt --from "2011-11-30 15:01" --to "2011-11-30 15:10"
+grep -E "NOTIFICATION|rc=" $D/t38b/out.txt | head -3
+show $D/t38b $LIVE_LOG "REPRISE|ERREUR_ORDRE" 3
+echo "### T39 operation de solde en transit plus de 10 min : jamais comptee deux fois, pas de faux arret"
+echo "a) depot de 1000, historique 15 min en retard (EA en marche)"
+run t39a --live --from 2025-10-01 --to 2025-10-11 --balance-op "2025-10-08 12:00=1000" --balance-lag 900
+grep -E "balance (operation|deal)|NOTIFICATION.*(ecartes|ARRET)|trades  |rc=" $D/t39a/out.txt | head -6
+show $D/t39a $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
+echo "b) retrait de 600, profil Prudent (arret a 10 %), historique 15 min en retard"
+run t39b --live --from 2025-10-01 --to 2025-10-11 --balance-op "2025-10-08 12:00=-600" --balance-lag 900 --set InpMaxDDPct=10 --set InpRiskPct=0.25
+grep -E "NOTIFICATION.*(ecartes|ARRET)|trades  |rc=" $D/t39b/out.txt | head -4
+show $D/t39b $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
+echo "c) depot de 1000 fait EA arrete, visible dans l'historique 15 min apres le redemarrage"
+printf 'balance 6000\nnext_ticket 2000\n%s\ngv %s_peak 5000\ngv %s_since 1759104000\ngv %s_balops 5000\n' "$DEP" $K $K $K > $D/t39c_state.txt
+run t39c --live --load-state $D/t39c_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:15:00|2025-10-07 20:00:00|1000|2"
+grep -E "pic d|hist deal|NOTIFICATION.*ARRET|trades  |rc=" $D/t39c/out.txt | head -5
+show $D/t39c $LIVE_LOG "SOLDE|ATTENTION|ARRET|ENTREE" 6
+echo "d) historique en avance de 15 min sur le solde"
+run t39d --live --from 2025-10-01 --to 2025-10-11 --hist-deal "2025-10-08 12:00:00|2025-10-08 12:00:00|1000|2" --acct-op "2025-10-08 12:15:00|1000|2|99999999"
+grep -E "NOTIFICATION.*(ecartes|ARRET)|trades  |rc=" $D/t39d/out.txt | head -4
+show $D/t39d $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
+echo "### T40 premier demarrage, retrait de la veille pas encore dans l'historique : pic = equity, pas de faux arret"
+printf 'balance 4000\nnext_ticket 2000\n%s\n' "$DEP" > $D/t40_state.txt
+run t40 --live --load-state $D/t40_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:05:00|2025-10-07 20:00:00|-1000|2"
+grep -E "pic d|NOTIFICATION|trades  |rc=" $D/t40/out.txt | head -6
+show $D/t40 $LIVE_LOG "SOLDE|ATTENTION|ARRET|ENTREE" 5
+echo "### T41 bonus de 1000 puis bonus retire : traites comme un depot et un retrait"
+run t41 --live --from 2025-10-01 --to 2025-10-11 --acct-op "2025-10-06 12:00:00|1000|6" --acct-op "2025-10-08 12:00:00|-1000|6"
+grep -E "acct op|NOTIFICATION.*ARRET|trades  |rc=" $D/t41/out.txt | head -4
+show $D/t41 $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
+echo "### T42 changement de compte avec InpResetHalt laisse a true : l'autre compte n'est pas rearme"
+printf 'balance 5000\nnext_ticket 1000\ngv %s_halt 1759190400\ngv %s_peak 6000\ngv %s_since 1759104000\ngv %s_balops 0\n%s\n' $K $K $K $K "$DEP" > $D/t42_s0.txt
+run t42a --live --from 2025-10-01 --stop-at "2025-10-01 12:00" --load-state $D/t42_s0.txt --set InpResetHalt=true --deinit-reason 6 --deinit-login 7000001 --save-state $D/t42a/state.txt
+grep -E "NOTIFICATION.*rearme|rc=" $D/t42a/out.txt | head -2
+grep -E "_rst " $D/t42a/state.txt
+K2=IABotScalper_7000001_EURUSD_26120101
+{ cat $D/t42a/state.txt; printf 'gv %s_halt 1759190400\ngv %s_peak 6000\ngv %s_since 1759190400\ngv %s_balops 0\n' $K2 $K2 $K2 $K2; } > $D/t42b_state.txt
+run t42b --live --login 7000001 --from 2025-10-01 --to 2025-10-04 --load-state $D/t42b_state.txt --set InpResetHalt=true --stop-at "2025-10-03 12:00" --save-state $D/t42b/state.txt
+grep -E "NOTIFICATION.*(rearme|ARRETE)|trades  |rc=" $D/t42b/out.txt | head -3
+echo "puis false et true sur ce compte : rearme"
+again t42c t42b --live --login 7000001 --from "2025-10-03 12:00" --to 2025-10-04 --load-state $D/t42b/state.txt --stop-at "2025-10-03 13:00" --save-state $D/t42c/state.txt
+again t42d t42c --live --login 7000001 --from "2025-10-03 13:00" --to 2025-10-04 --load-state $D/t42c/state.txt --set InpResetHalt=true
+grep -E "NOTIFICATION.*rearme|trades  |rc=" $D/t42d/out.txt | head -3
+echo "### T43 demarrage refuse sur un autre graphique pendant qu'une instance active tient la position"
+{ cat $D/t2a/state.txt; echo "gv ${K}_owner 999"; echo "gv ${K}_beat 1759924170"; } > $D/t43_state.txt
+run t43 --live --load-state $D/t43_state.txt --from "2025-10-08 14:50" --to 2025-10-09 --set InpRiskPct=5
+grep -E "NOTIFICATION|rc=" $D/t43/out.txt
+echo "### T44 redemarrage apres une entree du jour deja fermee au stop (16/04/2024) : pas de fausse ligne REFUS"
+run t44a --live --from 2024-04-15 --stop-at "2024-04-16 14:55" --save-state $D/t44a/state.txt
+again t44b t44a --live --load-state $D/t44a/state.txt --from "2024-04-16 14:55" --to 2024-04-18
+grep -E "entree du jour deja faite|rc=" $D/t44b/out.txt
+show $D/t44b $LIVE_LOG "2024.04.16 1[45]:.*(ENTREE|FERMEE|REFUS)" 4
+echo "### T45 instance active retiree (verrou libere a 00:10) : relais dans la minute"
+printf 'balance 5000\nnext_ticket 1000\ngv %s_owner 999\ngv %s_beat 1759266540\n%s\n' $K $K "$DEP" > $D/t45_state.txt
+run t45 --live --load-state $D/t45_state.txt --from 2025-10-01 --to "2025-10-01 00:30" --gv-at "2025-10-01 00:10=${K}_owner=DEL" --gv-at "2025-10-01 00:10=${K}_beat=DEL"
+grep -E "gv op|verrou libre|NOTIFICATION.*relais|rc=" $D/t45/out.txt | head -4
+echo "### T46 devise ajoutee a InpNewsCurrencies sans redemarrer (changement de parametre) : annonces rechargees"
+printf '2025-10-07 14:50,GBP,3,Annonce GBP test\n' > $D/t46_news.txt
+run t46 --live --from 2025-10-06 --to 2025-10-08 --news $D/t46_news.txt --set InpNewsFilter=true --set InpNewsCurrencies=USD --reinit-at "2025-10-07 10:00|5|InpNewsCurrencies=USD,GBP"
+grep -E "reinit at|rc=" $D/t46/out.txt
+show $D/t46 $LIVE_LOG "2025.10.07 14:45" 2
+echo "### T47 date BCE ajoutee avec une annee trop petite (2027.03.09 pour 2028.03.09) : demarrage refuse"
+run t47 --from 2025-10-01 --to 2025-10-03 --set "InpEcbExtraDates=2028.01.27;2027.03.09;2028.04.13"
+grep -E "BCE|OnInit|rc=" $D/t47/out.txt
+echo "### T48 fichier d'etat illisible et copie .bak impossible : la notification le dit"
+rm -rf $D/t48; mkdir -p $D/t48/IABot_Scalper_EURUSD_26120101_5012345_etat.bak; printf 'peak,6000.00\nsince,17' > $D/t48/$ETAT
+$E $DATA --files-dir $D/t48 --live --from 2025-10-01 --to 2025-10-03 > $D/t48/out.txt 2>&1; echo "rc=$?"
+grep -E "NOTIFICATION.*illisible" $D/t48/out.txt | head -2
 echo FIN

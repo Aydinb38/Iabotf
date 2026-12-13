@@ -179,10 +179,20 @@ Détail dans `docs/REVUE.md`.
   - Exemples : journaux du backtest et de la démo mélangés (le coût réel aurait été sous-estimé) ; un retrait
     d'argent pris pour une perte ; un arrêt de sécurité qui ne survivait pas à tout ; des statistiques qui
     supposaient les trades indépendants.
+- **Seconde revue (v2.02).** 4 relecteurs, puis 4 vérificateurs contradictoires.
+  - 25 constats : 1 bloquant, 10 importants, 14 mineurs. Tous corrigés dans la v2.03.
+  - Exemples : une instance passive qui levait un arrêt de sécurité en prenant le relais ; un dépôt du dimanche
+    compté deux fois ; `InpResetHalt` laissé à `true` qui réarmait à chaque redémarrage.
+- **Troisième revue (changements de la v2.03).** 4 relecteurs, puis 4 vérificateurs contradictoires.
+  - 14 constats distincts : 1 bloquant, 4 importants, 9 mineurs. Tous corrigés dans la v2.03 finale.
+  - Le bloquant était un défaut ancien : pendant l'arrêt de sécurité, une position restée sans stop chez le
+    courtier n'avait plus de sortie d'urgence. Le 30/11/2011, la perte passait de 46 à 103 (sur 5 000).
+  - Autres exemples : un dépôt arrivé dans l'historique avec plus de 10 minutes de retard, compté deux fois ;
+    `InpResetHalt` qui réarmait un autre compte.
 - **Après correction.**
-  - Les trades de la v2.02 sont identiques octet pour octet à ceux des versions précédentes.
-  - Les 22 scénarios de panne (redémarrages, retraits, requotes, verrou, horloge, calendrier) se comportent comme
-    prévu.
+  - Les trades de la v2.03 finale sont identiques octet pour octet à ceux des v2.00, v2.01 et v2.02.
+  - Les 48 scénarios de panne (T1 à T48 : redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
+    calendrier, arrêt de sécurité, changement de compte) se comportent comme prévu.
   - Les tests des outils passent.
 
 ## 10. Prochaines étapes proposées

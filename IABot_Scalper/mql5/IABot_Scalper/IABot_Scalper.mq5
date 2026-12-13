@@ -12,13 +12,18 @@
 //| position rattachee par le resultat de l'ordre, positions non      |
 //| suivies reprises, stop verifie, verrou d'instance, controles BCE  |
 //| et horloge, entree manquee journalisee.                           |
-//| v2.03 (seconde revue) : depots et retraits du week-end vus, pic  |
-//| decale en proportion, solde controle contre l'historique avant   |
-//| tout pic ou arret, rearmement a usage unique, relais d'instance  |
-//| avec relecture de l'etat, journal tenu par la seule instance     |
-//| active, fichier d'etat remplace d'un coup, notifications de 255  |
-//| caracteres au plus et une fois par position, EURUSD exige en     |
-//| reel, export confirme, motif exact des entrees manquees.         |
+//| v2.03 (seconde revue) : depots et retraits du week-end vus, pic   |
+//| decale en proportion, solde controle contre l'historique avant    |
+//| tout pic ou arret, rearmement a usage unique, relais d'instance   |
+//| avec relecture de l'etat, journal tenu par la seule instance      |
+//| active, fichier d'etat ecrit a cote puis remplace, notifications  |
+//| de 255 caracteres au plus et une fois par position, EURUSD exige  |
+//| en reel, export confirme, motif exact des entrees manquees.       |
+//| Troisieme revue : stop repose et sortie d'urgence aussi pendant   |
+//| l'arret de securite, echec d'une sortie d'urgence notifie tout de |
+//| suite, operation de solde en transit jamais comptee deux fois,    |
+//| rearmement non transmis a un autre compte, dates BCE ajoutees     |
+//| dans l'ordre, copie .bak verifiee.                                |
 //| Fichier autonome (aucun include) : execution par OrderSend brut.  |
 //| Code en ASCII pur.                                                |
 //+------------------------------------------------------------------+
@@ -27,7 +32,7 @@
 #property description "IABot_Scalper : modules intraday a heures fixes (New York, Londres, Francfort, Tokyo)."
 #property description "Defaut : vente EURUSD 13:45-14:00 Francfort avant le benchmark BCE (candidat C6, NON VALIDE)."
 #property description "Stop loss obligatoire, risque en % du capital, perte du jour et drawdown plafonnes."
-#property description "Ne cloture jamais volontairement une position de moins de 5 minutes (contrat UE)."
+#property description "Aucune cloture volontaire avant 5 minutes (contrat UE), sauf position sans stop au-dela de son stop."
 
 //--- fuseaux horaires des places financieres
 enum ENUM_ZONE
@@ -190,6 +195,9 @@ double   g_histOffset = 0.0;       // reel : ecart durable solde - historique pr
 double   g_histGap = 0.0;          // reel : ecart solde - historique du dernier controle (0 si explique)
 double   g_histGapLast = 0.0;      // reel : ecart en cours d'observation
 datetime g_histGapSince = 0;       // reel : debut (GMT) de l'ecart en cours d'observation
+bool     g_histSettledOnce = false; // reel : solde deja explique depuis le demarrage (un ecart nouveau est en transit)
+bool     g_histGapNotified = false; // reel : ecart durable deja signale
+double   g_histRefOps = 0.0;        // reel : operations de solde de tout l'historique au dernier solde explique
 
 // fin du suivi d'une position par un module (le stop voulu n'a plus d'objet)
 void ClearModule(const int k)
@@ -220,6 +228,13 @@ string Key(const string suffix)
    return StringFormat("IABotScalper_%I64d_%s_%I64d_%s", StateLogin(), StateSymbol(), InpMagic, suffix);
   }
 
+// marque du rearmement deja fait : propre au terminal, au symbole et au magic, pas au compte (le parametre
+// InpResetHalt appartient au graphique : apres un changement de compte, laisse a true, il ne rearme pas l'autre compte)
+string RstKey()
+  {
+   return StringFormat("IABotScalper_%s_%I64d_rst", StateSymbol(), InpMagic);
+  }
+
 // racine des fichiers du dossier commun : "_tester" dans le testeur, numero de compte en reel (un backtest ne
 // melange jamais ses lignes au journal ni a l'export de la demo ou du reel)
 string FileBase()
@@ -236,8 +251,9 @@ string StateFileName()
    return FileBase() + "_etat.csv";
   }
 
-// ecrit un fichier temporaire puis remplace le fichier d'etat en une operation : une coupure pendant l'ecriture ne
-// laisse pas un fichier tronque. "rst" : rearmement deja fait (InpResetHalt encore a true)
+// ecrit un fichier temporaire puis remplace le fichier d'etat (FileMove) : une coupure pendant l'ecriture du
+// temporaire laisse l'ancien fichier intact ; un fichier coupe malgre tout serait lu comme illisible (arret par
+// prudence). "rst" : rearmement deja fait (InpResetHalt encore a true)
 void SaveStateFile()
   {
    static bool warned = false;
@@ -254,7 +270,7 @@ void SaveStateFile()
    FileWrite(h, "since", IntegerToString((long)g_peakSince));
    FileWrite(h, "balops", DoubleToString(g_balOps, 2));
    FileWrite(h, "halt", g_halted ? "1" : "0");
-   FileWrite(h, "rst", GlobalVariableCheck(Key("rst")) ? "1" : "0");
+   FileWrite(h, "rst", GlobalVariableCheck(RstKey()) ? "1" : "0");
    FileClose(h);
    if(!FileMove(tmp, FILE_COMMON, StateFileName(), FILE_COMMON | FILE_REWRITE))
      {
@@ -319,8 +335,8 @@ void SaveState()
    if(g_halted)
       GlobalVariableSet(Key("halt"), (double)TimeCurrent());
    // marque du rearmement deja fait, rafraichie tant que InpResetHalt reste a true (expiration de 4 semaines)
-   if(InpResetHalt && GlobalVariableCheck(Key("rst")))
-      GlobalVariableSet(Key("rst"), (double)TimeCurrent());
+   if(InpResetHalt && GlobalVariableCheck(RstKey()))
+      GlobalVariableSet(RstKey(), (double)TimeCurrent());
    GlobalVariablesFlush();
    SaveStateFile();
   }
@@ -1112,13 +1128,29 @@ void CloseAllMine(const string reason, const bool emergency)
      }
   }
 
-// echec de cloture d'une position qui a l'age minimal (Algo Trading coupe, marche ferme, rejet) : une notification
-void NotifyCloseFailure(const ulong ticket, const string what)
+// echec de cloture (Algo Trading coupe, marche ferme, rejet) : une notification par position. Cloture ordinaire :
+// seulement a partir de l'age minimal (avant, CloseTicket la refuse). Sortie d'urgence (emergency) : tout de suite,
+// la position n'a pas de stop chez le courtier
+void NotifyCloseFailure(const ulong ticket, const string what, const bool emergency = false)
   {
-   if(!IsMyPosition(ticket) || PositionAgeSec(ticket) < InpMinHoldSec || !FirstNotice(ticket, 2))
+   if(!IsMyPosition(ticket) || (!emergency && PositionAgeSec(ticket) < InpMinHoldSec) || !FirstNotice(ticket, 2))
       return;
-   Notify(StringFormat("IABot_Scalper %s : cloture impossible de la position #%I64u (%s) ; seul son stop la protege, nouvel essai a chaque minute",
-                       _Symbol, ticket, what));
+   bool noStop = (PositionGetDouble(POSITION_SL) <= 0.0);
+   Notify(StringFormat("IABot_Scalper %s : cloture impossible de la position #%I64u (%s) ; %s, nouvel essai a chaque minute",
+                       _Symbol, ticket, what, (noStop ? "AUCUN STOP chez le courtier : la fermer a la main" : "seul son stop la protege")));
+  }
+
+// positions de l'EA sans stop chez le courtier (messages : "seul le stop les protege" serait faux)
+int CountMyPositionsNoStop()
+  {
+   int n = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong tk = PositionGetTicket(i);
+      if(tk > 0 && IsMyPosition(tk) && PositionGetDouble(POSITION_SL) <= 0.0)
+         n++;
+     }
+   return n;
   }
 
 //+------------------------------------------------------------------+
@@ -1150,8 +1182,10 @@ void HaltCloseRetry()
    if(left > 0 && TimeCurrent() - g_lastHaltNotify >= 3600)
      {
       g_lastHaltNotify = TimeCurrent();
-      Notify(StringFormat("IABot_Scalper %s ARRETE : %d position(s) encore ouverte(s) malgre l'arret ; seul le stop protege",
-                          _Symbol, left));
+      int noStop = CountMyPositionsNoStop();
+      Notify(StringFormat("IABot_Scalper %s ARRETE : %d position(s) encore ouverte(s) malgre l'arret ; %s",
+                          _Symbol, left, (noStop > 0 ? StringFormat("%d SANS STOP chez le courtier : fermer a la main", noStop)
+                                                     : "seul le stop protege")));
      }
   }
 
@@ -1198,7 +1232,14 @@ double FloatingPnL()
    return f;
   }
 
-// depots, retraits et credits (deals de solde du compte) depuis `since` ; false si l'historique est indisponible
+// operation de solde, ni gain ni perte de trading : depot, retrait, credit, bonus. Une correction (sens non defini)
+// reste comptee dans le resultat : au pire un faux arret rare, rearmable, plutot qu'une vraie perte effacee
+bool IsBalanceOp(const long type)
+  {
+   return (type == DEAL_TYPE_BALANCE || type == DEAL_TYPE_CREDIT || type == DEAL_TYPE_BONUS);
+  }
+
+// depots, retraits, credits et bonus (deals de solde du compte) depuis `since` ; false si l'historique est indisponible
 bool BalanceOpsSince(const datetime since, double &sum)
   {
    sum = 0.0;
@@ -1211,8 +1252,7 @@ bool BalanceOpsSince(const datetime since, double &sum)
       ulong tk = HistoryDealGetTicket(i);
       if(tk == 0)
          continue;
-      long type = HistoryDealGetInteger(tk, DEAL_TYPE);
-      if(type == DEAL_TYPE_BALANCE || type == DEAL_TYPE_CREDIT)
+      if(IsBalanceOp(HistoryDealGetInteger(tk, DEAL_TYPE)))
          sum += HistoryDealGetDouble(tk, DEAL_PROFIT);
      }
    return true;
@@ -1221,25 +1261,34 @@ bool BalanceOpsSince(const datetime since, double &sum)
 // reel : le solde (credit compris) est-il explique par l'historique ? Somme de tous les deals depuis l'ouverture du
 // compte, depot initial compris. Un ecart signale une operation de solde ou une cloture deja dans le solde mais pas
 // encore dans l'historique (ou l'inverse) : pic et drawdown attendent (sinon depot compte deux fois, faux arret sur
-// un retrait). Un ecart inchange pendant 10 min (historique archive ou incomplet) devient la reference.
+// un retrait). Au demarrage, un ecart positif inchange pendant 10 min (historique archive ou incomplet) devient la
+// reference. Un ecart apparu apres un solde explique, ou negatif, est une operation en transit : attendu 24 h au
+// plus (notification apres 10 min), sauf l'arrivee d'une operation deja dans la reference.
 bool HistorySettled()
   {
    g_histGap = 0.0;
    if(g_isTester || !HistorySelect(0, HISTORY_END))
       return true;
    double sum = 0.0;
+   double ops = 0.0;
    int total = HistoryDealsTotal();
    for(int i = 0; i < total; i++)
      {
       ulong tk = HistoryDealGetTicket(i);
-      if(tk > 0)
-         sum += HistoryDealGetDouble(tk, DEAL_PROFIT) + HistoryDealGetDouble(tk, DEAL_COMMISSION) +
-                HistoryDealGetDouble(tk, DEAL_SWAP) + HistoryDealGetDouble(tk, DEAL_FEE);
+      if(tk == 0)
+         continue;
+      sum += HistoryDealGetDouble(tk, DEAL_PROFIT) + HistoryDealGetDouble(tk, DEAL_COMMISSION) +
+             HistoryDealGetDouble(tk, DEAL_SWAP) + HistoryDealGetDouble(tk, DEAL_FEE);
+      if(IsBalanceOp(HistoryDealGetInteger(tk, DEAL_TYPE)))
+         ops += HistoryDealGetDouble(tk, DEAL_PROFIT);
      }
    double gap = AccountInfoDouble(ACCOUNT_BALANCE) + AccountInfoDouble(ACCOUNT_CREDIT) - sum - g_histOffset;
    if(MathAbs(gap) < 0.05)
      {
       g_histGapSince = 0;
+      g_histSettledOnce = true;
+      g_histGapNotified = false;
+      g_histRefOps = ops;
       return true;
      }
    g_histGap = gap;
@@ -1252,11 +1301,42 @@ bool HistorySettled()
      }
    if(now - g_histGapSince < 600)
       return false;
+   string why = "historique archive ou incomplet";
+   // ecart apparu apres un solde explique, ou negatif : operation en transit, pas prise comme reference avant 24 h
+   // (un depot serait compte deux fois, un retrait pris pour une perte). Sauf l'arrivee dans l'historique d'une
+   // operation deja dans la reference (en transit quand elle a ete prise) : deja dans l'equity et dans le pic, la
+   // reference la suit sans decaler le pic
+   if(g_histSettledOnce || gap < 0.0)
+     {
+      double since = 0.0;
+      if(g_histOffset != 0.0 && MathAbs(gap + ops - g_histRefOps) < 0.05 && BalanceOpsSince(g_peakSince, since))
+        {
+         g_balOps = since;
+         SaveState();
+         why = "operation deja dans la reference et arrivee dans l'historique : pic inchange";
+        }
+      else if(now - g_histGapSince < 86400)
+        {
+         if(!g_histGapNotified)
+           {
+            g_histGapNotified = true;
+            LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis 10 min : operation en transit ; entrees suspendues jusqu'a son arrivee dans l'historique (24 h au plus)",
+                        gap));
+            Notify(StringFormat("IABot_Scalper %s : solde et historique ecartes de %.2f depuis 10 min : entrees suspendues jusqu'a l'arrivee de l'operation dans l'historique (24 h au plus)",
+                                _Symbol, gap));
+           }
+         return false;
+        }
+      else
+         why = "ecart durable";
+     }
+   LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis %d min (%s) : ecart pris comme reference",
+               gap, (int)((now - g_histGapSince) / 60), why));
    g_histOffset += gap;
+   g_histRefOps = ops;
    g_histGapSince = 0;
    g_histGap = 0.0;
-   LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis 10 min (historique archive ou incomplet) : ecart pris comme reference",
-               gap));
+   g_histSettledOnce = true;
    return true;
   }
 
@@ -1682,8 +1762,21 @@ bool LoadEcbDates()
    if(!AddEcbDates(EcbBuiltinDates(), false))
       return false;
    int builtin = g_ecbCount;
+   datetime builtinLast = g_ecbLast;
    if(!AddEcbDates(InpEcbExtraDates, true))
       return false;
+   // dates ajoutees : apres la liste integree et dans l'ordre (une faute sur l'annee casse l'ordre : 2027 pour 2028
+   // tomberait pres d'une date integree, la vraie date serait perdue en silence)
+   for(int i = builtin; i < g_ecbCount; i++)
+     {
+      datetime before = (i == builtin) ? builtinLast : g_ecb[i - 1];
+      if(g_ecb[i] <= before)
+        {
+         PrintFormat("IABot_Scalper: date BCE %s placee apres %s : faute sur l'annee ou ordre (InpEcbExtraDates : dates apres la liste integree, dans l'ordre)",
+                     TimeToString(g_ecb[i], TIME_DATE), TimeToString(before, TIME_DATE));
+         return false;
+        }
+     }
    // date ajoutee a plus d'un an de la date precedente de la liste (faute de frappe : 2082 pour 2028, ou dates
    // intermediaires oubliees) : refusee, elle repousserait la fin de liste et couperait les alertes
    for(int i = builtin; i < g_ecbCount; i++)
@@ -1919,7 +2012,7 @@ void ModuleExit(const int k, const datetime utcNow)
                                 _Symbol, tk, (int)age, (age < InpMinHoldSec ? " : AVANT la duree minimale" : "")));
             return;
            }
-         NotifyCloseFailure(tk, "stop voulu franchi");
+         NotifyCloseFailure(tk, "stop voulu franchi", true);
         }
       else
          EnsureStop(tk, g_st[k].stopPrice, k);
@@ -1931,6 +2024,22 @@ void ModuleExit(const int k, const datetime utcNow)
       else
          NotifyCloseFailure(tk, "sortie a l'heure prevue");
      }
+  }
+
+// deal d'entree du module k depuis l'heure d'entree du jour (fait avant un redemarrage ou un relais ; suppose, comme
+// la reprise des positions, que le courtier garde le commentaire "|M1" de l'ordre)
+bool EnteredSince(const int k, const datetime tInUtc)
+  {
+   if(!HistorySelect(UtcToServer(tInUtc) - 60, HISTORY_END))
+      return false;
+   for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+     {
+      ulong d = HistoryDealGetTicket(i);
+      if(d > 0 && HistoryDealGetInteger(d, DEAL_MAGIC) == InpMagic && HistoryDealGetString(d, DEAL_SYMBOL) == _Symbol &&
+         HistoryDealGetInteger(d, DEAL_ENTRY) == DEAL_ENTRY_IN && ModuleOfComment(HistoryDealGetString(d, DEAL_COMMENT)) == k)
+         return true;
+     }
+   return false;
   }
 
 // entree a l'heure effective du module
@@ -1962,8 +2071,10 @@ void ModuleEntry(const int k, const datetime utcNow)
             excl = "jour de decision de la BCE";
          if(excl != "")
             LogDecision("REFUS", k, StringFormat("%s (barre de %02d:%02d absente)", excl, inMin / 60, inMin % 60));
+         else if(g_firstBarUtc > tIn && EnteredSince(k, tIn))
+            PrintFormat("IABot_Scalper: module %d : entree du jour deja faite avant ce demarrage", k + 1);
          else if(g_firstBarUtc > tIn)
-            LogDecision("REFUS", k, StringFormat("demarrage ou relais apres l'heure d'entree %02d:%02d (premiere barre %02d:%02d) : entree du jour non tentee",
+            LogDecision("REFUS", k, StringFormat("demarrage ou relais apres l'heure d'entree %02d:%02d (premiere barre %02d:%02d) : pas d'entree apres ce demarrage",
                         inMin / 60, inMin % 60, lm / 60, lm % 60));
          else
             LogDecision("REFUS", k, StringFormat("entree manquee : aucune barre traitee a %02d:%02d (premiere barre %02d:%02d)",
@@ -2390,8 +2501,9 @@ void UpdatePanel(const datetime utcNow)
                         g_mod[k].entryMin / 60, g_mod[k].entryMin % 60, g_mod[k].exitMin / 60, g_mod[k].exitMin % 60,
                         g_st[k].ticket > 0 ? "en position" : "en attente");
      }
-   double dd = (g_peakEquity > 0.0) ? (g_peakEquity - AccountInfoDouble(ACCOUNT_EQUITY)) / g_peakEquity * 100.0 : 0.0;
-   s += StringFormat("Risque %.2f%% | DD depuis le pic %.2f%% (max %.1f%%)", InpRiskPct, dd, InpMaxDDPct);
+   double dd = (g_peakEquity > 0.0) ? MathMax((g_peakEquity - AccountInfoDouble(ACCOUNT_EQUITY)) / g_peakEquity * 100.0, 0.0) : 0.0;
+   s += (g_histGap != 0.0) ? StringFormat("Risque %.2f%% | DD en attente : solde pas encore dans l'historique (max %.1f%%)", InpRiskPct, InpMaxDDPct)
+        : StringFormat("Risque %.2f%% | DD depuis le pic %.2f%% (max %.1f%%)", InpRiskPct, dd, InpMaxDDPct);
    Comment(s);
   }
 
@@ -2508,25 +2620,29 @@ void InitPeak()
      }
    else
      {
-      // nouvel etat : pic = equity expliquee par l'historique (une operation en transit est reportee a son arrivee).
-      // Operations de solde suivies depuis une heure avant le demarrage : un depot ou un retrait deja dans le solde
-      // mais arrive dans l'historique apres le demarrage, date d'avant, est compte (sinon faux drawdown d'un retrait)
-      g_peakEquity = MathMax(AccountInfoDouble(ACCOUNT_EQUITY) - g_histGap, 0.0);
+      // nouvel etat : pic = equity, moins un depot en transit (decale a son arrivee). Un retrait en transit n'est pas
+      // rajoute : date de plus d'une heure, il ne serait jamais decale (faux drawdown). Operations de solde suivies
+      // depuis une heure avant le demarrage : un depot ou un retrait deja dans le solde mais arrive dans l'historique
+      // apres le demarrage, date d'avant, est compte
+      g_peakEquity = MathMax(AccountInfoDouble(ACCOUNT_EQUITY) - MathMax(g_histGap, 0.0), 0.0);
       datetime nowSrv = TimeCurrent();
       g_peakSince = (nowSrv > 3600) ? (datetime)(nowSrv - 3600) : nowSrv;
       g_balOps = 0.0;
       if(!g_isTester && !BalanceOpsSince(g_peakSince, g_balOps))
          g_balOps = 0.0;
       // fichier d'etat present mais illisible (ecriture interrompue, modification a la main) : l'etat perdu pouvait
-      // etre un arret de securite ; par prudence l'EA s'arrete (copie .bak gardee) et previent
+      // etre un arret de securite ; par prudence l'EA s'arrete (copie .bak gardee si elle peut etre ecrite) et previent
       if(!g_isTester && FileIsExist(StateFileName(), FILE_COMMON))
         {
          string bak = FileBase() + "_etat.bak";
-         FileCopy(StateFileName(), FILE_COMMON, bak, FILE_COMMON | FILE_REWRITE);
+         string copie = "copie dans " + bak;
+         ResetLastError();
+         if(!FileCopy(StateFileName(), FILE_COMMON, bak, FILE_COMMON | FILE_REWRITE))
+            copie = StringFormat("copie dans %s impossible, erreur %d", bak, GetLastError());
          g_halted = true;
-         LogDecision("ANOMALIE", -1, "fichier d'etat illisible (copie dans " + bak + ") : ARRET DE SECURITE par prudence");
-         Notify(StringFormat("IABot_Scalper %s : fichier d'etat illisible (copie %s) : ARRET DE SECURITE par prudence ; verifier puis rearmer (InpResetHalt=true puis false)",
-                             _Symbol, bak));
+         LogDecision("ANOMALIE", -1, "fichier d'etat illisible (" + copie + ") : ARRET DE SECURITE par prudence");
+         Notify(StringFormat("IABot_Scalper %s : fichier d'etat illisible (%s) : ARRET DE SECURITE par prudence ; verifier puis rearmer (InpResetHalt=true puis false)",
+                             _Symbol, copie));
         }
      }
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -2557,18 +2673,18 @@ void ApplyResetIfAsked()
    bool fHalt = false;
    bool fRst = false;
    LoadStateFile(fPeak, fSince, fBalOps, fHalt, fRst);
-   bool done = GlobalVariableCheck(Key("rst")) || fRst;
+   bool done = GlobalVariableCheck(RstKey()) || fRst;
    if(!InpResetHalt)
      {
-      if(GlobalVariableCheck(Key("rst")))
-         GlobalVariableDel(Key("rst"));
+      if(GlobalVariableCheck(RstKey()))
+         GlobalVariableDel(RstKey());
       return;
      }
    if(done)
      {
-      GlobalVariableSet(Key("rst"), (double)TimeCurrent());
-      Notify(StringFormat("IABot_Scalper %s : InpResetHalt encore a true, rearmement deja fait (sans effet) ; le remettre a false",
-                          _Symbol));
+      GlobalVariableSet(RstKey(), (double)TimeCurrent());
+      Notify(StringFormat("IABot_Scalper %s : InpResetHalt encore a true, rearmement deja fait (sans effet sur le compte %I64d) ; le remettre a false",
+                          _Symbol, StateLogin()));
       return;
      }
    GlobalVariableDel(Key("halt"));
@@ -2576,11 +2692,11 @@ void ApplyResetIfAsked()
    GlobalVariableDel(Key("since"));
    GlobalVariableDel(Key("balops"));
    FileDelete(StateFileName(), FILE_COMMON);
-   GlobalVariableSet(Key("rst"), (double)TimeCurrent());
+   GlobalVariableSet(RstKey(), (double)TimeCurrent());
    GlobalVariablesFlush();
-   LogDecision("REARMEMENT", -1, "arret de securite efface, pic remis a l'equity actuelle");
-   Notify(StringFormat("IABot_Scalper %s : arret de securite rearme, pic remis a l'equity actuelle ; remettre InpResetHalt a false",
-                       _Symbol));
+   LogDecision("REARMEMENT", -1, StringFormat("arret de securite efface sur le compte %I64d, pic remis a l'equity actuelle", StateLogin()));
+   Notify(StringFormat("IABot_Scalper %s : arret de securite rearme sur le compte %I64d, pic remis a l'equity actuelle ; remettre InpResetHalt a false",
+                       _Symbol, StateLogin()));
   }
 
 // instance active (demarrage, ou relais d'une instance passive) : journal ouvert, rearmement eventuel (demarrage
@@ -2683,15 +2799,26 @@ int TrackedCount()
    return n;
   }
 
-// positions de ce magic sur tous les symboles (demarrage refuse apres un changement de symbole du graphique)
-int CountMagicPositions()
+// positions de ce magic, sur tous les symboles, sans instance active pour les gerer (demarrage refuse apres un
+// changement de symbole ou de parametre) : une position dont le symbole a le verrou d'une autre instance, avec un
+// battement de moins de 3 min, est geree par elle. noStop : celles qui n'ont pas de stop chez le courtier
+int CountMagicPositions(int &noStop)
   {
    int n = 0;
+   noStop = 0;
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
       ulong tk = PositionGetTicket(i);
-      if(tk > 0 && PositionGetInteger(POSITION_MAGIC) == InpMagic)
-         n++;
+      if(tk == 0 || PositionGetInteger(POSITION_MAGIC) != InpMagic)
+         continue;
+      string pre = StringFormat("IABotScalper_%I64d_%s_%I64d_", login, PositionGetString(POSITION_SYMBOL), InpMagic);
+      if(GlobalVariableCheck(pre + "owner") && GlobalVariableGet(pre + "owner") != g_token &&
+         GlobalVariableCheck(pre + "beat") && (double)TimeGMT() - GlobalVariableGet(pre + "beat") < 180.0)
+         continue;
+      n++;
+      if(PositionGetDouble(POSITION_SL) <= 0.0)
+         noStop++;
      }
    return n;
   }
@@ -2732,6 +2859,12 @@ int OnInit()
    g_histGap = 0.0;
    g_histGapLast = 0.0;
    g_histGapSince = 0;
+   g_histSettledOnce = false;
+   g_histGapNotified = false;
+   g_histRefOps = 0.0;
+   // annonces rechargees avec les devises du nouveau reglage (InpNewsCurrencies)
+   g_newsCount = 0;
+   g_newsLoadedUntil = 0;
    g_noticePos = 0;
    for(int i = 0; i < NOTICE_SLOTS; i++)
       g_noticeKey[i] = 0;
@@ -2775,19 +2908,24 @@ void OnDeinit(const int reason)
       // retrait de l'EA, fermeture du graphique ou du terminal, changement de compte ou de modele : les positions
       // ouvertes ne sont plus gerees (aucune sortie a l'heure prevue)
       int open = same ? CountMyPositions() : TrackedCount();
+      int noStop = same ? CountMyPositionsNoStop() : 0;
       if(open > 0 && (reason == REASON_REMOVE || reason == REASON_CHARTCLOSE || reason == REASON_ACCOUNT ||
                       reason == REASON_TEMPLATE || reason == REASON_CLOSE || reason == REASON_PROGRAM))
-         Notify(StringFormat("IABot_Scalper %s : EA arrete (%s, raison %d) avec %d position(s) ouverte(s)%s : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30",
+         Notify(StringFormat("IABot_Scalper %s : EA arrete (%s, raison %d) avec %d position(s) ouverte(s)%s : %s",
                              StateSymbol(), DeinitText(reason), reason, open,
-                             (reason == REASON_ACCOUNT ? StringFormat(" sur le compte %I64d", g_login) : "")));
+                             (reason == REASON_ACCOUNT ? StringFormat(" sur le compte %I64d", g_login) : ""),
+                             (noStop > 0 ? StringFormat("%d SANS STOP chez le courtier ; relancer l'EA ou fermer a la main", noStop)
+                                         : "seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30")));
       ReleaseLock();
      }
    else if(!g_isTester && reason == REASON_INITFAILED)
      {
       // demarrage refuse (parametre invalide, symbole autre qu'EURUSD) : l'EA est retire du graphique
-      int mine = g_passive ? 0 : CountMagicPositions();
+      int noStop = 0;
+      int mine = g_passive ? 0 : CountMagicPositions(noStop);
       Notify(StringFormat("IABot_Scalper %s : demarrage refuse (parametre ou symbole, voir l'onglet Experts) : EA retire%s", _Symbol,
-                          (mine > 0 ? StringFormat(" ; %d position(s) de ce magic ouverte(s), protegee(s) par leur seul stop", mine) : "")));
+                          (mine == 0 ? "" : noStop > 0 ? StringFormat(" ; %d position(s) de ce magic ouverte(s) sans EA, dont %d SANS STOP chez le courtier", mine, noStop)
+                                                       : StringFormat(" ; %d position(s) de ce magic ouverte(s), protegee(s) par leur seul stop", mine))));
      }
    if(g_logHandle != INVALID_HANDLE)
      {
@@ -2830,10 +2968,12 @@ void OnTimer()
          Notify(StringFormat("IABot_Scalper %s : liste des decisions BCE epuisee le %s ; ajouter les dates suivantes dans InpEcbExtraDates",
                              _Symbol, TimeToString(g_ecbLast, TIME_DATE)));
         }
-      Push(StringFormat("IABot_Scalper %s : equity %.2f, DD %.2f%%, %s", _Symbol,
-                          AccountInfoDouble(ACCOUNT_EQUITY),
-                          g_peakEquity > 0.0 ? (g_peakEquity - AccountInfoDouble(ACCOUNT_EQUITY)) / g_peakEquity * 100.0 : 0.0,
-                          g_halted ? "ARRETE" : "actif"));
+      // pic provisoire tant que le solde n'est pas explique par l'historique : pas de drawdown affiche
+      double eqNow = AccountInfoDouble(ACCOUNT_EQUITY);
+      double ddNow = (g_peakEquity > 0.0) ? MathMax((g_peakEquity - eqNow) / g_peakEquity * 100.0, 0.0) : 0.0;
+      Push(StringFormat("IABot_Scalper %s : equity %.2f, DD %s, %s", _Symbol, eqNow,
+                        (g_histGap != 0.0) ? "en attente (solde pas encore dans l'historique)" : StringFormat("%.2f%%", ddNow),
+                        g_halted ? "ARRETE" : "actif"));
      }
   }
 
@@ -2851,14 +2991,16 @@ void OnTick()
    SyncModuleTickets();
    AdoptOrphans();
    CheckDrawdown();
+   // toutes les sorties avant toute entree (une jambe sort quand l'autre entre), aussi pendant l'arret de securite :
+   // stop repose s'il manque, sortie d'urgence si le prix a franchi le stop voulu (l'arret ne ferme rien avant 330 s)
+   for(int k = 0; k < MAX_MODULES; k++)
+      ModuleExit(k, utcNow);
    if(g_halted)
      {
       HaltCloseRetry();
       UpdatePanel(utcNow);
       return;
      }
-   for(int k = 0; k < MAX_MODULES; k++)
-      ModuleExit(k, utcNow);       // toutes les sorties avant toute entree (une jambe sort quand l'autre entre)
    // chaque module refait le controle du drawdown a son heure d'entree et journalise le motif d'un refus
    for(int m = 0; m < MAX_MODULES; m++)
       ModuleEntry(m, utcNow);

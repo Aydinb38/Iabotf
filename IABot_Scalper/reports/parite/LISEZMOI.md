@@ -1,4 +1,10 @@
-# Parité EA ↔ simulateur (IABot_Scalper v2.00, confirmée pour la v2.01 et la v2.02)
+# Parité EA ↔ simulateur (IABot_Scalper v2.00, confirmée pour les v2.01, v2.02 et v2.03)
+
+**v2.03 (2026-12-13, corrections des deuxième et troisième revues, `docs/REVUE.md` §5 et §6).** Les changements
+portent sur le fonctionnement en démo et en réel : solde contrôlé contre l'historique, dépôts et retraits en
+transit, relais d'instance, réarmement, arrêt de sécurité avec une position sans stop, notifications. Les trades de
+C6, C8 et C10 de la v2.03 finale sont **identiques octet pour octet** à ceux de la v2.02, et ceux de C6 à la
+référence de la v2.00 (`emu_C6_trades.csv`) : comparaison `cmp`, voir `emulateur_runs_v203.txt`.
 
 **v2.02 (2026-12-13, corrections de la revue indépendante, `docs/REVUE.md`).** Les changements portent sur la
 sécurité et le suivi :
@@ -14,7 +20,7 @@ la v2.00 : comparaison `cmp`, voir `emulateur_runs_v202.txt`.
 **v2.01.** Les changements portaient sur le suivi : journal, export des trades et cotes au journal. Les trades
 étaient déjà identiques à ceux de la v2.00 (`emulateur_runs_v201.txt`).
 
-La parité ci-dessous vaut donc pour les trois versions (`../fumee/LISEZMOI.md`).
+La parité ci-dessous vaut donc pour les quatre versions (`../fumee/LISEZMOI.md`).
 
 Date : 2026-12-13. **Non exécuté par Claude dans MetaTrader 5** (Wine/MT5 indisponibles dans le conteneur, voir
 `docs/ENVIRONNEMENT.md`). L'EA a été compilé et exécuté dans l'émulateur MQL5 du projet (`tools/mql5emu` :
@@ -62,4 +68,5 @@ Fichiers :
 - `emulateur_runs.txt` : rapports de l'émulateur ;
 - `parite_ea_simulateur.txt` : sorties brutes des trois contrôles ;
 - `emu_C6_trades.csv` : trades de l'EA avec les réglages par défaut ;
-- `emulateur_runs_v201.txt` : relance de la v2.01 (non-régression).
+- `emulateur_runs_v201.txt` : relance de la v2.01 (non-régression) ;
+- `emulateur_runs_v202.txt` et `emulateur_runs_v203.txt` : relances des v2.02 et v2.03 (non-régression).

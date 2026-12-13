@@ -38,11 +38,36 @@ static datetime parse_date(const std::string& s) {
 // TimeCurrent stays on the last quote, like a live terminal over the week-end), balance deals visible only after a delay
 // (--balance-lag), terminal global variables changed by another instance (--gv-at), account number changed just
 // before OnDeinit (--deinit-login) and closing deals that reach the history after the balance (--close-deal-lag-ms,
-// Sleep() lets that time pass). None of them is active by default: runs without these options are unchanged.
+// Sleep() lets that time pass). Third review: account credit, account operations of any deal type (--acct-op:
+// balance, credit, bonus, correction, optionally visible in the history after a delay), history deals dated freely and
+// visible at a given time without any balance change (--hist-deal: history ahead of or behind the balance), phase of
+// the minute timer (--timer-phase: first OnTimer N s after OnInit, set in MT5 by the time the EA was attached) and a
+// reinitialisation during the run (--reinit-at: OnDeinit(reason), new inputs, then OnInit in the same program, its
+// global variables kept, as MT5 does on a change of parameters). None of them is active by default: runs without
+// these options are unchanged.
 struct GvOp { datetime t; std::string name; std::string val; };
 struct PendingDeal { datetime visible; datetime t; double amt; };
 static std::vector<GvOp> g_gvops; static size_t g_next_gv = 0;
 static std::vector<PendingDeal> g_pending;
+// --acct-op and --hist-deal (see above)
+struct AcctOp { datetime t; double amt; int type; long lag; bool done; };
+struct HistDeal { datetime visible; datetime t; double amt; int type; bool done; };
+static std::vector<AcctOp> g_acct; static std::vector<HistDeal> g_hist;
+static void add_typed_deal(datetime t, double amt, int type, const char* why) {
+  EmuPos none{}; add_deal(type, DEAL_ENTRY_IN, none, 0, 0, amt, 0, 0, DEAL_REASON_CLIENT, string(why));
+  E.deals.back().time = t; E.deals.back().time_msc = (long)t * 1000;
+}
+static void account_ops(datetime now) {
+  for (auto& o : g_acct) if (!o.done && o.t <= now) {
+    o.done = true; if (o.type == DEAL_TYPE_CREDIT) E.credit += o.amt; else E.balance += o.amt;
+    if (o.lag <= 0) add_typed_deal(o.t, o.amt, o.type, "acctop"); else g_hist.push_back(HistDeal{o.t + o.lag, o.t, o.amt, o.type, false});
+    if (!E.cfg.quiet) printf("acct op type %d %+.2f at %s (lag %ld s, balance %.2f, credit %.2f)\n", o.type, o.amt, fmt_time(o.t).c_str(), o.lag, E.balance, E.credit);
+  }
+  for (auto& h : g_hist) if (!h.done && h.visible <= now) {
+    h.done = true; add_typed_deal(h.t, h.amt, h.type, "histdeal");
+    if (!E.cfg.quiet) printf("hist deal type %d %+.2f (time %s) visible at %s\n", h.type, h.amt, fmt_time(h.t).c_str(), fmt_time(now).c_str());
+  }
+}
 static void apply_gv_ops(datetime now) {
   while (g_next_gv < g_gvops.size() && g_gvops[g_next_gv].t <= now) {
     GvOp& o = g_gvops[g_next_gv];
@@ -63,11 +88,15 @@ static void flush_pending(datetime now) {
   }
 }
 
+struct ReinitOp { std::string when; int reason; std::string sets; };
+static std::vector<ReinitOp> g_reinit;
+static size_t g_next_reinit = 0;
+
 int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state, login_from_s; bool spread_set = false, comm_set = false, swap_set = false;
   std::vector<std::pair<std::string, double>> balance_ops_s;
-  bool idle_timer = false; long balance_lag = 0; long deinit_login = -1;
+  bool idle_timer = false; long balance_lag = 0; long deinit_login = -1; long timer_phase = -1;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true, has_tv = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -123,6 +152,19 @@ int main(int argc, char** argv) {
       if (p == std::string::npos) { fprintf(stderr, "bad --balance-op %s\n", kv.c_str()); exit(2); }
       balance_ops_s.push_back({kv.substr(0, p), std::stod(kv.substr(p + 1))});
     }
+    else if (a == "--acct-op") {  // "YYYY-MM-DD HH:MM:SS|amount|type[|lag]": balance (credit if type 3) changes then; deal of that type, in the history after lag s
+      std::string kv = next(); std::vector<std::string> f; size_t b = 0, e;
+      while ((e = kv.find('|', b)) != std::string::npos) { f.push_back(kv.substr(b, e - b)); b = e + 1; } f.push_back(kv.substr(b));
+      if (f.size() < 3) { fprintf(stderr, "bad --acct-op %s\n", kv.c_str()); exit(2); }
+      g_acct.push_back(AcctOp{parse_date(f[0]), std::stod(f[1]), std::stoi(f[2]), f.size() > 3 ? std::stol(f[3]) : 0, false});
+    }
+    else if (a == "--hist-deal") {  // "VISIBLE|DEALTIME|amount|type": deal added to the history at VISIBLE, dated DEALTIME, balance unchanged
+      std::string kv = next(); std::vector<std::string> f; size_t b = 0, e;
+      while ((e = kv.find('|', b)) != std::string::npos) { f.push_back(kv.substr(b, e - b)); b = e + 1; } f.push_back(kv.substr(b));
+      if (f.size() < 4) { fprintf(stderr, "bad --hist-deal %s\n", kv.c_str()); exit(2); }
+      g_hist.push_back(HistDeal{parse_date(f[0]), parse_date(f[1]), std::stod(f[2]), std::stoi(f[3]), false});
+    }
+    else if (a == "--timer-phase") timer_phase = std::stol(next());   // first OnTimer N s after OnInit (attach phase)
     else if (a == "--idle-timer") idle_timer = true;          // live: OnTimer keeps running between quotes
     else if (a == "--balance-lag") balance_lag = std::stol(next());   // seconds before a balance deal is visible
     else if (a == "--deinit-login") deinit_login = std::stol(next()); // ACCOUNT_LOGIN seen by OnDeinit on --stop-at
@@ -137,6 +179,10 @@ int main(int argc, char** argv) {
     else if (a == "--equity") equity_out = next();
     else if (a == "--log") log_out = next();
     else if (a == "--quiet") E.cfg.quiet = true;
+    else if (a == "--reinit-at") {  // "YYYY-MM-DD HH:MM[:SS]|reason|Inp=val;Inp=val" : OnDeinit(reason) then OnInit() in the same program (globals kept)
+      std::string v = next(); auto p1 = v.find('|'); auto p2 = v.find('|', p1 + 1);
+      g_reinit.push_back({v.substr(0, p1), std::stoi(v.substr(p1 + 1, p2 - p1 - 1)), p2 == std::string::npos ? std::string() : v.substr(p2 + 1)});
+    }
     else if (a == "--set") { std::string kv = next(); auto p = kv.find('='); sets.push_back({kv.substr(0, p), kv.substr(p + 1)}); }
     else { fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
   }
@@ -169,6 +215,7 @@ int main(int argc, char** argv) {
     if (!sf) { fprintf(stderr, "cannot read state %s\n", load_state.c_str()); return 2; }
     while (sf >> tag) {
       if (tag == "balance") sf >> E.balance;
+      else if (tag == "credit") sf >> E.credit;
       else if (tag == "next_ticket") sf >> E.next_ticket;
       else if (tag == "gv") { std::string k; double v; sf >> k >> v; E.gv[k] = v; }
       else if (tag == "pos") {
@@ -242,6 +289,7 @@ int main(int argc, char** argv) {
           next_bop++;
         }
         flush_pending(w);
+        account_ops(w);
         apply_gv_ops(w);
 #ifdef HAS_ONTIMER
         if (E.timer_sec > 0 && w >= E.next_timer) { E.next_timer = w + E.timer_sec; OnTimer(); }
@@ -274,6 +322,7 @@ int main(int argc, char** argv) {
           return 3;
         }
         E.last_day = b.t - b.t % 86400;
+        if (timer_phase >= 0 && E.timer_sec > 0) E.next_timer = E.tick.time + timer_phase;
         continue;
       }
       // daily swap at server midnight (triple on the night to Thursday)
@@ -294,7 +343,22 @@ int main(int argc, char** argv) {
         next_bop++;
       }
       if (!g_pending.empty()) flush_pending(E.tick.time);
+      account_ops(E.tick.time);
       if (g_next_gv < g_gvops.size()) apply_gv_ops(E.tick.time);
+      while (g_next_reinit < g_reinit.size() && E.tick.time >= parse_date(g_reinit[g_next_reinit].when)) {
+        const ReinitOp& op = g_reinit[g_next_reinit++];
+        printf("reinit at %s : OnDeinit(%d), inputs [%s], OnInit()\n", fmt_time(E.tick.time).c_str(), op.reason, op.sets.c_str());
+        OnDeinit(op.reason);
+        std::stringstream ss(op.sets); std::string kv;
+        while (std::getline(ss, kv, ';')) {
+          if (kv.empty()) continue;
+          auto q = kv.find('='); auto it = InputReg::table().find(kv.substr(0, q));
+          if (it == InputReg::table().end()) { fprintf(stderr, "unknown input %s\n", kv.c_str()); return 2; }
+          it->second(kv.substr(q + 1));
+        }
+        int rc = OnInit();
+        if (rc != INIT_SUCCEEDED) { fprintf(stderr, "OnInit failed with code %d (reinit)\n", rc); OnDeinit(REASON_INITFAILED); return 3; }
+      }
       E.check_stops();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
@@ -317,7 +381,7 @@ int main(int argc, char** argv) {
     OnDeinit(E.cfg.deinit_reason);
     std::ofstream sf(save_state);
     sf.precision(10);
-    sf << "balance " << E.balance << "\nnext_ticket " << E.next_ticket << "\n";
+    sf << "balance " << E.balance << "\ncredit " << E.credit << "\nnext_ticket " << E.next_ticket << "\n";
     for (auto& kv : E.gv) sf << "gv " << kv.first << " " << kv.second << "\n";
     for (auto& p : E.pos) sf << "pos " << p.ticket << " " << p.identifier << " " << p.type << " " << p.volume << " " << p.open << " " << p.sl
        << " " << p.tp << " " << p.time << " " << p.time_msc << " " << p.magic << " " << p.swap << " " << p.initVolume << " " << p.initSL

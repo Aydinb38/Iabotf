@@ -17,7 +17,8 @@ redémarrages, notifications), pas la logique de trading.
 - Les noms des fichiers et des variables globales ne changent pas : le pic et un éventuel arrêt de sécurité de la
   v2.02 sont repris.
 - **`InpResetHalt` ne vaut plus qu'une fois.** Laissé à `true`, il ne réarme plus à chaque redémarrage ; l'EA le
-  signale. Pour réarmer de nouveau : `false`, puis `true`.
+  signale. Pour réarmer de nouveau : `false`, puis `true`. Après un changement de compte, laissé à `true`, il ne
+  réarme pas l'autre compte.
 - **EURUSD seulement.** En démo et en réel, l'EA refuse de démarrer sur un symbole dont le nom ne contient pas
   `EURUSD`. Un suffixe du courtier (`EURUSD.a`) est accepté.
 - **Un seul terminal par compte** (`docs/GUIDE_INSTALLATION.md` §5) : le verrou ne voit pas un second terminal.
@@ -25,9 +26,11 @@ redémarrages, notifications), pas la logique de trading.
 **EA :**
 - **Solde contrôlé contre l'historique.** Tant que le solde n'est pas expliqué par l'historique des deals (dépôt ou
   retrait pas encore arrivé dans l'historique), l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas.
-  Un écart figé pendant 10 minutes (historique archivé ou incomplet) devient la référence, avec une ligne
-  `ATTENTION`. Juste après sa propre clôture, l'EA attend jusqu'à 2 s que l'historique rattrape le solde avant de
-  refuser une entrée (modules 1 et 2 activés : la jambe 2 entre à la minute où la 1 sort).
+  Au démarrage, un écart positif figé pendant 10 minutes (historique archivé) devient la référence, avec une ligne
+  `ATTENTION`. Un écart apparu en cours de route, ou négatif, est une opération en transit : attendue, notifiée
+  après 10 minutes, prise comme référence après 24 heures seulement. Juste après sa propre clôture, l'EA attend
+  jusqu'à 2 s que l'historique rattrape le solde avant de refuser une entrée (modules 1 et 2 activés : la jambe 2
+  entre à la minute où la 1 sort).
 - **Dépôts et retraits du week-end vus.** L'historique est lu jusqu'à sa fin, et non plus jusqu'à la dernière
   cotation reçue, qui reste bloquée au vendredi soir. Un dépôt du dimanche n'est plus compté deux fois, un retrait
   du dimanche n'est plus pris pour une perte.
@@ -36,8 +39,10 @@ redémarrages, notifications), pas la logique de trading.
   le démarrage, pour compter un retrait déjà dans le solde mais arrivé plus tard dans l'historique.
 - **Relais d'instance.** L'instance passive qui prend le relais relit l'état (arrêt de sécurité, pic) au lieu de
   garder celui de son démarrage, ouvre le journal et le notifie avec son profil de risque. Une instance passive
-  n'écrit plus dans le journal. Un battement figé n'est tenu pour abandonné qu'au second constat.
-- **Fichier d'état** écrit à part, puis remplacé d'un coup. Illisible : copie `_etat.bak`, ligne `ANOMALIE`,
+  n'écrit plus dans le journal. Un battement figé n'est tenu pour abandonné qu'au second constat. Relais dans la
+  minute si l'instance active est retirée, au bout de 4 à 5 minutes si elle se tait sans s'arrêter.
+- **Fichier d'état** écrit à part, puis remplacé : une coupure pendant l'écriture laisse l'ancien intact.
+  Illisible : copie `_etat.bak` si elle peut être écrite (sinon la notification le dit), ligne `ANOMALIE`,
   notification et arrêt de sécurité par prudence.
 - **Notifications** : 255 caractères au plus (MT5 refuse les messages plus longs) ; une seule par position et par
   motif (stop absent, clôture impossible, position sans module). Nouvelles notifications : fermeture d'urgence
@@ -47,10 +52,31 @@ redémarrages, notifications), pas la logique de trading.
 - **Onglet Experts** : les lignes `ERREUR_ORDRE`, `ANOMALIE` et `ATTENTION` du journal y sont aussi affichées.
 - **Entrée manquée** : la ligne `REFUS` donne le vrai motif (jour exclu, démarrage ou relais après l'heure d'entrée,
   entrée manquée), et n'est plus écrite les jours sans entrée prévue.
-- **Dates BCE ajoutées** : une date à plus d'un an de la précédente (faute sur l'année) est refusée.
+- **Dates BCE ajoutées** : après 2027.12.16 et dans l'ordre. Une date hors de cet ordre, ou à plus d'un an de la
+  précédente (faute sur l'année), empêche le démarrage.
 - **Export** : risque initial (`risk_money`) calculé au cours d'entrée au lieu du cours du jour (compte en EUR) ;
   export retenté chaque minute tant qu'il échoue (fichier ouvert dans un tableur).
 - **Changement de symbole ou de compte** : l'état et l'export restent ceux du contexte chargé.
+
+**Troisième revue** (`docs/REVUE.md` §6 ; scénarios T37 à T48 de `reports/fumee/scenarios_v203.txt`) :
+- **Arrêt de sécurité (bloquant, défaut présent depuis la v2.02)** : le stop manquant est reposé et la sortie
+  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011 (T37), la position sort à 15:01:00
+  pour -46,35 au lieu de 15:05:30 pour -102,60.
+- **Sortie d'urgence impossible** (Algo Trading coupé, rejet) : notifiée tout de suite, avec « AUCUN STOP chez le
+  courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité
+  comptent aussi les positions sans stop.
+- **Opération de solde en transit plus de 10 minutes** : elle n'est plus prise comme référence avant 24 heures, donc
+  plus comptée deux fois à son arrivée (faux arrêt sur un dépôt en retard de 15 min, T39).
+- **Premier démarrage avec un retrait en transit** : pic = equity, et non plus equity + retrait (faux drawdown, T40).
+- **Bonus** : traités comme les dépôts et retraits (T41). Les corrections de solde restent dans le résultat.
+- **Bilan quotidien et panneau** : « DD en attente » tant que le solde n'est pas expliqué par l'historique.
+- **`InpResetHalt`** : la marque du réarmement déjà fait ne dépend plus du compte ; laissé à `true`, le paramètre ne
+  réarme pas un autre compte (T42). Les notifications de réarmement citent le compte.
+- **Démarrage refusé** : une position gérée par une instance active sur un autre graphique n'est plus annoncée comme
+  abandonnée (T43).
+- **Redémarrage après l'entrée du jour** : plus de ligne `REFUS` à tort (T44).
+- **Changement de `InpNewsCurrencies`** sans redémarrer le terminal : annonces rechargées (T46).
+- **Dates BCE ajoutées** : dans l'ordre (T47). **Copie `.bak`** : son échec est signalé (T48).
 
 **Outils :**
 - `surveillance.py suivi` : la règle du drawdown (critère 2) est calculée en R au risque du profil, comme la
@@ -65,7 +91,9 @@ redémarrages, notifications), pas la logique de trading.
 **Émulateur** (`tools/mql5emu`) : week-end sans cotation avec minuteur (`--idle-timer`), retard de l'historique
 (`--balance-lag`, `--close-deal-lag-ms`), variables globales posées en cours de run (`--gv-at`), compte changé à
 l'arrêt (`--deinit-login`), suffixes de symbole, dépôt initial inscrit dans l'historique, `OnDeinit` appelé après un
-échec d'`OnInit`.
+échec d'`OnInit`. Troisième revue : opérations de compte typées, avec ou sans retard de l'historique (`--acct-op`,
+`--hist-deal`), crédit du compte, phase du minuteur (`--timer-phase`), changement de paramètre en cours de run
+(`--reinit-at`).
 
 **Statistiques :** Monte Carlo sans trade sauté : drawdown p95 de 10,6 % par blocs (au lieu de 10,4 %) et 6,6 % en
 tirage indépendant. Verdict inchangé : **NON VALIDÉ**.

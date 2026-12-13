@@ -208,6 +208,7 @@ double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p) {
   switch (p) {
     case ACCOUNT_BALANCE: return E.balance;
     case ACCOUNT_EQUITY: return E.equity();
+    case ACCOUNT_CREDIT: return E.credit;
     case ACCOUNT_PROFIT: return E.floating();
     case ACCOUNT_MARGIN: return E.margin();
     case ACCOUNT_MARGIN_FREE: return E.equity() - E.margin();

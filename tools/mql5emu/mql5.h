@@ -296,6 +296,7 @@ struct Emu {
   long sleep_ms = 0;  // time spent in Sleep() since the last tick (history lag of --close-deal-lag-ms)
   bool started = false; bool stopped = false;
   double balance = 0;
+  double credit = 0;   // ACCOUNT_CREDIT (counted in the equity)
   std::vector<EmuPos> pos; std::vector<EmuDeal> deals; std::vector<EmuTradeRec> trades;
   std::vector<size_t> hist_sel; long selected_pos = -1;
   ulong next_ticket = 1000;
@@ -329,7 +330,7 @@ struct Emu {
     return diff * p.volume * cfg.contract * price_conv(px);
   }
   double floating() const { double f = 0; for (auto& p : pos) f += pos_profit(p) + p.swap; return f; }
-  double equity() const { return balance + floating(); }
+  double equity() const { return balance + credit + floating(); }
   double margin() const {
     double m = 0;
     for (auto& p : pos) m += p.volume * cfg.contract * margin_rate(p.open) / cfg.leverage;

@@ -34,7 +34,7 @@ indisponibles (voir `docs/ENVIRONNEMENT.md`). Il reste à faire par l'utilisateu
     de C6 ;
   - les v2.02 et v2.03, qui corrigent les constats des revues indépendantes (`docs/REVUE.md`), donnent des trades
     identiques ;
-  - ses scénarios de robustesse (T1 à T36) sont propres.
+  - ses scénarios de robustesse (T1 à T48) sont propres.
 
 ## 1. Protocole
 
@@ -299,10 +299,11 @@ connaissances : juin 2026). C'est aussi la plus mauvaise.
   - un mois dans le testeur : 0 rejet, aucune erreur ;
   - mode réel simulé avec redémarrage pendant une position ouverte : position reprise et clôturée à l'heure, journal
     complété, export à jour ;
-  - scénarios de robustesse T1 à T36, tous conformes. Ils couvrent les dépôts et retraits (y compris le week-end
-    et avec un historique en retard), l'arrêt de sécurité sous requotes, le netting, le stop refusé, le verrou
-    d'instance et sa prise de relais, l'horloge décalée, les dates BCE, la barre manquante, les variables globales
-    effacées, le fichier d'état illisible, le réarmement, le changement de compte et le symbole refusé.
+  - scénarios de robustesse T1 à T48, tous conformes. Ils couvrent les dépôts et retraits (y compris le week-end,
+    avec un historique en retard, les bonus et les corrections), l'arrêt de sécurité sous requotes ou pendant une
+    position sans stop, le netting, le stop refusé, le verrou d'instance et sa prise de relais, l'horloge décalée,
+    les dates BCE, la barre manquante, les variables globales effacées, le fichier d'état illisible, le réarmement,
+    le changement de compte ou de paramètre et le symbole refusé.
 - **Profils `.set`** (`sets/`, générés par `outils/genere_sets.py`) :
   - chargés dans l'émulateur : les 48 paramètres sont reconnus ;
   - le profil Standard reproduit exactement les défauts ;

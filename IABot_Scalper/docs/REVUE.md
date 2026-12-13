@@ -1,10 +1,26 @@
 # Revue indépendante — IABot_Scalper (phase 7)
 
 Ce document dit qui a relu quoi, ce qui a été trouvé, ce qui a été corrigé, et comment les corrections ont été
-vérifiées. La revue portait sur la v2.01 de l'EA et sur les outils et documents de l'époque. Les corrections ont
-donné la v2.02.
+vérifiées. Trois revues indépendantes se sont succédé : la première sur la v2.01 de l'EA, ses outils et ses
+documents (corrections : v2.02, §2 à §4) ; la seconde sur la v2.02 (corrections : v2.03, §5) ; la troisième sur
+les changements de la v2.03 (corrections dans la v2.03 finale, §6). Le §7 donne les vérifications finales.
 
 ## 0. En bref
+
+**Les trois revues.**
+
+| Revue | Version relue | Relecteurs | Constats distincts | Bloquants | Importants | Mineurs | Corrigés |
+|---|---|---|---|---|---|---|---|
+| Première (§2-§4) | v2.01 | 5 + vérificateurs | 34 | 2 | 8 | 24 | tous (v2.02) |
+| Seconde (§5) | v2.02 | 4 + 4 vérificateurs | 25 | 1 | 10 | 14 | tous (v2.03) |
+| Troisième (§6) | v2.03 (diff) | 4 + 4 vérificateurs | 14 | 1 | 4 | 9 | tous (v2.03 finale) |
+
+- La troisième revue compte 15 constats, dont un doublon (CV-3 et TH-3) : 14 distincts. Le bloquant (TH-1) était un
+  défaut ancien : pendant l'arrêt de sécurité, une position sans stop n'avait plus de sortie d'urgence.
+- **Aucune correction ne change un trade** : les trades de C6, C8 et C10 de 2008 à 2025 sont identiques octet pour
+  octet de la v2.00 à la v2.03 finale (§7).
+
+**Première revue (v2.01).**
 
 - **5 relecteurs sans contexte**, un par axe : exécution des ordres, horloge et calendrier, compilation MetaEditor,
   méthode de recherche, outils et documents.
@@ -17,8 +33,8 @@ donné la v2.02.
 - **Le verdict de la stratégie ne change pas : NON VALIDÉ.** Il s'aggrave même légèrement. Une fois corrigé de la
   dépendance entre trades, le t de l'espérance tombe de 2,53 à 1,79 : 5 portes sur 11 échouent au lieu de 4
   (`docs/VALIDATION.md` §3).
-- **Limite principale :** ni la revue ni les corrections n'ont pu être faites dans MetaEditor ou MetaTrader 5, absents
-  de cet environnement. Tout a été vérifié dans l'émulateur MQL5 du projet (`tools/mql5emu`). La compilation réelle
+- **Limite principale, pour les trois revues :** ni les revues ni les corrections n'ont pu être faites dans
+  MetaEditor ou MetaTrader 5, absents de cet environnement. Tout a été vérifié dans l'émulateur MQL5 du projet (`tools/mql5emu`). La compilation réelle
   et le test de fumée dans MT5 restent à faire par l'utilisateur (`docs/GUIDE_INSTALLATION.md` §3-4).
 
 ## 1. Méthode
@@ -58,7 +74,8 @@ Deux paires décrivent la même cause vue depuis deux axes, mais avaient été g
 ## 2. Première revue (v2.01) : constats et corrections
 
 Les scénarios T1 à T22 cités sont ceux de `reports/fumee/scenarios_v202.sh`. Leurs résultats sont dans
-`reports/fumee/scenarios_v202.txt` et résumés dans `reports/fumee/LISEZMOI.md` §3.
+`reports/fumee/scenarios_v202.txt`. Ils sont rejoués sur la v2.03 finale (`reports/fumee/scenarios_v203.sh`) et
+résumés dans `reports/fumee/LISEZMOI.md` §3.
 
 ### 2.1 Bloquants
 
@@ -73,7 +90,7 @@ Les scénarios T1 à T22 cités sont ceux de `reports/fumee/scenarios_v202.sh`. 
 |---|---|---|
 | execution-2 | Après un arrêt de sécurité, une fermeture d'urgence qui échouait n'était jamais retentée. La position n'était même plus fermée à 14:00. | La fermeture est retentée chaque minute jusqu'à la disparition de la position, avec une notification par heure. La position reste suivie, stop compris. Scénario T4 : 4 échecs (requotes), puis fermeture. |
 | execution-3 | Une position était rattachée à l'EA par son seul commentaire. Une position non reconnue (commentaire tronqué ou modifié par le courtier) n'était jamais fermée à l'heure, et l'EA en rouvrait une chaque jour. | À chaque barre, toute position de l'EA (magic et symbole) non suivie est rattachée à son module : par son commentaire, sinon par son heure d'ouverture (30 min au plus). À défaut, elle est fermée dès qu'elle atteint la durée minimale. Lignes REPRISE au journal. Scénarios T17 et T18. |
-| execution-4 | Un retrait d'argent comptait comme une perte. En profil Prudent, retirer 10 % du compte déclenchait l'arrêt définitif. Une entrée trop près de la limite pouvait aussi déclencher l'arrêt et une fermeture d'urgence avant 5 minutes, contraire au contrat de Fusion. | Les dépôts et retraits décalent le pic (ligne SOLDE). En réel, un dépassement doit se confirmer pendant 30 s (ligne ATTENTION). Si la marge restante avant l'arrêt ne couvre plus le risque d'un trade, l'EA s'arrête par précaution au lieu d'entrer. L'arrêt ne ferme jamais une position de moins de 330 s ; le stop la protège entre-temps. Scénarios T3, T4, T15 et T19. |
+| execution-4 | Un retrait d'argent comptait comme une perte. En profil Prudent, retirer 10 % du compte déclenchait l'arrêt définitif. Une entrée trop près de la limite pouvait aussi déclencher l'arrêt et une fermeture d'urgence avant 5 minutes, contraire au contrat de Fusion. | Les dépôts et retraits décalent le pic (ligne SOLDE). En réel, un dépassement doit se confirmer pendant 30 s (ligne ATTENTION). Si la marge restante avant l'arrêt ne couvre plus le risque d'un trade, l'EA s'arrête par précaution au lieu d'entrer. L'arrêt ne ferme jamais une position de moins de 330 s, sauf la sortie d'urgence d'une position sans stop (v2.03, §6, TH-1) ; le stop la protège entre-temps. Scénarios T3, T4, T15 et T19. |
 | execution-5 | L'arrêt définitif et le pic n'étaient pas durables : les variables globales n'étaient jamais forcées sur disque, MT5 les efface après 4 semaines sans accès, et leur clé était commune à tous les comptes du terminal. | Écriture forcée sur disque après chaque mise à jour. Copie dans un fichier d'état (`..._etat.csv`), relu si les variables globales manquent. Clé propre au compte, au symbole et au magic. Scénarios T21 (arrêt retrouvé depuis le fichier) et T22 (réarmement). |
 | execution-6 | Le guide et la surveillance affirmaient que retirer l'EA, ou couper Algo Trading, fermait la position à 14:00. C'est faux : la position reste ouverte avec son stop. | Documents corrigés (`GUIDE_INSTALLATION.md` §7, `SURVEILLANCE.md` §5) : attendre la ligne SORTIE, ou fermer à la main après 5 min 30. L'EA envoie une notification s'il est retiré alors qu'une position est ouverte. Scénarios T2 et T9. |
 | horloge-1 | Même constat, trouvé par l'axe horloge. | Même correction. |
@@ -229,13 +246,13 @@ Les scénarios cités (T1 à T36) sont ceux de `reports/fumee/scenarios_v203.sh`
 
 | Id | Constat | Correction (v2.03) |
 |---|---|---|
-| GF-6 *(incertain)* | Décalage entre l'equity et l'historique : dépôt compté deux fois, arrêt anticipé sans confirmation, drawdown figé après l'arrêt. | Même correction que GF-1. Un écart figé pendant 10 minutes (historique archivé ou incomplet) devient la référence, avec une ligne `ATTENTION`. Scénarios T24 et T34. |
-| GF-8 | Un fichier d'état illisible ou incomplet était ignoré sans message, et un arrêt de sécurité pouvait être perdu. | Écriture dans un fichier temporaire, puis remplacement d'un coup. Fichier illisible : copie `_etat.bak`, ligne `ANOMALIE`, notification et arrêt par prudence. Scénario T29. |
+| GF-6 *(incertain)* | Décalage entre l'equity et l'historique : dépôt compté deux fois, arrêt anticipé sans confirmation, drawdown figé après l'arrêt. | Même correction que GF-1. Un écart figé pendant 10 minutes (historique archivé ou incomplet) devient la référence, avec une ligne `ATTENTION`. Précisé à la troisième revue (§6, SD-1) : seulement pour un écart positif présent dès le démarrage. Scénarios T24 et T34. |
+| GF-8 | Un fichier d'état illisible ou incomplet était ignoré sans message, et un arrêt de sécurité pouvait être perdu. | Écriture dans un fichier temporaire, puis remplacement du fichier (`FileMove`) : une coupure pendant l'écriture laisse l'ancien intact. Fichier illisible : copie `_etat.bak`, ligne `ANOMALIE`, notification et arrêt par prudence. Scénario T29. |
 | positions-7 | Une notification d'arrêt pouvait dépasser 255 caractères, ce que MT5 refuse. Deux positions en échec déclenchaient des notifications sans fin. | Notifications tronquées à 255 caractères, le texte complet restant dans l'onglet Experts. Une seule notification par position et par motif : dans T7, le stop refusé est retenté chaque minute mais notifié une fois. Aucun message des scénarios n'atteint 255 caractères : la troncature n'a été vérifiée qu'à la lecture du code. |
 | positions-8 | L'export recalculait le risque initial (`risk_money`) au cours du jour, et il était perdu quand le fichier était ouvert ailleurs. | Risque calculé au cours d'entrée. Export retenté chaque minute. |
 | positions-9 (+ HC-4) | La ligne « entrée manquée » était aussi écrite les jours exclus : 4 lignes sur 5 entre 2007 et 2025. | La ligne `REFUS` donne le vrai motif : jour exclu, démarrage ou relais après l'heure d'entrée, ou entrée manquée. Scénarios T13, T32 et T35. |
 | HC-3 | Le battement du verrou était en heure locale du PC. Au passage à l'heure d'été, l'instance passive prenait le relais d'une instance qui tournait encore. | Battement en heure GMT. Un battement figé n'est tenu pour abandonné qu'au second constat, une minute plus tard. Scénario T8b. |
-| HC-5 | Une date BCE ajoutée avec une faute sur l'année (2082 pour 2028) était acceptée. Elle coupait pour des décennies les alertes de fin de liste. | Refus d'une date à plus de 366 jours de la précédente. Scénario T31. |
+| HC-5 | Une date BCE ajoutée avec une faute sur l'année (2082 pour 2028) était acceptée. Elle coupait pour des décennies les alertes de fin de liste. | Refus d'une date à plus de 366 jours de la précédente. Scénario T31. Complété à la troisième revue (§6, TH-4) : dates dans l'ordre. |
 | HC-6 *(incertain)* | `MathAbs` sur un entier long : la documentation ne donne qu'une version en `double`, d'où un avertissement probable dans MetaEditor, masqué par l'émulateur. | Écart calculé sans `MathAbs`. Ce code ne peut donner aucun avertissement, quelle que soit la signature réelle. |
 | outils_docs-2 | `validation.py` : les 10 % de trades sautés n'étaient plus un stress. Avec des tirages de longueur fixe, ils abaissaient un peu le drawdown simulé. | Plus de trade sauté par défaut (`--skip 0`). Chiffres publiés sans saut (`VALIDATION.md` §6.1) : drawdown p95 10,56 % au lieu de 10,35 %. |
 | outils_docs-3 | Garde du holdout : seul `load_oanda` refusait les dates du holdout. | Même garde dans tous les chargeurs de prix, `spread_profile.py` et `scan.py`, avec un test chacun. `VALIDATION.md` §1 dit ce que le scan de la phase 1 a couvert. |
@@ -273,7 +290,119 @@ En écrivant et en testant les corrections, deux autres cas ont été trouvés e
   1,79 / 1,59 pour des blocs de 1 / 20 / 60 / 120 trades. Bandes du holdout retrouvées. Chiffres des documents
   conformes aux rapports, hors constats ci-dessus.
 
-<!-- §6 et §7 : troisième revue et vérifications finales, à écrire -->
+## 6. Troisième revue (v2.03) : constats et corrections
+
+**Ce qui était relu.** Le diff v2.02 → v2.03 de l'EA, c'est-à-dire les corrections de la seconde revue, et les
+extensions de l'émulateur. La méthode est celle du §1 : 4 relecteurs sans contexte, un par axe, puis un
+vérificateur contradictoire par axe.
+
+| Axe | Ce qui était relu |
+|---|---|
+| Solde et drawdown | Contrôle du solde contre l'historique, dépôts et retraits, pic, réarmement, fichier d'état |
+| Cycle de vie | Démarrage, relais d'instance, changement de compte ou de paramètre, démarrage refusé, notifications |
+| Trading et heures | Entrées, sorties, sortie d'urgence, arrêt de sécurité, heures, jours exclus, dates BCE |
+| Compilation et émulateur | Conformité MQL5 (signatures, avertissements probables), fidélité de l'émulateur, parité v2.02 / v2.03 |
+
+Les relecteurs ont de nouveau étendu l'émulateur : opérations de compte typées (bonus, correction, crédit), avec ou
+sans retard de l'historique, deal visible dans l'historique à une heure choisie, phase du minuteur, changement de
+paramètre en cours de run. Ces extensions sont passées dans l'émulateur du projet (options `--acct-op`,
+`--hist-deal`, `--timer-phase`, `--reinit-at`, crédit du compte).
+
+**Bilan.**
+- 15 constats, dont 14 distincts : CV-3 et TH-3 décrivent le même défaut. Vérification : 15 confirmés, aucun
+  incertain, aucun réfuté.
+- Gravité : **1 bloquant, 4 importants, 10 mineurs** (9 mineurs distincts).
+- **Tous sont corrigés dans la v2.03 finale**, dans le code ou dans les documents. Le numéro de version ne change
+  pas : la v2.03 était encore en revue (commit intermédiaire 61bbb3e, antérieur à ces corrections).
+- Les trades restent identiques à ceux de la v2.02 (§7) : aucune correction ne touche la logique de trading.
+
+Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs résultats dans
+`reports/fumee/scenarios_v203.txt`.
+
+### 6.1 Bloquant
+
+| Id | Constat | Correction |
+|---|---|---|
+| TH-1 | Défaut ancien, présent depuis la v2.02. Pendant l'arrêt de sécurité, `OnTick` s'arrêtait avant les sorties des modules. Une position restée sans stop chez le courtier n'avait plus ni repose du stop ni sortie d'urgence : l'arrêt ne la fermait qu'à 330 s. Reproduit le 30/11/2011 : sortie à 15:05:30 pour -102,60 au lieu de -46,35. | Les sorties des modules passent avant le test de l'arrêt : stop reposé s'il manque, sortie d'urgence maintenue. Le même jour, la position sort à 15:01:00 pour -46,35, avec la notification « AVANT la duree minimale ». Scénario T37 ; même résultat dans le testeur. |
+
+### 6.2 Importants
+
+| Id | Constat | Correction |
+|---|---|---|
+| SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. |
+| SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. |
+| CV-1 | `InpResetHalt` laissé à `true`, puis changement de compte dans le même terminal : l'arrêt de sécurité de l'autre compte était effacé, et l'EA reprenait les entrées (3 trades au lieu de 0). | La marque du réarmement déjà fait ne dépend plus du compte. L'autre compte reste arrêté, et la notification cite le compte. Pour le réarmer : `false`, puis `true`. Scénario T42. |
+| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité comptent aussi les positions sans stop. Scénario T38. |
+
+### 6.3 Mineurs
+
+| Id | Constat | Correction |
+|---|---|---|
+| SD-3 | Un bonus comptait comme un gain de trading, son retrait comme une perte : faux drawdown. | Les bonus sont traités comme les dépôts et les retraits. Les corrections de solde restent dans le résultat : leur sens n'est pas défini, et effacer une vraie perte serait pire qu'un faux arrêt rare, que l'on peut réarmer. Scénario T41. |
+| SD-4 | Avec un historique archivé, l'attente de 10 minutes revient à chaque démarrage. Un démarrage entre 13:35 et 13:45 Francfort fait alors sauter l'entrée du jour. Ce n'était pas documenté. | Documenté (GUIDE §5, SURVEILLANCE §6), avec le motif de la ligne `REFUS`. |
+| SD-5 | Pendant un écart entre le solde et l'historique, le bilan quotidien affichait un drawdown calculé sur un pic provisoire. | « DD en attente » dans le bilan et dans le panneau tant que l'écart dure ; drawdown affiché jamais négatif. |
+| CV-2 | Démarrage refusé sur un second graphique : la notification annonçait une position « protegee par son seul stop » alors qu'une instance active la gérait. | Les positions d'un symbole tenu par une autre instance active ne sont plus comptées. Scénario T43. |
+| CV-3 (+ TH-3) | Après un redémarrage qui suivait l'entrée du jour (position déjà fermée au stop), le journal écrivait `REFUS ... entree du jour non tentee`. | Si un deal d'entrée du module existe depuis l'heure d'entrée, une ligne de l'onglet Experts dit que l'entrée a déjà été faite. Le refus, quand il a lieu, dit « pas d'entree apres ce demarrage ». Scénarios T44 et T35. |
+| CV-4 | Les documents annonçaient un relais d'instance en 3 à 5 minutes. Après un retrait normal de l'instance active, il a lieu dans la minute. | Documents corrigés (GUIDE §5 et §7, SURVEILLANCE §5 et §6). Scénario T45. |
+| CV-5 | Après un changement de `InpNewsCurrencies` sans redémarrage du terminal, les annonces restaient celles de l'ancien réglage. | Annonces rechargées à chaque initialisation. Scénario T46. |
+| TH-4 | Une date BCE ajoutée avec une faute sur l'année (2027.03.09 pour 2028.03.09) était acceptée, car à moins d'un an de la précédente : la vraie date de décision était tradée. | Les dates ajoutées doivent suivre la liste intégrée, dans l'ordre ; sinon le démarrage est refusé. Scénario T47. |
+| CE-1 | Le résultat de la copie `.bak` d'un fichier d'état illisible n'était pas lu : en cas d'échec, l'EA annonçait une copie qui n'existait pas. | Résultat lu. Un échec est dit dans la ligne `ANOMALIE` et dans la notification, avec le code d'erreur. Scénario T48. |
+
+### 6.4 Choix faits en appliquant les corrections
+
+- **SD-1 :** la correction proposée par le relecteur créait trois régressions, trouvées par le vérificateur :
+  historique archivé avec un deal en avance d'une minute, nouvel état avec un dépôt daté de plus d'une heure, et
+  écart négatif permanent (deal d'annulation, par exemple) qui aurait bloqué les entrées pour toujours. La variante
+  du vérificateur est retenue. Un écart négatif permanent devient la référence après 24 heures (« ecart durable »).
+- **SD-3 :** seuls les bonus ont été ajoutés aux opérations de solde, comme le recommandait le vérificateur.
+- **CV-3 et TH-3 :** une seule correction pour les deux constats.
+- **TH-4 :** le refus d'une date à plus d'un an de la précédente est gardé.
+
+**Limites connues, documentées :**
+- Historique archivé et retrait encore en transit au démarrage : un faux arrêt reste possible, comme avant cette
+  revue.
+- Dépôt fait pendant l'arrêt de l'EA et arrivé dans l'historique plus de 10 minutes après le redémarrage : le
+  drawdown en cours est oublié (le pic remonte à l'equity).
+- Écart durable apparu en cours de session : entrées suspendues jusqu'à 24 heures, avec une notification.
+
+### 6.5 Ce que les relecteurs ont vérifié et trouvé juste
+
+- **Solde et drawdown.** Dépôts et retraits en semaine, le dimanche, pendant l'arrêt de l'EA, avec un historique en
+  retard de 90 s ou de 5 min : une seule ligne `SOLDE`, pic décalé une fois, aucun faux arrêt. Crédit dans les deux
+  sens. Pic proportionnel juste, même avec une perte latente. Réarmement à usage unique, par les variables
+  globales comme par le fichier seul. Fichier illisible, variables globales effacées, historique archivé (T29, T21,
+  T34). Dans le testeur, ces contrôles sont neutres : 711 trades identiques.
+- **Cycle de vie.** Le relais relit l'arrêt et le pic, ouvre le journal en fin de fichier, reprend les positions et
+  le notifie. Verrou en GMT avec double constat. Refus hors EURUSD, `EURUSD.a` accepté. Branche du démarrage refusé
+  atteinte. Changement de compte (T33). Changement de paramètre avec une position ouverte : reprise, sortie à
+  l'heure, pas de seconde entrée. Notifications sous 255 caractères (la plus longue en fait 215), au plus 2 par
+  seconde.
+- **Trading et heures.** Conversions d'heure, semaines de décalage de mars et d'octobre-novembre, ancrage du
+  01/07/2016, jours exclus (BCE, TARGET avec Pâques, fin d'année). Modules 1 et 2 : la jambe 2 entre au tick où la
+  jambe 1 sort. Attente de 2 s après une clôture. Durée minimale de 330 s pour toute clôture non urgente. Reprise
+  après redémarrage, risque initial de l'export, `HISTORY_END` valide.
+- **Compilation et émulateur.** Aucune erreur ni aucun avertissement probable trouvés à la lecture : signatures des
+  fonctions de fichiers, `FILE_COMMON`, formats `%I64d` et `%I64u`, conversions, ternaires, liste officielle des
+  avertissements. Compilation stricte de l'émulateur réussie. Parité v2.02 / v2.03 : 4 329 et 8 658 trades
+  identiques au testeur ; identiques aussi en réel simulé, sauf le dépôt du dimanche, où la v2.02 s'arrêtait à
+  tort. MetaEditor n'a pas pu être lancé : l'installeur refuse de tourner en présence d'un débogueur.
+
+## 7. Vérifications finales (v2.03 finale)
+
+Source vérifiée : `IABot_Scalper.mq5` v2.03 finale, sha256 `003d04b5…78270`, en ASCII pur. Toutes les
+vérifications ci-dessous portent sur ce fichier.
+
+| Vérification | Résultat | Fichier |
+|---|---|---|
+| Compilation dans l'émulateur (lint, C++ strict, compilation optimisée, ASan + UBSan) | OK, aucun avertissement accepté ; source en ASCII pur | `tools/mql5emu/build.sh` |
+| Parité : trades de C6, C8 et C10, 2008-01-01 → 2025-11-29 | 4 329, 8 658 et 8 654 trades, identiques octet pour octet à ceux de la v2.02 ; ceux de C6 aussi à la référence de la v2.00. Rapports identiques | `reports/parite/emulateur_runs_v203.txt` |
+| Scénarios T1 à T48 (69 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus | `reports/fumee/scenarios_v203.txt` |
+| Test de fumée d'un mois (testeur émulé, octobre 2025) | 22 trades, PF 1,86, 0 rejet ; identique à la v2.02 | `reports/fumee/testeur_1mois.txt` |
+| Redémarrage en réel simulé avec une position ouverte | Position reprise et fermée à l'heure ; 10 trades ; export identique octet pour octet à celui des v2.01 et v2.02 | `reports/fumee/reel_redemarrage.txt` |
+| Profils `.set` chargés dans l'émulateur | 48 paramètres chacun ; 22 trades chacun en octobre 2025, aux mêmes heures et dans le même sens ; seuls les volumes changent | `sets/` |
+| Tests des outils Python | 87 tests verts | `outils/test_*.py` |
+| `validation.py` | Pas relancé : il analyse les trades du simulateur, et ceux de l'EA ne changent pas. Verdict inchangé : NON VALIDÉ | `reports/revue/validation_C6_P_oos_bloc60.txt` |
+<!-- verification ciblee : a completer -->
 
 ## 8. Ce que ces revues n'ont pas pu vérifier
 
@@ -283,5 +412,7 @@ En écrivant et en testant les corrections, deux autres cas ont été trouvés e
 - **Comportement réel de MT5 :** écriture des variables globales sur disque, fichiers du dossier commun, calendrier
   économique réel, notifications push, exécutions et latences réelles. L'émulateur reproduit la sémantique
   documentée de ces fonctions, pas leur comportement exact.
-- **La revue portait sur la v2.01.** Les corrections de la v2.02 ont été vérifiées par les scénarios et contrôles
-  du §4, pas par une nouvelle revue indépendante complète.
+- **Portée des revues.** La première revue portait sur toute la v2.01 ; la seconde sur toute la v2.02, en partant
+  du diff ; la troisième sur les seuls changements de la v2.03. Les corrections de la troisième revue ont été
+  vérifiées par les scénarios T37 à T48, la parité et la vérification ciblée du §7, pas par une quatrième revue
+  complète.

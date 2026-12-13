@@ -47,7 +47,8 @@ Fichiers que l'EA écrit dans le dossier commun (`Common\Files`) :
 `<login>` est le numéro du compte. Un backtest, une démo et un compte réel ne mélangent donc jamais leurs fichiers.
 **Ne supprimez pas le fichier `_etat.csv`** : il conserve l'arrêt de sécurité même si MT5 efface ses variables
 globales, ce qui arrive après 4 semaines sans accès. S'il devient illisible, l'EA en garde une copie
-(`..._etat.bak`), s'arrête par prudence et vous prévient : vérifiez, puis réarmez (§7).
+(`..._etat.bak`) si elle peut être écrite (sinon la notification le dit), s'arrête par prudence et vous prévient :
+vérifiez, puis réarmez (§7).
 
 ## 3. Compilation
 
@@ -55,7 +56,7 @@ globales, ce qui arrive après 4 semaines sans accès. S'il devient illisible, l
 2. **Résultat attendu : 0 erreur, 0 avertissement.**
    - Ce résultat **n'a pas été vérifié par Claude dans MetaEditor**.
    - Le code a été vérifié dans l'émulateur MQL5 du projet : lint, compilation C++ stricte sans aucun
-     avertissement, exécution instrumentée sans erreur, scénarios de robustesse T1 à T36
+     avertissement, exécution instrumentée sans erreur, scénarios de robustesse T1 à T48
      (`reports/fumee/LISEZMOI.md`).
 3. En cas d'erreur ou d'avertissement, transmettre le journal de compilation (onglet `Erreurs`) pour correction.
 
@@ -122,8 +123,10 @@ Automatisation possible avec un terminal de test en mode portable :
      accepté.
    - Une seconde instance sur le même compte, le même symbole et le même magic (deuxième graphique, profil chargé
      deux fois) reste **passive**. Elle n'envoie aucun ordre, n'écrit pas dans le journal et l'annonce par une
-     notification. Si l'instance active s'arrête, elle prend le relais au bout de 3 à 5 minutes, en relisant l'état
-     (pic d'equity, arrêt de sécurité).
+     notification. Si l'instance active est retirée (EA retiré, graphique fermé, modèle appliqué, paramètre
+     refusé), la passive prend le relais dans la minute. Si l'instance active cesse de répondre sans s'arrêter
+     (erreur critique, blocage), la passive le prend au bout de 4 à 5 minutes. Elle relit alors l'état (pic
+     d'equity, arrêt de sécurité) et le notifie. Pour arrêter le robot, retirez l'EA de tous les graphiques.
    - **Un seul terminal par compte.** Le verrou ne voit pas un second terminal : n'attachez pas l'EA à la fois sur
      votre PC et sur un VPS, ou sur votre PC et sur l'hébergement MetaQuotes. Sinon, chaque terminal ouvre sa propre
      vente, et chacun ferme dès 5 min 30 la position de l'autre (notification « sans module libre »).
@@ -155,15 +158,22 @@ modification crée une **nouvelle stratégie non validée**.
 Paramètres modifiables :
 - le profil de risque, en chargeant un autre `.set` ;
 - `InpNotify` ;
-- `InpEcbExtraDates`, pour les dates BCE au-delà de 2027. Une date mal écrite empêche le démarrage, avec un message ;
-  chaque date acceptée est affichée.
+- `InpEcbExtraDates`, pour les dates BCE au-delà de 2027 : dates dans l'ordre, après 2027.12.16. Une date mal écrite
+  ou hors de cet ordre empêche le démarrage, avec un message ; chaque date acceptée est affichée.
 
 **Dépôts et retraits.** Ils sont reconnus automatiquement, même faits le week-end ou pendant que l'EA est arrêté.
+Crédits et bonus sont traités comme les dépôts et les retraits. Corrections de solde, frais, commissions, intérêts,
+dividendes et taxes comptent dans le résultat.
 - Le pic d'equity est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal). Le drawdown en % reste
   donc celui d'avant l'opération, et un retrait ne provoque pas de faux arrêt de sécurité.
 - Tant que l'opération n'apparaît pas dans l'historique du compte, l'EA attend : il ne relève pas le pic, ne décide
-  aucun arrêt et n'ouvre aucune position. Si l'écart dure plus de 10 minutes sans changer (historique archivé ou
-  incomplet), l'EA le prend comme référence et l'écrit (ligne `ATTENTION`).
+  aucun arrêt et n'ouvre aucune position.
+- Au démarrage de l'EA, un écart positif qui ne bouge plus pendant 10 minutes (historique archivé) est pris comme
+  référence (ligne `ATTENTION`). Un écart apparu en cours de route, ou négatif, est une opération en transit : l'EA
+  l'attend sans entrer, prévient après 10 minutes et ne le prend comme référence qu'après 24 heures.
+- Si l'historique du compte est archivé, cette attente de 10 minutes revient à chaque démarrage de l'EA (terminal,
+  VPS, changement de paramètre). Un démarrage entre 13:35 et 13:45 Francfort fait alors sauter l'entrée du jour
+  (ligne `REFUS`).
 - Un dépôt ou un retrait fait juste avant 13:45 Francfort peut donc faire sauter l'entrée du jour, le temps que
   l'historique le reçoive (ligne `REFUS`).
 
@@ -181,7 +191,8 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
 
 ## 7. Arrêter le robot
 
-- **Arrêt normal.** Retirer l'EA du graphique **en dehors de 13:45-14:00 Francfort** : il n'a alors aucune position.
+- **Arrêt normal.** Retirer l'EA de tous les graphiques où il est attaché, **en dehors de 13:45-14:00 Francfort** :
+  il n'a alors aucune position.
   - Retirer l'EA, fermer le graphique ou couper Algo Trading **ne ferme pas** une position en cours. Elle n'est plus
     gérée, ne sera pas fermée à 14:00, et seul son stop la protège. L'EA envoie alors une notification.
   - Si une position est ouverte, attendre la ligne `SORTIE` de 14:00 au journal, ou la fermer à la main **après au
@@ -190,6 +201,8 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
   dès qu'une seule perte au stop suffirait à l'atteindre. L'EA :
   - refuse toute nouvelle entrée ;
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
+  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée dès que le prix franchit
+    son stop voulu, même avant 5 minutes, et un échec est notifié tout de suite ;
   - envoie une notification.
 
   L'arrêt survit aux redémarrages : il est gardé dans les variables globales et dans le fichier `_etat.csv`.
@@ -199,3 +212,5 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
   - Le réarmement ne vaut qu'une fois. Laissé à `true`, le paramètre ne réarme pas de nouveau au redémarrage
     suivant : l'EA le signale par une notification.
   - Pour réarmer une seconde fois : `false`, puis `true`, puis `false`.
+  - Après un changement de compte, le paramètre laissé à `true` ne réarme pas l'autre compte. Pour le réarmer :
+    `false`, puis `true` (la notification cite le compte réarmé).

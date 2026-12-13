@@ -132,8 +132,9 @@ Les fichiers du testeur portent `_tester` à la place du numéro de compte, par 
    - Au-delà de cette date, il s'appuie sur le calendrier économique de MT5 (`InpEcbLiveCalendar`). Si ce calendrier
      ne répond pas, il l'écrit au journal et envoie une notification.
    - Les dates suivantes se saisissent dans `InpEcbExtraDates`, au format `AAAA.MM.JJ;AAAA.MM.JJ`, d'après le
-     calendrier publié par la BCE. Une date mal écrite empêche l'EA de démarrer, avec un message dans l'onglet
-     `Experts` : aucune date n'est perdue en silence.
+     calendrier publié par la BCE, dans l'ordre et après le 2027-12-16. Une date mal écrite ou hors de cet ordre
+     (faute sur l'année, par exemple) empêche l'EA de démarrer, avec un message dans l'onglet `Experts`. Une date
+     bien formée mais fausse (mauvais jour) ne peut pas être détectée : recopiez le calendrier avec soin.
 
 ## 3. Critères d'arrêt (fixés d'avance) et leur fiabilité
 
@@ -204,6 +205,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
    - Sinon, fermer la position à la main, **après au moins 5 min 30 de détention** : une clôture avant 5 minutes est
      abusive au sens du contrat de Fusion UE.
    - En dehors de cette fenêtre, l'EA n'a aucune position et peut être retiré à tout moment.
+   - Avec une instance passive sur un autre graphique, la notification « EA arrete » est suivie dans la minute de
+     « relais pris par cette instance » : c'est alors elle qui gère la position. Pour arrêter le robot, retirer
+     l'EA de tous les graphiques.
 2. Conserver l'export, le journal, le fichier d'état (et sa copie `_etat.bak` s'il y en a une) et les journaux
    `Experts` du terminal.
 3. Chercher la cause dans le journal :
@@ -220,10 +224,13 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   profil (10 / 15 / 20 %), l'EA :
   - refuse toute nouvelle entrée ;
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
+  - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée dès que le prix franchit
+    son stop voulu, même avant 5 minutes, et un échec de cette fermeture est notifié tout de suite ;
   - envoie une notification ;
   - attend un réarmement manuel : `InpResetHalt=true`, puis le remettre à `false`. Le réarmement ne vaut qu'une
     fois : laissé à `true`, le paramètre ne réarme pas de nouveau au redémarrage suivant, et l'EA le signale. Pour
-    réarmer une seconde fois : `false`, puis `true`.
+    réarmer une seconde fois : `false`, puis `true`. Après un changement de compte, le paramètre laissé à `true` ne
+    réarme pas l'autre compte : pour le réarmer, `false`, puis `true` (la notification cite le compte réarmé).
 - **Arrêt anticipé.** Si une seule perte au stop suffisait à franchir le seuil, l'EA s'arrête à l'heure d'entrée au
   lieu d'ouvrir le trade. L'arrêt peut donc survenir un peu avant le seuil nominal, d'au plus le risque d'un trade.
 - **Confirmation avant l'arrêt.** En réel, un franchissement du seuil n'arrête l'EA que s'il dure encore 30 secondes
@@ -231,19 +238,26 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
 - **Solde contrôlé contre l'historique (v2.03).** Un dépôt ou un retrait entre dans le solde, puis dans l'historique
   du compte, parfois avec du retard (le week-end, par exemple). Tant que le solde n'est pas expliqué par
   l'historique, l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas. Juste après sa propre clôture, il
-  attend jusqu'à 2 secondes que l'historique rattrape le solde. Un écart qui ne bouge plus pendant 10 minutes
-  (historique archivé ou incomplet) est pris comme référence, avec une ligne `ATTENTION`.
-- **Dépôts et retraits.** Ils ne comptent ni comme un gain ni comme une perte : le pic est décalé dans la même
-  proportion que l'equity (ligne `SOLDE` au journal), et le drawdown en % reste celui d'avant l'opération. Ils sont
-  vus même faits le week-end ou pendant l'arrêt de l'EA.
+  attend jusqu'à 2 secondes que l'historique rattrape le solde. Au démarrage de l'EA, un écart positif qui ne bouge
+  plus pendant 10 minutes (historique archivé) est pris comme référence, avec une ligne `ATTENTION`. Un écart apparu
+  en cours de route, ou négatif, est une opération en transit : l'EA l'attend sans entrer, prévient après
+  10 minutes et ne le prend comme référence qu'après 24 heures. Avec un historique archivé, l'attente de 10 minutes
+  revient à chaque démarrage de l'EA. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en
+  attente » au lieu d'un drawdown calculé sur un pic provisoire.
+- **Dépôts et retraits.** Crédits et bonus compris, ils ne comptent ni comme un gain ni comme une perte : le pic
+  est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal), et le drawdown en % reste celui
+  d'avant l'opération. Ils sont vus même faits le week-end ou pendant l'arrêt de l'EA. Corrections de solde, frais,
+  commissions, intérêts, dividendes et taxes comptent dans le résultat.
 - **État durable.** Le pic et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
   `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui, n'expire pas. Un
-  arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé d'un coup. S'il est
-  illisible, l'EA en garde une copie (`_etat.bak`), s'arrête par prudence (un arrêt de sécurité était peut-être
+  arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé : une coupure pendant
+  l'écriture laisse l'ancien intact. S'il est illisible, l'EA en garde une copie (`_etat.bak`) si elle peut être
+  écrite (sinon la notification le dit), s'arrête par prudence (un arrêt de sécurité était peut-être
   perdu) et prévient.
 - **Verrou d'instance.** Une seule instance est active par compte, symbole et magic dans un terminal. Une seconde
   (deuxième graphique, profil chargé deux fois) reste passive : aucun ordre, aucune ligne au journal. Elle prend le
-  relais quand la première se tait plus de 3 minutes, en relisant l'état (pic, arrêt de sécurité), et le notifie.
+  relais dans la minute si la première est retirée, au bout de 4 à 5 minutes si elle se tait sans s'arrêter
+  (erreur critique, blocage). Elle relit alors l'état (pic, arrêt de sécurité) et le notifie.
   **Le verrou ne voit pas un second terminal** (PC et VPS, ou hébergement MetaQuotes) : n'attachez l'EA qu'à un seul
   terminal par compte. Sinon, chaque terminal ouvre sa propre vente, et chacun ferme dès 5 min 30 de détention la
   position ouverte par l'autre, qu'il ne sait pas gérer, avec une notification « sans module libre ».
@@ -251,7 +265,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   il refuse l'entrée, l'écrit au journal et envoie une notification.
 - **Entrée manquée.** S'il n'y a pas de barre à 13:45 Francfort (coupure, trou de cotation, démarrage tardif),
   l'entrée n'est pas rattrapée. Une ligne `REFUS` en donne le motif : jour exclu (férié TARGET, décision BCE, fin
-  d'année), démarrage ou relais après l'heure d'entrée, ou `entree manquee`.
+  d'année), démarrage ou relais après l'heure d'entrée, solde pas encore expliqué par l'historique (démarrage avec
+  historique archivé, ou opération en transit), ou `entree manquee`. Si l'entrée du jour avait déjà été faite avant
+  un redémarrage, l'EA ne l'écrit pas au journal comme un refus (une ligne dans l'onglet `Experts`).
 - **Symbole.** En démo et en réel, l'EA ne démarre que sur un symbole dont le nom contient `EURUSD` (suffixe du
   courtier accepté, par exemple `EURUSD.a`).
 - **Perte du jour (2 %).** Elle n'agit qu'entre deux entrées du même jour serveur. C6 n'entre qu'une fois par jour :

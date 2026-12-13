@@ -1,6 +1,6 @@
 2025.10.01 00:04:00  IABot_Scalper: 225 dates de decision BCE chargees (derniere : 2027.12.16)
-2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.10.01 00:04)
-2025.10.01 00:04:00  IABot_Scalper: journal IABot_Scalper_EURUSD_26120101_5012345_log.csv et export IABot_Scalper_EURUSD_26120101_5012345_trades.csv dans $S/scen202/t2a\Files
+2025.10.01 00:04:00  IABot_Scalper: journal IABot_Scalper_EURUSD_26120101_5012345_log.csv et export IABot_Scalper_EURUSD_26120101_5012345_trades.csv dans $S/scen203/t2a\Files
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.09.30 23:04)
 2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
 2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5000.00, DD 0.00%, actif
 2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5003.90, DD 0.04%, actif
@@ -8,15 +8,15 @@
 2025.10.06 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5017.40, DD 0.01%, actif
 2025.10.07 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5016.35, DD 0.08%, actif
 2025.10.08 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5014.40, DD 0.25%, actif
-2025.10.08 14:49:45  IABot_Scalper EURUSD : EA arrete (raison 9) avec 1 position(s) ouverte(s) : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30 de detention
-2025.10.08 14:49:45  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (raison 9) avec 1 position(s) ouverte(s) : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30 de detention
+2025.10.08 14:49:45  IABot_Scalper EURUSD : EA arrete (terminal ferme, raison 9) avec 1 position(s) ouverte(s) : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30
+2025.10.08 14:49:45  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (terminal ferme, raison 9) avec 1 position(s) ouverte(s) : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30
 2025.10.08 14:49:45  IABot_Scalper: arret (raison 9)
 state saved at 2025.10.08 14:49:45 with 1 open position(s), balance 5013.88
 rc=0
 === redemarrage : reprise de l'etat sauvegarde (position ouverte) ===
 2025.10.08 14:50:00  IABot_Scalper: 225 dates de decision BCE chargees (derniere : 2027.12.16)
-2025.10.08 14:50:00  IABot_Scalper: pic d'equity 5026.77 (suivi depuis le 2025.10.01 00:04)
-2025.10.08 14:50:00  IABot_Scalper: journal IABot_Scalper_EURUSD_26120101_5012345_log.csv et export IABot_Scalper_EURUSD_26120101_5012345_trades.csv dans $S/scen202/t2b\Files
+2025.10.08 14:50:00  IABot_Scalper: journal IABot_Scalper_EURUSD_26120101_5012345_log.csv et export IABot_Scalper_EURUSD_26120101_5012345_trades.csv dans $S/scen203/t2b\Files
+2025.10.08 14:50:00  IABot_Scalper: pic d'equity 5026.77 (suivi depuis le 2025.09.30 23:04)
 2025.10.08 14:50:00  IABot_Scalper: position #1015 du module 1 reprise, sortie prevue 2025.10.08 12:00 UTC
 2025.10.08 14:50:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
 2025.10.08 14:51:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5010.27, DD 0.33%, actif
