@@ -18,7 +18,7 @@ static std::string fmt_time(datetime t, bool secs = true) {
 
 void emu_print_line(const std::string& s) {
   if (E.cfg.quiet) return;
-  std::fprintf(E.log, "%s  %s\n", fmt_time(E.tick.time).c_str(), s.c_str());
+  std::fprintf(E.log, "%s  %s\n", fmt_time(emu_now_server()).c_str(), s.c_str());
 }
 
 // ------------------------------------------------------------------ format
@@ -270,7 +270,7 @@ EmuSeries& Emu::ser(int tf) {
 void Emu::on_tick_price(datetime t, double bid, bool bar_open, long tv_data) {
   prev_tick_time = tick.time;
   tick.time = t; tick.bid = bid; tick.ask = NormalizeDouble(bid + cfg.spread_points * point, cfg.digits);
-  tick.last = 0; tick.volume = 1; tick.time_msc = t * 1000; tick_is_bar_open = bar_open;
+  tick.last = 0; tick.volume = 1; tick.time_msc = t * 1000; tick_is_bar_open = bar_open; sleep_ms = 0;
   if (series.empty()) ser(PERIOD_M1);
   for (auto& s : series) {
     datetime st = bar_start(t, s.sec);
@@ -508,6 +508,9 @@ void Emu::close_volume(size_t idx, double vol, double price, int reason, const s
   double swp = p.volume > 0 ? p.swap * vol / p.volume : 0;
   balance += profit + comm + swp;
   add_deal(p.type == 0 ? DEAL_TYPE_SELL : DEAL_TYPE_BUY, DEAL_ENTRY_OUT, p, vol, price, profit, comm, swp, reason, comment);
+  // --close-deal-lag-ms: the balance already holds the result, the history gets the deal a little later (MT5 terminal
+  // after OrderSend); Sleep() lets that time pass inside the same tick
+  if (cfg.close_deal_lag_ms > 0) deals.back().visible_ms = tick.time_msc + cfg.close_deal_lag_ms;
   g_realized[p.ticket] += profit + comm + swp;
   p.volume = NormalizeDouble(p.volume - vol, 8); p.swap -= swp;
   const char* rs = reason == DEAL_REASON_SL ? "SL" : reason == DEAL_REASON_TP ? "TP" : reason == DEAL_REASON_SO ? "STOPOUT" : "EA";
@@ -691,20 +694,23 @@ string PositionGetString(ENUM_POSITION_PROPERTY_STRING p) {
   if (p == POSITION_COMMENT) return x->comment;
   return string();
 }
+static bool deal_visible(const EmuDeal& d) { return d.visible_ms == 0 || d.visible_ms <= E.tick.time_msc + E.sleep_ms; }
 bool HistorySelect(datetime from, datetime to) {
   E.hist_sel.clear();
-  for (size_t i = 0; i < E.deals.size(); i++) if (E.deals[i].time >= from && E.deals[i].time <= to) E.hist_sel.push_back(i);
+  for (size_t i = 0; i < E.deals.size(); i++)
+    if (E.deals[i].time >= from && E.deals[i].time <= to && deal_visible(E.deals[i])) E.hist_sel.push_back(i);
   return true;
 }
 bool HistorySelectByPosition(long position_id) {
   E.hist_sel.clear();
-  for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) E.hist_sel.push_back(i);
+  for (size_t i = 0; i < E.deals.size(); i++)
+    if ((long)E.deals[i].position_id == position_id && deal_visible(E.deals[i])) E.hist_sel.push_back(i);
   return true;
 }
 // MT5: on success the list of selected deals is replaced by this single deal
 bool HistoryDealSelect(ulong ticket) {
   for (size_t i = 0; i < E.deals.size(); i++)
-    if (E.deals[i].ticket == ticket) { E.hist_sel.clear(); E.hist_sel.push_back(i); return true; }
+    if (E.deals[i].ticket == ticket && deal_visible(E.deals[i])) { E.hist_sel.clear(); E.hist_sel.push_back(i); return true; }
   E.last_error = 4755; return false;
 }
 int HistoryDealsTotal() { return (int)E.hist_sel.size(); }
@@ -736,7 +742,7 @@ long HistoryDealGetInteger(ulong t, ENUM_DEAL_PROPERTY_INTEGER p) {
 }
 string HistoryDealGetString(ulong t, ENUM_DEAL_PROPERTY_STRING p) {
   const EmuDeal* d = deal_by(t); if (!d) return string();
-  if (p == DEAL_SYMBOL) return string(E.cfg.symbol);
+  if (p == DEAL_SYMBOL) return (d->type == DEAL_TYPE_BUY || d->type == DEAL_TYPE_SELL) ? string(E.cfg.symbol) : string();  // balance deals: no symbol
   if (p == DEAL_COMMENT) return d->comment;
   return string();
 }
@@ -839,6 +845,25 @@ void FileClose(int h) { if (EmuFile* f = emu_fh(h)) { std::fclose(f->f); f->f = 
 void FileFlush(int h) { if (EmuFile* f = emu_fh(h)) std::fflush(f->f); }
 bool FileIsExist(const string& name, int) { std::FILE* f = std::fopen(emu_file_path(name).c_str(), "r"); if (!f) return false; std::fclose(f); return true; }
 bool FileDelete(const string& name, int) { return std::remove(emu_file_path(name).c_str()) == 0; }
+// FileCopy / FileMove: the destination is replaced only with FILE_REWRITE (error 5020 otherwise), a missing source gives
+// 5019; FileMove is a rename (atomic on one file system, like the replacement MT5 makes in one step)
+static bool emu_file_transfer(const string& src, const string& dst, int mode_flags, bool move) {
+  std::string ps = emu_file_path(src), pd = emu_file_path(dst);
+  std::FILE* in = std::fopen(ps.c_str(), "rb");
+  if (!in) { E.last_error = 5019; return false; }
+  std::FILE* probe = std::fopen(pd.c_str(), "rb");
+  if (probe) { std::fclose(probe); if (!(mode_flags & FILE_REWRITE)) { std::fclose(in); E.last_error = 5020; return false; } }
+  std::string dir = pd.substr(0, pd.find_last_of('/'));
+  std::string cmd = "mkdir -p '" + dir + "'"; if (system(cmd.c_str()) != 0) {}
+  if (move) { std::fclose(in); if (std::rename(ps.c_str(), pd.c_str()) != 0) { E.last_error = 5004; return false; } return true; }
+  std::FILE* out = std::fopen(pd.c_str(), "wb");
+  if (!out) { std::fclose(in); E.last_error = 5004; return false; }
+  char buf[4096]; size_t n;
+  while ((n = std::fread(buf, 1, sizeof buf, in)) > 0) std::fwrite(buf, 1, n, out);
+  std::fclose(in); std::fclose(out); return true;
+}
+bool FileCopy(const string& src, int, const string& dst, int mode_flags) { return emu_file_transfer(src, dst, mode_flags, false); }
+bool FileMove(const string& src, int, const string& dst, int mode_flags) { return emu_file_transfer(src, dst, mode_flags, true); }
 bool FileIsEnding(int h) {
   EmuFile* f = emu_fh(h); if (!f) return true;
   int c = std::fgetc(f->f); if (c == EOF) return true; std::ungetc(c, f->f); return false;

@@ -55,7 +55,7 @@ Deux paires décrivent la même cause vue depuis deux axes, mais avaient été g
   rare.
 - **Mineur :** imprécision, cas marginal ou défaut de documentation.
 
-## 2. Constats et corrections
+## 2. Première revue (v2.01) : constats et corrections
 
 Les scénarios T1 à T22 cités sont ceux de `reports/fumee/scenarios_v202.sh`. Leurs résultats sont dans
 `reports/fumee/scenarios_v202.txt` et résumés dans `reports/fumee/LISEZMOI.md` §3.
@@ -77,7 +77,7 @@ Les scénarios T1 à T22 cités sont ceux de `reports/fumee/scenarios_v202.sh`. 
 | execution-5 | L'arrêt définitif et le pic n'étaient pas durables : les variables globales n'étaient jamais forcées sur disque, MT5 les efface après 4 semaines sans accès, et leur clé était commune à tous les comptes du terminal. | Écriture forcée sur disque après chaque mise à jour. Copie dans un fichier d'état (`..._etat.csv`), relu si les variables globales manquent. Clé propre au compte, au symbole et au magic. Scénarios T21 (arrêt retrouvé depuis le fichier) et T22 (réarmement). |
 | execution-6 | Le guide et la surveillance affirmaient que retirer l'EA, ou couper Algo Trading, fermait la position à 14:00. C'est faux : la position reste ouverte avec son stop. | Documents corrigés (`GUIDE_INSTALLATION.md` §7, `SURVEILLANCE.md` §5) : attendre la ligne SORTIE, ou fermer à la main après 5 min 30. L'EA envoie une notification s'il est retiré alors qu'une position est ouverte. Scénarios T2 et T9. |
 | horloge-1 | Même constat, trouvé par l'axe horloge. | Même correction. |
-| recherche-1 | Les rééchantillonnages tiraient les trades un par un (t, DSR, Monte Carlo, bandes des profils et de la surveillance). Or les R de C6 sont dépendants dans le temps : les bonnes et les mauvaises périodes durent. | Bootstrap circulaire par blocs de 60 trades dans `validation.py` et `surveillance.py`, et t de Newey-West à 60 retards. Tous les chiffres ont été recalculés : t de 2,53 à 1,79 (porte échouée), drawdown p95 de 6,5 % à 10,4 %, bandes de surveillance élargies. |
+| recherche-1 | Les rééchantillonnages tiraient les trades un par un (t, DSR, Monte Carlo, bandes des profils et de la surveillance). Or les R de C6 sont dépendants dans le temps : les bonnes et les mauvaises périodes durent. | Bootstrap circulaire par blocs de 60 trades dans `validation.py` et `surveillance.py`, et t de Newey-West à 60 retards. Tous les chiffres ont été recalculés : t de 2,53 à 1,79 (porte échouée), drawdown p95 de 6,5 % à 10,4 % (10,6 % sans trade sauté, §5), bandes de surveillance élargies. |
 | outils_docs-3 | Avec des tirages indépendants, les bandes de drawdown étaient trop étroites et les fausses alertes sous-estimées ; la référence déclenchait elle-même 3 règles d'arrêt. | Calibration refaite par blocs. Taux de fausse alerte et de détection publiés par horizon (`SURVEILLANCE.md` §3). Reste un fait gênant, désormais écrit : la référence émulée déclenche encore la règle du PF sur 40 trades, au 120e trade. |
 
 ### 2.3 Mineurs
@@ -109,7 +109,7 @@ Les scénarios T1 à T22 cités sont ceux de `reports/fumee/scenarios_v202.sh`. 
 | outils_docs-12 | Le guide ne disait pas que le stop peut fermer une position en moins de 5 minutes. | Encadré chiffré dans le GUIDE (voir horloge-9). |
 | outils_docs-14 | Les documents renvoyaient à `docs/RAPPORT_FINAL.md`, qui n'existait pas encore. | Rapport écrit. |
 
-## 3. Ce que les relecteurs ont vérifié et trouvé juste
+## 3. Première revue : ce que les relecteurs ont vérifié et trouvé juste
 
 Une revue utile dit aussi ce qui tient. Principaux contrôles sans constat :
 
@@ -166,7 +166,7 @@ Tout a été relancé après les corrections :
 | Test de fumée d'un mois (testeur émulé, octobre 2025) | 22 trades, 0 erreur d'ordre, fichiers `_tester` | `reports/fumee/testeur_1mois.txt` |
 | Redémarrage en réel avec une position ouverte | Position reprise et fermée à l'heure ; état relu | `reports/fumee/reel_redemarrage.txt` |
 | Profils `.set` chargés dans l'émulateur | 48 paramètres chacun, 22 trades chacun en octobre 2025, mêmes heures et mêmes sens ; seuls les volumes changent | `sets/` |
-| `validation.py` (blocs de 60 trades, t de Newey-West) | NON VALIDE : PF 1,19 ; t 1,79 ; DSR 0,41 ; drawdown p95 10,4 % | `reports/revue/validation_C6_P_oos_bloc60.txt` |
+| `validation.py` (blocs de 60 trades, t de Newey-West) | NON VALIDE : PF 1,19 ; t 1,79 ; DSR 0,41 ; drawdown p95 10,4 % avec 10 % de trades sautés (10,6 % sans, fichier régénéré à la seconde revue, §5) | `reports/revue/validation_C6_P_oos_bloc60.txt` |
 | Calibration de la surveillance par blocs | Recalculée ; tirage trade par trade conservé pour comparaison | `reports/surveillance/calibration_C6*.json` |
 | Suivi de bout en bout sur la référence émulée 2020-2025 | Code 1 : la règle du PF sur 40 trades se déclenche au 120e trade (taux de fausse alerte publié) | `reports/surveillance/suivi_emulateur_2020_2025.txt` |
 | C6 recalculé avec le chargeur protégé | 5 037 trades identiques octet pour octet | `reports/c2/C6_trades.csv` |
@@ -175,7 +175,107 @@ Tout a été relancé après les corrections :
 `validation_C6_P_oos_bloc60.txt` affiche l'alerte « commission nulle dans l'export ». Elle ne s'applique pas ici :
 ce fichier vient du simulateur, dont les résultats nets incluent déjà la commission.
 
-## 5. Ce que cette revue n'a pas pu vérifier
+## 5. Seconde revue (v2.02) : constats et corrections
+
+**Ce qui était relu.** La v2.02 entière, en partant du diff v2.01 → v2.02 de l'EA, ainsi que les outils et les
+documents. La méthode est celle du §1 : 4 relecteurs sans contexte, un par axe, puis un vérificateur contradictoire
+par axe.
+
+| Axe | Ce qui était relu |
+|---|---|
+| Garde-fous | Pic, dépôts et retraits, arrêt de sécurité, confirmation de 30 s, réarmement, état durable |
+| Positions et instances | Reprise des positions, clôtures, verrou d'instance, journal, export, notifications, deux terminaux |
+| Horloge et compilation | Heures, entrée manquée, dates BCE, battement du verrou, raisons d'arrêt de MT5, avertissements de MetaEditor |
+| Outils et documents | `surveillance.py`, `validation.py`, garde du holdout, chiffres et commandes des documents |
+
+Les relecteurs ont étendu l'émulateur pour reproduire ce qu'il ne montrait pas : un week-end sans cotation avec
+la minuterie seule, un historique en retard sur le solde, deux instances, puis deux terminaux, sur le même compte.
+Ces extensions sont passées dans l'émulateur du projet (options `--idle-timer`, `--balance-lag`, `--gv-at`,
+`--deinit-login`).
+
+**Bilan.**
+- 31 constats bruts, 25 après fusion des doublons. Vérification : 27 confirmés, 4 incertains, aucun réfuté.
+- Gravité retenue : **1 bloquant, 10 importants, 14 mineurs**. Deux gravités ont été abaissées par les
+  vérificateurs : GF-1 (de bloquant à important) et GF-6 (d'important à mineur).
+- **Tous sont corrigés dans la v2.03**, dans le code, les outils ou les documents.
+- Doublons fusionnés (6) : GF-3 et HC-1 → positions-1 ; positions-6 → GF-2 ; positions-10 → GF-7 ; HC-4 →
+  positions-9 ; HC-2 → positions-4.
+
+Les scénarios cités (T1 à T36) sont ceux de `reports/fumee/scenarios_v203.sh`. Leurs résultats sont dans
+`reports/fumee/scenarios_v203.txt` et résumés dans `reports/fumee/LISEZMOI.md` §3.
+
+### 5.1 Bloquant
+
+| Id | Constat | Correction (v2.03) |
+|---|---|---|
+| positions-1 (+ GF-3, HC-1) | Quand l'instance passive prenait le relais, elle gardait l'état lu à son propre démarrage. Un arrêt de sécurité posé entre-temps par l'instance active était levé, le pic baissait, et le profil de risque pouvait changer, sans notification. | Au relais, l'instance relit l'état (variables globales, sinon fichier d'état) : arrêt maintenu, pic repris. Elle ouvre le journal et envoie une notification avec son risque et le drawdown. Scénarios T8b et T27. |
+
+### 5.2 Importants
+
+| Id | Constat | Correction (v2.03) |
+|---|---|---|
+| GF-1 | Dépôt ou retrait fait le dimanche. L'historique était lu jusqu'à `TimeCurrent()`, bloqué au vendredi soir quand rien ne cote. Un dépôt était compté deux fois : faux drawdown de 14 % en Prudent, jusqu'à l'arrêt. Un retrait était pris pour une perte. Gravité abaissée : si un symbole qui cote le week-end (crypto) est affiché dans l'Observation du marché, le cas disparaît. | Historique lu jusqu'à sa fin. Tant que le solde n'est pas expliqué par l'historique, l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas. Hors cotation, le journal est daté à l'heure du serveur. Scénarios T23 (dépôt du dimanche) et T24 (historique en retard de 90 s). |
+| GF-2 (+ positions-6) | Nouvelle sortie d'urgence de la v2.02. Quand le stop manque chez le courtier et que le prix franchit le stop voulu, l'EA ferme la position, parfois avant 330 s. Le guide et la SPEC excluaient pourtant toute clôture volontaire avant 330 s. | Sortie gardée : laisser ouverte une position sans stop au-delà de son stop serait pire. Elle est notifiée, avec la mention « AVANT la duree minimale » sous 330 s. Elle est décrite dans le GUIDE (encadré), la SPEC (§1 et §3.2) et le rapport final. Scénario T30 : fermeture 60 s après l'entrée, le 30/11/2011. |
+| GF-4 | `InpResetHalt` laissé à `true` : chaque redémarrage effaçait l'arrêt et le pic, sans alerte. | Réarmement à usage unique : une marque `rst`, dans les variables globales et le fichier d'état, le retient tant que le paramètre reste à `true`. Une notification demande de le remettre à `false`. Scénarios T22 et T26. |
+| GF-5 | Retrait pendant un drawdown. Le pic était abaissé du montant brut, ce qui faisait monter le drawdown en % et pouvait arrêter l'EA. | Pic décalé dans la même proportion que l'equity. Scénarios T3, T19b et T25 : retrait de 2 500 en drawdown de 9,1 %, drawdown inchangé, aucun arrêt. |
+| GF-7 (+ positions-10) *(incertain)* | Changement de compte dans le même terminal : l'état de l'ancien compte pouvait être écrit sous le numéro du nouveau. Incertain, car la valeur du compte rendue par MT5 pendant cet arrêt n'est pas documentée. | À l'arrêt, l'EA compare le compte et le symbole à ceux qu'il a chargés. L'état est écrit sous le compte chargé ; l'export n'est pas réécrit avec l'historique de l'autre compte ; la notification cite le compte. Scénario T33. |
+| positions-2 | Deux terminaux sur le même compte (PC et VPS, ou hébergement MetaQuotes) : l'EA ouvrait deux ventes par jour, et une position était fermée à 13:51. | Le verrou est propre à un terminal et ne peut pas voir l'autre. Les documents exigent un seul terminal par compte (GUIDE §5, SURVEILLANCE §6). La notification « sans module libre » cite cette cause probable. Scénario T18. |
+| positions-3 | Le journal des décisions était perdu, ou écrasé, quand l'instance passive devenait active. | Une instance passive n'ouvre plus le journal. Elle l'ouvre en fin de fichier quand elle prend le relais. Scénarios T8b et T27. |
+| positions-4 (+ HC-2) | La notification « EA arrêté avec une position ouverte » ne partait jamais après un échec du démarrage : la branche `REASON_INITFAILED` ne s'exécutait jamais. Elle ne partait pas non plus pour un modèle appliqué au graphique. | Branche séparée pour un démarrage refusé (paramètre mal saisi, symbole refusé), avec le nombre de positions ouvertes. `REASON_TEMPLATE` ajouté. L'émulateur appelle désormais `OnDeinit` après un échec d'`OnInit`, comme MT5. Scénario T28. |
+| positions-5 | Après un changement de symbole du graphique, la position EURUSD était abandonnée sans alerte et notée FERMEE à tort. L'EA tradait ensuite le nouveau symbole. | En démo et en réel, l'EA refuse de démarrer sur un symbole dont le nom ne contient pas `EURUSD`. Un suffixe est accepté. Le refus est notifié avec les positions ouvertes. Scénario T28, dont `EURUSD.a` accepté. |
+| outils_docs-1 | `surveillance.py` : la règle du drawdown suivait l'equity en argent depuis `--depot`. Un dépôt ou un retrait pendant la démo la faussait. | Règle calculée en R, au risque du profil, exactement comme la simulation. Le drawdown en argent n'est plus qu'affiché. Tests ajoutés. |
+
+### 5.3 Mineurs
+
+| Id | Constat | Correction (v2.03) |
+|---|---|---|
+| GF-6 *(incertain)* | Décalage entre l'equity et l'historique : dépôt compté deux fois, arrêt anticipé sans confirmation, drawdown figé après l'arrêt. | Même correction que GF-1. Un écart figé pendant 10 minutes (historique archivé ou incomplet) devient la référence, avec une ligne `ATTENTION`. Scénarios T24 et T34. |
+| GF-8 | Un fichier d'état illisible ou incomplet était ignoré sans message, et un arrêt de sécurité pouvait être perdu. | Écriture dans un fichier temporaire, puis remplacement d'un coup. Fichier illisible : copie `_etat.bak`, ligne `ANOMALIE`, notification et arrêt par prudence. Scénario T29. |
+| positions-7 | Une notification d'arrêt pouvait dépasser 255 caractères, ce que MT5 refuse. Deux positions en échec déclenchaient des notifications sans fin. | Notifications tronquées à 255 caractères, le texte complet restant dans l'onglet Experts. Une seule notification par position et par motif : dans T7, le stop refusé est retenté chaque minute mais notifié une fois. Aucun message des scénarios n'atteint 255 caractères : la troncature n'a été vérifiée qu'à la lecture du code. |
+| positions-8 | L'export recalculait le risque initial (`risk_money`) au cours du jour, et il était perdu quand le fichier était ouvert ailleurs. | Risque calculé au cours d'entrée. Export retenté chaque minute. |
+| positions-9 (+ HC-4) | La ligne « entrée manquée » était aussi écrite les jours exclus : 4 lignes sur 5 entre 2007 et 2025. | La ligne `REFUS` donne le vrai motif : jour exclu, démarrage ou relais après l'heure d'entrée, ou entrée manquée. Scénarios T13, T32 et T35. |
+| HC-3 | Le battement du verrou était en heure locale du PC. Au passage à l'heure d'été, l'instance passive prenait le relais d'une instance qui tournait encore. | Battement en heure GMT. Un battement figé n'est tenu pour abandonné qu'au second constat, une minute plus tard. Scénario T8b. |
+| HC-5 | Une date BCE ajoutée avec une faute sur l'année (2082 pour 2028) était acceptée. Elle coupait pour des décennies les alertes de fin de liste. | Refus d'une date à plus de 366 jours de la précédente. Scénario T31. |
+| HC-6 *(incertain)* | `MathAbs` sur un entier long : la documentation ne donne qu'une version en `double`, d'où un avertissement probable dans MetaEditor, masqué par l'émulateur. | Écart calculé sans `MathAbs`. Ce code ne peut donner aucun avertissement, quelle que soit la signature réelle. |
+| outils_docs-2 | `validation.py` : les 10 % de trades sautés n'étaient plus un stress. Avec des tirages de longueur fixe, ils abaissaient un peu le drawdown simulé. | Plus de trade sauté par défaut (`--skip 0`). Chiffres publiés sans saut (`VALIDATION.md` §6.1) : drawdown p95 10,56 % au lieu de 10,35 %. |
+| outils_docs-3 | Garde du holdout : seul `load_oanda` refusait les dates du holdout. | Même garde dans tous les chargeurs de prix, `spread_profile.py` et `scan.py`, avec un test chacun. `VALIDATION.md` §1 dit ce que le scan de la phase 1 a couvert. |
+| outils_docs-4 | L'alerte de commission de `validation.py` proposait 7 USD par lot, le GUIDE 4,9. | Alerte alignée sur Fusion : 4,5 × le cours d'EURUSD par lot. GUIDE précisé. |
+| outils_docs-5 | `SURVEILLANCE.md` : nombre de tirages et commande de calibration inexacts. | 2 000 tirages pour les critères 2 et 3, taux arrondis au point, commande avec `--json`. |
+| outils_docs-6 | Les lignes `ERREUR_ORDRE` et `ANOMALIE` n'apparaissaient pas dans l'onglet Experts, contrairement à ce que disait la surveillance. | L'EA les y affiche aussi, avec les lignes `ATTENTION`. Scénario T4. |
+| outils_docs-7 | SPEC : drawdown Monte Carlo à 6,5 % (valeur de la v2.01) et équilibre à 47,6 %. | 6,6 % et 47,5 %. |
+
+### 5.4 Défauts trouvés pendant les corrections
+
+En écrivant et en testant les corrections, deux autres cas ont été trouvés et corrigés :
+- **Retrait en transit au premier démarrage.** Sans état enregistré, l'EA suivait les opérations de solde depuis
+  l'instant du démarrage. Un retrait déjà dans le solde, mais arrivé plus tard dans l'historique avec une date
+  antérieure, n'aurait jamais décalé le pic : faux drawdown. Les opérations sont désormais suivies depuis une
+  heure avant le démarrage.
+- **Historique en retard juste après une clôture de l'EA.** Avec les deux modules (options C8 et C10), une jambe
+  sort à la minute où l'autre entre. Si le deal de clôture arrive un peu tard dans l'historique du terminal, le
+  contrôle du solde aurait refusé l'entrée. L'EA attend désormais jusqu'à 2 secondes avant de refuser. Scénario
+  T36 : retard de 0,8 s, entrée normale ; retard de 5 s, refus journalisé.
+
+### 5.5 Ce que les relecteurs ont vérifié et trouvé juste
+
+- **Garde-fous.** L'arrêt ne ferme jamais une position avant 330 s, à la seule exception de GF-2. La confirmation de
+  30 s fonctionne avec le minuteur de 60 s. Le réarmement efface bien l'arrêt, le pic et le fichier. Dans le
+  testeur, l'état part propre à chaque passe et ne touche jamais l'état réel. Un dépôt en semaine ne décale le pic
+  qu'une fois. Le crédit est compté comme dans l'equity.
+- **Positions et instances.** Seules les positions du même magic et du même symbole sont reprises : une position
+  manuelle reste intacte. La reprise après redémarrage, par commentaire puis par heure d'ouverture, est correcte.
+  Une instance passive n'ouvre, ne ferme et n'exporte rien. Les sorties partielles sont réparties au prorata dans
+  l'export.
+- **Horloge et compilation.** Heures justes pendant les semaines de décalage. Dates BCE ajoutées lues strictement.
+  Fin de la liste BCE signalée. Les trois `.set` ont les 48 paramètres de l'EA, dans le même ordre. Conversions de
+  types explicites, formats d'affichage conformes, noms de variables globales sous la limite de 63 caractères.
+- **Outils et documents.** 77 tests verts. Bootstrap par blocs et t de Newey-West conformes : t de 2,53 / 2,07 /
+  1,79 / 1,59 pour des blocs de 1 / 20 / 60 / 120 trades. Bandes du holdout retrouvées. Chiffres des documents
+  conformes aux rapports, hors constats ci-dessus.
+
+<!-- §6 et §7 : troisième revue et vérifications finales, à écrire -->
+
+## 8. Ce que ces revues n'ont pas pu vérifier
 
 - **Compilation dans MetaEditor :** l'émulateur traduit le MQL5 en C++ et le compile avec des règles strictes, mais
   ce n'est pas le compilateur de MetaQuotes. Un avertissement propre à MetaEditor reste possible. Il faut compiler

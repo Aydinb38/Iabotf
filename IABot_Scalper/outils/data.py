@@ -3,6 +3,9 @@
 Tous les chargeurs rendent un dict numpy : t (epoch UTC, ouverture de la barre M1), o, h, l, c (BID), sp (spread
 en prix, NaN si inconnu), v (volume de ticks).  Les heures serveur MT5 (UTC+2 hiver / UTC+3 ete US) sont
 converties en UTC par la regle des serveurs "cloture de New York".
+Holdout : aucun chargeur (load_oanda, load_bnq, load_binance) ne lit un fichier du holdout (>= HOLDOUT_START) ni ne
+rend une barre du holdout sans allow_holdout=True (garde_holdout, fichiers_avant) ; load_cache refuse un cache qui
+contient des barres du holdout.
 """
 import glob
 import io
@@ -19,7 +22,10 @@ HF = os.path.join(ROOT, "data", "hf")
 CACHE = os.path.join(ROOT, "data", "cache")
 os.makedirs(CACHE, exist_ok=True)
 HOLDOUT_START = "2025-12-01"   # holdout : jamais lu sans allow_holdout=True (docs/PREREG.md)
-_PERIODE = re.compile(r"_(\d{4}-\d{2}-\d{2})_to_\d{4}-\d{2}-\d{2}\.parquet$")
+# debut de la periode d'un fichier, lu dans son nom (fichiers mensuels)
+_PERIODE = re.compile(r"_(\d{4}-\d{2}-\d{2})_to_\d{4}-\d{2}-\d{2}\.parquet$")   # bunqi : ..._AAAA-MM-JJ_to_... (UTC)
+_MOIS_BNQ = re.compile(r"^(\d{4}-(?:0[1-9]|1[0-2]))\.parquet$")       # bnq-ii : AAAA-MM.parquet (mois en heure serveur)
+_MOIS_BINANCE = re.compile(r"-1m-(\d{4}-(?:0[1-9]|1[0-2]))\.zip$")   # Binance : SYMBOLE-1m-AAAA-MM.zip (mois UTC)
 
 
 # ----------------------------------------------------------------------------------------------
@@ -131,30 +137,78 @@ def _pack(df):
     return out
 
 
-def load_bnq(server, symbol, tf="1m", winter=2, utc=True, tz=None):
-    """Barres MT5 publiees par bnq-ii (heure serveur -> UTC selon SERVER_CLOCK ; tz='london'/'utc' pour forcer)."""
+def garde_holdout(end, allow_holdout):
+    """Garde commune des lectures de prix : sans allow_holdout=True, 'end' doit etre donne et ne pas depasser le debut
+    du holdout (docs/PREREG.md)."""
+    if not allow_holdout and (end is None or ts(end) > ts(HOLDOUT_START)):
+        raise SystemExit(f"refus : la periode demandee touche le holdout (>= {HOLDOUT_START})")
+
+
+def fichiers_avant(files, motif, end, allow_holdout=False, vers_utc=None):
+    """Fichiers dont la periode commence avant 'end' (end=None : tous, sans lire les noms).
+    Le debut de la periode est lu dans le nom du fichier (premier groupe de 'motif' : AAAA-MM-JJ ou AAAA-MM) ; un nom
+    illisible est refuse, comme dans load_oanda.  vers_utc(t) convertit ce debut en UTC quand les fichiers sont
+    decoupes en heure serveur.  Sans allow_holdout, un fichier dont le nom commence dans le holdout n'est jamais lu,
+    meme si l'horloge du serveur (en avance sur l'UTC) le fait commencer quelques heures avant : ces heures sont
+    alors perdues plutot que de lire un fichier du holdout."""
+    if end is None:
+        return list(files)
+    t_end, t_holdout = ts(end), ts(HOLDOUT_START)
+    garde = []
+    for f in files:
+        m = motif.search(os.path.basename(f))
+        if m is None:
+            raise SystemExit(f"nom de fichier inattendu (periode illisible) : {f}")
+        debut = ts(m.group(1))
+        debut_utc = debut if vers_utc is None else int(vers_utc(debut))
+        if debut_utc < t_end and (allow_holdout or debut < t_holdout):
+            garde.append(f)
+    return garde
+
+
+def _bnq_utc(server, t_server, winter=2, tz=None):
+    """Heure serveur des barres bnq-ii -> UTC selon SERVER_CLOCK (decalage hiver 'winter' pour un serveur inconnu) ;
+    tz='london' ou 'utc' pour forcer."""
+    t_server = np.asarray(t_server, np.int64)
+    if tz == "london":
+        return london_to_utc(t_server)
+    if tz == "utc":
+        return t_server
+    clock = SERVER_CLOCK.get(server, [(None, winter)])
+    out = t_server.copy()
+    for k, (start, w) in enumerate(clock):
+        lo = -np.inf if start is None else ts(start)
+        hi = np.inf if k + 1 == len(clock) else ts(clock[k + 1][0])
+        sel = (t_server >= lo) & (t_server < hi)
+        out[sel] = server_to_utc(t_server[sel], w)
+    return out
+
+
+def load_bnq(server, symbol, tf="1m", winter=2, utc=True, tz=None, end=HOLDOUT_START, allow_holdout=False):
+    """Barres MT5 publiees par bnq-ii (heure serveur -> UTC selon SERVER_CLOCK ; tz='london'/'utc' pour forcer).
+    Meme garde que load_oanda : sans allow_holdout=True, 'end' ne peut pas depasser le debut du holdout.  Les fichiers
+    sont mensuels en heure serveur (AAAA-MM.parquet) : seuls ceux dont le debut, converti en UTC, precede 'end' sont
+    lus (jamais un mois du holdout sans autorisation, voir fichiers_avant), puis les barres dont l'heure UTC est
+    >= end sont ecartees, meme avec utc=False (t est alors rendu en heure serveur)."""
+    garde_holdout(end, allow_holdout)
     files = sorted(glob.glob(os.path.join(HF, f"bnq-ii__MT5_{server}_{symbol}", tf, "*.parquet")))
     if not files:
         raise FileNotFoundError(f"aucune donnee bnq-ii pour {server} {symbol} {tf}")
+    files = fichiers_avant(files, _MOIS_BNQ, end, allow_holdout,
+                           vers_utc=lambda t: _bnq_utc(server, [t], winter, tz)[0])
+    if not files:
+        raise FileNotFoundError(f"aucune donnee bnq-ii pour {server} {symbol} {tf} avant {end}")
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
     df = df.rename(columns={"time": "t", "open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
     df = df.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    t_utc = _bnq_utc(server, df["t"].values, winter, tz)
     if utc:
-        ts_server = df["t"].values.astype(np.int64)
-        if tz == "london":
-            df["t"] = london_to_utc(ts_server)
-        elif tz == "utc":
-            pass
-        else:
-            clock = SERVER_CLOCK.get(server, [(None, winter)])
-            out = ts_server.copy()
-            for k, (start, w) in enumerate(clock):
-                lo = -np.inf if start is None else ts(start)
-                hi = np.inf if k + 1 == len(clock) else ts(clock[k + 1][0])
-                sel = (ts_server >= lo) & (ts_server < hi)
-                out[sel] = server_to_utc(ts_server[sel], w)
-            df["t"] = out
+        if tz != "utc":
+            df["t"] = t_utc
         df = df.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+        t_utc = df["t"].values.astype(np.int64)
+    if end is not None:
+        df = df[t_utc < ts(end)].reset_index(drop=True)     # filtre sur l'heure UTC, pas sur l'heure serveur
     return _pack(df)
 
 
@@ -162,19 +216,9 @@ def load_oanda(name, gran="1", end=HOLDOUT_START, allow_holdout=False):
     """Bougies OANDA publiees par bunqi (UTC). name ex. 'XAUUSD_Gold' ou 'NAS100USD_US-Nas-100'.
     Seuls les fichiers mensuels qui commencent avant 'end' sont lus, et les barres >= end sont ecartees : sans
     allow_holdout=True, 'end' ne peut pas depasser le debut du holdout (le holdout n'est alors jamais lu)."""
-    if not allow_holdout and (end is None or ts(end) > ts(HOLDOUT_START)):
-        raise SystemExit(f"refus : la periode demandee touche le holdout (>= {HOLDOUT_START})")
+    garde_holdout(end, allow_holdout)
     files = sorted(glob.glob(os.path.join(HF, f"bunqi__OANDA_{name}", gran, "*.parquet")))
-    if end is not None:
-        t_end = ts(end)
-        garde = []
-        for f in files:
-            m = _PERIODE.search(os.path.basename(f))
-            if m is None:
-                raise SystemExit(f"nom de fichier inattendu (periode illisible) : {f}")
-            if ts(m.group(1)) < t_end:
-                garde.append(f)
-        files = garde
+    files = fichiers_avant(files, _PERIODE, end, allow_holdout)
     if not files:
         raise FileNotFoundError(name)
     df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
@@ -203,9 +247,15 @@ def ticks_to_m1(df, tcol="timestamp", bid="bid_price", ask="ask_price"):
     return agg
 
 
-def load_binance(symbol, market="spot"):
-    """Klines 1m Binance (zips mensuels deja telecharges dans data/binance/<symbol>/)."""
+def load_binance(symbol, market="spot", end=HOLDOUT_START, allow_holdout=False):
+    """Klines 1m Binance (zips mensuels SYMBOLE-1m-AAAA-MM.zip, mois UTC, deja telecharges dans
+    data/binance/<market>/<symbol>/).  Meme garde que load_oanda : sans allow_holdout=True, 'end' ne peut pas depasser
+    le debut du holdout ; seuls les mois qui commencent avant 'end' sont lus et les barres >= end sont ecartees."""
+    garde_holdout(end, allow_holdout)
     files = sorted(glob.glob(os.path.join(ROOT, "data", "binance", market, symbol, "*.zip")))
+    files = fichiers_avant(files, _MOIS_BINANCE, end, allow_holdout)
+    if not files:
+        raise FileNotFoundError(f"aucune donnee binance pour {market} {symbol}")
     parts = []
     for f in files:
         with zipfile.ZipFile(f) as z:
@@ -220,6 +270,8 @@ def load_binance(symbol, market="spot"):
     out = pd.DataFrame({"t": t, "o": d[1].astype(float), "h": d[2].astype(float), "l": d[3].astype(float),
                         "c": d[4].astype(float), "v": d[5].astype(float)})
     out = out.drop_duplicates("t").sort_values("t").reset_index(drop=True)
+    if end is not None:
+        out = out[out["t"] < ts(end)].reset_index(drop=True)
     return _pack(out)
 
 
@@ -227,9 +279,17 @@ def save_cache(name, d):
     np.savez_compressed(os.path.join(CACHE, name + ".npz"), **{k: v for k, v in d.items() if v is not None})
 
 
-def load_cache(name):
+def load_cache(name, end=HOLDOUT_START, allow_holdout=False):
+    """Tableaux mis en cache par save_cache.  Meme garde que les chargeurs : sans allow_holdout=True, 'end' ne peut pas
+    depasser le debut du holdout, et un cache qui contient des barres du holdout est refuse sans que ses prix soient
+    lus (seule la colonne t est lue).  Les barres >= end sont ecartees."""
+    garde_holdout(end, allow_holdout)
     z = np.load(os.path.join(CACHE, name + ".npz"))
-    return {k: z[k] for k in z.files}
+    t = z["t"]
+    if not allow_holdout and len(t) and int(t.max()) >= ts(HOLDOUT_START):
+        raise SystemExit(f"refus : le cache {name} contient des barres du holdout (>= {HOLDOUT_START})")
+    d = {k: z[k] for k in z.files}
+    return d if end is None else slice_time(d, None, ts(end))
 
 
 def slice_time(d, t0=None, t1=None):

@@ -75,7 +75,8 @@ le dernier.
 trades indépendants.
 - Corrigé de la dépendance entre trades (Newey-West, 60 retards), le t de C6 tombe de 2,53 à 1,79 : la porte t
   échoue aussi.
-- Par blocs de 60 trades, le drawdown p95 de C6 passe de 6,5 % à 10,4 %.
+- Par blocs de 60 trades, le drawdown p95 de C6 passe de 6,5 % à 10,6 % sans trade sauté (10,4 % avec les 10 % de
+  trades sautés du préenregistrement, qui rendent le calcul un peu moins prudent ; `docs/VALIDATION.md` §6.1).
 - Le verdict du cycle n'en est pas changé.
 
 ## Diagnostics (non éligibles)

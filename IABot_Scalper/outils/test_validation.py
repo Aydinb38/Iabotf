@@ -1,8 +1,10 @@
 """Tests de outils/validation.py (bootstrap par blocs, trades sautes, t de Newey-West, DSR)."""
+import json
 import math
 import os
 import random
 import sys
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -62,6 +64,45 @@ def test_monte_carlo_blocs_plus_prudent_si_autocorrelation():
     mc60 = V.monte_carlo(rets, 400, 0.0, 20.0, seed=5, bloc=60)
     assert mc1["bloc"] == 1 and mc60["bloc"] == 60
     assert mc60["dd_p95_%"] > mc1["dd_p95_%"]
+
+
+def test_trades_sautes_ne_sont_pas_un_stress():
+    # par blocs, sauter des trades coupe les blocs sans raccourcir les chemins : le drawdown simule baisse un peu
+    rnd = random.Random(3)
+    rets = [0.005 * ((0.25 if (i // 100) % 2 == 0 else -0.15) + rnd.gauss(0, 1.0)) for i in range(1500)]
+    mc0 = V.monte_carlo(rets, 400, 0.0, 20.0, seed=5, bloc=60)
+    mc3 = V.monte_carlo(rets, 400, 0.3, 20.0, seed=5, bloc=60)
+    assert mc3["dd_p50_%"] < mc0["dd_p50_%"]
+
+
+def ecrire_trades(path, n, commission):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("close_time,direction,volume,gross_pnl,commission,swap,net_pnl\n")
+        for i in range(n):
+            brut = 5.0 if i % 3 else -4.0
+            f.write(f"{datetime(2024, 1, 1) + timedelta(days=i):%Y.%m.%d} 15:00:00,-1,0.1,{brut},{commission},0,"
+                    f"{brut + commission}\n")
+
+
+def test_cli_defaut_sans_trade_saute_et_alerte_commission(tmp_path, capsys):
+    p = tmp_path / "t.csv"
+    s = tmp_path / "v.json"
+    ecrire_trades(p, 60, 0.0)
+    base = [str(p), "--depot", "1000", "--essais", "1", "--sims", "200", "--json", str(s)]
+    V.main(base)
+    res = json.loads(s.read_text(encoding="utf-8"))
+    assert res["parametres"]["skip"] == 0.0
+    assert "0% de trades sautes" in capsys.readouterr().out
+    assert [m for m in res["alertes"] if m.startswith("Commission nulle")] == [
+        "Commission nulle dans l'export : relancer avec --cout-lot. Fusion Zero UE : 4,50 USD par 100 000 USD de "
+        "notionnel, soit 4,5 x le cours EURUSD par lot (4.9 a 1,09 ; 5.3 a 1,17). Autre courtier : sa commission "
+        "aller-retour par lot (ex. 7 pour 3,5 USD par cote)."]
+    # commission ajoutee (--cout-lot) ou presente dans l'export : plus d'alerte
+    V.main(base + ["--cout-lot", "4.9"])
+    assert not any(m.startswith("Commission nulle") for m in json.loads(s.read_text(encoding="utf-8"))["alertes"])
+    ecrire_trades(p, 60, -0.49)
+    V.main(base)
+    assert not any(m.startswith("Commission nulle") for m in json.loads(s.read_text(encoding="utf-8"))["alertes"])
 
 
 def test_cli_bloc_et_skip_invalides(tmp_path):

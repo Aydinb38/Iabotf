@@ -1,0 +1,228 @@
+#!/bin/bash
+# Scenarios de l'EA IABot_Scalper v2.03 dans l'emulateur MQL5 du projet (version ASan + UBSan).
+# Prerequis, dans le dossier de travail $S :
+#   - par_eurusd.csv : python3 -I outils/emu_csv.py --oanda EURUSD_EURUSD --digits 5 --spread-price 0.00001 \
+#                        --from 2007-06-01 --to 2025-12-01 --out $S/par_eurusd.csv
+#   - emu_v203/emu_san : bash tools/mql5emu/build.sh IABot_Scalper/mql5/IABot_Scalper/IABot_Scalper.mq5 $S/emu_v203
+# Usage : S=/chemin/de/travail bash reports/fumee/scenarios_v203.sh > scenarios_v203.txt
+# v2.03 : le solde doit etre explique par l'historique des deals avant tout pic, drawdown ou entree. Comme sur un vrai
+# compte, l'historique commence donc par le depot initial (deal de solde) : l'emulateur l'ajoute a un demarrage neuf,
+# les etats ecrits a la main ci-dessous le contiennent (ligne $DEP), sauf T34 qui teste justement son absence.
+set -u
+S=${S:?definir S (dossier de travail)}
+D=$S/scen203
+mkdir -p $D
+E=$S/emu_v203/emu_san
+DATA="--data $S/par_eurusd.csv --symbol EURUSD --deposit 5000 --leverage 30"
+LIVE_LOG=IABot_Scalper_EURUSD_26120101_5012345_log.csv
+TEST_LOG=IABot_Scalper_EURUSD_26120101_tester_log.csv
+ETAT=IABot_Scalper_EURUSD_26120101_5012345_etat.csv
+K=IABotScalper_5012345_EURUSD_26120101
+DEP="deal 1 1 1759104000 1759104000000 2 0 0 0 0 0 5000 0 0 0 0 0 0 deposit"   # depot initial du 2025.09.29
+show() { # $1 dossier, $2 journal, $3 motif
+  if [ -f "$1/$2" ]; then grep -E "$3" "$1/$2" | head -${4:-12}; else echo "  (pas de journal $2)"; fi
+}
+run() { # nom, arguments...
+  local n=$1; shift
+  rm -rf $D/$n; mkdir -p $D/$n
+  $E $DATA --files-dir $D/$n "$@" > $D/$n/out.txt 2>&1
+  echo "rc=$?" >> $D/$n/out.txt
+}
+again() { # nom, dossier copie, arguments... : relance sur les fichiers (journal, etat) d'un scenario precedent
+  local n=$1 src=$2; shift 2
+  rm -rf $D/$n && cp -r $D/$src $D/$n && rm -f $D/$n/out.txt $D/$n/state.txt $D/$n/trades.csv
+  $E $DATA --files-dir $D/$n "$@" > $D/$n/out.txt 2>&1
+  echo "rc=$?" >> $D/$n/out.txt
+}
+echo "### T1 fumee testeur oct. 2025"
+run t1 --from 2025-10-01 --to 2025-11-01 --trades $D/t1/trades.csv
+grep -E "trades  |profit factor|max equity|events|rc=" $D/t1/out.txt
+ls $D/t1 | grep -v out.txt
+show $D/t1 $TEST_LOG "ERREUR|ANOMALIE|REPRISE|ATTENTION" 5
+echo "### T2 redemarrage en reel (arret 14:50 position ouverte, reprise)"
+run t2a --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t2a/state.txt
+grep -E "NOTIFICATION|state saved|pic d|rc=" $D/t2a/out.txt
+grep -E "^deal 1 " $D/t2a/state.txt
+mkdir -p $D/t2b; cp $D/t2a/$LIVE_LOG $D/t2b/ 2>/dev/null
+$E $DATA --files-dir $D/t2b --live --load-state $D/t2a/state.txt --from "2025-10-08 14:50" --to 2025-10-15 --trades $D/t2b/trades.csv > $D/t2b/out.txt 2>&1; echo "rc=$?" >> $D/t2b/out.txt
+grep -E "reprise|pic d|trades  |rc=" $D/t2b/out.txt
+show $D/t2b $LIVE_LOG "2025.10.08 1[45]:|REPRISE" 8
+ls $D/t2b | grep -v out.txt
+echo "### T3 retraits en reel (Prudent : risque 0,25 %, arret a 10 %) : pic decale dans la proportion de l'equity"
+run t3 --live --from 2025-10-01 --to 2025-10-20 --set InpMaxDDPct=10 --set InpRiskPct=0.25 --balance-op "2025-10-06 12:00=-600" --balance-op "2025-10-07 14:47=-300" --trades $D/t3/trades.csv
+grep -E "balance operation|trades  |NOTIFICATION.*ARRET|rc=" $D/t3/out.txt
+show $D/t3 $LIVE_LOG "SOLDE|ARRET|ATTENTION" 6
+echo "### T4 arret de securite avec position ouverte et requotes (pic 6000) ; erreurs aussi dans l'onglet Experts"
+sed -e "s/^gv ${K}_peak .*/gv ${K}_peak 6000/" $D/t2a/state.txt > $D/t4_state.txt
+run t4 --live --load-state $D/t4_state.txt --from "2025-10-08 14:50" --to 2025-10-10 --requote-prob 0.9 --stop-at "2025-10-09 23:00" --save-state $D/t4/state.txt
+grep -E "NOTIFICATION|IABot_Scalper: (ERREUR_ORDRE|ATTENTION|ANOMALIE)|rc=" $D/t4/out.txt | head -8
+show $D/t4 $LIVE_LOG "ATTENTION|ARRET|SORTIE|ERREUR|REPRISE|REFUS" 14
+echo "### T5 commentaire invalide"
+run t5a --from 2025-10-01 --to 2025-10-03 --set "InpComment=IABot|Main"
+grep -E "InpComment|OnInit|rc=" $D/t5a/out.txt
+run t5b --from 2025-10-01 --to 2025-10-03 --set InpComment=ABCDEFGHIJKLMNOPQRSTUVWXYZ
+grep -E "InpComment|OnInit|rc=" $D/t5b/out.txt
+echo "### T6 netting avec une position manuelle"
+printf 'balance 5000\nnext_ticket 2000\npos 900 900 0 0.10 1.17000 0 0 1759190400 1759190400000 0 0 0.10 0 0 manuel\n%s\n' "$DEP" > $D/t6_state.txt
+run t6 --live --netting --load-state $D/t6_state.txt --from 2025-10-01 --to 2025-10-04
+grep -E "netting|rc=" $D/t6/out.txt
+show $D/t6 $LIVE_LOG "REFUS|ENTREE" 6
+echo "### T7 courtier qui ignore le stop a l'ouverture"
+run t7a --from 2025-10-01 --to 2025-10-08 --ignore-sltp-on-open
+grep -E "trades  |exit reasons|rc=" $D/t7a/out.txt
+show $D/t7a $TEST_LOG "STOP|ERREUR" 4
+run t7b --from 2025-10-01 --to 2025-10-08 --ignore-sltp-on-open --reject-sltp
+grep -E "trades  |exit reasons|NOTIFICATION|rc=" $D/t7b/out.txt | head -5
+show $D/t7b $TEST_LOG "STOP|ERREUR" 4
+echo "### T8a verrou perime (battement de plus de 180 s) : instance active"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266000\n' "$DEP" $K $K > $D/t8_state.txt
+run t8 --live --load-state $D/t8_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "NOTIFICATION|verrou|rc=" $D/t8/out.txt | head -4
+show $D/t8 $LIVE_LOG "VERROU|ENTREE" 6
+echo "### T9 raison d'arret 1 (retrait) puis 5 (parametres), position ouverte"
+run t9a --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t9a/state.txt --deinit-reason 1
+grep -E "NOTIFICATION.*raison|rc=" $D/t9a/out.txt
+run t9b --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t9b/state.txt --deinit-reason 5
+grep -E "NOTIFICATION.*raison|arret \(raison|rc=" $D/t9b/out.txt
+echo "### T10 compte connecte a 10:00 seulement"
+run t10 --live --from 2025-10-01 --to 2025-10-03 --login-from "2025-10-01 10:00"
+grep -E "pas encore connecte|pic d.equity|rc=" $D/t10/out.txt
+show $D/t10 $LIVE_LOG "ENTREE" 3
+echo "### T11 dates BCE"
+run t11a --from 2025-10-01 --to 2025-10-03 --set InpEcbExtraDates=2028.02.30
+grep -E "BCE|OnInit|rc=" $D/t11a/out.txt
+run t11b --from 2025-10-01 --to 2025-10-03 --set "InpEcbExtraDates=2028.01.27,2028-03-09"
+grep -E "BCE|rc=" $D/t11b/out.txt
+echo "### T12 horloge mal reglee (InpServerUtcWinter=3)"
+run t12 --live --from 2025-10-01 --to 2025-10-04 --set InpServerUtcWinter=3
+grep -E "ATTENTION|NOTIFICATION|rc=" $D/t12/out.txt | head -4
+show $D/t12 $LIVE_LOG "REFUS|ENTREE" 4
+echo "### T13 barre de 14:45 absente (2019-12-04)"
+run t13 --from 2019-12-02 --to 2019-12-07
+show $D/t13 $TEST_LOG "REFUS|ENTREE" 8
+echo "### T14 semaines de decalage (mars 2025) en reel"
+run t14 --live --from 2025-03-03 --to 2025-04-05 --trades $D/t14/trades.csv
+grep -E "trades  |rc=" $D/t14/out.txt
+show $D/t14 $LIVE_LOG "REFUS" 8
+cut -d, -f3 $D/t14/trades.csv | cut -c12-16 | sort | uniq -c
+echo "### T15 marge avant l'arret insuffisante (pic 5870, DD 14,8 %)"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_peak 5870\ngv %s_since 1759190400\ngv %s_balops 0\n' "$DEP" $K $K $K > $D/t15_state.txt
+run t15 --live --load-state $D/t15_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "NOTIFICATION|rc=" $D/t15/out.txt | head -3
+show $D/t15 $LIVE_LOG "REFUS|ARRET|ENTREE" 4
+echo "### T8b verrou d'instance (battement de l'autre instance a 00:04 serveur = 21:04 UTC) : relais apres deux constats"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8_state.txt
+run t8 --live --load-state $D/t8_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "NOTIFICATION.*(instance|relais)|verrou|rc=" $D/t8/out.txt | head -4
+show $D/t8 $LIVE_LOG "VERROU|ENTREE" 4
+echo "### T8c meme jeton (meme graphique) : pas de mode passif"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 2\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8b_state.txt
+run t8b --live --load-state $D/t8b_state.txt --from 2025-10-01 --to 2025-10-02
+show $D/t8b $LIVE_LOG "VERROU|ENTREE" 3
+echo "### T17 commentaire illisible : reprise par l'heure d'ouverture"
+sed -e 's/^\(pos .*\) IABot_Scalper|M1$/\1 xyz/' $D/t2a/state.txt > $D/t17_state.txt
+grep "^pos" $D/t17_state.txt
+run t17 --live --load-state $D/t17_state.txt --from "2025-10-08 14:50" --to 2025-10-09
+show $D/t17 $LIVE_LOG "REPRISE|SORTIE" 4
+echo "### T18 position de l'EA sans module (achat a 10:00) : fermee des la duree minimale, notifiee"
+printf 'balance 5000\nnext_ticket 2000\npos 901 901 0 0.10 1.17300 1.16000 0 1759312800 1759312800000 26120101 0 0.10 1.16000 0 autre\n%s\n' "$DEP" > $D/t18_state.txt
+run t18 --live --load-state $D/t18_state.txt --from "2025-10-01 10:02" --to 2025-10-02
+grep -E "NOTIFICATION.*sans module|rc=" $D/t18/out.txt | head -2
+show $D/t18 $LIVE_LOG "REPRISE|SORTIE|ENTREE" 5
+echo "### T19 depot de 1000 pendant l'arret de l'EA (entre 14:50 et 15:10)"
+awk '/^balance /{print "balance " $2+1000; next} {print}' $D/t2a/state.txt > $D/t19_state.txt
+echo "deal 3000 3000 1759935300 1759935300000 2 0 0 0 0 0 1000 0 0 0 0 0 0 depot" >> $D/t19_state.txt
+run t19 --live --load-state $D/t19_state.txt --from "2025-10-08 15:10" --to 2025-10-10
+grep -E "pic d.equity|ARRET|rc=" $D/t19/out.txt | head -3
+show $D/t19 $LIVE_LOG "SOLDE|ARRET|ATTENTION|REPRISE" 4
+echo "### T19b retrait de 1000 pendant l'arret de l'EA"
+awk '/^balance /{print "balance " $2-1000; next} {print}' $D/t2a/state.txt > $D/t19b_state.txt
+echo "deal 3000 3000 1759935300 1759935300000 2 0 0 0 0 0 -1000 0 0 0 0 0 0 retrait" >> $D/t19b_state.txt
+run t19b --live --load-state $D/t19b_state.txt --from "2025-10-08 15:10" --to 2025-10-10
+grep -E "pic d.equity|ARRET|rc=" $D/t19b/out.txt | head -3
+show $D/t19b $LIVE_LOG "SOLDE|ARRET|ATTENTION" 4
+echo "### T20 position reprise sans stop (stop perdu) : stop recalcule et pose"
+awk '/^pos /{ $7="0"; print; next } {print}' $D/t2a/state.txt > $D/t20_state.txt
+grep "^pos" $D/t20_state.txt
+run t20 --live --load-state $D/t20_state.txt --from "2025-10-08 14:50" --to 2025-10-09
+show $D/t20 $LIVE_LOG "REPRISE|STOP|SORTIE" 4
+echo "### T21 variables globales perdues, fichier d'etat avec arret de securite (compte de T4, historique complet)"
+grep -v "^gv " $D/t4/state.txt > $D/t21_state.txt
+grep -E "^balance" $D/t21_state.txt
+again t21 t4 --live --load-state $D/t21_state.txt --from 2025-10-13 --to 2025-10-16
+grep -E "etat relu|ARRET|pic d|rc=" $D/t21/out.txt | head -5; echo "entrees du 13 au 15 :"; grep -c "2025.10.1[345].*ENTREE" $D/t21/$LIVE_LOG
+echo "### T22 rearmement (InpResetHalt=true) : une seule fois, marque rst dans les variables et le fichier"
+again t22 t4 --live --load-state $D/t21_state.txt --from 2025-10-13 --to 2025-10-16 --set InpResetHalt=true --stop-at "2025-10-15 23:00" --save-state $D/t22/state.txt
+grep -E "etat relu|rearme|pic d|rc=" $D/t22/out.txt | head -5; echo "entrees du 13 au 15 :"; grep -c "2025.10.1[345].*ENTREE" $D/t22/$LIVE_LOG
+show $D/t22 $LIVE_LOG "REARMEMENT" 2
+cat $D/t22/$ETAT
+echo "### T23 depot un dimanche, sans cote (minuterie seule) : pic decale le jour meme"
+run t23 --live --from 2025-10-01 --to 2025-10-08 --idle-timer --balance-op "2025-10-05 12:00=1000"
+grep -E "balance (operation|deal)|^2025.10.0[67] 00:0.*NOTIFICATION|rc=" $D/t23/out.txt | head -6
+show $D/t23 $LIVE_LOG "SOLDE|ARRET|ATTENTION" 4
+echo "### T24 depot dans le solde 90 s avant l'historique : pic et drawdown attendent, un seul decalage"
+run t24 --live --from 2025-10-01 --to 2025-10-08 --balance-op "2025-10-06 12:00=1000" --balance-lag 90
+grep -E "balance (operation|deal)|^2025.10.0[67] 00:0.*NOTIFICATION|rc=" $D/t24/out.txt | head -6
+show $D/t24 $LIVE_LOG "SOLDE|ARRET|ATTENTION" 4
+echo "### T25 retrait de 2500 en drawdown de 9,1 % (pic 5500, solde 5000) : drawdown inchange, pas d'arret"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_peak 5500\ngv %s_since 1759190400\ngv %s_balops 0\n' "$DEP" $K $K $K > $D/t25_state.txt
+run t25 --live --load-state $D/t25_state.txt --from 2025-10-01 --to 2025-10-03 --balance-op "2025-10-01 12:00=-2500"
+grep -E "balance operation|NOTIFICATION|rc=" $D/t25/out.txt | head -5
+show $D/t25 $LIVE_LOG "SOLDE|ARRET|REFUS|ENTREE" 5
+echo "### T26 InpResetHalt laisse a true : un nouvel arret n'est pas efface au redemarrage ; false puis true rearme"
+{ grep -v "^gv ${K}_halt " $D/t22/state.txt; echo "gv ${K}_halt 1760572800"; } > $D/t26b_state.txt
+grep -E "_(rst|halt) " $D/t26b_state.txt
+again t26b t22 --live --load-state $D/t26b_state.txt --from 2025-10-16 --to 2025-10-18 --set InpResetHalt=true --stop-at "2025-10-17 12:00" --save-state $D/t26b/state.txt
+grep -E "rearme|true|ARRET|rc=" $D/t26b/out.txt | head -4; echo "entrees du 16 :"; grep -c "2025.10.16.*ENTREE" $D/t26b/$LIVE_LOG
+again t26c t26b --live --load-state $D/t26b/state.txt --from "2025-10-17 12:00" --to 2025-10-18 --stop-at "2025-10-17 13:00" --save-state $D/t26c/state.txt
+echo "apres InpResetHalt=false :"; grep -E "_(rst|halt) " $D/t26c/state.txt
+again t26d t26c --live --load-state $D/t26c/state.txt --from "2025-10-17 13:00" --to 2025-10-18 --set InpResetHalt=true
+grep -E "rearme|rc=" $D/t26d/out.txt | head -3; echo "entrees du 17 :"; grep -c "2025.10.17.*ENTREE" $D/t26d/$LIVE_LOG
+echo "### T27 relais d'une instance qui s'est arretee en ARRET DE SECURITE : arret maintenu"
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266240\ngv %s_peak 5200\ngv %s_since 1759190400\ngv %s_balops 0\n' "$DEP" $K $K $K $K $K > $D/t27_state.txt
+run t27 --live --load-state $D/t27_state.txt --from 2025-10-01 --to 2025-10-03 --gv-at "2025-10-01 00:06=${K}_halt=1759277160"
+grep -E "NOTIFICATION.*(instance|relais)|verrou|gv op|rc=" $D/t27/out.txt | head -6
+show $D/t27 $LIVE_LOG "VERROU|ENTREE|ARRET" 4
+echo "### T28 demarrage refuse en reel : parametre invalide, autre symbole, position ouverte ; suffixe accepte"
+run t28a --live --from 2025-10-01 --to 2025-10-02 --set InpRiskPct=5
+grep -E "InpRiskPct|NOTIFICATION|OnInit|rc=" $D/t28a/out.txt | head -4
+run t28b --live --from 2025-10-01 --to 2025-10-02 --symbol GBPUSD
+grep -E "refuse|NOTIFICATION|OnInit|rc=" $D/t28b/out.txt | head -4
+run t28c --live --load-state $D/t2a/state.txt --from "2025-10-08 14:50" --to 2025-10-09 --set InpRiskPct=5
+grep -E "NOTIFICATION|rc=" $D/t28c/out.txt | head -3
+run t28d --live --from 2025-10-01 --to 2025-10-02 --symbol EURUSD.a
+grep -E "pret sur|rc=" $D/t28d/out.txt
+echo "### T29 fichier d'etat illisible sans variables globales : copie .bak, ARRET DE SECURITE par prudence"
+rm -rf $D/t29; mkdir -p $D/t29; printf 'peak,6000.00\nsince,17' > $D/t29/$ETAT
+$E $DATA --files-dir $D/t29 --live --from 2025-10-01 --to 2025-10-03 > $D/t29/out.txt 2>&1; echo "rc=$?"
+grep -E "NOTIFICATION.*illisible|ANOMALIE|pic d" $D/t29/out.txt | head -4
+ls $D/t29 | grep etat; echo "entrees :"; grep -c "ENTREE" $D/t29/$LIVE_LOG
+echo "### T30 stop refuse par le courtier puis franchi (30/11/2011, 60 s apres l'entree) : fermeture par l'EA, notifiee"
+run t30 --live --from 2011-11-30 --to "2011-11-30 23:00" --ignore-sltp-on-open --reject-sltp
+grep -E "NOTIFICATION.*(STOP ABSENT|fermee par l'EA)|rc=" $D/t30/out.txt | head -4
+show $D/t30 $LIVE_LOG "SORTIE|ENTREE" 4
+echo "### T31 date BCE ajoutee avec une faute de frappe (2082 pour 2028)"
+run t31 --from 2025-10-01 --to 2025-10-03 --set InpEcbExtraDates=2082.01.27
+grep -E "BCE|OnInit|rc=" $D/t31/out.txt
+echo "### T32 vendredi saint 2019 (jour ferie TARGET) sans barre de 13:45"
+run t32 --from 2019-04-15 --to 2019-04-23
+show $D/t32 $TEST_LOG "REFUS|ENTREE" 8
+echo "### T33 changement de compte avec une position ouverte"
+run t33 --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t33/state.txt --deinit-reason 6 --deinit-login 7777
+grep -E "login seen|NOTIFICATION.*raison|arret \(raison|rc=" $D/t33/out.txt
+echo "### T34 historique sans le depot initial (archive) : attente de 10 min, puis ecart pris comme reference"
+printf 'balance 5000\nnext_ticket 2000\n' > $D/t34_state.txt
+run t34 --live --load-state $D/t34_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "pic d|ATTENTION|rc=" $D/t34/out.txt | head -4
+show $D/t34 $LIVE_LOG "ATTENTION|REFUS|ENTREE" 4
+echo "### T35 premier demarrage a 14:50, apres l'heure d'entree"
+run t35 --live --from "2025-10-08 14:50" --to 2025-10-10
+show $D/t35 $LIVE_LOG "REFUS|ENTREE" 3
+echo "### T36 modules 1 et 2 (la jambe 2 entre a la minute ou la 1 sort), deal de cloture en retard dans l'historique"
+echo "retard de 0,8 s : entree apres la reprise de 2 s au plus"
+run t36a --live --from 2025-10-01 --to 2025-10-02 --set InpM2Enabled=true --close-deal-lag-ms 800
+show $D/t36a $LIVE_LOG "ENTREE|REFUS" 3
+echo "retard de 5 s : entree refusee, motif ecrit"
+run t36b --live --from 2025-10-01 --to 2025-10-02 --set InpM2Enabled=true --close-deal-lag-ms 5000
+show $D/t36b $LIVE_LOG "ENTREE|REFUS" 3
+echo FIN

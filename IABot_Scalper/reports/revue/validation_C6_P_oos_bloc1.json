@@ -21,13 +21,13 @@
     "dsr": 0.41433652131593257
   },
   "monte_carlo": {
-    "dd_p50_%": 3.795031047351416,
-    "dd_p95_%": 6.561897823173091,
-    "dd_p99_%": 8.22668908707309,
-    "rendement_p05_%": 5.986580848762957,
-    "rendement_p50_%": 18.079738316779846,
+    "dd_p50_%": 3.777637553426705,
+    "dd_p95_%": 6.618246072005185,
+    "dd_p99_%": 8.395443549516745,
+    "rendement_p05_%": 5.680846896692171,
+    "rendement_p50_%": 18.13060727817748,
     "proba_dd_sup_seuil_%": 0.0,
-    "proba_perte_%": 0.67,
+    "proba_perte_%": 0.75,
     "bloc": 1
   },
   "portes": {
@@ -38,7 +38,7 @@
     "DD Monte Carlo p95 <= 20.0%": true
   },
   "alertes": [
-    "Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote)."
+    "Commission nulle dans l'export : relancer avec --cout-lot. Fusion Zero UE : 4,50 USD par 100 000 USD de notionnel, soit 4,5 x le cours EURUSD par lot (4.9 a 1,09 ; 5.3 a 1,17). Autre courtier : sa commission aller-retour par lot (ex. 7 pour 3,5 USD par cote)."
   ],
   "parametres": {
     "csv": "reports/c2/C6_P_oos_validation.csv",
@@ -46,7 +46,7 @@
     "essais": 187,
     "var_essais": null,
     "sims": 10000,
-    "skip": 0.1,
+    "skip": 0.0,
     "bloc": 1,
     "cout_lot": 0.0,
     "seuil_dd": 20.0,

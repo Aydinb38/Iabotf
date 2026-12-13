@@ -256,6 +256,7 @@ struct EmuPos {
 struct EmuDeal {
   ulong ticket, order; datetime time; long time_msc; int type; int entry; ulong magic; ulong position_id;
   double volume, price, profit, commission, swap, fee, sl, tp; int reason; string comment;
+  long visible_ms = 0;  // --close-deal-lag-ms: deal absent from the history before this time (ms), 0 = at once
 };
 struct EmuNews { datetime t; string currency; int importance; string name; };
 // read-only extra symbol (multi-currency analysis): M1 history, served without look-ahead
@@ -282,6 +283,7 @@ struct EmuConfig {
   long chart_id = 1;                              // ChartID() of the emulated chart
   long login = 5012345; datetime login_from = 0;  // ACCOUNT_LOGIN (0 before login_from: terminal not yet connected)
   int deinit_reason = 9;                          // OnDeinit reason on --stop-at (9 = REASON_CLOSE)
+  long close_deal_lag_ms = 0;                     // closing deals reach the history this long after the balance
 };
 
 struct Emu {
@@ -290,6 +292,8 @@ struct Emu {
   std::vector<EmuSeries> series;
   std::vector<EmuInd> inds;
   MqlTick tick{}; datetime prev_tick_time = 0; bool tick_is_bar_open = false;
+  datetime wall = 0;  // --idle-timer: server time while no quote arrives (0 = time of the last tick)
+  long sleep_ms = 0;  // time spent in Sleep() since the last tick (history lag of --close-deal-lag-ms)
   bool started = false; bool stopped = false;
   double balance = 0;
   std::vector<EmuPos> pos; std::vector<EmuDeal> deals; std::vector<EmuTradeRec> trades;
@@ -360,6 +364,8 @@ typename std::common_type<A, B>::type MathMax(A a, B b) { return a > b ? a : b; 
 template <class A, class B>
 typename std::common_type<A, B>::type MathMin(A a, B b) { return a < b ? a : b; }
 inline double MathAbs(double v) { return std::fabs(v); }
+// integer overloads: not in the MQL5 documentation (which only gives double MathAbs(double)); kept for other code, the
+// IABot_Scalper EA does not rely on them
 inline long MathAbs(long v) { return v < 0 ? -v : v; }
 inline int MathAbs(int v) { return v < 0 ? -v : v; }
 inline double MathRound(double v) { return std::round(v); }
@@ -449,8 +455,10 @@ template <class T, class V> int ArrayInitialize(MqlArray<T>& a, V val) { for (au
 bool TimeToStruct(datetime t, MqlDateTime& s);
 datetime StructToTime(MqlDateTime& s);
 string TimeToString(datetime t, int mode = TIME_DATE | TIME_MINUTES);
-inline datetime TimeCurrent() { return E.tick.time; }
-inline datetime TimeTradeServer() { return E.tick.time; }
+inline datetime TimeCurrent() { return E.tick.time; }   // time of the last quote (frozen while no quote arrives)
+// server time computed by the terminal: keeps running while no quote arrives (week-end, --idle-timer)
+inline datetime emu_now_server() { return E.wall > E.tick.time ? E.wall : E.tick.time; }
+inline datetime TimeTradeServer() { return emu_now_server(); }
 // US daylight saving time of a "New York close" server, by server day (exact on trading days): since 2007 from the
 // 2nd Sunday of March to the 1st Sunday of November, before 2007 from the 1st Sunday of April to the last Sunday of October
 inline bool emu_us_dst_server_day(datetime t) {
@@ -472,14 +480,15 @@ inline bool emu_us_dst_server_day(datetime t) {
 inline datetime TimeGMT() {
   if (E.cfg.tester) return E.tick.time;  // like MT5's tester
   long off = E.cfg.gmt_offset_live * 3600L;
-  if (E.cfg.live_dst && emu_us_dst_server_day(E.tick.time)) off += 3600;
-  return E.tick.time - off;
+  datetime now = emu_now_server();
+  if (E.cfg.live_dst && emu_us_dst_server_day(now)) off += 3600;
+  return now - off;
 }
 inline long ChartID() { return E.cfg.chart_id; }
 inline datetime TimeLocal() { return TimeGMT(); }
 inline uint GetTickCount() { return (uint)((ulong)E.tick.time * 1000UL); }
 inline ulong GetMicrosecondCount() { return (ulong)E.tick.time * 1000000UL; }
-inline void Sleep(int) {}
+inline void Sleep(int ms) { if (ms > 0) E.sleep_ms += ms; }
 inline bool IsStopped() { return E.stopped; }
 inline int GetLastError() { return E.last_error; }
 inline void ResetLastError() { E.last_error = 0; }
@@ -527,6 +536,8 @@ void FileClose(int h);
 void FileFlush(int h);
 bool FileIsExist(const string& name, int common_flag = 0);
 bool FileDelete(const string& name, int common_flag = 0);
+bool FileCopy(const string& src, int common_flag, const string& dst, int mode_flags);
+bool FileMove(const string& src, int common_flag, const string& dst, int mode_flags);
 bool FileIsEnding(int h);
 bool FileIsLineEnding(int h);
 string FileReadString(int h, int length = -1);

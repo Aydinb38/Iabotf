@@ -1,4 +1,4 @@
-# Validation — IABot_Scalper v2.02, candidat livré C6
+# Validation — IABot_Scalper v2.03, candidat livré C6
 
 **Verdict : NON VALIDÉ.** Cinq portes sur onze échouent sur la période décisive 2020-2025, et le holdout est
 perdant. Sans la correction pour la dépendance entre trades, apportée par la revue, quatre portes échouaient.
@@ -32,8 +32,9 @@ indisponibles (voir `docs/ENVIRONNEMENT.md`). Il reste à faire par l'utilisateu
 - **Code** :
   - l'EA reproduit trade pour trade le simulateur qui a servi à la validation : parité exacte sur les 4 329 trades
     de C6 ;
-  - la v2.02, qui corrige les constats de la revue indépendante (`docs/REVUE.md`), donne des trades identiques ;
-  - ses 22 scénarios de robustesse sont propres.
+  - les v2.02 et v2.03, qui corrigent les constats des revues indépendantes (`docs/REVUE.md`), donnent des trades
+    identiques ;
+  - ses scénarios de robustesse (T1 à T36) sont propres.
 
 ## 1. Protocole
 
@@ -45,15 +46,23 @@ indisponibles (voir `docs/ENVIRONNEMENT.md`). Il reste à faire par l'utilisateu
 | Périodes | P_ancien 2008-07 → 2016-06 ; P_nouveau 2016-07 → 2019-12 ; **P_oos 2020-01 → 2025-11 (décisive)** ; holdout 2025-12-01 → 2026-12-11 | `docs/PREREG.md` §5.6 |
 | Walk-forward | Cycle 1 : IS de 24 mois, OOS de 6 mois, pas de 6 mois, 35 fenêtres OOS, choix au centre du plateau. Cycles 2-3 : règles figées (rien à optimiser), 12 fenêtres OOS de 6 mois sur P_oos pour la WFE | `docs/CYCLE1_RESULTATS.md`, `docs/PREREG.md` §5.7 |
 | Essais comptés (N) | 175 au cycle 1 (points de grille et diagnostics) + 10 au cycle 2 + 2 au cycle 3 = **187** | `docs/JOURNAL_ESSAIS.md`, `docs/PREREG.md` §5.7 et §6 |
-| Monte Carlo et DSR | `outils/validation.py` (annexe B de la méthode) sur les trades convertis à 0,5 % de risque : 10 000 tirages, 10 % de trades sautés. Depuis la revue : **bootstrap circulaire par blocs de 60 trades** et t de Newey-West à 60 retards (§6) | `reports/c2/C6_P_oos_validation.csv`, `reports/revue/` |
+| Monte Carlo et DSR | `outils/validation.py` (annexe B de la méthode) sur les trades convertis à 0,5 % de risque : 10 000 tirages, sans trade sauté (le préenregistrement en prévoyait 10 %, ce qui rend le calcul un peu moins prudent, §6.1). Depuis la revue : **bootstrap circulaire par blocs de 60 trades** et t de Newey-West à 60 retards (§6) | `reports/c2/C6_P_oos_validation.csv`, `reports/revue/` |
 | Holdout | Une seule fois, règles figées, avec une commande qui exige une confirmation explicite | `reports/c2/holdout_C6.json` |
 
 **Données et holdout : correction de la revue (constat recherche-4).**
 - Jusqu'à la revue, le chargeur lisait en mémoire tous les fichiers mensuels, y compris ceux du holdout, puis
   écartait les barres postérieures au 2025-11-30 avant tout calcul. Aucun calcul de développement n'a utilisé ces
   prix, mais ils étaient chargés, contrairement à ce que disaient les documents.
-- Depuis la v2.02, le chargeur (`outils/data.py`) ne lit plus les fichiers du holdout. Il refuse toute date à partir
-  du 2025-12-01 sans autorisation explicite (test `test_load_oanda_ne_lit_jamais_le_holdout`).
+- Depuis la v2.02, le chargeur des données de la validation (`data.load_oanda`) ne lit plus les fichiers du
+  holdout. Il refuse toute date à partir du 2025-12-01 sans autorisation explicite (test
+  `test_load_oanda_ne_lit_jamais_le_holdout`).
+- Depuis la v2.03 (seconde revue, constat outils_docs-3), la même garde couvre les autres chargeurs de prix
+  (`load_bnq`, `load_binance`, `load_cache`), `outils/spread_profile.py` et `outils/scan.py`, avec un test pour
+  chacun. Avant, ils lisaient tout l'historique disponible.
+- Le scan des symboles de la phase 1 (`outils/scan.py`, barres FundedNext) couvrait janvier 2024 → décembre 2026,
+  période du holdout comprise. Il a été fait avant la définition du holdout, pour des mesures descriptives (coûts,
+  amplitudes, ratios de variance), sans le signal de C6. L'option `--avec-holdout` le reproduit tel quel ; sans elle,
+  le scan s'arrête au 2025-11-30.
 - Les trades de C6 recalculés avec ce chargeur sont identiques octet pour octet à `reports/c2/C6_trades.csv`.
 - Le fichier de barres de l'émulateur, régénéré de même, est identique à celui de la parité.
 
@@ -78,7 +87,7 @@ Sources : `reports/c2/resume.json` (variante C6) et, pour les corrections de la 
 | DSR (N = 185 à l'évaluation ; 187 après le cycle 3) | ≥ 0,95 | **0,416 (0,414)** | **ÉCHEC** |
 | WFE (12 fenêtres) | ≥ 0,5 | 0,934 | OK |
 | Fenêtres OOS positives | ≥ 60 % | **58,3 %** | **ÉCHEC** |
-| Drawdown Monte Carlo p95 (risque 0,5 %) | ≤ 20 % | 10,35 % par blocs (6,56 % en tirage indépendant) | OK |
+| Drawdown Monte Carlo p95 (risque 0,5 %) | ≤ 20 % | 10,56 % par blocs (6,62 % en tirage indépendant) | OK |
 | Coûts ×1,5 | PF ≥ 1,10 | **1,032** | **ÉCHEC** |
 | Voisinage (L ∈ {10, 15, 20} min × k ∈ {2,4 ; 3 ; 3,6}) | ≥ 70 % des voisins positifs | 100 % (8 sur 8) | OK |
 | Alarme (PF > 3 ou Sharpe annualisé > 3) | aucune | PF 1,19 ; Sharpe annualisé 1,06 | OK |
@@ -87,7 +96,7 @@ Sources : `reports/c2/resume.json` (variante C6) et, pour les corrections de la 
 Ce que donne un trade moyen sur 2020-2025 :
 - **Taux de réussite** : 51,9 % ;
 - **Gain moyen et perte moyenne** : 0,277 R et −0,251 R ;
-- **Taux de réussite d'équilibre** : 47,6 %.
+- **Taux de réussite d'équilibre** : 47,5 %.
 
 **Pourquoi corriger le t.**
 - Les résultats de C6 ne sont pas indépendants d'un trade à l'autre : les bonnes et les mauvaises périodes durent.
@@ -210,24 +219,30 @@ Aucun régime de volatilité n'est systématiquement perdant. Aucun filtre de r�
   d'utilisable : elle propose des blocs d'un seul trade, alors que la variance des sommes croît jusqu'à 120-250
   trades.
 
-### 6.1 Validation (méthode, 10 % de trades sautés)
+### 6.1 Validation (méthode, sans trade sauté)
 
 Sources : `reports/revue/validation_C6_P_oos_bloc60.txt` (par blocs) et `reports/revue/validation_C6_P_oos_bloc1.txt`
 (tirage indépendant). Risque 0,5 %, 1 444 trades.
 
 | Mesure | Par blocs de 60 trades | Tirage indépendant |
 |---|---:|---:|
-| Drawdown p50 / p95 / p99 | 5,49 % / 10,35 % / 13,13 % | 3,80 % / 6,56 % / 8,23 % |
-| Rendement sur la période p05 / p50 | +0,94 % / +18,24 % | +5,99 % / +18,08 % |
-| Probabilité de perte | 3,96 % | 0,67 % |
+| Drawdown p50 / p95 / p99 | 5,64 % / 10,56 % / 13,81 % | 3,78 % / 6,62 % / 8,40 % |
+| Rendement sur la période p05 / p50 | +1,11 % / +18,26 % | +5,68 % / +18,13 % |
+| Probabilité de perte | 3,86 % | 0,75 % |
 
 - **Réalisé** : rendement annuel composé 2,87 % ; drawdown maximal 6,54 %.
-- Les tirages avec trades sautés gardent maintenant leur longueur de 1 444 trades. Avant la revue, les trades sautés
-  raccourcissaient les tirages. La version précédente publiait un drawdown p95 de 6,47 % (`reports/c2/resume.json`).
+- **Plus de trades sautés (seconde revue, constat outils_docs-2).** Le préenregistrement prévoyait 10 % de trades
+  sautés au hasard. Depuis la v2.02, les tirages gardent leur longueur de 1 444 trades, et sauter un trade ne fait
+  que couper les blocs : la dépendance baisse et le drawdown simulé aussi (p95 10,35 %, p99 13,13 % avec 10 % de
+  sauts). Ce n'est donc pas un stress. `validation.py` ne saute plus aucun trade par défaut (`--skip 0`), et on
+  retient les chiffres sans saut, un peu plus prudents.
+- La v2.01, en tirage indépendant avec des tirages raccourcis par les sauts, publiait un drawdown p95 de 6,47 %
+  (`reports/c2/resume.json`).
 
 ### 6.2 Par profil de risque (sans trade sauté, par blocs)
 
-Source : `reports/surveillance/calibration_C6.json`, produit par `outils/surveillance.py calibrer`. L'ancienne
+Source : `reports/surveillance/calibration_C6.json`, produit par
+`python3 -I outils/surveillance.py calibrer --json reports/surveillance/calibration_C6.json`. L'ancienne
 version en tirage indépendant reste dans `reports/surveillance/calibration_C6_bloc1.txt`.
 
 | Profil | Risque par trade | Arrêt de l'EA | DD p95 / p99 sur 250 trades (≈ 1 an) | DD p95 / p99 sur 1 444 trades | Rendement sur 250 trades p05 / p50 / p95 | P(perte) sur 1 an |
@@ -278,14 +293,16 @@ connaissances : juin 2026). C'est aussi la plus mauvaise.
   - C6 : 4 329 trades = 4 329, sorties à l'heure identiques à 100 % ;
   - C8 : 8 658 trades, parité exacte ;
   - C10 : un seul écart, expliqué par l'arrondi du stop au tick.
-  - Les v2.01 et v2.02 donnent des trades identiques octet pour octet à la v2.00 (`reports/parite/emulateur_runs_v202.txt`).
+  - Les v2.01, v2.02 et v2.03 donnent des trades identiques octet pour octet à la v2.00
+    (`reports/parite/emulateur_runs_v202.txt`, `reports/parite/emulateur_runs_v203.txt`).
 - **Tests de fumée et scénarios** (`reports/fumee/LISEZMOI.md`), avec la version instrumentée ASan/UBSan :
   - un mois dans le testeur : 0 rejet, aucune erreur ;
   - mode réel simulé avec redémarrage pendant une position ouverte : position reprise et clôturée à l'heure, journal
     complété, export à jour ;
-  - 22 scénarios de robustesse, tous conformes. Ils couvrent les retraits, l'arrêt de sécurité sous requotes, le
-    netting, le stop refusé, le verrou d'instance, l'horloge décalée, les dates BCE, la barre manquante, les
-    variables globales effacées et le réarmement.
+  - scénarios de robustesse T1 à T36, tous conformes. Ils couvrent les dépôts et retraits (y compris le week-end
+    et avec un historique en retard), l'arrêt de sécurité sous requotes, le netting, le stop refusé, le verrou
+    d'instance et sa prise de relais, l'horloge décalée, les dates BCE, la barre manquante, les variables globales
+    effacées, le fichier d'état illisible, le réarmement, le changement de compte et le symbole refusé.
 - **Profils `.set`** (`sets/`, générés par `outils/genere_sets.py`) :
   - chargés dans l'émulateur : les 48 paramètres sont reconnus ;
   - le profil Standard reproduit exactement les défauts ;
@@ -295,7 +312,7 @@ connaissances : juin 2026). C'est aussi la plus mauvaise.
   - stop loss obligatoire, vérifié et reposé s'il manque ;
   - drawdown maximal avec arrêt définitif et réarmement manuel. L'arrêt est anticipé d'un trade, retenté jusqu'à la
     fermeture des positions et durable : variables globales et fichier d'état ;
-  - pic d'equity corrigé des dépôts et retraits ;
+  - pic d'equity décalé en proportion des dépôts et retraits, une fois le solde expliqué par l'historique du compte ;
   - perte du jour maximale. Elle n'agit qu'entre deux entrées du même jour serveur, donc jamais pour C6, qui n'entre
     qu'une fois par jour ;
   - plafond d'entrées par jour et filtre de spread ;

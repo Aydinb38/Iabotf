@@ -2,7 +2,7 @@
 """validation.py - statistiques, Monte Carlo et Sharpe degonfle (DSR) des trades exportes par l'EA.
 
 Usage :
-  python validation.py trades.csv --depot 2000 --essais 40 [--sims 10000] [--skip 0.1] [--bloc 60]
+  python validation.py trades.csv --depot 2000 --essais 40 [--sims 10000] [--skip 0] [--bloc 60]
                        [--cout-lot 0] [--seuil-dd 20] [--min-trades 200] [--json sortie.json]
 
 CSV attendu (export OnTester de l'EA) : close_time,direction,volume,gross_pnl,commission,swap,net_pnl
@@ -14,8 +14,9 @@ en trades :
   - Monte Carlo : bootstrap circulaire par blocs de --bloc trades consecutifs (1 = tirage independant) ;
   - porte du t : t de Newey et West (variance de long terme, noyau de Bartlett, --bloc retards) ; le t classique,
     qui suppose des trades independants, reste affiche.
-Le bloc est ramene a n/5 trades au plus (au moins 5 blocs par chemin). Les trades sautes (--skip) ne raccourcissent
-pas les chemins : on tire jusqu'a garder autant de trades que l'historique.
+Le bloc est ramene a n/5 trades au plus (au moins 5 blocs par chemin). Les trades sautes (--skip, 0 par defaut) ne
+raccourcissent pas les chemins : on tire jusqu'a garder autant de trades que l'historique. Ce n'est donc pas un
+stress : par blocs, sauter des trades coupe les blocs et abaisse meme un peu le drawdown simule.
 """
 import argparse
 import csv
@@ -217,7 +218,9 @@ def main(argv=None):
     ap.add_argument("--essais", type=int, required=True, help="nb TOTAL de variantes testees (JOURNAL_ESSAIS)")
     ap.add_argument("--var-essais", type=float, default=None, help="variance des Sharpe par trade de tous les essais")
     ap.add_argument("--sims", type=int, default=10000)
-    ap.add_argument("--skip", type=float, default=0.10, help="proportion de trades sautes au hasard")
+    ap.add_argument("--skip", type=float, default=0.0,
+                    help="proportion de trades sautes ; ce n'est pas un stress : par blocs, elle abaisse un peu le "
+                         "drawdown simule")
     ap.add_argument("--bloc", type=int, default=BLOC_DEFAUT,
                     help="horizon de dependance des trades : blocs du bootstrap et retards du t (1 = independants)")
     ap.add_argument("--cout-lot", type=float, default=0.0, help="cout supplementaire par lot aller-retour")
@@ -253,8 +256,9 @@ def main(argv=None):
     }
     alerte = []
     if commission_totale == 0 and a.cout_lot == 0:
-        alerte.append("Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot "
-                      "(ex. 7 = 3,5 USD par lot et par cote).")
+        alerte.append("Commission nulle dans l'export : relancer avec --cout-lot. Fusion Zero UE : 4,50 USD par "
+                      "100 000 USD de notionnel, soit 4,5 x le cours EURUSD par lot (4.9 a 1,09 ; 5.3 a 1,17). Autre "
+                      "courtier : sa commission aller-retour par lot (ex. 7 pour 3,5 USD par cote).")
     if s["win_rate_%"] > 85 and s["ratio_gain_perte"] < 0.3:
         alerte.append("Win rate tres eleve avec pertes moyennes >> gains moyens : profil martingale/grille a risque de ruine.")
     if s["profit_factor"] > 3 and s["trades"] > 200:

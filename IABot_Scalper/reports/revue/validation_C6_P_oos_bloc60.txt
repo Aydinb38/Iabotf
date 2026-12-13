@@ -18,14 +18,14 @@
   skew                         0.2630
   kurtosis                     5.0806
   dsr                          0.4143
-=== Monte Carlo (10000 simulations, blocs de 60 trades, 10% de trades sautes) ===
-  dd_p50_%                     5.49
-  dd_p95_%                     10.35
-  dd_p99_%                     13.13
-  rendement_p05_%              0.94
-  rendement_p50_%              18.24
-  proba_dd_sup_seuil_%         0.01
-  proba_perte_%                3.96
+=== Monte Carlo (10000 simulations, blocs de 60 trades, 0% de trades sautes) ===
+  dd_p50_%                     5.64
+  dd_p95_%                     10.56
+  dd_p99_%                     13.81
+  rendement_p05_%              1.11
+  rendement_p50_%              18.26
+  proba_dd_sup_seuil_%         0.03
+  proba_perte_%                3.86
   bloc                         60
 === Portes de validation ===
   [OK ] trades >= 200
@@ -33,5 +33,5 @@
   [ECHEC] t-stat >= 2 (Newey-West, 60 retards)
   [ECHEC] DSR >= 0.95
   [OK ] DD Monte Carlo p95 <= 20.0%
-  ALERTE : Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote).
+  ALERTE : Commission nulle dans l'export : relancer avec --cout-lot. Fusion Zero UE : 4,50 USD par 100 000 USD de notionnel, soit 4,5 x le cours EURUSD par lot (4.9 a 1,09 ; 5.3 a 1,17). Autre courtier : sa commission aller-retour par lot (ex. 7 pour 3,5 USD par cote).
 VERDICT : NON VALIDE

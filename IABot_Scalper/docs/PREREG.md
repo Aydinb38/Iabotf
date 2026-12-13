@@ -222,6 +222,9 @@ Signe négatif = baisse de l'EURUSD (dollar en hausse).
    figée ; définition de `wf.py` (somme des R annualisés OOS / somme des R annualisés IS ; IS ≤ 0 → échec).
 6. ≥ 60 % des 12 fenêtres OOS positives.
 7. Drawdown Monte Carlo p95 ≤ 20 % à 0,5 % de risque (10 000 tirages, 10 % de trades sautés).
+   *[Note de la seconde revue, 2026-12-13 : depuis la v2.02, les tirages gardent leur longueur et sauter des
+   trades abaisse un peu le drawdown simulé. Les chiffres publiés sont donc calculés sans trade sauté, plus
+   prudents : p95 10,56 % par blocs de 60 trades au lieu de 10,35 %. La porte et son seuil ne changent pas.]*
 8. Coûts × 1,5 : PF ≥ 1,10.
 9. Voisinage : L ∈ {10, 15, 20} × k ∈ {2,4 ; 3,0 ; 3,6} ; au moins 6 des 8 voisins avec une espérance nette > 0.
 10. Alarme : PF > 3 ou Sharpe annualisé > 3 → chercher le biais avant toute conclusion.

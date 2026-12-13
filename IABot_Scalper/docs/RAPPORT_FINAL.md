@@ -1,4 +1,4 @@
-# Rapport final — IABot_Scalper v2.02 (EA MetaTrader 5)
+# Rapport final — IABot_Scalper v2.03 (EA MetaTrader 5)
 
 Date : 2026-12-13. Ce rapport résume le projet en français simple. Le détail et les preuves sont dans
 `docs/VALIDATION.md`, `docs/SPEC.md` et `docs/REVUE.md`. Chaque chiffre renvoie à un fichier du dépôt.
@@ -87,8 +87,8 @@ l'avenir ressemble à 2020-2025, ce que la dernière année dément.**
 « 1 an » = 250 trades.
 - **Même si l'avenir ressemble à 2020-2025, environ une année sur quatre est perdante.**
 - Au profil Dynamique, la probabilité d'atteindre l'arrêt de 20 % en 6 ans vaut 5,3 %.
-- Sur les 6 ans de 2020-2025, au profil Standard avec 10 % de trades manqués, le drawdown p95 vaut 10,4 %. La
-  probabilité de finir en perte vaut 4 %.
+- Sur les 6 ans de 2020-2025, au profil Standard, le drawdown p95 vaut 10,6 % (p99 13,8 %). La probabilité de
+  finir ces 6 ans en perte vaut 3,9 % (`reports/revue/validation_C6_P_oos_bloc60.txt`).
 
 ## 5. Attentes réalistes
 
@@ -112,7 +112,9 @@ l'avenir ressemble à 2020-2025, ce que la dernière année dément.**
    - Une position fermée en moins de 5 minutes est classée abusive. L'EA ne ferme jamais volontairement avant
      5 min 30.
    - Mais **le stop peut fermer une position plus tôt** : 10 trades sur 5 037 en 2005-2025, 2 sur 1 444 en
-     2020-2025. Ce point est à signaler dans la demande d'accord.
+     2020-2025. Et si le courtier refusait un jour de poser le stop, l'EA fermerait lui-même la position dès que le
+     prix le franchit, au besoin avant 5 minutes, en vous prévenant. Ces points sont à signaler dans la demande
+     d'accord.
 2. **Coûts.** L'avantage tenait à environ 0,3 pb par trade sur 2020-2025. Un spread ou un glissement un peu plus
    élevés que prévu suffisent à l'effacer.
 3. **Usure de l'effet.** L'effet est publié depuis 2024. En moyenne, les effets publiés perdent plus de la moitié
@@ -137,9 +139,11 @@ l'avenir ressemble à 2020-2025, ce que la dernière année dément.**
    - Attendu : environ 1 440 trades ; entrées à 14:45 heure serveur (15:45 pendant les semaines de décalage) ;
      sorties 15 minutes plus tard ; commission présente.
    - Le journal ne doit contenir ni `ERREUR_ORDRE`, ni `ANOMALIE`, ni `ATTENTION`.
-   - Analyser l'export `IABot_Scalper_EURUSD_26120101_tester_trades.csv` avec `outils/validation.py`.
+   - Analyser l'export `IABot_Scalper_EURUSD_26120101_tester_trades.csv` avec `outils/validation.py`. Si la
+     colonne Commission vaut 0, ajouter `--cout-lot 4.9` (4,5 × le cours d'EURUSD par lot chez Fusion).
 4. **Démo.** Ouvrir une démo Fusion Markets UE (compte Zero, mode hedging).
-   - Un seul graphique EURUSD, profil **Prudent**.
+   - Un seul graphique EURUSD, profil **Prudent**, dans **un seul terminal** : jamais à la fois sur votre PC et
+     sur un VPS ou l'hébergement MetaQuotes.
    - Activer Algo Trading et les notifications push (MetaQuotes ID).
    - Le terminal doit rester ouvert : un VPS proche de New York (NY4) est conseillé.
 5. **Chaque semaine**, depuis le dossier `IABot_Scalper` :

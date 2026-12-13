@@ -29,15 +29,45 @@ static const SymPreset PRESETS[] = {
 };
 
 static datetime parse_date(const std::string& s) {
-  MqlDateTime d{}; int y = 0, m = 0, dd = 0, hh = 0, mi = 0;
-  if (sscanf(s.c_str(), "%d-%d-%d %d:%d", &y, &m, &dd, &hh, &mi) < 3) { fprintf(stderr, "bad date %s\n", s.c_str()); exit(2); }
-  d.year = y; d.mon = m; d.day = dd; d.hour = hh; d.min = mi; return StructToTime(d);
+  MqlDateTime d{}; int y = 0, m = 0, dd = 0, hh = 0, mi = 0, ss = 0;
+  if (sscanf(s.c_str(), "%d-%d-%d %d:%d:%d", &y, &m, &dd, &hh, &mi, &ss) < 3) { fprintf(stderr, "bad date %s\n", s.c_str()); exit(2); }
+  d.year = y; d.mon = m; d.day = dd; d.hour = hh; d.min = mi; d.sec = ss; return StructToTime(d);
+}
+
+// Test extensions (second independent review): time running without quotes (--idle-timer: OnTimer every minute while
+// TimeCurrent stays on the last quote, like a live terminal over the week-end), balance deals visible only after a delay
+// (--balance-lag), terminal global variables changed by another instance (--gv-at), account number changed just
+// before OnDeinit (--deinit-login) and closing deals that reach the history after the balance (--close-deal-lag-ms,
+// Sleep() lets that time pass). None of them is active by default: runs without these options are unchanged.
+struct GvOp { datetime t; std::string name; std::string val; };
+struct PendingDeal { datetime visible; datetime t; double amt; };
+static std::vector<GvOp> g_gvops; static size_t g_next_gv = 0;
+static std::vector<PendingDeal> g_pending;
+static void apply_gv_ops(datetime now) {
+  while (g_next_gv < g_gvops.size() && g_gvops[g_next_gv].t <= now) {
+    GvOp& o = g_gvops[g_next_gv];
+    if (o.val == "DEL") E.gv.erase(o.name); else E.gv[o.name] = std::stod(o.val);
+    if (!E.cfg.quiet) printf("gv op %s=%s at %s\n", o.name.c_str(), o.val.c_str(), fmt_time(now).c_str());
+    g_next_gv++;
+  }
+}
+static void flush_pending(datetime now) {
+  for (size_t i = 0; i < g_pending.size();) {
+    if (g_pending[i].visible <= now) {
+      EmuPos none{}; double amt = g_pending[i].amt;
+      add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, amt, 0, 0, DEAL_REASON_CLIENT, string(amt >= 0 ? "deposit" : "withdrawal"));
+      E.deals.back().time = g_pending[i].t; E.deals.back().time_msc = (long)g_pending[i].t * 1000;
+      if (!E.cfg.quiet) printf("balance deal %+.2f (time %s) visible at %s\n", amt, fmt_time(g_pending[i].t).c_str(), fmt_time(now).c_str());
+      g_pending.erase(g_pending.begin() + (long)i);
+    } else i++;
+  }
 }
 
 int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state, login_from_s; bool spread_set = false, comm_set = false, swap_set = false;
   std::vector<std::pair<std::string, double>> balance_ops_s;
+  bool idle_timer = false; long balance_lag = 0; long deinit_login = -1;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true, has_tv = false;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -93,6 +123,15 @@ int main(int argc, char** argv) {
       if (p == std::string::npos) { fprintf(stderr, "bad --balance-op %s\n", kv.c_str()); exit(2); }
       balance_ops_s.push_back({kv.substr(0, p), std::stod(kv.substr(p + 1))});
     }
+    else if (a == "--idle-timer") idle_timer = true;          // live: OnTimer keeps running between quotes
+    else if (a == "--balance-lag") balance_lag = std::stol(next());   // seconds before a balance deal is visible
+    else if (a == "--deinit-login") deinit_login = std::stol(next()); // ACCOUNT_LOGIN seen by OnDeinit on --stop-at
+    else if (a == "--close-deal-lag-ms") E.cfg.close_deal_lag_ms = std::stol(next()); // closing deal late in the history
+    else if (a == "--gv-at") {  // "YYYY-MM-DD HH:MM[:SS]=name=value" (value DEL: delete the variable)
+      std::string kv = next(); auto p = kv.find('='); auto q = (p == std::string::npos) ? p : kv.find('=', p + 1);
+      if (p == std::string::npos || q == std::string::npos) { fprintf(stderr, "bad --gv-at %s\n", kv.c_str()); exit(2); }
+      g_gvops.push_back(GvOp{parse_date(kv.substr(0, p)), kv.substr(p + 1, q - p - 1), kv.substr(q + 1)});
+    }
     else if (a == "--save-state") save_state = next();
     else if (a == "--load-state") load_state = next();
     else if (a == "--equity") equity_out = next();
@@ -102,10 +141,15 @@ int main(int argc, char** argv) {
     else { fprintf(stderr, "unknown option %s\n", a.c_str()); return 2; }
   }
   bool found = false;
-  for (auto& p : PRESETS) if (E.cfg.symbol == p.name) {
-    found = true; E.cfg.base = p.base; E.cfg.quote = p.quote; E.cfg.digits = p.digits; E.cfg.contract = p.contract;
-    E.cfg.spread_points = p.spread; E.cfg.commission_rt = p.comm; E.cfg.swap_long = p.swl; E.cfg.swap_short = p.sws; E.cfg.quote_usd = p.qusd;
-  }
+  // exact name first, then a broker suffix (EURUSD.a, EURUSDm...): parameters of the preset that begins the name
+  for (int pass = 0; pass < 2 && !found; pass++)
+    for (auto& p : PRESETS) {
+      std::string nm(p.name);
+      bool match = pass == 0 ? E.cfg.symbol == nm : (E.cfg.symbol.size() > nm.size() && E.cfg.symbol.compare(0, nm.size(), nm) == 0);
+      if (!match || found) continue;
+      found = true; E.cfg.base = p.base; E.cfg.quote = p.quote; E.cfg.digits = p.digits; E.cfg.contract = p.contract;
+      E.cfg.spread_points = p.spread; E.cfg.commission_rt = p.comm; E.cfg.swap_long = p.swl; E.cfg.swap_short = p.sws; E.cfg.quote_usd = p.qusd;
+    }
   if (!found) { fprintf(stderr, "unknown symbol %s\n", E.cfg.symbol.c_str()); return 2; }
   if (spread_set) E.cfg.spread_points = spread;
   if (comm_set) E.cfg.commission_rt = comm;
@@ -177,6 +221,7 @@ int main(int argc, char** argv) {
   for (auto& bo : balance_ops_s) balance_ops.push_back({parse_date(bo.first), bo.second});
   size_t next_bop = 0;
   std::sort(balance_ops.begin(), balance_ops.end());
+  std::stable_sort(g_gvops.begin(), g_gvops.end(), [](const GvOp& x, const GvOp& y) { return x.t < y.t; });
 
   int init_rc = -1; E.peak_equity = E.cfg.deposit; E.peak_balance = E.cfg.deposit;
   long n_ticks = 0;
@@ -184,6 +229,26 @@ int main(int argc, char** argv) {
     const M1& b = m1[bi];
     if (b.t >= end) break;
     if (stop_at > 0 && b.t >= stop_at && E.started) { E.stopped = true; break; }
+    // --idle-timer (live): between two quotes more than a minute apart (week-end, gap), the server clock keeps running,
+    // TimeCurrent stays on the last quote, OnTimer is called every 60 s and balance operations happen at their own time
+    if (idle_timer && E.started && !E.cfg.tester && b.t - E.tick.time > 60) {
+      for (datetime w = E.tick.time + 60; w < b.t; w += 60) {
+        E.wall = w;
+        while (next_bop < balance_ops.size() && balance_ops[next_bop].first <= w) {
+          double amt = balance_ops[next_bop].second; datetime t0 = balance_ops[next_bop].first;
+          E.balance += amt;
+          g_pending.push_back(PendingDeal{t0 + balance_lag, t0, amt});
+          if (!E.cfg.quiet) printf("balance operation %+.2f at %s (no quote, TimeCurrent=%s)\n", amt, fmt_time(t0).c_str(), fmt_time(E.tick.time).c_str());
+          next_bop++;
+        }
+        flush_pending(w);
+        apply_gv_ops(w);
+#ifdef HAS_ONTIMER
+        if (E.timer_sec > 0 && w >= E.next_timer) { E.next_timer = w + E.timer_sec; OnTimer(); }
+#endif
+      }
+      E.wall = 0;
+    }
     double p[4]; p[0] = b.o;
     if (std::fabs(b.h - b.o) < std::fabs(b.o - b.l)) { p[1] = b.h; p[2] = b.l; } else { p[1] = b.l; p[2] = b.h; }
     p[3] = b.c;
@@ -194,9 +259,20 @@ int main(int argc, char** argv) {
       if (b.t < start) continue;
       if (!E.started) {
         E.started = true;
+        // like MT5 (tester and real accounts): the initial deposit is the first balance deal of the history. Ticket 1,
+        // outside the order/position sequence (from 1000), so position tickets do not move
+        if (load_state.empty() && E.cfg.deposit != 0) {
+          EmuPos none{}; ulong nt = E.next_ticket; E.next_ticket = 1;
+          add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, E.cfg.deposit, 0, 0, DEAL_REASON_CLIENT, string("deposit"));
+          E.next_ticket = nt;
+        }
         std::feclearexcept(FE_ALL_EXCEPT);
         init_rc = OnInit();
-        if (init_rc != INIT_SUCCEEDED) { fprintf(stderr, "OnInit failed with code %d\n", init_rc); return 3; }
+        if (init_rc != INIT_SUCCEEDED) {  // like MT5: a failed OnInit generates Deinit with REASON_INITFAILED
+          fprintf(stderr, "OnInit failed with code %d\n", init_rc);
+          OnDeinit(REASON_INITFAILED);
+          return 3;
+        }
         E.last_day = b.t - b.t % 86400;
         continue;
       }
@@ -212,10 +288,13 @@ int main(int argc, char** argv) {
       while (next_bop < balance_ops.size() && balance_ops[next_bop].first <= E.tick.time) {
         EmuPos none{}; double amt = balance_ops[next_bop].second;
         E.balance += amt;
-        add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, amt, 0, 0, DEAL_REASON_CLIENT, string(amt >= 0 ? "deposit" : "withdrawal"));
+        if (balance_lag > 0) g_pending.push_back(PendingDeal{E.tick.time + balance_lag, E.tick.time, amt});
+        else add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, amt, 0, 0, DEAL_REASON_CLIENT, string(amt >= 0 ? "deposit" : "withdrawal"));
         if (!E.cfg.quiet) printf("balance operation %+.2f at %s\n", amt, fmt_time(E.tick.time).c_str());
         next_bop++;
       }
+      if (!g_pending.empty()) flush_pending(E.tick.time);
+      if (g_next_gv < g_gvops.size()) apply_gv_ops(E.tick.time);
       E.check_stops();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
@@ -234,6 +313,7 @@ int main(int argc, char** argv) {
   }
   if (!E.started) { fprintf(stderr, "test range contains no data\n"); return 3; }
   if (stop_at > 0 && E.stopped) {  // simulated terminal shutdown: keep positions, persist state
+    if (deinit_login >= 0) { E.cfg.login = deinit_login; printf("login seen by OnDeinit: %ld\n", deinit_login); }
     OnDeinit(E.cfg.deinit_reason);
     std::ofstream sf(save_state);
     sf.precision(10);

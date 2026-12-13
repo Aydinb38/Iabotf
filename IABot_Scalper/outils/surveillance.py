@@ -19,13 +19,16 @@ Codes retour
   1 = au moins un critere d'arret atteint (l'emporte sur le code 2) ;
   2 = erreur de lecture, fichier inattendu (colonnes absentes, fichiers inverses, reference trop courte, option
       invalide) ou anomalie a examiner avant de conclure : lignes du journal anterieures au premier trade de
-      l'export, entrees hors de l'heure prevue, plus de 10 % de trades sans risque initial, lignes illisibles.
+      l'export, journal coupe (moins de lignes ENTREE que de trades sur la periode de l'export), entrees hors de
+      l'heure prevue, plus de 10 % de trades sans risque initial, lignes illisibles.
 
 Regles (fixees dans docs/SPEC.md avant toute demo, definitions precises ici)
   1. Cout reel : moyenne mesuree par aller-retour (demi-spread + glissement a l'entree et a la sortie, d'apres les
      cotes du journal, plus la commission de l'export) > 0,85 pb.
-  2. Drawdown : drawdown realise (trades clos, en % du capital) au-dela du p99 du drawdown maximal simule sur le
-     meme nombre de trades, au risque du profil ; verifie apres chaque trade a partir du 20e.
+  2. Drawdown : drawdown maximal des trades clos sur une equity composee en R au risque du profil (multipliee par
+     1 + risque x R a chaque trade, comme dans la simulation) au-dela du p99 du drawdown maximal simule de la meme
+     facon sur le meme nombre de trades ; verifie apres chaque trade a partir du 20e. Ni le capital ni les depots
+     et retraits n'y entrent ; le drawdown en argent depuis --depot n'est affiche que pour information.
   3. Esperance : somme des R realises sous le quantile 2,5 % de la somme de n R simules (bande a 95 %), verifiee
      apres chaque trade a partir du 20e.
   4. PF glissant : PF (en R) des 40 derniers trades evalue tous les 20 trades (40, 60, 80...) ; arret si deux
@@ -146,8 +149,11 @@ def lire_journal(path, fenetre=None):
     (sortie au stop : prix execute a la place du milieu, l'ecart etant tres petit devant la distance du stop ; sans
     ces trades, l'effet serait surestime d'environ 0,3 pb).
     fenetre = (debut, fin) en heure du serveur : seules les lignes ENTREE, SORTIE et FERMEE de cette periode sont
-    gardees ; les autres sont comptees dans 'avant', 'apres' ou 'sans_date'."""
-    res = {"jambes": [], "stops": [], "effets": [], "avant": 0, "apres": 0, "sans_date": 0}
+    gardees ; les autres sont comptees dans 'avant', 'apres' ou 'sans_date'.
+    'entrees' : nombre de lignes ENTREE gardees, avec ou sans cotes (une par trade ouvert par l'EA) ; avec une
+    fenetre, 'premiere_entree' et 'derniere_entree' en donnent les dates (None sans ligne ENTREE)."""
+    res = {"jambes": [], "stops": [], "effets": [], "entrees": 0, "premiere_entree": None, "derniere_entree": None,
+           "avant": 0, "apres": 0, "sans_date": 0}
     ouvertes = {}
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
         lec = csv.DictReader(f)
@@ -171,6 +177,13 @@ def lire_journal(path, fenetre=None):
                 if t > fenetre[1]:
                     res["apres"] += 1
                     continue
+                if ev == "ENTREE":
+                    if res["premiere_entree"] is None or t < res["premiere_entree"]:
+                        res["premiere_entree"] = t
+                    if res["derniere_entree"] is None or t > res["derniere_entree"]:
+                        res["derniere_entree"] = t
+            if ev == "ENTREE":
+                res["entrees"] += 1
             mod = (r.get("module") or "").strip()
             kv = dict(KV.findall(r.get("detail") or ""))
             try:
@@ -280,7 +293,9 @@ def pf(xs):
 
 
 def dd_courant(pnls, depot):
-    """Drawdown maximal (%) atteint apres chaque trade, sur l'equity des trades clos."""
+    """Drawdown maximal (%) atteint apres chaque trade, sur l'equity en argent des trades clos depuis 'depot'. Un
+    depot ou un retrait pendant la periode le fausse (il n'est pas dans l'export) : information seulement dans
+    suivi (la regle 2 utilise dd_courant_r)."""
     eq = peak = depot
     mdd = 0.0
     out = []
@@ -296,6 +311,24 @@ def dd_courant(pnls, depot):
 def max_dd_pct(pnls, depot):
     c = dd_courant(pnls, depot)
     return c[-1] if c else 0.0
+
+
+def dd_courant_r(R, risque):
+    """Drawdown maximal (%) atteint apres chaque trade d'une equity composee en R au risque du profil (multipliee par
+    1 + risque x R a chaque trade), calcule exactement comme dans table_dd : ni le capital de depart ni les depots et
+    retraits n'y entrent, et la comparaison au p99 simule se fait a la meme echelle (regle 2)."""
+    f = risque / 100.0
+    eq = peak = 1.0
+    mdd = 0.0
+    out = []
+    for r in R:
+        eq *= 1.0 + f * r
+        if eq > peak:
+            peak = eq
+        elif 1.0 - eq / peak > mdd:
+            mdd = 1.0 - eq / peak
+        out.append(100.0 * mdd)
+    return out
 
 
 def q(xs, p):
@@ -526,24 +559,12 @@ def regle_dd_calibration(tir, tir0, sims):
     risque = 0.5
     hb = 250
     table = table_dd(tir, hb, risque, max(2000, sims))
-    f = risque / 100.0
-
-    def courant(path):
-        eq = peak = 1.0
-        mdd = 0.0
-        out = []
-        for r in path:
-            eq *= 1.0 + f * r
-            peak = max(peak, eq)
-            mdd = max(mdd, 1.0 - eq / peak)
-            out.append(100.0 * mdd)
-        return out
-
     fa = {60: 0, 120: 0, 250: 0}
     de = {60: 0, 120: 0, 250: 0}
     for _ in range(sims):
-        i = premier_franchissement(courant(tir.tirer(hb)), table, dessous=False)
-        i0 = premier_franchissement(courant(tir0.tirer(hb)), table, dessous=False)
+        # meme calcul que la regle 2 de suivi (dd_courant_r)
+        i = premier_franchissement(dd_courant_r(tir.tirer(hb), risque), table, dessous=False)
+        i0 = premier_franchissement(dd_courant_r(tir0.tirer(hb), risque), table, dessous=False)
         for h in fa:
             fa[h] += (i is not None and i <= h)
             de[h] += (i0 is not None and i0 <= h)
@@ -656,6 +677,19 @@ def suivi(a):
         if jr["apres"]:
             notes.append(f"journal : {jr['apres']} ligne(s) posterieure(s) au dernier trade clos de l'export "
                          "(position en cours ou export plus ancien que le journal) : ignorees")
+        # journal coupe : l'EA ecrit une ligne ENTREE par trade ouvert ; sur la periode de l'export (lignes hors
+        # periode ou sans date deja ecartees par lire_journal), il en faut au moins autant que de trades
+        sans_entree = n - jr["entrees"]
+        if sans_entree > 0 and jr["entrees"]:
+            anomalies.append(f"journal : {sans_entree} trade(s) sur {n} sans ligne ENTREE sur la periode de l'export "
+                             f"(lignes ENTREE du {jr['premiere_entree']:%Y.%m.%d} au {jr['derniere_entree']:%Y.%m.%d}, "
+                             f"trades clos du {trades[0]['t']:%Y.%m.%d} au {trades[-1]['t']:%Y.%m.%d}) : journal coupe "
+                             "(instance qui n'ecrit plus de lignes ?) ou incomplet ; la mesure du cout (et de l'effet "
+                             f"brut) ne porte que sur une partie des trades ({jr['entrees']} entree(s) sur {n})")
+        elif sans_entree > 0:
+            anomalies.append(f"journal : aucune ligne ENTREE sur la periode de l'export ({n} trade(s) sans ligne "
+                             "ENTREE) : journal coupe (instance qui n'ecrit plus de lignes ?) ou d'un autre compte ; "
+                             "cout et effet brut non mesures")
         jambes, stops, effets = jr["jambes"], jr["stops"], jr["effets"]
         cj = {"ENTREE": [], "SORTIE": []}
         spreads = []
@@ -688,19 +722,28 @@ def suivi(a):
     else:
         notes.append("pas de journal (--journal) : cout reel non mesure")
 
-    # 2. drawdown apres chaque trade contre le p99 simule au meme nombre de trades
-    h = max(n, MIN_ESP)
-    table = table_dd(tir, h, a.risque, a.sims)
-    dd_c = dd_courant(pnls, a.depot)
-    dd = dd_c[-1]
-    franch_dd = premier_franchissement(dd_c, table, dessous=False)
-    print(f"Drawdown realise (trades clos) : {dd:.2f} %  ; p99 simule apres {n} trades au risque {a.risque} % : "
-          f"{table[n - 1]:.2f} % (regle verifiee apres chaque trade a partir du {MIN_ESP}e)")
-    if franch_dd is not None:
-        alertes.append(f"drawdown {dd_c[franch_dd - 1]:.2f} % > p99 {table[franch_dd - 1]:.2f} % "
-                       f"(premier franchissement au trade {franch_dd})")
-    elif n < MIN_ESP:
-        notes.append(f"regle de drawdown verifiee a partir de {MIN_ESP} trades")
+    # 2. drawdown apres chaque trade contre le p99 simule au meme nombre de trades, a la meme echelle que la
+    #    simulation (table_dd) : equity composee en R au risque du profil, sans le capital ni les depots et retraits
+    nr = len(R)
+    dd = p99 = franch_dd = None
+    if nr:
+        table = table_dd(tir, max(nr, MIN_ESP), a.risque, a.sims)
+        dd_c = dd_courant_r(R, a.risque)
+        dd, p99 = dd_c[-1], table[nr - 1]
+        franch_dd = premier_franchissement(dd_c, table, dessous=False)
+        print(f"Drawdown (regle 2 : equity composee en R au risque du profil, {a.risque} % par trade, trades clos) : "
+              f"{dd:.2f} % ; p99 simule apres {nr} trades : {p99:.2f} % (regle verifiee apres chaque trade a partir "
+              f"du {MIN_ESP}e)")
+        if franch_dd is not None:
+            alertes.append(f"drawdown en R {dd_c[franch_dd - 1]:.2f} % > p99 {table[franch_dd - 1]:.2f} % "
+                           f"(premier franchissement au trade {franch_dd})")
+        elif nr < MIN_ESP:
+            notes.append(f"regle de drawdown verifiee a partir de {MIN_ESP} trades")
+    else:
+        notes.append("regle de drawdown non evaluee : aucun trade avec risque initial connu")
+    dd_argent = dd_courant(pnls, a.depot)[-1]
+    print(f"Drawdown en argent depuis --depot {a.depot:.2f} (information seulement, hors regle 2 : faux apres un "
+          f"depot ou un retrait) : {dd_argent:.2f} %")
 
     # 3. esperance cumulee contre la bande a 95 %
     franch_esp = None
@@ -746,7 +789,8 @@ def suivi(a):
     print("VERDICT :", verdict)
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
-            json.dump({"trades": n, "drawdown_%": dd, "p99_%": table[n - 1], "drawdown_franchissement": franch_dd,
+            json.dump({"trades": n, "trades_avec_R": nr, "drawdown_%": dd, "p99_%": p99,
+                       "drawdown_franchissement": franch_dd, "drawdown_argent_info_%": dd_argent,
                        "somme_R": sum(R), "esperance_franchissement": franch_esp, "alertes": alertes,
                        "anomalies": anomalies, "notes": notes, "incubation_atteinte": incub, "code": code,
                        "bloc": tir.bloc}, f, ensure_ascii=False, indent=2)
@@ -770,8 +814,11 @@ def analyser(argv=None):
     s = sub.choices["suivi"]
     s.add_argument("--trades", required=True, help="export de l'EA (dossier commun de MT5)")
     s.add_argument("--journal", default=None, help="journal de decisions de l'EA (meme dossier)")
-    s.add_argument("--risque", type=float, required=True, help="risque par trade du profil, en %%")
-    s.add_argument("--depot", type=float, required=True, help="capital au debut du suivi")
+    s.add_argument("--risque", type=float, required=True,
+                   help="risque par trade du profil, en %% (regle 2 : equity composee en R a ce risque)")
+    s.add_argument("--depot", type=float, required=True,
+                   help="capital au debut du suivi : drawdown en argent, affiche pour information seulement (faux "
+                        "apres un depot ou un retrait ; la regle 2 n'en depend pas)")
     s.add_argument("--contrat", type=float, default=100000.0, help="taille du contrat (EURUSD : 100 000)")
     s.add_argument("--devise-compte", type=str.upper, choices=("USD", "EUR"), default="USD",
                    help="devise du compte, pour la commission en pb (autre devise : non geree)")

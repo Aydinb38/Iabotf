@@ -5,8 +5,8 @@ Usage : python3 exp_wf.py --sym NAS100_OANDA --cand C1 [--start 2006-07-01] [--e
                           [--cost-mult 1.0] [--min-trades-is 60] [--tag nom]
 Sorties : reports/wf/<tag>_detail.csv (fenetres), <tag>_oos_trades.csv, <tag>_grid_full.csv (chaque point de grille
 sur toute la periode, pour le voisinage) et une ligne de resume imprimee.
-Le holdout (>= 2025-12-01) n'est jamais utilise par ce script (refus au-dela de --end) : les fichiers OANDA du
-holdout ne sont pas lus ; les barres bnq-ii sont chargees en memoire puis coupees a --end avant tout calcul.
+Le holdout (>= 2025-12-01) n'est jamais utilise par ce script (refus au-dela de --end) : ni les fichiers OANDA ni
+les fichiers bnq-ii du holdout ne sont lus (data.load_oanda et data.load_bnq, fin = --end).
 """
 import argparse
 import json
@@ -73,7 +73,7 @@ def load(sym, end, cost_mult=1.0):
         mid = True
     else:
         server, symbol = rest.split(":")
-        d = data.load_bnq(server, symbol)     # charge en memoire puis coupe a 'end' avant tout calcul
+        d = data.load_bnq(server, symbol, end=end)   # fichiers du holdout jamais lus, barres >= end (UTC) ecartees
         mid = False
     keep = d["t"] < t_end
     d = {k: (v[keep] if isinstance(v, np.ndarray) and len(v) == len(keep) else v) for k, v in d.items()}

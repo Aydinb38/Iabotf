@@ -1,4 +1,4 @@
-# Guide d'installation — IABot_Scalper v2.02
+# Guide d'installation — IABot_Scalper v2.03
 
 > **À lire avant tout.**
 > - **Le robot est NON VALIDÉ** : son holdout est perdant (PF 0,84). Il est livré pour la démo et pour suivre
@@ -10,6 +10,8 @@
 >   5 minutes. L'EA ne ferme jamais volontairement une position avant 330 s (`InpMinHoldSec`, minimum 300).
 >   - Seul le stop de catastrophe, placé chez le courtier, peut fermer une position plus tôt, toujours en perte.
 >   - Fréquence : 10 trades sur 5 037 de 2005 à 2025, dont 2 sur 2020-2025, soit environ un tous les deux ans.
+>   - Incident possible : si le courtier n'a pas posé ce stop et que le prix le franchit, l'EA ferme lui-même la
+>     position, au besoin avant 5 minutes, et vous prévient (« AVANT la duree minimale »).
 >   - À signaler à Fusion dans la demande d'accord.
 > - Ce n'est pas un conseil financier.
 
@@ -44,7 +46,8 @@ Fichiers que l'EA écrit dans le dossier commun (`Common\Files`) :
 
 `<login>` est le numéro du compte. Un backtest, une démo et un compte réel ne mélangent donc jamais leurs fichiers.
 **Ne supprimez pas le fichier `_etat.csv`** : il conserve l'arrêt de sécurité même si MT5 efface ses variables
-globales, ce qui arrive après 4 semaines sans accès.
+globales, ce qui arrive après 4 semaines sans accès. S'il devient illisible, l'EA en garde une copie
+(`..._etat.bak`), s'arrête par prudence et vous prévient : vérifiez, puis réarmez (§7).
 
 ## 3. Compilation
 
@@ -52,7 +55,8 @@ globales, ce qui arrive après 4 semaines sans accès.
 2. **Résultat attendu : 0 erreur, 0 avertissement.**
    - Ce résultat **n'a pas été vérifié par Claude dans MetaEditor**.
    - Le code a été vérifié dans l'émulateur MQL5 du projet : lint, compilation C++ stricte sans aucun
-     avertissement, exécution instrumentée sans erreur, 22 scénarios de robustesse (`reports/fumee/LISEZMOI.md`).
+     avertissement, exécution instrumentée sans erreur, scénarios de robustesse T1 à T36
+     (`reports/fumee/LISEZMOI.md`).
 3. En cas d'erreur ou d'avertissement, transmettre le journal de compilation (onglet `Erreurs`) pour correction.
 
 En ligne de commande :
@@ -78,13 +82,16 @@ Le journal est en UTF-16.
        1er au 5 novembre 2021) ;
      - dans tous les cas 13:45 à Francfort, et **la sortie a lieu 15 minutes plus tard** ;
    - **la colonne Commission du rapport.** Le testeur ne compte la commission que si le courtier l'a configurée sur
-     son serveur. Si elle vaut 0, ajouter la commission de Fusion à l'analyse avec `--cout-lot 4.9` dans
-     `validation.py`, soit environ 4,50 USD par 100 000 USD de notionnel ;
-   - **le journal** : aucune ligne `echec`, `ERREUR_ORDRE`, `ANOMALIE` ni `ATTENTION`.
+     son serveur. Si elle vaut 0, ajouter la commission de Fusion à l'analyse avec `--cout-lot` dans
+     `validation.py`. Fusion facture 4,50 USD par 100 000 USD de notionnel, soit 4,5 × le cours d'EURUSD par lot :
+     4,9 à 1,09, 5,3 à 1,17. Prendre le cours moyen de la période testée ;
+   - **le journal** (onglet Journal du testeur et fichier `_tester_log.csv`) : aucune ligne `echec`,
+     `ERREUR_ORDRE`, `ANOMALIE` ni `ATTENTION`.
 3. Analyser l'export (`Common\Files\IABot_Scalper_EURUSD_26120101_tester_trades.csv`) :
    ```
    python -I outils/validation.py IABot_Scalper_EURUSD_26120101_tester_trades.csv --depot 5000 --essais 187 --seuil-dd 15
    ```
+   Ajouter `--cout-lot 4.9` (ou la valeur du cours moyen, voir ci-dessus) si la colonne Commission vaut 0.
    Repères (`docs/VALIDATION.md`) :
    - la validation donne PF 1,19, t 2,53 (1,79 une fois corrigé de la dépendance entre trades) et un drawdown
      maximal de 6,5 % sur cette période ;
@@ -111,12 +118,22 @@ Automatisation possible avec un terminal de test en mode portable :
    - Onglet Commun : cocher « Autoriser le trading algorithmique ».
    - Onglet Paramètres : `Charger` → le profil choisi. **Prudent conseillé**, ou Standard.
    - Bouton « Algo Trading » de la barre d'outils : activé.
+   - **EURUSD seulement.** L'EA refuse de démarrer sur un autre symbole. Un suffixe du courtier (`EURUSD.a`) est
+     accepté.
    - Une seconde instance sur le même compte, le même symbole et le même magic (deuxième graphique, profil chargé
-     deux fois) reste **passive**. Elle n'envoie aucun ordre et l'annonce par une notification.
+     deux fois) reste **passive**. Elle n'envoie aucun ordre, n'écrit pas dans le journal et l'annonce par une
+     notification. Si l'instance active s'arrête, elle prend le relais au bout de 3 à 5 minutes, en relisant l'état
+     (pic d'equity, arrêt de sécurité).
+   - **Un seul terminal par compte.** Le verrou ne voit pas un second terminal : n'attachez pas l'EA à la fois sur
+     votre PC et sur un VPS, ou sur votre PC et sur l'hébergement MetaQuotes. Sinon, chaque terminal ouvre sa propre
+     vente, et chacun ferme dès 5 min 30 la position de l'autre (notification « sans module libre »).
 4. Vérifier dans l'onglet `Experts` :
    - `IABot_Scalper: pret sur EURUSD (risque …)` ;
    - `… dates de decision BCE chargees (derniere : 2027.12.16)` ;
    - `… journal IABot_Scalper_EURUSD_26120101_<login>_log.csv et export … dans …\Files` ;
+   - `… pic d'equity … (suivi depuis le …)`. La mention `provisoire : solde et historique ecartes de …` signale un
+     dépôt ou un retrait pas encore arrivé dans l'historique du compte : l'EA attend qu'il y arrive (voir « Dépôts et
+     retraits » plus bas) ;
    - **aucune ligne** `ATTENTION horloge du serveur…`. Si elle apparaît, l'horloge du serveur ne suit pas la règle
      « New York + 7 h ».
      - L'EA refuse alors toute entrée tant que l'écart demeure, avec une notification à chaque refus.
@@ -141,8 +158,14 @@ Paramètres modifiables :
 - `InpEcbExtraDates`, pour les dates BCE au-delà de 2027. Une date mal écrite empêche le démarrage, avec un message ;
   chaque date acceptée est affichée.
 
-**Dépôts et retraits.** Ils sont reconnus automatiquement, même faits pendant que l'EA est arrêté : le pic d'equity
-est décalé du même montant, ce qui évite un faux arrêt de sécurité.
+**Dépôts et retraits.** Ils sont reconnus automatiquement, même faits le week-end ou pendant que l'EA est arrêté.
+- Le pic d'equity est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal). Le drawdown en % reste
+  donc celui d'avant l'opération, et un retrait ne provoque pas de faux arrêt de sécurité.
+- Tant que l'opération n'apparaît pas dans l'historique du compte, l'EA attend : il ne relève pas le pic, ne décide
+  aucun arrêt et n'ouvre aucune position. Si l'écart dure plus de 10 minutes sans changer (historique archivé ou
+  incomplet), l'EA le prend comme référence et l'écrit (ligne `ATTENTION`).
+- Un dépôt ou un retrait fait juste avant 13:45 Francfort peut donc faire sauter l'entrée du jour, le temps que
+  l'historique le reçoive (ligne `REFUS`).
 
 ## 6. Passage en réel (déconseillé)
 
@@ -170,5 +193,9 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
   - envoie une notification.
 
   L'arrêt survit aux redémarrages : il est gardé dans les variables globales et dans le fichier `_etat.csv`.
-- **Réarmer.** Régler `InpResetHalt=true`, puis le remettre à `false`. **Ne réarmer qu'après analyse**
+- **Réarmer.** Régler `InpResetHalt=true` : l'EA efface l'arrêt et remet le pic à l'equity actuelle (ligne
+  `REARMEMENT`, notification). Remettre ensuite `InpResetHalt=false`. **Ne réarmer qu'après analyse**
   (`docs/SURVEILLANCE.md` §5).
+  - Le réarmement ne vaut qu'une fois. Laissé à `true`, le paramètre ne réarme pas de nouveau au redémarrage
+    suivant : l'EA le signale par une notification.
+  - Pour réarmer une seconde fois : `false`, puis `true`, puis `false`.

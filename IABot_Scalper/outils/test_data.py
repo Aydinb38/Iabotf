@@ -75,3 +75,159 @@ def test_load_oanda_ne_lit_jamais_le_holdout(tmp_path, monkeypatch):
     lus.clear()
     d = data.load_oanda("TEST_TEST", end="2026-01-01", allow_holdout=True)
     assert len(lus) == 3 and int(d["t"].max()) < data.ts("2026-01-01")
+
+
+def _mois_suivant(mois):
+    a, m = int(mois[:4]), int(mois[5:7])
+    return f"{a + m // 12}-{m % 12 + 1:02d}"
+
+
+def test_load_bnq_ne_lit_jamais_le_holdout(tmp_path, monkeypatch):
+    import pandas as pd
+    import pytest
+    dossier = tmp_path / "bnq-ii__MT5_TEST-Server_TEST" / "1m"
+    dossier.mkdir(parents=True)
+    mois = ["2025-10", "2025-11", "2025-12", "2026-01"]
+    for m in mois:
+        (dossier / f"{m}.parquet").write_bytes(b"")
+    lus = []
+
+    def faux_parquet(path):
+        # fichiers mensuels en heure serveur : une barre a 00:00 le 1er du mois, une a 23:30 le dernier jour
+        nom = os.path.basename(path)
+        lus.append(nom)
+        t = [data.ts(nom[:7]), data.ts(_mois_suivant(nom[:7])) - 30 * 60]
+        return pd.DataFrame({"time": t, "open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0})
+
+    monkeypatch.setattr(data, "HF", str(tmp_path))
+    monkeypatch.setattr(data.pd, "read_parquet", faux_parquet)
+    holdout = data.ts(data.HOLDOUT_START)
+    # serveur en retard sur l'UTC (UTC-1 l'hiver US) : 23:30 serveur le 2025-11-30 = 00:30 UTC le 2025-12-01 (holdout),
+    # ecartee par le filtre en UTC, y compris quand t est rendu en heure serveur (utc=False)
+    d = data.load_bnq("TEST-Server", "TEST", winter=-1)                # fin par defaut : debut du holdout
+    assert lus == ["2025-10.parquet", "2025-11.parquet"]
+    assert len(d["t"]) == 3 and int(d["t"].max()) < holdout
+    d = data.load_bnq("TEST-Server", "TEST", winter=-1, utc=False)
+    assert len(d["t"]) == 3 and data.ts("2025-11-30 23:30") not in d["t"]
+    # serveur en avance (UTC+2 l'hiver US) : le mois serveur 2025-12 commence le 2025-11-30 a 22:00 UTC, mais c'est
+    # un mois du holdout : jamais lu sans autorisation
+    lus.clear()
+    d = data.load_bnq("TEST-Server", "TEST", winter=2)
+    assert lus == ["2025-10.parquet", "2025-11.parquet"] and int(d["t"].max()) < holdout
+    # hors holdout, le mois serveur suivant est lu s'il commence avant 'end' en UTC (aucune barre perdue)
+    lus.clear()
+    d = data.load_bnq("TEST-Server", "TEST", winter=2, end="2025-11-01")   # heure d'ete US : UTC+3
+    assert lus == ["2025-10.parquet", "2025-11.parquet"]
+    assert int(d["t"].max()) == data.ts("2025-10-31 21:00")                # 00:00 serveur le 2025-11-01
+    for fin in ("2026-01-01", None):                                       # holdout demande sans autorisation
+        with pytest.raises(SystemExit):
+            data.load_bnq("TEST-Server", "TEST", end=fin)
+    lus.clear()
+    d = data.load_bnq("TEST-Server", "TEST", winter=-1, end=None, allow_holdout=True)
+    assert lus == [f"{m}.parquet" for m in mois] and len(d["t"]) == 8     # tout, holdout compris
+    assert int(d["t"].max()) == data.ts("2026-01-31 23:30") + 3600
+    (dossier / "copie.parquet").write_bytes(b"")                           # periode illisible : refus
+    with pytest.raises(SystemExit):
+        data.load_bnq("TEST-Server", "TEST")
+
+
+def test_load_binance_ne_lit_jamais_le_holdout(tmp_path, monkeypatch):
+    import zipfile
+    import pytest
+    dossier = tmp_path / "data" / "binance" / "spot" / "TESTUSDT"
+    dossier.mkdir(parents=True)
+    mois = ["2025-10", "2025-11", "2025-12", "2026-01"]
+    for m in mois:                                     # une kline a l'ouverture et une a la cloture du mois (ms)
+        lignes = [data.ts(m) * 1000, (data.ts(_mois_suivant(m)) - 60) * 1000]
+        with zipfile.ZipFile(dossier / f"TESTUSDT-1m-{m}.zip", "w") as z:
+            z.writestr(f"TESTUSDT-1m-{m}.csv", "".join(f"{t},1,1,1,1,1,{t + 59999},1,1,1,1,0\n" for t in lignes))
+    lus = []
+    vrai_zip = zipfile.ZipFile
+
+    def espion(chemin, *args, **kwargs):
+        lus.append(os.path.basename(chemin))
+        return vrai_zip(chemin, *args, **kwargs)
+
+    monkeypatch.setattr(data, "ROOT", str(tmp_path))
+    monkeypatch.setattr(data.zipfile, "ZipFile", espion)
+    d = data.load_binance("TESTUSDT")                                  # fin par defaut : debut du holdout
+    assert lus == [f"TESTUSDT-1m-{m}.zip" for m in mois[:2]]
+    assert len(d["t"]) == 4 and int(d["t"].max()) == data.ts(data.HOLDOUT_START) - 60
+    for fin in ("2026-01-01", None):                                   # holdout demande sans autorisation
+        with pytest.raises(SystemExit):
+            data.load_binance("TESTUSDT", end=fin)
+    lus.clear()
+    d = data.load_binance("TESTUSDT", end="2025-11-15")               # barres >= end ecartees du dernier mois lu
+    assert lus == [f"TESTUSDT-1m-{m}.zip" for m in mois[:2]] and int(d["t"].max()) == data.ts("2025-11-01")
+    lus.clear()
+    d = data.load_binance("TESTUSDT", end=None, allow_holdout=True)
+    assert lus == [f"TESTUSDT-1m-{m}.zip" for m in mois] and len(d["t"]) == 8     # tout, holdout compris
+    assert int(d["t"].max()) == data.ts("2026-02-01") - 60
+    (dossier / "TESTUSDT-1m-2025-11-30.zip").write_bytes(b"")         # fichier journalier : periode illisible
+    with pytest.raises(SystemExit):
+        data.load_binance("TESTUSDT")
+
+
+def test_load_cache_refuse_un_cache_qui_touche_le_holdout(tmp_path, monkeypatch):
+    import numpy as np
+    import pytest
+    monkeypatch.setattr(data, "CACHE", str(tmp_path))
+    t = np.array([data.ts(j) for j in ("2025-10-01", "2025-11-15", "2025-11-30 23:59", "2025-12-01", "2026-01-05")])
+    data.save_cache("avec_holdout", {"t": t, "c": np.arange(5.0)})
+    data.save_cache("sans_holdout", {"t": t[:3], "c": np.arange(3.0)})
+    for kw in ({}, {"end": "2025-11-01"}, {"end": "2026-01-01"}, {"end": None}):    # sans autorisation : refus
+        with pytest.raises(SystemExit):
+            data.load_cache("avec_holdout", **kw)
+    assert list(data.load_cache("avec_holdout", end=None, allow_holdout=True)["c"]) == [0, 1, 2, 3, 4]
+    assert list(data.load_cache("avec_holdout", end="2026-01-01", allow_holdout=True)["c"]) == [0, 1, 2, 3]
+    assert list(data.load_cache("sans_holdout")["c"]) == [0, 1, 2]
+    assert list(data.load_cache("sans_holdout", end="2025-11-15")["c"]) == [0]
+
+
+def test_spread_profile_ne_lit_jamais_le_holdout(tmp_path, monkeypatch):
+    import json
+    import numpy as np
+    import pandas as pd
+    import pytest
+    import spread_profile
+    racine = tmp_path / "ticks"
+    mois = {"2025-11": "2025-11-26", "2025-12": "2025-12-03", "2026-01": "2026-01-07"}   # un mercredi par mois
+    for m in mois:
+        dossier = racine / f"year={m[:4]}" / f"month={m[5:]}"
+        dossier.mkdir(parents=True)
+        (dossier / f"TEST-{m}-part0000.parquet").write_bytes(b"")
+    lus = []
+
+    def faux_parquet(path, columns=None):
+        # un tick par minute du mercredi (spread 1), plus un tick egare le lundi 2025-12-01 a 16:07 UTC (spread 100)
+        nom = os.path.basename(path)
+        lus.append(nom)
+        t = data.ts(mois[nom[5:12]]) + 60 * np.arange(1440)
+        sp = np.ones(1440)
+        if nom.startswith("TEST-2025-11"):
+            t, sp = np.r_[t, data.ts("2025-12-01 16:07")], np.r_[sp, 100.0]
+        return pd.DataFrame({"timestamp": pd.to_datetime(t, unit="s", utc=True), "bid_price": 1.0,
+                             "ask_price": 1.0 + sp})
+
+    monkeypatch.setattr(spread_profile.pd, "read_parquet", faux_parquet)
+    monkeypatch.setattr(spread_profile, "PROFILS", str(tmp_path / "profils"))
+    noms = sorted(os.path.relpath(str(f), str(racine)) for f in racine.rglob("*.parquet"))
+    assert spread_profile.fichiers_ticks(str(racine)) == [str(racine / noms[0])]     # fin par defaut : holdout
+    for fin in ("2026-01-01", None):                                                  # holdout sans autorisation
+        with pytest.raises(SystemExit):
+            spread_profile.fichiers_ticks(str(racine), end=fin)
+    with pytest.raises(SystemExit):
+        spread_profile.main([str(racine), "test", "--fin", "2026-01-01"])
+    assert lus == []
+    q50, _ = spread_profile.profile([str(racine / noms[0])])        # le tick du holdout est ecarte
+    assert q50[11 * 60 + 7] == 1.0                                  # 16:07 UTC = 11:07 a New York (hiver)
+    q50, _ = spread_profile.profile([str(racine / noms[0])], end=None)
+    assert q50[11 * 60 + 7] == 50.5
+    spread_profile.main([str(racine), "test"])
+    with open(tmp_path / "profils" / "test.json") as f:
+        assert json.load(f)["fichiers"] == noms[:1]
+    lus.clear()
+    spread_profile.main([str(racine), "test", "--autoriser-holdout"])   # garde levee : tous les fichiers
+    with open(tmp_path / "profils" / "test.json") as f:
+        assert json.load(f)["fichiers"] == noms
+    assert len(lus) == 3

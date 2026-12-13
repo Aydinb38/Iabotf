@@ -9,8 +9,12 @@ Mesures sur barres M1 reelles (MT5 FundedNext-Server-3, 2024-01 -> 2026-12 ; Bin
   "contrer" le dernier rendement M15 (dans les heures actives) ;
 - faisabilite de la marge avec le levier UE.
 Ces mesures sont DESCRIPTIVES : aucune n'est optimisee ; elles servent a choisir ou chercher un avantage.
+Holdout : par defaut le scan s'arrete au debut du holdout (2025-12-01, garde de data.py) ; c'est le mode de toute
+nouvelle decision.  Les mesures publiees (research/scan_symboles*.csv) ont ete faites en phase 1, avant la
+definition du holdout, sur toutes les barres disponibles : --avec-holdout les reproduit (lecture du holdout
+autorisee explicitement ; jamais pour une decision).
 
-Usage : python3 scan.py [--recent-months 6] [--out ../research/scan_symboles.csv]
+Usage : python3 scan.py [--recent-months 6] [--out ../research/scan_symboles.csv] [--avec-holdout]
 """
 import argparse
 import json
@@ -62,10 +66,14 @@ UNIVERS = [
 ]
 
 
-def load(src, sym):
+def load(src, sym, avec_holdout=False):
+    # par defaut : barres anterieures au holdout seulement (garde de data.py).  avec_holdout : toutes les barres, pour
+    # reproduire le scan descriptif publie de la phase 1 (fait avant la definition du holdout, sans le signal d'aucune
+    # strategie) ; autorisation explicite (end=None, allow_holdout=True), jamais pour une decision
+    end, allow = (None, True) if avec_holdout else (data.HOLDOUT_START, False)
     if src == "binance":
-        return data.load_binance(sym)
-    return data.load_bnq(src, sym)
+        return data.load_binance(sym, end=end, allow_holdout=allow)
+    return data.load_bnq(src, sym, end=end, allow_holdout=allow)
 
 
 def weekday_mask(t, crypto):
@@ -95,8 +103,8 @@ def variance_ratio(r, q, block):
     return float(np.var(s) / (q * var1))
 
 
-def analyse(name, src, sym, klass, lev, costs, recent_months):
-    d = load(src, sym)
+def analyse(name, src, sym, klass, lev, costs, recent_months, avec_holdout=False):
+    d = load(src, sym, avec_holdout)
     crypto = klass == "crypto"
     t = d["t"]
     t_end = int(t[-1])
@@ -178,6 +186,9 @@ def main():
     ap.add_argument("--recent-months", type=float, default=6)
     ap.add_argument("--out", default=os.path.join(HERE, "..", "research", "scan_symboles.csv"))
     ap.add_argument("--only", default="")
+    ap.add_argument("--avec-holdout", action="store_true",
+                    help="lit aussi le holdout (>= 2025-12-01) pour reproduire le scan publie de la phase 1 ; "
+                         "jamais pour une decision")
     a = ap.parse_args()
     costs = json.load(open(COSTS_FILE)) if os.path.exists(COSTS_FILE) else {}
     rows = []
@@ -185,7 +196,7 @@ def main():
         if a.only and name not in a.only.split(","):
             continue
         try:
-            rows.append(analyse(name, src, sym, klass, lev, costs, a.recent_months))
+            rows.append(analyse(name, src, sym, klass, lev, costs, a.recent_months, a.avec_holdout))
             r = rows[-1]
             print(f"{name:8s} {r['debut']}->{r['fin']}  TR M5 actif {r['tr_m5_actif']:.5g} ({r['tr_m5_actif_pct']}%)"
                   f"  cout/TR M5 {r.get('cout/tr_m5', float('nan'))}  VR15 {r.get('VR15')}  acf1 M5 {r.get('acf1_m5')}",

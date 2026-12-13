@@ -27,7 +27,7 @@ ce qui a été testé et ce qui est livré.
 | Levier maximal (ESMA) | 1:30 FX majeurs, 1:20 or et indices majeurs, 1:2 crypto | FM-E7, CO §6 |
 | Coûts EURUSD (Zero) | Commission 4,50 USD par 100 000 de notionnel aller-retour ; spread publié moyen 0,03 pip (12-16/10/2026), modélisé × profil horaire ; glissement 0,05 pip par côté | `docs/PREREG.md` §5.5 |
 | Heure serveur | New York + 7 h (UTC+2, UTC+3 pendant l'heure d'été US) ; pause FX de 23:59 à 00:02 | FM-S1, FM-S6, FM-S7 |
-| **Contrat UE : durée minimale** | Une position fermée en moins de 5 minutes est du « Scalping » classé « Abusive Trading » ; les profits peuvent être annulés. L'EA ne ferme jamais volontairement avant 330 s. Seul le stop de catastrophe, placé chez le courtier, peut fermer plus tôt, toujours en perte : 10 trades sur 5 037 de 2005 à 2025, dont 2 sur 2020-2025 (`reports/c2/C6_trades.csv`). Point à signaler à Fusion dans la demande d'accord | FM-E5, FM-E8 |
+| **Contrat UE : durée minimale** | Une position fermée en moins de 5 minutes est du « Scalping » classé « Abusive Trading » ; les profits peuvent être annulés. L'EA ne ferme jamais volontairement avant 330 s. Seul le stop de catastrophe, placé chez le courtier, peut fermer plus tôt, toujours en perte : 10 trades sur 5 037 de 2005 à 2025, dont 2 sur 2020-2025 (`reports/c2/C6_trades.csv`). Exception, en cas d'incident seulement : si le courtier n'a pas posé ce stop et que le prix le franchit, l'EA ferme lui-même la position, au besoin avant 5 minutes, et le notifie. Point à signaler à Fusion dans la demande d'accord | FM-E5, FM-E8 |
 | **Contrat UE : robots** | Interdits sans **accord écrit préalable** de Fusion (clause 15.14) | FM-E5, FM-E8 |
 | Drawdown toléré | Meilleur compromis demandé, traduit en trois profils : Prudent 0,25 % / 10 %, Standard 0,5 % / 15 %, Dynamique 1 % / 20 % (risque par trade / arrêt sur drawdown) | Cadrage, `docs/REGLES.md` |
 
@@ -92,7 +92,7 @@ KMW mesurent, sur l'EUR en 2016-2019, −1,33 pb entre 13:45 et 14:00 CET (t −
 | Symbole | EURUSD (n'importe quel suffixe : l'EA s'attache au graphique) |
 | Sens | **Vente** d'EURUSD, c'est-à-dire achat de dollars |
 | Entrée | 13:45:00 heure de Francfort (14:00 avant le 01/07/2016), à l'ouverture de la barre M1 qui s'ouvre exactement à cette minute, ordre au marché |
-| Sortie | Ordre au marché à 14:00:00 Francfort (14:15 avant le 01/07/2016), à l'ouverture de la première barre M1 à cette heure ou après. La position dure 15 minutes, au-delà des 5 minutes imposées (`InpMinHoldSec` = 330). Seule une sortie au stop peut durer moins de 5 minutes (environ une tous les deux ans, §1) |
+| Sortie | Ordre au marché à 14:00:00 Francfort (14:15 avant le 01/07/2016), à l'ouverture de la première barre M1 à cette heure ou après. La position dure 15 minutes, au-delà des 5 minutes imposées (`InpMinHoldSec` = 330). Seule une sortie au stop peut durer moins de 5 minutes (environ une tous les deux ans, §1). Si le courtier a refusé le stop, l'EA le repose chaque minute et ferme lui-même la position quand le prix franchit le stop voulu, même avant 5 minutes, avec une notification |
 | Stop (garde-fou) | Placé avec l'ordre : 3 × σ × prix. σ est la moyenne quadratique des rendements log de la même fenêtre sur les 20 derniers jours ouvrés (au moins 10). Aucun take profit. Touché dans ≈ 1 à 2 % des trades |
 | Jours | Du lundi au vendredi |
 | Exclusions | Jours de décision de la BCE (217 dates de 2005 à 2026 intégrées, calendrier 2027, ajout possible par input, calendrier MT5 en direct) ; jours fériés TARGET (Vendredi saint, lundi de Pâques, 1er mai, 25-26/12, 1/1) ; du 24/12 au 02/01 ; à moins de 60 min de minuit serveur ; si la sortie tombe après la clôture du vendredi |
@@ -120,7 +120,7 @@ KMW mesurent, sur l'EUR en 2016-2019, −1,33 pb entre 13:45 et 14:00 CET (t −
 | Effet brut moyen (fenêtre, milieu de fourchette) | 2008-2016 : 1,46 pb ; 2016-2019 : 1,18 pb ; 2020-2025 : 0,88 pb ; holdout : 0,31 pb | En baisse régulière |
 | Coût total modélisé | ≈ 0,57 pb par aller-retour | Commission 0,45 pb, plus spread et glissement |
 | Effet brut / coût | 2,6 en 2008-2016 ; 1,5 en 2020-2025 ; 0,5 sur le holdout | **Le critère de conception « gain moyen ≥ 3 × coût » n'est jamais atteint** |
-| Win rate d'équilibre | 47,6 % sur 2020-2025 (gain moyen 0,277 R, perte moyenne 0,251 R) | Réalisé : 51,9 % sur 2020-2025, 45,6 % sur le holdout |
+| Win rate d'équilibre | 47,5 % sur 2020-2025 (gain moyen 0,277 R, perte moyenne 0,251 R) | Réalisé : 51,9 % sur 2020-2025, 45,6 % sur le holdout |
 
 ### 3.5 Critères d'abandon (fixés maintenant, avant toute démo)
 1. **Pas d'accord écrit de Fusion (clause 15.14)** : l'EA ne tourne pas sur un compte réel de l'entité UE.
@@ -171,7 +171,7 @@ essai non validé**.
 |---|---:|---:|---|---:|---:|---:|---|
 | 2008-2016 (ancien régime, IS de la littérature) | 1 918 | 57,7 % | 0,257 / −0,265 | 1,322 | +0,036 | 4,46 | — |
 | 2016-2019 (échantillon KMW) | 848 | 55,9 % | 0,233 / −0,249 | 1,183 | +0,020 | 1,82 | — |
-| **2020-2025 (hors échantillon décisif)** | 1 444 | 51,9 % | 0,277 / −0,251 | **1,194** | +0,023 | 2,53 (1,79 corrigé¹) | 6,5 % (MC p95 : 6,5 % en tirage indépendant, 10,4 % par blocs²) |
+| **2020-2025 (hors échantillon décisif)** | 1 444 | 51,9 % | 0,277 / −0,251 | **1,194** | +0,023 | 2,53 (1,79 corrigé¹) | 6,5 % (MC p95 : 6,6 % en tirage indépendant, 10,6 % par blocs²) |
 | **Holdout 2025-12 → 2026-12 (une fois)** | 250 | 45,6 % | 0,275 / −0,274 | **0,841** | −0,024 | −1,06 | 3,4 % (bande p95 : 4,1 % en tirage indépendant, 5,8 % par blocs²) |
 
 ¹ t de Newey-West à 60 retards, qui tient compte de la dépendance entre trades (`outils/validation.py`).

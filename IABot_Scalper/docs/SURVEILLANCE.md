@@ -1,10 +1,11 @@
-# Surveillance de la démo — IABot_Scalper v2.02 (candidat C6, NON VALIDÉ)
+# Surveillance de la démo — IABot_Scalper v2.03 (candidat C6, NON VALIDÉ)
 
 Ce document dit quoi surveiller, comment, et quand arrêter. Les critères d'arrêt ont été fixés dans `docs/SPEC.md`
 (§3.5) avant toute démo. Ce document les précise sans les assouplir.
 
 Les chiffres viennent de `reports/surveillance/calibration_C6.json`, produit par
-`python3 -I outils/surveillance.py calibrer`.
+`python3 -I outils/surveillance.py calibrer --json reports/surveillance/calibration_C6.json` (sans `--json`, la
+commande affiche les résultats sans écrire de fichier).
 
 **Changement de la v2.02 : les tirages se font par blocs.** Les simulations tirent des blocs de 60 trades consécutifs
 au lieu de trades isolés. Les résultats de C6 ne sont pas indépendants d'un trade à l'autre : les bonnes et les
@@ -74,7 +75,9 @@ Les fichiers du testeur portent `_tester` à la place du numéro de compte, par 
    python -I outils/surveillance.py suivi --trades <export> --journal <journal> --risque 0.5 --depot 5000
    ```
    - `--risque` : le risque du profil choisi (0.25, 0.5 ou 1).
-   - `--depot` : le capital au début de la démo.
+   - `--depot` : le capital au début de la démo. Il ne sert qu'au drawdown en argent, affiché pour information :
+     un dépôt ou un retrait pendant la démo le fausse. La règle du drawdown (critère 2) est calculée en R au
+     risque du profil, sans le capital ni les dépôts et retraits.
    - `--devise-compte EUR` si le compte est en euros (USD par défaut) : le coût en pb dépend de la devise.
    - `--entree-attendue` : laisser `auto`. L'outil vérifie que chaque entrée a eu lieu à 13:45 Francfort.
 3. Lire la dernière ligne :
@@ -83,21 +86,29 @@ Les fichiers du testeur portent `_tester` à la place du numéro de compte, par 
 |---|---:|---|
 | `VERDICT : rien a signaler` | 0 | Continuer |
 | `VERDICT : ARRETER ET ENQUETER -> …` | 1 | Un critère d'arrêt est atteint : suivre le §5 |
-| `VERDICT : A EXAMINER AVANT DE CONCLURE -> …` | 2 | Les fichiers posent problème : entrée hors de l'heure prévue, journal antérieur au premier trade (fichier d'un autre essai), plus de 10 % de trades sans risque connu, lignes illisibles, fichier inattendu. Corriger la cause, puis relancer |
+| `VERDICT : A EXAMINER AVANT DE CONCLURE -> …` | 2 | Les fichiers posent problème : entrée hors de l'heure prévue, journal antérieur au premier trade (fichier d'un autre essai), journal coupé (moins de lignes `ENTREE` que de trades sur la période de l'export), plus de 10 % de trades sans risque connu, lignes illisibles, fichier inattendu. Corriger la cause, puis relancer |
 
 ### 2.3 Chaque jour
 
 - Lire la notification de bilan : equity, drawdown, état actif ou ARRETE.
-- Lire le journal `Experts` de MT5. Il ne doit y avoir ni `echec`, ni `ERREUR_ORDRE`, ni `ANOMALIE`, ni `ATTENTION`.
+- Lire l'onglet `Experts` de MT5. Il ne doit y avoir ni `echec`, ni `ERREUR_ORDRE`, ni `ANOMALIE`, ni `ATTENTION`.
+  Depuis la v2.03, les lignes `ERREUR_ORDRE`, `ANOMALIE` et `ATTENTION` du journal `_log.csv` y sont aussi
+  affichées. Avant, elles n'étaient que dans le fichier.
 - L'EA envoie aussi une notification pour chacun des cas suivants :
-  - arrêt de sécurité ;
+  - arrêt de sécurité, réarmement, `InpResetHalt` laissé à `true` ;
+  - fichier d'état illisible (arrêt de sécurité par prudence) ;
   - clôture impossible ;
-  - stop absent ;
+  - stop absent, et fermeture d'urgence d'une position sans stop dont le prix a franchi le stop voulu ;
   - position introuvable ;
+  - position de l'EA sans module libre (souvent un second terminal sur le même compte) ;
   - horloge du serveur décalée (entrée refusée) ;
-  - seconde instance passive ;
-  - EA retiré avec une position ouverte ;
+  - seconde instance passive, et prise de relais par cette instance ;
+  - EA retiré, compte changé ou démarrage refusé avec une position ouverte ;
   - liste BCE bientôt épuisée.
+
+  Une notification de plus de 255 caractères est tronquée, car MT5 refuse les messages plus longs : le texte
+  complet reste dans l'onglet `Experts`. Pour une même position, chaque motif (stop absent, clôture impossible,
+  position sans module) n'est notifié qu'une fois.
 
 ### 2.4 Chaque trimestre
 
@@ -133,14 +144,15 @@ Définitions :
   soit une espérance de −0,038 R par trade.
 
 Tirages : bootstrap circulaire par blocs de 60 trades consécutifs, sur les 1 444 trades de 2020-2025, avec
-10 000 simulations.
+10 000 simulations pour le critère 4 et 2 000 pour les critères 2 et 3. Les taux de ces deux critères sont donc
+arrondis au point : leur incertitude vaut environ ±1 point.
 
 | # | Critère (déclencheur) | Fausse alerte en 60 / 120 / 250 trades | Détection en 60 / 120 / 250 trades |
 |---|---|---|---|
 | 0 | **Pas d'accord écrit de Fusion EU** (clause 15.14) : jamais de compte réel | — | — |
 | 1 | **Coût réel** : coût moyen mesuré par aller-retour > 0,85 pb | Très faible : le coût se mesure avec précision | Sans objet : il mesure l'exécution, pas l'avantage |
-| 2 | **Drawdown** : drawdown réalisé > p99 du drawdown simulé sur le même nombre de trades, vérifié après chaque trade dès le 20e | 3,5 % / 5,3 % / 6,8 % | 20,8 % / 31,9 % / 48,6 % |
-| 3 | **Espérance** : somme des R sous la borne basse de la bande à 95 %, vérifiée après chaque trade dès le 20e | 7,7 % / 11,7 % / 14,3 % | 27,1 % / 41,7 % / 64,8 % |
+| 2 | **Drawdown** : drawdown des trades clos, calculé en R au risque du profil, > p99 du drawdown simulé de la même façon sur le même nombre de trades, vérifié après chaque trade dès le 20e | 4 % / 5 % / 7 % | 21 % / 32 % / 49 % |
+| 3 | **Espérance** : somme des R sous la borne basse de la bande à 95 %, vérifiée après chaque trade dès le 20e | 8 % / 12 % / 14 % | 27 % / 42 % / 65 % |
 | 4 | **PF glissant** : PF des 40 derniers trades, évalué tous les 20 trades, < 0,8 deux fois de suite | 14,1 % / 33,8 % / 61,5 % | 38,2 % / 71,1 % / 94,5 % |
 | 5 | **Changement institutionnel** : heure du benchmark WM/Reuters ou des décisions BCE modifiée | — | — |
 
@@ -157,6 +169,11 @@ Tirages : bootstrap circulaire par blocs de 60 trades consécutifs, sur les 1 44
 - Un déclenchement des critères 3 ou 4, sans le critère 1 ni le 2, veut dire « l'avantage n'est plus visible ».
   Ce n'est pas la preuve qu'il a disparu. **La décision reste la même : on arrête.** Toute reprise est une nouvelle
   version, à revalider (`docs/SPEC.md` §3.5).
+
+**Critère 2 depuis la v2.03 (seconde revue, constat outils_docs-1).** Le drawdown suivi était celui de l'equity en
+argent depuis `--depot` : un retrait pendant la démo comptait comme une perte, et pouvait déclencher le critère à
+tort. Il est maintenant calculé exactement comme dans la simulation : une equity qui part de 1 et qui est multipliée
+par 1 + risque × R à chaque trade clos.
 
 Ces critères sont des **alertes** : l'EA ne s'arrête pas tout seul sur eux. Seuls ses garde-fous durs l'arrêtent
 (§6).
@@ -187,7 +204,8 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
    - Sinon, fermer la position à la main, **après au moins 5 min 30 de détention** : une clôture avant 5 minutes est
      abusive au sens du contrat de Fusion UE.
    - En dehors de cette fenêtre, l'EA n'a aucune position et peut être retiré à tout moment.
-2. Conserver l'export, le journal, le fichier d'état et les journaux `Experts` du terminal.
+2. Conserver l'export, le journal, le fichier d'état (et sa copie `_etat.bak` s'il y en a une) et les journaux
+   `Experts` du terminal.
 3. Chercher la cause dans le journal :
    - coût : spread à la décision et glissement à l'entrée et à la sortie ;
    - heures d'entrée hors de 13:45 Francfort (`surveillance.py` les signale) ;
@@ -203,22 +221,38 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   - refuse toute nouvelle entrée ;
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
   - envoie une notification ;
-  - attend un réarmement manuel : `InpResetHalt=true`, puis le remettre à `false`.
+  - attend un réarmement manuel : `InpResetHalt=true`, puis le remettre à `false`. Le réarmement ne vaut qu'une
+    fois : laissé à `true`, le paramètre ne réarme pas de nouveau au redémarrage suivant, et l'EA le signale. Pour
+    réarmer une seconde fois : `false`, puis `true`.
 - **Arrêt anticipé.** Si une seule perte au stop suffisait à franchir le seuil, l'EA s'arrête à l'heure d'entrée au
   lieu d'ouvrir le trade. L'arrêt peut donc survenir un peu avant le seuil nominal, d'au plus le risque d'un trade.
 - **Confirmation avant l'arrêt.** En réel, un franchissement du seuil n'arrête l'EA que s'il dure encore 30 secondes
-  plus tard. Un retrait peut en effet apparaître dans l'equity avant d'apparaître dans l'historique du compte.
-- **Dépôts et retraits.** Ils ne comptent ni comme un gain ni comme une perte : le pic est décalé du même montant
-  (ligne `SOLDE` au journal).
+  plus tard (ligne `ATTENTION`).
+- **Solde contrôlé contre l'historique (v2.03).** Un dépôt ou un retrait entre dans le solde, puis dans l'historique
+  du compte, parfois avec du retard (le week-end, par exemple). Tant que le solde n'est pas expliqué par
+  l'historique, l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas. Juste après sa propre clôture, il
+  attend jusqu'à 2 secondes que l'historique rattrape le solde. Un écart qui ne bouge plus pendant 10 minutes
+  (historique archivé ou incomplet) est pris comme référence, avec une ligne `ATTENTION`.
+- **Dépôts et retraits.** Ils ne comptent ni comme un gain ni comme une perte : le pic est décalé dans la même
+  proportion que l'equity (ligne `SOLDE` au journal), et le drawdown en % reste celui d'avant l'opération. Ils sont
+  vus même faits le week-end ou pendant l'arrêt de l'EA.
 - **État durable.** Le pic et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
   `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui, n'expire pas. Un
-  arrêt survit donc à un redémarrage, même long.
-- **Verrou d'instance.** Une seule instance est active par compte, symbole et magic. Une seconde (deuxième graphique,
-  profil chargé deux fois) reste passive, sans aucun ordre. Elle prend le relais si la première se tait plus de
-  3 minutes.
+  arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé d'un coup. S'il est
+  illisible, l'EA en garde une copie (`_etat.bak`), s'arrête par prudence (un arrêt de sécurité était peut-être
+  perdu) et prévient.
+- **Verrou d'instance.** Une seule instance est active par compte, symbole et magic dans un terminal. Une seconde
+  (deuxième graphique, profil chargé deux fois) reste passive : aucun ordre, aucune ligne au journal. Elle prend le
+  relais quand la première se tait plus de 3 minutes, en relisant l'état (pic, arrêt de sécurité), et le notifie.
+  **Le verrou ne voit pas un second terminal** (PC et VPS, ou hébergement MetaQuotes) : n'attachez l'EA qu'à un seul
+  terminal par compte. Sinon, chaque terminal ouvre sa propre vente, et chacun ferme dès 5 min 30 de détention la
+  position ouverte par l'autre, qu'il ne sait pas gérer, avec une notification « sans module libre ».
 - **Horloge.** Avant chaque entrée, l'EA compare l'heure du serveur à la règle « New York + 7 h ». En cas d'écart,
   il refuse l'entrée, l'écrit au journal et envoie une notification.
 - **Entrée manquée.** S'il n'y a pas de barre à 13:45 Francfort (coupure, trou de cotation, démarrage tardif),
-  l'entrée n'est pas rattrapée. Une ligne `REFUS … entree manquee` est écrite au journal.
+  l'entrée n'est pas rattrapée. Une ligne `REFUS` en donne le motif : jour exclu (férié TARGET, décision BCE, fin
+  d'année), démarrage ou relais après l'heure d'entrée, ou `entree manquee`.
+- **Symbole.** En démo et en réel, l'EA ne démarre que sur un symbole dont le nom contient `EURUSD` (suffixe du
+  courtier accepté, par exemple `EURUSD.a`).
 - **Perte du jour (2 %).** Elle n'agit qu'entre deux entrées du même jour serveur. C6 n'entre qu'une fois par jour :
   elle ne peut donc pas se déclencher avec les réglages livrés. C'est une sécurité pour les options à deux jambes.

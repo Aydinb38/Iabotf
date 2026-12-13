@@ -15,6 +15,12 @@ ENTETE_EXPORT = ("close_time,direction,volume,gross_pnl,commission,swap,net_pnl,
                  "init_sl,risk_money,exit_reason\n")
 
 
+def jour_du_trade(i):
+    """Date du i-e trade (0 = premier) des exports synthetiques : un par jour, 28 jours par mois, depuis le
+    01/01/2026."""
+    return f"{2026 + i // 336}.{1 + (i // 28) % 12:02d}.{1 + i % 28:02d}"
+
+
 def ecrire_export(path, pnls, risk=25.0, comm=-0.79, vol=0.15, prix=1.17, jours=None, ouverture="14:45:00",
                   fermeture="15:00:00"):
     """Un trade par jour ; dates de janvier a mars 2026 par defaut (heure d'hiver aux Etats-Unis et dans l'UE
@@ -22,25 +28,24 @@ def ecrire_export(path, pnls, risk=25.0, comm=-0.79, vol=0.15, prix=1.17, jours=
     with open(path, "w", encoding="utf-8") as f:
         f.write(ENTETE_EXPORT)
         for i, p in enumerate(pnls):
-            if jours:
-                d = jours[i]
-            else:
-                d = f"{2026 + i // 336}.{1 + (i // 28) % 12:02d}.{1 + i % 28:02d}"
+            d = jours[i] if jours else jour_du_trade(i)
             rk = risk(i) if callable(risk) else risk
             f.write(f"{d} {fermeture},-1,{vol},{p - comm:.2f},{comm},0.00,{p:.2f},"
                     f"{d} {ouverture},{prix},{prix},{prix + 0.0016},{rk},EA\n")
 
 
-def ecrire_journal(path, n, demi_spread=0.000015, glissement=0.0, jour="2026.01.05"):
+def ecrire_journal(path, n, demi_spread=0.000015, glissement=0.0, jour="2026.01.05", jours=None):
+    """n trades (ENTREE puis SORTIE), tous le meme jour, ou le jour jours[i] pour le i-e."""
     with open(path, "w", encoding="utf-8") as f:
         f.write("server_time,utc_time,event,module,detail\n")
         for i in range(n):
+            d = jours[i] if jours else jour
             bid = 1.17000
             ask = bid + 2 * demi_spread
             # entree en vente au bid (moins un glissement defavorable), sortie en achat a l'ask (plus le glissement)
-            f.write(f"{jour} 14:45:00,{jour} 12:45:00,ENTREE,0,sens=VENTE lots=0.15 bid={bid:.5f} "
+            f.write(f"{d} 14:45:00,{d} 12:45:00,ENTREE,0,sens=VENTE lots=0.15 bid={bid:.5f} "
                     f"ask={ask:.5f} prix_execute={bid - glissement:.6f} stop=1.17160 risque_pct=0.50\n")
-            f.write(f"{jour} 15:00:00,{jour} 13:00:00,SORTIE,0,heure de sortie du module sens=ACHAT "
+            f.write(f"{d} 15:00:00,{d} 13:00:00,SORTIE,0,heure de sortie du module sens=ACHAT "
                     f"bid={bid:.5f} ask={ask:.5f} prix_execute={ask + glissement:.6f}\n")
 
 
@@ -64,6 +69,23 @@ def test_pf_et_drawdown():
     c = sv.dd_courant([100.0, -110.0, 50.0, 200.0, -10.0], 1000.0)
     assert [round(x, 6) for x in c[:3]] == [0.0, 10.0, 10.0]
     assert all(b >= a for a, b in zip(c, c[1:]))
+
+
+class SansHasard(random.Random):
+    """Blocs toujours commences au debut de la reference : le chemin simule est connu d'avance."""
+
+    def randrange(self, *args, **kwargs):
+        return 0
+
+
+def test_drawdown_regle_2_calcule_comme_la_simulation():
+    # equity composee en R au risque du profil : 1 R a 10 % -> 1,10 ; -1 R -> 0,99 : drawdown de 10 %
+    assert [round(x, 9) for x in sv.dd_courant_r([1.0, -1.0], 10.0)] == [0.0, 10.0]
+    # meme formule et meme echelle que table_dd : sur un chemin simule unique, la table des p99 est son drawdown
+    ref = [0.3, -1.0, 0.25, -0.2, -1.0, 0.5, 0.1, -0.4]
+    tir = sv.Tireur(ref, len(ref), SansHasard())
+    assert tir.tirer(40) == ref * 5
+    assert sv.table_dd(tir, 40, 0.5, 3) == sv.dd_courant_r(ref * 5, 0.5)
 
 
 def test_regle_pf40_deux_evaluations_consecutives():
@@ -214,6 +236,59 @@ def test_suivi_drawdown_verifie_apres_chaque_trade(tmp_path, capsys):
     assert "premier franchissement au trade" in capsys.readouterr().out
 
 
+MOTIF = [7.0, -6.0, 8.0, -5.0, 6.0]    # pour un risque de 25 : R = 0,28 / -0,24 / 0,32 / -0,2 / 0,24
+
+
+def suivi_echelle(tmp_path, nom, pnls, echelle):
+    """Export de pnls (risque de 25 par trade) dont le P&L et le risque du trade i sont multiplies par echelle(i)
+    (depot ou retrait : memes R) ; rend (code, etat JSON)."""
+    t = tmp_path / f"{nom}.csv"
+    s = tmp_path / f"{nom}.json"
+    ecrire_export(str(t), [p * echelle(i) for i, p in enumerate(pnls)], risk=lambda i: 25.0 * echelle(i))
+    code = sv.suivi(args_suivi(str(t), json=str(s)))
+    return code, json.loads(s.read_text(encoding="utf-8"))
+
+
+def test_suivi_drawdown_insensible_a_un_depot(tmp_path):
+    # pic au 25e trade, 4 pertes de 1 R, puis la suite ; second export : un depot double le capital (P&L et risque
+    # doubles) apres le 25e trade, avec les memes R
+    pnls = MOTIF * 5 + [-25.0] * 4 + MOTIF * 4
+    code_a, a = suivi_echelle(tmp_path, "sans_depot", pnls, lambda i: 1.0)
+    code_b, b = suivi_echelle(tmp_path, "depot", pnls, lambda i: 1.0 if i < 25 else 2.0)
+    assert code_a == code_b == 0
+    # regle 2 identique : equity composee en R au risque de 0,5 %, 4 pertes de 1 R = 1,99 % sous le p99
+    for k in ("trades_avec_R", "drawdown_%", "p99_%", "drawdown_franchissement"):
+        assert a[k] == b[k]
+    assert abs(b["drawdown_%"] - 100.0 * (1.0 - 0.995 ** 4)) < 1e-9 and b["drawdown_franchissement"] is None
+    # le drawdown en argent depuis --depot (information seulement) double : 100 puis 200 perdus depuis le pic de 5 050 ;
+    # au-dessus du p99, il aurait declenche une fausse alerte avant la correction
+    assert abs(a["drawdown_argent_info_%"] - 100 * 100 / 5050) < 1e-9
+    assert abs(b["drawdown_argent_info_%"] - 100 * 200 / 5050) < 1e-9
+    assert b["drawdown_argent_info_%"] > b["p99_%"] > b["drawdown_%"]
+
+
+def test_suivi_retrait_puis_pertes_alerte_au_bon_trade(tmp_path, monkeypatch):
+    # pic au 25e trade, retrait de la moitie du capital (P&L et risque divises par deux), puis 8 pertes de 1 R
+    pnls = MOTIF * 5 + [-25.0] * 8 + MOTIF * 3
+    echelles = {"sans_retrait": lambda i: 1.0, "retrait": lambda i: 1.0 if i < 25 else 0.5}
+    # p99 simule : meme premier franchissement avec ou sans retrait, pendant la serie de pertes
+    code_a, a = suivi_echelle(tmp_path, "sans_retrait", pnls, echelles["sans_retrait"])
+    code_b, b = suivi_echelle(tmp_path, "retrait", pnls, echelles["retrait"])
+    assert code_a == code_b == 1
+    assert a["drawdown_franchissement"] == b["drawdown_franchissement"] and 26 <= b["drawdown_franchissement"] <= 33
+    # en argent depuis --depot, 8 pertes de 12,5 ne font que 1,98 % : l'alerte etait manquee avant la correction
+    assert abs(b["drawdown_argent_info_%"] - 100 * 100 / 5050) < 1e-9 and b["drawdown_argent_info_%"] < b["p99_%"]
+    # p99 remplace par une limite fixe de 2,7 % : drawdown en R de 2,48 % apres 5 pertes (30e trade), 2,96 % apres 6
+    # -> alerte au 31e trade, avec ou sans retrait ; le calcul en argent du retrait (1,98 % au plus) ne la voyait pas
+    monkeypatch.setattr(sv, "table_dd", lambda tir, h, risque, sims, p=0.99: [2.7] * h)
+    for nom, echelle in echelles.items():
+        code, etat = suivi_echelle(tmp_path, nom + "_limite_fixe", pnls, echelle)
+        assert code == 1 and etat["drawdown_franchissement"] == 31
+        assert any(m.startswith("drawdown en R 2.96 % > p99 2.70 %") and m.endswith("au trade 31)")
+                   for m in etat["alertes"])
+    assert etat["drawdown_argent_info_%"] < 2.7
+
+
 def test_journal_hors_periode(tmp_path, capsys):
     t = tmp_path / "trades.csv"
     j = tmp_path / "log.csv"
@@ -231,6 +306,48 @@ def test_journal_hors_periode(tmp_path, capsys):
         f.write("\n".join(lignes + [x.replace("2026.01.05", "2026.03.20") for x in lignes[1:3]]) + "\n")
     assert sv.suivi(args_suivi(str(t), str(j))) == 0
     assert "posterieure(s) au dernier trade clos" in capsys.readouterr().out
+
+
+def test_journal_coupe(tmp_path, capsys):
+    t = tmp_path / "trades.csv"
+    j = tmp_path / "log.csv"
+    s = tmp_path / "etat.json"
+    ecrire_export(str(t), MOTIF * 12)                    # 60 trades, un par jour du 01/01/2026 au 04/03/2026
+    jours = [jour_du_trade(i) for i in range(60)]
+    # une ligne ENTREE par trade, a sa date : rien a signaler
+    ecrire_journal(str(j), 60, jours=jours)
+    assert sv.suivi(args_suivi(str(t), str(j))) == 0
+    capsys.readouterr()
+    # instance qui n'ecrit plus de lignes apres le 40e trade : anomalie, code 2 ; cout mesure sur 40 trades seulement
+    ecrire_journal(str(j), 40, jours=jours)
+    assert sv.suivi(args_suivi(str(t), str(j), json=str(s))) == 2
+    out = capsys.readouterr().out
+    assert "20 trade(s) sur 60 sans ligne ENTREE sur la periode de l'export" in out and "journal coupe" in out
+    assert "lignes ENTREE du 2026.01.01 au 2026.02.12" in out
+    assert "ne porte que sur une partie des trades (40 entree(s) sur 60)" in out
+    assert "Cout mesure par aller-retour" in out and "A EXAMINER AVANT DE CONCLURE" in out
+    etat = json.loads(s.read_text(encoding="utf-8"))
+    assert etat["code"] == 2 and len(etat["anomalies"]) == 1 and "sans ligne ENTREE" in etat["anomalies"][0]
+    base = ["suivi", "--trades", str(t), "--journal", str(j), "--risque", "0.5", "--depot", "5000", "--sims", "200"]
+    assert sv.main(base) == 2
+    capsys.readouterr()
+    # les lignes hors de la periode de l'export (ecartees par lire_journal) ne comblent pas le manque
+    with open(j, "a", encoding="utf-8") as f:
+        for d in ("2025.12.15", "2026.03.20"):
+            f.write(f"{d} 14:45:00,{d} 12:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17000 ask=1.17003 "
+                    "prix_execute=1.170000 stop=1.17160 risque_pct=0.50\n")
+    assert sv.suivi(args_suivi(str(t), str(j))) == 2
+    out = capsys.readouterr().out
+    assert "20 trade(s) sur 60 sans ligne ENTREE" in out and "anterieure(s) au premier trade" in out
+    # un critere d'arret l'emporte (code 1) ; l'anomalie reste dans le verdict
+    ecrire_journal(str(j), 40, glissement=0.00002, jours=jours)
+    assert sv.suivi(args_suivi(str(t), str(j))) == 1
+    out = capsys.readouterr().out
+    assert "ARRETER ET ENQUETER -> cout reel" in out and "(et 1 anomalie(s) a examiner)" in out
+    # aucune ligne ENTREE sur la periode : anomalie aussi (avant : simple note "cout reel non mesurable")
+    ecrire_journal(str(j), 0)
+    assert sv.suivi(args_suivi(str(t), str(j))) == 2
+    assert "aucune ligne ENTREE sur la periode de l'export (60 trade(s) sans ligne ENTREE)" in capsys.readouterr().out
 
 
 def test_entree_hors_heure(tmp_path, capsys):
