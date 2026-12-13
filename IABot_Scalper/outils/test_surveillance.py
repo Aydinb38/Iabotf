@@ -64,8 +64,9 @@ def test_regle_pf40_deux_evaluations_consecutives():
 def test_cout_mesure_depuis_le_journal(tmp_path):
     j = tmp_path / "log.csv"
     ecrire_journal(str(j), 5, demi_spread=0.000015, glissement=0.00001)
-    jambes, stops = sv.lire_journal(str(j))
+    jambes, stops, effets = sv.lire_journal(str(j))
     assert len(jambes) == 10 and not stops
+    assert len(effets) == 5 and all(abs(e) < 1e-9 for e in effets)   # cotes identiques a l'entree et a la sortie
     for x in jambes:
         mid = (x["bid"] + x["ask"]) / 2
         side = 1.0 if x["sens"] == "ACHAT" else -1.0
@@ -93,3 +94,19 @@ def test_suivi_esperance_effondree(tmp_path, capsys):
     assert sv.suivi(args_suivi(str(t))) == 1
     out = capsys.readouterr().out
     assert "sous la bande a 95 %" in out and "deux fois de suite" in out
+
+
+def test_effet_brut_vente(tmp_path):
+    j = tmp_path / "log.csv"
+    with open(j, "w", encoding="utf-8") as f:
+        f.write("server_time,utc_time,event,module,detail\n")
+        f.write("t,u,ENTREE,0,sens=VENTE lots=0.15 bid=1.10000 ask=1.10002 prix_execute=1.10000 stop=1.1016 risque_pct=0.50\n")
+        f.write("t,u,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.09989 ask=1.09991 prix_execute=1.09991\n")
+        f.write("t,u,ENTREE,0,sens=VENTE lots=0.15 bid=1.10000 ask=1.10002 prix_execute=1.10000 stop=1.1016 risque_pct=0.50\n")
+        f.write("t,u,FERMEE,0,position fermee (stop ou externe) motif=SL prix_execute=1.10161 stop=1.10160\n")
+    _, stops, effets = sv.lire_journal(str(j))
+    # milieu 1,10001 -> 1,09990 : baisse de 1,1 point, favorable a une vente
+    assert len(effets) == 2 and abs(effets[0] - 0.00011 / 1.10001 * 1e4) < 1e-9
+    # sortie au stop : prix execute 1,10161 pris pour le milieu -> hausse de 16 points, defavorable
+    assert abs(effets[1] + 0.00160 / 1.10001 * 1e4) < 1e-9
+    assert len(stops) == 1

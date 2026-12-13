@@ -32,7 +32,3 @@ regle_esperance : fausse alerte (reference) 60 trades 9.7 %  120 trades 13.1 %  
 
 regle_drawdown : fausse alerte (reference) 60 trades 3.0 %  120 trades 3.8 %  250 trades 5.1 %
                  detection (avantage disparu) 60 trades 18.8 %  120 trades 37.1 %  250 trades 67.6 %
-
-real	0m5.529s
-user	0m5.457s
-sys	0m0.023s

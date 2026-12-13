@@ -100,24 +100,41 @@ KV = re.compile(r"(\w+)=([^\s;]+)")
 
 
 def lire_journal(path):
-    """Jambes executees (ENTREE, SORTIE) avec cotes, et sorties au stop (FERMEE) du journal de decisions."""
-    jambes, stops = [], []
+    """Jambes executees (ENTREE, SORTIE) avec cotes, sorties au stop (FERMEE) et effet brut de chaque trade :
+    mouvement du milieu de fourchette entre la decision d'entree et la sortie, en pb, dans le sens de la position
+    (sortie au stop : prix execute a la place du milieu, l'ecart etant tres petit devant la distance du stop ; sans
+    ces trades, l'effet serait surestime d'environ 0,3 pb)."""
+    jambes, stops, effets = [], [], []
+    ouvertes = {}
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as f:
         for r in csv.DictReader(f):
             ev = (r.get("event") or "").strip()
+            mod = (r.get("module") or "").strip()
             kv = dict(KV.findall(r.get("detail") or ""))
             try:
                 if ev in ("ENTREE", "SORTIE") and {"sens", "bid", "ask", "prix_execute"} <= kv.keys():
                     bid, ask, px = float(kv["bid"]), float(kv["ask"]), float(kv["prix_execute"])
                     if bid > 0 and ask >= bid and px > 0:
                         jambes.append({"ev": ev, "sens": kv["sens"], "bid": bid, "ask": ask, "px": px})
-                elif ev == "FERMEE" and kv.get("motif") == "SL":
+                        mid = (bid + ask) / 2.0
+                        if ev == "ENTREE":
+                            ouvertes[mod] = (kv["sens"], mid)
+                        elif mod in ouvertes:
+                            sens, mid_in = ouvertes.pop(mod)
+                            signe = 1.0 if sens == "ACHAT" else -1.0
+                            effets.append(signe * (mid - mid_in) / mid_in * 1e4)
+                elif ev == "FERMEE":
                     px, sl = float(kv.get("prix_execute", 0)), float(kv.get("stop", 0))
-                    if px > 0 and sl > 0:
+                    if mod in ouvertes:
+                        sens, mid_in = ouvertes.pop(mod)
+                        if px > 0:   # sortie au stop : prix execute pris pour le milieu (ecart << distance du stop)
+                            signe = 1.0 if sens == "ACHAT" else -1.0
+                            effets.append(signe * (px - mid_in) / mid_in * 1e4)
+                    if kv.get("motif") == "SL" and px > 0 and sl > 0:
                         stops.append({"px": px, "sl": sl})
             except ValueError:
                 continue
-    return jambes, stops
+    return jambes, stops, effets
 
 
 # ------------------------------------------------------------------ statistiques
@@ -378,7 +395,7 @@ def suivi(a):
     # 1. couts reels
     if a.journal:
         try:
-            jambes, stops = lire_journal(a.journal)
+            jambes, stops, effets = lire_journal(a.journal)
         except OSError as e:
             print(f"journal illisible : {e}", file=sys.stderr)
             return 2
@@ -400,6 +417,11 @@ def suivi(a):
                 alertes.append(f"cout reel {cout:.3f} pb > {SEUIL_COUT_BP} pb")
         else:
             notes.append("cout reel non mesurable : journal sans cotes (EA anterieur a la v2.01) ou sans sortie a l'heure")
+        if len(effets) >= 2:
+            m = st.mean(effets)
+            se = st.stdev(effets) / math.sqrt(len(effets))
+            print(f"Effet brut (milieu de fourchette, sens de la position, stops compris) : {m:+.3f} pb "
+                  f"+/- {se:.3f} (erreur type, {len(effets)} trades) ; 2020-2025 : +0,88 pb ; holdout : +0,31 pb")
         if stops:
             gl = [(s["px"] - s["sl"]) for s in stops]   # vente : stop achat, positif = defavorable (cas de C6)
             notes.append(f"{len(stops)} sortie(s) au stop, glissement moyen {st.mean(gl) / stops[0]['sl'] * 1e4:+.3f} pb "
