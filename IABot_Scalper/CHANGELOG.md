@@ -34,9 +34,9 @@ redémarrages, notifications), pas la logique de trading.
   d'après. Sinon (dépôt ou retrait pas encore dans l'historique, ou l'inverse), l'EA ne relève pas le pic, ne décide
   aucun arrêt et n'entre pas ; il prévient après 10 minutes. Un écart stable pendant 24 heures est traité comme un
   dépôt ou un retrait, avec les dépôts et retraits faits pendant l'attente, puis une nouvelle référence est
-  enregistrée. Le début de l'écart est enregistré : un redémarrage ne relance pas les 24 heures. Juste après sa
-  propre clôture, l'EA attend jusqu'à 2 s que l'historique rattrape le solde avant de refuser une entrée (modules 1
-  et 2 activés : la jambe 2 entre à la minute où la 1 sort).
+  enregistrée. Le début de l'écart est enregistré : un redémarrage ne relance pas les 24 heures. Avant une entrée,
+  si le solde n'est pas encore expliqué (le plus souvent juste après une clôture : modules 1 et 2 activés, la jambe
+  2 entre à la minute où la 1 sort), l'EA réessaie pendant 2 s au plus avant de refuser.
 - **Dépôts et retraits du week-end vus.** L'historique est lu jusqu'à sa fin, et non plus jusqu'à la dernière
   cotation reçue, qui reste bloquée au vendredi soir. Un dépôt du dimanche n'est plus compté deux fois, un retrait
   du dimanche n'est plus pris pour une perte.
@@ -67,12 +67,13 @@ redémarrages, notifications), pas la logique de trading.
 
 **Troisième revue** (`docs/REVUE.md` §6 ; scénarios T37 à T48 de `reports/fumee/scenarios_v203.txt`) :
 - **Arrêt de sécurité (bloquant, défaut présent depuis la v2.02)** : le stop manquant est reposé et la sortie
-  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011 (T37), la position sortait à
-  15:05:30 pour -102,60 ; après cette correction, à 15:01:00 pour -46,35 ; depuis la vérification ciblée (sortie
-  d'urgence à chaque cotation), à 15:00:22 pour -22,30.
+  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011, la position sortait à 15:05:30
+  pour -102,60 ; après cette correction, à 15:01:00 pour -46,35 (runs de la troisième revue, non archivés) ;
+  depuis la vérification ciblée (sortie d'urgence à chaque cotation), à 15:00:22 pour -22,30 (T37).
 - **Sortie d'urgence impossible** (Algo Trading coupé, rejet) : notifiée tout de suite, avec « AUCUN STOP chez le
-  courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité
-  comptent aussi les positions sans stop.
+  courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les
+  positions sans stop, comme le rappel « ARRETE » envoyé toutes les heures pendant l'arrêt de sécurité. La
+  notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes.
 - **Opération de solde en transit plus de 10 minutes** : elle n'est plus prise comme référence avant 24 heures, donc
   plus comptée deux fois à son arrivée (faux arrêt sur un dépôt en retard de 15 min, T39).
 - **Premier démarrage avec un retrait en transit** : pic = equity, et non plus equity + retrait (faux drawdown, T40).
@@ -125,6 +126,15 @@ redémarrages, notifications), pas la logique de trading.
   lot).
 - Garde du holdout étendue à tous les chargeurs de prix (`data.py`), à `spread_profile.py` (`--fin`,
   `--autoriser-holdout`) et à `scan.py` (`--avec-holdout`).
+- `genere_sets.py` : la version écrite en tête des profils est lue dans l'EA (`#property version`). Profils
+  régénérés : seul l'en-tête change (v2.03).
+- `set_vers_args.py` (nouveau) : convertit un profil `.set` en options `--set` de l'émulateur.
+
+**Tests et rapports** (`reports/fumee/`) : le script des scénarios donne à la fin le bilan de chaque run (code
+retour, messages ASan/UBSan), compare l'export de T2 à `export_trades_reel.csv` octet pour octet, affiche l'alerte
+de T50 et ajoute une correction de solde (T41b, comptée dans le résultat). Nouveau script `profils_set_v203.sh` :
+les trois profils chargés dans l'émulateur, comparés entre eux et à un run sans paramètre (sortie
+`profils_set_v203.txt`).
 
 **Émulateur** (`tools/mql5emu`) : week-end sans cotation avec minuteur (`--idle-timer`), retard de l'historique
 (`--balance-lag`, `--close-deal-lag-ms`), variables globales posées en cours de run (`--gv-at`), compte changé à

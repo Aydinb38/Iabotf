@@ -243,8 +243,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   du compte, parfois l'un avant l'autre (le week-end, par exemple). L'EA garde une référence : le solde à un instant
   donné (premier démarrage, réarmement), enregistrée avec le pic. Le solde doit être égal à cette référence plus les
   deals de l'historique datés d'après. Tant que ce n'est pas le cas, l'EA ne relève pas le pic, ne décide aucun
-  arrêt et n'entre pas ; il prévient au bout de 10 minutes. Juste après sa propre clôture, il attend jusqu'à
-  2 secondes que l'historique rattrape le solde. Un écart qui dure 24 heures est traité comme un dépôt ou un retrait,
+  arrêt et n'entre pas ; il prévient au bout de 10 minutes. Avant une entrée, si le solde n'est pas encore
+  expliqué (le plus souvent juste après une clôture), il réessaie pendant 2 secondes au plus avant de refuser. Un
+  écart qui dure 24 heures est traité comme un dépôt ou un retrait,
   avec les dépôts et retraits faits pendant l'attente (pic décalé, nouvelle référence enregistrée, ligne
   `ATTENTION`, notification) : regarder alors l'onglet `Historique` du terminal. Le début de l'écart est enregistré :
   un redémarrage ne relance pas les 24 heures. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en

@@ -17,7 +17,9 @@ L'EA a été compilé puis exécuté dans l'émulateur MQL5 du projet (`tools/mq
 
 - Commande de compilation : `bash tools/mql5emu/build.sh IABot_Scalper/mql5/IABot_Scalper/IABot_Scalper.mq5 <dossier>`.
 - Source testée : `IABot_Scalper.mq5` v2.03 finale, sha256 `924a20e8…c24d5`, en ASCII pur.
-- Tous les runs ci-dessous utilisent la version instrumentée.
+- Les runs des sections 1 à 3 et ceux des profils `.set` utilisent la version instrumentée. Ceux de la
+  non-régression (section 4), sur près de 18 ans, utilisent la version optimisée : même traduction de l'EA, sans
+  instrumentation.
 
 Le mode « réel simulé » de l'émulateur (`--live`) reproduit ce que le testeur ne montre pas :
 - `TimeGMT()` indépendant de l'heure serveur ;
@@ -30,7 +32,7 @@ Le mode « réel simulé » de l'émulateur (`--live`) reproduit ce que le teste
 - courtier qui ignore ou refuse le stop (`--ignore-sltp-on-open`, `--reject-sltp`), Algo Trading coupé (`--algo-off`) ;
 - compte en netting (`--netting`).
 
-Ajouts de la v2.03 (deuxième et troisième revues) :
+Ajouts de la v2.03 (deuxième et troisième revues, vérification ciblée et contre-vérification) :
 - week-end sans cotation, minuteur seul (`--idle-timer`), et phase du minuteur (`--timer-phase`) ;
 - historique en retard sur le solde (`--balance-lag`, `--close-deal-lag-ms`) ;
 - opérations de compte typées : dépôt, crédit, bonus, correction, avec ou sans retard (`--acct-op`), et deal visible
@@ -65,7 +67,8 @@ Fichiers :
 Déroulé :
 1. Du 2025-10-01 au 2025-10-08 à 14:50 (heure serveur). L'arrêt du terminal est simulé alors qu'une vente ouverte
    à 14:45 est en cours. L'état est sauvegardé : positions, historique, variables globales.
-2. Reprise depuis cet état jusqu'au 2025-10-15, avec le même dossier de fichiers.
+2. Reprise depuis cet état jusqu'au 2025-10-15, dans un nouveau dossier de fichiers où seul le journal est copié.
+   L'EA y réécrit l'export des trades (depuis l'historique) et le fichier d'état (depuis les variables globales).
 
 Ce qui est vérifié :
 - **Notification à l'arrêt.** L'EA s'arrête avec une position ouverte : il prévient que seul le stop la protège.
@@ -75,7 +78,7 @@ Ce qui est vérifié :
   enregistre le bid, l'ask et le prix exécuté : `outils/surveillance.py` en déduit le coût réel par aller-retour.
 - **Export des trades.** Il est réécrit après chaque clôture, chaque jour à 00:05 (heure serveur) et à l'arrêt de
   l'EA. Il contient les 10 trades, ceux d'avant le redémarrage compris. Il est identique octet pour octet à celui des
-  v2.01 et v2.02.
+  v2.01 et v2.02 (comparaison affichée dans la sortie de T2, `scenarios_v203.txt`).
 - **Fichiers du réel.** Leur nom porte le numéro de compte (`…_5012345_…`). Le fichier d'état `_etat.csv` garde le
   pic d'equity, la référence du solde (`ancb`) et l'heure qui la suit (`since`), les dépôts et retraits déjà
   reportés sur le pic (`balops`), l'arrêt de sécurité (`halt`) et la marque du réarmement (`rst`). L'observation
@@ -85,18 +88,19 @@ Ce qui est vérifié :
 
 ## 3. Scénarios de robustesse T1 à T64
 
-Script : `scenarios_v203.sh`, prérequis dans son en-tête. Sortie complète : `scenarios_v203.txt`. Le numéro T16
+Script : `scenarios_v203.sh`, prérequis dans son en-tête. Sortie : `scenarios_v203.txt`, c'est-à-dire la sortie du
+script filtrée par `grep`, avec à la fin le bilan de chaque run (code retour, messages ASan/UBSan). Le numéro T16
 n'est pas utilisé. T1 à T22 viennent de la première revue, T23 à T36 de la deuxième, T37 à T48 de la troisième,
 T49 à T59 de la vérification ciblée (`docs/REVUE.md` §7), T60 à T64 de la contre-vérification (§8).
 
 Bilan : **tous les scénarios donnent le résultat attendu**. Aucune erreur de l'assainisseur (ASan, UBSan) dans les
-95 runs. Les runs à code retour non nul (code 3 : échec d'`OnInit`) sont les démarrages refusés voulus : T5, T11,
+96 runs. Les runs à code retour non nul (code 3 : échec d'`OnInit`) sont les démarrages refusés voulus : T5, T11,
 T28, T31, T43 et T47.
 
 | # | Situation simulée | Résultat attendu et observé |
 |---|---|---|
 | T1 | Testeur, un mois | 22 trades, 0 rejet ; fichiers `_tester` |
-| T2 | Arrêt du terminal à 14:50 avec une position ouverte, puis reprise | Notification à l'arrêt ; position reprise et fermée à 15:00 ; journal et export complétés |
+| T2 | Arrêt du terminal à 14:50 avec une position ouverte, puis reprise | Notification à l'arrêt ; position reprise et fermée à 15:00 ; journal et export complétés ; export identique octet pour octet à celui des v2.01 et v2.02 |
 | T3 | Deux retraits (600 puis 300 USD) en réel, profil Prudent | Pic décalé dans la proportion de l'equity (lignes `SOLDE`) ; aucun arrêt de sécurité à tort |
 | T4 | Drawdown de 16,5 % (pic forcé à 6 000) avec une position ouverte et 90 % de requotes | Alerte, puis arrêt confirmé 45 s plus tard ; première clôture refusée (requotes), réussie au nouvel essai à 6 min de détention ; erreurs aussi dans l'onglet Experts ; état ARRETE |
 | T5 | `InpComment` avec `\|` ou de plus de 24 caractères | Démarrage refusé avec un message |
@@ -137,7 +141,7 @@ T28, T31, T43 et T47.
 | T38 | Sortie d'urgence impossible (Algo Trading coupé après un redémarrage) | À l'arrêt de l'EA : « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». Après le redémarrage, échec de la sortie d'urgence notifié dès la cotation qui franchit le stop (15:00:22) : « AUCUN STOP chez le courtier : la fermer a la main » |
 | T39 | Opération de solde en transit plus de 10 min : dépôt de 1 000, retrait de 600 en Prudent, dépôt fait EA arrêté, historique en avance | Entrées suspendues et notification à 10 min ; opération comptée une seule fois à son arrivée ; aucun faux arrêt |
 | T40 | Premier démarrage, retrait de la veille pas encore dans l'historique | Pic = equity (4 000), référence prise au démarrage : pas d'attente, aucun faux arrêt |
-| T41 | Bonus de 1 000, puis bonus retiré | Traités comme un dépôt et un retrait (lignes `SOLDE`), pas d'arrêt |
+| T41 | a) Bonus de 1 000, puis bonus retiré ; b) correction de solde de -300 (type `CORRECTION`) | a) Traités comme un dépôt et un retrait (lignes `SOLDE`), pas d'arrêt ; b) comptée dans le résultat, comme une perte : pas de ligne `SOLDE`, drawdown de 6,03 % le lendemain, entrées les 01, 02 et 03 |
 | T42 | Changement de compte avec `InpResetHalt` laissé à `true` | Marque `rst` sans numéro de compte ; l'autre compte reste arrêté (« sans effet sur le compte 7000001 ») ; `false` puis `true` le réarme |
 | T43 | Démarrage refusé sur un autre graphique pendant qu'une instance active tient la position | La notification ne dit plus que la position est abandonnée |
 | T44 | Redémarrage après l'entrée du jour, déjà fermée au stop (16/04/2024) | Pas de ligne `REFUS` ; onglet Experts : « entree du jour deja faite avant ce demarrage » |
@@ -153,7 +157,7 @@ T28, T31, T43 et T47.
 | T54 | État d'une version précédente (sans référence), drawdown de 12,3 % (pic 5 700), dépôt visible avant le solde | Drawdown gardé ; `SOLDE` 1 000 : pic 5 700 → 6 836,73 |
 | T55 | Relais pris pendant un retrait de 1 000 en transit | Notification et ligne `VERROU` : « drawdown en attente » ; `SOLDE` -1 000 à l'arrivée ; aucun faux arrêt |
 | T56 | Dépôt en transit pendant l'arrêt de sécurité | Notification « aucune entree avant le rearmement » ; pic 6 000 → 7 200 à l'arrivée |
-| T57 | Écart permanent de -100 (deal annulé par le courtier) | 24 h sans entrée, puis écart traité comme un retrait (pic 5 000 → 4 900) et nouvelle référence enregistrée ; après un redémarrage, pas de nouvelle attente (2 trades) |
+| T57 | Écart permanent de -100 (deal annulé par le courtier) | 24 h sans entrée, puis écart traité comme un retrait (pic 5 000 → 4 900) et nouvelle référence enregistrée ; après un redémarrage le 03 à 12:00, pas de nouvelle attente : entrée du 03 (le run compte 2 trades, avec celui du 02, d'avant le redémarrage) |
 | T58 | Changement de compte avec une position sans stop (stop refusé) | « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) » |
 | T59 | Instance redevenue active après une période passive, pendant laquelle un dépôt a été reporté par l'autre instance | État relu au relais (pic 6 000, drawdown 0,00 %) ; dépôt non compté deux fois |
 | T60 | Écart permanent de -100 et opération pendant l'attente de 24 h : a) retrait de 1 000 (pic 5 000) ; b) dépôt de 1 000 (pic 5 500) | Opération reportée avec l'écart à 24 h (« depots/retraits de l'attente ») : a) pic 5 000 → 3 900, drawdown 0,00 %, entrées les 02 et 03 ; b) pic 5 500 → 6 490, drawdown 9,09 % |
@@ -166,13 +170,19 @@ T28, T31, T43 et T47.
 
 Les trois variantes ont été relancées avec la v2.03 finale sur 2008-01-01 → 2025-11-29 : C6 (défaut), C8 et C10.
 Voir `../parite/emulateur_runs_v203.txt`. Leurs fichiers de trades sont **identiques octet pour octet** à ceux de
-la v2.02, et ceux de C6 à la référence de la v2.00 (`cmp`). Les trois profils `.set` chargés dans l'émulateur
-(octobre 2025) donnent les mêmes 22 trades, aux mêmes heures et dans le même sens ; seuls les volumes changent. La
-parité avec le simulateur Python reste donc valable (`../parite/LISEZMOI.md`).
+la v2.02, et ceux de C6 à la référence de la v2.00 (`cmp`). La parité avec le simulateur Python reste donc valable
+(`../parite/LISEZMOI.md`).
+
+Profils `.set` (script `profils_set_v203.sh`, sortie `profils_set_v203.txt`) : chargés dans l'émulateur en octobre
+2025, avec leurs 48 paramètres reconnus (un paramètre inconnu arrête l'émulateur), code retour 0 et aucune erreur
+de l'assainisseur. Le profil Standard donne exactement les trades d'un run sans paramètre, donc des défauts
+de l'EA. Les trois profils donnent les mêmes 22 trades, aux mêmes heures et dans le même sens ; seuls les volumes
+changent (risque de 0,25 %, 0,5 % et 1 % par trade).
 
 ## 5. Historique des défauts trouvés par ces tests
 
-La v2.02 corrige les constats de la première revue indépendante, la v2.03 ceux des deuxième et troisième revues.
+La v2.02 corrige les constats de la première revue indépendante, la v2.03 ceux des deuxième et troisième revues et
+des deux vérifications qui ont suivi (`docs/REVUE.md` §5 à §8).
 Le détail est dans `docs/REVUE.md`.
 
 Défauts corrigés en v2.01 :

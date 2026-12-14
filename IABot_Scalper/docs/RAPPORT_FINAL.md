@@ -187,7 +187,7 @@ Détail dans `docs/REVUE.md`.
   - 14 constats distincts : 1 bloquant, 4 importants, 9 mineurs. Tous corrigés dans la v2.03 finale.
   - Le bloquant était un défaut ancien : pendant l'arrêt de sécurité, une position restée sans stop chez le
     courtier n'avait plus de sortie d'urgence. Le 30/11/2011, ce défaut faisait perdre 103 au lieu de 46 (compte
-    de 5 000).
+    de 5 000), selon la reproduction de la troisième revue (`docs/REVUE.md` §6, TH-1 ; sortie non archivée).
   - Autres exemples : un dépôt arrivé dans l'historique avec plus de 10 minutes de retard, compté deux fois ;
     `InpResetHalt` qui réarmait un autre compte.
 - **Vérification ciblée des corrections de la troisième revue.** 3 relecteurs, puis 3 vérificateurs
@@ -210,6 +210,8 @@ Détail dans `docs/REVUE.md`.
   - Les scénarios de panne T1 à T64 (redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
     calendrier, arrêt de sécurité, changement de compte, sortie d'urgence à la seconde) se comportent comme
     prévu.
+  - Les trois profils `.set` chargés dans l'émulateur reconnaissent leurs 48 paramètres ; le profil Standard donne
+    exactement les trades des réglages par défaut (`reports/fumee/profils_set_v203.txt`).
   - Les 87 tests des outils passent.
 
 ## 10. Prochaines étapes proposées

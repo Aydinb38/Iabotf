@@ -330,7 +330,7 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 
 | Id | Constat | Correction |
 |---|---|---|
-| TH-1 | Défaut ancien, présent depuis la v2.02. Pendant l'arrêt de sécurité, `OnTick` s'arrêtait avant les sorties des modules. Une position restée sans stop chez le courtier n'avait plus ni repose du stop ni sortie d'urgence : l'arrêt ne la fermait qu'à 330 s. Reproduit le 30/11/2011 : sortie à 15:05:30 pour -102,60 au lieu de -46,35. | Les sorties des modules passent avant le test de l'arrêt : stop reposé s'il manque, sortie d'urgence maintenue. Le même jour, la position sort à 15:01:00 pour -46,35, avec la notification « AVANT la duree minimale ». Scénario T37 ; même résultat dans le testeur. |
+| TH-1 | Défaut ancien, présent depuis la v2.02. Pendant l'arrêt de sécurité, `OnTick` s'arrêtait avant les sorties des modules. Une position restée sans stop chez le courtier n'avait plus ni repose du stop ni sortie d'urgence : l'arrêt ne la fermait qu'à 330 s. Reproduit le 30/11/2011 : sortie à 15:05:30 pour -102,60 au lieu de -46,35 (sorties de la revue, non archivées dans le dépôt). | Les sorties des modules passent avant le test de l'arrêt : stop reposé s'il manque, sortie d'urgence maintenue. Le même jour, la position sortait alors à 15:01:00 pour -46,35, avec la notification « AVANT la duree minimale » (non archivé). Depuis la sortie d'urgence à chaque cotation (§7), elle sort à 15:00:22 pour -22,30 avec une cotation par seconde, et à 15:00:30 pour -47,35 avec quatre cotations par minute (scénario T37). |
 
 ### 6.2 Importants
 
@@ -339,7 +339,7 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 | SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. *Remplacé à la vérification ciblée (§7, RC-1 et ES-1) par une référence du solde enregistrée.* |
 | SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. *Simplifié au §7 : pic = equity et référence du solde prise au même instant (une opération en transit y est déjà).* |
 | CV-1 | `InpResetHalt` laissé à `true`, puis changement de compte dans le même terminal : l'arrêt de sécurité de l'autre compte était effacé, et l'EA reprenait les entrées (3 trades au lieu de 0). | La marque du réarmement déjà fait ne dépend plus du compte. L'autre compte reste arrêté, et la notification cite le compte. Pour le réarmer : `false`, puis `true`. Scénario T42. |
-| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité comptent aussi les positions sans stop. Scénario T38. |
+| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les positions sans stop, comme le rappel « ARRETE » envoyé toutes les heures pendant l'arrêt de sécurité ; la notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes. Scénario T38. |
 
 ### 6.3 Mineurs
 
@@ -523,7 +523,7 @@ chaque correction sur une copie de l'EA.
 | SU-2 | Mineur | Défaut ancien, élargi par la sortie à chaque cotation : après un redémarrage ou un relais pendant la minute d'entrée, une entrée déjà faite puis fermée n'était pas vue, et l'EA entrait une seconde fois le même jour. | Si la première barre traitée depuis le démarrage est la barre d'entrée et qu'un deal d'entrée du module existe déjà, pas d'entrée (ligne dans l'onglet Experts). Scénario T64 : une seule entrée. |
 | RS-2 (+ ED-3) | Mineur | Mise à jour depuis une version précédente avec une opération en transit : les documents disaient « mal reportée, vérifiez le pic » sans dire l'effet réel (faux arrêt dans la minute, ou drawdown effacé) ni la conduite à tenir. | Documents (GUIDE §5, SURVEILLANCE §6) : effet, vérification avant la mise à jour, pic attendu au démarrage, et le réarmement qui oublie aussi le drawdown d'avant. Pas de correction de code simple : sans référence enregistrée, rien ne dit si l'opération est déjà dans le solde. |
 | RS-5 | Mineur | La référence ne change qu'au premier démarrage, au réarmement et après un écart de 24 heures. Un deal déjà compté qui sortirait ensuite de l'historique (archivage) deviendrait un écart, puis un faux dépôt ou retrait au bout de 24 heures. | Non retenu (§8.2). Limite documentée (GUIDE §5). |
-| ED-1 | Mineur | `--fine-ticks` : les prix intermédiaires étaient arrondis par `round(x/point)*point`, d'où des cotations en double et des bids non normalisés. | `NormalizeDouble` aux chiffres du symbole, comme une vraie cotation. T38b : le second essai de chaque minute part à :16 au lieu de :01 ; les autres conclusions ne changent pas. |
+| ED-1 | Mineur | `--fine-ticks` : les prix intermédiaires étaient arrondis par `round(x/point)*point`, d'où des cotations en double et des bids non normalisés. | `NormalizeDouble` aux chiffres du symbole, comme une vraie cotation. Le run complet des scénarios (§9) est fait avec cette correction. |
 | ED-4 | Mineur | `--to` restait à la minute alors que `--from` et `--stop-at` sont à la seconde. | `--to` à la seconde. Avec une heure sans secondes, rien ne change. |
 | ED-5 | Mineur | En-tête du script des scénarios et titre de T51 inexacts ; LISEZMOI des scénarios périmé (T30, T34, T37, T40) et sans T49 à T59 ; GUIDE « T1 à T48 ». | Corrigés ; LISEZMOI refait après le run complet. |
 
@@ -551,7 +551,8 @@ chaque correction sur une copie de l'EA.
   redémarrage, relais).
 - Non-régression des corrections : 30 scénarios du script avec la version instrumentée, deux runs continus en réel
   simulé (requotes, stops refusés, dépôt et retrait en transit) identiques octet pour octet, testeur 2007-2025
-  (4 448 trades identiques), et aucune erreur ASan ni UBSan.
+  (4 448 trades identiques), et aucune erreur ASan ni UBSan. Ces sorties des vérificateurs ne sont pas archivées
+  dans le dépôt ; les vérifications archivées sont celles du §9.
 
 ## 9. Vérifications finales (v2.03 finale)
 
@@ -562,12 +563,13 @@ vérifications ci-dessous portent sur ce fichier.
 |---|---|---|
 | Compilation dans l'émulateur (lint, C++ strict, compilation optimisée, ASan + UBSan) | OK, aucun avertissement accepté ; source en ASCII pur | `tools/mql5emu/build.sh` |
 | Parité : trades de C6, C8 et C10, 2008-01-01 → 2025-11-29 | 4 329, 8 658 et 8 654 trades, identiques octet pour octet à ceux de la v2.02 ; ceux de C6 aussi à la référence de la v2.00. Rapports identiques | `reports/parite/emulateur_runs_v203.txt` |
-| Scénarios T1 à T64 (95 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus | `reports/fumee/scenarios_v203.txt` |
+| Scénarios T1 à T64 (96 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus (bilan de chaque run à la fin de la sortie) | `reports/fumee/scenarios_v203.txt` |
 | Test de fumée d'un mois (testeur émulé, octobre 2025) | 22 trades, PF 1,86, 0 rejet ; identique à la v2.02 | `reports/fumee/testeur_1mois.txt` |
-| Redémarrage en réel simulé avec une position ouverte | Position reprise et fermée à l'heure ; 10 trades ; export identique octet pour octet à celui des v2.01 et v2.02 | `reports/fumee/reel_redemarrage.txt` |
-| Profils `.set` chargés dans l'émulateur | 48 paramètres chacun ; 22 trades chacun en octobre 2025, aux mêmes heures et dans le même sens ; seuls les volumes changent | `sets/` |
+| Redémarrage en réel simulé avec une position ouverte | Position reprise et fermée à l'heure ; 10 trades ; export identique octet pour octet à celui des v2.01 et v2.02 (comparaison dans la sortie de T2) | `reports/fumee/reel_redemarrage.txt`, `reports/fumee/scenarios_v203.txt` |
+| Profils `.set` chargés dans l'émulateur | 48 paramètres reconnus dans chacun ; Standard identique octet pour octet à un run sans paramètre (défauts de l'EA) ; 22 trades chacun en octobre 2025, aux mêmes heures et dans le même sens ; seuls les volumes changent | `reports/fumee/profils_set_v203.txt` |
 | Tests des outils Python | 87 tests verts | `outils/test_*.py` |
 | `validation.py` | Pas relancé : il analyse les trades du simulateur, et ceux de l'EA ne changent pas. Verdict inchangé : NON VALIDÉ | `reports/revue/validation_C6_P_oos_bloc60.txt` |
+| Documents relus contre le code et les sorties archivées (deux contrôles : cohérence, puis chiffres) | Écarts corrigés ; les chiffres relevés qui ne viennent d'aucune sortie archivée sont marqués « non archivé » | `docs/`, `reports/fumee/LISEZMOI.md`, `CHANGELOG.md` |
 
 ## 10. Ce que ces revues n'ont pas pu vérifier
 

@@ -191,9 +191,10 @@ dividendes et taxes comptent dans le résultat.
   - premier démarrage de la v2.03 à la place d'une version précédente : une opération en cours à cet instant (dans
     le solde mais pas encore dans l'historique, ou l'inverse) est oubliée ou comptée deux fois. Effet : faux arrêt
     de sécurité dans la minute, ou drawdown effacé sans message. Avant la mise à jour, vérifiez que la dernière
-    opération figure à la fois dans le solde et dans l'onglet `Historique`. Au démarrage, le pic affiché (onglet
-    `Experts`) doit être celui du dernier bilan quotidien, décalé seulement par les lignes `SOLDE` des opérations
-    déjà dans le solde. Sinon, un réarmement (§7) repart de l'equity actuelle : il oublie aussi le drawdown d'avant.
+    opération figure à la fois dans le solde et dans l'onglet `Historique`, et notez le pic : ligne `peak` du
+    fichier `_etat.csv`, que la v2.03 réécrit dès son démarrage. Au démarrage, le pic affiché (onglet `Experts`)
+    doit être celui-là, décalé seulement par les lignes `SOLDE` des opérations déjà dans le solde. Sinon, un
+    réarmement (§7) repart de l'equity actuelle : il oublie aussi le drawdown d'avant.
 
   Pour les éviter : pas de dépôt ni de retrait juste avant un premier démarrage, un réarmement ou une mise à jour de
   l'EA.

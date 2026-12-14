@@ -16,10 +16,14 @@
 # T60 a T64 : contre-verification (operation pendant une attente de 24 h, attente reprise apres un redemarrage,
 # reference prise dans la seconde d'entree, positions sans stop comptees des la reinitialisation, pas de seconde
 # entree apres un redemarrage dans la minute d'entree).
+# Verification des documents : T41b (correction de solde), export de T2 compare a export_trades_reel.csv, alerte de
+# T50 affichee, et bilan final de chaque run (code retour, messages ASan/UBSan), l'affichage des blocs etant filtre.
 set -u
 S=${S:?definir S (dossier de travail)}
 D=$S/scen203
 mkdir -p $D
+R=$(cd "$(dirname "$0")/../.." && pwd)   # dossier IABot_Scalper
+B=$D/bilan_runs.txt; : > $B
 E=$S/emu_v203/emu_san
 DATA="--data $S/par_eurusd.csv --symbol EURUSD --deposit 5000 --leverage 30"
 LIVE_LOG=IABot_Scalper_EURUSD_26120101_5012345_log.csv
@@ -37,17 +41,20 @@ etat() { # fichier, solde, pic, [lignes] : etat de la v2.03 finale, reference du
 show() { # $1 dossier, $2 journal, $3 motif
   if [ -f "$1/$2" ]; then grep -E "$3" "$1/$2" | head -${4:-12}; else echo "  (pas de journal $2)"; fi
 }
+bilan() { # nom, code retour : une ligne par run (code retour, messages ASan/UBSan de sa sortie), affichee a la fin
+  echo "$1 rc=$2 asan_ubsan=$(grep -cE 'ERROR: (Address|Leak)Sanitizer|runtime error' $D/$1/out.txt)" >> $B
+}
 run() { # nom, arguments...
-  local n=$1; shift
+  local n=$1 rc; shift
   rm -rf $D/$n; mkdir -p $D/$n
   $E $DATA --files-dir $D/$n "$@" > $D/$n/out.txt 2>&1
-  echo "rc=$?" >> $D/$n/out.txt
+  rc=$?; echo "rc=$rc" >> $D/$n/out.txt; bilan $n $rc
 }
 again() { # nom, dossier copie, arguments... : relance sur les fichiers (journal, etat) d'un scenario precedent
-  local n=$1 src=$2; shift 2
+  local n=$1 src=$2 rc; shift 2
   rm -rf $D/$n && cp -r $D/$src $D/$n && rm -f $D/$n/out.txt $D/$n/state.txt $D/$n/trades.csv
   $E $DATA --files-dir $D/$n "$@" > $D/$n/out.txt 2>&1
-  echo "rc=$?" >> $D/$n/out.txt
+  rc=$?; echo "rc=$rc" >> $D/$n/out.txt; bilan $n $rc
 }
 echo "### T1 fumee testeur oct. 2025"
 run t1 --from 2025-10-01 --to 2025-11-01 --trades $D/t1/trades.csv
@@ -59,10 +66,13 @@ run t2a --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t2
 grep -E "NOTIFICATION|state saved|pic d|rc=" $D/t2a/out.txt
 grep -E "^deal 1 " $D/t2a/state.txt
 mkdir -p $D/t2b; cp $D/t2a/$LIVE_LOG $D/t2b/ 2>/dev/null
-$E $DATA --files-dir $D/t2b --live --load-state $D/t2a/state.txt --from "2025-10-08 14:50" --to 2025-10-15 --trades $D/t2b/trades.csv > $D/t2b/out.txt 2>&1; echo "rc=$?" >> $D/t2b/out.txt
+$E $DATA --files-dir $D/t2b --live --load-state $D/t2a/state.txt --from "2025-10-08 14:50" --to 2025-10-15 --trades $D/t2b/trades.csv > $D/t2b/out.txt 2>&1; rc=$?; echo "rc=$rc" >> $D/t2b/out.txt; bilan t2b $rc
 grep -E "reprise|pic d|trades  |rc=" $D/t2b/out.txt
 show $D/t2b $LIVE_LOG "2025.10.08 1[45]:|REPRISE" 8
 ls $D/t2b | grep -v out.txt
+if cmp -s $D/t2b/IABot_Scalper_EURUSD_26120101_5012345_trades.csv $R/reports/fumee/export_trades_reel.csv; then
+  echo "export des trades identique octet pour octet a reports/fumee/export_trades_reel.csv (v2.01 et v2.02)"
+else echo "export des trades DIFFERENT de reports/fumee/export_trades_reel.csv"; fi
 echo "### T3 retraits en reel (Prudent : risque 0,25 %, arret a 10 %) : pic decale dans la proportion de l'equity"
 run t3 --live --from 2025-10-01 --to 2025-10-20 --set InpMaxDDPct=10 --set InpRiskPct=0.25 --balance-op "2025-10-06 12:00=-600" --balance-op "2025-10-07 14:47=-300" --trades $D/t3/trades.csv
 grep -E "balance operation|trades  |NOTIFICATION.*ARRET|rc=" $D/t3/out.txt
@@ -209,7 +219,7 @@ run t28d --live --from 2025-10-01 --to 2025-10-02 --symbol EURUSD.a
 grep -E "pret sur|rc=" $D/t28d/out.txt
 echo "### T29 fichier d'etat illisible sans variables globales : copie .bak, ARRET DE SECURITE par prudence"
 rm -rf $D/t29; mkdir -p $D/t29; printf 'peak,6000.00\nsince,17' > $D/t29/$ETAT
-$E $DATA --files-dir $D/t29 --live --from 2025-10-01 --to 2025-10-03 > $D/t29/out.txt 2>&1; echo "rc=$?"
+$E $DATA --files-dir $D/t29 --live --from 2025-10-01 --to 2025-10-03 > $D/t29/out.txt 2>&1; rc=$?; echo "rc=$rc"; bilan t29 $rc
 grep -E "NOTIFICATION.*illisible|ANOMALIE|pic d" $D/t29/out.txt | head -4
 ls $D/t29 | grep etat; echo "entrees :"; grep -c "ENTREE" $D/t29/$LIVE_LOG
 echo "### T30 stop refuse par le courtier puis franchi (30/11/2011, une cotation par seconde) : fermeture par l'EA a la cotation qui franchit le stop voulu, notifiee"
@@ -282,10 +292,14 @@ printf 'balance 4000\nnext_ticket 2000\n%s\n' "$DEP" > $D/t40_state.txt
 run t40 --live --load-state $D/t40_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:05:00|2025-10-07 20:00:00|-1000|2"
 grep -E "pic d|NOTIFICATION|trades  |rc=" $D/t40/out.txt | head -6
 show $D/t40 $LIVE_LOG "SOLDE|ATTENTION|ARRET|ENTREE" 5
-echo "### T41 bonus de 1000 puis bonus retire : traites comme un depot et un retrait"
+echo "### T41 bonus de 1000 puis bonus retire : traites comme un depot et un retrait ; b) correction de solde : comptee dans le resultat"
 run t41 --live --from 2025-10-01 --to 2025-10-11 --acct-op "2025-10-06 12:00:00|1000|6" --acct-op "2025-10-08 12:00:00|-1000|6"
 grep -E "acct op|NOTIFICATION.*ARRET|trades  |rc=" $D/t41/out.txt | head -4
 show $D/t41 $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
+echo "b) correction de solde de -300 le 01 a 16:30 (deal de type correction) : pas de ligne SOLDE, drawdown de 6 %, entrees maintenues"
+run t41b --live --from 2025-10-01 --to 2025-10-04 --acct-op "2025-10-01 16:30:00|-300|5"
+grep -E "acct op|NOTIFICATION.*DD|final balance|rc=" $D/t41b/out.txt | head -6
+show $D/t41b $LIVE_LOG "SOLDE|ATTENTION|ARRET|ENTREE" 5
 echo "### T42 changement de compte avec InpResetHalt laisse a true : l'autre compte n'est pas rearme"
 printf 'balance 5000\nnext_ticket 1000\ngv %s_halt 1759190400\ngv %s_peak 6000\ngv %s_since 1759104000\ngv %s_balops 0\n%s\n' $K $K $K $K "$DEP" > $D/t42_s0.txt
 run t42a --live --from 2025-10-01 --stop-at "2025-10-01 12:00" --load-state $D/t42_s0.txt --set InpResetHalt=true --deinit-reason 6 --deinit-login 7000001 --save-state $D/t42a/state.txt
@@ -322,7 +336,7 @@ run t47 --from 2025-10-01 --to 2025-10-03 --set "InpEcbExtraDates=2028.01.27;202
 grep -E "BCE|OnInit|rc=" $D/t47/out.txt
 echo "### T48 fichier d'etat illisible et copie .bak impossible : la notification le dit"
 rm -rf $D/t48; mkdir -p $D/t48/IABot_Scalper_EURUSD_26120101_5012345_etat.bak; printf 'peak,6000.00\nsince,17' > $D/t48/$ETAT
-$E $DATA --files-dir $D/t48 --live --from 2025-10-01 --to 2025-10-03 > $D/t48/out.txt 2>&1; echo "rc=$?"
+$E $DATA --files-dir $D/t48 --live --from 2025-10-01 --to 2025-10-03 > $D/t48/out.txt 2>&1; rc=$?; echo "rc=$rc"; bilan t48 $rc
 grep -E "NOTIFICATION.*illisible" $D/t48/out.txt | head -2
 echo "### T49 depot de 1000 fait EA arrete en drawdown de 14,6 % (pic 5855), arrive dans l'historique 15 min apres le redemarrage : drawdown garde, arret anticipe a 14:45"
 etat $D/t49_state.txt 6000 5855
@@ -331,8 +345,8 @@ grep -E "pic d|NOTIFICATION.*(ecartes|ARRET)|trades  |rc=" $D/t49/out.txt | head
 show $D/t49 $LIVE_LOG "SOLDE|ARRET" 3
 echo "### T50 idem, changement de parametre a 10:12 pendant l'attente (depot visible a 10:25) : reference gardee"
 run t50 --live --load-state $D/t49_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:25:00|2025-10-07 20:00:00|1000|2" --reinit-at "2025-10-08 10:12|5|InpNotify=true"
-grep -E "reinit at|pic d|NOTIFICATION.*ARRET|trades  |rc=" $D/t50/out.txt | head -5
-show $D/t50 $LIVE_LOG "SOLDE|ARRET" 3
+grep -E "reinit at|pic d|NOTIFICATION.*(ARRET|ecartes de)|trades  |rc=" $D/t50/out.txt | head -8
+show $D/t50 $LIVE_LOG "SOLDE|ATTENTION|ARRET" 4
 echo "### T51 deux operations proches : a) depot en transit (visible 10:15) puis depot de 500 a 10:20 ; b) depot visible a 10:30 et retrait de 500 a 10:20 (historique 15 min en retard) : deux operations en transit, reportees ensemble (+500)"
 etat $D/t51_state.txt 6000 5000
 run t51a --live --load-state $D/t51_state.txt --from "2025-10-08 10:00" --to 2025-10-11 --hist-deal "2025-10-08 10:15:00|2025-10-07 20:00:00|1000|2" --acct-op "2025-10-08 10:20:00|500|2"
@@ -428,4 +442,7 @@ grep -E "NOTIFICATION.*fermee par l'EA|state saved|rc=" $D/t64a/out.txt
 again t64b t64a --live --reject-sltp --fine-ticks 15 --load-state $D/t64a/state.txt --from "2011-11-30 15:00:40" --to "2011-11-30 16:00"
 grep -E "entree du jour deja faite|final balance|rc=" $D/t64b/out.txt
 echo "entrees au journal :"; grep -c "ENTREE" $D/t64b/$LIVE_LOG
+echo "### Bilan des runs : code retour et messages ASan/UBSan de chaque run"
+cat $B
+echo "runs : $(wc -l < $B) ; codes retour non nuls : $(grep -v ' rc=0 ' $B | cut -d' ' -f1 | tr '\n' ' '); messages ASan/UBSan : $(awk -F'asan_ubsan=' '{s += $2} END {print s + 0}' $B)"
 echo FIN

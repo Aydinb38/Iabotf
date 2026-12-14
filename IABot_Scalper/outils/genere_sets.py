@@ -49,6 +49,12 @@ def ligne_set(typ, nom, val):
     return f"{nom}={val}||{val}||{v / 10 if v else 0.1:.6f}||{v * 10 if v else 1:.6f}||N"
 
 
+def lire_version(path):
+    with open(path, encoding="ascii") as f:
+        m = re.search(r'^#property\s+version\s+"([^"]+)"', f.read(), re.M)
+    return m.group(1) if m else "?"
+
+
 def main():
     ici = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
@@ -56,12 +62,13 @@ def main():
     ap.add_argument("--sortie", default=os.path.join(ici, "..", "sets"))
     a = ap.parse_args()
     inputs = lire_inputs(a.ea)
+    version = lire_version(a.ea)
     noms = {n for _, n, _, _ in inputs}
     for p in PROFILS.values():
         assert set(p) <= noms, set(p) - noms
     os.makedirs(a.sortie, exist_ok=True)
     for prof, surcharge in PROFILS.items():
-        lignes = [f"; IABot_Scalper v2.02 - profil {prof} (candidat C6, NON VALIDE : demo uniquement)",
+        lignes = [f"; IABot_Scalper v{version} - profil {prof} (candidat C6, NON VALIDE : demo uniquement)",
                   f"; risque {surcharge['InpRiskPct']} % par trade, arret definitif a {surcharge['InpMaxDDPct']} % de "
                   f"drawdown, perte du jour max {surcharge['InpMaxDailyLossPct']} %",
                   "; graphique : copier dans MQL5\\Presets puis Charger dans l'onglet Parametres de l'EA",
