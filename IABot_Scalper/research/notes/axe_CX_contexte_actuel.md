@@ -6,7 +6,7 @@
 - **Méthode** :
   1. Recherche web (Exa, Tavily, WebSearch), puis lecture des pages (Exa web_fetch).
   2. Téléchargement de séries officielles ou brutes : Cboe (VIX, GVZ), FRED (VXN, S&P 500, Nasdaq-100, EUR/USD et USD/JPY H.10), BCE (taux de référence), Twelve Data, Alpha Vantage, CoinGecko.
-  3. Calculs en Python : volatilités réalisées, amplitudes journalières, centiles, ratios coût/volatilité. Fichiers de travail hors dépôt, dans le scratchpad de session.
+  3. Calculs en Python : volatilités réalisées, amplitudes journalières, centiles, ratios coût/volatilité. Fichiers de travail hors dépôt, dans un dossier temporaire de session.
 - **Conventions** :
   - Chaque fait porte un identifiant de source `[CX-nn]` (section 1).
   - « **calcul de l'agent** » signale une arithmétique faite par moi à partir de données sourcées. Ce n'est le chiffre d'aucune source.
@@ -534,4 +534,4 @@ Conclusions :
 - Amplitude : haut − bas du jour (pips : × 10 000 pour EUR/USD, × 100 pour USD/JPY). Week-ends exclus pour l'or.
 - Centiles : interpolation linéaire sur les clôtures Cboe (6 mois = depuis le 12/06/2026 ; 12 mois = depuis le 11/12/2025 ; long terme = depuis le 01/01/2016).
 - Coût/σ : coût d'aller-retour divisé par σ_h, avec σ_h = prix × IV × √(1/252) × √(h / minutes de cotation par jour) (1 380 pour l'or, 1 440 pour le FX).
-- Fichiers de travail : scratchpad de session, hors dépôt (`$S/cx/data/`).
+- Fichiers de travail : dossier temporaire de session, hors dépôt (`$S/cx/data/`).

@@ -62,7 +62,7 @@ fichiers.
 |---|---|---|
 | `IABot_Scalper_EURUSD_26120101_<login>_trades.csv` | Export de tous les trades clos de l'EA sur ce compte | Après chaque clôture, chaque jour à 00:05 serveur et à l'arrêt de l'EA |
 | `IABot_Scalper_EURUSD_26120101_<login>_log.csv` | Journal des décisions : entrées, sorties, refus, alertes, avec les cotes | À chaque décision (ajout en fin de fichier) |
-| `IABot_Scalper_EURUSD_26120101_<login>_etat.csv` | Copie de l'état : pic d'equity, arrêt de sécurité | À chaque nouveau pic et à chaque arrêt. **Ne pas supprimer** |
+| `IABot_Scalper_EURUSD_26120101_<login>_etat.csv` | Copie de l'état : pic d'equity, référence du solde, arrêt de sécurité | Au démarrage, à chaque nouveau pic, dépôt ou retrait, écart durable et arrêt de sécurité, chaque jour et à l'arrêt de l'EA. **Ne pas supprimer** |
 
 Les fichiers du testeur portent `_tester` à la place du numéro de compte, par exemple
 `IABot_Scalper_EURUSD_26120101_tester_trades.csv`. **Ne jamais les utiliser pour le suivi de la démo.**

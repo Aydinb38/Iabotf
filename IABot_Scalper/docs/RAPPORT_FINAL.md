@@ -1,6 +1,6 @@
 # Rapport final — IABot_Scalper v2.03 (EA MetaTrader 5)
 
-Date : 2026-12-13. Ce rapport résume le projet en français simple. Le détail et les preuves sont dans
+Date : 2026-12-14. Ce rapport résume le projet en français simple. Le détail et les preuves sont dans
 `docs/VALIDATION.md`, `docs/SPEC.md` et `docs/REVUE.md`. Chaque chiffre renvoie à un fichier du dépôt.
 
 > **Verdict : NON VALIDÉ.**
@@ -207,7 +207,7 @@ Détail dans `docs/REVUE.md`.
     reporté sur le pic. Faux arrêt après un retrait de 1 000, drawdown effacé après un dépôt.
 - **Après correction.**
   - Les trades de la v2.03 finale sont identiques octet pour octet à ceux des v2.00, v2.01 et v2.02.
-  - Les 64 scénarios de panne (T1 à T64 : redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
+  - Les scénarios de panne T1 à T64 (redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
     calendrier, arrêt de sécurité, changement de compte, sortie d'urgence à la seconde) se comportent comme
     prévu.
   - Les 87 tests des outils passent.

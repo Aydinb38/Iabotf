@@ -97,8 +97,8 @@ redémarrages, notifications), pas la logique de trading.
 - **Messages.** Position sans stop au changement de compte ou à l'arrêt de l'EA : « poser un stop a la main ou
   relancer l'EA (fermeture apres 5 min 30) » (T38, T58). Drawdown « en attente » au relais pendant un écart (T55).
   Pendant l'arrêt de sécurité, la notification d'écart ne promet plus la reprise des entrées (T56).
-- **Documents** : GUIDE §5 et SURVEILLANCE §5-6 décrivent l'attente, l'écart durable, les cas rares et la conduite
-  à tenir devant une position sans stop.
+- **Documents** : GUIDE §5 et §7, SURVEILLANCE §5-6 décrivent l'attente, l'écart durable, les cas rares et la
+  conduite à tenir devant une position sans stop.
 
 **Contre-vérification adversariale** (`docs/REVUE.md` §8 ; scénarios T60 à T64) :
 - **Opérations pendant une attente de 24 heures** (important) : reportées sur le pic avec l'écart. Avant, un retrait

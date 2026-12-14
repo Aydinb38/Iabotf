@@ -1,6 +1,6 @@
 # Tests de fumée et scénarios de l'EA IABot_Scalper v2.03
 
-Date : 2026-12-13.
+Date : 2026-12-14.
 
 **Non exécuté par Claude dans MetaTrader 5** : Wine et MT5 ne sont pas disponibles dans le conteneur (voir
 `docs/ENVIRONNEMENT.md`). Le test complet en ticks réels dans le testeur MT5 reste à faire par l'utilisateur ; les
@@ -90,7 +90,8 @@ n'est pas utilisé. T1 à T22 viennent de la première revue, T23 à T36 de la d
 T49 à T59 de la vérification ciblée (`docs/REVUE.md` §7), T60 à T64 de la contre-vérification (§8).
 
 Bilan : **tous les scénarios donnent le résultat attendu**. Aucune erreur de l'assainisseur (ASan, UBSan) dans les
-95 runs. Les codes retour non nuls (3) sont les démarrages refusés voulus : T5, T11, T28, T31, T43 et T47.
+95 runs. Les runs à code retour non nul (code 3 : échec d'`OnInit`) sont les démarrages refusés voulus : T5, T11,
+T28, T31, T43 et T47.
 
 | # | Situation simulée | Résultat attendu et observé |
 |---|---|---|

@@ -39,7 +39,7 @@ Le dossier des données s'ouvre depuis MT5 : `Fichier > Ouvrir le dossier des do
 
 Fichiers que l'EA écrit dans le dossier commun (`Common\Files`) :
 
-| Contexte | Export des trades | Journal des décisions | État (pic, arrêt) |
+| Contexte | Export des trades | Journal des décisions | État (pic, référence du solde, arrêt) |
 |---|---|---|---|
 | Testeur | `IABot_Scalper_EURUSD_26120101_tester_trades.csv` | `IABot_Scalper_EURUSD_26120101_tester_log.csv` | — |
 | Démo ou réel | `IABot_Scalper_EURUSD_26120101_<login>_trades.csv` | `IABot_Scalper_EURUSD_26120101_<login>_log.csv` | `IABot_Scalper_EURUSD_26120101_<login>_etat.csv` |
@@ -231,7 +231,8 @@ Le compte réel a un autre numéro : ses fichiers, son pic et son arrêt de séc
   - ferme ses positions dès qu'elles ont 5 min 30 de détention, avec un nouvel essai chaque minute ;
   - garde la sortie d'urgence : une position restée sans stop chez le courtier est fermée à la première cotation
     au-delà de son stop voulu, même avant 5 minutes. La fermeture se fait au prix du marché : si le prix saute, la
-    perte peut dépasser le risque prévu. Un échec est notifié tout de suite ;
+    perte peut dépasser le risque prévu. Un échec est notifié tout de suite, avec un nouvel essai à la minute
+    suivante ;
   - envoie une notification.
 
   L'arrêt survit aux redémarrages : il est gardé dans les variables globales et dans le fichier `_etat.csv`.
