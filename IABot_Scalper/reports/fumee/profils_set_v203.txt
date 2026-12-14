@@ -1,0 +1,30 @@
+### Defauts : aucun parametre passe ; rc=0 ; messages ASan/UBSan : 0
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
+final balance         : 5034.52  (net +34.52, +0.69%)
+trades                : 22  (won 15, lost 7, win rate 68.2%)
+profit factor         : 1.86
+requests / modifies / rejected : 44 / 0 / 0
+### Prudent : 48 parametres lus dans sets/IABot_Scalper_Prudent.set ; rc=0 ; messages ASan/UBSan : 0
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.25%, DD max 10.0%, perte du jour max 2.0%)
+final balance         : 5017.03  (net +17.03, +0.34%)
+trades                : 22  (won 15, lost 7, win rate 68.2%)
+profit factor         : 1.88
+requests / modifies / rejected : 44 / 0 / 0
+### Standard : 48 parametres lus dans sets/IABot_Scalper_Standard.set ; rc=0 ; messages ASan/UBSan : 0
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 0.50%, DD max 15.0%, perte du jour max 2.0%)
+final balance         : 5034.52  (net +34.52, +0.69%)
+trades                : 22  (won 15, lost 7, win rate 68.2%)
+profit factor         : 1.86
+requests / modifies / rejected : 44 / 0 / 0
+### Dynamique : 48 parametres lus dans sets/IABot_Scalper_Dynamique.set ; rc=0 ; messages ASan/UBSan : 0
+2025.10.01 00:04:00  IABot_Scalper: pret sur EURUSD (risque 1.00%, DD max 20.0%, perte du jour max 2.0%)
+final balance         : 5069.04  (net +69.04, +1.38%)
+trades                : 22  (won 15, lost 7, win rate 68.2%)
+profit factor         : 1.82
+requests / modifies / rejected : 44 / 0 / 0
+### Comparaison des trades (colonnes type, open_time, close_time)
+Prudent : 22 trades, heures et sens identiques a ceux de Standard ; volumes : 19 x 0.07, 3 x 0.08
+Standard : 22 trades, heures et sens (reference de la comparaison) ; volumes : 11 x 0.14, 8 x 0.15, 3 x 0.16
+Dynamique : 22 trades, heures et sens identiques a ceux de Standard ; volumes : 3 x 0.28, 6 x 0.29, 8 x 0.30, 1 x 0.31, 2 x 0.32, 2 x 0.33
+Standard : trades identiques octet pour octet a ceux du run sans parametre (defauts de l'EA)
+FIN

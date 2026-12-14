@@ -30,6 +30,7 @@ IABot_Scalper_EURUSD_26120101_5012345_etat.csv
 IABot_Scalper_EURUSD_26120101_5012345_log.csv
 IABot_Scalper_EURUSD_26120101_5012345_trades.csv
 trades.csv
+export des trades identique octet pour octet a reports/fumee/export_trades_reel.csv (v2.01 et v2.02)
 ### T3 retraits en reel (Prudent : risque 0,25 %, arret a 10 %) : pic decale dans la proportion de l'equity
 balance operation -600.00 at 2025.10.06 12:00:00
 balance operation -300.00 at 2025.10.07 14:47:00
@@ -358,13 +359,23 @@ trades                : 2  (won 2, lost 0, win rate 100.0%)
 rc=0
 2025.10.08 14:45:00,2025.10.08 11:45:00,ENTREE,0,sens=VENTE lots=0.12 bid=1.16275 ask=1.16276 prix_execute=1.16275 stop=1.16432 risque_pct=0.50
 2025.10.09 14:45:00,2025.10.09 11:45:00,ENTREE,0,sens=VENTE lots=0.12 bid=1.16203 ask=1.16204 prix_execute=1.16203 stop=1.16353 risque_pct=0.50
-### T41 bonus de 1000 puis bonus retire : traites comme un depot et un retrait
+### T41 bonus de 1000 puis bonus retire : traites comme un depot et un retrait ; b) correction de solde : comptee dans le resultat
 acct op type 6 +1000.00 at 2025.10.06 12:00:00 (lag 0 s, balance 6017.40, credit 0.00)
 acct op type 6 -1000.00 at 2025.10.08 12:00:00 (lag 0 s, balance 5013.80, credit 0.00)
 trades                : 8  (won 6, lost 2, win rate 75.0%)
 rc=0
 2025.10.06 12:00:00,2025.10.06 09:00:00,SOLDE,-1,depot/retrait 1000.00 : pic 5018.08 -> 6018.21 (equity 6017.40)
 2025.10.08 12:00:00,2025.10.08 09:00:00,SOLDE,-1,depot/retrait -1000.00 : pic 6028.65 -> 5026.18 (equity 5013.80)
+b) correction de solde de -300 le 01 a 16:30 (deal de type correction) : pas de ligne SOLDE, drawdown de 6 %, entrees maintenues
+2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5000.00, DD 0.00%, actif
+acct op type 5 -300.00 at 2025.10.01 16:30:00 (lag 0 s, balance 4703.90, credit 0.00)
+2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4703.90, DD 6.03%, actif
+2025.10.03 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4707.40, DD 5.96%, actif
+final balance         : 4716.50  (net -283.50, -5.67%)
+rc=0
+2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
+2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.14 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.14 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
 ### T42 changement de compte avec InpResetHalt laisse a true : l'autre compte n'est pas rearme
 2025.10.01 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : arret de securite rearme sur le compte 5012345, pic remis a l'equity actuelle ; remettre InpResetHalt a false
 rc=0
@@ -413,10 +424,14 @@ rc=0
 2025.10.08 14:45:00,2025.10.08 11:45:00,ARRET,-1,marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%; arret a 15.0%)
 ### T50 idem, changement de parametre a 10:12 pendant l'attente (depot visible a 10:25) : reference gardee
 2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5855.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+2025.10.08 10:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de 1000.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 reinit at 2025.10.08 10:12:00 : OnDeinit(5), inputs [InpNotify=true], OnInit()
 2025.10.08 10:12:00  IABot_Scalper: pic d'equity 5855.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
 2025.10.08 14:45:00  NOTIFICATION: IABot_Scalper EURUSD ARRET DE SECURITE : marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%, arret a 15.0%) ; rearmement : InpResetHalt=true puis false
 2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 6000.00, DD 14.60%, ARRETE
+trades                : 0  (won 0, lost 0, win rate 0.0%)
+rc=0
+2025.10.08 10:10:00,2025.10.08 07:10:00,ATTENTION,-1,solde et historique ecartes de 1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 2025.10.08 10:25:00,2025.10.08 07:25:00,SOLDE,-1,depot/retrait 1000.00 : pic 5855.00 -> 7026.00 (equity 6000.00)
 2025.10.08 14:45:00,2025.10.08 11:45:00,ARRET,-1,marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%; arret a 15.0%)
 ### T51 deux operations proches : a) depot en transit (visible 10:15) puis depot de 500 a 10:20 ; b) depot visible a 10:30 et retrait de 500 a 10:20 (historique 15 min en retard) : deux operations en transit, reportees ensemble (+500)
@@ -543,5 +558,103 @@ final balance         : 4977.70  (net -22.30, -0.45%)
 rc=0
 entrees au journal :
 1
+### Bilan des runs : code retour et messages ASan/UBSan de chaque run
+t1 rc=0 asan_ubsan=0
+t2a rc=0 asan_ubsan=0
+t2b rc=0 asan_ubsan=0
+t3 rc=0 asan_ubsan=0
+t4 rc=0 asan_ubsan=0
+t5a rc=3 asan_ubsan=0
+t5b rc=3 asan_ubsan=0
+t6 rc=0 asan_ubsan=0
+t7a rc=0 asan_ubsan=0
+t7b rc=0 asan_ubsan=0
+t8 rc=0 asan_ubsan=0
+t9a rc=0 asan_ubsan=0
+t9b rc=0 asan_ubsan=0
+t10 rc=0 asan_ubsan=0
+t11a rc=3 asan_ubsan=0
+t11b rc=0 asan_ubsan=0
+t12 rc=0 asan_ubsan=0
+t13 rc=0 asan_ubsan=0
+t14 rc=0 asan_ubsan=0
+t15 rc=0 asan_ubsan=0
+t8 rc=0 asan_ubsan=0
+t8b rc=0 asan_ubsan=0
+t17 rc=0 asan_ubsan=0
+t18 rc=0 asan_ubsan=0
+t19 rc=0 asan_ubsan=0
+t19b rc=0 asan_ubsan=0
+t20 rc=0 asan_ubsan=0
+t21 rc=0 asan_ubsan=0
+t22 rc=0 asan_ubsan=0
+t23 rc=0 asan_ubsan=0
+t24 rc=0 asan_ubsan=0
+t25 rc=0 asan_ubsan=0
+t26b rc=0 asan_ubsan=0
+t26c rc=0 asan_ubsan=0
+t26d rc=0 asan_ubsan=0
+t27 rc=0 asan_ubsan=0
+t28a rc=3 asan_ubsan=0
+t28b rc=3 asan_ubsan=0
+t28c rc=3 asan_ubsan=0
+t28d rc=0 asan_ubsan=0
+t29 rc=0 asan_ubsan=0
+t30 rc=0 asan_ubsan=0
+t31 rc=3 asan_ubsan=0
+t32 rc=0 asan_ubsan=0
+t33 rc=0 asan_ubsan=0
+t34 rc=0 asan_ubsan=0
+t35 rc=0 asan_ubsan=0
+t36a rc=0 asan_ubsan=0
+t36b rc=0 asan_ubsan=0
+t37a rc=0 asan_ubsan=0
+t37b rc=0 asan_ubsan=0
+t37c rc=0 asan_ubsan=0
+t38a rc=0 asan_ubsan=0
+t38b rc=0 asan_ubsan=0
+t39a rc=0 asan_ubsan=0
+t39b rc=0 asan_ubsan=0
+t39c rc=0 asan_ubsan=0
+t39d rc=0 asan_ubsan=0
+t40 rc=0 asan_ubsan=0
+t41 rc=0 asan_ubsan=0
+t41b rc=0 asan_ubsan=0
+t42a rc=0 asan_ubsan=0
+t42b rc=0 asan_ubsan=0
+t42c rc=0 asan_ubsan=0
+t42d rc=0 asan_ubsan=0
+t43 rc=3 asan_ubsan=0
+t44a rc=0 asan_ubsan=0
+t44b rc=0 asan_ubsan=0
+t45 rc=0 asan_ubsan=0
+t46 rc=0 asan_ubsan=0
+t47 rc=3 asan_ubsan=0
+t48 rc=0 asan_ubsan=0
+t49 rc=0 asan_ubsan=0
+t50 rc=0 asan_ubsan=0
+t51a rc=0 asan_ubsan=0
+t51b rc=0 asan_ubsan=0
+t52 rc=0 asan_ubsan=0
+t53 rc=0 asan_ubsan=0
+t54 rc=0 asan_ubsan=0
+t55 rc=0 asan_ubsan=0
+t56 rc=0 asan_ubsan=0
+t57a rc=0 asan_ubsan=0
+t57b rc=0 asan_ubsan=0
+t58 rc=0 asan_ubsan=0
+t59 rc=0 asan_ubsan=0
+t60a rc=0 asan_ubsan=0
+t60b rc=0 asan_ubsan=0
+t61a rc=0 asan_ubsan=0
+t61b rc=0 asan_ubsan=0
+t61c rc=0 asan_ubsan=0
+t62a rc=0 asan_ubsan=0
+t62b rc=0 asan_ubsan=0
+t63a rc=0 asan_ubsan=0
+t63b rc=0 asan_ubsan=0
+t64a rc=0 asan_ubsan=0
+t64b rc=0 asan_ubsan=0
+runs : 96 ; codes retour non nuls : t5a t5b t11a t28a t28b t28c t31 t43 t47 ; messages ASan/UBSan : 0
 FIN
-DONE_SCEN
+DONE_SCEN rc=0
