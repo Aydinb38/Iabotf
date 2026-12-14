@@ -1,8 +1,9 @@
 # Parité EA ↔ simulateur (IABot_Scalper v2.00, confirmée pour les v2.01, v2.02 et v2.03)
 
-**v2.03 (2026-12-13, corrections des deuxième et troisième revues, `docs/REVUE.md` §5 et §6).** Les changements
-portent sur le fonctionnement en démo et en réel : solde contrôlé contre l'historique, dépôts et retraits en
-transit, relais d'instance, réarmement, arrêt de sécurité avec une position sans stop, notifications. Les trades de
+**v2.03 (2026-12-14, corrections des deuxième et troisième revues et des deux vérifications qui ont suivi,
+`docs/REVUE.md` §5 à §8).** Les changements portent sur le fonctionnement en démo et en réel : solde contrôlé
+contre l'historique avec une référence enregistrée, dépôts et retraits en transit, relais d'instance, réarmement,
+arrêt de sécurité avec une position sans stop, sortie d'urgence à chaque cotation, notifications. Les trades de
 C6, C8 et C10 de la v2.03 finale sont **identiques octet pour octet** à ceux de la v2.02, et ceux de C6 à la
 référence de la v2.00 (`emu_C6_trades.csv`) : comparaison `cmp`, voir `emulateur_runs_v203.txt`.
 

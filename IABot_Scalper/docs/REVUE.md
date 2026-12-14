@@ -3,22 +3,29 @@
 Ce document dit qui a relu quoi, ce qui a été trouvé, ce qui a été corrigé, et comment les corrections ont été
 vérifiées. Trois revues indépendantes se sont succédé : la première sur la v2.01 de l'EA, ses outils et ses
 documents (corrections : v2.02, §2 à §4) ; la seconde sur la v2.02 (corrections : v2.03, §5) ; la troisième sur
-les changements de la v2.03 (corrections dans la v2.03 finale, §6). Le §7 donne les vérifications finales.
+les changements de la v2.03 (corrections dans la v2.03 finale, §6). Les corrections de la troisième revue ont été
+relues par une vérification ciblée (§7), et les corrections de celle-ci par une contre-vérification adversariale
+(§8). Le §9 donne les vérifications finales, le §10 ce que ces revues n'ont pas pu vérifier.
 
 ## 0. En bref
 
-**Les trois revues.**
+**Les trois revues et les deux vérifications.**
 
 | Revue | Version relue | Relecteurs | Constats distincts | Bloquants | Importants | Mineurs | Corrigés |
 |---|---|---|---|---|---|---|---|
 | Première (§2-§4) | v2.01 | 5 + vérificateurs | 34 | 2 | 8 | 24 | tous (v2.02) |
 | Seconde (§5) | v2.02 | 4 + 4 vérificateurs | 25 | 1 | 10 | 14 | tous (v2.03) |
 | Troisième (§6) | v2.03 (diff) | 4 + 4 vérificateurs | 14 | 1 | 4 | 9 | tous (v2.03 finale) |
+| Vérification ciblée (§7) | corrections de la troisième revue | 3 + 3 vérificateurs | 10 | 0 | 3 | 7 | tous (v2.03 finale) |
+| Contre-vérification (§8) | corrections du §7 | 3 + 3 vérificateurs | 11 | 0 | 1 | 10 | 10 sur 11 (RS-5 non retenu, §8.2) |
 
 - La troisième revue compte 15 constats, dont un doublon (CV-3 et TH-3) : 14 distincts. Le bloquant (TH-1) était un
   défaut ancien : pendant l'arrêt de sécurité, une position sans stop n'avait plus de sortie d'urgence.
+- La vérification ciblée a remplacé l'heuristique du solde de la troisième revue par une référence du solde
+  enregistrée, et vérifie la sortie d'urgence à chaque cotation. La contre-vérification a trouvé un important (RS-1 :
+  dépôts et retraits faits pendant une attente de 24 heures jamais reportés sur le pic), corrigé.
 - **Aucune correction ne change un trade** : les trades de C6, C8 et C10 de 2008 à 2025 sont identiques octet pour
-  octet de la v2.00 à la v2.03 finale (§7).
+  octet de la v2.00 à la v2.03 finale (§9).
 
 **Première revue (v2.01).**
 
@@ -314,7 +321,7 @@ paramètre en cours de run. Ces extensions sont passées dans l'émulateur du pr
 - Gravité : **1 bloquant, 4 importants, 10 mineurs** (9 mineurs distincts).
 - **Tous sont corrigés dans la v2.03 finale**, dans le code ou dans les documents. Le numéro de version ne change
   pas : la v2.03 était encore en revue (commit intermédiaire 61bbb3e, antérieur à ces corrections).
-- Les trades restent identiques à ceux de la v2.02 (§7) : aucune correction ne touche la logique de trading.
+- Les trades restent identiques à ceux de la v2.02 (§9) : aucune correction ne touche la logique de trading.
 
 Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs résultats dans
 `reports/fumee/scenarios_v203.txt`.
@@ -329,8 +336,8 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 
 | Id | Constat | Correction |
 |---|---|---|
-| SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. |
-| SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. |
+| SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. *Remplacé à la vérification ciblée (§7, RC-1 et ES-1) par une référence du solde enregistrée.* |
+| SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. *Simplifié au §7 : pic = equity et référence du solde prise au même instant (une opération en transit y est déjà).* |
 | CV-1 | `InpResetHalt` laissé à `true`, puis changement de compte dans le même terminal : l'arrêt de sécurité de l'autre compte était effacé, et l'EA reprenait les entrées (3 trades au lieu de 0). | La marque du réarmement déjà fait ne dépend plus du compte. L'autre compte reste arrêté, et la notification cite le compte. Pour le réarmer : `false`, puis `true`. Scénario T42. |
 | TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité comptent aussi les positions sans stop. Scénario T38. |
 
@@ -358,7 +365,8 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 - **CV-3 et TH-3 :** une seule correction pour les deux constats.
 - **TH-4 :** le refus d'une date à plus d'un an de la précédente est gardé.
 
-**Limites connues, documentées :**
+**Limites connues à la fin de la troisième revue** (les deux premières ont été levées au §7 ; limites actuelles :
+§7.4 et §8) :
 - Historique archivé et retrait encore en transit au démarrage : un faux arrêt reste possible, comme avant cette
   revue.
 - Dépôt fait pendant l'arrêt de l'EA et arrivé dans l'historique plus de 10 minutes après le redémarrage : le
@@ -387,24 +395,181 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
   identiques au testeur ; identiques aussi en réel simulé, sauf le dépôt du dimanche, où la v2.02 s'arrêtait à
   tort. MetaEditor n'a pas pu être lancé : l'installeur refuse de tourner en présence d'un débogueur.
 
-## 7. Vérifications finales (v2.03 finale)
+## 7. Vérification ciblée des corrections de la troisième revue
 
-Source vérifiée : `IABot_Scalper.mq5` v2.03 finale, sha256 `003d04b5…78270`, en ASCII pur. Toutes les
+**Ce qui était relu.** La v2.03 au commit 04e7041, c'est-à-dire les corrections de la troisième revue. La méthode
+est celle du §1 : 3 relecteurs sans contexte, puis un vérificateur contradictoire par axe.
+
+| Axe | Ce qui était relu |
+|---|---|
+| Code et documents | Diff des corrections de la troisième revue ; textes du GUIDE, de la SURVEILLANCE, de la REVUE et du CHANGELOG |
+| Essais du solde | Dépôts, retraits, bonus et frais, avec ou sans retard de l'historique, avant et après un redémarrage, un changement de paramètre ou un relais |
+| Essais du cycle de vie et du trading | Changement de compte, relais, arrêt de l'EA, sortie d'urgence, arrêt de sécurité |
+
+**Bilan.**
+- 13 constats, tous confirmés par les vérificateurs : aucun réfuté, aucun incertain.
+- 10 constats distincts : RC-4 et EC-1 décrivent le même défaut, comme RC-5 et ES-4 ; ES-3 est l'un des cas de
+  RC-1.
+- Gravité après vérification : **aucun bloquant, 3 importants** (RC-1, RC-2, ES-1) **et 10 mineurs**. ES-2,
+  proposé important, a été jugé mineur par son vérificateur : il faut qu'un autre deal arrive avec l'opération.
+- **Tous sont corrigés dans la v2.03 finale.** Aucune correction ne change un trade (§9).
+
+**Cause commune des trois constats importants.** La correction SD-1 de la troisième revue reposait sur une
+heuristique. Au démarrage, un écart positif figé pendant 10 minutes était pris pour un historique archivé et devenait
+la référence. Cette référence n'était gardée qu'en mémoire. Elle se trompait dans plusieurs cas :
+- une opération visible dans l'historique avant le solde, ou deux opérations proches (RC-1, ES-3) ;
+- toute opération encore en transit lors d'un redémarrage, d'un changement de paramètre ou d'un relais (ES-1).
+
+Dans ces cas, l'EA pouvait s'arrêter à tort, ou oublier un drawdown. Les documents, eux, annonçaient le défaut
+corrigé dans tous les cas (RC-2).
+
+### 7.1 Les deux changements de fond
+
+**Une référence du solde enregistrée.** Elle remplace l'heuristique :
+- **Référence :** le solde (crédit compris) à un instant donné, et la seconde qui suit cet instant. Elle est prise au
+  premier démarrage, au réarmement et après un écart durable.
+- **Enregistrement :** la référence est gardée avec le pic, dans les variables globales et dans le fichier d'état
+  (`ancb` et `since`). Un redémarrage, un changement de paramètre ou un relais la retrouvent.
+- **Solde expliqué :** solde + crédit = référence + somme des deals datés après elle (profit, commission, swap,
+  frais), à 0,05 près. Les deals plus anciens ne comptent pas : ils sont déjà dans la référence, même s'ils
+  arrivent dans l'historique après coup. Il n'y a plus d'historique archivé à deviner.
+- **Écart :** l'EA attend. Il ne relève pas le pic, ne décide aucun arrêt et n'entre pas. Il prévient après
+  10 minutes.
+- **Écart durable :** un écart stable pendant 24 heures est traité comme un dépôt ou un retrait (pic décalé en
+  proportion). Une nouvelle référence est alors prise et enregistrée.
+- **État d'une version précédente** (sans référence) : les dépôts et retraits déjà visibles sont reportés sur le
+  pic, puis la référence est prise.
+
+**Une sortie d'urgence à chaque cotation.**
+- Une position restée sans stop chez le courtier est contrôlée à chaque cotation. Avant, elle ne l'était qu'à la
+  première cotation de chaque minute.
+- Entre deux minutes, il y a au plus un essai par minute et par module, plus celui de chaque nouvelle minute. Un
+  échec ne provoque donc pas une rafale d'ordres.
+- Dans le testeur, ce chemin n'est jamais pris : le compteur des positions sans stop n'y est pas tenu. Les trades ne
+  changent pas (§9).
+- Scénario T37 (30/11/2011, prix fin : 15 cotations par tranche de 15 s) : la position sort à 15:00:22 à 1,33429,
+  pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85. Avant, elle sortait à 15:01:00
+  pour 46,35.
+- La sortie se fait au prix du marché. Si le prix saute (annonce, gap), la perte peut dépasser le risque prévu.
+  Avec 4 cotations par minute, la même position sort à 15:00:30, au plus haut de la minute, pour 47,35.
+
+### 7.2 Constats et corrections
+
+| Id | Gravité | Constat | Correction |
+|---|---|---|---|
+| RC-1 (+ ES-3) | Important | Historique archivé, référence prise au démarrage : une opération visible dans l'historique avant le solde, ou deux opérations proches, étaient prises pour « déjà dans la référence ». Faux arrêt (retrait de 600 en Prudent) ou drawdown effacé. | Référence enregistrée (§7.1) : seule compte la date du deal par rapport à la référence. Scénarios T51 (deux opérations proches, dans les deux ordres) et T53 (retrait visible dans l'historique 15 min avant le solde, Prudent) : aucun faux arrêt. |
+| ES-1 | Important | La référence n'était pas enregistrée. Après un redémarrage, un changement de paramètre ou un relais, une opération en transit était prise pour un historique archivé : drawdown oublié ou faux arrêt. | Référence enregistrée avec le pic. T49 (redémarrage), T50 (changement de paramètre), T55 et T59 (relais) : l'opération est attendue, puis reportée une seule fois sur le pic. |
+| RC-2 | Important | Les documents annonçaient SD-1 corrigé dans tous les cas. Les limites dites « documentées » n'étaient ni dans le GUIDE ni dans la SURVEILLANCE. | GUIDE §5 et SURVEILLANCE §6 réécrits : attente, notification à 10 min, écart durable de 24 h, cas rares. Conseil : pas de dépôt ni de retrait juste avant un premier démarrage, un réarmement ou une mise à jour de l'EA. |
+| ES-2 | Mineur (proposé important) | Une opération arrivée avec un autre deal (des frais, par exemple) n'était pas reconnue : 24 h sans entrée, puis dépôt compté deux fois et faux arrêt. | Tous les deals datés après la référence expliquent le solde, quel que soit leur type. T52 : dépôt de 1 000 et frais de 10 arrivés ensemble ; une seule ligne `SOLDE`, frais gardés dans le résultat. |
+| RC-3 | Mineur | Écart négatif permanent (deal d'annulation, par exemple) : 24 h sans entrée à chaque redémarrage. | Après 24 h, la nouvelle référence est enregistrée : le redémarrage suivant n'attend plus. T57. |
+| RC-4 (+ EC-1) | Mineur | Changement de compte avec une position sans stop : la notification disait « seul le stop les protege ». | Le nombre de positions sans stop est celui compté avant le changement de compte. Message : « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». T58. |
+| RC-5 (+ ES-4) | Mineur | Au relais, la notification donnait un drawdown calculé sur un pic provisoire (20 % ou -20 %), alors que le bilan disait « DD en attente ». | « drawdown en attente » tant que le solde n'est pas expliqué ; sinon, drawdown jamais négatif. T55. |
+| RC-6 | Mineur | La sortie d'urgence n'avait lieu qu'une fois par minute, et non dès que le prix franchit le stop voulu. T37 : sortie à 15:01:00 pour 46,35, risque prévu 21,85. | Contrôle à chaque cotation (§7.1). T37 : sortie à 15:00:22 pour 22,30. |
+| RC-7 | Mineur | Arrêt de l'EA avec une position sans stop : le message invitait à la fermer à la main tout de suite, donc avant 5 minutes, hors de l'exception prévue. | « poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». Même conseil dans la notification de l'arrêt de sécurité, au GUIDE §7 et à la SURVEILLANCE §5. T38. |
+| ES-5 | Mineur | En arrêt de sécurité, la notification d'écart annonçait une reprise des entrées à l'arrivée de l'opération. | Texte propre à l'arrêt : « aucune entree avant le rearmement ». T56. |
+
+### 7.3 Défauts trouvés pendant les corrections
+
+- **Positions sans stop comptées trop tôt.** Le compteur était mis à jour avant les entrées de la minute. Une
+  position ouverte sans stop dans cette minute n'était pas comptée, et le message d'arrêt disait encore « seul le
+  stop les protege ». Le compte est désormais fait après les entrées. Trouvé en préparant T58.
+- **Conseil contradictoire.** Pendant l'arrêt de sécurité, la notification conseillait de fermer à la main une
+  position sans stop, même avant 5 minutes. Elle conseille désormais de poser un stop, ou de fermer après 5 min 30.
+- **Émulateur trop grossier pour la sortie à chaque cotation.** Avec 4 cotations par minute, la première cotation
+  au-delà du stop est souvent l'extrême de la minute. Deux options ont été ajoutées : `--fine-ticks N` (N cotations
+  par tranche de 15 s, prix interpolés) et `--from` / `--stop-at` à la seconde. Sans ces options, l'émulateur se
+  comporte exactement comme avant.
+
+### 7.4 Limites connues, documentées (GUIDE §5)
+
+- Une opération visible dans l'historique, mais pas encore dans le solde, au moment où une référence est prise
+  (premier démarrage, réarmement, écart durable) : 24 heures d'attente, puis elle est traitée comme un dépôt ou un
+  retrait. Le pic est juste ; les entrées sont suspendues pendant ces 24 heures.
+- Premier démarrage de la v2.03 à la place d'une version précédente, avec une opération en transit : elle est
+  oubliée ou comptée deux fois sur le pic. Effet précisé par la contre-vérification (§8, RS-2) : faux arrêt dans la
+  minute, ou drawdown effacé. Le GUIDE dit quoi vérifier avant et après la mise à jour.
+- Entre deux minutes, après un échec de la sortie d'urgence, l'essai suivant attend la minute suivante.
+
+## 8. Contre-vérification adversariale des corrections du §7
+
+**Ce qui était relu.** La v2.03 au commit 84c2e2b : la référence du solde enregistrée, la sortie d'urgence à chaque
+cotation, les options de l'émulateur et les documents. 3 relecteurs sans contexte, chacun chargé de mettre un axe en
+défaut, puis un vérificateur contradictoire par axe, qui a refait chaque essai avec ses propres commandes et testé
+chaque correction sur une copie de l'EA.
+
+| Axe | Ce qui était relu |
+|---|---|
+| Rapprochement du solde | Référence, écart et attente de 24 heures, dépôts et retraits, mise à jour depuis une version précédente |
+| Sortie d'urgence | Contrôle à chaque cotation, compteur des positions sans stop, réinitialisation, relais, redémarrage |
+| Émulateur et documents | Options `--fine-ticks`, `--from`, `--stop-at` et `--to` ; scénarios T49 à T59 ; GUIDE, SURVEILLANCE, LISEZMOI |
+
+**Bilan.**
+- 13 constats, tous confirmés : aucun réfuté, aucun incertain. 11 distincts : RS-3 et ED-2 décrivent le même
+  défaut, comme RS-2 et ED-3.
+- Gravité : **aucun bloquant, 1 important** (RS-1) **et 12 mineurs** (10 distincts).
+- Corrigés dans le code : RS-1, RS-3, RS-4, RS-6, SU-1 et SU-2 dans l'EA ; ED-1 et ED-4 dans l'émulateur. Corrigés
+  dans les documents : RS-2 et ED-5. Non retenu, avec sa raison : RS-5 (§8.2).
+- Aucune correction ne change un trade (§9). Les scénarios T60 à T64 reproduisent les constats corrigés.
+
+### 8.1 Constats et corrections
+
+| Id | Gravité | Constat | Correction |
+|---|---|---|---|
+| RS-1 | Important | À la fin d'une attente de 24 heures, seul l'écart était reporté sur le pic. Les dépôts et retraits faits pendant l'attente ne l'étaient jamais : la nouvelle référence les absorbait. Retrait de 1 000 pendant l'attente : faux arrêt de sécurité (drawdown affiché 20 %). Dépôt de 1 000 : drawdown de 9,1 % effacé. | L'écart et les opérations de l'attente sont reportés ensemble (« depots/retraits de l'attente » dans la ligne `ATTENTION` et la notification). Scénario T60 : pic 5 000 → 3 900 et drawdown 0 % après le retrait ; pic 5 500 → 6 490 et drawdown 9,09 % après le dépôt. |
+| RS-3 (+ ED-2) | Mineur | Le début d'un écart n'était gardé qu'en mémoire. Chaque redémarrage, changement de paramètre ou relais relançait l'alerte des 10 minutes et le compte des 24 heures. Avec un redémarrage quotidien, l'attente ne finissait jamais ; l'alerte promettait pourtant « 24 h au plus ». | Début, valeur de l'écart et alerte envoyée sont enregistrés dans les variables globales (`gapt`, `gapv`, `gapn`). Ils sont relus au démarrage et au relais, et effacés quand le solde est expliqué ou qu'une référence est prise. L'alerte donne la durée réelle de l'écart. Scénario T61 : une seule alerte et décision à 24 heures, après un changement de paramètre comme après un arrêt et une relance ; T50 : une seule alerte. |
+| RS-4 | Mineur | Une référence prise dans la seconde même de l'entrée (fin d'une attente de 24 heures à l'heure d'entrée, premier démarrage à cette heure) laissait le deal d'entrée daté d'avant elle. Sa commission devenait un écart : alerte, puis un jour sans entrée. | Entrée du jour refusée quand la référence est datée de la seconde de la cotation ou d'après (`REFUS reference du solde datee de cette seconde ou d'apres`). Le test lit l'heure de la cotation, pas l'horloge du PC. Scénario T62, dans les deux cas : aucun écart parasite. |
+| RS-6 | Mineur | La ligne de démarrage « pic d'equity … (suivi depuis le …) » donnait en fait la date de la référence du solde. | Texte « pic d'equity … (reference du solde : …) », aussi dans le GUIDE §4. |
+| SU-1 | Mineur | Après une réinitialisation (changement de paramètre ou d'unité de temps), le compteur des positions sans stop restait à 0 jusqu'à la minute suivante : pas de sortie d'urgence entre deux minutes, et message de changement de compte faux. | Compteur refait dès l'activation de l'instance (démarrage, réinitialisation, relais). Scénario T63 : sortie à 15:00:22 pour 22,30 au lieu de 15:01:00 ; le message de changement de compte compte la position sans stop. |
+| SU-2 | Mineur | Défaut ancien, élargi par la sortie à chaque cotation : après un redémarrage ou un relais pendant la minute d'entrée, une entrée déjà faite puis fermée n'était pas vue, et l'EA entrait une seconde fois le même jour. | Si la première barre traitée depuis le démarrage est la barre d'entrée et qu'un deal d'entrée du module existe déjà, pas d'entrée (ligne dans l'onglet Experts). Scénario T64 : une seule entrée. |
+| RS-2 (+ ED-3) | Mineur | Mise à jour depuis une version précédente avec une opération en transit : les documents disaient « mal reportée, vérifiez le pic » sans dire l'effet réel (faux arrêt dans la minute, ou drawdown effacé) ni la conduite à tenir. | Documents (GUIDE §5, SURVEILLANCE §6) : effet, vérification avant la mise à jour, pic attendu au démarrage, et le réarmement qui oublie aussi le drawdown d'avant. Pas de correction de code simple : sans référence enregistrée, rien ne dit si l'opération est déjà dans le solde. |
+| RS-5 | Mineur | La référence ne change qu'au premier démarrage, au réarmement et après un écart de 24 heures. Un deal déjà compté qui sortirait ensuite de l'historique (archivage) deviendrait un écart, puis un faux dépôt ou retrait au bout de 24 heures. | Non retenu (§8.2). Limite documentée (GUIDE §5). |
+| ED-1 | Mineur | `--fine-ticks` : les prix intermédiaires étaient arrondis par `round(x/point)*point`, d'où des cotations en double et des bids non normalisés. | `NormalizeDouble` aux chiffres du symbole, comme une vraie cotation. T38b : le second essai de chaque minute part à :16 au lieu de :01 ; les autres conclusions ne changent pas. |
+| ED-4 | Mineur | `--to` restait à la minute alors que `--from` et `--stop-at` sont à la seconde. | `--to` à la seconde. Avec une heure sans secondes, rien ne change. |
+| ED-5 | Mineur | En-tête du script des scénarios et titre de T51 inexacts ; LISEZMOI des scénarios périmé (T30, T34, T37, T40) et sans T49 à T59 ; GUIDE « T1 à T48 ». | Corrigés ; LISEZMOI refait après le run complet. |
+
+### 8.2 Choix faits en appliquant les corrections
+
+- **RS-5 non retenu.** La correction proposée rafraîchissait la référence chaque jour à 00:05. Sa prémisse, des
+  deals qui sortent de l'historique d'un compte actif, n'est pas établie sur MT5. Elle aurait en revanche dégradé un
+  cas réel : un deal d'un jour précédent annulé par le courtier, avec correction du solde, est aujourd'hui expliqué
+  tout de suite ; il serait devenu un écart, 24 heures sans entrée, puis un faux retrait ou dépôt. Elle faisait aussi
+  dépendre chaque référence quotidienne de l'horloge du PC. Relire l'historique depuis la référence coûte peu dans
+  MT5 (un trade par jour).
+- **RS-3 :** variante du vérificateur (alerte envoyée enregistrée) plutôt que celle du relecteur (alerte déduite de
+  l'âge de l'écart) : une alerte pas encore envoyée avant un arrêt n'est pas perdue (T61, cas b).
+- **RS-4 :** la variante du relecteur (attendre que l'heure du terminal dépasse la seconde de la référence) est
+  écartée, comme le recommandait le vérificateur : avec une horloge de PC en avance, l'écart parasite revenait.
+- **Alerte des 10 minutes :** elle donne la durée réelle de l'écart, plus longue après une relance (suggestion du
+  vérificateur d'ED-2).
+
+### 8.3 Ce que les vérificateurs ont refait
+
+- Chaque constat a été reproduit avec les commandes du vérificateur, puis sa correction testée sur une copie de
+  l'EA : RS-1 en cinq cas (retrait, dépôt, retrait en transit pendant l'attente, dépôt sorti de l'historique, gain
+  annulé), RS-3 (changement de paramètre, arrêt puis relance pendant l'attente), RS-4 (fin d'attente et premier
+  démarrage dans la seconde d'entrée, horloge en retard), SU-1 et SU-2 (changement de paramètre, d'unité de temps,
+  redémarrage, relais).
+- Non-régression des corrections : 30 scénarios du script avec la version instrumentée, deux runs continus en réel
+  simulé (requotes, stops refusés, dépôt et retrait en transit) identiques octet pour octet, testeur 2007-2025
+  (4 448 trades identiques), et aucune erreur ASan ni UBSan.
+
+## 9. Vérifications finales (v2.03 finale)
+
+Source vérifiée : `IABot_Scalper.mq5` v2.03 finale, sha256 `924a20e8…c24d5`, en ASCII pur. Toutes les
 vérifications ci-dessous portent sur ce fichier.
 
 | Vérification | Résultat | Fichier |
 |---|---|---|
 | Compilation dans l'émulateur (lint, C++ strict, compilation optimisée, ASan + UBSan) | OK, aucun avertissement accepté ; source en ASCII pur | `tools/mql5emu/build.sh` |
 | Parité : trades de C6, C8 et C10, 2008-01-01 → 2025-11-29 | 4 329, 8 658 et 8 654 trades, identiques octet pour octet à ceux de la v2.02 ; ceux de C6 aussi à la référence de la v2.00. Rapports identiques | `reports/parite/emulateur_runs_v203.txt` |
-| Scénarios T1 à T48 (69 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus | `reports/fumee/scenarios_v203.txt` |
+| Scénarios T1 à T64 (95 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus | `reports/fumee/scenarios_v203.txt` |
 | Test de fumée d'un mois (testeur émulé, octobre 2025) | 22 trades, PF 1,86, 0 rejet ; identique à la v2.02 | `reports/fumee/testeur_1mois.txt` |
 | Redémarrage en réel simulé avec une position ouverte | Position reprise et fermée à l'heure ; 10 trades ; export identique octet pour octet à celui des v2.01 et v2.02 | `reports/fumee/reel_redemarrage.txt` |
 | Profils `.set` chargés dans l'émulateur | 48 paramètres chacun ; 22 trades chacun en octobre 2025, aux mêmes heures et dans le même sens ; seuls les volumes changent | `sets/` |
 | Tests des outils Python | 87 tests verts | `outils/test_*.py` |
 | `validation.py` | Pas relancé : il analyse les trades du simulateur, et ceux de l'EA ne changent pas. Verdict inchangé : NON VALIDÉ | `reports/revue/validation_C6_P_oos_bloc60.txt` |
-<!-- verification ciblee : a completer -->
 
-## 8. Ce que ces revues n'ont pas pu vérifier
+## 10. Ce que ces revues n'ont pas pu vérifier
 
 - **Compilation dans MetaEditor :** l'émulateur traduit le MQL5 en C++ et le compile avec des règles strictes, mais
   ce n'est pas le compilateur de MetaQuotes. Un avertissement propre à MetaEditor reste possible. Il faut compiler
@@ -414,5 +579,6 @@ vérifications ci-dessous portent sur ce fichier.
   documentée de ces fonctions, pas leur comportement exact.
 - **Portée des revues.** La première revue portait sur toute la v2.01 ; la seconde sur toute la v2.02, en partant
   du diff ; la troisième sur les seuls changements de la v2.03. Les corrections de la troisième revue ont été
-  vérifiées par les scénarios T37 à T48, la parité et la vérification ciblée du §7, pas par une quatrième revue
-  complète.
+  relues par la vérification ciblée (§7), puis celles-ci par la contre-vérification (§8). Les corrections de la
+  contre-vérification ont été vérifiées par les scénarios T60 à T64, le run complet des scénarios et la parité
+  (§9), pas par une nouvelle revue complète.

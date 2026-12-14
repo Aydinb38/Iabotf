@@ -1267,6 +1267,40 @@ bool BalanceOpsSince(const datetime since, double &sum)
    return true;
   }
 
+// observation d'un ecart solde - historique, enregistree dans les variables globales ("gapt" : debut, heure GMT ;
+// "gapv" : ecart ; "gapn" : deja signale) : un redemarrage, un changement de parametre ou un relais reprend l'attente
+// au lieu de la recommencer
+void SaveGapWatch()
+  {
+   if(g_isTester)
+      return;
+   GlobalVariableSet(Key("gapt"), (double)g_histGapSince);
+   GlobalVariableSet(Key("gapv"), g_histGapLast);
+  }
+
+void ClearGapWatch()
+  {
+   g_histGapLast = 0.0;
+   g_histGapSince = 0;
+   g_histGapNotified = false;
+   if(!g_isTester && GlobalVariableCheck(Key("gapt")))
+     {
+      GlobalVariableDel(Key("gapt"));
+      GlobalVariableDel(Key("gapv"));
+      GlobalVariableDel(Key("gapn"));
+     }
+  }
+
+// observation reprise (etat relu)
+void LoadGapWatch()
+  {
+   if(g_isTester || !GlobalVariableCheck(Key("gapt")) || !GlobalVariableCheck(Key("gapv")))
+      return;
+   g_histGapSince = (datetime)GlobalVariableGet(Key("gapt"));
+   g_histGapLast = GlobalVariableGet(Key("gapv"));
+   g_histGapNotified = GlobalVariableCheck(Key("gapn"));
+  }
+
 // nouvelle reference : solde (credit compris) lu maintenant et premiere seconde qui suit ; les deals dates d'avant
 // (historique archive, operation encore en transit) y sont deja et ne comptent plus. Les depots et retraits reportes
 // sur le pic repartent de zero
@@ -1285,9 +1319,7 @@ void SetAnchor()
    g_ancBal = AccountInfoDouble(ACCOUNT_BALANCE) + AccountInfoDouble(ACCOUNT_CREDIT);
    g_balOps = 0.0;
    g_histGap = 0.0;
-   g_histGapLast = 0.0;
-   g_histGapSince = 0;
-   g_histGapNotified = false;
+   ClearGapWatch();
   }
 
 // pic decale dans la meme proportion que l'equity pour un depot ou un retrait de `delta` deja dans l'equity
@@ -1331,8 +1363,7 @@ bool HistorySettled()
    double gap = AccountInfoDouble(ACCOUNT_BALANCE) + AccountInfoDouble(ACCOUNT_CREDIT) - g_ancBal - sum;
    if(MathAbs(gap) < 0.05)
      {
-      g_histGapSince = 0;
-      g_histGapNotified = false;
+      ClearGapWatch();
       return true;
      }
    g_histGap = gap;
@@ -1341,6 +1372,7 @@ bool HistorySettled()
      {
       g_histGapSince = now;
       g_histGapLast = gap;
+      SaveGapWatch();
       return false;
      }
    if(now - g_histGapSince < 600)
@@ -1350,22 +1382,28 @@ bool HistorySettled()
       if(!g_histGapNotified)
         {
          g_histGapNotified = true;
+         GlobalVariableSet(Key("gapn"), 1.0);
          string suite = g_halted ? "EA en ARRET DE SECURITE : aucune entree avant le rearmement (InpResetHalt=true puis false)"
                                  : "entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)";
-         LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis 10 min : operation en transit ; %s", gap, suite));
-         Notify(StringFormat("IABot_Scalper %s : solde et historique ecartes de %.2f depuis 10 min (operation en transit) : %s",
-                             _Symbol, gap, suite));
+         // duree reelle : plus de 10 min si l'EA a ete relance pendant l'attente (observation reprise)
+         int mins = (int)((now - g_histGapSince) / 60);
+         LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis %d min : operation en transit ; %s", gap, mins, suite));
+         Notify(StringFormat("IABot_Scalper %s : solde et historique ecartes de %.2f depuis %d min (operation en transit) : %s",
+                             _Symbol, gap, mins, suite));
         }
       return false;
      }
    // ecart durable : un deal manque dans l'historique depuis 24 h (le solde ne change pas sans deal) ; traite comme un
-   // depot ou un retrait, comme s'il etait arrive, puis nouvelle reference (les deals dates d'avant y sont)
+   // depot ou un retrait, comme s'il etait arrive, puis nouvelle reference (les deals dates d'avant y sont). Les
+   // depots et retraits arrives pendant l'attente (pas encore reportes : solde non explique) sont reportes avec lui
+   double ops = 0.0;
+   double pending = BalanceOpsSince(g_peakSince, ops) ? ops - g_balOps : 0.0;
    double before = g_peakEquity;
-   ShiftPeak(gap);
-   LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis %d min (ecart durable) : traite comme un depot/retrait, pic %.2f -> %.2f, nouvelle reference",
-               gap, (int)((now - g_histGapSince) / 60), before, g_peakEquity));
-   Notify(StringFormat("IABot_Scalper %s : solde et historique ecartes de %.2f depuis 24 h : traite comme un depot/retrait (pic %.2f -> %.2f) ; verifier l'onglet Historique",
-                       _Symbol, gap, before, g_peakEquity));
+   ShiftPeak(gap + pending);
+   LogDecision("ATTENTION", -1, StringFormat("solde et historique ecartes de %.2f depuis %d min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente %.2f), pic %.2f -> %.2f, nouvelle reference",
+               gap, (int)((now - g_histGapSince) / 60), pending, before, g_peakEquity));
+   Notify(StringFormat("IABot_Scalper %s : solde et historique ecartes de %.2f depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente %.2f, pic %.2f -> %.2f) ; verifier l'onglet Historique",
+                       _Symbol, gap, pending, before, g_peakEquity));
    SetAnchor();
    SaveState();
    return true;
@@ -2129,6 +2167,12 @@ void ModuleEntry(const int k, const datetime utcNow)
    if(!DayAllowed(g_mod[k].days, local))
       return;
    g_st[k].lastEntryDay = day;
+   // reel, demarrage ou relais pendant la minute d'entree : l'entree du jour a pu etre faite puis fermee avant
+   if(!g_isTester && g_firstBarUtc >= tIn && EnteredSince(k, tIn))
+     {
+      PrintFormat("IABot_Scalper: module %d : entree du jour deja faite avant ce demarrage", k + 1);
+      return;
+     }
    string why = "";
    bool ddOk = (!g_halted && CheckDrawdown());
    // reel : solde pas encore explique par l'historique, le plus souvent juste apres une cloture (l'historique du
@@ -2212,6 +2256,14 @@ void ModuleEntry(const int k, const datetime utcNow)
    if(g_st[k].sigma <= 0.0)
      {
       LogDecision("REFUS", k, StringFormat("historique M1 insuffisant (%d jours)", g_st[k].sigmaCount));
+      return;
+     }
+   // reel : reference du solde datee de cette seconde ou d'apres (premier demarrage, rearmement, fin d'un ecart de
+   // 24 h ; horloge du PC en avance) : le deal d'entree serait date d'avant g_peakSince et ne compterait pas (sa
+   // commission deviendrait un ecart durable). TimeCurrent est l'heure de la cotation traitee (heure du serveur)
+   if(!g_isTester && TimeCurrent() < g_peakSince)
+     {
+      LogDecision("REFUS", k, "reference du solde datee de cette seconde ou d'apres : entree refusee");
       return;
      }
    double price = iClose(_Symbol, PERIOD_M1, 1);
@@ -2673,7 +2725,9 @@ void InitPeak()
          AdjustPeakForBalanceOps();
          SetAnchor();
         }
-      // solde explique depuis la reference : sinon corrections et releve du pic attendent CheckDrawdown
+      // solde explique depuis la reference : sinon corrections et releve du pic attendent CheckDrawdown (observation
+      // d'un ecart reprise)
+      LoadGapWatch();
       settled = HistorySettled();
       if(settled)
          AdjustPeakForBalanceOps();
@@ -2708,7 +2762,7 @@ void InitPeak()
       g_peakEquity = eq;
    SaveState();
    if(!g_isTester)
-      PrintFormat("IABot_Scalper: pic d'equity %.2f (suivi depuis le %s)%s", g_peakEquity, TimeToString(g_peakSince, TIME_DATE | TIME_MINUTES),
+      PrintFormat("IABot_Scalper: pic d'equity %.2f (reference du solde : %s)%s", g_peakEquity, TimeToString(g_peakSince, TIME_DATE | TIME_MINUTES),
                   (settled ? "" : StringFormat(" ; provisoire : solde et historique ecartes de %.2f, pic et drawdown en attente", g_histGap)));
   }
 
@@ -2772,13 +2826,18 @@ void ActivateInstance(const bool takeover)
    g_halted = GlobalVariableCheck(Key("halt"));
    g_ddBreachAt = 0;
    g_firstBarUtc = 0;
-   // observation d'un ecart solde - historique reprise de zero (l'etat, reference comprise, est relu)
+   // observation d'un ecart solde - historique remise a zero, puis reprise des variables globales par InitPeak (l'etat,
+   // reference comprise, est relu)
    g_histGap = 0.0;
    g_histGapLast = 0.0;
    g_histGapSince = 0;
    g_histGapNotified = false;
    InitPeak();
    AdoptOrphans();
+   // positions sans stop des le demarrage, la reinitialisation ou le relais (sortie d'urgence entre deux minutes,
+   // message d'arret apres un changement de compte)
+   if(!g_isTester)
+      g_noStopSeen = CountMyPositionsNoStop();
    if(takeover)
      {
       // pic provisoire tant que le solde n'est pas explique par l'historique : pas de drawdown affiche

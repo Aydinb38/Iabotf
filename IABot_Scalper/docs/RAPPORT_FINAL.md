@@ -40,7 +40,7 @@ Date : 2026-12-13. Ce rapport résume le projet en français simple. Le détail 
 | Suroptimiser à chaque étape | Amélioration méthodique sur trois cycles. Chaque idée est écrite avant tout test et jugée hors échantillon. Le nombre d'essais corrige les statistiques (Sharpe dégonflé) | Plus on teste d'idées, plus un bon backtest peut venir du hasard. Avec 187 essais, il faudrait un t d'environ 4,4. Celui de C6 vaut 2,5, et seulement 1,8 une fois corrigé de la dépendance entre trades |
 | S'adapter au marché en temps réel | Stop et taille ajustés à la volatilité du jour ; calendrier BCE en direct ; heures d'été calculées ; contrôle de l'horloge du serveur ; garde-fous ; outil de surveillance | Pas de réoptimisation automatique : ce serait du sur-ajustement en continu |
 | Tous les indicateurs | Aucun indicateur classique | La recherche n'en soutient aucun après coûts en intrajournalier : sur 7 846 règles testées par Marshall et al. (2008), aucune n'est rentable après correction |
-| Ajouter ce que vous avez oublié | Contrat Fusion UE (5 minutes, accord écrit pour les robots), coûts réels, holdout, Monte Carlo, trois profils de risque, reprise après redémarrage, journal des décisions, export des trades, outil de surveillance avec critères d'arrêt chiffrés, deux revues indépendantes du code | Voir les sections 6 à 9 |
+| Ajouter ce que vous avez oublié | Contrat Fusion UE (5 minutes, accord écrit pour les robots), coûts réels, holdout, Monte Carlo, trois profils de risque, reprise après redémarrage, journal des décisions, export des trades, outil de surveillance avec critères d'arrêt chiffrés, trois revues indépendantes du code et deux vérifications de leurs corrections | Voir les sections 6 à 9 |
 
 ## 3. Résultats : avant, pendant et après
 
@@ -190,10 +190,26 @@ Détail dans `docs/REVUE.md`.
     de 5 000).
   - Autres exemples : un dépôt arrivé dans l'historique avec plus de 10 minutes de retard, compté deux fois ;
     `InpResetHalt` qui réarmait un autre compte.
+- **Vérification ciblée des corrections de la troisième revue.** 3 relecteurs, puis 3 vérificateurs
+  contradictoires.
+  - 10 constats distincts : 3 importants, 7 mineurs. Tous corrigés dans la v2.03 finale.
+  - Cause commune des importants : la référence du solde reposait sur une heuristique et n'était gardée qu'en
+    mémoire. Un dépôt ou un retrait en transit pouvait passer pour « déjà compté » : faux arrêt de sécurité ou
+    drawdown oublié. La référence est désormais enregistrée avec le pic.
+  - La sortie d'urgence a lieu à chaque cotation, et non plus une fois par minute. Le 30/11/2011, avec une
+    cotation par seconde dans l'émulateur, la position sort à 15:00:22 pour 22,30, pour un risque prévu de 21,85
+    (contre 46,35 à 15:01:00).
+- **Contre-vérification des corrections.** 3 relecteurs chargés de les mettre en défaut, puis 3 vérificateurs qui
+  ont refait chaque essai.
+  - 11 constats distincts : 1 important, 10 mineurs. Dix sont corrigés dans la v2.03 finale ; le onzième est
+    écarté, avec sa raison (`docs/REVUE.md` §8.2).
+  - L'important : à la fin d'une attente de 24 heures, un dépôt ou un retrait fait pendant l'attente n'était pas
+    reporté sur le pic. Faux arrêt après un retrait de 1 000, drawdown effacé après un dépôt.
 - **Après correction.**
   - Les trades de la v2.03 finale sont identiques octet pour octet à ceux des v2.00, v2.01 et v2.02.
-  - Les 48 scénarios de panne (T1 à T48 : redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
-    calendrier, arrêt de sécurité, changement de compte) se comportent comme prévu.
+  - Les 64 scénarios de panne (T1 à T64 : redémarrages, dépôts et retraits, requotes, verrou, relais, horloge,
+    calendrier, arrêt de sécurité, changement de compte, sortie d'urgence à la seconde) se comportent comme
+    prévu.
   - Les 87 tests des outils passent.
 
 ## 10. Prochaines étapes proposées

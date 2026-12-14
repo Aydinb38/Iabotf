@@ -306,21 +306,22 @@ int main(int argc, char** argv) {
     p[3] = b.c;
     if (has_spread && use_data_spread) E.cfg.spread_points = std::max(1.0, b.sp) + spread_add;
     // quotes of the bar: open, nearer extreme, farther extreme, close, 15 s apart; with --fine-ticks N each 15 s leg
-    // is cut into N quotes on the straight line between its ends (price rounded to the point), for checks made at
-    // every quote (the price then crosses the levels between the extremes)
+    // is cut into N quotes on the straight line between its ends (price normalized to the symbol digits, like a real
+    // quote), for checks made at every quote (the price then crosses the levels between the extremes)
     datetime qt[1 + 3 * 15]; double qp[1 + 3 * 15]; int nq = 0;
     qt[nq] = b.t; qp[nq++] = p[0];
     for (int k = 1; k < 4; k++) {
       if (fine_ticks > 1) {
         for (int j = 1; j <= fine_ticks; j++) {
           qt[nq] = b.t + (k - 1) * 15 + (15 * j) / fine_ticks;
-          qp[nq++] = (j == fine_ticks) ? p[k] : std::round((p[k - 1] + (p[k] - p[k - 1]) * j / fine_ticks) / E.point) * E.point;
+          qp[nq++] = (j == fine_ticks) ? p[k] : NormalizeDouble(p[k - 1] + (p[k] - p[k - 1]) * j / fine_ticks, E.cfg.digits);
         }
       } else { qt[nq] = b.t + k * 15; qp[nq++] = p[k]; }
     }
     for (int k = 0; k < nq; k++) {
       if (k > 0 && (qp[k] == qp[k - 1] || qt[k] == qt[k - 1])) continue;
       if (stop_at > 0 && qt[k] >= stop_at && E.started) { E.stopped = true; break; }   // --stop-at to the second
+      if (qt[k] >= end) break;                                                          // --to to the second
       E.on_tick_price(qt[k], qp[k], k == 0, b.tv);
       if (qt[k] < start) continue;                                                      // --from to the second
       if (!E.started) {

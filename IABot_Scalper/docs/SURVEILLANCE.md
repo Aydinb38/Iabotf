@@ -244,20 +244,22 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
   donné (premier démarrage, réarmement), enregistrée avec le pic. Le solde doit être égal à cette référence plus les
   deals de l'historique datés d'après. Tant que ce n'est pas le cas, l'EA ne relève pas le pic, ne décide aucun
   arrêt et n'entre pas ; il prévient au bout de 10 minutes. Juste après sa propre clôture, il attend jusqu'à
-  2 secondes que l'historique rattrape le solde. Un écart qui dure 24 heures est traité comme un dépôt ou un retrait
-  (pic décalé, nouvelle référence enregistrée, ligne `ATTENTION`, notification) : regarder alors l'onglet
-  `Historique` du terminal. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en attente » au lieu
-  d'un drawdown calculé sur un pic provisoire. Cas rares, à éviter (GUIDE §5) : une opération en cours au moment
-  précis d'un premier démarrage, d'un réarmement ou d'une mise à jour de l'EA.
+  2 secondes que l'historique rattrape le solde. Un écart qui dure 24 heures est traité comme un dépôt ou un retrait,
+  avec les dépôts et retraits faits pendant l'attente (pic décalé, nouvelle référence enregistrée, ligne
+  `ATTENTION`, notification) : regarder alors l'onglet `Historique` du terminal. Le début de l'écart est enregistré :
+  un redémarrage ne relance pas les 24 heures. Pendant l'attente, le bilan quotidien et le panneau affichent « DD en
+  attente » au lieu d'un drawdown calculé sur un pic provisoire. Cas rares, à éviter (GUIDE §5) : une opération en
+  cours au moment précis d'un premier démarrage, d'un réarmement, de la fin d'un écart de 24 heures ou d'une mise à
+  jour de l'EA (pour la mise à jour : faux arrêt de sécurité ou drawdown effacé).
 - **Dépôts et retraits.** Crédits et bonus compris, ils ne comptent ni comme un gain ni comme une perte : le pic
   est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal), et le drawdown en % reste celui
   d'avant l'opération. Ils sont vus même faits le week-end ou pendant l'arrêt de l'EA. Corrections de solde, frais,
   commissions, intérêts, dividendes et taxes comptent dans le résultat.
-- **État durable.** Le pic, la référence du solde et l'arrêt sont gardés dans les variables globales du terminal et dans le fichier
-  `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui, n'expire pas. Un
-  arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé : une coupure pendant
-  l'écriture laisse l'ancien intact. S'il est illisible, l'EA en garde une copie (`_etat.bak`) si elle peut être
-  écrite (sinon la notification le dit), s'arrête par prudence (un arrêt de sécurité était peut-être
+- **État durable.** Le pic, la référence du solde et l'arrêt sont gardés dans les variables globales du terminal et
+  dans le fichier `_etat.csv`. MT5 efface les variables globales après 4 semaines sans accès ; le fichier, lui,
+  n'expire pas. Un arrêt survit donc à un redémarrage, même long. Le fichier est écrit à part puis remplacé : une
+  coupure pendant l'écriture laisse l'ancien intact. S'il est illisible, l'EA en garde une copie (`_etat.bak`) si
+  elle peut être écrite (sinon la notification le dit), s'arrête par prudence (un arrêt de sécurité était peut-être
   perdu) et prévient.
 - **Verrou d'instance.** Une seule instance est active par compte, symbole et magic dans un terminal. Une seconde
   (deuxième graphique, profil chargé deux fois) reste passive : aucun ordre, aucune ligne au journal. Elle prend le
@@ -271,8 +273,9 @@ Somme des R, bande à 95 % (p2,5 / médiane / p97,5) :
 - **Entrée manquée.** S'il n'y a pas de barre à 13:45 Francfort (coupure, trou de cotation, démarrage tardif),
   l'entrée n'est pas rattrapée. Une ligne `REFUS` en donne le motif : jour exclu (férié TARGET, décision BCE, fin
   d'année), démarrage ou relais après l'heure d'entrée, solde et historique pas encore concordants (opération en
-  transit), ou `entree manquee`. Si l'entrée du jour avait déjà été faite avant
-  un redémarrage, l'EA ne l'écrit pas au journal comme un refus (une ligne dans l'onglet `Experts`).
+  transit), ou `entree manquee`. Si l'entrée du jour avait déjà été faite avant un redémarrage ou un relais, même
+  pendant la minute d'entrée, l'EA n'entre pas une seconde fois et ne l'écrit pas au journal comme un refus (une
+  ligne dans l'onglet `Experts`).
 - **Symbole.** En démo et en réel, l'EA ne démarre que sur un symbole dont le nom contient `EURUSD` (suffixe du
   courtier accepté, par exemple `EURUSD.a`).
 - **Perte du jour (2 %).** Elle n'agit qu'entre deux entrées du même jour serveur. C6 n'entre qu'une fois par jour :

@@ -56,7 +56,7 @@ vérifiez, puis réarmez (§7).
 2. **Résultat attendu : 0 erreur, 0 avertissement.**
    - Ce résultat **n'a pas été vérifié par Claude dans MetaEditor**.
    - Le code a été vérifié dans l'émulateur MQL5 du projet : lint, compilation C++ stricte sans aucun
-     avertissement, exécution instrumentée sans erreur, scénarios de robustesse T1 à T48
+     avertissement, exécution instrumentée sans erreur, scénarios de robustesse T1 à T64
      (`reports/fumee/LISEZMOI.md`).
 3. En cas d'erreur ou d'avertissement, transmettre le journal de compilation (onglet `Erreurs`) pour correction.
 
@@ -134,9 +134,9 @@ Automatisation possible avec un terminal de test en mode portable :
    - `IABot_Scalper: pret sur EURUSD (risque …)` ;
    - `… dates de decision BCE chargees (derniere : 2027.12.16)` ;
    - `… journal IABot_Scalper_EURUSD_26120101_<login>_log.csv et export … dans …\Files` ;
-   - `… pic d'equity … (suivi depuis le …)`. La mention `provisoire : solde et historique ecartes de …` signale un
-     dépôt ou un retrait pas encore arrivé dans l'historique du compte : l'EA attend qu'il y arrive (voir « Dépôts et
-     retraits » plus bas) ;
+   - `… pic d'equity … (reference du solde : …)`, avec la date de la référence du solde (voir « Dépôts et retraits »
+     plus bas). La mention `provisoire : solde et historique ecartes de …` signale un dépôt ou un retrait pas encore
+     arrivé dans l'historique du compte : l'EA attend qu'il y arrive ;
    - **aucune ligne** `ATTENTION horloge du serveur…`. Si elle apparaît, l'horloge du serveur ne suit pas la règle
      « New York + 7 h ».
      - L'EA refuse alors toute entrée tant que l'écart demeure, avec une notification à chaque refus.
@@ -167,27 +167,40 @@ dividendes et taxes comptent dans le résultat.
 - Le pic d'equity est décalé dans la même proportion que l'equity (ligne `SOLDE` au journal). Le drawdown en % reste
   celui d'avant l'opération : un retrait ne provoque pas de faux arrêt de sécurité, et un dépôt n'efface pas le
   drawdown en cours (sauf dans les cas rares de la fin de cette liste).
-- L'EA garde une référence : le solde du compte à un instant donné (premier démarrage, réarmement). Le solde doit
-  être égal à cette référence plus les deals de l'historique datés d'après. La référence est enregistrée avec le pic
-  (variables globales et fichier `_etat.csv`) : un redémarrage, un changement de paramètre ou un relais d'instance
-  ne la perd pas.
+- L'EA garde une référence : le solde du compte à un instant donné (premier démarrage, réarmement, fin d'un écart
+  de 24 heures). Le solde doit être égal à cette référence plus les deals de l'historique datés d'après. La
+  référence est enregistrée avec le pic (variables globales et fichier `_etat.csv`) : un redémarrage, un changement
+  de paramètre ou un relais d'instance ne la perd pas.
 - Une opération entre dans le solde et dans l'historique, parfois l'un avant l'autre. Tant que les deux ne
   concordent pas, l'EA attend : il ne relève pas le pic, ne décide aucun arrêt et n'ouvre aucune position. Il
   prévient au bout de 10 minutes (ligne `ATTENTION` et notification). Un dépôt ou un retrait fait juste avant
   13:45 Francfort peut donc faire sauter l'entrée du jour (ligne `REFUS`).
 - Un écart qui dure 24 heures est traité comme un dépôt ou un retrait : pic décalé, nouvelle référence, ligne
-  `ATTENTION` et notification « depuis 24 h ». Regardez alors l'onglet `Historique` du terminal (un deal annulé par
-  le courtier, par exemple). Cette attente n'a lieu qu'une fois : la nouvelle référence est enregistrée.
+  `ATTENTION` et notification « depuis 24 h ». Les dépôts et retraits faits pendant ces 24 heures sont reportés en
+  même temps (« depots/retraits de l'attente »). Regardez alors l'onglet `Historique` du terminal (un deal annulé
+  par le courtier, par exemple). Le début de l'écart est enregistré : un redémarrage, un changement de paramètre ou
+  un relais reprend le compte des 24 heures sans le recommencer, et l'alerte donne alors la durée réelle. Cette
+  attente n'a lieu qu'une fois : la nouvelle référence est enregistrée.
+- Une référence prise dans la seconde même de l'entrée (premier démarrage, ou fin d'un écart de 24 heures, à 13:45
+  Francfort) fait refuser l'entrée du jour (`REFUS reference du solde datee de cette seconde ou d'apres`) : le deal
+  d'entrée, daté d'avant la référence, ne serait pas compté.
 - Cas rares, à éviter :
   - une opération déjà dans l'historique, mais pas encore dans le solde, au moment où une référence est prise
     (premier démarrage, réarmement, écart de 24 heures) : l'EA attend 24 heures avant de la traiter comme un dépôt
     ou un retrait ;
-  - premier démarrage de la v2.03 à la place d'une version précédente : une opération en cours à cet instant peut
-    être mal reportée sur le pic (oubliée ou comptée deux fois). Vérifiez le pic affiché au démarrage (onglet
-    `Experts`).
+  - premier démarrage de la v2.03 à la place d'une version précédente : une opération en cours à cet instant (dans
+    le solde mais pas encore dans l'historique, ou l'inverse) est oubliée ou comptée deux fois. Effet : faux arrêt
+    de sécurité dans la minute, ou drawdown effacé sans message. Avant la mise à jour, vérifiez que la dernière
+    opération figure à la fois dans le solde et dans l'onglet `Historique`. Au démarrage, le pic affiché (onglet
+    `Experts`) doit être celui du dernier bilan quotidien, décalé seulement par les lignes `SOLDE` des opérations
+    déjà dans le solde. Sinon, un réarmement (§7) repart de l'equity actuelle : il oublie aussi le drawdown d'avant.
 
   Pour les éviter : pas de dépôt ni de retrait juste avant un premier démarrage, un réarmement ou une mise à jour de
   l'EA.
+- Limite connue : la référence ne change qu'au premier démarrage, au réarmement et après un écart de 24 heures. Un
+  deal déjà compté qui sortirait ensuite de l'historique sans changer le solde (archivage par le courtier, non
+  observé sur MT5) serait, au bout de 24 heures, traité comme un dépôt (le drawdown grossit, faux arrêt possible)
+  ou comme un retrait (le drawdown baisse d'autant).
 
 ## 6. Passage en réel (déconseillé)
 

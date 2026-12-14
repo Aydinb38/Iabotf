@@ -4,9 +4,9 @@ Chaque version est identifiée par son numéro (`#property version` de l'EA) et 
 Toute modification du code ou des réglages par défaut crée une **nouvelle stratégie**, à revalider sur des données
 postérieures au 2026-12-11 (`docs/SPEC.md` §3.5).
 
-## v2.03 — 2026-12-13 : corrections des deuxième et troisième revues
+## v2.03 — 2026-12-14 : corrections des deuxième et troisième revues et des vérifications
 
-Détail des constats et de leurs corrections : `docs/REVUE.md` §5 à §7. **Les trades sont identiques à ceux des
+Détail des constats et de leurs corrections : `docs/REVUE.md` §5 à §8. **Les trades sont identiques à ceux des
 v2.00, v2.01 et v2.02** : les corrections touchent le fonctionnement en démo et en réel (solde, verrou,
 redémarrages, notifications), pas la logique de trading.
 
@@ -22,21 +22,28 @@ redémarrages, notifications), pas la logique de trading.
 - **EURUSD seulement.** En démo et en réel, l'EA refuse de démarrer sur un symbole dont le nom ne contient pas
   `EURUSD`. Un suffixe du courtier (`EURUSD.a`) est accepté.
 - **Un seul terminal par compte** (`docs/GUIDE_INSTALLATION.md` §5) : le verrou ne voit pas un second terminal.
+- **Pas de dépôt ni de retrait juste avant la mise à jour.** Au premier démarrage, la v2.03 prend une référence du
+  solde. Une opération en cours à cet instant est oubliée ou comptée deux fois sur le pic : faux arrêt de sécurité
+  dans la minute, ou drawdown effacé. Avant : vérifiez que la dernière opération figure dans le solde et dans
+  l'onglet `Historique`. Après : vérifiez le pic affiché au démarrage (onglet `Experts`, `docs/GUIDE_INSTALLATION.md`
+  §5).
 
 **EA :**
-- **Solde contrôlé contre l'historique.** Tant que le solde n'est pas expliqué par l'historique des deals (dépôt ou
-  retrait pas encore arrivé dans l'historique), l'EA ne relève pas le pic, ne décide aucun arrêt et n'entre pas.
-  Au démarrage, un écart positif figé pendant 10 minutes (historique archivé) devient la référence, avec une ligne
-  `ATTENTION`. Un écart apparu en cours de route, ou négatif, est une opération en transit : attendue, notifiée
-  après 10 minutes, prise comme référence après 24 heures seulement. Juste après sa propre clôture, l'EA attend
-  jusqu'à 2 s que l'historique rattrape le solde avant de refuser une entrée (modules 1 et 2 activés : la jambe 2
-  entre à la minute où la 1 sort).
+- **Solde contrôlé contre l'historique.** L'EA garde une référence : le solde (crédit compris) au premier
+  démarrage ou au réarmement, enregistrée avec le pic. Le solde doit être égal à cette référence plus les deals datés
+  d'après. Sinon (dépôt ou retrait pas encore dans l'historique, ou l'inverse), l'EA ne relève pas le pic, ne décide
+  aucun arrêt et n'entre pas ; il prévient après 10 minutes. Un écart stable pendant 24 heures est traité comme un
+  dépôt ou un retrait, avec les dépôts et retraits faits pendant l'attente, puis une nouvelle référence est
+  enregistrée. Le début de l'écart est enregistré : un redémarrage ne relance pas les 24 heures. Juste après sa
+  propre clôture, l'EA attend jusqu'à 2 s que l'historique rattrape le solde avant de refuser une entrée (modules 1
+  et 2 activés : la jambe 2 entre à la minute où la 1 sort).
 - **Dépôts et retraits du week-end vus.** L'historique est lu jusqu'à sa fin, et non plus jusqu'à la dernière
   cotation reçue, qui reste bloquée au vendredi soir. Un dépôt du dimanche n'est plus compté deux fois, un retrait
   du dimanche n'est plus pris pour une perte.
 - **Pic décalé en proportion** de l'equity. Un retrait pendant un drawdown ne fait plus monter le drawdown en %.
-- **Nouvel état** (premier démarrage, ou état perdu) : les opérations de solde sont suivies depuis une heure avant
-  le démarrage, pour compter un retrait déjà dans le solde mais arrivé plus tard dans l'historique.
+- **Nouvel état** (premier démarrage, état perdu, réarmement) : pic = equity et référence prise à cet instant ; une
+  opération encore en transit y est déjà comprise. **État d'une version précédente** : les dépôts et retraits déjà
+  visibles sont reportés sur le pic, puis la référence est prise.
 - **Relais d'instance.** L'instance passive qui prend le relais relit l'état (arrêt de sécurité, pic) au lieu de
   garder celui de son démarrage, ouvre le journal et le notifie avec son profil de risque. Une instance passive
   n'écrit plus dans le journal. Un battement figé n'est tenu pour abandonné qu'au second constat. Relais dans la
@@ -60,8 +67,9 @@ redémarrages, notifications), pas la logique de trading.
 
 **Troisième revue** (`docs/REVUE.md` §6 ; scénarios T37 à T48 de `reports/fumee/scenarios_v203.txt`) :
 - **Arrêt de sécurité (bloquant, défaut présent depuis la v2.02)** : le stop manquant est reposé et la sortie
-  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011 (T37), la position sort à 15:01:00
-  pour -46,35 au lieu de 15:05:30 pour -102,60.
+  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011 (T37), la position sortait à
+  15:05:30 pour -102,60 ; après cette correction, à 15:01:00 pour -46,35 ; depuis la vérification ciblée (sortie
+  d'urgence à chaque cotation), à 15:00:22 pour -22,30.
 - **Sortie d'urgence impossible** (Algo Trading coupé, rejet) : notifiée tout de suite, avec « AUCUN STOP chez le
   courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA, de démarrage refusé et d'arrêt de sécurité
   comptent aussi les positions sans stop.
@@ -78,6 +86,36 @@ redémarrages, notifications), pas la logique de trading.
 - **Changement de `InpNewsCurrencies`** sans redémarrer le terminal : annonces rechargées (T46).
 - **Dates BCE ajoutées** : dans l'ordre (T47). **Copie `.bak`** : son échec est signalé (T48).
 
+**Vérification ciblée des corrections** (`docs/REVUE.md` §7 ; scénarios T49 à T59) :
+- **Référence du solde enregistrée** (3 constats importants). Elle remplace l'heuristique de l'« historique
+  archivé », qui n'était gardée qu'en mémoire. Un redémarrage, un changement de paramètre ou un relais pendant une
+  opération en transit ne provoquent plus de faux arrêt et n'effacent plus le drawdown (T49, T50, T55, T59). Deux
+  opérations proches, un retrait visible dans l'historique avant le solde, un dépôt arrivé avec des frais : chacun
+  est reporté une seule fois sur le pic (T51 à T53). Un écart durable n'impose qu'une attente de 24 h (T57).
+- **Sortie d'urgence à chaque cotation**, au lieu d'une fois par minute : le 30/11/2011, sortie à 15:00:22 pour
+  -22,30, pour un risque prévu de 21,85 (T37).
+- **Messages.** Position sans stop au changement de compte ou à l'arrêt de l'EA : « poser un stop a la main ou
+  relancer l'EA (fermeture apres 5 min 30) » (T38, T58). Drawdown « en attente » au relais pendant un écart (T55).
+  Pendant l'arrêt de sécurité, la notification d'écart ne promet plus la reprise des entrées (T56).
+- **Documents** : GUIDE §5 et SURVEILLANCE §5-6 décrivent l'attente, l'écart durable, les cas rares et la conduite
+  à tenir devant une position sans stop.
+
+**Contre-vérification adversariale** (`docs/REVUE.md` §8 ; scénarios T60 à T64) :
+- **Opérations pendant une attente de 24 heures** (important) : reportées sur le pic avec l'écart. Avant, un retrait
+  de 1 000 fait pendant l'attente provoquait un faux arrêt de sécurité, et un dépôt effaçait le drawdown (T60).
+- **Attente enregistrée** : début, valeur de l'écart et alerte envoyée sont gardés dans les variables globales. Un
+  redémarrage, un changement de paramètre ou un relais ne relancent plus l'alerte ni les 24 heures ; l'alerte donne
+  la durée réelle de l'écart (T61, T50).
+- **Référence prise dans la seconde de l'entrée** : l'entrée du jour est refusée, au lieu d'un écart parasite égal à
+  la commission puis d'un jour sans entrée (T62).
+- **Sortie d'urgence après une réinitialisation** : les positions sans stop sont comptées dès l'activation, et non à
+  la minute suivante (T63).
+- **Pas de seconde entrée** après un redémarrage ou un relais pendant la minute d'entrée, quand l'entrée du jour a
+  déjà été faite puis fermée (défaut ancien, T64).
+- **Ligne de démarrage** : « pic d'equity … (reference du solde : …) » au lieu de « (suivi depuis le …) ».
+- **Non retenu** : le rafraîchissement quotidien de la référence (raison : `docs/REVUE.md` §8.2). Limite
+  documentée (GUIDE §5).
+
 **Outils :**
 - `surveillance.py suivi` : la règle du drawdown (critère 2) est calculée en R au risque du profil, comme la
   simulation. Les dépôts et retraits ne la faussent plus ; le drawdown en argent n'est plus qu'affiché. Nouvelle
@@ -93,7 +131,9 @@ redémarrages, notifications), pas la logique de trading.
 l'arrêt (`--deinit-login`), suffixes de symbole, dépôt initial inscrit dans l'historique, `OnDeinit` appelé après un
 échec d'`OnInit`. Troisième revue : opérations de compte typées, avec ou sans retard de l'historique (`--acct-op`,
 `--hist-deal`), crédit du compte, phase du minuteur (`--timer-phase`), changement de paramètre en cours de run
-(`--reinit-at`).
+(`--reinit-at`). Vérification ciblée : cotations fines (`--fine-ticks N`, N cotations par tranche de 15 s) et
+`--from` / `--stop-at` à la seconde. Contre-vérification : prix des cotations fines normalisés (plus de cotation en
+double), `--to` à la seconde.
 
 **Statistiques :** Monte Carlo sans trade sauté : drawdown p95 de 10,6 % par blocs (au lieu de 10,4 %) et 6,6 % en
 tirage indépendant. Verdict inchangé : **NON VALIDÉ**.

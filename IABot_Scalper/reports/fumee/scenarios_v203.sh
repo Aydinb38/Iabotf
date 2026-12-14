@@ -7,12 +7,15 @@
 # Usage : S=/chemin/de/travail bash reports/fumee/scenarios_v203.sh > scenarios_v203.txt
 # v2.03 : le solde doit etre explique par l'historique des deals avant tout pic, drawdown ou entree. Comme sur un vrai
 # compte, l'historique commence donc par le depot initial (deal de solde) : l'emulateur l'ajoute a un demarrage neuf,
-# les etats ecrits a la main ci-dessous le contiennent (ligne $DEP), sauf T34 et T53 qui testent son absence.
+# les etats ecrits a la main ci-dessous le contiennent (ligne $DEP), sauf T34, T53 et T54 (historique archive).
 # Ils contiennent aussi la reference du solde de la v2.03 finale (variable globale _ancb : solde a l'heure _since,
-# apres le depot initial), sauf T54 qui teste l'etat d'une version precedente.
+# apres le depot initial), sauf T54 (etat d'une version precedente) et t42_s0 (rearme au demarrage).
 # T37 a T48 : constats de la troisieme revue (options de l'emulateur --timer-phase, --acct-op, --hist-deal, --reinit-at).
 # T49 a T59 : verification ciblee de ces corrections (reference du solde enregistree, sortie d'urgence a chaque
 # cotation ; option --fine-ticks : une cotation par seconde sur le trajet de la minute).
+# T60 a T64 : contre-verification (operation pendant une attente de 24 h, attente reprise apres un redemarrage,
+# reference prise dans la seconde d'entree, positions sans stop comptees des la reinitialisation, pas de seconde
+# entree apres un redemarrage dans la minute d'entree).
 set -u
 S=${S:?definir S (dossier de travail)}
 D=$S/scen203
@@ -330,7 +333,7 @@ echo "### T50 idem, changement de parametre a 10:12 pendant l'attente (depot vis
 run t50 --live --load-state $D/t49_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:25:00|2025-10-07 20:00:00|1000|2" --reinit-at "2025-10-08 10:12|5|InpNotify=true"
 grep -E "reinit at|pic d|NOTIFICATION.*ARRET|trades  |rc=" $D/t50/out.txt | head -5
 show $D/t50 $LIVE_LOG "SOLDE|ARRET" 3
-echo "### T51 deux operations proches : a) depot en transit (visible 10:15) puis depot de 500 a 10:20 ; b) puis retrait de 500 a 10:20, historique 15 min en retard"
+echo "### T51 deux operations proches : a) depot en transit (visible 10:15) puis depot de 500 a 10:20 ; b) depot visible a 10:30 et retrait de 500 a 10:20 (historique 15 min en retard) : deux operations en transit, reportees ensemble (+500)"
 etat $D/t51_state.txt 6000 5000
 run t51a --live --load-state $D/t51_state.txt --from "2025-10-08 10:00" --to 2025-10-11 --hist-deal "2025-10-08 10:15:00|2025-10-07 20:00:00|1000|2" --acct-op "2025-10-08 10:20:00|500|2"
 grep -E "NOTIFICATION.*ARRET|trades  |rc=" $D/t51a/out.txt | head -3
@@ -380,4 +383,49 @@ GV=(); b=1759907460; for m in $(seq 11 40); do GV+=(--gv-at "2025-10-08 10:$m=${
 run t59 --live --load-state $D/t59_state.txt --from "2025-10-08 10:00" --to 2025-10-10 --hist-deal "2025-10-08 10:15:00|2025-10-07 20:00:00|1000|2" --gv-at "2025-10-08 10:11=${K}_owner=999" "${GV[@]}" --gv-at "2025-10-08 10:30=${K}_balops=1000" --gv-at "2025-10-08 10:30=${K}_peak=6000"
 grep -E "pic d|NOTIFICATION.*(relais|passive|ARRET)|trades  |rc=" $D/t59/out.txt | head -5
 show $D/t59 $LIVE_LOG "VERROU|SOLDE|ARRET" 4
+echo "### T60 ecart permanent de -100 et operation pendant l'attente de 24 h : reportee avec l'ecart, ni faux arret ni drawdown efface"
+echo "a) retrait de 1000 a 16:30 (pic 5000) : pic 3900 attendu, DD 0 %"
+etat $D/t60a_state.txt 4900 5000
+run t60a --live --load-state $D/t60a_state.txt --from 2025-10-01 --to 2025-10-04 --acct-op "2025-10-01 16:30:00|-1000|2"
+grep -E "NOTIFICATION.*(ecartes|ARRET)|^2025.10.02 00:05.*NOTIFICATION|rc=" $D/t60a/out.txt | head -4
+show $D/t60a $LIVE_LOG "ATTENTION|ARRET|ENTREE" 5
+echo "b) depot de 1000 a 16:30 (pic 5500, DD 10,9 %) : pic 6490 attendu, DD 9,09 %"
+etat $D/t60b_state.txt 4900 5500
+run t60b --live --load-state $D/t60b_state.txt --from 2025-10-01 --to 2025-10-04 --acct-op "2025-10-01 16:30:00|1000|2"
+grep -E "NOTIFICATION.*(depuis 24 h|ARRET)|^2025.10.02 00:05.*NOTIFICATION|rc=" $D/t60b/out.txt | head -3
+show $D/t60b $LIVE_LOG "ATTENTION|ARRET" 3
+echo "### T61 ecart permanent de -100 : attente de 24 h reprise apres un changement de parametre ou un redemarrage (une seule alerte, decision le 02 a 00:04)"
+echo "a) changement de parametre a 18:30"
+etat $D/t61_state.txt 4900 5000
+run t61a --live --load-state $D/t61_state.txt --from 2025-10-01 --to 2025-10-04 --reinit-at "2025-10-01 18:30|5|InpNotify=true"
+grep -E "reinit at|NOTIFICATION.*ecartes|rc=" $D/t61a/out.txt | head -4
+show $D/t61a $LIVE_LOG "ATTENTION|ENTREE" 5
+echo "b) EA arrete a 00:09 (avant l'alerte des 10 min), relance a 00:30 : observation gardee"
+run t61b --live --load-state $D/t61_state.txt --from 2025-10-01 --stop-at "2025-10-01 00:09" --save-state $D/t61b/state.txt
+grep -E "_gap[tvn] " $D/t61b/state.txt
+again t61c t61b --live --load-state $D/t61b/state.txt --from "2025-10-01 00:30" --to 2025-10-04
+grep -E "NOTIFICATION.*ecartes|rc=" $D/t61c/out.txt | head -3
+show $D/t61c $LIVE_LOG "ATTENTION|ENTREE" 5
+echo "### T62 reference du solde prise dans la seconde de l'entree : entree du jour refusee, pas d'ecart parasite (commission hors de la somme)"
+echo "a) fin d'un ecart de 24 h a 14:45:00"
+etat $D/t62_state.txt 4900 5000
+run t62a --live --load-state $D/t62_state.txt --from "2025-10-01 14:45" --to 2025-10-06
+grep -E "NOTIFICATION.*ecartes|rc=" $D/t62a/out.txt | head -4
+show $D/t62a $LIVE_LOG "ATTENTION|REFUS|ENTREE" 6
+echo "b) premier demarrage a 14:45:00 (compte connecte a l'heure d'entree)"
+run t62b --live --from "2025-10-08 14:30" --login-from "2025-10-08 14:45" --to 2025-10-11
+grep -E "pic d|NOTIFICATION.*ecartes|rc=" $D/t62b/out.txt | head -3
+show $D/t62b $LIVE_LOG "ATTENTION|REFUS|ENTREE" 5
+echo "### T63 changement de parametre a 15:00:16 avec une position sans stop (stop refuse) : sortie d'urgence a la cotation qui franchit le stop voulu (15:00:22)"
+run t63a --live --ignore-sltp-on-open --reject-sltp --fine-ticks 15 --load-state $D/t38_state.txt --from "2011-11-30 10:00" --to "2011-11-30 16:00" --reinit-at "2011-11-30 15:00:16|5|InpNotify=true"
+grep -E "reinit at|final balance|NOTIFICATION.*fermee par l'EA|rc=" $D/t63a/out.txt
+echo "puis changement de compte a 15:00:19 : le message compte la position sans stop"
+run t63b --live --ignore-sltp-on-open --reject-sltp --fine-ticks 15 --load-state $D/t38_state.txt --from "2011-11-30 10:00" --reinit-at "2011-11-30 15:00:16|5|InpNotify=true" --stop-at "2011-11-30 15:00:19" --deinit-reason 6 --deinit-login 7777
+grep -E "NOTIFICATION.*EA arrete|rc=" $D/t63b/out.txt
+echo "### T64 redemarrage dans la minute d'entree apres une entree deja fermee (sortie d'urgence a 15:00:22) : pas de seconde entree"
+run t64a --live --ignore-sltp-on-open --reject-sltp --fine-ticks 15 --load-state $D/t38_state.txt --from "2011-11-30 10:00" --stop-at "2011-11-30 15:00:39" --save-state $D/t64a/state.txt
+grep -E "NOTIFICATION.*fermee par l'EA|state saved|rc=" $D/t64a/out.txt
+again t64b t64a --live --reject-sltp --fine-ticks 15 --load-state $D/t64a/state.txt --from "2011-11-30 15:00:40" --to "2011-11-30 16:00"
+grep -E "entree du jour deja faite|final balance|rc=" $D/t64b/out.txt
+echo "entrees au journal :"; grep -c "ENTREE" $D/t64b/$LIVE_LOG
 echo FIN

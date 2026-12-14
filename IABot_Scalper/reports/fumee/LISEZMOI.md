@@ -16,7 +16,7 @@ L'EA a été compilé puis exécuté dans l'émulateur MQL5 du projet (`tools/mq
 4. version instrumentée AddressSanitizer + UBSan, avec détection des divisions flottantes par zéro.
 
 - Commande de compilation : `bash tools/mql5emu/build.sh IABot_Scalper/mql5/IABot_Scalper/IABot_Scalper.mq5 <dossier>`.
-- Source testée : `IABot_Scalper.mq5` v2.03 finale, sha256 `003d04b5…78270`, en ASCII pur.
+- Source testée : `IABot_Scalper.mq5` v2.03 finale, sha256 `924a20e8…c24d5`, en ASCII pur.
 - Tous les runs ci-dessous utilisent la version instrumentée.
 
 Le mode « réel simulé » de l'émulateur (`--live`) reproduit ce que le testeur ne montre pas :
@@ -37,7 +37,10 @@ Ajouts de la v2.03 (deuxième et troisième revues) :
   dans l'historique à une heure choisie (`--hist-deal`) ;
 - variables globales posées ou effacées en cours de run, comme par une autre instance (`--gv-at`) ;
 - compte changé avant `OnDeinit` (`--deinit-login`) et changement de paramètre en cours de run (`--reinit-at`) ;
-- dépôt initial inscrit dans l'historique, comme sur un vrai compte.
+- dépôt initial inscrit dans l'historique, comme sur un vrai compte ;
+- cotations fines : N cotations par tranche de 15 s du trajet de la minute, prix interpolés et normalisés aux
+  chiffres du symbole (`--fine-ticks N`) ; par défaut, 4 cotations par minute (ouverture, extrêmes, clôture) ;
+- début, fin et arrêt du run à la seconde (`--from`, `--to`, `--stop-at`).
 
 ## 1. Testeur, un mois (octobre 2025), réglages par défaut
 
@@ -74,17 +77,20 @@ Ce qui est vérifié :
   l'EA. Il contient les 10 trades, ceux d'avant le redémarrage compris. Il est identique octet pour octet à celui des
   v2.01 et v2.02.
 - **Fichiers du réel.** Leur nom porte le numéro de compte (`…_5012345_…`). Le fichier d'état `_etat.csv` garde le
-  pic d'equity, le début du suivi, les opérations de solde, l'arrêt de sécurité et la marque du réarmement
-  (`rst`).
+  pic d'equity, la référence du solde (`ancb`) et l'heure qui la suit (`since`), les dépôts et retraits déjà
+  reportés sur le pic (`balops`), l'arrêt de sécurité (`halt`) et la marque du réarmement (`rst`). L'observation
+  d'un écart entre le solde et l'historique (début, valeur, alerte envoyée) n'est gardée que dans les variables
+  globales (`gapt`, `gapv`, `gapn`).
 - Bilan quotidien envoyé par notification. 0 rejet, code retour 0.
 
-## 3. Scénarios de robustesse T1 à T48
+## 3. Scénarios de robustesse T1 à T64
 
 Script : `scenarios_v203.sh`, prérequis dans son en-tête. Sortie complète : `scenarios_v203.txt`. Le numéro T16
-n'est pas utilisé. T1 à T22 viennent de la première revue, T23 à T36 de la deuxième, T37 à T48 de la troisième.
+n'est pas utilisé. T1 à T22 viennent de la première revue, T23 à T36 de la deuxième, T37 à T48 de la troisième,
+T49 à T59 de la vérification ciblée (`docs/REVUE.md` §7), T60 à T64 de la contre-vérification (§8).
 
 Bilan : **tous les scénarios donnent le résultat attendu**. Aucune erreur de l'assainisseur (ASan, UBSan) dans les
-69 runs. Les codes retour non nuls (3) sont les démarrages refusés voulus : T5, T11, T28, T31, T43 et T47.
+95 runs. Les codes retour non nuls (3) sont les démarrages refusés voulus : T5, T11, T28, T31, T43 et T47.
 
 | # | Situation simulée | Résultat attendu et observé |
 |---|---|---|
@@ -119,17 +125,17 @@ Bilan : **tous les scénarios donnent le résultat attendu**. Aucune erreur de l
 | T27 | Relais d'une instance arrêtée en arrêt de sécurité | Arrêt maintenu au relais, notifié |
 | T28 | Démarrage refusé : paramètre invalide, symbole GBPUSD, position ouverte ; `EURUSD.a` | Refus notifiés, avec la position ouverte ; suffixe accepté |
 | T29 | Fichier d'état illisible sans variables globales | Copie `.bak`, ligne `ANOMALIE`, arrêt par prudence, aucune entrée |
-| T30 | Stop refusé puis franchi (30/11/2011) | Fermeture par l'EA 60 s après l'entrée, notifiée « AVANT la duree minimale » |
+| T30 | Stop refusé puis franchi (30/11/2011, une cotation par seconde) | Fermeture par l'EA à la première cotation au-delà du stop voulu, 22 s après l'entrée, notifiée « AVANT la duree minimale » |
 | T31 | Date BCE 2082 pour 2028 | Démarrage refusé |
 | T32 | Vendredi saint 2019 sans barre de 13:45 | `REFUS` « jour ferie TARGET (barre de 13:45 absente) » |
 | T33 | Changement de compte avec une position ouverte | Notification qui cite le compte chargé ; état écrit sous ce compte |
-| T34 | Historique sans le dépôt initial (archivé) | Attente de 10 min, écart pris comme référence (`ATTENTION`), entrées normales |
+| T34 | Historique sans le dépôt initial (archivé) | Référence prise au démarrage : pas d'attente, entrées normales |
 | T35 | Premier démarrage à 14:50 | `REFUS` « pas d'entree apres ce demarrage » ; entrée normale le lendemain |
 | T36 | Modules 1 et 2, deal de clôture en retard dans l'historique | Retard de 0,8 s : la jambe 2 entre ; retard de 5 s : refus motivé |
-| T37 | Arrêt de sécurité pendant une position sans stop au-delà de son stop (30/11/2011, pic 5 840) | Sortie d'urgence maintenue : fermeture à 15:01:00, -46,35, notifiée « AVANT la duree minimale » |
-| T38 | Sortie d'urgence impossible (Algo Trading coupé après un redémarrage) | À l'arrêt de l'EA : « 1 SANS STOP chez le courtier ». Après le redémarrage, échec de la sortie d'urgence notifié tout de suite : « AUCUN STOP chez le courtier : la fermer a la main » |
+| T37 | Arrêt de sécurité pendant une position sans stop, puis stop voulu franchi (30/11/2011, pic 5 840) | Sortie d'urgence maintenue pendant l'arrêt. Une cotation par seconde : fermeture à 15:00:22, -22,30 pour un risque prévu de 21,85, notifiée « AVANT la duree minimale ». Quatre cotations par minute : fermeture à 15:00:30, au plus haut de la minute, -47,35 |
+| T38 | Sortie d'urgence impossible (Algo Trading coupé après un redémarrage) | À l'arrêt de l'EA : « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». Après le redémarrage, échec de la sortie d'urgence notifié dès la cotation qui franchit le stop (15:00:22) : « AUCUN STOP chez le courtier : la fermer a la main » |
 | T39 | Opération de solde en transit plus de 10 min : dépôt de 1 000, retrait de 600 en Prudent, dépôt fait EA arrêté, historique en avance | Entrées suspendues et notification à 10 min ; opération comptée une seule fois à son arrivée ; aucun faux arrêt |
-| T40 | Premier démarrage, retrait de la veille pas encore dans l'historique | Pic = equity (4 000) ; bilan « DD en attente » ; aucun faux arrêt |
+| T40 | Premier démarrage, retrait de la veille pas encore dans l'historique | Pic = equity (4 000), référence prise au démarrage : pas d'attente, aucun faux arrêt |
 | T41 | Bonus de 1 000, puis bonus retiré | Traités comme un dépôt et un retrait (lignes `SOLDE`), pas d'arrêt |
 | T42 | Changement de compte avec `InpResetHalt` laissé à `true` | Marque `rst` sans numéro de compte ; l'autre compte reste arrêté (« sans effet sur le compte 7000001 ») ; `false` puis `true` le réarme |
 | T43 | Démarrage refusé sur un autre graphique pendant qu'une instance active tient la position | La notification ne dit plus que la position est abandonnée |
@@ -138,6 +144,22 @@ Bilan : **tous les scénarios donnent le résultat attendu**. Aucune erreur de l
 | T46 | Devise ajoutée à `InpNewsCurrencies` par un changement de paramètre | Annonces rechargées : `REFUS` pour l'annonce GBP |
 | T47 | Date BCE ajoutée avec une année trop petite (2027.03.09 pour 2028.03.09) | Démarrage refusé : date hors de l'ordre |
 | T48 | Fichier d'état illisible et copie `.bak` impossible | Notification « copie ... impossible, erreur 5004 », arrêt par prudence |
+| T49 | Dépôt de 1 000 fait EA arrêté en drawdown de 14,6 % (pic 5 855), visible dans l'historique 15 min après le redémarrage | Attente et notification à 10 min ; pic 5 855 → 7 026 à l'arrivée : drawdown gardé, arrêt anticipé à 14:45 (marge 27,90 < risque 30) |
+| T50 | Idem, avec un changement de paramètre pendant l'attente | Référence et attente gardées : une seule alerte (10:10), un seul report sur le pic (10:25), même arrêt anticipé |
+| T51 | Deux opérations proches : dépôt en transit puis dépôt de 500 ; puis retrait de 500, historique 15 min en retard | a) deux lignes `SOLDE` (pic 5 000 → 6 000 → 6 500) ; b) une seule ligne `SOLDE` de +500 net (pic 5 000 → 5 500) |
+| T52 | Dépôt de 1 000 et frais de 10, faits EA arrêté, arrivés ensemble dans l'historique | Une ligne `SOLDE` de 1 000 (pic 5 000 → 6 002) ; les frais restent dans le résultat |
+| T53 | Premier démarrage sans historique, Prudent : retrait de 600 visible dans l'historique 15 min avant le solde | Attente, puis `SOLDE` -600 (pic 5 012,50 → 4 411,80) ; aucun faux arrêt |
+| T54 | État d'une version précédente (sans référence), drawdown de 12,3 % (pic 5 700), dépôt visible avant le solde | Drawdown gardé ; `SOLDE` 1 000 : pic 5 700 → 6 836,73 |
+| T55 | Relais pris pendant un retrait de 1 000 en transit | Notification et ligne `VERROU` : « drawdown en attente » ; `SOLDE` -1 000 à l'arrivée ; aucun faux arrêt |
+| T56 | Dépôt en transit pendant l'arrêt de sécurité | Notification « aucune entree avant le rearmement » ; pic 6 000 → 7 200 à l'arrivée |
+| T57 | Écart permanent de -100 (deal annulé par le courtier) | 24 h sans entrée, puis écart traité comme un retrait (pic 5 000 → 4 900) et nouvelle référence enregistrée ; après un redémarrage, pas de nouvelle attente (2 trades) |
+| T58 | Changement de compte avec une position sans stop (stop refusé) | « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) » |
+| T59 | Instance redevenue active après une période passive, pendant laquelle un dépôt a été reporté par l'autre instance | État relu au relais (pic 6 000, drawdown 0,00 %) ; dépôt non compté deux fois |
+| T60 | Écart permanent de -100 et opération pendant l'attente de 24 h : a) retrait de 1 000 (pic 5 000) ; b) dépôt de 1 000 (pic 5 500) | Opération reportée avec l'écart à 24 h (« depots/retraits de l'attente ») : a) pic 5 000 → 3 900, drawdown 0,00 %, entrées les 02 et 03 ; b) pic 5 500 → 6 490, drawdown 9,09 % |
+| T61 | Écart permanent de -100 : a) changement de paramètre à 18:30 ; b) EA arrêté à 00:09, avant l'alerte, et relancé à 00:30 | Attente reprise : une seule alerte (a : 00:14 ; b : 00:30, avec la durée réelle), décision le 02 à 00:04, entrées les 02 et 03 |
+| T62 | Référence du solde prise dans la seconde de l'entrée : a) fin d'une attente de 24 h à 14:45:00 ; b) premier démarrage à 14:45:00 | `REFUS reference du solde datee de cette seconde ou d'apres`, entrées les jours suivants, aucun écart parasite |
+| T63 | Changement de paramètre à 15:00:16 avec une position sans stop (30/11/2011, une cotation par seconde) | Sortie d'urgence à 15:00:22, -22,30 ; puis, changement de compte à 15:00:19 : « 1 SANS STOP chez le courtier » |
+| T64 | Redémarrage à 15:00:40, dans la minute d'entrée, après une entrée déjà fermée (sortie d'urgence à 15:00:22) | « entree du jour deja faite avant ce demarrage » : une seule entrée |
 
 ## 4. Non-régression de la logique de trading
 
