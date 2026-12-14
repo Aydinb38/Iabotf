@@ -1,4 +1,4 @@
-# IABot_Scalper v2.03 finale (sha256 003d04b5...78270), emulateur MQL5, barres par_eurusd.csv, 2008-01-01 -> 2025-11-29, depot 5000
+# IABot_Scalper v2.03 finale (sha256 924a20e8...c24d5), emulateur MQL5, barres par_eurusd.csv, 2008-01-01 -> 2025-11-29, depot 5000
 # Options : --set InpMaxDDPct=50 --set InpLogDecisions=false (C8 : + InpM2Enabled=true ; C10 : + InpM1EntryHHMM=1330)
 # Comparaison octet pour octet des fichiers de trades (cmp) :
 #   c6 : trades identiques a ceux de la v2.02 (donc des v2.00 et v2.01)

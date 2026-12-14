@@ -8,7 +8,7 @@ IABot_Scalper_EURUSD_26120101_tester_log.csv
 IABot_Scalper_EURUSD_26120101_tester_trades.csv
 trades.csv
 ### T2 redemarrage en reel (arret 14:50 position ouverte, reprise)
-2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.09.30 23:04)
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.01 00:04)
 2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5000.00, DD 0.00%, actif
 2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5003.90, DD 0.04%, actif
 2025.10.03 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5007.65, DD 0.01%, actif
@@ -19,7 +19,7 @@ trades.csv
 state saved at 2025.10.08 14:49:45 with 1 open position(s), balance 5013.88
 rc=0
 deal 1 1 1759277040 1759277040000 2 0 0 0 0 0 5000 0 0 0 0 0 0 deposit
-2025.10.08 14:50:00  IABot_Scalper: pic d'equity 5026.77 (suivi depuis le 2025.09.30 23:04)
+2025.10.08 14:50:00  IABot_Scalper: pic d'equity 5026.77 (reference du solde : 2025.10.01 00:04)
 2025.10.08 14:50:00  IABot_Scalper: position #1015 du module 1 reprise, sortie prevue 2025.10.08 12:00 UTC
 trades                : 10  (won 8, lost 2, win rate 80.0%)
 rc=0
@@ -90,7 +90,7 @@ rc=0
 rc=0
 ### T10 compte connecte a 10:00 seulement
 2025.10.01 00:04:00  IABot_Scalper: compte pas encore connecte : initialisation au premier tick ou a la minute suivante
-2025.10.01 10:00:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.10.01 09:00)
+2025.10.01 10:00:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.01 10:00)
 rc=0
 2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
 2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
@@ -151,12 +151,12 @@ rc=0
 2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
 2025.10.01 15:00:00,2025.10.01 12:00:00,SORTIE,0,heure de sortie du module sens=ACHAT bid=1.17344 ask=1.17345 prix_execute=1.17345
 ### T19 depot de 1000 pendant l'arret de l'EA (entre 14:50 et 15:10)
-2025.10.08 15:10:00  IABot_Scalper: pic d'equity 6029.23 (suivi depuis le 2025.09.30 23:04)
+2025.10.08 15:10:00  IABot_Scalper: pic d'equity 6029.23 (reference du solde : 2025.10.01 00:04)
 rc=0
 2025.10.08 15:10:00,2025.10.08 12:10:00,SOLDE,-1,depot/retrait 1000.00 : pic 5026.77 -> 6029.23 (equity 6014.48)
 2025.10.08 15:10:00,2025.10.08 12:10:00,REPRISE,0,position #1015 ouverte a 2025.10.08 11:45 UTC suivie ; sortie prevue 2025.10.08 12:00 UTC ; stop 1.16432
 ### T19b retrait de 1000 pendant l'arret de l'EA
-2025.10.08 15:10:00  IABot_Scalper: pic d'equity 4024.32 (suivi depuis le 2025.09.30 23:04)
+2025.10.08 15:10:00  IABot_Scalper: pic d'equity 4024.32 (reference du solde : 2025.10.01 00:04)
 rc=0
 2025.10.08 15:10:00,2025.10.08 12:10:00,SOLDE,-1,depot/retrait -1000.00 : pic 5026.77 -> 4024.32 (equity 4014.48)
 ### T20 position reprise sans stop (stop perdu) : stop recalcule et pose
@@ -167,7 +167,7 @@ pos 1015 1015 1 0.15 1.16275 0 0 1759934700 1759934700000 26120101 0 0.15 1.1643
 ### T21 variables globales perdues, fichier d'etat avec arret de securite (compte de T4, historique complet)
 balance 5009.75
 2025.10.13 00:04:00  IABot_Scalper: etat relu dans IABot_Scalper_EURUSD_26120101_5012345_etat.csv (variables globales absentes) : ARRET DE SECURITE maintenu
-2025.10.13 00:04:00  IABot_Scalper: pic d'equity 6000.00 (suivi depuis le 2025.09.30 23:04)
+2025.10.13 00:04:00  IABot_Scalper: pic d'equity 6000.00 (reference du solde : 2025.10.01 00:04)
 2025.10.13 00:04:00  IABot_Scalper: EA en ARRET DE SECURITE (rearmement : InpResetHalt=true puis false)
 2025.10.13 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5009.75, DD 16.50%, ARRETE
 2025.10.14 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5009.75, DD 16.50%, ARRETE
@@ -176,14 +176,15 @@ entrees du 13 au 15 :
 ### T22 rearmement (InpResetHalt=true) : une seule fois, marque rst dans les variables et le fichier
 2025.10.13 00:04:00  IABot_Scalper EURUSD : arret de securite rearme sur le compte 5012345, pic remis a l'equity actuelle ; remettre InpResetHalt a false
 2025.10.13 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : arret de securite rearme sur le compte 5012345, pic remis a l'equity actuelle ; remettre InpResetHalt a false
-2025.10.13 00:04:00  IABot_Scalper: pic d'equity 5009.75 (suivi depuis le 2025.10.12 23:04)
+2025.10.13 00:04:00  IABot_Scalper: pic d'equity 5009.75 (reference du solde : 2025.10.13 00:04)
 rc=0
 entrees du 13 au 15 :
 3
 2025.10.13 00:04:00,2025.10.12 21:04:00,REARMEMENT,-1,arret de securite efface sur le compte 5012345; pic remis a l'equity actuelle
 peak,5029.42
-since,1760310240
+since,1760313841
 balops,0.00
+ancb,5009.75
 halt,0
 rst,1
 ### T23 depot un dimanche, sans cote (minuterie seule) : pic decale le jour meme
@@ -248,17 +249,17 @@ rc=0
 rc=0
 2025.10.01 00:04:00  IABot_Scalper: ANOMALIE : fichier d'etat illisible (copie dans IABot_Scalper_EURUSD_26120101_5012345_etat.bak) : ARRET DE SECURITE par prudence
 2025.10.01 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : fichier d'etat illisible (copie dans IABot_Scalper_EURUSD_26120101_5012345_etat.bak) : ARRET DE SECURITE par prudence ; verifier puis rearmer (InpResetHalt=true puis false)
-2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.09.30 23:04)
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.01 00:04)
 IABot_Scalper_EURUSD_26120101_5012345_etat.bak
 IABot_Scalper_EURUSD_26120101_5012345_etat.csv
 entrees :
 0
-### T30 stop refuse par le courtier puis franchi (30/11/2011, 60 s apres l'entree) : fermeture par l'EA, notifiee
+### T30 stop refuse par le courtier puis franchi (30/11/2011, une cotation par seconde) : fermeture par l'EA a la cotation qui franchit le stop voulu, notifiee
 2011.11.30 15:00:00  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #1000 (pose refusee), nouvel essai a chaque minute
-2011.11.30 15:01:00  NOTIFICATION: IABot_Scalper EURUSD : position #1000 fermee par l'EA apres 60 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
+2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : position #1000 fermee par l'EA apres 22 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
 rc=0
 2011.11.30 15:00:00,2011.11.30 13:00:00,ENTREE,0,sens=VENTE lots=0.05 bid=1.32990 ask=1.32991 prix_execute=1.32990 stop=1.33421 risque_pct=0.50
-2011.11.30 15:01:00,2011.11.30 13:01:00,SORTIE,0,stop voulu franchi sur une position sans stop sens=ACHAT bid=1.33909 ask=1.33910 prix_execute=1.33910
+2011.11.30 15:00:22,2011.11.30 13:00:22,SORTIE,0,stop voulu franchi sur une position sans stop sens=ACHAT bid=1.33428 ask=1.33429 prix_execute=1.33429
 ### T31 date BCE ajoutee avec une faute de frappe (2082 pour 2028)
 OnInit failed with code 2
 2025.10.01 00:04:00  IABot_Scalper: date BCE ajoutee : 2082.01.27
@@ -276,11 +277,9 @@ login seen by OnDeinit: 7777
 2025.10.08 14:49:45  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (changement de compte, raison 6) avec 1 position(s) ouverte(s) sur le compte 5012345 : seul le stop les protege ; relancer l'EA ou fermer a la main apres 5 min 30
 2025.10.08 14:49:45  IABot_Scalper: arret (raison 6)
 rc=0
-### T34 historique sans le depot initial (archive) : attente de 10 min, puis ecart pris comme reference
-2025.10.01 00:04:00  IABot_Scalper: pic d'equity 0.00 (suivi depuis le 2025.09.30 23:04) ; provisoire : solde et historique ecartes de 5000.00, pic et drawdown en attente
-2025.10.01 00:14:00  IABot_Scalper: ATTENTION : solde et historique ecartes de 5000.00 depuis 10 min (historique archive ou incomplet) : ecart pris comme reference
+### T34 historique sans le depot initial (archive) : reference prise au demarrage, entrees normales
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.01 00:04)
 rc=0
-2025.10.01 00:14:00,2025.09.30 21:14:00,ATTENTION,-1,solde et historique ecartes de 5000.00 depuis 10 min (historique archive ou incomplet) : ecart pris comme reference
 2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
 2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
 ### T35 premier demarrage a 14:50, apres l'heure d'entree
@@ -293,60 +292,67 @@ retard de 0,8 s : entree apres la reprise de 2 s au plus
 retard de 5 s : entree refusee, motif ecrit
 2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
 2025.10.01 15:00:00,2025.10.01 12:00:00,REFUS,1,solde pas encore explique par l'historique (ecart 4.42) : pic et drawdown en attente
-### T37 arret de securite pendant une position sans stop au-dela de son stop (30/11/2011, pic 5840, minuteur a :30) : sortie d'urgence maintenue
-2011.11.30 15:01:00  NOTIFICATION: IABot_Scalper EURUSD ARRET DE SECURITE : drawdown 15.2% >= 15.0% ; rearmement : InpResetHalt=true puis false ; 1 position(s) ouverte(s), fermeture des 5 min 30 de detention
-2011.11.30 15:01:00  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 60 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
-final balance         : 4953.65  (net -46.35, -0.93%)
+### T37 arret de securite avec une position sans stop, puis stop voulu franchi (30/11/2011, une cotation par seconde) : sortie d'urgence maintenue pendant l'arret
+2011.11.30 15:00:00  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #2000 (pose refusee), nouvel essai a chaque minute
+state saved at 2011.11.30 15:00:00 with 1 open position(s), balance 4999.82
 rc=0
-2011.11.30 15:00:00,2011.11.30 13:00:00,ENTREE,0,sens=VENTE lots=0.05 bid=1.32990 ask=1.32991 prix_execute=1.32990 stop=1.33421 risque_pct=0.50
-2011.11.30 15:00:30,2011.11.30 13:00:30,ATTENTION,-1,drawdown 15.19% >= 15.0% : arret de securite s'il se confirme
-2011.11.30 15:01:00,2011.11.30 13:01:00,ARRET,-1,drawdown 15.2% >= 15.0%
-2011.11.30 15:01:00,2011.11.30 13:01:00,SORTIE,0,stop voulu franchi sur une position sans stop sens=ACHAT bid=1.33909 ask=1.33910 prix_execute=1.33910
+2011.11.30 15:00:17  NOTIFICATION: IABot_Scalper EURUSD ARRETE : 1 position(s) encore ouverte(s) malgre l'arret ; 1 SANS STOP chez le courtier : poser un stop a la main ou la fermer (apres 5 min 30 de detention)
+2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 22 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
+2011.11.30 15:01:16  NOTIFICATION: IABot_Scalper EURUSD : equity 4977.70, DD 14.77%, ARRETE
+final balance         : 4977.70  (net -22.30, -0.45%)
+rc=0
+2011.11.30 15:00:16,2011.11.30 13:00:16,REPRISE,0,position #2000 ouverte a 2011.11.30 13:00 UTC suivie ; sortie prevue 2011.11.30 13:15 UTC ; stop 1.33421
+2011.11.30 15:00:22,2011.11.30 13:00:22,SORTIE,0,stop voulu franchi sur une position sans stop sens=ACHAT bid=1.33428 ask=1.33429 prix_execute=1.33429
+meme jour, quatre cotations par minute (ouverture, extremes, cloture) : fermeture a la cotation de :30, plus haut de la minute
+2011.11.30 15:00:30  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 30 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
+2011.11.30 15:02:00  NOTIFICATION: IABot_Scalper EURUSD ARRET DE SECURITE : drawdown 15.2% >= 15.0% ; rearmement : InpResetHalt=true puis false
+final balance         : 4952.65  (net -47.35, -0.95%)
+rc=0
 ### T38 sortie d'urgence impossible (Algo Trading coupe apres un redemarrage) : notifiee tout de suite, sans stop chez le courtier
 2011.11.30 10:01:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5000.00, DD 0.00%, actif
 2011.11.30 15:00:00  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #2000 (pose refusee), nouvel essai a chaque minute
-2011.11.30 15:00:45  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (terminal ferme, raison 9) avec 1 position(s) ouverte(s) : 1 SANS STOP chez le courtier ; relancer l'EA ou fermer a la main
+2011.11.30 15:00:00  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (terminal ferme, raison 9) avec 1 position(s) ouverte(s) : 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30)
 rc=0
 pos 2000 2000 1 0.05 1.3299 0 0 1322665200 1322665200000 26120101 0 0.05 0 -0.175 IABot_Scalper|M1
-2011.11.30 15:01:30  NOTIFICATION: IABot_Scalper EURUSD : cloture impossible de la position #2000 (stop voulu franchi) ; AUCUN STOP chez le courtier : la fermer a la main, nouvel essai a chaque minute
-2011.11.30 15:02:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4947.03, DD 1.06%, actif
-rc=0
+2011.11.30 15:00:17  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #2000 (pose refusee), nouvel essai a chaque minute
+2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : cloture impossible de la position #2000 (stop voulu franchi) ; AUCUN STOP chez le courtier : la fermer a la main, nouvel essai a chaque minute
+2011.11.30 15:01:16  NOTIFICATION: IABot_Scalper EURUSD : equity 4952.78, DD 0.94%, actif
 2011.11.30 15:00:00,2011.11.30 13:00:00,ERREUR_ORDRE,0,echec pose du stop (envoye=non) retcode=10006 (Rejected by dealer) erreur=4756
-2011.11.30 15:01:00,2011.11.30 13:01:00,REPRISE,0,position #2000 ouverte a 2011.11.30 13:00 UTC suivie ; sortie prevue 2011.11.30 13:15 UTC ; stop 1.33421
-2011.11.30 15:01:30,2011.11.30 13:01:30,ERREUR_ORDRE,0,echec cloture (stop voulu franchi sur une position sans stop) (envoye=non) retcode=10027 (AutoTrading disabled) erreur=4756
+2011.11.30 15:00:16,2011.11.30 13:00:16,REPRISE,0,position #2000 ouverte a 2011.11.30 13:00 UTC suivie ; sortie prevue 2011.11.30 13:15 UTC ; stop 1.33421
+2011.11.30 15:00:17,2011.11.30 13:00:17,ERREUR_ORDRE,0,echec pose du stop (envoye=non) retcode=10027 (AutoTrading disabled) erreur=4756
 ### T39 operation de solde en transit plus de 10 min : jamais comptee deux fois, pas de faux arret
 a) depot de 1000, historique 15 min en retard (EA en marche)
 balance operation +1000.00 at 2025.10.08 12:00:00
-2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de 1000.00 depuis 10 min : entrees suspendues jusqu'a l'arrivee de l'operation dans l'historique (24 h au plus)
+2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de 1000.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 balance deal +1000.00 (time 2025.10.08 12:00:00) visible at 2025.10.08 12:15:00
 trades                : 8  (won 6, lost 2, win rate 75.0%)
 rc=0
-2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de 1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a son arrivee dans l'historique (24 h au plus)
+2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de 1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5026.78 -> 6029.24 (equity 6014.40)
 b) retrait de 600, profil Prudent (arret a 10 %), historique 15 min en retard
-2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -600.00 depuis 10 min : entrees suspendues jusqu'a l'arrivee de l'operation dans l'historique (24 h au plus)
+2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -600.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 trades                : 8  (won 6, lost 2, win rate 75.0%)
 rc=0
-2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de -600.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a son arrivee dans l'historique (24 h au plus)
+2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de -600.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait -600.00 : pic 5012.50 -> 4411.80 (equity 4406.72)
 c) depot de 1000 fait EA arrete, visible dans l'historique 15 min apres le redemarrage
-2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5000.00 (suivi depuis le 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
 hist deal type 2 +1000.00 (time 2025.10.07 20:00:00) visible at 2025.10.08 10:15:00
 trades                : 2  (won 2, lost 0, win rate 100.0%)
 rc=0
-2025.10.08 10:10:00,2025.10.08 07:10:00,ATTENTION,-1,solde et historique ecartes de 1000.00 depuis 10 min (historique archive ou incomplet) : ecart pris comme reference
-2025.10.08 10:25:00,2025.10.08 07:25:00,ATTENTION,-1,solde et historique ecartes de -1000.00 depuis 10 min (operation deja dans la reference et arrivee dans l'historique : pic inchange) : ecart pris comme reference
+2025.10.08 10:10:00,2025.10.08 07:10:00,ATTENTION,-1,solde et historique ecartes de 1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.08 10:15:00,2025.10.08 07:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5000.00 -> 6000.00 (equity 6000.00)
 2025.10.08 14:45:00,2025.10.08 11:45:00,ENTREE,0,sens=VENTE lots=0.18 bid=1.16275 ask=1.16276 prix_execute=1.16275 stop=1.16432 risque_pct=0.50
 2025.10.09 14:45:00,2025.10.09 11:45:00,ENTREE,0,sens=VENTE lots=0.19 bid=1.16203 ask=1.16204 prix_execute=1.16203 stop=1.16353 risque_pct=0.50
 d) historique en avance de 15 min sur le solde
-2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -1000.00 depuis 10 min : entrees suspendues jusqu'a l'arrivee de l'operation dans l'historique (24 h au plus)
+2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -1000.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 trades                : 8  (won 6, lost 2, win rate 75.0%)
 rc=0
-2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de -1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a son arrivee dans l'historique (24 h au plus)
+2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de -1000.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
 2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5026.78 -> 6029.24 (equity 6014.40)
 ### T40 premier demarrage, retrait de la veille pas encore dans l'historique : pic = equity, pas de faux arret
-2025.10.08 10:00:00  IABot_Scalper: pic d'equity 4000.00 (suivi depuis le 2025.10.08 09:00) ; provisoire : solde et historique ecartes de -1000.00, pic et drawdown en attente
-2025.10.08 10:01:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4000.00, DD en attente (solde pas encore dans l'historique), actif
+2025.10.08 10:00:00  IABot_Scalper: pic d'equity 4000.00 (reference du solde : 2025.10.08 10:00)
+2025.10.08 10:01:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4000.00, DD 0.00%, actif
 2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4000.72, DD 0.01%, actif
 trades                : 2  (won 2, lost 0, win rate 100.0%)
 rc=0
@@ -397,4 +403,145 @@ rc=3
 ### T48 fichier d'etat illisible et copie .bak impossible : la notification le dit
 rc=0
 2025.10.01 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : fichier d'etat illisible (copie dans IABot_Scalper_EURUSD_26120101_5012345_etat.bak impossible, erreur 5004) : ARRET DE SECURITE par prudence ; verifier puis rearmer (InpResetHalt=true puis false)
+### T49 depot de 1000 fait EA arrete en drawdown de 14,6 % (pic 5855), arrive dans l'historique 15 min apres le redemarrage : drawdown garde, arret anticipe a 14:45
+2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5855.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+2025.10.08 10:01:00  NOTIFICATION: IABot_Scalper EURUSD : equity 6000.00, DD en attente (solde et historique ecartes), actif
+2025.10.08 10:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de 1000.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.08 14:45:00  NOTIFICATION: IABot_Scalper EURUSD ARRET DE SECURITE : marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%, arret a 15.0%) ; rearmement : InpResetHalt=true puis false
+2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 6000.00, DD 14.60%, ARRETE
+2025.10.08 10:15:00,2025.10.08 07:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5855.00 -> 7026.00 (equity 6000.00)
+2025.10.08 14:45:00,2025.10.08 11:45:00,ARRET,-1,marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%; arret a 15.0%)
+### T50 idem, changement de parametre a 10:12 pendant l'attente (depot visible a 10:25) : reference gardee
+2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5855.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+reinit at 2025.10.08 10:12:00 : OnDeinit(5), inputs [InpNotify=true], OnInit()
+2025.10.08 10:12:00  IABot_Scalper: pic d'equity 5855.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+2025.10.08 14:45:00  NOTIFICATION: IABot_Scalper EURUSD ARRET DE SECURITE : marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%, arret a 15.0%) ; rearmement : InpResetHalt=true puis false
+2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 6000.00, DD 14.60%, ARRETE
+2025.10.08 10:25:00,2025.10.08 07:25:00,SOLDE,-1,depot/retrait 1000.00 : pic 5855.00 -> 7026.00 (equity 6000.00)
+2025.10.08 14:45:00,2025.10.08 11:45:00,ARRET,-1,marge avant l'arret 27.90 <= risque du trade 30.00 (drawdown 14.60%; arret a 15.0%)
+### T51 deux operations proches : a) depot en transit (visible 10:15) puis depot de 500 a 10:20 ; b) depot visible a 10:30 et retrait de 500 a 10:20 (historique 15 min en retard) : deux operations en transit, reportees ensemble (+500)
+trades                : 3  (won 3, lost 0, win rate 100.0%)
+rc=0
+2025.10.08 10:15:00,2025.10.08 07:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5000.00 -> 6000.00 (equity 6000.00)
+2025.10.08 10:20:00,2025.10.08 07:20:00,SOLDE,-1,depot/retrait 500.00 : pic 6000.00 -> 6500.00 (equity 6500.00)
+trades                : 3  (won 3, lost 0, win rate 100.0%)
+rc=0
+2025.10.08 10:35:00,2025.10.08 07:35:00,SOLDE,-1,depot/retrait 500.00 : pic 5000.00 -> 5500.00 (equity 5500.00)
+### T52 depot de 1000 et frais de 10 faits EA arrete, arrives ensemble dans l'historique : depot reporte une fois, frais dans le resultat
+trades                : 3  (won 3, lost 0, win rate 100.0%)
+rc=0
+2025.10.08 10:15:00,2025.10.08 07:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5000.00 -> 6002.00 (equity 5990.00)
+### T53 premier demarrage sans historique (archive), Prudent : retrait de 600 dans l'historique 15 min avant le solde, pas de faux arret
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.01 00:04)
+trades                : 8  (won 6, lost 2, win rate 75.0%)
+rc=0
+2025.10.08 12:10:00,2025.10.08 09:10:00,ATTENTION,-1,solde et historique ecartes de 600.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait -600.00 : pic 5012.50 -> 4411.80 (equity 4406.72)
+### T54 etat d'une version precedente (sans reference du solde), drawdown de 12,3 % (pic 5700), historique archive, depot dans l'historique 15 min avant le solde : drawdown garde
+2025.10.01 00:04:00  IABot_Scalper: pic d'equity 5700.00 (reference du solde : 2025.10.01 00:04)
+2025.10.09 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 6015.48, DD 12.01%, actif
+rc=0
+2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 5700.00 -> 6836.73 (equity 6014.40)
+### T55 relais pris pendant un retrait de 1000 en transit (instance active muette depuis 00:04) : drawdown annonce en attente, pas de faux arret
+2025.10.01 00:08:00  NOTIFICATION: IABot_Scalper EURUSD : relais pris par cette instance (risque 0.50%, drawdown en attente)
+trades                : 1  (won 1, lost 0, win rate 100.0%)
+rc=0
+2025.10.01 00:08:00,2025.09.30 21:08:00,VERROU,-1,verrou libre : instance active; etat relu (pic 5000.00; drawdown en attente)
+2025.10.01 00:20:00,2025.09.30 21:20:00,SOLDE,-1,depot/retrait -1000.00 : pic 5000.00 -> 4000.00 (equity 4000.00)
+### T56 depot en transit pendant l'arret de securite : la notification ne promet pas la reprise des entrees
+2025.10.08 12:10:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de 1000.00 depuis 10 min (operation en transit) : EA en ARRET DE SECURITE : aucune entree avant le rearmement (InpResetHalt=true puis false)
+rc=0
+2025.10.08 12:15:00,2025.10.08 09:15:00,SOLDE,-1,depot/retrait 1000.00 : pic 6000.00 -> 7200.00 (equity 6000.00)
+### T57 ecart permanent de -100 (deal annule par le courtier) : 24 h sans entree une seule fois, reference gardee apres un redemarrage
+2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.01 00:14:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente 0.00, pic 5000.00 -> 4900.00) ; verifier l'onglet Historique
+gv IABotScalper_5012345_EURUSD_26120101_ancb 4900
+gv IABotScalper_5012345_EURUSD_26120101_since 1759363441
+2025.10.03 12:00:00  IABot_Scalper: pic d'equity 4904.27 (reference du solde : 2025.10.02 00:04)
+trades                : 2  (won 2, lost 0, win rate 100.0%)
+rc=0
+### T58 changement de compte avec une position sans stop (stop refuse par le courtier) : le message la compte
+2025.10.08 14:45:00  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #2000 (pose refusee), nouvel essai a chaque minute
+2025.10.08 14:49:45  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (changement de compte, raison 6) avec 1 position(s) ouverte(s) sur le compte 5012345 : 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30)
+rc=0
+### T59 instance redevenue active apres une periode passive pendant laquelle un depot est arrive et a ete reporte : pas de double compte
+2025.10.08 10:00:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.09.29 00:00) ; provisoire : solde et historique ecartes de 1000.00, pic et drawdown en attente
+2025.10.08 10:11:00  NOTIFICATION: IABot_Scalper EURUSD : le verrou a ete pris par une autre instance ; cette instance reste passive (aucun ordre)
+2025.10.08 10:44:00  IABot_Scalper: pic d'equity 6000.00 (reference du solde : 2025.09.29 00:00)
+2025.10.08 10:44:00  NOTIFICATION: IABot_Scalper EURUSD : relais pris par cette instance (risque 0.50%, drawdown 0.00%)
+trades                : 2  (won 2, lost 0, win rate 100.0%)
+2025.10.08 10:11:00,2025.10.08 07:11:00,VERROU,-1,le verrou a ete pris par une autre instance : instance passive (aucun ordre)
+2025.10.08 10:44:00,2025.10.08 07:44:00,VERROU,-1,verrou libre : instance active; etat relu (pic 6000.00; drawdown 0.00%)
+### T60 ecart permanent de -100 et operation pendant l'attente de 24 h : reportee avec l'ecart, ni faux arret ni drawdown efface
+a) retrait de 1000 a 16:30 (pic 5000) : pic 3900 attendu, DD 0 %
+2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.01 00:14:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente -1000.00, pic 5000.00 -> 3900.00) ; verifier l'onglet Historique
+2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 3900.00, DD 0.00%, actif
+2025.10.01 00:14:00,2025.09.30 21:14:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00,2025.10.01 21:04:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 1440 min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente -1000.00); pic 5000.00 -> 3900.00; nouvelle reference
+2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.12 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.12 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
+b) depot de 1000 a 16:30 (pic 5500, DD 10,9 %) : pic 6490 attendu, DD 9,09 %
+2025.10.02 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente 1000.00, pic 5500.00 -> 6490.00) ; verifier l'onglet Historique
+2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 5900.00, DD 9.09%, actif
+rc=0
+2025.10.01 00:14:00,2025.09.30 21:14:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00,2025.10.01 21:04:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 1440 min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente 1000.00); pic 5500.00 -> 6490.00; nouvelle reference
+### T61 ecart permanent de -100 : attente de 24 h reprise apres un changement de parametre ou un redemarrage (une seule alerte, decision le 02 a 00:04)
+a) changement de parametre a 18:30
+2025.10.01 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.01 00:14:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+reinit at 2025.10.01 18:30:00 : OnDeinit(5), inputs [InpNotify=true], OnInit()
+2025.10.02 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente 0.00, pic 5000.00 -> 4900.00) ; verifier l'onglet Historique
+2025.10.01 00:14:00,2025.09.30 21:14:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00,2025.10.01 21:04:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 1440 min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente 0.00); pic 5000.00 -> 4900.00; nouvelle reference
+2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
+b) EA arrete a 00:09 (avant l'alerte des 10 min), relance a 00:30 : observation gardee
+gv IABotScalper_5012345_EURUSD_26120101_gapt 1759266240
+gv IABotScalper_5012345_EURUSD_26120101_gapv -100
+2025.10.01 00:30:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 26 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.01 00:31:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.02 00:04:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente 0.00, pic 5000.00 -> 4900.00) ; verifier l'onglet Historique
+2025.10.01 00:30:00,2025.09.30 21:30:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 26 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:04:00,2025.10.01 21:04:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 1440 min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente 0.00); pic 5000.00 -> 4900.00; nouvelle reference
+2025.10.02 14:45:00,2025.10.02 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17534 ask=1.17535 prix_execute=1.17534 stop=1.17690 risque_pct=0.50
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
+### T62 reference du solde prise dans la seconde de l'entree : entree du jour refusee, pas d'ecart parasite (commission hors de la somme)
+a) fin d'un ecart de 24 h a 14:45:00
+2025.10.01 14:46:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.01 14:55:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 10 min (operation en transit) : entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 00:05:00  NOTIFICATION: IABot_Scalper EURUSD : equity 4900.00, DD en attente (solde et historique ecartes), actif
+2025.10.02 14:45:00  NOTIFICATION: IABot_Scalper EURUSD : solde et historique ecartes de -100.00 depuis 24 h : traite comme un depot/retrait (depots/retraits de l'attente 0.00, pic 5000.00 -> 4900.00) ; verifier l'onglet Historique
+2025.10.01 14:45:30,2025.10.01 11:45:30,REFUS,0,solde pas encore explique par l'historique (ecart -100.00) : pic et drawdown en attente
+2025.10.01 14:55:00,2025.10.01 11:55:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 10 min : operation en transit ; entrees suspendues jusqu'a ce qu'ils concordent (24 h au plus)
+2025.10.02 14:45:00,2025.10.02 11:45:00,ATTENTION,-1,solde et historique ecartes de -100.00 depuis 1440 min (ecart durable) : traite comme un depot/retrait (depots/retraits de l'attente 0.00); pic 5000.00 -> 4900.00; nouvelle reference
+2025.10.02 14:45:00,2025.10.02 11:45:00,REFUS,0,reference du solde datee de cette seconde ou d'apres : entree refusee
+2025.10.03 14:45:00,2025.10.03 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17412 ask=1.17413 prix_execute=1.17412 stop=1.17569 risque_pct=0.50
+b) premier demarrage a 14:45:00 (compte connecte a l'heure d'entree)
+2025.10.08 14:45:00  IABot_Scalper: pic d'equity 5000.00 (reference du solde : 2025.10.08 14:45)
+rc=0
+2025.10.08 14:45:00,2025.10.08 11:45:00,REFUS,0,reference du solde datee de cette seconde ou d'apres : entree refusee
+2025.10.09 14:45:00,2025.10.09 11:45:00,ENTREE,0,sens=VENTE lots=0.16 bid=1.16203 ask=1.16204 prix_execute=1.16203 stop=1.16353 risque_pct=0.50
+2025.10.10 14:45:00,2025.10.10 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.15671 ask=1.15672 prix_execute=1.15671 stop=1.15830 risque_pct=0.50
+### T63 changement de parametre a 15:00:16 avec une position sans stop (stop refuse) : sortie d'urgence a la cotation qui franchit le stop voulu (15:00:22)
+reinit at 2011.11.30 15:00:16 : OnDeinit(5), inputs [InpNotify=true], OnInit()
+2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 22 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
+final balance         : 4977.70  (net -22.30, -0.45%)
+rc=0
+puis changement de compte a 15:00:19 : le message compte la position sans stop
+2011.11.30 15:00:18  NOTIFICATION: IABot_Scalper EURUSD : EA arrete (changement de compte, raison 6) avec 1 position(s) ouverte(s) sur le compte 5012345 : 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30)
+rc=0
+### T64 redemarrage dans la minute d'entree apres une entree deja fermee (sortie d'urgence a 15:00:22) : pas de seconde entree
+2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 22 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
+state saved at 2011.11.30 15:00:38 with 0 open position(s), balance 4977.70
+rc=0
+2011.11.30 15:00:41  IABot_Scalper: module 1 : entree du jour deja faite avant ce demarrage
+final balance         : 4977.70  (net -22.30, -0.45%)
+rc=0
+entrees au journal :
+1
 FIN
+DONE_SCEN
