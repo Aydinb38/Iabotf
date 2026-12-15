@@ -63,8 +63,9 @@ une preuve : lecture du code, et le plus souvent une reproduction dans l'émulat
 
 **Provenance des chiffres.** Les chiffres tirés des essais des relecteurs et des vérificateurs (reproduction d'un
 défaut, contrôle refait sur une copie de l'EA) ne sont pas archivés dans le dépôt, sauf mention contraire. Les
-chiffres des scénarios viennent des sorties archivées (`reports/fumee/`, `reports/parite/`) ; celles des versions
-précédentes restent dans l'historique git de ces fichiers, comme le T37 de la troisième revue (commit 04e7041).
+chiffres des scénarios viennent des sorties archivées (`reports/fumee/`, `reports/parite/`), parfois par un calcul
+qui est alors indiqué. Les sorties des versions précédentes restent dans l'historique git de ces fichiers, comme le
+T37 de la troisième revue (commit 04e7041).
 
 **Vérification contradictoire.** Trois vérificateurs ont ensuite tenté de réfuter chaque constat en relançant les
 reproductions. Chacun a rendu un verdict (confirmé, réfuté ou incertain) et réévalué la gravité. Aucune gravité n'a
@@ -453,13 +454,16 @@ corrigé dans tous les cas (RC-2).
   échec ne provoque donc pas une rafale d'ordres.
 - Dans le testeur, ce chemin n'est jamais pris : le compteur des positions sans stop n'y est pas tenu. Les trades ne
   changent pas (§9).
-- Scénario T37 (30/11/2011, prix fin : 15 cotations par tranche de 15 s) : la position sort à 15:00:22 à 1,33429,
-  pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85.
+- Scénario T37, cas b (30/11/2011, prix fin : 15 cotations par tranche de 15 s) : la position sort à 15:00:22 à
+  1,33429, pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85 (perte au stop de 21,55
+  pour les 0,05 lot vendus à 1,32990, ligne `ENTREE` du cas a, plus 0,30 de commission estimée ; l'export indique
+  un risque nul, faute de stop chez le courtier).
 - La sortie se fait au prix du marché. Si le prix saute (annonce, gap), la perte peut dépasser le risque prévu.
-  Avec 4 cotations par minute, la première cotation au-delà du stop est celle de 15:00:30, au plus haut de la
-  minute : la même position sort alors pour 47,35. À cette densité, l'ancien contrôle d'une fois par minute la
+  Avec 4 cotations par minute (cas c), la première cotation au-delà du stop est celle de 15:00:30, au plus haut de
+  la minute : la même position sort alors pour 47,35. À cette densité, l'ancien contrôle d'une fois par minute la
   faisait sortir à 15:01:00 pour 46,35 (T37 au commit 04e7041). Le gain de la correction dépend donc de la
-  fréquence des cotations : il est net quand elles sont fréquentes.
+  fréquence des cotations : net quand elles sont fréquentes, nul dans cet exemple avec 4 cotations par minute
+  (perte plus forte de 1,00).
 
 ### 7.2 Constats et corrections
 
@@ -472,8 +476,8 @@ corrigé dans tous les cas (RC-2).
 | RC-3 | Mineur | Écart négatif permanent (deal d'annulation, par exemple) : 24 h sans entrée à chaque redémarrage. | Après 24 h, la nouvelle référence est enregistrée : le redémarrage suivant n'attend plus. T57. |
 | RC-4 (+ EC-1) | Mineur | Changement de compte avec une position sans stop : la notification disait « seul le stop les protege ». | Le nombre de positions sans stop est celui compté avant le changement de compte. Message : « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». T58. |
 | RC-5 (+ ES-4) | Mineur | Au relais, la notification donnait un drawdown calculé sur un pic provisoire (20 % ou -20 %), alors que le bilan disait « DD en attente ». | « drawdown en attente » tant que le solde n'est pas expliqué ; sinon, drawdown jamais négatif. T55. |
-| RC-6 | Mineur | La sortie d'urgence n'avait lieu qu'une fois par minute, et non dès que le prix franchit le stop voulu. T37, quatre cotations par minute : sortie à 15:01:00 pour 46,35, risque prévu 21,85 (commit 04e7041). | Contrôle à chaque cotation (§7.1). T37 : sortie à 15:00:22 pour 22,30 avec une cotation par seconde ; à 15:00:30 pour 47,35 avec quatre cotations par minute (première cotation au-delà du stop, au plus haut de la minute). |
-| RC-7 | Mineur | Arrêt de l'EA avec une position sans stop : le message invitait à la fermer à la main tout de suite, donc avant 5 minutes, hors de l'exception prévue. | « poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) », même conseil au GUIDE §7 et à la SURVEILLANCE §5. Conseil voisin dans le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position reste ouverte : « poser un stop a la main ou la fermer (apres 5 min 30 de detention) ». T38. |
+| RC-6 | Mineur | La sortie d'urgence n'avait lieu qu'une fois par minute, et non dès que le prix franchit le stop voulu. T37, quatre cotations par minute : sortie à 15:01:00 pour 46,35 (commit 04e7041), pour un risque prévu de 21,85 (§7.1). | Contrôle à chaque cotation (§7.1). T37 : sortie à 15:00:22 pour 22,30 avec une cotation par seconde (cas b) ; à 15:00:30 pour 47,35 avec quatre cotations par minute (cas c : première cotation au-delà du stop, au plus haut de la minute). |
+| RC-7 | Mineur | Arrêt de l'EA avec une position sans stop : le message invitait à la fermer à la main tout de suite, donc avant 5 minutes, hors de l'exception prévue. | « poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) », même conseil au GUIDE §7 et à la SURVEILLANCE §5 (T38). Conseil voisin dans le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position reste ouverte : « poser un stop a la main ou la fermer (apres 5 min 30 de detention) » (T37, cas b). |
 | ES-5 | Mineur | En arrêt de sécurité, la notification d'écart annonçait une reprise des entrées à l'arrivée de l'opération. | Texte propre à l'arrêt : « aucune entree avant le rearmement ». T56. |
 
 ### 7.3 Défauts trouvés pendant les corrections
@@ -527,7 +531,7 @@ chaque correction sur une copie de l'EA.
 | RS-3 (+ ED-2) | Mineur | Le début d'un écart n'était gardé qu'en mémoire. Chaque redémarrage, changement de paramètre ou relais relançait l'alerte des 10 minutes et le compte des 24 heures. Avec un redémarrage quotidien, l'attente ne finissait jamais ; l'alerte promettait pourtant « 24 h au plus ». | Début, valeur de l'écart et alerte envoyée sont enregistrés dans les variables globales (`gapt`, `gapv`, `gapn`). Ils sont relus au démarrage et au relais, et effacés quand le solde est expliqué ou qu'une référence est prise. L'alerte donne la durée réelle de l'écart. Scénario T61 : une seule alerte et décision à 24 heures, après un changement de paramètre comme après un arrêt et une relance ; T50 : une seule alerte. |
 | RS-4 | Mineur | Une référence prise dans la seconde même de l'entrée (fin d'une attente de 24 heures à l'heure d'entrée, premier démarrage à cette heure) laissait le deal d'entrée daté d'avant elle. Sa commission devenait un écart : alerte, puis un jour sans entrée. | Entrée du jour refusée quand la référence est datée de la seconde de la cotation ou d'après (`REFUS reference du solde datee de cette seconde ou d'apres`). Le test lit l'heure de la cotation, pas l'horloge du PC. Scénario T62, dans les deux cas : aucun écart parasite. |
 | RS-6 | Mineur | La ligne de démarrage « pic d'equity … (suivi depuis le …) » donnait en fait la date de la référence du solde. | Texte « pic d'equity … (reference du solde : …) », aussi dans le GUIDE §5. |
-| SU-1 | Mineur | Après une réinitialisation (changement de paramètre ou d'unité de temps), le compteur des positions sans stop restait à 0 jusqu'à la minute suivante : pas de sortie d'urgence entre deux minutes, et message de changement de compte faux. | Compteur refait dès l'activation de l'instance (démarrage, réinitialisation, relais). Scénario T63 : sortie à 15:00:22 pour 22,30 au lieu de 15:01:00 ; le message de changement de compte compte la position sans stop. |
+| SU-1 | Mineur | Après une réinitialisation (changement de paramètre ou d'unité de temps), le compteur des positions sans stop restait à 0 jusqu'à la minute suivante : pas de sortie d'urgence entre deux minutes, et message de changement de compte faux. | Compteur refait dès l'activation de l'instance (démarrage, réinitialisation, relais). Scénario T63 : sortie à 15:00:22 pour 22,30 ; avant la correction, sortie à 15:01:00 pour 46,35 (reproduction de la contre-vérification, non archivée) ; le message de changement de compte compte la position sans stop. |
 | SU-2 | Mineur | Défaut ancien, élargi par la sortie à chaque cotation : après un redémarrage ou un relais pendant la minute d'entrée, une entrée déjà faite puis fermée n'était pas vue, et l'EA entrait une seconde fois le même jour. | Si la première barre traitée depuis le démarrage est la barre d'entrée et qu'un deal d'entrée du module existe déjà, pas d'entrée (ligne dans l'onglet Experts). Scénario T64 : une seule entrée. |
 | RS-2 (+ ED-3) | Mineur | Mise à jour depuis une version précédente avec une opération en transit : les documents disaient « mal reportée, vérifiez le pic » sans dire l'effet réel (faux arrêt dans la minute, ou drawdown effacé) ni la conduite à tenir. | Documents (GUIDE §5, SURVEILLANCE §6) : effet, vérification avant la mise à jour, pic attendu au démarrage, et le réarmement qui oublie aussi le drawdown d'avant. Pas de correction de code simple : sans référence enregistrée, rien ne dit si l'opération est déjà dans le solde. |
 | RS-5 | Mineur | La référence ne change qu'au premier démarrage, au réarmement et après un écart de 24 heures. Un deal déjà compté qui sortirait ensuite de l'historique (archivage) deviendrait un écart, puis un faux dépôt ou retrait au bout de 24 heures. | Non retenu (§8.2). Limite documentée (GUIDE §5). |
@@ -577,7 +581,7 @@ vérifications ci-dessous portent sur ce fichier.
 | Profils `.set` chargés dans l'émulateur | 48 paramètres reconnus dans chacun ; Standard identique octet pour octet à un run sans paramètre (défauts de l'EA) ; 22 trades chacun en octobre 2025, avec les mêmes heures, sens, prix, stop, tp, R et motif de sortie ; seuls les volumes, donc les montants, changent | `reports/fumee/profils_set_v203.txt` |
 | Tests des outils Python | 87 tests verts | `outils/test_*.py` |
 | `validation.py` | Pas relancé : il analyse les trades du simulateur, et ceux de l'EA ne changent pas. Verdict inchangé : NON VALIDÉ | `reports/revue/validation_C6_P_oos_bloc60.txt` |
-| Documents relus contre le code et les sorties archivées (deux contrôles : cohérence, puis chiffres) | Écarts corrigés ; provenance des chiffres précisée au §1 | `docs/`, `reports/fumee/LISEZMOI.md`, `CHANGELOG.md` |
+| Documents, scripts et rapports relus contre le code et les sorties archivées (contrôles successifs : cohérence, chiffres, puis contrôles finaux) | Écarts corrigés ; provenance des chiffres précisée au §1 | `docs/`, `reports/fumee/LISEZMOI.md`, `CHANGELOG.md` |
 
 ## 10. Ce que ces revues n'ont pas pu vérifier
 

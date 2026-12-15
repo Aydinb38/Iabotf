@@ -98,8 +98,10 @@ redémarrages, notifications), pas la logique de trading.
   opérations proches, un retrait visible dans l'historique avant le solde, un dépôt arrivé avec des frais : chacun
   est reporté une seule fois sur le pic (T51 à T53). Un écart durable n'impose qu'une attente de 24 h (T57).
 - **Sortie d'urgence à chaque cotation**, au lieu d'une fois par minute : le 30/11/2011, avec une cotation par
-  seconde, sortie à 15:00:22 pour -22,30, pour un risque prévu de 21,85 (T37). Le gain dépend de la fréquence des
-  cotations : avec quatre par minute, sortie à 15:00:30 pour -47,35, au plus haut de la minute.
+  seconde, sortie à 15:00:22 pour -22,30, pour un risque prévu de 21,85 (T37b ; calcul du risque :
+  `docs/REVUE.md` §7.1). Le gain dépend de la fréquence des cotations : avec quatre par minute, sortie à 15:00:30
+  pour -47,35, au plus haut de la minute, contre -46,35 à 15:01:00 avec l'ancien contrôle (T37 au commit
+  04e7041) : aucun gain dans cet exemple à cette densité.
 - **Messages.** Position sans stop au changement de compte ou à l'arrêt de l'EA : « poser un stop a la main ou
   relancer l'EA (fermeture apres 5 min 30) » (T38, T58). Drawdown « en attente » au relais pendant un écart (T55).
   Pendant l'arrêt de sécurité, la notification d'écart ne promet plus la reprise des entrées (T56).

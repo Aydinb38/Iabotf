@@ -252,9 +252,12 @@ run t36b --live --from 2025-10-01 --to 2025-10-02 --set InpM2Enabled=true --clos
 show $D/t36b $LIVE_LOG "ENTREE|REFUS" 3
 echo "### T37 arret de securite avec une position sans stop, puis stop voulu franchi (30/11/2011, une cotation par seconde) : sortie d'urgence maintenue pendant l'arret"
 printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_peak 5840\ngv %s_since 1320105601\ngv %s_balops 0\ngv %s_ancb 5000\n' "$DEP11" $K $K $K $K > $D/t37_state.txt
+echo "a) vente ouverte a 15:00:00 sans stop (pose refusee), puis EA arrete (etat enregistre a 15:00:00)"
 run t37a --live --ignore-sltp-on-open --reject-sltp --fine-ticks 15 --load-state $D/t37_state.txt --from "2011-11-30 10:00" --stop-at "2011-11-30 15:00:10" --save-state $D/t37a/state.txt
 grep -E "NOTIFICATION.*STOP ABSENT|state saved|rc=" $D/t37a/out.txt
+show $D/t37a $LIVE_LOG "ENTREE" 1
 { cat $D/t37a/state.txt; echo "gv ${K}_halt 1322665205"; } > $D/t37b_state.txt
+echo "b) reprise depuis cet etat, arret de securite pose (premiere cotation a 15:00:16) : rappel ARRETE, puis sortie d'urgence pendant l'arret"
 again t37b t37a --live --reject-sltp --fine-ticks 15 --load-state $D/t37b_state.txt --from "2011-11-30 15:00:10" --to "2011-11-30 16:00"
 grep -E "final balance|NOTIFICATION.*(ARRET|fermee par l'EA)|rc=" $D/t37b/out.txt
 show $D/t37b $LIVE_LOG "REPRISE|ARRET|SORTIE" 4
