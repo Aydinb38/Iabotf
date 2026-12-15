@@ -1,0 +1,1158 @@
+{
+ "summary": "Technical axis: MT5/MQL5 mechanics for a Nasdaq 100 index CFD Expert Advisor (USTEC / NAS100 / US100). About 30 official MetaQuotes pages were read in full (MQL5 Reference, MetaTrader 5 help, the Market-validation article 2555, the MQL5 book), plus broker trading-hours pages, CME documents, two recent MQL5 articles with code and data, and about 20 forum threads. No file was written. Main conclusions. (1) Nothing about an index CFD may be hard-coded: calculation mode (CFD / CFD index / CFD leverage), contract size, tick size versus point, tick value, minimum and step lot, stops and freeze level, filling mode, swap mode and triple-swap day are broker-defined and differ between brokers quoting the same index; documented broker mis-settings produced 10x and 100x lot-size errors, so risk sizing must use OrderCalcProfit and margin checks OrderCalcMargin. (2) IC Markets USTEC and Pepperstone NAS100 trade 01:00-23:59 server time (Pepperstone Friday 23:55) on a GMT+2/GMT+3 server, i.e. 18:00-16:59 New York, mirroring CME Globex (17:00-18:00 ET maintenance; the 16:15-16:30 ET halt was removed for trade date 28 June 2021). SymbolInfoSessionTrade returns only the regular weekly schedule in server time; holidays and early closes (Thanksgiving 2026: 20:00 server on Thursday, 20:15 on Friday) are published by brokers outside the API, and OrderCheck does not detect a closed market (OrderSend then returns 10018). (3) Sessions must be coded in New York time: US and EU daylight-saving dates differ for 2-3 weeks in March and 1 week in October/November (2026: 8-29 March, 25 October-1 November), and inside the tester TimeGMT = TimeTradeServer = TimeLocal, so offset detection through TimeGMT silently fails in backtests. (4) Tester realism: spread is not modelled but replayed from history (one fixed spread per M1 bar in generated-tick modes, intraminute variation only with real ticks); pending, stop and SL/TP orders on non-exchange symbols trigger on Bid/Ask and fill at the trigger tick in tick modes but exactly at the order price in '1 minute OHLC' and 'Open prices only'; execution delay applies only to requests sent by the EA; the economic calendar returns error 4014 in the tester; commission and contract specifications can be overridden in the tester settings; custom symbols cannot use the MQL5 Cloud Network. (5) Under Market Execution (reported for IC Markets USTEC) price and deviation are ignored, so slippage cannot be capped with deviation, and the default ORDER_FILLING_RETURN is rejected with 10030: the filling policy must come from SYMBOL_FILLING_MODE. (6) Article 2555 lists the validation checks (funds, volumes, order and volume limits, stops and freeze levels, no-change modifications, history, array bounds, zero divide, no DLL). Evidence gap: no source measured stop-order slippage on a Nasdaq 100 CFD at the 09:30 New York open; the only measurement found (EURUSD, USDJPY, XAUUSD, one demo server, September 2026) shows gap slippage concentrated in the first hour after a session break, which is a warning for stop-entry scalping but not evidence about USTEC. Per-broker stops level, freeze level, swap mode and triple-swap day for the index were not published in any page read and must be dumped at runtime.",
+ "sources": [
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Symbol Properties (calc modes, tick size/value, volumes, stops/freeze level, filling, swap, order modes)",
+   "url": "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+   "grade": "A",
+   "read_status": "partial",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Read about 39,700 characters (everything except the end of the sector/industry enumerations). Margin and profit formulas for FOREX, CFD, CFDINDEX, CFDLEVERAGE, FUTURES; tick size vs tick value (profit/loss variants); volume min/step/max/limit; stops and freeze level in points; filling flags FOK=1, IOC=2, BOC=4 with the table by execution mode; swap modes, SYMBOL_SWAP_ROLLOVER3DAYS and weekday multipliers; order-mode, expiration and GTC flags; trade modes."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Trade Server Return Codes",
+   "url": "https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Complete list 10004-10046: 10004 requote, 10006 rejected, 10013 invalid request, 10014 invalid volume, 10015 invalid price, 10016 invalid stops, 10018 market closed, 10019 no money, 10030 invalid filling, 10031 no connection; success codes 10008, 10009, 10010."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - SymbolInfoSessionTrade",
+   "url": "https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Signature with weekday and session index; from/to are seconds from 00:00 and the date part 'should be ignored'; index starts at 0; false when no such session. No mention of holidays."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - OrderCalcProfit",
+   "url": "https://www.mql5.com/en/docs/trading/ordercalcprofit",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Profit for the current account in current market conditions, in account currency; only ORDER_TYPE_BUY / ORDER_TYPE_SELL accepted. Basis of broker-agnostic position sizing."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - OrderCalcMargin",
+   "url": "https://www.mql5.com/en/docs/trading/ordercalcmargin",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Margin required for an order type in account currency, 'not taking into account current pending orders and open positions'."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Testing Trading Strategies (runtime/testing)",
+   "url": "https://www.mql5.com/en/docs/runtime/testing",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Tick generation modes and real ticks; spread 'is not modeled but is taken from historical data'; time simulation (local = server = GMT); functions not executed in the tester; Print suppressed in optimisation; OnTester and frames; limitations of 'Open prices only'."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeGMT",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timegmt",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "GMT is computed from the local PC clock and its DST setting; 'During testing in the strategy tester, TimeGMT() is always equal to TimeTradeServer() simulated server time'."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeTradeServer",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timetradeserver",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Calculated in the terminal, depends on PC time settings; equals TimeCurrent in the tester."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeCurrent",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timecurrent",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Last known server time = time of the last quote (in OnTick, time of the handled tick); formed on the trade server; does not advance without ticks."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeGMTOffset",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timegmtoffset",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "TimeGMT() - TimeLocal(): a property of the local computer, not of the broker server."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeDaylightSavings",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timedaylightsavings",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Daylight-saving correction of the local computer; tells nothing about US or EU DST of the server."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TimeLocal",
+   "url": "https://www.mql5.com/en/docs/dateandtime/timelocal",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Local PC time; in the tester equals the simulated server time."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Economic Calendar functions",
+   "url": "https://www.mql5.com/en/docs/calendar",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "'All functions for working with the economic calendar use the trade server time (TimeTradeServer)'."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - OnTester event handler",
+   "url": "https://www.mql5.com/en/docs/event_handlers/ontester",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "double OnTester(void) feeds the 'Custom max' criterion; genetic optimisation sorts descending; sample returns 0 below 10 trades; sample OnInit uses SetTypeFillingBySymbol, SetDeviationInPoints, SetMarginMode."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - TesterStatistics",
+   "url": "https://www.mql5.com/en/docs/common/testerstatistics",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Statistics (STAT_PROFIT, STAT_PROFIT_FACTOR, STAT_TRADES, ...) available only inside OnTester or OnDeinit in the tester."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Order Properties (filling, time, state, reason enums)",
+   "url": "https://www.mql5.com/en/docs/constants/tradingconstants/orderproperties",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "ENUM_ORDER_TYPE_FILLING (FOK, IOC, BOC, RETURN) with the allowed combinations by execution mode; ENUM_ORDER_TYPE_TIME; ENUM_ORDER_REASON including SL, TP, SO."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Trade Request Structure (MqlTradeRequest)",
+   "url": "https://www.mql5.com/en/docs/constants/structures/mqltraderequest",
+   "grade": "A",
+   "read_status": "partial",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "First 19,700 characters read. Required fields by execution mode: Request/Instant need price and deviation; Market/Exchange need only action, symbol, volume, type, type_filling; position ticket required on hedging accounts; deviation is in points."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Account Properties",
+   "url": "https://www.mql5.com/en/docs/constants/environment_state/accountinformation",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "ACCOUNT_MARGIN_MODE (retail netting, exchange, retail hedging), ACCOUNT_LIMIT_ORDERS, ACCOUNT_FIFO_CLOSE, ACCOUNT_HEDGE_ALLOWED, ACCOUNT_TRADE_ALLOWED / ACCOUNT_TRADE_EXPERT, stop-out mode."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - OrderSend",
+   "url": "https://www.mql5.com/en/docs/trading/ordersend",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "A true return is 'not a sign of successful execution'; check result.retcode; call OrderCheck first; deals may arrive after the reply; use OnTradeTransaction."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - OrderCheck",
+   "url": "https://www.mql5.com/en/docs/trading/ordercheck",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Checks funds and request structure only. The official sample output shows OrderCheck succeeding on a closed market, then OrderSend failing with error 4756 and retcode 10018; with AutoTrading disabled: error 4752, retcode 10027."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Compilation Errors",
+   "url": "https://www.mql5.com/en/docs/constants/errorswarnings/errorscompile",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Codes 100-413, e.g. 117 not all control paths return a value, 166 no matching overload, 180/181 implicit conversions, 256 undeclared identifier, 356 event handler not found, 375 OnTesterInit without OnTesterDeinit, 413 MQL4 not supported."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Compiler Warnings",
+   "url": "https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Warnings 31, 38, 43, 44, 45, 60, 61, 62, 64, 65, 68 (version format unacceptable for the Market), 76-78, 80, 83 ('Return value of the function should be checked')."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference - Runtime Errors (GetLastError codes)",
+   "url": "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "4014 function not allowed, 4020 out of test end date after Sleep, 4301/4302 unknown or unselected symbol, 4307 wrong session index, 4401 history not found, 4752 EA trading prohibited, 4756 trade send failed, 4758 failed to calculate profit or margin, 4806/4807 indicator data/handle, 5400-5402 calendar errors."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - Strategy Testing (settings, delays, commission, custom symbol settings)",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Execution delay modes (random: 0-8 s with 90% probability, 9-18 s with 10%) applied only to EA requests; requotes only in instant execution; custom commission and contract-specification overrides in advanced settings; 'profit in pips' disables swap, commission and margin control; forward test fractions; end date excluded."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - Real and Generated Ticks",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Generated ticks: Ask = Bid + the fixed spread of the M1 bar; real ticks: spread can change inside the minute; minutes without tick data fall back to generated ticks; tick data stored monthly."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - Testing Features (order triggering and execution in the tester)",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Non-exchange instruments: pending orders and SL/TP triggered by Bid/Ask and executed at current Bid/Ask at the moment of triggering; in 'Open prices only' and '1 minute OHLC' they are executed at the prices specified in the orders; spread from history; time simulation."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - Margin Calculation for Retail Forex, CFD, Futures",
+   "url": "https://www.metatrader5.com/en/terminal/help/trading_advanced/margin_forex",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "'Contracts Index: Volume in lots * Contract size * Open market price * Tick price / Tick size'; fixed Initial margin overrides the formula; conversion to deposit currency; margin rates; hedged margin."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - General Concept of trading (execution types, netting/hedging, order triggers, fill policies)",
+   "url": "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Four execution modes; netting vs hedging and SL/TP inheritance; Buy Stop triggers on Ask, Sell Stop on Bid; long SL/TP checked on Bid, short on Ask; pending order rejected if margin is insufficient at activation; client-side trailing stop."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help - Custom Financial Instruments",
+   "url": "https://www.metatrader5.com/en/terminal/help/trading_advanced/custom_instruments",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes Ltd",
+   "key_ideas": "Bar and tick import formats (bars carry a SPREAD column), time shift on import, sessions per weekday, no trading in the tester outside sessions, history deleted when tick size/value, point or digits change, MQL5 Cloud Network not allowed with custom symbols."
+  },
+  {
+   "type": "technique",
+   "title": "The checks a trading robot must pass before publication in the Market (article 2555)",
+   "url": "https://www.mql5.com/en/articles/2555",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "MetaQuotes",
+   "date": "2016-08-01",
+   "key_ideas": "Checklist with code: funds via OrderCalcMargin, volume min/max/step, ACCOUNT_LIMIT_ORDERS, SYMBOL_VOLUME_LIMIT, stops-level and freeze-level tables, no-change modifications (10025), insufficient history, array out of range, zero divide, no DLL, embedded indicators, tests on several symbols, timeframes and deposits. A reader comment mentions validation symbols with minimum lot 0.2."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Programming for Traders - Economic calendar (chapter introduction)",
+   "url": "https://www.mql5.com/en/book/advanced/calendar",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "Stanislav Korotky (book published by MetaQuotes)",
+   "key_ideas": "'Calendar functions cannot be used in the tester: when trying to call any of them, we get the FUNCTION_NOT_ALLOWED (4014) error'; calendar times follow the server's current DST, so events from the other half-year need a 1-hour correction."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Programming for Traders - Transferring calendar database to the tester",
+   "url": "https://www.mql5.com/en/book/advanced/calendar/calendar_cache_tester",
+   "grade": "A",
+   "read_status": "partial",
+   "author": "Stanislav Korotky (book published by MetaQuotes)",
+   "key_ideas": "First 12,000 characters read. 'The calendar is available for MQL programs only online'; solution: export a calendar cache file online and load it in the tester; avoid look-ahead."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Programming for Traders - Schedules of trading and quoting sessions",
+   "url": "https://www.mql5.com/en/book/automation/symbols/symbols_sessions",
+   "grade": "A",
+   "read_status": "partial",
+   "author": "Stanislav Korotky (book published by MetaQuotes)",
+   "key_ideas": "Search-result excerpts (substantial). Session times are converted to the broker time zone; session end can be equal to or greater than 24 hours so the date part must not be discarded; sample isTradeOnSymbolEnabled; repeated erroneous requests may make the server ignore the terminal."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Programming for Traders - Buying and selling operations",
+   "url": "https://www.mql5.com/en/book/automation/experts/experts_market_buy_sell",
+   "grade": "A",
+   "read_status": "partial",
+   "author": "Stanislav Korotky (book published by MetaQuotes)",
+   "key_ideas": "Search-result excerpts. Field table by execution mode: price and deviation are used in Request and Instant execution; 'In Exchange Execution and Market Execution, these fields are ignored' and the price is substituted by the trade server."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Programming for Traders - MqlTradeRequest structure",
+   "url": "https://www.mql5.com/en/book/automation/experts/experts_mqltraderequest",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "author": "Stanislav Korotky (book published by MetaQuotes)",
+   "key_ideas": "Search snippet: 'The deviation field affects the execution of market orders only in the Instant Execution and Request Execution modes'; price ignored for market orders under Market/Exchange execution."
+  },
+  {
+   "type": "praticien",
+   "title": "Broker Time vs Real Market Time - Building a DST-Aware Session Clock in MQL5 (article 22049)",
+   "url": "https://www.mql5.com/en/articles/22049",
+   "grade": "B",
+   "read_status": "partial",
+   "author": "Ushana Kevin Iorkumbul",
+   "date": "2026-10-26",
+   "key_ideas": "First 30,000 characters read. US vs EU DST rules and 2026 mismatch windows (8-29 March, 25 October-1 November); TimeGMT - TimeCurrent is zero in the tester; SessionClock.mqh computes the broker offset from calendar rules (schedule NONE/EU/US + winter offset); schedule detection must use a Forex symbol because index CFDs do not reopen at Sunday 17:00 NY."
+  },
+  {
+   "type": "praticien",
+   "title": "Measuring Stop Order Slippage in MQL5 Against the Tick History (article 25314)",
+   "url": "https://www.mql5.com/en/articles/25314",
+   "grade": "B",
+   "read_status": "full_text",
+   "author": "Ali Akbar",
+   "date": "2026-12-11",
+   "key_ideas": "Read in two fetches (about 44,000 characters). Probe EA on MetaQuotes-Demo, build 6252, September 2026: real-tick tester fills stops and SL at the trigger tick (full gap paid), 1-minute OHLC fills at the level; mean gaps EURUSD 0.27, USDJPY 1.02, XAUUSD 30.59 points, concentrated in the rollover hour or first hour after the daily break; demo-account fills were all at the level. Limits: one server, one month, no index CFD, no real money."
+  },
+  {
+   "type": "technique",
+   "title": "CodeBase 48291 - TimeGMT library for the strategy tester",
+   "url": "https://www.mql5.com/en/code/48291",
+   "grade": "C",
+   "read_status": "partial",
+   "author": "amrali",
+   "date": "2024-02-22",
+   "key_ideas": "Search excerpts only. Fixes TimeGMT in the tester by estimating the server GMT offset from H1 history (first bar of the week vs New York Sunday open); explains the NY+7 convention (GMT+2 winter / GMT+3 summer on the US schedule, 5 daily candles)."
+  },
+  {
+   "type": "technique",
+   "title": "CodeBase 79684 - NyTime library (server time to New York time with US and EU DST)",
+   "url": "https://www.mql5.com/en/code/79684",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet only: converts server time to New York time for brokers on US or EU DST schedules and works in the tester. Lead for implementation, not read."
+  },
+  {
+   "type": "praticien",
+   "title": "Dealing with Time (Part 1): The Basics (article 9926)",
+   "url": "https://www.mql5.com/en/articles/9926",
+   "grade": "B",
+   "read_status": "title_only",
+   "author": "Carl Schreiber",
+   "key_ideas": "Returned by search, not opened. Lead on broker time offsets and DST handling in MQL5."
+  },
+  {
+   "type": "praticien",
+   "title": "Dealing with Time (Part 2): The Functions (article 9929)",
+   "url": "https://www.mql5.com/en/articles/9929",
+   "grade": "B",
+   "read_status": "title_only",
+   "author": "Carl Schreiber",
+   "key_ideas": "Returned by search, not opened. Lead on functions computing broker GMT offset in tester and live."
+  },
+  {
+   "type": "contexte",
+   "title": "MQL5 blog post 774934 - broker server time GMT+2/GMT+3 is a convention",
+   "url": "https://www.mql5.com/en/blogs/post/774934",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet only: the GMT+2/+3 server clock is a broker convention and not an MT5 requirement; other offsets exist."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 453450 - wrong tick value on a CFD index symbol",
+   "url": "https://www.mql5.com/en/forum/453450",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Search excerpts. Broker CFDINDEX symbol with contract size 10 and tick size 0.01 reported tick value 0.01 instead of 0.1, making lots 10x too large; fix is OrderCalcProfit."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 318234 - NASDAQ100 tick value differs 100x between two brokers",
+   "url": "https://www.mql5.com/en/forum/318234",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Search excerpts. Same tick size 0.01: contract size 1 / tick value 0.01 USD versus contract size 10 / tick value 1.00 USD; the broker later corrected its settings."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 440059 - point value, tick size and OrderCalcProfit (F. Carreiro)",
+   "url": "https://www.mql5.com/en/forum/440059",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Search excerpts. Point value = tickValue * pointSize / tickSize; prices must be aligned to tick size; OrderCalcProfit recommended for risk sizing."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 521929 - lot sizing on indices with OrderCalcProfit (Nov 2026)",
+   "url": "https://www.mql5.com/en/forum/521929",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026-11",
+   "key_ideas": "Search excerpts. Tick size 0.25 or 0.1 with point 0.01 gives 25x / 10x errors when using _Point; round lots down to the step and skip below minimum lot."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 522521 - tick value 0 after start, do not cache in OnInit (Dec 2026)",
+   "url": "https://www.mql5.com/en/forum/522521",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026-12",
+   "key_ideas": "Search excerpts. Tick value can be 0 right after terminal start; symbol properties must be re-read, not cached in OnInit; OrderCalcProfit-based sizing."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 438946 - will SymbolInfoSessionTrade adapt to holidays?",
+   "url": "https://www.mql5.com/en/forum/438946",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2022-12-31",
+   "key_ideas": "Search excerpts. Answer: 'Not that I am aware of. It is somewhat static. It even fails for DST in the Strategy Tester as well. It is only valid for current time, and the broker updates it when the DST comes into effect (but sometimes they forget...)'."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 471766 - how to know trading interruptions and holidays in advance",
+   "url": "https://www.mql5.com/en/forum/471766",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "date": "2024-08-21",
+   "key_ideas": "First post only: SymbolInfoSessionTrade/Quote give only the regular scheduled sessions, not one-off holiday sessions."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 475806 - is tomorrow a trading day?",
+   "url": "https://www.mql5.com/en/forum/475806",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2024-11-03",
+   "key_ideas": "Search excerpts. 'The MetaTrader system does not convey that type of information. It only provides information on the generalised session times'; holiday schedules come by broker notice; suggestions: holiday file or CALENDAR_TYPE_HOLIDAY events (unverified)."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 231392 page 2 - no universal method to detect market open/close",
+   "url": "https://www.mql5.com/en/forum/231392/page2",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2018-03-11",
+   "key_ideas": "Search excerpts. For some CFDs on holidays SymbolInfoSessionTrade is not reliable; last-tick time cannot distinguish a closed from a slow market; test per broker."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 373227 - how to check 'Market is closed' before opening a position",
+   "url": "https://www.mql5.com/en/forum/373227",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2021-07-13",
+   "key_ideas": "Search excerpts. In a backtest an order at 00:00 got retcode 10018 because the session starts at 00:01; SYMBOL_TRADE_MODE does not show temporary closures; a user saw a Friday candle end at 18:47 while the session table said 23:58."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 519489 - sessions that cross midnight look closed with the usual check",
+   "url": "https://www.mql5.com/en/forum/519489",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026-10-29",
+   "key_ideas": "Search excerpts. A 00:00-24:00 session returns from=0, to=86400; 'to % 86400' = 0 makes the market look closed all day; keep the real length (to - from) and also scan yesterday's sessions."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 439594 - SymbolInfoSessionTrade returns 00:00 for start and end",
+   "url": "https://www.mql5.com/en/forum/439594",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2023-01-11",
+   "key_ideas": "Search excerpts. Same 24:00 pitfall; sample IsMarketOpen loop over session indexes using TimeTradeServer."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 446038 - how to set slippage in MT5",
+   "url": "https://www.mql5.com/en/forum/446038",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2023-04-21",
+   "key_ideas": "Search excerpts. Deviation works only with Instant execution; 'Market execution means accept ANY price'; 'There are no requotes on Market Execution'; MetaQuotes demo accounts are not representative of real brokers."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 458171 - slippage 0 sent but large slippage received",
+   "url": "https://www.mql5.com/en/forum/458171",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "date": "2023-11-28",
+   "key_ideas": "Search snippet: 'The maximum deviation/slippage parameter has no effect when using Market Execution Policy'."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 507343 - how to set maximum slippage in an MQL5 EA",
+   "url": "https://www.mql5.com/en/forum/507343",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026-03-25",
+   "key_ideas": "Search excerpts. CTrade SetDeviationInPoints sets the field, but deviation 'is ignored entirely under Market Execution brokers'."
+  },
+  {
+   "type": "retour_experience",
+   "title": "MQL5 forum 393096 - tester fills SL/TP at exact price (MT4 context)",
+   "url": "https://www.mql5.com/en/forum/393096",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet, MT4-specific claim about exact fills in the tester; not transferable to MT5 real-tick mode."
+  },
+  {
+   "type": "praticien",
+   "title": "MQL5 article 1683 - testing on Moscow Exchange instruments (generated ticks understate slippage)",
+   "url": "https://www.mql5.com/en/articles/1683",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet only: generated ticks in 'Every tick' mode understate slippage compared with real ticks; exchange-instrument context."
+  },
+  {
+   "type": "courtier",
+   "title": "IC Markets - Trading Hours",
+   "url": "https://www.ic.com/en/trading-pricing/trading-hours",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "Server time GMT+2 or GMT+3 (daylight saving). USTEC 01:00-23:59 server time with daily break 23:59-01:00; US500/US2000 Friday close 23:55; hours subject to change, the account's Specification window is authoritative."
+  },
+  {
+   "type": "courtier",
+   "title": "IC Markets - Indices product page",
+   "url": "https://www.ic.com/en/trading-markets/indices",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search highlights: USTEC spread minimum 1.000 / average 1.807; cash index CFDs subject to dividend adjustments (long credited net of withholding tax, short debited gross)."
+  },
+  {
+   "type": "courtier",
+   "title": "IC Markets - Indices Product Specification Sheet (legacy, circa 2014)",
+   "url": "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search highlights, outdated: .USTEC spread 2 (day) / 4 (night), margin 0.5%, breaks 23:15-23:30 and 23:59-01:00, min 1 / max 250 lots, financing at/after 17:00 ET on a 360-day basis, dividend adjustment in points x trade size. Shows the legacy 15-minute break."
+  },
+  {
+   "type": "courtier",
+   "title": "IC Markets blog - ex-dividend adjustments for index CFDs",
+   "url": "https://www.ic.com/blog/ex-dividends-indices/",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search highlights: periodic table of dividend adjustment points per index CFD."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone - Trading Hours",
+   "url": "https://pepperstone.com/en/about-us/trading-hours",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "First 19,800 characters read. Server GMT+3 during US daylight saving and GMT+2 during US standard time 'so that daily candles close in line with the New York trading day'; NAS100 01:00-23:59 Mon-Thu, 01:00-23:55 Fri; NAS100-PERP 7 days; US cash session 16:30-23:00 server time; holiday table (25.12.2026 closed)."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone - Indices page",
+   "url": "https://pepperstone.com/en/markets/indices",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet: NAS100 minimum/average spread 1 point; server GMT+3 when US DST is in place, GMT+2 otherwise."
+  },
+  {
+   "type": "courtier",
+   "title": "metatrader-vps.com - IC Markets NAS100 (USTEC) contract data read from live server",
+   "url": "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "date": "2026-08-25",
+   "key_ideas": "Third-party reading of ICMarketsSC-MT5-3: contract size 1, digits 2, min lot 0.1, lot step 0.1, max lot 250, swap long -6.691 / short -0.306, Market execution, IOC filling, spread 0.9."
+  },
+  {
+   "type": "courtier",
+   "title": "Afterprime - NAS100 trading hours",
+   "url": "https://afterprime.com/trading-hours/nas100",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet: Sunday 23:00 UTC - Friday 22:00 UTC, daily break 22:00-23:00 UTC, triple swap on Friday, swap -5.914 long / +0.956 short."
+  },
+  {
+   "type": "courtier",
+   "title": "TradersUnion - Pepperstone trading hours (third party, possibly outdated)",
+   "url": "https://tradersunion.com/brokers/forex/view/pepperstone/pepperstone-trading-hours",
+   "grade": "D",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet lists NAS100 as 01:00-23:15 and 23:30-23:59, i.e. the pre-2021 schedule: example of stale third-party session data."
+  },
+  {
+   "type": "contexte",
+   "title": "Babypips - Forex Is Open on Thanksgiving, So Why Can't I Trade My US500 CFD?",
+   "url": "https://www.babypips.com/news/explainer-thanksgiving-cfd-trading-hours",
+   "grade": "C",
+   "read_status": "full_text",
+   "author": "Pippo",
+   "date": "2026-11-25",
+   "key_ideas": "US index CFDs follow CME equity index futures holiday hours: halt 13:00 ET Thursday 26 Nov 2026 (20:00 server at Pepperstone/ATFX), early close 13:15 ET Friday; brokers list no Thursday-evening reopen; notices are in GMT+2 server time."
+  },
+  {
+   "type": "courtier",
+   "title": "Octa - U.S. Thanksgiving trading schedule changes",
+   "url": "https://www.octabroker.com/company/news/u.s.-thanksgiving-trading-schedule-changes",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet (EET server time): NAS100 01:00-20:00 on Thursday 26 Nov and 01:00-20:15 on Friday 27 Nov 2026."
+  },
+  {
+   "type": "courtier",
+   "title": "Traders Trust - Thanksgiving 2026 Trading Hours",
+   "url": "https://traders-trust.com/blog/thanksgiving-2026-trading-hours",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet (GMT+2): US30, US500, UT100 early close 20:00 on both 26 and 27 November; normal hours resume Monday 30 November."
+  },
+  {
+   "type": "courtier",
+   "title": "ForTraders help - Thanksgiving updated trading schedule 26-27 Nov 2026",
+   "url": "https://help.fortraders.com/en/articles/14405937-thanksgiving-updated-trading-schedule-november-26-27-2026",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet: US100 early close 18:00 UTC Thursday and 18:15 UTC Friday."
+  },
+  {
+   "type": "courtier",
+   "title": "Titan FX research - US stock market hours 2026 and holiday calendar",
+   "url": "https://research.titanfx.com/us-stock-trading/us-trading-time",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet: index CFDs (US500, NAS100, US30) 01:00-23:59 platform time = 18:00-16:59 ET; 24 Dec 2026 early close 13:00 ET, 25 Dec closed."
+  },
+  {
+   "type": "contexte",
+   "title": "CME Group rule filing 21-244R - elimination of the 3:15-3:30 p.m. CT equity index trading halt",
+   "url": "https://www.cmegroup.com/market-regulation/rule-filings/2021/6/21-244R_2.pdf",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "date": "2021-06",
+   "key_ideas": "Search highlights: Globex halt 3:15-3:30 p.m. CT (4:15-4:30 p.m. ET) removed for equity index futures (NQ, MNQ listed) effective Sunday 27 June 2021 for trade date Monday 28 June 2021."
+  },
+  {
+   "type": "contexte",
+   "title": "CME Group - E-mini Nasdaq-100 contract specifications",
+   "url": "https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "Search highlights: $20 x index; Globex Sunday 6:00 p.m. - Friday 5:00 p.m. ET with daily maintenance 5:00-6:00 p.m. ET."
+  },
+  {
+   "type": "courtier",
+   "title": "FXNX blog - Triple swap Wednesday: which symbols charge 3x and when",
+   "url": "https://fxnx.com/en/blog/triple-swap-wednesday-which-symbols-charge-3x-when",
+   "grade": "D",
+   "read_status": "abstract_only",
+   "key_ideas": "Marketing-flavoured search snippet: FX triples on Wednesday (T+2), many cash index CFDs on Friday; read the contract specification."
+  },
+  {
+   "type": "courtier",
+   "title": "BingX support - MT5 swap rules",
+   "url": "https://bingx.com/en/support/articles/17089048801679",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Search snippet: stock indices triple swap on 'Wednesday or Friday ... subject to the MT5 contract specifications'."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "Index CFDs are configured under one of three broker-selected calculation modes (SYMBOL_CALC_MODE_CFD, _CFDINDEX, _CFDLEVERAGE). The profit formula is identical, but the margin formula differs; for CFD index: Margin = (Lots x ContractSize x MarketPrice) x TickPrice / TickSize x Margin_Rate.",
+   "evidence": "MQL5 Reference, ENUM_SYMBOL_CALC_MODE: FOREX margin = Lots*Contract_Size/Leverage*Margin_Rate; CFD margin = Lots*ContractSize*MarketPrice*Margin_Rate; CFDINDEX margin = (Lots*ContractSize*MarketPrice)*TickPrice/TickSize*Margin_Rate; CFDLEVERAGE margin = (Lots*ContractSize*MarketPrice)/Leverage*Margin_Rate; profit for all three CFD modes = (close_price - open_price)*Contract_Size*Lots. MetaTrader 5 help: 'Contracts Index: Volume in lots * Contract size * Open market price * Tick price / Tick size' (Ask for buys, Bid for sells); a non-zero 'Initial margin' in the specification replaces the formula (fixed margin = Volume * Initial margin, divided by leverage only for Forex and Contracts Leverage types); the result is converted to the deposit currency and multiplied by the margin rate. Consequence: account leverage enters an index CFD's margin only in CFDLEVERAGE mode; use OrderCalcMargin, never a Forex-style formula.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.metatrader5.com/en/terminal/help/trading_advanced/margin_forex",
+    "https://www.mql5.com/en/docs/trading/ordercalcmargin"
+   ],
+   "confidence": "high",
+   "numbers": "4 margin formulas; margin rate and initial margin are per-symbol broker settings"
+  },
+  {
+   "claim": "Tick size is not the same as point on index CFDs and broker-supplied tick value is sometimes wrong; position sizing must use OrderCalcProfit (loss per lot between entry and stop in account currency), then round lots down to the volume step.",
+   "evidence": "Official: SYMBOL_TRADE_TICK_SIZE = minimal price change, distinct from SYMBOL_POINT; SYMBOL_TRADE_TICK_VALUE = value of SYMBOL_TRADE_TICK_VALUE_PROFIT, with a separate _LOSS value; OrderCalcProfit returns profit 'for the current account, in the current market conditions' in account currency for ORDER_TYPE_BUY/SELL only. Forum cases: (a) thread 453450: CFDINDEX symbol, contract size 10, tick size 0.01, reported tick value 0.01 instead of 0.1, lots 10x too large; (b) thread 318234: two brokers' NASDAQ100 with tick size 0.01: contract size 1 / tick value 0.01 USD vs contract size 10 / tick value 1.00 USD, a 100x discrepancy the broker later corrected; (c) threads 521929 and 522521 (Nov-Dec 2026): tick size 0.25 or 0.1 with point 0.01 gives 25x / 10x errors when the stop distance is divided by _Point; tick value can be 0 right after terminal start and must not be cached in OnInit; lots rounded down to step and trade skipped below minimum lot; (d) thread 440059: point value = tickValue * pointSize / tickSize and prices must be aligned to tick size.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/docs/trading/ordercalcprofit",
+    "https://www.mql5.com/en/forum/453450",
+    "https://www.mql5.com/en/forum/318234",
+    "https://www.mql5.com/en/forum/440059",
+    "https://www.mql5.com/en/forum/521929",
+    "https://www.mql5.com/en/forum/522521"
+   ],
+   "confidence": "medium",
+   "numbers": "10x, 25x and 100x lot-size errors documented in forum cases"
+  },
+  {
+   "claim": "Volume limits differ per broker for the same index and must be read at runtime: SYMBOL_VOLUME_MIN / STEP / MAX, SYMBOL_VOLUME_LIMIT and ACCOUNT_LIMIT_ORDERS; an invalid volume returns 10014.",
+   "evidence": "Reference: SYMBOL_VOLUME_LIMIT = maximum aggregate volume of an open position plus pending orders in one direction. Article 2555 volume test: volume >= min, <= max, and ratio = MathRound(volume/volume_step) with |ratio*volume_step - volume| > 0.0000001 meaning invalid. Broker values: third-party reading of IC Markets live server ICMarketsSC-MT5-3 on 2026-08-25 gives USTEC contract size 1, digits 2, min lot 0.1, lot step 0.1, max lot 250; an IC Markets sheet from about 2014 listed min 1 / max 250.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/articles/2555",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes"
+   ],
+   "confidence": "medium",
+   "numbers": "IC Markets USTEC (2026-08-25 reading): contract 1, min 0.1, step 0.1, max 250"
+  },
+  {
+   "claim": "SYMBOL_TRADE_STOPS_LEVEL and SYMBOL_TRADE_FREEZE_LEVEL are in points and must be checked by the EA before each send or modify; violations return 10016 (invalid stops) or 10029 (frozen), and a modification without changes returns 10025.",
+   "evidence": "Reference: STOPS_LEVEL = 'Minimal indention in points from the current close price to place Stop orders'; FREEZE_LEVEL = 'Distance to freeze trade operations in points'. Article 2555 rules: Buy position TP - Bid >= StopsLevel and Bid - SL >= StopsLevel; Sell position Ask - TP >= StopsLevel and SL - Ask >= StopsLevel; pending orders: Buy Limit Ask - OpenPrice, Buy Stop OpenPrice - Ask, Sell Limit OpenPrice - Bid, Sell Stop Bid - OpenPrice, each >= StopsLevel, with their SL/TP measured from the order open price. Freeze table: the same distances must exceed the freeze level for a pending order to be modified or deleted and for a position's SL/TP to be modified. No page read publishes these values for USTEC/NAS100.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/articles/2555",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The filling policy must be derived from SYMBOL_FILLING_MODE (bit flags FOK=1, IOC=2, BOC=4). Leaving type_filling unset sends ORDER_FILLING_RETURN, which is not available for market orders under Market Execution and yields retcode 10030.",
+   "evidence": "Reference (Symbol Properties, Order Properties): 'If no filling type is specified, ORDER_FILLING_RETURN is automatically set'; Instant and Request execution accept FOK and IOC regardless of symbol settings; Market and Exchange execution accept FOK/IOC only as flagged in the symbol settings; RETURN is disabled in Market Execution regardless of symbol settings; pending orders are sent with ORDER_FILLING_RETURN. Official helper: IsFillingTypeAllowed returns ((SymbolInfoInteger(symbol,SYMBOL_FILLING_MODE) & fill_type) == fill_type). The official OnTester sample calls trade.SetTypeFillingBySymbol(Symbol()). Third-party reading of the IC Markets live server (2026-08-25): USTEC = Market execution, IOC filling.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/docs/constants/tradingconstants/orderproperties",
+    "https://www.mql5.com/en/docs/event_handlers/ontester",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/"
+   ],
+   "confidence": "high",
+   "numbers": "FOK=1, IOC=2, BOC=4; error 10030"
+  },
+  {
+   "claim": "Swap type, rates and the triple-swap day are per-symbol properties; for index CFDs the triple day is often Friday rather than the Forex Wednesday, so it must be read from SYMBOL_SWAP_ROLLOVER3DAYS and the weekday multipliers.",
+   "evidence": "Reference: ENUM_SYMBOL_SWAP_MODE = DISABLED, POINTS, CURRENCY_SYMBOL, CURRENCY_MARGIN, CURRENCY_DEPOSIT, CURRENCY_PROFIT, INTEREST_CURRENT (annual percent of the price at swap time, 360-day year), INTEREST_OPEN, REOPEN_CURRENT, REOPEN_BID; SYMBOL_SWAP_LONG / SHORT; SYMBOL_SWAP_ROLLOVER3DAYS; SYMBOL_SWAP_SUNDAY..SATURDAY multipliers (0 none, 1 single, 3 triple). Broker data: Afterprime NAS100 triple swap on Friday, swap -5.914 long / +0.956 short; IC Markets USTEC third-party reading swap long -6.691 / short -0.306 (unit depends on swap mode); old IC sheet: financing applied at/after 17:00 ET on a 360-day basis; BingX help: stock indices triple on 'Wednesday or Friday ... subject to the MT5 contract specifications'. An EA flat before the daily break pays no swap; exposure arises only if the flattening fails.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://afterprime.com/trading-hours/nas100",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+    "https://bingx.com/en/support/articles/17089048801679",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://fxnx.com/en/blog/triple-swap-wednesday-which-symbols-charge-3x-when"
+   ],
+   "confidence": "medium",
+   "numbers": "Afterprime NAS100: -5.914 long / +0.956 short, triple Friday; IC USTEC: -6.691 long / -0.306 short"
+  },
+  {
+   "claim": "Cash index CFDs receive dividend adjustments on positions held through the ex-dividend rollover (long credited, short debited). No SYMBOL_* property exposes them, so an intraday-flat EA is unaffected but an accidental overnight hold is.",
+   "evidence": "IC Markets indices page: cash index CFDs are subject to dividend adjustments, long positions credited net of withholding tax, short positions debited the gross amount; the old IC sheet expresses the adjustment as index points x trade size; IC publishes a recurring ex-dividend points table. The Symbol Properties page read contains no dividend property, and the tester documentation read lists spread, swap and commission but not dividend adjustments (absence observed, not an explicit statement).",
+   "source_urls": [
+    "https://www.ic.com/en/trading-markets/indices",
+    "https://www.ic.com/blog/ex-dividends-indices/",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Allowed order types, expirations, end-of-day behaviour and trade mode are flags to test per symbol: SYMBOL_ORDER_MODE (MARKET 1, LIMIT 2, STOP 4, STOP_LIMIT 8, SL 16, TP 32, CLOSEBY 64), SYMBOL_EXPIRATION_MODE (GTC 1, DAY 2, SPECIFIED 4, SPECIFIED_DAY 8), SYMBOL_ORDER_GTC_MODE and SYMBOL_TRADE_MODE.",
+   "evidence": "Reference: SYMBOL_ORDERS_DAILY means SL/TP levels and pending orders are valid for one trading day and deleted at its end (SYMBOL_ORDERS_DAILY_EXCLUDING_STOPS keeps SL/TP); SYMBOL_TRADE_MODE is DISABLED, LONGONLY, SHORTONLY, CLOSEONLY or FULL, matched by retcodes 10017, 10042, 10043, 10044; an unsupported expiration returns 10022.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "On IC Markets and Pepperstone the Nasdaq 100 CFD trades 01:00-23:59 server time with a daily break 23:59-01:00 (Pepperstone Friday close 23:55), i.e. 18:00-16:59 New York; the US cash session 09:30-16:00 NY is 16:30-23:00 server time.",
+   "evidence": "IC Markets: 'IC's server time and charts are GMT+2 or GMT+3 (when daylight savings is in effect)'; USTEC 01:00-23:59, daily break 23:59-01:00; US500/US2000 Friday close 23:55; 'Trading Hours are subject to change. The most accurate details are those displayed in your account'. Pepperstone: NAS100 01:00-23:59 Monday-Thursday, 01:00-23:55 Friday, closed weekends; US cash session 16:30-23:00; a NAS100-PERP variant trades 7 days. Titan FX: index CFDs 01:00-23:59 platform time = 18:00-16:59 ET. Afterprime: Sunday 23:00 UTC - Friday 22:00 UTC with a 22:00-23:00 UTC break.",
+   "source_urls": [
+    "https://www.ic.com/en/trading-pricing/trading-hours",
+    "https://pepperstone.com/en/about-us/trading-hours",
+    "https://research.titanfx.com/us-stock-trading/us-trading-time",
+    "https://afterprime.com/trading-hours/nas100"
+   ],
+   "confidence": "high",
+   "numbers": "01:00-23:59 server; break 23:59-01:00; Friday 23:55 (Pepperstone); cash session 16:30-23:00 server"
+  },
+  {
+   "claim": "Index CFD hours mirror CME Globex equity index futures: Sunday 18:00 to Friday 17:00 ET with a daily maintenance break 17:00-18:00 ET. The former 16:15-16:30 ET halt was eliminated for trade date 28 June 2021, so history before that date has an extra daily gap.",
+   "evidence": "CME contract specifications (E-mini Nasdaq-100, $20 x index): Globex Sunday 6:00 p.m. - Friday 5:00 p.m. ET with daily maintenance 5:00-6:00 p.m. ET. CME/CBOT rule filing 21-244R: elimination of the 3:15-3:30 p.m. CT (4:15-4:30 p.m. ET) trading halt for equity index futures (NQ and MNQ listed), effective Sunday 27 June 2021 for trade date Monday 28 June 2021. A legacy IC Markets sheet still shows index CFD breaks 23:15-23:30 and 23:59-01:00 server time, and a third-party page still lists NAS100 as 01:00-23:15 / 23:30-23:59.",
+   "source_urls": [
+    "https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146",
+    "https://www.cmegroup.com/market-regulation/rule-filings/2021/6/21-244R_2.pdf",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://tradersunion.com/brokers/forex/view/pepperstone/pepperstone-trading-hours"
+   ],
+   "confidence": "high",
+   "numbers": "Halt 16:15-16:30 ET removed 2021-06-28; maintenance 17:00-18:00 ET"
+  },
+  {
+   "claim": "SymbolInfoSessionTrade returns only the regular weekly schedule in server time, one session per (weekday, index); the session end can be 24:00 or later, and the schedule is not reliably updated for holidays or early closes.",
+   "evidence": "Reference: bool SymbolInfoSessionTrade(name, day_of_week, session_index, from, to); from/to in seconds from 00:00, 'in the returned value date should be ignored'; index from 0; false when the session does not exist (runtime error 4307 = wrong session ID). MQL5 book: session times are converted to the broker time zone and the session end can be equal to or greater than 24 hours, so the date part must not be discarded. Forum 519489: a 00:00-24:00 session returns to = 86400 and 'to % 86400' = 0 makes the market look closed all day. Forum 438946 on holidays: 'Not that I am aware of. It is somewhat static. It even fails for DST in the Strategy Tester as well. It is only valid for current time, and the broker updates it when the DST comes into effect (but sometimes they forget...)'. Forum 475806: 'the MetaTrader system does not convey that type of information. It only provides information on the generalised session times'. Forum 231392 and 373227: unreliable for some CFDs on holidays; a Friday candle ended 18:47 while the session table said 23:58.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade",
+    "https://www.mql5.com/en/book/automation/symbols/symbols_sessions",
+    "https://www.mql5.com/en/forum/519489",
+    "https://www.mql5.com/en/forum/438946",
+    "https://www.mql5.com/en/forum/475806",
+    "https://www.mql5.com/en/forum/471766",
+    "https://www.mql5.com/en/forum/231392/page2",
+    "https://www.mql5.com/en/forum/373227",
+    "https://www.mql5.com/en/forum/439594",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "US holidays shorten index CFD sessions at times set by CME futures, not by the cash exchange: at Thanksgiving 2026 US index CFDs closed at 13:00 ET on Thursday 26 November (20:00 server at GMT+2) and at 13:15 ET on Friday 27 November (20:15 server). Brokers differ in detail and publish these only as notices.",
+   "evidence": "Babypips explainer built from Pepperstone and ATFX notices and the CME holiday table: CME equity index futures stop at 1:00 p.m. ET Thursday, reopen at 6:00 p.m. ET and close at 1:15 p.m. ET Friday; Pepperstone lists US500 closing at 20:00 server time Thursday; US index CFDs (US500, NAS100, US30, US2000) at both brokers early close 1:00 p.m. ET Thursday and 1:15 p.m. ET Friday, with no Thursday-evening reopen time listed. Octa (EET server time): NAS100 01:00-20:00 Thursday, 01:00-20:15 Friday. Traders Trust (GMT+2): UT100 early close 20:00 on both days. ForTraders: US100 early close 18:00 UTC Thursday, 18:15 UTC Friday. Titan FX calendar: 24 December 2026 early close 1:00 p.m. ET, 25 December closed; Pepperstone's table lists 25.12.2026 as closed.",
+   "source_urls": [
+    "https://www.babypips.com/news/explainer-thanksgiving-cfd-trading-hours",
+    "https://www.octabroker.com/company/news/u.s.-thanksgiving-trading-schedule-changes",
+    "https://traders-trust.com/blog/thanksgiving-2026-trading-hours",
+    "https://help.fortraders.com/en/articles/14405937-thanksgiving-updated-trading-schedule-november-26-27-2026",
+    "https://research.titanfx.com/us-stock-trading/us-trading-time",
+    "https://pepperstone.com/en/about-us/trading-hours"
+   ],
+   "confidence": "medium",
+   "numbers": "Thanksgiving 2026: 20:00 server Thursday, 20:15 server Friday (GMT+2); Traders Trust 20:00 both days"
+  },
+  {
+   "claim": "OrderCheck does not detect a closed market, and the tester enforces trade sessions: an order sent outside the session fails with retcode 10018 and GetLastError 4756.",
+   "evidence": "Official OrderCheck sample output: 'check again on a closed market: ... Trade request verification completed successfully ... OrderSend error 4756 / Trade request result: retcode=10018'; with AutoTrading disabled the same sample shows error 4752 and retcode 10027. OrderCheck 'checks if there are enough money' and a true result 'is not an indication that the requested trade operation is sure to be successfully executed'. Forum 373227: in a backtest an order sent at 00:00 was rejected with 10018 because the session starts at 00:01. MetaTrader 5 help: 'Expert Advisors will not be able to trade in the Strategy Tester in non-session hours', and sessions can be edited in the tester's custom symbol settings. MQL5 book: massive erroneous requests can make the server ignore the terminal for some time.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/trading/ordercheck",
+    "https://www.mql5.com/en/forum/373227",
+    "https://www.metatrader5.com/en/terminal/help/trading_advanced/custom_instruments",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+    "https://www.mql5.com/en/book/automation/symbols/symbols_sessions"
+   ],
+   "confidence": "high",
+   "numbers": "retcode 10018 with error 4756; retcode 10027 with error 4752"
+  },
+  {
+   "claim": "Both brokers run a GMT+2 (winter) / GMT+3 (summer) server; Pepperstone states that the switch follows US daylight saving so that server midnight equals 17:00 New York all year (NY+7). This is a broker convention, not an MT5 rule.",
+   "evidence": "Pepperstone: 'Our server time is set to GMT+3 during US daylight saving time (March to November) and shifts to GMT+2 during US standard time (November to March). This ensures that daily candles close in line with the New York trading day.' IC Markets: 'GMT+2 or GMT+3 (when daylight savings is in effect)' (the page does not name the DST calendar). The TimeGMT CodeBase library describes the NY+7 convention (5 daily candles, 00:00 server = 17:00 NY); an MQL5 blog post notes GMT+2/+3 is a convention; article 22049 models three broker schedules (none, EU, US).",
+   "source_urls": [
+    "https://pepperstone.com/en/about-us/trading-hours",
+    "https://www.ic.com/en/trading-pricing/trading-hours",
+    "https://www.mql5.com/en/code/48291",
+    "https://www.mql5.com/en/blogs/post/774934",
+    "https://www.mql5.com/en/articles/22049"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "US and EU daylight-saving dates differ, so a session defined in server hours shifts by one hour for part of the year on any broker that does not follow the US calendar; sessions should be defined in New York time and converted.",
+   "evidence": "Article 22049: US DST runs from the second Sunday of March to the first Sunday of November; EU DST from the last Sunday of March to the last Sunday of October; mismatch 2-3 weeks in March and exactly 1 week in late October/early November (2026: 8-29 March and 25 October-1 November). On an NY+7 server the cash open 09:30 NY is always 16:30 server time (Pepperstone lists the US cash session as 16:30-23:00). On an EU-schedule GMT+2/+3 server New York is 6 instead of 7 hours behind during the mismatch windows, so 09:30 NY falls at 15:30 server time (derived arithmetic; the article gives the equivalent example of the New York session hour moving from 15 to 14 broker time). On a fixed-offset server the open moves by one hour twice a year.",
+   "source_urls": [
+    "https://www.mql5.com/en/articles/22049",
+    "https://pepperstone.com/en/about-us/trading-hours"
+   ],
+   "confidence": "high",
+   "numbers": "2026 mismatch windows: 8-29 March and 25 October-1 November; 16:30 vs 15:30 server time"
+  },
+  {
+   "claim": "TimeGMT, TimeGMTOffset, TimeDaylightSavings, TimeLocal and TimeTradeServer derive from the local PC clock in live trading, and in the tester TimeLocal = TimeTradeServer = TimeGMT = simulated server time, so the server's GMT offset cannot be measured inside a backtest.",
+   "evidence": "Reference: 'During testing in the strategy tester, TimeGMT() is always equal to TimeTradeServer() simulated server time'; TimeTradeServer is calculated in the terminal and depends on PC time settings; TimeGMTOffset = TimeGMT() - TimeLocal(); TimeCurrent is the last known server time, i.e. the time of the last quote (in OnTick the time of the handled tick), so it stops advancing during the daily break and weekend. Tester documentation: local time always equals server time, which always equals GMT. Article 22049: TimeGMT - TimeCurrent works live but is zero in the tester, so the offset must come from calendar rules; detect the weekly open on a Forex symbol 'because CFDs on indexes and commodities do not reopen at that time'. CodeBase 48291 and 79684 implement offset estimation from H1 history and server-to-New-York conversion usable in the tester.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/dateandtime/timegmt",
+    "https://www.mql5.com/en/docs/dateandtime/timetradeserver",
+    "https://www.mql5.com/en/docs/dateandtime/timecurrent",
+    "https://www.mql5.com/en/docs/dateandtime/timegmtoffset",
+    "https://www.mql5.com/en/docs/dateandtime/timedaylightsavings",
+    "https://www.mql5.com/en/docs/dateandtime/timelocal",
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.mql5.com/en/articles/22049",
+    "https://www.mql5.com/en/code/48291",
+    "https://www.mql5.com/en/code/79684"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The tester does not model the spread; it replays the spread stored in history. In generated-tick modes each M1 bar has one fixed spread (Ask = Bid + that spread); only 'Every tick based on real ticks' reproduces intraminute spread changes, and minutes whose real ticks are missing or inconsistent with the M1 bar are replaced by generated ticks.",
+   "evidence": "MQL5 Reference (Testing): 'During testing, the spread is not modeled but is taken from historical data. If the spread is less than or equal to zero in the historical data, then the last known spread is used'; SYMBOL_SPREAD_FLOAT is always true in the tester; real ticks are checked against the minute bar and on mismatch that minute's ticks are discarded and generated ticks used. MetaTrader 5 help: 'a spread may change within a minute bar, whereas when generating ticks within a minute, a spread fixed in the appropriate bar is used'; 'The Ask price is calculated as Bid + fixed spread of a corresponding minute bar'; a minute bar without tick data uses generated ticks.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "On non-exchange symbols (index CFDs) the tester triggers pending orders and SL/TP on Bid/Ask and, in tick modes, executes them at the market price of the trigger tick; in '1 minute OHLC' and 'Open prices only' they are executed exactly at the order price, which removes gap slippage from the backtest.",
+   "evidence": "MetaTrader 5 help: 'For non-exchange instruments, triggering of all kinds of pending orders and SL/TP is performed by Bid and Ask prices. Execution is performed by the current Bid and Ask market prices at the moment of triggering.' and 'In the Open prices only and 1 minute OHLC testing modes, pending orders, as well as SL and TP are executed at the prices specified in the orders.' Article 25314 (MetaQuotes-Demo, build 6252, September 2026, M5 probe placing a buy/sell stop pair every 15 minutes at 0.5 ATR(14), SL/TP 1 ATR): in real-tick mode every fill was at the trigger tick (stops and SL pay the whole gap, TP keeps the favourable gap); random delay did not change stop fills; 1-minute OHLC filled everything at the level. Mean stop gap: EURUSD 0.27 points (2,739 of 3,059 fills at the level), USDJPY 1.02 (2,093 of 3,032), XAUUSD 30.59 (331 of 2,729 at the level; median 6, p95 48). Concentration: EURUSD rollover hour 4.7 vs 0.2 points (57% of total gap); XAUUSD first hour after the daily break 384.8 vs 11.2 points (55%); one XAUUSD buy stop at 4278.95 filled at 4315.03 with a 68.60 USD spread. Demo account: all 20 live fills at the level although 9 of 11 stop triggers were past it. No index CFD tested.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.mql5.com/en/articles/25314"
+   ],
+   "confidence": "medium",
+   "numbers": "Mean gap: EURUSD 0.27, USDJPY 1.02, XAUUSD 30.59 points; XAUUSD first hour after break 384.8 vs 11.2; demo 20 of 20 fills at level"
+  },
+  {
+   "claim": "Tester execution delay (none, random, fixed) applies only to requests sent by the EA; activation of pending orders and SL/TP is never delayed.",
+   "evidence": "MetaTrader 5 help: No Delay = ideal execution without requotes; Random Delay = 0-8 seconds with 90% probability and 9-18 seconds with 10%; Fixed Delay can use the measured ping; 'delays work only for trades performed by an EA... if an EA uses pending orders, delays are only applied to order placing but not to order execution'; in instant execution the EA receives a requote when the price difference exceeds the deviation.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ],
+   "confidence": "high",
+   "numbers": "Random delay: 0-8 s (90%), 9-18 s (10%)"
+  },
+  {
+   "claim": "Costs other than spread are configured in the tester's advanced settings: custom or predefined commission and an override of almost every contract-specification field for the tested symbol; 'profit in pips' mode switches off swap, commission and margin control.",
+   "evidence": "MetaTrader 5 help (Strategy Testing): commission can be per deal or per volume (lot), in deposit/base/profit/margin currency, in points or percent, charged instantly/daily/monthly on entry, exit or both, or 'Use predefined commissions' applies the account's commission; custom symbol settings overwrite volumes, trading modes, margin and execution mode for the test without creating a custom symbol and allow sessions with trading prohibited; profit calculation in pips disables swaps, commissions and margin control.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The built-in economic calendar cannot be used in the strategy tester (error 4014 FUNCTION_NOT_ALLOWED); a news filter needs an offline cache, and calendar timestamps are in server time.",
+   "evidence": "MQL5 book: 'Calendar functions cannot be used in the tester: when trying to call any of them, we get the FUNCTION_NOT_ALLOWED (4014) error'; 'The calendar is available for MQL programs only online'; remedy = export the calendar to a file online and read it in the tester without look-ahead; event times follow the server's current DST, so events from the opposite half-year need a 1-hour correction. Reference: 'All functions for working with the economic calendar use the trade server time (TimeTradeServer)'. Runtime error list: 4014 'Function is not allowed for call'; 5400-5402 calendar errors.",
+   "source_urls": [
+    "https://www.mql5.com/en/book/advanced/calendar",
+    "https://www.mql5.com/en/book/advanced/calendar/calendar_cache_tester",
+    "https://www.mql5.com/en/docs/calendar",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes"
+   ],
+   "confidence": "high",
+   "numbers": "Error 4014; 1-hour DST correction"
+  },
+  {
+   "claim": "Several functions do nothing in the tester and logging is suppressed during optimisation, so diagnostics and notifications must not be part of the trading logic.",
+   "evidence": "MQL5 Reference (Testing): Print and Comment are not executed during optimisation except in OnInit; Alert, MessageBox, PlaySound, SendFTP, SendMail, SendNotification and WebRequest are not executed in the tester; OnTimer and Sleep run on simulated time (runtime error 4020 'Out of test end date after calling Sleep()'); 'Open prices only' has no random delay and no access to lower timeframes. MetaTrader 5 help: the test ends at 00:00 of the end date (end date excluded) and only symbols selected in Market Watch are available.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Custom optimisation criteria are returned by double OnTester(void) and selected as 'Custom max'; statistics come from TesterStatistics(), valid only inside OnTester or OnDeinit in the tester.",
+   "evidence": "Reference: the OnTester value is the Custom max criterion and genetic optimisation sorts it descending (higher is better); the official example returns 0 below 10 trades and uses the linear-regression slope of the balance curve divided by its standard error; TesterStatistics(ENUM_STATISTICS) exposes STAT_PROFIT, STAT_PROFIT_FACTOR, STAT_TRADES and others; OnTesterInit / OnTesterPass / OnTesterDeinit handle frames, and compile error 375 is raised when OnTesterInit is declared without OnTesterDeinit; forward testing splits 1/2, 1/3, 1/4 or custom.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/event_handlers/ontester",
+    "https://www.mql5.com/en/docs/common/testerstatistics",
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorscompile",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Custom symbols allow testing on imported data and edited specifications, with limits: no live trading, history deleted when tick size/value, point or digits change, and no MQL5 Cloud Network.",
+   "evidence": "MetaTrader 5 help: M1 bar import format <DATE> <TIME> <OPEN> <HIGH> <LOW> <CLOSE> <TICKVOL> <VOL> <SPREAD>; tick format <DATE> <TIME> <BID> <ASK> <LAST> <VOLUME>; a time 'Shift' option on import; sessions configurable per weekday; cross rates found automatically by the tester; MQL5 Cloud Network cannot be used with custom symbols (local and remote agents can). Inference flagged as such: since the tester settings read contain no spread override, importing bars with an edited SPREAD column or ticks with a shifted Ask is the route to stress-test a wider spread.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/trading_advanced/custom_instruments",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Under Market Execution and Exchange Execution the request's price and deviation are ignored, so slippage on a market order cannot be capped; deviation works only under Instant/Request execution, where exceeding it produces a requote (10004).",
+   "evidence": "Reference (MqlTradeRequest): Request and Instant execution require action, symbol, volume, price, sl, tp, deviation, type, type_filling; Market and Exchange execution require only action, symbol, volume, type, type_filling; price is not required for Market Execution deals; deviation = 'The maximal price deviation, specified in points'. Symbol Properties: Market execution means 'advance consent to its execution at this price'. MQL5 book: 'In Exchange Execution and Market Execution, these fields are ignored' and 'The deviation field affects the execution of market orders only in the Instant Execution and Request Execution modes'. Forum threads 446038, 458171, 507343: 'Market execution means accept ANY price'; 'There are no requotes on Market Execution'. IC Markets USTEC is reported as Market execution.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/structures/mqltraderequest",
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/book/automation/experts/experts_market_buy_sell",
+    "https://www.mql5.com/en/book/automation/experts/experts_mqltraderequest",
+    "https://www.mql5.com/en/forum/446038",
+    "https://www.mql5.com/en/forum/458171",
+    "https://www.mql5.com/en/forum/507343",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Official meaning of the requested return codes: 10004 requote; 10006 request rejected; 10013 invalid request; 10014 invalid volume; 10015 invalid price; 10016 invalid stops; 10018 market closed; 10019 not enough money; 10030 invalid order filling type; 10031 no connection with the trade server. Success codes are 10009 (done), 10008 (order placed) and 10010 (partially done).",
+   "evidence": "MQL5 Reference trade server return codes (list 10004-10046 read in full). Cause mapping for an index CFD (synthesis of the Reference, MetaTrader 5 help and article 2555, not a quotation): 10004 only under Instant/Request execution; 10013 malformed request such as a missing position ticket on a hedging account; 10014 volume outside min/max/step (10034 when SYMBOL_VOLUME_LIMIT is exceeded, 10033 for ACCOUNT_LIMIT_ORDERS, 10040 for position limits); 10015 price not aligned to tick size or pending price on the wrong side of the market; 10016 SL/TP inside the stops level or on the wrong side; 10018 daily break 23:59-01:00 server, weekend, holiday or early close; 10019 free margin below OrderCalcMargin; 10030 filling flag absent from SYMBOL_FILLING_MODE; 10031 terminal offline. Other codes worth handling: 10017 trade disabled, 10020 prices changed, 10021 no quotes, 10024 too many requests, 10025 no changes, 10026/10027 autotrading disabled by server/client, 10029 frozen, 10036 position already closed, 10044 close-only, 10045 FIFO rule, 10046 hedge prohibited.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes",
+    "https://www.mql5.com/en/articles/2555",
+    "https://www.metatrader5.com/en/terminal/help/trading/general_concept"
+   ],
+   "confidence": "high",
+   "numbers": "10004, 10006, 10013, 10014, 10015, 10016, 10018, 10019, 10030, 10031"
+  },
+  {
+   "claim": "OrderSend returning true only means the request passed basic checks and was accepted; execution must be confirmed through result.retcode and trade transactions.",
+   "evidence": "Reference (OrderSend): a successful call is 'not a sign of successful execution'; result.retcode must be checked; calling OrderCheck first is recommended; deals may arrive after the server reply and OnTradeTransaction is called several times per request. Compiler warning 83: 'Return value of the function should be checked'.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/trading/ordersend",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "OrderCalcMargin and OrderCalcProfit are the broker-agnostic way to obtain margin and money per index point: both return values in the account currency for the current account and market conditions.",
+   "evidence": "Reference: OrderCalcMargin computes the margin for the given order type 'not taking into account current pending orders and open positions'; OrderCalcProfit accepts only ORDER_TYPE_BUY / ORDER_TYPE_SELL and returns false otherwise; runtime error 4758 = 'Failed to calculate profit or margin'. Article 2555 requires comparing OrderCalcMargin with ACCOUNT_MARGIN_FREE before OrderSend. Because existing positions are ignored, hedged-margin effects are not reflected.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/trading/ordercalcmargin",
+    "https://www.mql5.com/en/docs/trading/ordercalcprofit",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes",
+    "https://www.mql5.com/en/articles/2555"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The position accounting mode changes order semantics and must be read from ACCOUNT_MARGIN_MODE (retail netting, exchange, retail hedging).",
+   "evidence": "MetaTrader 5 help: in netting there is one position per symbol and the SL/TP of the latest order replace the existing ones (zero values delete them); in hedging each order opens a separate position. Reference (MqlTradeRequest): on hedging accounts the position ticket must be specified to close or modify; SL/TP modification needs action, symbol, sl, tp, position. Account properties: ACCOUNT_FIFO_CLOSE, ACCOUNT_HEDGE_ALLOWED, ACCOUNT_LIMIT_ORDERS; retcodes 10045 (FIFO rule) and 10046 (opposite positions prohibited). The official OnTester sample calls trade.SetMarginMode().",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+    "https://www.mql5.com/en/docs/constants/structures/mqltraderequest",
+    "https://www.mql5.com/en/docs/constants/environment_state/accountinformation",
+    "https://www.mql5.com/en/docs/event_handlers/ontester"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Stop entries and stop-losses become market orders once triggered (Buy Stop when Ask >= price, Sell Stop when Bid <= price; SL/TP of longs checked on Bid, of shorts on Ask), so at a fast open they fill past the level and a spread spike alone can trigger buy stops and the stop-loss of short positions.",
+   "evidence": "MetaTrader 5 help (general concept): trigger rules above; a pending order whose activation fails for insufficient margin is rejected and moved to history; SL/TP are not deleted if activation fails and re-trigger on the next tick; the terminal's trailing stop is client-side. Tester help: execution at current Bid/Ask at the moment of triggering. Article 25314: stops and SL pay the whole gap, concentrated in the first hour after a session break (gold) or at rollover (FX). No source read measures this on a Nasdaq 100 CFD at 09:30 New York.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/trading/general_concept",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.mql5.com/en/articles/25314"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Article 2555 defines the checks a robot must pass before Market publication: free-margin check, valid volumes, order-count and volume limits, stops level, freeze level, no modification without changes, sufficient history, no array out of range, no zero divide, no DLL or external ex5, and error-free runs on other symbols, timeframes and deposits.",
+   "evidence": "Article 2555 (MetaQuotes, 2016-08-01), read in full: funds check with OrderCalcMargin against ACCOUNT_MARGIN_FREE, proven by a test with a minimal deposit; volume test (ratio = MathRound(volume/volume_step), invalid if |ratio*volume_step - volume| > 0.0000001); ACCOUNT_LIMIT_ORDERS and SYMBOL_VOLUME_LIMIT; stops-level and freeze-level tables; 10025 on no-change modification; insufficient bars; array out of range; zero divide; custom indicators embedded as resources; error table (4001, 4002, 4003, 4516, 4602, 4756, 4808-4811, 5030, 5031, 5038, 5039); tester journal to be checked on several symbols, timeframes and deposits. A reader comment (unverified) reports validation symbols with minimum lot 0.2. An index-only EA must therefore stay silent and error-free when run on other symbols.",
+   "source_urls": [
+    "https://www.mql5.com/en/articles/2555"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The compiler warnings most likely to hide real bugs are 43 (possible loss of data at typecasting), 44, 45 (sign mismatch), 38 and 60 (uninitialised variable), 61/62/64 (declaration hides local, global or predefined variable), 65 (expression always true/false), 76-78 (return value problems), 80 (operator precedence) and 83 (return value should be checked); warning 68 rejects a #property version not in the XXX.YYY form required by the Market.",
+   "evidence": "MQL5 Reference compiler warnings (full list read) and compilation errors (codes 100-413: 117 not all control paths return a value, 166 no matching overload, 180/181 implicit string/number conversion, 256 undeclared identifier, 356 event handling function not found, 375 OnTesterInit without OnTesterDeinit, 413 MQL4 not supported).",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile",
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorscompile"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Runtime errors that matter for this EA: 4014 function not allowed (calendar in tester), 4301/4302 unknown symbol or symbol not selected in Market Watch, 4304 no ticks, 4307 wrong session index, 4401 history not found, 4752 trading by Expert Advisors prohibited, 4753/4754 position/order not found, 4756 trade request sending failed, 4758 failed to calculate profit or margin, 4806/4807 indicator data not found or wrong handle, 4020 and 4022 in the tester; critical errors such as array out of range and zero divide stop the program.",
+   "evidence": "MQL5 Reference runtime errors (full list read): ERR_FUNCTION_NOT_ALLOWED 4014, ERR_SLEEP_ERROR 4020 ('Out of test end date after calling Sleep()'), ERR_PROGRAM_STOPPED 4022, ERR_MARKET_UNKNOWN_SYMBOL 4301, ERR_MARKET_NOT_SELECTED 4302, ERR_MARKET_LASTTIME_UNKNOWN 4304, ERR_MARKET_SESSION_INDEX 4307, ERR_HISTORY_NOT_FOUND 4401, ERR_TRADE_DISABLED 4752, ERR_TRADE_POSITION_NOT_FOUND 4753, ERR_TRADE_ORDER_NOT_FOUND 4754, ERR_TRADE_SEND_FAILED 4756, ERR_TRADE_CALC_FAILED 4758, ERR_INDICATOR_DATA_NOT_FOUND 4806, ERR_INDICATOR_WRONG_HANDLE 4807, file errors 5004/5019, calendar errors 5400-5402; _LastError is reset with ResetLastError(). OrderCheck sample: 4752 with retcode 10027 and 4756 with retcode 10018. Article 2555: array out of range and zero divide are the classic validation failures (for example a tick value or volume step read as 0, or copy functions returning fewer elements than requested).",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes",
+    "https://www.mql5.com/en/docs/trading/ordercheck",
+    "https://www.mql5.com/en/articles/2555"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "On a non-USD account the money value of an index point depends on the conversion rate and differs for profitable and losing positions; in the tester the conversion symbols must be available.",
+   "evidence": "Reference: SYMBOL_TRADE_TICK_VALUE_PROFIT and SYMBOL_TRADE_TICK_VALUE_LOSS are separate properties and SYMBOL_TRADE_TICK_VALUE equals the profit variant; OrderCalcProfit and OrderCalcMargin return account-currency values 'in the current market conditions'. MetaTrader 5 help: margin is converted to the deposit currency at the current rate; in the tester only symbols selected in Market Watch are available and symbols used for cross rates must be of the Forex or Forex No Leverage type.",
+   "source_urls": [
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants",
+    "https://www.mql5.com/en/docs/trading/ordercalcprofit",
+    "https://www.metatrader5.com/en/terminal/help/trading_advanced/margin_forex",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Published typical spread for the Nasdaq 100 CFD is about 1 to 1.8 index points with no commission on standard accounts, and it was historically wider at night; with contract size 1, one index point on the 0.1 minimum lot is 0.10 USD.",
+   "evidence": "IC Markets indices page: USTEC spread minimum 1.000 / average 1.807. Pepperstone indices page: NAS100 minimum/average spread 1 point. Third-party reading of the IC Markets live server (2026-08-25): spread 0.9, contract size 1, min lot 0.1. Legacy IC sheet (about 2014): spread 2 by day and 4 at night. Money value is derived from the documented profit formula (close - open) x ContractSize x Lots, not quoted from a broker page.",
+   "source_urls": [
+    "https://www.ic.com/en/trading-markets/indices",
+    "https://pepperstone.com/en/markets/indices",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants"
+   ],
+   "confidence": "medium",
+   "numbers": "IC USTEC min 1.000 / avg 1.807 points; Pepperstone NAS100 1 point; legacy 2 day / 4 night"
+  }
+ ],
+ "pitfalls": [
+  "Hard-coding the instrument: the same index is USTEC (IC Markets), NAS100 (Pepperstone, Octa), US100 (ForTraders), UT100 (Traders Trust), plus variants such as NAS100-PERP that trades 7 days. Contract size (1 vs 10), minimum lot (0.1 vs 1), digits and tick size differ. Read and log every SYMBOL_* property at start and re-read before trading.",
+  "Sizing lots from SYMBOL_TRADE_TICK_VALUE and _Point: on index CFDs tick size can be 0.1 or 0.25 while point is 0.01 and broker tick values have been wrong, giving documented 10x, 25x and 100x lot errors. Use OrderCalcProfit for the loss per lot between entry and stop, round down to the volume step, skip below the minimum lot.",
+  "Caching tick value, volume step or stops level in OnInit: values can be 0 right after terminal start or change later; a zero divisor is a critical runtime error that stops the EA and fails Market validation.",
+  "Using a Forex margin formula (lots x contract / leverage): index CFDs use CFD, CFD index or CFD leverage formulas with broker margin rates or a fixed initial margin. Use OrderCalcMargin and compare with ACCOUNT_MARGIN_FREE.",
+  "Leaving type_filling at its default: ORDER_FILLING_RETURN is sent and rejected with 10030 for market orders under Market Execution. Derive FOK or IOC from SYMBOL_FILLING_MODE (IC Markets USTEC is reported as IOC).",
+  "Believing deviation limits slippage: under Market Execution the price and deviation fields are ignored. At the 09:30 New York open or on news a market order fills at whatever price is available; the only defences are a pre-trade spread filter, avoiding the first seconds, or limit-type orders.",
+  "Stop entries and stop-losses are market orders once triggered: they pay the full gap. Short stop-losses and buy stops trigger on Ask, so a spread spike alone (around the 23:59 close, the 01:00 reopen, news) can trigger them without the Bid moving.",
+  "Backtesting in '1 minute OHLC' or 'Open prices only': pending orders, SL and TP are filled exactly at their price, hiding gap slippage. Generated ticks also use one fixed spread per M1 bar, hiding spread spikes at the open. Validate in 'Every tick based on real ticks' and check how many minutes fell back to generated ticks.",
+  "Trusting demo fills: in the only measurement found, a demo account filled 20 of 20 stop/SL/TP orders exactly at the level while the real-tick tester filled at the trigger tick. Live behaviour on a real-money index CFD account is unknown and must be measured with small size.",
+  "Hard-coding session hours in server time: on a broker using EU daylight saving the 09:30 New York open moves from 16:30 to 15:30 server time for 2-3 weeks in March and 1 week in October/November; on fixed-offset servers it moves twice a year. Define sessions in New York time and convert with calendar rules.",
+  "Using TimeGMT, TimeGMTOffset or TimeDaylightSavings to find the broker offset: they depend on the local PC clock live and equal the simulated server time in the tester, so backtest and live session logic disagree by 2-3 hours.",
+  "Detecting the broker's GMT offset from the index CFD's own weekly open: index CFDs reopen at 18:00 New York (01:00 server Monday), not at Sunday 17:00 like Forex. Use a Forex symbol or explicit broker schedule inputs.",
+  "Naive SymbolInfoSessionTrade checks: a 00:00-24:00 session returns to = 86400 and 'to % 86400' makes the market look closed all day; sessions crossing midnight need yesterday's list too. The function also returns only the regular weekly schedule.",
+  "US holidays and early closes are invisible to the API: at Thanksgiving 2026 US index CFDs closed at 20:00 server time on Thursday and 20:15 on Friday (one broker listed 20:00 both days). An EA that flattens at a fixed late hour would be locked in over the holiday or weekend. Maintain a holiday/early-close table per broker (next: 24 and 25 December 2026, 1 January 2027).",
+  "Flat-before-close timing: Pepperstone ends the NAS100 session at 23:55 on Friday versus 23:59 on other days. A close sent after the session end returns 10018 and the position is carried through the break or weekend with swap (possibly triple) and reopening gap. Close with a buffer and confirm the position is really gone.",
+  "OrderCheck passes on a closed market (official sample), so it is not a market-open test; retry loops on 10018 can produce 10024 or make the server ignore the terminal. Do not retry market-closed errors in a loop.",
+  "Daily break 23:59-01:00 server: TimeCurrent stops advancing because no ticks arrive, so time logic based on it freezes; pending orders left over the break can fill at the reopening gap with a wide spread; with SYMBOL_ORDERS_DAILY the broker deletes SL/TP and pending orders at day end.",
+  "Legacy history: before trade date 28 June 2021 the underlying futures halted 16:15-16:30 ET (23:15-23:30 server), so older history has an extra daily gap and different late-session behaviour. Time-of-day statistics should be split at that date; stale third-party pages still show the old schedule.",
+  "Daily-bar levels are broker-dependent: an NY+7 server closes D1 at 17:00 New York (5 candles per week); other offsets give different daily highs, lows, ATR and pivots, so results do not transfer between brokers without recomputing in New York time.",
+  "News filter in backtests: Calendar* functions return error 4014 in the tester and calendar times follow the server's current DST (1-hour error for events in the other half-year). A cached calendar file is required and must not leak future revisions.",
+  "Accidental overnight exposure: swap, triple swap (often Friday for index CFDs, broker-specific) and dividend adjustments on cash index CFDs apply only to positions held through the rollover; none of this is simulated for dividends in the tester documentation read. A failed flatten converts a scalp into a financed position.",
+  "Tester settings that flatter results: 'profit in pips' disables swap, commission and margin control; 'No Delay' is ideal execution; execution delay never applies to pending/SL/TP fills. Print is suppressed during optimisation, so debug logic must not affect trading.",
+  "Spread history may not match the live account: the tester replays the spread stored on the server used for testing (last known value when the stored spread is zero or negative). Demo-server history can differ from the live account type; check the recorded spread against the 1-2 point reality before trusting net results.",
+  "Netting versus hedging: on netting accounts a new order's SL/TP overwrite the position's (zero deletes them); on hedging accounts closing without the position ticket opens an opposite position instead of closing. Read ACCOUNT_MARGIN_MODE and branch.",
+  "Market validation runs the EA on other symbols, timeframes and tiny deposits: an index-only EA must detect the unsuitable symbol and stay silent without errors, respect non-zero stops levels and unusual minimum lots (0.2 reported), and never send no-change modifications (10025).",
+  "Non-USD accounts: tick value differs for profit and loss and depends on the conversion pair; in the tester the conversion symbol must be selected in Market Watch with history, otherwise money results are wrong.",
+  "Custom symbols for spread or data stress tests cannot run on the MQL5 Cloud Network, and editing tick size, tick value, point or digits deletes their history."
+ ],
+ "hypotheses": [
+  {
+   "name": "Execution-cost hypothesis (not an alpha): stop-order and stop-loss gap slippage clusters in the first hour after a session break and at fast opens",
+   "mechanism": "Once triggered, stop orders and stop-losses are market orders filled at the first available Bid/Ask. When quotes jump (reopen after the daily break, rollover, news, cash open) the whole gap beyond the level is paid, while take-profits (limit-type) keep favourable gaps. The asymmetry is a hidden per-trade cost for breakout or stop-entry scalping.",
+   "rules_as_published": "Article 25314 StopProbeEA: on M5, every 15 minutes place one Buy Stop and one Sell Stop at 0.5 x ATR(14) from price with SL and TP at 1 x ATR; log the order level, the fill price and the ticks around the fill; run in 'Every tick based on real ticks' (with and without random delay) and in '1 minute OHLC'; aggregate the gap (fill minus level, in points) by symbol and hour of day; repeat on a demo account for live fills.",
+   "evidence_level": "B/C: one MQL5 article (MetaQuotes-Demo, build 6252, September 2026; EURUSD, USDJPY, XAUUSD; about 8,800 tester fills and 20 demo fills). The fill rule itself is confirmed by official MetaTrader 5 documentation (grade A). No index CFD and no real-money account were tested.",
+   "parameter_ranges": "Stop distance 0.5 x ATR(14) on M5; SL and TP 1 x ATR; placement every 15 minutes; one month of ticks",
+   "horizon": "Intraday (minutes to hours)",
+   "expected_trades_per_year": "Not a trading rule: a measurement probe (about 3,000 fills per symbol per month in the tester)",
+   "cost_sensitivity": "High. Published mean gaps: EURUSD 0.27, USDJPY 1.02, XAUUSD 30.59 points (median 6, p95 48); XAUUSD first hour after the daily break 384.8 versus 11.2 points elsewhere. On a Nasdaq 100 CFD with a 1-2 point spread, an average adverse gap of the same order as the spread would double the cost of each stop-entry trade; the value for USTEC/NAS100 is unmeasured.",
+   "known_weaknesses": "Single server, build and month; the demo account filled 20 of 20 orders exactly at the level whereas the real-tick tester filled at the trigger tick, so real-money behaviour is unknown; the instruments are not index CFDs; a point means different money on each symbol.",
+   "source_urls": [
+    "https://www.mql5.com/en/articles/25314",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.metatrader5.com/en/terminal/help/trading/general_concept"
+   ]
+  },
+  {
+   "name": "Test-design hypothesis: a result that survives only in '1 minute OHLC' or generated-tick mode is an artefact of the fill and spread model",
+   "mechanism": "Generated-tick modes apply one fixed spread per M1 bar, and '1 minute OHLC' and 'Open prices only' fill pending orders, SL and TP exactly at the requested price. Real-tick mode replays the recorded Bid/Ask stream with intraminute spread changes and fills at the trigger tick. Scalping systems with targets of a few index points are sensitive to exactly these two differences.",
+   "rules_as_published": "Official documentation: (a) 'In the Open prices only and 1 minute OHLC testing modes, pending orders, as well as SL and TP are executed at the prices specified in the orders'; (b) for non-exchange instruments execution is 'by the current Bid and Ask market prices at the moment of triggering'; (c) 'a spread may change within a minute bar, whereas when generating ticks within a minute, a spread fixed in the appropriate bar is used'; (d) minutes without valid real ticks fall back to generated ticks. Derived protocol (not published as a study): run the identical EA and period in 'Every tick based on real ticks' and in '1 minute OHLC', with random delay enabled, and compare net profit, profit factor and average trade.",
+   "evidence_level": "A for the documented differences between testing modes; the comparison protocol is a derived robustness gate, not an empirical study.",
+   "horizon": "Intraday",
+   "cost_sensitivity": "Decides whether the 1-2 point spread and stop slippage are fully charged in the backtest. Optimising in OHLC mode and validating on real ticks is acceptable only if the two agree.",
+   "known_weaknesses": "Real ticks depend on the broker's stored history (depth and quality vary; demo-server history may not match the live account type); the tester applies no delay to pending/SL/TP fills and models neither liquidity nor rejections.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing"
+   ]
+  }
+ ],
+ "open_questions": [
+  "Actual USTEC/NAS100 values on the target broker and account type for SYMBOL_TRADE_CALC_MODE, SYMBOL_TRADE_TICK_SIZE, SYMBOL_TRADE_TICK_VALUE, SYMBOL_TRADE_STOPS_LEVEL, SYMBOL_TRADE_FREEZE_LEVEL, SYMBOL_FILLING_MODE, SYMBOL_SWAP_MODE, SYMBOL_SWAP_ROLLOVER3DAYS and SYMBOL_ORDER_GTC_MODE: none is published in an official page that was read; they must be dumped at runtime, on both the demo and the live server.",
+  "IC Markets USTEC Friday close: the hours page gives 01:00-23:59 for USTEC and an explicit 23:55 Friday close only for US500/US2000. Check the Specification window.",
+  "Index CFD schedules for 24 December 2026, 25 December 2026, 31 December 2026 and 1 January 2027 per broker (the portion of Pepperstone's holiday table that was read showed metals rows and a 25.12.2026 closure), and whether brokers reopen US index CFDs at 18:00 ET on a holiday evening (not stated in the Thanksgiving notices).",
+  "Whether any broker temporarily updates the session table returned by SymbolInfoSessionTrade for holidays: forum consensus says it is static, but there is no official statement; an empirical check on 24-25 December 2026 would settle it for the target broker.",
+  "Real-account fill distribution for market orders, stop orders and stop-losses on USTEC/NAS100 at 09:30 New York and around high-impact news, and whether positive slippage is passed on: no source measured it.",
+  "Whether the strategy tester applies the current session table and server offset to all history (forum: 'fails for DST in the Strategy Tester'), which would misplace sessions in history on brokers that follow EU daylight saving or changed their convention.",
+  "Depth and quality of real-tick history for the index CFD on the target broker, the share of minutes replaced by generated ticks, and whether the stored spread matches the live account type.",
+  "Whether dividend adjustments on cash index CFDs are simulated in the tester (not mentioned in the tester documentation read) and how they are booked on a live account.",
+  "Details of the Market validation environment (minimum lot 0.2, test symbols, deposits) come from a reader comment on article 2555 and are not confirmed by an official page.",
+  "Whether stop-limit orders (SYMBOL_ORDER_MODE flag 8) are allowed on the index CFD and behave as an effective cap on entry slippage for breakout entries at the target broker.",
+  "Whether CALENDAR_TYPE_HOLIDAY events of the MQL5 economic calendar (a forum suggestion) match the broker's actual index CFD closures; in any case they are unavailable in the tester."
+ ]
+}

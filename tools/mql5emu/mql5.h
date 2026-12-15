@@ -110,7 +110,8 @@ enum ENUM_ORDER_TYPE_TIME { ORDER_TIME_GTC = 0, ORDER_TIME_DAY, ORDER_TIME_SPECI
 enum ENUM_TRADE_REQUEST_ACTIONS { TRADE_ACTION_DEAL = 1, TRADE_ACTION_PENDING = 5, TRADE_ACTION_SLTP = 6,
                                   TRADE_ACTION_MODIFY = 7, TRADE_ACTION_REMOVE = 8, TRADE_ACTION_CLOSE_BY = 10 };
 enum ENUM_POSITION_TYPE { POSITION_TYPE_BUY = 0, POSITION_TYPE_SELL = 1 };
-enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE };
+enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT, DEAL_TYPE_CHARGE, DEAL_TYPE_CORRECTION,
+                      DEAL_TYPE_BONUS };
 enum ENUM_DEAL_ENTRY { DEAL_ENTRY_IN = 0, DEAL_ENTRY_OUT, DEAL_ENTRY_INOUT, DEAL_ENTRY_OUT_BY };
 enum ENUM_DEAL_REASON { DEAL_REASON_CLIENT = 0, DEAL_REASON_MOBILE, DEAL_REASON_WEB, DEAL_REASON_EXPERT, DEAL_REASON_SL,
                         DEAL_REASON_TP, DEAL_REASON_SO };
@@ -138,7 +139,7 @@ enum ENUM_ACCOUNT_INFO_DOUBLE { ACCOUNT_BALANCE, ACCOUNT_CREDIT, ACCOUNT_PROFIT,
 enum ENUM_ACCOUNT_INFO_INTEGER { ACCOUNT_LOGIN, ACCOUNT_TRADE_MODE, ACCOUNT_LEVERAGE, ACCOUNT_LIMIT_ORDERS, ACCOUNT_MARGIN_SO_MODE,
                                  ACCOUNT_TRADE_ALLOWED, ACCOUNT_TRADE_EXPERT, ACCOUNT_MARGIN_MODE, ACCOUNT_CURRENCY_DIGITS };
 enum ENUM_ACCOUNT_INFO_STRING { ACCOUNT_NAME, ACCOUNT_SERVER, ACCOUNT_CURRENCY, ACCOUNT_COMPANY };
-enum ENUM_TERMINAL_INFO_INTEGER { TERMINAL_CONNECTED, TERMINAL_TRADE_ALLOWED, TERMINAL_DLLS_ALLOWED, TERMINAL_PING_LAST };
+enum ENUM_TERMINAL_INFO_INTEGER { TERMINAL_CONNECTED, TERMINAL_TRADE_ALLOWED, TERMINAL_DLLS_ALLOWED, TERMINAL_PING_LAST, TERMINAL_MAXBARS };
 enum ENUM_MQL_INFO_INTEGER { MQL_TESTER, MQL_OPTIMIZATION, MQL_VISUAL_MODE, MQL_TRADE_ALLOWED, MQL_DEBUG, MQL_PROFILER };
 enum ENUM_POSITION_PROPERTY_DOUBLE { POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_SL, POSITION_TP, POSITION_PRICE_CURRENT,
                                      POSITION_SWAP, POSITION_PROFIT };
@@ -267,6 +268,9 @@ struct EmuConfig {
   int trade_mode = SYMBOL_TRADE_MODE_FULL;
   double deposit = 10000, leverage = 100; bool hedging = true; bool tester = true; int gmt_offset_live = 2; bool live_dst = true;
   double requote_prob = 0; bool ignore_sltp_on_open = false; bool reject_sltp = false; bool algo_allowed = true;
+  double slip_market = 0, slip_stop = 0;   // adverse slippage in points on market fills / on stop-loss fills
+  bool live_us_dst = false;                 // --live clock: exact US daylight-saving dates instead of the month approximation
+  std::string files_dir;                    // directory of the files written by the EA (default: current directory)
   long warmup_days = 30; datetime from = 0, to = 0; bool quiet = false; bool visual = false;
   std::string news_file; double quote_usd = 1.0;
 };
@@ -431,6 +435,7 @@ template <class T> bool ArraySetAsSeries(MqlArray<T>& a, bool s) { a.series = s;
 template <class T> bool ArrayGetAsSeries(const MqlArray<T>& a) { return a.series; }
 template <class T> void ArrayFree(MqlArray<T>& a) { a.v.clear(); }
 template <class T, class V> int ArrayInitialize(MqlArray<T>& a, V val) { for (auto& x : a.v) x = (T)val; return (int)a.v.size(); }
+template <class T, size_t N, class V> int ArrayInitialize(T (&a)[N], V val) { for (size_t i = 0; i < N; i++) a[i] = (T)val; return (int)N; }   // static array
 
 // ------------------------------------------------------------------ time
 bool TimeToStruct(datetime t, MqlDateTime& s);
@@ -438,12 +443,24 @@ datetime StructToTime(MqlDateTime& s);
 string TimeToString(datetime t, int mode = TIME_DATE | TIME_MINUTES);
 inline datetime TimeCurrent() { return E.tick.time; }
 inline datetime TimeTradeServer() { return E.tick.time; }
+// US daylight saving at this New York wall time: second Sunday of March 02:00 -> first Sunday of November 02:00
+inline bool emu_us_dst(datetime ny) {
+  MqlDateTime d; TimeToStruct(ny, d);
+  if (d.mon < 3 || d.mon > 11) return false;
+  if (d.mon > 3 && d.mon < 11) return true;
+  int first_dow = ((d.day_of_week - (d.day - 1)) % 7 + 7) % 7;   // weekday of the 1st of the month (0 = Sunday)
+  int first_sunday = 1 + (7 - first_dow) % 7;
+  if (d.mon == 3) { int second = first_sunday + 7; return d.day > second || (d.day == second && d.hour >= 2); }
+  return d.day < first_sunday || (d.day == first_sunday && d.hour < 2);
+}
 inline datetime TimeGMT() {
   if (E.cfg.tester) return E.tick.time;  // like MT5's tester
   MqlDateTime d; TimeToStruct(E.tick.time, d);
   long off = E.cfg.gmt_offset_live * 3600L;
-  // US DST approximation for the simulated broker clock
-  if (E.cfg.live_dst && d.mon > 3 && d.mon < 11) off += 3600;
+  if (E.cfg.live_us_dst) {
+    // broker clock = New York + (winter GMT offset + 5) hours all year (the usual "GMT+2 / GMT+3 on US dates" server)
+    if (emu_us_dst(E.tick.time - (E.cfg.gmt_offset_live + 5) * 3600L)) off += 3600;
+  } else if (E.cfg.live_dst && d.mon > 3 && d.mon < 11) off += 3600;   // rough approximation (historical default)
   return E.tick.time - off;
 }
 inline datetime TimeLocal() { return TimeGMT(); }
@@ -469,6 +486,52 @@ void emu_print_line(const std::string& s);
 template <class... A> void Print(const A&... a) { std::string s; ((s += emu_to_text(a)), ...); emu_print_line(s); }
 template <class... A> void Alert(const A&... a) { std::string s = "ALERT: "; ((s += emu_to_text(a)), ...); emu_print_line(s); }
 template <class... A> void Comment(const A&... a) { std::string s; ((s += emu_to_text(a)), ...); if (!s.empty()) E.last_comment = s; }
+// ------------------------------------------------------------------ minimal text-file output (trade export, execution journal)
+const int FILE_READ = 1, FILE_WRITE = 2, FILE_BIN = 4, FILE_CSV = 8, FILE_TXT = 16, FILE_ANSI = 32, FILE_UNICODE = 64,
+          FILE_SHARE_READ = 128, FILE_SHARE_WRITE = 256, FILE_REWRITE = 512, FILE_COMMON = 4096;
+struct EmuFile { FILE* f; char delim; };
+inline std::vector<EmuFile>& emu_files() { static std::vector<EmuFile> v; return v; }
+inline int FileOpen(const string& name, int flags, ushort delimiter = '\t', uint codepage = 0) {
+  (void)codepage;
+  if (!(flags & FILE_WRITE)) return INVALID_HANDLE;
+  std::string path = E.cfg.files_dir.empty() ? name.s : E.cfg.files_dir + "/" + name.s;
+  FILE* f = nullptr;
+  if (flags & FILE_READ) {                       // read + write: an existing file keeps its content (MQL5 append idiom)
+    f = fopen(path.c_str(), "r+");
+    if (!f) f = fopen(path.c_str(), "w+");
+  } else f = fopen(path.c_str(), "w");          // write only: truncated
+  if (!f) return INVALID_HANDLE;
+  emu_files().push_back(EmuFile{f, (char)delimiter});
+  return (int)emu_files().size() - 1;
+}
+inline FILE* emu_file(int h) { return (h < 0 || h >= (int)emu_files().size()) ? nullptr : emu_files()[(size_t)h].f; }
+template <class... A> uint FileWrite(int h, const A&... a) {
+  if (!emu_file(h)) return 0;
+  std::string s; bool first = true; const char d = emu_files()[(size_t)h].delim;
+  ((s += (first ? std::string() : std::string(1, d)), s += emu_to_text(a), first = false), ...);
+  s += "\n";
+  fputs(s.c_str(), emu_file(h));
+  return (uint)s.size();
+}
+inline bool FileSeek(int h, long offset, int origin) { FILE* f = emu_file(h); return f && fseek(f, offset, origin) == 0; }
+inline ulong FileTell(int h) { FILE* f = emu_file(h); return f ? (ulong)ftell(f) : 0; }
+inline ulong FileSize(int h) {
+  FILE* f = emu_file(h); if (!f) return 0;
+  long cur = ftell(f); fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, cur, SEEK_SET);
+  return (ulong)n;
+}
+inline void FileFlush(int h) { if (emu_file(h)) fflush(emu_file(h)); }
+inline std::string emu_file_path(const string& name) { return E.cfg.files_dir.empty() ? name.s : E.cfg.files_dir + "/" + name.s; }
+inline bool FileIsExist(const string& name, int common_flag = 0) {
+  (void)common_flag;
+  FILE* f = fopen(emu_file_path(name).c_str(), "r"); if (!f) return false;
+  fclose(f); return true;
+}
+inline bool FileDelete(const string& name, int common_flag = 0) { (void)common_flag; return remove(emu_file_path(name).c_str()) == 0; }
+inline void FileClose(int h) {
+  if (!emu_file(h)) return;
+  fclose(emu_files()[(size_t)h].f); emu_files()[(size_t)h].f = nullptr;
+}
 template <class... A> void PrintFormat(const string& fmt, const A&... a) {
   std::vector<FmtArg> v{fmt_arg(a)...};
   emu_print_line(emu_format(fmt.s, v));
@@ -518,6 +581,7 @@ string PositionGetString(ENUM_POSITION_PROPERTY_STRING p);
 inline int OrdersTotal() { return 0; }
 bool HistorySelect(datetime from, datetime to);
 bool HistorySelectByPosition(long position_id);
+bool HistoryDealSelect(ulong ticket);
 int HistoryDealsTotal();
 ulong HistoryDealGetTicket(int index);
 double HistoryDealGetDouble(ulong ticket, ENUM_DEAL_PROPERTY_DOUBLE p);

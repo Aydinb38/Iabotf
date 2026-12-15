@@ -235,6 +235,7 @@ string AccountInfoString(ENUM_ACCOUNT_INFO_STRING p) {
 int TerminalInfoInteger(ENUM_TERMINAL_INFO_INTEGER p) {
   if (p == TERMINAL_TRADE_ALLOWED) return E.cfg.algo_allowed ? 1 : 0;
   if (p == TERMINAL_CONNECTED) return 1;
+  if (p == TERMINAL_MAXBARS) return 100000000;  // "Unlimited"
   return 0;
 }
 int MQLInfoInteger(ENUM_MQL_INFO_INTEGER p) {
@@ -523,10 +524,10 @@ void Emu::check_stops() {
   for (long i = (long)pos.size() - 1; i >= 0; i--) {
     EmuPos& p = pos[(size_t)i];
     if (p.type == 0) {
-      if (p.sl > 0 && tick.bid <= p.sl) { close_volume((size_t)i, p.volume, tick_is_bar_open ? tick.bid : p.sl, DEAL_REASON_SL, string("[sl]")); continue; }
+      if (p.sl > 0 && tick.bid <= p.sl) { close_volume((size_t)i, p.volume, (tick_is_bar_open ? tick.bid : p.sl) - cfg.slip_stop * point, DEAL_REASON_SL, string("[sl]")); continue; }
       if (p.tp > 0 && tick.bid >= p.tp) { close_volume((size_t)i, p.volume, tick_is_bar_open ? tick.bid : p.tp, DEAL_REASON_TP, string("[tp]")); continue; }
     } else {
-      if (p.sl > 0 && tick.ask >= p.sl) { close_volume((size_t)i, p.volume, tick_is_bar_open ? tick.ask : p.sl, DEAL_REASON_SL, string("[sl]")); continue; }
+      if (p.sl > 0 && tick.ask >= p.sl) { close_volume((size_t)i, p.volume, (tick_is_bar_open ? tick.ask : p.sl) + cfg.slip_stop * point, DEAL_REASON_SL, string("[sl]")); continue; }
       if (p.tp > 0 && tick.ask <= p.tp) { close_volume((size_t)i, p.volume, tick_is_bar_open ? tick.ask : p.tp, DEAL_REASON_TP, string("[tp]")); continue; }
     }
   }
@@ -574,7 +575,7 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
       std::uniform_real_distribution<double> u(0, 1);
       if (u(E.rng) < E.cfg.requote_prob) return fail(res, TRADE_RETCODE_REQUOTE, "Requote");
     }
-    double px = req.type == ORDER_TYPE_BUY ? E.tick.ask : E.tick.bid;
+    double px = req.type == ORDER_TYPE_BUY ? E.tick.ask + E.cfg.slip_market * E.point : E.tick.bid - E.cfg.slip_market * E.point;
     int dir = req.type == ORDER_TYPE_BUY ? 0 : 1;
     long idx = -1;
     if (req.position != 0) {
@@ -698,6 +699,11 @@ bool HistorySelectByPosition(long position_id) {
   E.hist_sel.clear();
   for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) E.hist_sel.push_back(i);
   return true;
+}
+bool HistoryDealSelect(ulong ticket) {   // like MQL5: the selection becomes this single deal
+  E.hist_sel.clear();
+  for (size_t i = 0; i < E.deals.size(); i++) if (E.deals[i].ticket == ticket) { E.hist_sel.push_back(i); return true; }
+  E.last_error = 4755; return false;
 }
 int HistoryDealsTotal() { return (int)E.hist_sel.size(); }
 ulong HistoryDealGetTicket(int index) {

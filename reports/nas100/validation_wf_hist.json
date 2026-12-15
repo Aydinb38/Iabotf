@@ -1,0 +1,53 @@
+{
+  "statistiques": {
+    "trades": 762,
+    "trades_par_an": 118.13264006791171,
+    "win_rate_%": 40.68241469816273,
+    "profit_factor": 1.3454132327606276,
+    "gain_moyen": 93.21109677419355,
+    "perte_moyenne": -47.51548672566371,
+    "ratio_gain_perte": 1.9616992942187217,
+    "esperance_par_trade": 9.735485564304462,
+    "rendement_total_%": 74.18440000000004,
+    "cagr_%": 8.984213785560357,
+    "max_dd_%": 9.926283993005391,
+    "pertes_consecutives_max": 13,
+    "sharpe_par_trade": 0.11921291366166949,
+    "t_stat": 3.290794693259206,
+    "skew": 1.1569224053268576,
+    "kurtosis": 3.9050650646021055,
+    "dsr": 0.7273039878006065
+  },
+  "monte_carlo": {
+    "dd_p50_%": 7.586002414508098,
+    "dd_p95_%": 12.609589065682902,
+    "dd_p99_%": 15.795322172438642,
+    "rendement_p05_%": 26.728872960276618,
+    "rendement_p50_%": 64.55583536884737,
+    "proba_dd_sup_seuil_%": 0.15,
+    "proba_perte_%": 0.08
+  },
+  "portes": {
+    "trades >= 200": true,
+    "profit factor >= 1.25": true,
+    "t-stat >= 2": true,
+    "DSR >= 0.95": false,
+    "DD Monte Carlo p95 <= 20.0%": true
+  },
+  "alertes": [
+    "Commission nulle dans l'export : sur un compte Raw, relancer avec --cout-lot (ex. 7 = 3,5 USD par lot et par cote)."
+  ],
+  "parametres": {
+    "csv": "reports/nas100/wf_oos_hist.csv",
+    "depot": 10000.0,
+    "essais": 406,
+    "var_essais": 0.001091,
+    "sims": 10000,
+    "skip": 0.1,
+    "cout_lot": 0.0,
+    "seuil_dd": 20.0,
+    "min_trades": 200,
+    "pf_min": 1.25,
+    "json": "reports/nas100/validation_wf_hist.json"
+  }
+}

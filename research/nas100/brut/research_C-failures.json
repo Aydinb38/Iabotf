@@ -1,0 +1,1491 @@
+{
+ "summary": "AXIS: failure reports - why Nasdaq/index scalping robots lose in real accounts. 96 sources read: 6 academic papers, 10 regulator/court documents, about 25 official broker, platform and prop-firm pages, the rest buyer reviews, forum threads and third-party tracked accounts (Myfxbook, FX Blue). Nothing I read shows a retail NAS100/US30 scalping robot with independently verified net profit over a long live period; the evidence of failure is abundant and coherent across source types.\n\nBASE RATES (grade A/B). Brazil, index futures: 97% of people who day traded more than 300 days lost net of fees and results did not improve with experience. Taiwan: under 1% of day traders are predictably profitable after costs. EU CFD accounts: 74-89% lose; the most active lose most; in Norway transaction costs were 37% of client equity. India: 93% of individual derivatives traders lost while 96-97% of institutional profits came from algorithms. Prop firms: 16.8% of Topstep evaluations passed in 2025, 33.3% of funded traders were paid, 0.71% reached live capital.\n\nWHY ROBOTS LOSE, by strength of evidence: (1) edge per trade too small versus all-in cost: at 2 points cost a 5-point target/stop needs a 70% win rate, 10 points 60%, 20 points 55% (my arithmetic, same logic as the futures sources); (2) cost is not constant: IG quotes US Tech 100 at 1 pt only in the US cash session, 2 pts otherwise, 5 pts 22:15-23:00 UK time, 16 at the weekend; (3) stops are market orders: 57.42% of stop orders slipped negatively at FXCM in 2025, and under Market execution MT5 does not use a maximum-deviation field; (4) backtest optimism: generated ticks with one spread per minute bar, OHLC modes filling at the requested price, stops checked on bars, limit orders assumed filled (one documented case: 9% live win rate versus 37-47% in backtest, +363 USD live versus +4,123 USD backtest in the first month); (5) demo is not live; (6) each broker's index CFD is a different feed (same EA: 77%, earlier 32%, of the result on a second broker); (7) overfitting (IS-to-OOS Sharpe R2 about 0.02; 10 trials are enough to expect IS Sharpe 1.57 with zero edge); (8) high win rates hiding negative expectancy, grid, martingale (NAS100 trades in an FX Blue contest: 82% winners, average loss 10.5x average win, net loss); (9) prop-firm rule breaches (equity-based daily loss, +/-2 min news window including SL/TP executions, tick-scalping and request limits); (10) operational failures (restarts, duplicate orders, clock errors).\n\nSAFEGUARDS A ROBOT SHOULD IMPLEMENT (detailed in the hypotheses entries prefixed SAFEGUARD): cost gate (spread cap plus minimum target-to-cost ratio); session/news/rollover blackout, flat before the daily break and weekend; hard server-side stop, fixed fractional risk, no averaging, grid or martingale; pre-trade checks of stop level, freeze level, volume and margin read at run time; execution telemetry with a slippage/spread drift kill-switch; equity-based daily-loss, drawdown, trade-count and losing-streak governor; switchable prop-firm compliance profile; realistic MT5 test protocol (real ticks of the target broker, delay, 2x-3x spread and slippage stress, second feed); anti-overfitting gate (trial log, walk-forward, single holdout, deflated Sharpe/PBO); operational hardening (state rebuild, idempotent orders, clock checks); staged validation on a small real account, not demo.\n\nLIMITS OF THIS REVIEW. Reddit was reachable only through a third-party snapshot mirror of r/algotrading; r/Daytrading and r/FuturesTrading were not read. Myfxbook and FX Blue examples were found by searching for failures, so they illustrate mechanisms and are not base rates. Seller statements are grade C/D. The CFTC complaint against My Forex Funds was dismissed with prejudice in May 2025 as a sanction against the CFTC, so its allegations are unproven. No independent time-stamped measurement of NAS100 CFD spread and slippage at 09:30 New York or at news was found; it must be logged on the target account. Parameter values in the safeguards are engineering starting points of mine, not published results.",
+ "sources": [
+  {
+   "type": "science",
+   "title": "Day Trading for a Living?",
+   "author": "F. Chague, R. De-Losso, B. Giovannetti",
+   "date": "2019, revised June 2020",
+   "url": "https://repec.eae.fea.usp.br/documentos/Chague_Losso_Giovannetti_47WP.pdf",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Regulator (CVM) data on all individuals day trading mini-Ibovespa index futures. 19,646 began in 2013-2015; of 1,551 who traded more than 300 days, 97% lost net of exchange and brokerage fees; mean -48.81 USD/day, median -23.21, best +310.21; 1.1% earned above minimum wage; no learning; 91% lose even before brokerage. Authors say results overstate performance (no taxes, platform or course costs)."
+  },
+  {
+   "type": "science",
+   "title": "The cross-section of speculator skill: Evidence from day trading (Journal of Financial Markets 18, 1-24)",
+   "author": "B. Barber, Y.-T. Lee, Y.-J. Liu, T. Odean",
+   "date": "2014",
+   "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Taiwan 1992-2006, about 450,000 day traders per year. About 20% earn positive net returns in a typical year; under 1% (about 4,000) are predictably profitable net of fees. Top 500: 61.3 bps/day gross, 37.9 net; bottom group -11.5 gross, -28.9 net. Costs assumed: 5 bps commission per side plus 30 bps tax on sales."
+  },
+  {
+   "type": "science",
+   "title": "Do Day Traders Rationally Learn About Their Ability? (working paper)",
+   "author": "B. Barber, Y.-T. Lee, Y.-J. Liu, T. Odean",
+   "date": "2017",
+   "url": "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/Day%20Trading%20and%20Learning%20110217.pdf",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Taiwan 1992-2006: aggregate day-trading performance negative; unprofitable experienced traders account for about 72% of day-trading volume; predictably profitable traders are under 3% on an average day. Persistence despite losses, no rational learning."
+  },
+  {
+   "type": "science",
+   "title": "All That Glitters Is Not Gold: Comparing Backtest and Out-of-Sample Performance on a Large Cohort of Trading Algorithms (Journal of Investing 25(3))",
+   "author": "T. Wiecki, A. Campbell, J. Lent, J. Stauth",
+   "date": "2016",
+   "url": "https://community.portfolio123.com/uploads/short-url/3WHpAUOzhCG8QAUez71HpoWnA62.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "888 Quantopian algorithms, backtests 2010-2015, at least 6 months of true out-of-sample. Backtest Sharpe versus OOS Sharpe: Pearson R2 = 0.02; annual returns IS vs OOS weakly negative (R2 = 0.015); the more backtests the author ran, the larger the IS-OOS shortfall. Equities, not index CFDs."
+  },
+  {
+   "type": "science",
+   "title": "Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance (Notices of the AMS 61(5))",
+   "author": "D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",
+   "date": "2014",
+   "url": "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "With only 10 alternative configurations one expects to find an in-sample Sharpe of 1.57 when the true Sharpe is zero. Minimum Backtest Length: with 5 years of data no more than 45 independent configurations should be tried. Hold-out is not a sufficient defence when many trials are run."
+  },
+  {
+   "type": "science",
+   "title": "The Probability of Backtest Overfitting (Journal of Computational Finance)",
+   "author": "D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",
+   "date": "2016",
+   "url": "https://davidhbailey.com/dhbpapers/backtest-prob.pdf",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "Defines PBO and the combinatorially symmetric cross-validation (CSCV) procedure to estimate the probability that the configuration selected in-sample underperforms the median out-of-sample."
+  },
+  {
+   "type": "contexte",
+   "title": "ESMA agrees to prohibit binary options and restrict CFDs to protect retail investors (press release)",
+   "author": "ESMA",
+   "date": "2018-03-27",
+   "url": "https://www.esma.europa.eu/sites/default/files/library/esma71-98-128_press_release_product_intervention.pdf",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "National studies: 74-89% of retail CFD accounts lose money, average losses 1,600 to 29,000 EUR per client. Measures: leverage cap 20:1 on major indices, 50% margin close-out per account, negative balance protection, standard risk warning."
+  },
+  {
+   "type": "contexte",
+   "title": "ESMA Decision (EU) 2018/796 restricting CFDs for retail clients",
+   "author": "ESMA",
+   "date": "2018-05-22",
+   "url": "https://eur-lex.europa.eu/eli/dec/2018/796/oj/eng",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Recitals 1-53 read. Stop-loss triggers a market order whose price can differ (rec. 17); gapping (rec. 28). Loss shares: CySEC 76%, CNMV 82%, AMF 89% (2009-2013, average loss 10,887 EUR, most active lose most, no learning curve), CONSOB 78-83% with trades positively correlated with losses, KNF 79-82%, FCA 82%, Norway 82% with transaction costs equal to 37% of client equity. Rec. 51: asymmetric slippage and delayed execution as conflicts of interest."
+  },
+  {
+   "type": "contexte",
+   "title": "CFTC Customer Advisory: AI Won't Turn Trading Bots into Money Machines (release 8854-24)",
+   "author": "CFTC",
+   "date": "2024-01-25",
+   "url": "https://www.cftc.gov/PressRoom/PressReleases/8854-24",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Claims of huge percentage returns or 100% win rates are fraud red flags; AI cannot predict sudden market changes; cites a bot scheme that took 1.7 billion USD in bitcoin from at least 23,000 people while promising 10% a month; reminds traders to count fees, spreads and subscription costs."
+  },
+  {
+   "type": "contexte",
+   "title": "ASIC Report 724: Response to submissions on CP 348, CFD product intervention order",
+   "author": "ASIC",
+   "date": "2022-04-06",
+   "url": "https://download.asic.gov.au/media/34mdfl2k/rep724-published-6-april-2022.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Data from 63 issuers after leverage limits (from 29 March 2021): margin close-outs down 87% (117,458 to 15,008 per quarter; from more than 1 in 4 active retail accounts to under 1 in 20); negative balances down 88%."
+  },
+  {
+   "type": "contexte",
+   "title": "ASIC media release 22-082MR: CFD product intervention order extended for five years",
+   "author": "ASIC",
+   "date": "2022-04",
+   "url": "https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2022-releases/22-082mr-asic-s-cfd-product-intervention-order-extended-for-five-years",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "After leverage limits: aggregate net losses of retail CFD accounts fell 91% (about 372m to 33m AUD per quarter), 51% fewer loss-making accounts, share of loss-making accounts 64% to 54%."
+  },
+  {
+   "type": "contexte",
+   "title": "SEBI press release: study of profits and losses in the equity F&O segment FY22-FY24",
+   "author": "SEBI",
+   "date": "2024-09-23",
+   "url": "https://www.sebi.gov.in/sebi_data/attachdocs/sep-2024/1727086965496.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "93% of more than 10 million individual F&O traders lost over FY22-FY24, average loss about 2 lakh INR including costs; 7.2% profitable over three years. FY24: proprietary traders +33,000 crore INR and FPIs +28,000 crore gross, individuals -61,000 crore; 97% of FPI and 96% of proprietary profits came from algorithmic trading. Individuals paid about 26,000 INR each in transaction costs in FY24."
+  },
+  {
+   "type": "contexte",
+   "title": "NFA Business Conduct Committee complaint: Gain Capital Group LLC, case 10-BCC-015",
+   "author": "National Futures Association",
+   "date": "2010-06-30",
+   "url": "https://www.nfa.futures.org/BasicNet/regulatory-actions-detail-doc.aspx?docid=2461",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Allegations (outcome not read). MetaTrader Virtual Dealer Plug-in settings: 1 second delay, max losing slippage 2 pips, profit slippage limited to orders of 5 lots or fewer; on a second server 20 pips losing versus 3 pips profit slippage. May-July 2009: 169,502 USD and almost 100,000 USD of unfavourable slippage on orders above 5 lots with no favourable slippage passed on."
+  },
+  {
+   "type": "contexte",
+   "title": "CFTC v. Traders Global Group (My Forex Funds), complaint",
+   "author": "CFTC",
+   "date": "2023-08",
+   "url": "https://www.cftc.gov/media/9196/enftradersglobalgroupcomplaint082923/download",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Unproven allegations: more than 135,000 customers, at least 310m USD in fees, firm counterparty to nearly all trades, software adding delay and slippage, under 100 of 24,000 live customers ever routed to a liquidity provider. Case later dismissed (next entry)."
+  },
+  {
+   "type": "contexte",
+   "title": "US District Court, D.N.J., case 1:23-cv-11808: order dismissing the CFTC complaint against Traders Global Group",
+   "author": "US District Court for the District of New Jersey",
+   "date": "2025-05-13",
+   "url": "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-11808/pdf/USCOURTS-njd-1_23-cv-11808-3.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Complaint dismissed with prejudice as a sanction for the agency's litigation conduct; the allegations about delay/slippage software were never adjudicated on the merits."
+  },
+  {
+   "type": "courtier",
+   "title": "Topstep social media disclosure: 2025 Trader Performance Statistics",
+   "author": "Topstep",
+   "date": "2026",
+   "url": "https://www.topstep.com/social-media-disclosure",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "January-December 2025: 16.8% of Trading Combines passed; 51.8% of participants reached the Funded Level at least once; 33.3% of Funded-Level participants received a payout; 0.71% of Express Funded participants were called up to a Live account. Self-reported, unaudited."
+  },
+  {
+   "type": "contexte",
+   "title": "Prop firm pass rates (compilation)",
+   "author": "The Prop Journalist",
+   "date": "2026",
+   "url": "https://thepropjournalist.com/analysis/prop-firm-pass-rates/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Only 13 of 50 firms publish a pass rate; Tradeify 17.2% pass, 40.3% funded at least once, 28.5% paid, 3.0% live; FTMO, FundedNext and Apex publish none."
+  },
+  {
+   "type": "contexte",
+   "title": "E8 Markets review: pass rate",
+   "author": "PropFirmGrades Research",
+   "date": "2026-10-01",
+   "url": "https://propfirmgrades.com/reviews/e8-markets",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "E8 discloses that 17.7% of evaluation customers reached a funded account (January 2023 to March 2024); average of 45 graded firms 13.5%."
+  },
+  {
+   "type": "contexte",
+   "title": "How many prop firm traders actually succeed",
+   "author": "TradeLoggy blog",
+   "date": "2026",
+   "url": "https://blog.tradeloggy.com/blog/how-many-prop-firm-traders-actually-succeed",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Secondary report that FTMO's CEO put the Challenge pass rate at 8-10%; not verified at the primary source."
+  },
+  {
+   "type": "courtier",
+   "title": "IG Ireland: Indices CFD costs and details",
+   "author": "IG",
+   "date": "2026",
+   "url": "https://www.ig.com/ie/markets/indices/indices-cfd-costs-and-details",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "US Tech 100 cash CFD spread: 1 point 14.30-21.00, 5 points 22.15-23.00, 2 points all other times (times as displayed by IG). A second US Tech 100 table on the page shows 3 to 4 points (contract variant not identified in what I read)."
+  },
+  {
+   "type": "courtier",
+   "title": "What are IG's indices CFD product details? (help centre)",
+   "author": "IG",
+   "date": "2026-11-24",
+   "url": "https://www.ig.com/en/help-and-support/articles/691241-what-are-ig-s-indices-cfd-product-details",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Weekend US Tech 100 dealing spread 16; spreads subject to variation in volatile conditions; out of hours the quote reflects IG's own view of the market and there may be nothing against which to measure it; cash price derived from the futures price adjusted for fair value."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone Limited: Costs and charges",
+   "author": "Pepperstone",
+   "date": "2020-03",
+   "url": "https://files.pepperstone.com/Pepperstone-Limited-Cost-and-Charges.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "NAS100 minimum spread 1.0; US30 1.6 / 2.4 / 3.8 and US500 0.4 / 0.6 / 1.5 depending on session. Old document: shows session-dependent minimum spreads, not current values."
+  },
+  {
+   "type": "courtier",
+   "title": "Exness Help Center: Indices",
+   "author": "Exness",
+   "date": "2026-12-04",
+   "url": "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "USTEC: contract size 1, pip size 0.1, minimum volume 0.05 lot (USTEC_x100: 0.01), max 500 lots day / 200 night on MT5, market execution on Standard/Raw/Zero and instant execution on Pro, commission 0.3125 USD per lot per side on Raw Spread, stop level 'refer to the trading platform', higher margin requirements at set times to limit slippage risk."
+  },
+  {
+   "type": "courtier",
+   "title": "Exness: US Tech 100 index product page",
+   "author": "Exness",
+   "date": "2026",
+   "url": "https://www.exness.com/indices/us-tech-100/",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Floating spreads that widen around news, events and market open/close; stop level may change and may not be available for some high-frequency strategies or Expert Advisors; delays and slippage may occur. Promotional page with specifications."
+  },
+  {
+   "type": "contexte",
+   "title": "Exness indices conditions (third-party summary)",
+   "author": "onforex.co",
+   "date": "2026",
+   "url": "https://onforex.co/en/exness/indices/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Higher-margin windows reported as 2 hours before to 10 minutes after the daily break and 4 hours before to 10 minutes after the weekend; quote-only mode at times. Secondary source, verify on the platform."
+  },
+  {
+   "type": "contexte",
+   "title": "What is NAS100 on Exness",
+   "author": "trading.biz",
+   "date": "2026",
+   "url": "https://trading.biz/posts/what-is-nas100-on-exness",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "USTEC hours reported as Sunday 22:05 to Friday 20:55 UTC with a daily break 21:00-22:00 UTC in summer. Secondary source."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help: Strategy testing",
+   "author": "MetaQuotes",
+   "date": "2026",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Execution delay options: none, random (0-8 s with 90% probability, 9-18 s with 10%) or fixed, including the measured ping to the trade server. Tick modes: every tick, every tick based on real ticks, 1 minute OHLC, open prices only."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help: Real and generated ticks",
+   "author": "MetaQuotes",
+   "date": "2026",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "With real ticks the spread can change inside a minute bar; with generated ticks a single spread fixed for the bar is used."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader 5 Help: Testing features",
+   "author": "MetaQuotes",
+   "date": "2026",
+   "url": "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "In 'Open prices only' and '1 minute OHLC' modes pending orders and SL/TP are executed at the requested price; in tick modes they execute at the market Bid/Ask, so slippage is possible."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference: Testing trading strategies",
+   "author": "MetaQuotes",
+   "date": "2026",
+   "url": "https://www.mql5.com/en/docs/runtime/testing",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Spread is not modelled but taken from history; real ticks are checked against minute bars and replaced by generated ticks when they do not match."
+  },
+  {
+   "type": "technique",
+   "title": "The checks a trading robot must pass before publication in the Market (article 2555)",
+   "author": "MetaQuotes",
+   "date": "2016-08-01",
+   "url": "https://www.mql5.com/en/articles/2555",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Mandatory checks: free margin before each order (OrderCalcMargin against ACCOUNT_MARGIN_FREE), volume against SYMBOL_VOLUME_MIN/MAX/STEP, ACCOUNT_LIMIT_ORDERS, per-symbol volume limit, SL/TP outside SYMBOL_TRADE_STOPS_LEVEL, no modification inside SYMBOL_TRADE_FREEZE_LEVEL, no modify request without an actual change, insufficient quote history."
+  },
+  {
+   "type": "technique",
+   "title": "MQL5 Reference: The Trade Request Structure (MqlTradeRequest)",
+   "author": "MetaQuotes",
+   "date": "2026",
+   "url": "https://www.mql5.com/en/docs/constants/structures/mqltraderequest",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "The deviation field (maximum price deviation in points) is listed among required fields for Request and Instant execution only; Market and Exchange execution requests list action, symbol, volume, type and type_filling, and need no price."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO: Trading Objectives",
+   "author": "FTMO",
+   "date": "2026",
+   "url": "https://ftmo.com/en/trading-objectives/",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Maximum Daily Loss is measured on equity (balance + open P/L +/- swaps - commissions) and recalculated daily at 00:00 CE(S)T; 5% of initial capital on the 2-step and 3% on the 1-step programme as I read it; maximum loss 10%."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO FAQ: Can I trade news?",
+   "author": "FTMO",
+   "date": "2026",
+   "url": "https://ftmo.com/en/faq/can-i-trade-news/",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "No order execution from 2 minutes before to 2 minutes after selected releases on the targeted instruments, including executions of Stop Loss, Take Profit and pending orders; positions opened more than 2 minutes earlier may be held; exceptions listed on the page (as I read them: evaluation phases and Swing accounts)."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO: Forbidden trading practices",
+   "author": "FTMO",
+   "date": "2026",
+   "url": "https://ftmo.com/en/forbidden-trading-practices/",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Robots that make the account hyperactive with more than 2,000 server requests per day are forbidden; so are exploiting slow feeds or price errors and gap trading around market closures of 2 hours or more."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO FAQ: instruments and allowed strategies",
+   "author": "FTMO",
+   "date": "2026",
+   "url": "https://ftmo.com/en/faq/which-instruments-can-i-trade-and-what-strategies-am-i-allowed-to-use/",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Expert Advisors allowed; widely sold third-party EAs can run into the maximum capital allocation rule because many clients trade identically; limits of 200 simultaneous orders and 2,000 positions per day."
+  },
+  {
+   "type": "courtier",
+   "title": "FundedNext: restricted and prohibited trading strategies",
+   "author": "FundedNext",
+   "date": "2026",
+   "url": "https://help.fundednext.com/en/articles/8020351-what-are-the-restricted-prohibited-trading-strategies?q=risk",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "HFT, tick scalping, grid, latency trading and copy trading between accounts are prohibited and lead to termination or denial of rewards."
+  },
+  {
+   "type": "courtier",
+   "title": "P1: trading objectives, rules and prohibited practices",
+   "author": "P1 Prop",
+   "date": "2026",
+   "url": "https://help.p1prop.com/en/articles/15601312-what-are-p1-s-trading-objectives-rules-and-prohibited-practices",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Tick scalping = holding any trade 15 seconds or less; HFT violation if more than 3% of trades are opened and closed within 30 seconds; server spamming banned; news window 2 minutes before to 2 minutes after; best-day rule."
+  },
+  {
+   "type": "courtier",
+   "title": "E8 Markets futures: trading policies and prohibited strategies",
+   "author": "E8 Markets",
+   "date": "2026",
+   "url": "https://helpfutures.e8markets.com/en/articles/10209270-trading-policies-and-prohibited-trading-strategies",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Automation is prohibited on the futures products; at least 50% of profits must come from trades held 10 seconds or longer."
+  },
+  {
+   "type": "contexte",
+   "title": "Tiger Funded review",
+   "author": "fundedtrading.com",
+   "date": "2026",
+   "url": "https://fundedtrading.com/propfirm/tiger-funded/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Reported rules: 2-minute minimum holding time on funded accounts, EAs not allowed once funded; Trustpilot 1.5/5 from 576 reviews with payout denials. Third-party review."
+  },
+  {
+   "type": "courtier",
+   "title": "FXCM: Execution transparency",
+   "author": "FXCM",
+   "date": "2025",
+   "url": "https://www.fxcm.com/uk/execution/transparency/",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "2025: 30.83% of all orders received positive slippage and 14.64% negative; 57.42% of stop and stop-entry orders received negative slippage; 74.58% of limit orders positive; average execution 17 ms excluding internet latency. Self-reported."
+  },
+  {
+   "type": "technique",
+   "title": "Virtual Dealer plugin description (archived copy of a MetaQuotes support article)",
+   "author": "MetaQuotes (copy hosted on Forex Factory; authenticity not verified)",
+   "date": "2006",
+   "url": "https://www.forexfactory.com/attachment/file/544298?d=1284604804",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Dealer-side settings: regulated execution delay up to 5 seconds, maximum losing and profit slippage, per-group filters, stops activated at the gap price, automatic raising of stop and freeze levels and disabling of pending orders at news times."
+  },
+  {
+   "type": "retour_experience",
+   "title": "NAS100 index EA (499 USD): buyer reviews on MQL5 Market",
+   "author": "MQL5 Market buyers; seller dong sun",
+   "date": "2021-2022",
+   "url": "https://www.mql5.com/en/market/product/14978",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Rating 2.33. Marketed as a cash machine on M1. Buyers: lost money live; the overview backtest shows 24% modelling quality and the EA breaks on real data; no maximum-spread filter and request refused; seller blames spread. One positive review. Listing itself is grade D."
+  },
+  {
+   "type": "retour_experience",
+   "title": "US100 Nasdaq EA (499.99 USD): seller comments",
+   "author": "Babak Alamdar (seller)",
+   "date": "2025-04",
+   "url": "https://www.mql5.com/ru/market/product/126122/comments",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Seller: backtest only on real ticks, especially for indices; fast scalping does not backtest correctly because broker execution differs; spreads and slippage on indices can jump from about 100 points intraday to as high as 3000 at the NY open while the full stop is 5000."
+  },
+  {
+   "type": "retour_experience",
+   "title": "US30 Scalper Turbo: review and seller reply",
+   "author": "MQL5 Market",
+   "date": "2026",
+   "url": "https://www.mql5.com/en/market/product/146875",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Buyer: when stopped out, the actual loss is often larger than the preset stop because volatility at the open is extreme; depends on a very good broker and VPS. Seller: US30 and USTEC are known for slippage."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Index Scalper PRO MT5 (US30): reviews",
+   "author": "MQL5 Market buyers",
+   "date": "2022-2024",
+   "url": "https://www.mql5.com/zh/market/product/75790",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Day 1: 12 wins and 4 losses for -5%; day 2: -20%; gains of 10-15 pips against a 100-pip stop; big differences between backtest and real trading, losses every 4-5 days in high volatility; seller admits early versions tested well only on ordinary ticks."
+  },
+  {
+   "type": "retour_experience",
+   "title": "HFT Passing Prop EA MT5 (US30, M1): reviews",
+   "author": "MQL5 Market buyers",
+   "date": "2024-2026",
+   "url": "https://www.mql5.com/en/market/product/119633",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Backtest presented on 1 minute OHLC. Reviews: 100k HFT challenge lost on the first day, 5,700 USD of losses; loses on real ticks, OHLC backtest does not reflect the market."
+  },
+  {
+   "type": "retour_experience",
+   "title": "HFT Prop Firm EA: product page comments",
+   "author": "MQL5 Market",
+   "date": "2024",
+   "url": "https://www.mql5.com/en/market/product/104871",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Statement on the page that brokers and prop firms add slippage and high spread on live or funded accounts so the EA cannot profit there."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Advanced Scalper: reviews",
+   "author": "MQL5 Market buyers",
+   "date": "2018-2024",
+   "url": "https://www.mql5.com/en/market/product/24254",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Take profit of 1-2 pips against a 10-pip stop; profit on the demo account but lost on the real account."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Akali (gold scalper): review",
+   "author": "MQL5 Market buyer",
+   "date": "2026",
+   "url": "https://www.mql5.com/en/market/product/160280",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "One month live -98.74 USD versus +294.37 USD in a backtest over the same dates; the reviewer computes that more than 90% winners are needed to break even. Gold, not index, same mechanism."
+  },
+  {
+   "type": "praticien",
+   "title": "Scalper Nasdaq (seller listing with two-broker real-tick tests)",
+   "author": "Abhijay Tiwari (seller)",
+   "date": "2026-11",
+   "url": "https://www.mql5.com/en/market/product/208795",
+   "grade": "D",
+   "read_status": "partial",
+   "key_ideas": "M1, real ticks, 2023.01-2026.11.09. FTMO US100.cash: 2,118 trades, PF 1.36, max equity DD 5.06%; Darwinex NDX: 2,199 trades, PF 1.29, DD 7.80%; the Darwinex test earns 77% of the FTMO test; the previous version earned only 32%. Seller backtest, no live record read."
+  },
+  {
+   "type": "praticien",
+   "title": "Kernvio Nasdaq Noise Trend (seller listing with cost sensitivity)",
+   "author": "Seller on MQL5 Market",
+   "date": "2026-11",
+   "url": "https://www.mql5.com/en/market/product/215534",
+   "grade": "D",
+   "read_status": "partial",
+   "key_ideas": "M5 trend following, M1 data January 2020 to November 2026, fixed 2-point spread: 1,348 trades, PF 1.40, 38% winners, max DD about 21% at 1% risk, 12 losses in a row, longest flat period 279 days. With a 4-point spread the result is about a quarter lower, with 6 points about half; before 2020 little was left after costs; broker-clock inputs cannot be checked by the tester."
+  },
+  {
+   "type": "retour_experience",
+   "title": "HFT trading - possible? (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2023-12",
+   "url": "https://www.forexfactory.com/thread/1259046-hft-trading-possible",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "A tick-scalping EA turned 3,000 USD into 12.7 million on a US30 demo but only works on certain demo servers; live: slippage on pending orders and stops, average loss becomes bigger than average win, spread and commission cannot be covered by scalping ticks; platform skips ticks under load."
+  },
+  {
+   "type": "retour_experience",
+   "title": "HFT EA with IC Markets (fxDreema forum)",
+   "author": "fxDreema forum member",
+   "date": "2020s",
+   "url": "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Backtest too good to be true, demo fantastic, live a nightmare: money wiped six times faster. Planned maximum loss 1.82 USD per trade regularly became about 4 USD; broker says the stop is a trigger filled at the next available price; broker limit of 2,000 messages per day."
+  },
+  {
+   "type": "retour_experience",
+   "title": "US30 prices on different brokers (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2024",
+   "url": "https://www.forexfactory.com/thread/1303294-us30-prices-on-different-brokers",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Price differences of 20 to 150 points between two brokers at the US open, daily high printed at different minutes, the same EA gives entirely different results; a demo feed with fewer ticks; two brokers' index CFDs are two different products."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Most suitable broker for news trading, page 2 (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2016-11",
+   "url": "https://www.forexfactory.com/thread/594439-most-suitable-broker-for-news-trading?page=2",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "30 pips of slippage on stop orders at news described as normal; demo accounts usually show no slippage; broker reply: the same EA is used by many traders, more than 3,500-3,600 lots hit liquidity providers at once, so even 1 lot can get slippage or a large delay."
+  },
+  {
+   "type": "retour_experience",
+   "title": "My automated strategy on NAS100/NQ (Forex Factory)",
+   "author": "TPtrades",
+   "date": "2026-06",
+   "url": "https://www.forexfactory.com/thread/1404655-my-automated-strategy-on-nas100nq",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "After a backtest from January 2025 to June 2026 the author goes live and posts losing days, one of them -1.57% with 8 pips of slippage."
+  },
+  {
+   "type": "retour_experience",
+   "title": "FTMO challenge max drawdown issue (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2020",
+   "url": "https://www.forexfactory.com/thread/986070-ftmo-challenge-max-drawdown-issue",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "An EA breached the daily loss limit on floating equity although the closed loss was only about 1,000 USD."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Prop-firm thread post on index slippage (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2023-04-28",
+   "url": "https://www.forexfactory.com/thread/post/14410397",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "A trader lost a challenge to repeated excessive slippage; another reports slippage 4-5x larger than the spread, never in his favour, on two accounts while trading indices, and stopped trading indices on prop firms. A reply blames trade size and news timing."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Prop firms scam alert (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2023-2026",
+   "url": "https://www.forexfactory.com/thread/1270063-prop-firms-scam-alert",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Reports of a payout denied under a news rule on USTEC, an EA flagged as grid trading because of sequential reversals, and a rule changed to an intraday trailing drawdown."
+  },
+  {
+   "type": "praticien",
+   "title": "Checklist: spotting martingale, grid and hidden drawdown (Forex Factory)",
+   "author": "Forex Factory member",
+   "date": "2026",
+   "url": "https://www.forexfactory.com/thread/1438953-checklist-spotting-martingale-grid-and-hidden-drawdown-in",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Compare balance and equity drawdown, lot size after a loss, basket closes, largest loss above 20 average wins, real-tick tests only, deposits made during drawdown."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Requesting guidance on broker for futures, spot, CFDs (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2023",
+   "url": "https://www.forexfactory.com/thread/1259848-requesting-guidance-on-broker-for-futures-spot-cfds",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Stop orders are market orders and get negative slippage; some CFD brokers execute limit orders as market orders."
+  },
+  {
+   "type": "retour_experience",
+   "title": "How does your EA handle the wide 5pm EST spread (Forex Factory)",
+   "author": "Forex Factory members",
+   "date": "2015",
+   "url": "https://www.forexfactory.com/thread/528130-how-does-your-ea-handle-wide-5pm-est",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Rollover spread widening at 17:00 New York triggers stops and bad entries; common fix is to block entries for some minutes around rollover."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Profitable or Unprofitable (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2013-07",
+   "url": "https://www.elitetrader.com/et/threads/profitable-or-unprofitable.276201/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "ES limit-order system: +5K per week when limits fill on touch, -5K per week when a fill requires price to trade through. Advice: assume 1 tick of slippage and do not go live below about 5 ticks of average net profit per trade."
+  },
+  {
+   "type": "retour_experience",
+   "title": "How crazy am I to believe that this system can work live? (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2023",
+   "url": "https://www.elitetrader.com/et/threads/how-crazy-am-i-to-believe-that-this-system-can-work-live.376785/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Footprint scalper with about 117 trades per day: live profit factor half the backtest, funded account lost on the trailing drawdown. Another member: 188-trade backtest at +100%, then 7 live trades with 1 winner."
+  },
+  {
+   "type": "retour_experience",
+   "title": "How can I bring this system to the next level, page 3 (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2017-07",
+   "url": "https://www.elitetrader.com/et/threads/how-can-i-bring-this-system-to-the-next-level.311291/page-3",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Simulated limit fills are the trap: a system with a mid-70% win rate in simulation fails because live you are not filled on winners and always filled on losers."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Is scalping 3 handles (12 ticks) on NQ feasible live? (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2024",
+   "url": "https://www.elitetrader.com/et/threads/is-scalping-3-handles-12-ticks-on-nq-feasible-in-live-market-environment.379720/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Simulators are too generous with fills; MNQ needs about 3 ticks to break even against about 1 tick for NQ because of relative commission."
+  },
+  {
+   "type": "retour_experience",
+   "title": "How much slippage to use when back testing and optimizing (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2021",
+   "url": "https://www.elitetrader.com/et/threads/how-much-slippage-to-use-when-back-testing-and-optimizing.362970/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "2 ticks per trade called conservative for liquid futures; better to measure your own fills and use measured costs."
+  },
+  {
+   "type": "retour_experience",
+   "title": "NQ fully automated trading system, page 4 (EliteTrader)",
+   "author": "EliteTrader members",
+   "date": "2021",
+   "url": "https://www.elitetrader.com/et/threads/nq-fully-automated-trading-system.363194/page-4",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Systems built on less than a year of NQ tick data backtest well and perform poorly live."
+  },
+  {
+   "type": "retour_experience",
+   "title": "r/algotrading: Early backtesting results NQ Hyperscalper (third-party snapshot mirror)",
+   "author": "Reddit users via reddit.sentinel-team.org",
+   "date": "2026",
+   "url": "https://reddit.sentinel-team.org/posts/1ukux8w/snapshots/2026-07-06T23%3A34%3A17.461722Z",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "5-month backtest, 1,140 trades, average hold about 12 minutes, average +0.1278% per trade, Sharpe 11.92, +145.65%. Commenters: a Sharpe near 12 is the tell (look-ahead, same-bar stop/target ambiguity, fills at bar-close prices); an average gain under 2 ticks per trade is a loser after slippage and fees."
+  },
+  {
+   "type": "retour_experience",
+   "title": "r/algotrading snapshot: post on live fills during a -4% Nasdaq day (third-party mirror)",
+   "author": "Reddit users via reddit.sentinel-team.org",
+   "date": "2026-06",
+   "url": "https://reddit.sentinel-team.org/subreddits/algotrading/snapshots/2026-06-05T21%3A32%3A32.640709Z",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Simulators fill at prices that did not exist; passive fills flip sign through adverse selection; costs and edge blow up together; a flat slippage number is most wrong exactly when the system trades most."
+  },
+  {
+   "type": "retour_experience",
+   "title": "r/algotrading: Feedback on my NQ strategy (ORB) (third-party snapshot mirror)",
+   "author": "Reddit users via reddit.sentinel-team.org",
+   "date": "2026",
+   "url": "https://reddit.sentinel-team.org/posts/1ulwuic/snapshots/2026-07-06T23%3A34%3A17.461722Z",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "15-minute opening-range breakout backtest since 2020. Commenters: equity-curve R2 of 0.93-0.99 signals curve fitting; test 1, 2, 3 and 5 ticks of slippage per side and force entries one bar late; one built a near-identical strategy and it was 'complete trash' in two months of paper trading."
+  },
+  {
+   "type": "retour_experience",
+   "title": "The Decay Lab trading journal (live micro index futures ORB bots)",
+   "author": "thedecaylab.com",
+   "date": "2026-06 onward",
+   "url": "https://thedecaylab.com/journal",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "First two weeks live: 9% win rate (2 of 23) versus 37-47% in backtest because a 1-point stop was checked on 5-minute bar extremes; first month +363 USD live versus +4,123 backtest; 23 of 64 limit signals unfilled (36%), skipped ones mostly winners; 76% of 14 years of signals entered on a bar the live bot never trades (off-by-one); duplicate orders after restarts; data outage. Small live sample, in-sample parameter sweeps."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Automated systems, 95% profitability: can it last? (Myfxbook forum)",
+   "author": "Myfxbook members",
+   "date": "2010s",
+   "url": "https://www.myfxbook.com/community/experienced-traders/automated-systems-95-profitability-can/939632,5",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "A 99% win rate is easy: target 1 pip with no stop; one day the system loses 200 pips or more."
+  },
+  {
+   "type": "praticien",
+   "title": "Hmmm, what's up with these systems? (Myfxbook forum)",
+   "author": "Myfxbook members",
+   "date": "2010s",
+   "url": "https://www.myfxbook.com/community/experienced-traders/hmmm-whats-up-these-systems/24001,1",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Checklist for suspicious track records: old floating losses, equity below balance, no closed losses, demo account."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook posts by user Venka",
+   "author": "Myfxbook member",
+   "date": "2020s",
+   "url": "https://www.myfxbook.com/posts-by-user/Venka/680938,1",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Same signal showing 19.14% drawdown on one tracker and 51.5% on another; deposits during drawdown; lots escalating from 0.01 to 5.12."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account: nistFX ger40 scalper (automated, MT5, TMGM)",
+   "author": "swe_trader",
+   "date": "2026-10",
+   "url": "https://www.myfxbook.com/members/swe_trader/nistfx-ger40-scalper/11969443",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Gain -97.83%, drawdown 98.74%, 885 trades, average hold 3 minutes, 468 winners (52.9%), average win 3.18 USD vs average loss 4.06, profit factor 0.88, expectancy -0.23 USD per trade, commissions 21.56 USD of a 207.85 USD loss; US30 and NAS100 appear as best symbols by session."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account: NAS100 Live (automated, MT5, STARTRADER)",
+   "author": "yssl42",
+   "date": "2026-10",
+   "url": "https://www.myfxbook.com/members/yssl42/nas100-live/12254209",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Gain -99.86%, 456 trades, average hold 2 minutes, 62.9% winners, average win 3.51 CAD vs average loss 7.73, profit factor 0.77; peak 21 October, loss streaks 22-26 October 2026 including 21 losing trades in 33 seconds; several symbols traded."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account: XAU/XAG/US100/US30 (automated, MT5, RoboForex)",
+   "author": "peterFx1988",
+   "date": "2026-02",
+   "url": "https://www.myfxbook.com/members/peterFx1988/xauusd-xagusd-us100-us30/11923615",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Gain -99.90%, balance -67.45 EUR (negative), 101 trades, 61% winners, profit factor 0.87; 16 losing trades closed within 2 seconds for -1,574.60 EUR on 17 February 2026. Multi-asset, average hold 12.5 hours, not a pure index scalper."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account: NAS100 (MT4, RoboForex)",
+   "author": "strategyworks",
+   "date": "2020s",
+   "url": "https://www.myfxbook.com/members/strategyworks/nas100/11244543",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "881 trades, 79% winners, average win 12.64 USD vs average loss 51.23, profit factor 0.93, drawdown 55.39%, gain -25.29%; average hold 16 hours."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook demo account: 25K Prop USTEC (automated, MT5, IC Markets)",
+   "author": "snlost4k",
+   "date": "2025-02",
+   "url": "https://www.myfxbook.com/members/snlost4k/25k-prop-ustec/11363733",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "81 trades, 77% winners, average hold 4 minutes, average win 34.39 USD vs average loss 252.74, profit factor 0.48, expectancy -29.42 USD per trade, gain -9.53%. Demo."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook demo account: Nas100 Precision Bot (automated, MT5)",
+   "author": "giordi948",
+   "date": "2026",
+   "url": "https://www.myfxbook.com/members/giordi948/nas100-precision-bot/12033443",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "142 trades, 77% winners, average hold 2 minutes, profit factor 0.94, drawdown 93.77%; equity 14,131 USD on 23 June then one trade of -10,377 USD on 25 June (best trade +728). Demo."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account of an EA vendor: US100 Nasdaq EA Ultra Conservative mode (IC Markets, MT5)",
+   "author": "babakalamdar",
+   "date": "2026-12",
+   "url": "https://www.myfxbook.com/members/babakalamdar/us100-nasdaq-ea-ultra-conservative/11319422",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "137 trades, average hold 8 minutes, 50.4% winners, profit factor 1.04, drawdown 29.30%, time-weighted gain +61.55% but absolute gain +5.27%, current year -12.33%. The vendor's own live record shows a marginal edge."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Myfxbook real account: Advanced Index Trader EA NAS100 (Pepperstone, MT5)",
+   "author": "RobotTraderKing",
+   "date": "2026",
+   "url": "https://www.myfxbook.com/members/RobotTraderKing/advanced-index-trader-ea-nas100/11426907",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "445 trades, average hold 1 day, profit factor 1.04, drawdown 57.05%, gain +46.63% (absolute +26.49%). Survivor with a thin edge and a deep drawdown."
+  },
+  {
+   "type": "retour_experience",
+   "title": "FX Blue trading contest 1003 'November run': market statistics",
+   "author": "FX Blue",
+   "date": "2026-11-30",
+   "url": "https://www.fxblue.com/trading-contests/1003",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "118 traders on 100,000 USD demo accounts, 7,048 closed trades, 46% in profit. NAS100: 247 trades, 82% winners, average win 177.55 USD vs average loss 1,872.47, net -48,395 USD. Demo, mixed manual and automated."
+  },
+  {
+   "type": "retour_experience",
+   "title": "FX Blue: vendor's live account of the Forex Augmenter EA",
+   "author": "FX Blue (published by third-party review sites)",
+   "date": "2016-02",
+   "url": "https://api.fxblue.com/users/augmenter-live",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Real account: -98.7% in 22 days, 83.2% winners, profit factor 0.75, average win 791.70 USD vs average loss 5,236.15, worst day -30,289 USD. Forex, same mechanism as index scalpers."
+  },
+  {
+   "type": "retour_experience",
+   "title": "FX Blue: GRok AI EA (US30) real account",
+   "author": "FX Blue",
+   "date": "2026-09",
+   "url": "https://api.fxblue.com/users/GRok_AI_EA",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "277 days, total return -21.5%, 77.1% winners, average win 6.15 vs average loss 14.13, balance 10.27 USD, risk of ruin shown as 100%. Trade length 6 days, so not a scalper; figures partly inconsistent (closed profit positive)."
+  },
+  {
+   "type": "retour_experience",
+   "title": "FX Blue account 15322359 (US30, about 145 trades per day)",
+   "author": "FX Blue",
+   "date": "2021",
+   "url": "https://api.fxblue.com/users/15322359/overviewscript",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "14,640 closed positions in 146 days, 4,468 winners vs 10,087 losers, profit factor 0.58, -10.29%. Account type not shown in the data I saw."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Forex Peace Army reviews: ProForexEA trading robots",
+   "author": "FPA reviewers",
+   "date": "2010s",
+   "url": "https://www.forexpeacearmy.com/forex-reviews/15505/proforexea-trading-robots",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "'Demo grail': the EA profits on demo and loses live because minimal slippage removes its tiny per-trade profit."
+  },
+  {
+   "type": "praticien",
+   "title": "Fabricated backtest results (Forex Peace Army)",
+   "author": "Forex Peace Army",
+   "date": "2010s",
+   "url": "https://www.forexpeacearmy.com/forex-books/203/fabricated-backtest-results-forex-scam",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "The same EA shows opposite equity curves with fixed spread at 90% modelling quality and with variable spread."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Pepperstone placed orders with 11 pips slippage (Forex Peace Army thread)",
+   "author": "FPA member",
+   "date": "2020s",
+   "url": "https://www.forexpeacearmy.com/community/threads/resolved-pepperstone-placed-orders-with-11pips-slippage-it-is-legal.71526",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Night scalper orders filled 11 pips away from the requested price during thin liquidity."
+  },
+  {
+   "type": "praticien",
+   "title": "Scalping futures with order flow: the math of scalping (NexusFi Academy)",
+   "author": "futures.io / NexusFi",
+   "date": "2020s",
+   "url": "https://futures.io/a/strategies/scalping-futures-order-flow",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "ES round turn: about 4 USD commission plus 1 tick of slippage (12.50 USD) = 16.50 USD. On a 4-tick scalp friction is 33% of gross; a 67% win rate is needed to break even at 1:1."
+  },
+  {
+   "type": "praticien",
+   "title": "Scalp (NexusFi/futures.io article)",
+   "author": "futures.io / NexusFi",
+   "date": "2020s",
+   "url": "https://futures.io/articles/trading/Scalp",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "A 2-tick ES target with 4.50 USD round-turn cost needs more than 60% winners; NQ has a wider effective spread in volatile periods."
+  },
+  {
+   "type": "retour_experience",
+   "title": "What slippage is normal? Stats on my 4621 trades (EarnForex forum)",
+   "author": "MarkDragon",
+   "date": "2016-01",
+   "url": "https://www.earnforex.com/forum/threads/what-slippage-is-normal-stats-on-my-4621-trades.21094/",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Intraday FX algo, flat each session, VPS latency of 1 ms or less: average slippage loss of about 1.71 pips per trade over 4,621 trades, or about 4,514 pips a year at 10 trades a day. Quotes an older FXCM study: 52% of stop orders slipped negatively."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Happy Index EA review (US30, DCA recovery)",
+   "author": "algotradingspace.com",
+   "date": "2026-03-19",
+   "url": "https://algotradingspace.com/happy-index-ea-review",
+   "grade": "D",
+   "read_status": "partial",
+   "key_ideas": "Vendor win rate 96%; recovery positions; floating drawdown of -20% twice in the first weeks on a 1,000 USD live account at default lots; the analytics dashboard did not capture floating loss; 37 days of live history. Promotional review."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "Base rate, index futures: almost all persistent day traders lose net of fees and do not improve with experience.",
+   "evidence": "Regulator dataset covering every individual who day traded the mini-Ibovespa index future. Among those who persisted more than 300 days, 97% lost money net of exchange and brokerage fees; the share with positive net profit falls monotonically with the number of days traded; performance before and after the first 250 days is the same. The authors state the figures overstate performance because taxes, platform and course costs are excluded.",
+   "numbers": "19,646 started in 2013-2015; 1,551 traded >300 days: 97% lost; mean -48.81 USD/day, median -23.21, max +310.21; 1.1% above minimum wage, 0.5% above a bank teller's wage; P(net profit > 0): 29.8% for 1 day, 15.5% for 2-50 days, 3.0% for >300 days; 91% lose before brokerage fees.",
+   "source_urls": [
+    "https://repec.eae.fea.usp.br/documentos/Chague_Losso_Giovannetti_47WP.pdf",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3423101"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "In the largest day-trading dataset (Taiwan), fewer than 1% of day traders are predictably profitable after costs, and losers keep trading.",
+   "evidence": "Peer-reviewed study of all day trades on the Taiwan Stock Exchange over 15 years, plus the authors' companion working paper on learning. Skill exists but is confined to a tiny group; the bulk of volume comes from experienced traders with a history of losses.",
+   "numbers": "About 450,000 day traders per year; about 20% profitable net in a typical year; <1% (about 4,000) predictably profitable; top 500 earn 61.3 bps/day gross and 37.9 net; bottom group -11.5 gross and -28.9 net; costs 5 bps commission per side + 30 bps sales tax; unprofitable experienced traders = about 72% of day-trading volume.",
+   "source_urls": [
+    "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf",
+    "https://doi.org/10.1016/j.finmar.2013.05.006",
+    "https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/Day%20Trading%20and%20Learning%20110217.pdf"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "74-89% of retail CFD accounts lose money; national regulators find that the more a client trades the more he loses, and costs can eat a large share of equity.",
+   "evidence": "ESMA's product-intervention decision compiles studies by national authorities on retail CFD accounts (all CFD underlyings, mostly discretionary clients, pre-2018 leverage). The French and Italian studies report that the most active clients lose most and that there is no learning curve; the Norwegian study measures transaction costs directly.",
+   "numbers": "CySEC 76% lost (about 290,000 accounts, Jan-Aug 2017); CNMV 82%; AMF 89% (2009-2013, average loss 10,887 EUR); CONSOB 78% rising to 83%; KNF 79-82% every year 2012-2017; FCA 82%; Norway about 1,000 clients: 82% lost, average 29,000 EUR, transaction costs = 37% of client equity.",
+   "source_urls": [
+    "https://eur-lex.europa.eu/eli/dec/2018/796/oj/eng",
+    "https://www.esma.europa.eu/sites/default/files/library/esma71-98-128_press_release_product_intervention.pdf"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Leverage is the main amplifier of ruin: capping it cut retail CFD losses and forced liquidations by roughly 90% in Australia.",
+   "evidence": "ASIC compared issuer data before and after its leverage limits of 29 March 2021 (63 issuers). The share of losing accounts fell only moderately, but the size of losses, margin close-outs and negative balances collapsed, which means position size relative to equity, not only direction, decides survival.",
+   "numbers": "Net retail losses -91% (about 372m to 33m AUD per quarter); loss-making accounts -51%; losing share 64% to 54%; margin close-outs -87% (117,458 to 15,008 per quarter; from >1 in 4 active accounts to <1 in 20); negative balances -88%.",
+   "source_urls": [
+    "https://download.asic.gov.au/media/34mdfl2k/rep724-published-6-april-2022.pdf",
+    "https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2022-releases/22-082mr-asic-s-cfd-product-intervention-order-extended-for-five-years"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Being automated is not an edge in itself: in India's derivatives market individuals lost in aggregate while institutional algorithms captured the profits.",
+   "evidence": "SEBI's study of every individual trader in equity futures and options. Profits accrue to proprietary desks and foreign funds, almost entirely through algorithmic trading, i.e. to low-cost, well-capitalised, low-latency participants; retail participants pay the costs. The CFTC separately warns that bot marketing with extreme returns or perfect win rates is a fraud marker.",
+   "numbers": "93% of >10 million individuals lost FY22-FY24; average loss about 2 lakh INR; 7.2% profitable over 3 years; FY24 gross: proprietary +33,000 crore INR, FPIs +28,000 crore, individuals -61,000 crore; 97% of FPI and 96% of proprietary profits from algorithms; individuals' costs about 26,000 INR each in FY24. CFTC: one bot scheme took 1.7 billion USD from at least 23,000 people.",
+   "source_urls": [
+    "https://www.sebi.gov.in/sebi_data/attachdocs/sep-2024/1727086965496.pdf",
+    "https://www.cftc.gov/PressRoom/PressReleases/8854-24"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The advertised 1-point NAS100 spread is a cash-session minimum, not a constant: it doubles outside the US session, reaches 5 points in the late-evening window and 16 on weekend quotes, and brokers state it widens at news and at the open and close.",
+   "evidence": "IG's published schedule gives three spread regimes for the US Tech 100 cash CFD; its notes say out-of-hours quotes reflect IG's own view and that there may be nothing to measure them against. Exness describes floating spreads that widen around news and market open/close and raises margin requirements at set times to limit slippage risk. A seller of a 499.99 USD NAS100 EA wrote in April 2025 that spread plus slippage on indices jumps from about 100 points intraday to as much as 3000 at the New York open (broker points; if the symbol has two decimals that is about 1 to 30 index points - my unit inference). No independent time-stamped measurement was found.",
+   "numbers": "IG US Tech 100: 1 pt 14.30-21.00, 5 pts 22.15-23.00, 2 pts all other times (as displayed, UK time; the 1-pt window matches the 09:30-16:00 New York session); weekend quote 16. Pepperstone NAS100 minimum spread 1.0 (2020 document).",
+   "source_urls": [
+    "https://www.ig.com/ie/markets/indices/indices-cfd-costs-and-details",
+    "https://www.ig.com/en/help-and-support/articles/691241-what-are-ig-s-indices-cfd-product-details",
+    "https://files.pepperstone.com/Pepperstone-Limited-Cost-and-Charges.pdf",
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://www.exness.com/indices/us-tech-100/",
+    "https://www.mql5.com/ru/market/product/126122/comments"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "A stop loss does not cap the loss: stops are market orders filled at the next available price, and most of them slip against the trader.",
+   "evidence": "A broker's own statistics show that a majority of stop orders receive negative slippage while limit orders mostly receive positive slippage. Live reports quantify the effect on scalpers: a planned maximum loss more than doubled, an algo trader with a 1 ms VPS still lost 1.71 pips per trade to slippage, index EA buyers report losses beyond the preset stop at the open, and a prop trader reports slippage of 4-5 times the spread on indices. ESMA's decision records the same mechanism. On MT5, the reference lists the maximum-deviation field only for Request and Instant execution, not for Market execution, so on market-execution accounts the order itself cannot cap slippage.",
+   "numbers": "FXCM 2025: 57.42% of stop and stop-entry orders negative slippage, 74.58% of limit orders positive, 14.64% of all orders negative. fxDreema case: 1.82 USD planned loss became about 4 USD. EarnForex: 4,621 trades, 1.71 pips average slippage loss (FX). Forex Factory: 8 pips slippage on a NAS100 loser; slippage 4-5x spread.",
+   "source_urls": [
+    "https://www.fxcm.com/uk/execution/transparency/",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.earnforex.com/forum/threads/what-slippage-is-normal-stats-on-my-4621-trades.21094/",
+    "https://www.mql5.com/en/market/product/146875",
+    "https://www.forexfactory.com/thread/1404655-my-automated-strategy-on-nas100nq",
+    "https://www.forexfactory.com/thread/post/14410397",
+    "https://eur-lex.europa.eu/eli/dec/2018/796/oj/eng",
+    "https://www.mql5.com/en/docs/constants/structures/mqltraderequest"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Demo results do not transfer to live accounts; scalpers with tiny targets are the most affected.",
+   "evidence": "Multiple independent reports describe the same sequence: excellent backtest, excellent demo, losses live. Demo servers show little or no slippage or delay. Dealer-side tooling for execution delay and slippage limits exists and has been the subject of a regulatory complaint. A broker also explained that a popular EA makes thousands of clients send the same order at the same instant, creating queueing and slippage.",
+   "numbers": "US30 tick scalper: 3,000 USD to 12.7 million on demo, unusable live. fxDreema: live money wiped six times faster than in backtest and demo. NFA complaint: 1 second delay; 2 pips max losing slippage; 20 pips losing vs 3 pips profit slippage on a second server; 169,502 USD + almost 100,000 USD of one-sided slippage in three months. Broker reply: more than 3,500-3,600 lots sent at once by users of one EA.",
+   "source_urls": [
+    "https://www.forexfactory.com/thread/1259046-hft-trading-possible",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.mql5.com/en/market/product/24254",
+    "https://www.forexpeacearmy.com/forex-reviews/15505/proforexea-trading-robots",
+    "https://www.nfa.futures.org/BasicNet/regulatory-actions-detail-doc.aspx?docid=2461",
+    "https://www.forexfactory.com/attachment/file/544298?d=1284604804",
+    "https://www.forexfactory.com/thread/594439-most-suitable-broker-for-news-trading?page=2"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "MT5 backtests flatter scalpers unless run on the broker's real ticks: generated ticks use one spread per minute bar, and the OHLC and open-price modes fill stops, targets and pending orders at the requested price.",
+   "evidence": "Official MetaTrader documentation describes these modelling choices; real ticks that do not match minute bars are silently replaced by generated ticks; spread is taken from history, not modelled. Buyers and sellers of index EAs confirm the consequence: an EA whose published test had 24% modelling quality broke on real data; a seller admitted early versions tested well only on ordinary ticks; an EA marketed with a 1-minute-OHLC backtest lost a 100k challenge on day one; fixed versus variable spread produced opposite equity curves.",
+   "numbers": "Tester delay options: none, random (0-8 s with 90% probability, 9-18 s with 10%), or fixed at the measured ping. Review: 100k HFT challenge lost on day 1 with 5,700 USD of losses.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.mql5.com/en/market/product/14978",
+    "https://www.mql5.com/zh/market/product/75790",
+    "https://www.mql5.com/en/market/product/119633",
+    "https://www.forexpeacearmy.com/forex-books/203/fabricated-backtest-results-forex-scam"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Each broker's index CFD is a different synthetic product; an EA tuned on one feed can lose a large part of its result on another.",
+   "evidence": "The CFD price is derived by each broker from the futures price with its own fair-value adjustment and mark-up. Traders document differences of tens of points between brokers at the US open and daily extremes printed at different minutes. A seller who tested the same EA on two brokers' real ticks reports materially different results and says the earlier version kept only a third of its profit on the second feed.",
+   "numbers": "US30: 20-150 points difference between two brokers at the open. Same NAS100 EA, 2023.01-2026.11: broker A PF 1.36 (2,118 trades, DD 5.06%), broker B PF 1.29 (2,199 trades, DD 7.80%), B earns 77% of A; previous version 32%.",
+   "source_urls": [
+    "https://www.forexfactory.com/thread/1303294-us30-prices-on-different-brokers",
+    "https://www.mql5.com/en/market/product/208795",
+    "https://www.ig.com/en/help-and-support/articles/691241-what-are-ig-s-indices-cfd-product-details"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Bar-based testing of tight stops and optimistic fill assumptions can turn a losing live system into a winning backtest.",
+   "evidence": "A documented live journal of opening-range bots on micro index futures: the backtest checked a 1-point stop against 5-minute bar extremes while the live stop fired on any tick; entries at the breakout level were filled points away; limit entries assumed 100% filled were missed in a third of cases, mostly winners; an off-by-one error put most historical signals on a bar the live bot never trades. Forum cases repeat the pattern: results invert when limit fills require price to trade through, and a 5-month NQ backtest with Sharpe near 12 is diagnosed as look-ahead or same-bar ambiguity.",
+   "numbers": "Live win rate 9% (2 of 23) vs 37-47% in backtest; first month +363 USD live vs +4,123 backtest; 23 of 64 limit signals unfilled (36%); modelled fill rate 62.7% cut expectation from 36 to 23 USD/day; 76% of 14 years of signals on the wrong bar; 7 consecutive losses vs backtest maximum of 5. ES limit system: +5K/week with touch fills vs -5K/week with penetration fills.",
+   "source_urls": [
+    "https://thedecaylab.com/journal",
+    "https://www.elitetrader.com/et/threads/profitable-or-unprofitable.276201/",
+    "https://www.elitetrader.com/et/threads/how-can-i-bring-this-system-to-the-next-level.311291/page-3",
+    "https://reddit.sentinel-team.org/posts/1ukux8w/snapshots/2026-07-06T23%3A34%3A17.461722Z",
+    "https://reddit.sentinel-team.org/subreddits/algotrading/snapshots/2026-06-05T21%3A32%3A32.640709Z",
+    "https://reddit.sentinel-team.org/posts/1ulwuic/snapshots/2026-07-06T23%3A34%3A17.461722Z"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Backtest statistics have almost no power to predict live performance once many variants have been tried.",
+   "evidence": "Across 888 strategies with real out-of-sample periods, in-sample Sharpe explained about 2% of out-of-sample Sharpe, and more backtesting went with a larger shortfall. Theory gives the reason: the best of N random trials has a high Sharpe by construction, so the allowed number of trials is bounded by the length of the data.",
+   "numbers": "R2 = 0.02 between IS and OOS Sharpe; R2 = 0.015 (negative sign) for annual returns; N = 10 trials gives an expected maximum IS Sharpe of 1.57 with zero true Sharpe; with 5 years of data no more than 45 independent configurations.",
+   "source_urls": [
+    "https://community.portfolio123.com/uploads/short-url/3WHpAUOzhCG8QAUez71HpoWnA62.pdf",
+    "https://doi.org/10.3905/joi.2016.25.3.069",
+    "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+    "https://davidhbailey.com/dhbpapers/backtest-prob.pdf"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "A high win rate is the most common disguise of a losing index scalper: 77-96% winners coexist with a profit factor below 1 when the average loss is 4 to 10 times the average win, or when losses are parked in floating equity by grid, martingale or recovery trades.",
+   "evidence": "Tracked accounts and contest statistics show the pattern on NAS100 and USTEC specifically; buyer reviews describe small targets against large stops; forum checklists explain how balance curves hide it. Break-even win rate with average loss = k times average win is k/(1+k): 80% for k = 4, 88% for k = 7.3, 91% for k = 10.5 (my arithmetic), which matches each account's outcome.",
+   "numbers": "FX Blue contest, NAS100: 247 trades, 82% winners, avg win 177.55 vs avg loss 1,872.47 USD, net -48,395. Myfxbook USTEC prop demo: 77% winners, PF 0.48. Nas100 bot demo: 77% winners, PF 0.94, one trade -10,377 USD. NAS100 real account: 79% winners, avg win 12.64 vs loss 51.23, PF 0.93, DD 55%. Vendor FX account: 83.2% winners, -98.7% in 22 days. US30 EA review: 12 wins, 4 losses = -5% day. US30 recovery EA: 96% win rate, -20% floating drawdown twice.",
+   "source_urls": [
+    "https://www.fxblue.com/trading-contests/1003",
+    "https://www.myfxbook.com/members/snlost4k/25k-prop-ustec/11363733",
+    "https://www.myfxbook.com/members/giordi948/nas100-precision-bot/12033443",
+    "https://www.myfxbook.com/members/strategyworks/nas100/11244543",
+    "https://api.fxblue.com/users/augmenter-live",
+    "https://www.mql5.com/zh/market/product/75790",
+    "https://algotradingspace.com/happy-index-ea-review",
+    "https://www.myfxbook.com/community/experienced-traders/automated-systems-95-profitability-can/939632,5",
+    "https://www.forexfactory.com/thread/1438953-checklist-spotting-martingale-grid-and-hidden-drawdown-in",
+    "https://www.myfxbook.com/posts-by-user/Venka/680938,1"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Real automated index-scalping accounts with holds of 2-3 minutes are documented losing nearly everything, typically with a win rate just a few points below the break-even implied by their payoff ratio.",
+   "evidence": "Three real MT5 accounts on Myfxbook. They were found by searching for failures and are small, so they illustrate the mechanism and are not a base rate. In each, the average loss exceeds the average win and the win rate is 3-6 points short of break-even, the signature of a zero-edge system paying costs; two show bursts of many losing trades closed within seconds (basket or stop-out).",
+   "numbers": "Account 1: -97.83%, 885 trades, 3 min average hold, 52.9% winners (break-even 56.1%), PF 0.88, -0.23 USD per trade. Account 2: -99.86% in about a week, 456 trades, 2 min hold, 62.9% winners (break-even 68.8%), PF 0.77, 21 losing trades in 33 seconds. Account 3: -99.90%, negative balance -67.45 EUR, 16 losing trades in 2 seconds for -1,574.60 EUR.",
+   "source_urls": [
+    "https://www.myfxbook.com/members/swe_trader/nistfx-ger40-scalper/11969443",
+    "https://www.myfxbook.com/members/yssl42/nas100-live/12254209",
+    "https://www.myfxbook.com/members/peterFx1988/xauusd-xagusd-us100-us30/11923615"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Even the best evidence offered by sellers shows a thin edge that a small cost increase removes.",
+   "evidence": "A vendor of a 499.99 USD NAS100 EA runs a real account with profit factor 1.04 over 137 trades and a negative current year; another surviving NAS100 EA account has PF 1.04 with a 57% drawdown. Two sellers who publish cost sensitivity show real-tick backtest profit factors of 1.29-1.40 before live slippage, with half the profit gone when the spread goes from 2 to 6 points. A buyer's month of live trading lost money while the same dates were positive in backtest.",
+   "numbers": "Vendor account: 137 trades, 8 min hold, PF 1.04, DD 29.30%, absolute gain +5.27%, year -12.33%. Other account: 445 trades, PF 1.04, DD 57.05%. Seller test: PF 1.40 at 2-pt spread, about -25% at 4 pts, about -50% at 6 pts, little left before 2020. Live month -98.74 USD vs backtest +294.37.",
+   "source_urls": [
+    "https://www.myfxbook.com/members/babakalamdar/us100-nasdaq-ea-ultra-conservative/11319422",
+    "https://www.myfxbook.com/members/RobotTraderKing/advanced-index-trader-ea-nas100/11426907",
+    "https://www.mql5.com/en/market/product/215534",
+    "https://www.mql5.com/en/market/product/208795",
+    "https://www.mql5.com/en/market/product/160280"
+   ],
+   "confidence": "low"
+  },
+  {
+   "claim": "Scalping arithmetic: the target must be several times the all-in cost, otherwise the required win rate is out of reach.",
+   "evidence": "Practitioner sources on index futures compute that friction of one tick plus commission consumes a third of a 4-tick scalp and requires 67% winners at 1:1; forum rules of thumb say to assume at least 1-2 ticks of slippage and not to go live below about 5 ticks of average net profit per trade. Applying the same formula to a NAS100 CFD (my arithmetic): break-even win rate = (stop + cost) / (target + stop).",
+   "numbers": "ES: 16.50 USD friction per round turn = 33% of a 50 USD scalp; 67% break-even; 2-tick target needs >60%. NAS100 CFD with 2 points all-in cost and target = stop: 5 pts needs 70%, 10 pts 60%, 20 pts 55%, 40 pts 52.5%.",
+   "source_urls": [
+    "https://futures.io/a/strategies/scalping-futures-order-flow",
+    "https://futures.io/articles/trading/Scalp",
+    "https://www.elitetrader.com/et/threads/profitable-or-unprofitable.276201/",
+    "https://www.elitetrader.com/et/threads/how-much-slippage-to-use-when-back-testing-and-optimizing.362970/",
+    "https://www.elitetrader.com/et/threads/is-scalping-3-handles-12-ticks-on-nq-feasible-in-live-market-environment.379720/",
+    "https://reddit.sentinel-team.org/posts/1ukux8w/snapshots/2026-07-06T23%3A34%3A17.461722Z"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Prop-firm rules are written in ways that an intraday index EA breaks without any strategy error: equity-based daily loss, news windows that include stop executions, and anti-scalping thresholds.",
+   "evidence": "Official rule pages. The daily limit is measured on equity including floating P/L and commissions and resets at midnight Central European time, not at the US close. On FTMO funded accounts no order may execute within 2 minutes of selected releases, explicitly including Stop Loss and Take Profit. Other firms define tick scalping and HFT by holding time, impose minimum holds, cap server requests, ban grids, copy trading or automation outright. Forum cases: an EA breached the daily limit on floating equity; a payout was denied for a news-rule breach on USTEC; an EA was classified as grid trading.",
+   "numbers": "FTMO: daily loss 5% (2-step) or 3% (1-step) of initial capital on equity, reset 00:00 CE(S)T; max loss 10%; news window +/-2 min; >2,000 server requests/day forbidden; 200 simultaneous orders, 2,000 positions/day. P1: holds of 15 s or less = tick scalping; >3% of trades closed within 30 s = HFT. E8 futures: automation banned. Tiger Funded: 2-minute minimum hold, no EAs once funded (third-party report).",
+   "source_urls": [
+    "https://ftmo.com/en/trading-objectives/",
+    "https://ftmo.com/en/faq/can-i-trade-news/",
+    "https://ftmo.com/en/forbidden-trading-practices/",
+    "https://ftmo.com/en/faq/which-instruments-can-i-trade-and-what-strategies-am-i-allowed-to-use/",
+    "https://help.p1prop.com/en/articles/15601312-what-are-p1-s-trading-objectives-rules-and-prohibited-practices",
+    "https://help.fundednext.com/en/articles/8020351-what-are-the-restricted-prohibited-trading-strategies?q=risk",
+    "https://helpfutures.e8markets.com/en/articles/10209270-trading-policies-and-prohibited-trading-strategies",
+    "https://fundedtrading.com/propfirm/tiger-funded/",
+    "https://www.forexfactory.com/thread/986070-ftmo-challenge-max-drawdown-issue",
+    "https://www.forexfactory.com/thread/1270063-prop-firms-scam-alert"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Prop-firm success rates are low at every stage, and the counterparty model adds non-market risk.",
+   "evidence": "The one firm publishing a full funnel reports that about one evaluation in six is passed, a third of funded traders are ever paid and well under 1% reach live capital; compilations show similar figures where disclosed, and most firms disclose nothing. ESMA lists asymmetric slippage and delayed execution as conflicts of interest of counterparty providers; an NFA complaint documents such settings on MetaTrader; the CFTC's allegations of delay and slippage software at a large prop firm were never tested because the case was dismissed with prejudice as a sanction against the agency.",
+   "numbers": "Topstep 2025: 16.8% of evaluations passed; 51.8% of participants funded at least once; 33.3% of funded paid; 0.71% to live. Tradeify 17.2% / 40.3% / 28.5% / 3.0%. E8: 17.7% funded. Only 13 of 50 firms publish a pass rate. FTMO CEO reportedly 8-10% (secondary).",
+   "source_urls": [
+    "https://www.topstep.com/social-media-disclosure",
+    "https://thepropjournalist.com/analysis/prop-firm-pass-rates/",
+    "https://propfirmgrades.com/reviews/e8-markets",
+    "https://blog.tradeloggy.com/blog/how-many-prop-firm-traders-actually-succeed",
+    "https://eur-lex.europa.eu/eli/dec/2018/796/oj/eng",
+    "https://www.nfa.futures.org/BasicNet/regulatory-actions-detail-doc.aspx?docid=2461",
+    "https://www.cftc.gov/media/9196/enftradersglobalgroupcomplaint082923/download",
+    "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-11808/pdf/USCOURTS-njd-1_23-cv-11808-3.pdf"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Broker-specific symbol constraints (stop level, freeze level, minimum lot, contract size, margin windows, daily break) reject or distort orders of an EA that hard-codes them.",
+   "evidence": "MetaQuotes lists the checks every robot must perform before sending or modifying orders. Broker pages show how specifications vary: the same index exists with different contract sizes and minimum lots, the stop level is not published and may change, margin is raised around the daily break and weekend. An archived dealer-plugin description says stop and freeze levels can be raised automatically and pending orders disabled around news.",
+   "numbers": "Exness USTEC: contract size 1, pip size 0.1, min 0.05 lot (0.01 on USTEC_x100 with contract size 100), max 500 lots day / 200 night, stop level 'refer to the trading platform'. Secondary sources: higher margin from 2 h before to 10 min after the daily break and 4 h before the weekend; daily break 21:00-22:00 UTC in summer.",
+   "source_urls": [
+    "https://www.mql5.com/en/articles/2555",
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://www.exness.com/indices/us-tech-100/",
+    "https://onforex.co/en/exness/indices/",
+    "https://trading.biz/posts/what-is-nas100-on-exness",
+    "https://www.forexfactory.com/attachment/file/544298?d=1284604804"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Operational defects, not market logic, cause a material share of early live losses.",
+   "evidence": "The live journal records accidental entries from a fill-detection bug on day one, duplicate orders after a watchdog restarted the bot and lost in-memory state, missed sessions during a data outage, a false rejected status, and different trades because live bars were built differently from vendor bars. Forum reports add platform tick skipping under load and broker message caps hit by frequent order modifications. A seller notes the tester cannot detect a wrong broker-clock setting.",
+   "numbers": "10 accidental entries on day one; 6 restarts with state loss; market-order fallback filled 139 points beyond the intended level; broker cap of 2,000 messages per day.",
+   "source_urls": [
+    "https://thedecaylab.com/journal",
+    "https://www.forexfactory.com/thread/1259046-hft-trading-possible",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.mql5.com/en/market/product/215534"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "For strategies holding minutes, network latency is a second-order problem compared with the fill model and cost assumptions.",
+   "evidence": "A broker reports 17 ms average execution excluding internet latency; a trader with 1 ms latency still measured 1.71 pips of average slippage; the documented live-versus-backtest gaps came from bar-level stop checks, fill assumptions and logic errors. The MT5 tester's random delay (seconds) is far harsher than these figures and is useful as a stress test rather than as a realistic setting.",
+   "numbers": "FXCM 17 ms; EarnForex 1 ms latency with 1.71 pips slippage; tester random delay 0-8 s (90%) or 9-18 s (10%).",
+   "source_urls": [
+    "https://www.fxcm.com/uk/execution/transparency/",
+    "https://www.earnforex.com/forum/threads/what-slippage-is-normal-stats-on-my-4621-trades.21094/",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+    "https://thedecaylab.com/journal"
+   ],
+   "confidence": "low"
+  }
+ ],
+ "pitfalls": [
+  "Treating the advertised 1-point NAS100 spread as constant: IG's own schedule is 1 pt in the US cash session, 2 pts otherwise, 5 pts 22.15-23.00 UK time and 16 on weekend quotes; brokers state spreads widen at news and at the open and close.",
+  "Entering with a tight stop in the first minutes after 09:30 New York or on scheduled releases: buyers and sellers of index EAs report losses beyond the stop and spread plus slippage jumping by an order of magnitude.",
+  "Assuming a stop loss caps the loss: a stop is a market order at the next available price (57.42% of stop orders slipped negatively at one broker in 2025; a planned 1.82 USD loss became about 4 USD live).",
+  "Assuming a maximum-deviation setting protects market orders: the MQL5 reference lists deviation only for Request and Instant execution, not for Market execution, which is the mode most index CFD accounts use.",
+  "Validating on a demo account: demo servers show little or no slippage or delay; EAs that multiplied demo balances lost on live accounts.",
+  "Backtesting with generated ticks (one fixed spread per minute bar), 1 minute OHLC or open prices (stops, targets and pending orders filled at the requested price), or with a fixed spread.",
+  "Checking stops and targets on bar highs and lows instead of ticks, resolving same-bar stop/target ambiguity in favour of the target, or entering at a bar-close price that cannot be obtained.",
+  "Counting a limit order as filled when price merely touches it: live, a third of signals went unfilled in one documented case and the missed ones were mostly winners.",
+  "Trading a target that is not several times the all-in cost: with 2 points of cost, a 5-point target and stop needs 70% winners, 10 points 60%.",
+  "Reading a high win rate as quality: 77-96% winners coexist with profit factor below 1 when the average loss is 4-10 times the average win.",
+  "Grid, martingale, averaging down or recovery trades: losses are parked in floating equity until a burst of simultaneous closes; judge any record on equity, not balance, and watch for deposits during drawdown and lot escalation.",
+  "Trusting analytics dashboards or time-weighted gain alone: one tracker understated floating loss, and a vendor account shows +61.55% time-weighted gain against +5.27% absolute gain.",
+  "Optimising many parameter sets on a few years of data: 10 trials are enough to expect an in-sample Sharpe of 1.57 with zero edge; with 5 years no more than about 45 independent configurations.",
+  "Believing in-sample Sharpe or profit factor: across 888 strategies backtest Sharpe explained about 2% of live Sharpe, and more backtesting meant a bigger shortfall.",
+  "Too-good statistics are bugs until proven otherwise: Sharpe near 12 or an equity-curve R2 of 0.93-0.99 on intraday NQ were diagnosed as look-ahead or curve fitting.",
+  "Short samples: 5-month backtests, less than a year of tick data, track records under 6 months; the blown accounts above died within days to months.",
+  "Testing on a single broker's data: each broker's index CFD is its own synthetic feed; the same EA kept 77% (earlier version 32%) of its result on a second broker and prices differed by 20-150 points at the US open.",
+  "Hard-coding symbol properties: digits and point size, contract size (USTEC versus USTEC_x100), minimum lot (0.05 at one broker, 0.1 reported at another), stop and freeze levels that are unpublished and can be raised around news.",
+  "Holding through the daily break or the weekend, or into raised-margin windows: quotes pause, spreads widen to 5 points or more, gaps bypass stops and margin calls liquidate positions.",
+  "Session rules written in broker server time without daylight-saving handling: US and European clock changes fall on different dates, and the tester cannot detect a wrong clock offset.",
+  "Prop firms: the daily loss limit is measured on equity including floating P/L and commissions and resets at midnight Central European time, not at the US close.",
+  "Prop firms: the +/-2 minute news window can cover executions of stop loss and take profit, so merely holding a position with a nearby stop through CPI or FOMC can be a breach.",
+  "Prop firms: tick-scalping and HFT definitions (holds of 15 s or less, more than 3% of trades closed within 30 s, 2-minute minimum hold), bans on EAs or on mass-market third-party EAs, grid and copy-trading flags.",
+  "Trailing stops or order modifications on every tick: they hit request caps (2,000 server requests or messages per day) and freeze-level rejections.",
+  "Running a widely sold EA: thousands of identical orders hit the same liquidity at the same instant (a broker cited 3,500-3,600 lots), causing queueing and slippage, and prop firms treat identical trading as one risk.",
+  "No state recovery: restarts that lose in-memory state produce duplicate orders; data outages produce missed sessions; fill-detection bugs produce accidental entries.",
+  "Backtester and live code that are not the same logic: an off-by-one bar index put 76% of historical signals on a bar the live bot never trades; live bars built from polled ticks differed from vendor bars.",
+  "High leverage with a small account: margin close-outs fell 87% when leverage was capped; several blown accounts ran at 1:500.",
+  "Believing marketing: 'cash machine', 'risk-free', 100% win rates, screenshots without drawdown; the CFTC lists such claims as fraud markers.",
+  "Selection bias in everything published: sellers show their best broker and period, only 13 of 50 prop firms publish pass rates, failed accounts are hidden; the failures cited here were found by searching for failures and are not base rates either.",
+  "Transferring futures numbers to CFDs without adjustment: futures pay commission plus exchange spread, CFDs pay a broker spread that varies by session; the direction of the evidence is the same, the magnitudes are not."
+ ],
+ "hypotheses": [
+  {
+   "name": "SAFEGUARD 1 - Cost gate: spread cap and minimum target-to-cost ratio",
+   "mechanism": "Blocks trades when the all-in cost is large relative to the expected move. Addresses the time-of-day spread schedule, spread spikes at the open and at news, and the scalping arithmetic that makes small targets unwinnable.",
+   "rules_as_published": "Synthesised by this review from the cited failure reports; not a published trading rule. Before every entry read the live spread (Ask minus Bid). Skip the trade if the spread exceeds an absolute cap or a multiple of the rolling median spread for the same time-of-day bucket. Skip if the planned target is smaller than m times (spread + slippage allowance) or the stop is smaller than n times the spread. Re-check immediately before sending. Never loosen the cap automatically. Log every skipped signal with its reason.",
+   "evidence_level": "Indirect. The failure mode is documented by official broker schedules (grade A) and by buyer and seller reports (grade C/D); there is no controlled evidence that a particular threshold improves results.",
+   "parameter_ranges": "Starting points to calibrate on logged data: absolute cap 1.5-2.5 index points for a broker quoting 1-2 points in the cash session; relative cap 1.5-2x the bucket median; slippage allowance 0.5-1 point per side; m at least 5; n at least 8-10.",
+   "cost_sensitivity": "By construction this is the cost control; quantify by re-running the test at 1x, 2x and 3x spread. One seller reports -25% at 2x and -50% at 3x spread for a PF 1.40 system.",
+   "known_weaknesses": "Filters out the most volatile minutes, which may carry most of a breakout system's profit. Spread at decision time is not spread at fill time. Does nothing about slippage on stops.",
+   "source_urls": [
+    "https://www.ig.com/ie/markets/indices/indices-cfd-costs-and-details",
+    "https://www.exness.com/indices/us-tech-100/",
+    "https://www.mql5.com/en/market/product/14978",
+    "https://www.mql5.com/ru/market/product/126122/comments",
+    "https://www.mql5.com/en/market/product/215534",
+    "https://futures.io/a/strategies/scalping-futures-order-flow"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 2 - Session, news and rollover blackout; flat before the daily break and the weekend",
+   "mechanism": "Keeps the robot out of the windows where spread, slippage and gaps are worst and where broker quotes are not anchored to a tradable market.",
+   "rules_as_published": "Synthesised by this review. No new entries in the first N minutes after 09:30 New York unless the strategy is explicitly an opening strategy tested on real ticks with slippage stress. No new entries within X minutes of scheduled high-impact US releases (CPI, employment report, FOMC decision and minutes, advance GDP). No entries after a cut-off before the cash close. Close all positions and delete pending orders at a fixed time before the broker's daily break and earlier on Friday; verify the account is flat and retry if not. If the news calendar cannot be read, fail safe and do not trade the recurring release slots.",
+   "evidence_level": "Indirect. Official broker schedules and margin notices (grade A), prop-firm news rules (grade A), forum and review reports of losses at the open, at news and at rollover (grade C).",
+   "parameter_ranges": "N = 1-5 minutes (0 only for a validated opening strategy); X = 2-10 minutes each side (2 is the prop-firm minimum, wider protects against spread spikes); flat 2-10 minutes before 16:00 New York for a cash-session system, or at least 10-15 minutes before the broker's daily break.",
+   "known_weaknesses": "Removes trades in the highest-volatility periods; depends on a reliable calendar and on correct time-zone handling; unscheduled news is not covered; how to replay the calendar in the MT5 tester was not checked here.",
+   "source_urls": [
+    "https://www.ig.com/en/help-and-support/articles/691241-what-are-ig-s-indices-cfd-product-details",
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://onforex.co/en/exness/indices/",
+    "https://ftmo.com/en/faq/can-i-trade-news/",
+    "https://www.mql5.com/en/market/product/146875",
+    "https://www.forexfactory.com/thread/528130-how-does-your-ea-handle-wide-5pm-est"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 3 - Loss containment: server-side stop on every trade, fixed fractional risk, no averaging",
+   "mechanism": "Prevents the payoff asymmetry (average loss several times average win) and the leverage that destroy accounts with high win rates.",
+   "rules_as_published": "Synthesised by this review. Every position has a broker-side stop from the moment it exists; if the stop cannot be placed, close the position at once. Size each trade so that stop distance plus slippage allowance equals a fixed fraction of equity. If the computed volume is below the broker minimum, skip the trade rather than round up. One position per signal: no adding to losers, no grid, no martingale, no recovery trades, no lot increase after a loss, no widening or removal of a stop. Cap notional exposure relative to equity. Reject designs whose stop is many times their target unless the verified win rate clears break-even with costs.",
+   "evidence_level": "Indirect but strong. Leverage evidence from a regulator (grade A); payoff-asymmetry pattern documented on tracked NAS100 accounts and contest data (grade C).",
+   "parameter_ranges": "Risk 0.25-1% of equity per trade; average loss no more than about 1.5x average win unless the win rate is proven; effective leverage well below the broker maximum (several blown accounts ran 1:500).",
+   "known_weaknesses": "The stop still slips and gaps; fixed fractional sizing does not create an edge; very small accounts may be unable to trade at the minimum lot.",
+   "source_urls": [
+    "https://download.asic.gov.au/media/34mdfl2k/rep724-published-6-april-2022.pdf",
+    "https://www.fxblue.com/trading-contests/1003",
+    "https://www.myfxbook.com/members/snlost4k/25k-prop-ustec/11363733",
+    "https://www.myfxbook.com/members/strategyworks/nas100/11244543",
+    "https://www.forexfactory.com/thread/1438953-checklist-spotting-martingale-grid-and-hidden-drawdown-in",
+    "https://www.mql5.com/zh/market/product/75790"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 4 - Pre-trade validation against live symbol and account constraints",
+   "mechanism": "Avoids rejected or distorted orders caused by broker-specific limits that differ between brokers and change around news.",
+   "rules_as_published": "From the MetaQuotes article on mandatory robot checks, extended by this review. Before each request: check free margin for the order; normalise volume to the symbol's minimum, maximum and step; check the account's pending-order limit and the per-symbol volume limit; keep stop, target and pending prices outside the symbol's stops level measured from the correct side of the quote; do not modify or close inside the freeze level; do not send a modify request that changes nothing. Read all these values at run time before each request. At start-up read digits, point, tick size and value, contract size, execution mode and trading sessions, and refuse to trade if they do not match the preset. Handle rejections with a bounded number of retries.",
+   "evidence_level": "Official platform documentation (grade A) for the checks; broker pages (grade A) for the variability of specifications.",
+   "parameter_ranges": "Buffer of a few points beyond the stops level; maximum 2-3 retries per request.",
+   "known_weaknesses": "Passing the checks does not guarantee the fill price; a raised stops level can make the strategy's intended stop impossible, in which case the trade must be skipped.",
+   "source_urls": [
+    "https://www.mql5.com/en/articles/2555",
+    "https://www.mql5.com/en/docs/constants/structures/mqltraderequest",
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://www.forexfactory.com/attachment/file/544298?d=1284604804"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 5 - Execution telemetry and drift kill-switch",
+   "mechanism": "Detects when live costs exceed the costs assumed in testing, which is the documented route from a profitable backtest to a losing account.",
+   "rules_as_published": "Synthesised by this review. For every order record: time sent, time filled, requested price, fill price, spread at sending, signed slippage in points, order type and result code. Keep rolling statistics by order type and time-of-day bucket and compare them with the values assumed in the backtest. Pause new entries and require a manual restart when mean adverse slippage, median spread, the share of stops slipped or time-to-fill exceed tolerance. Where the execution mode honours a maximum deviation, set it and treat a rejection as a skipped trade; where it does not (Market execution), rely on the filters and on this monitor.",
+   "evidence_level": "Indirect. Broker execution statistics (grade A, self-reported), a regulatory complaint about one-sided slippage settings (grade A, allegations), live measurements by traders (grade C).",
+   "parameter_ranges": "Rolling window of 30-50 trades; pause if mean adverse slippage exceeds 1.5-2x the assumed value or 25-30% of the average net win.",
+   "known_weaknesses": "Small samples are noisy and the switch can stop a system that is simply in a normal drawdown; it reacts after money is lost.",
+   "source_urls": [
+    "https://www.fxcm.com/uk/execution/transparency/",
+    "https://www.earnforex.com/forum/threads/what-slippage-is-normal-stats-on-my-4621-trades.21094/",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.nfa.futures.org/BasicNet/regulatory-actions-detail-doc.aspx?docid=2461",
+    "https://www.mql5.com/en/docs/constants/structures/mqltraderequest"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 6 - Equity-based risk governor: daily loss, drawdown, trade count, losing streak",
+   "mechanism": "Stops the robot before account-level or prop-firm limits are reached and before a broken regime or a bug compounds losses.",
+   "rules_as_published": "Synthesised by this review. Track equity including floating P/L, swaps and commissions in real time. Apply a daily loss limit measured from the balance at the day boundary used by the broker or prop firm; when reached, close everything and stop until the next day. Apply an overall drawdown stop, a maximum number of trades per day, a stop after K consecutive losses and a cool-down after a loss. Persist all counters across restarts.",
+   "evidence_level": "Official prop-firm rule pages (grade A) for how limits are measured; forum and journal cases (grade C) for breaches and losing streaks longer than the backtest.",
+   "parameter_ranges": "Internal daily stop at 40-60% of the firm's limit (for example 1.5-2.5% when the firm allows 5%); 3-10 trades per day for an intraday system; K = longest backtest losing streak + 2 (one live system hit 7 against a backtest maximum of 5).",
+   "known_weaknesses": "Closing at the limit itself slips; reset times differ between firms; hard limits reduce upside and do not create an edge.",
+   "source_urls": [
+    "https://ftmo.com/en/trading-objectives/",
+    "https://www.forexfactory.com/thread/986070-ftmo-challenge-max-drawdown-issue",
+    "https://thedecaylab.com/journal"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 7 - Prop-firm compliance profile (switchable)",
+   "mechanism": "Encodes the rules whose breach voids an account or a payout regardless of profitability.",
+   "rules_as_published": "Synthesised by this review from official rule pages. One profile per firm: news execution window (be flat before it when stop or target executions count, as on FTMO funded accounts); minimum holding time and a monitored share of trades closed within 30 seconds; daily counter of all order requests with trailing updates on bar close rather than on every tick; no grid, martingale, hedging or gap trading across long closures; limits on simultaneous orders; awareness that identical mass-market EAs can be treated as copy trading.",
+   "evidence_level": "Official rule pages (grade A); the rules differ between firms and change without notice, so they must be re-read at deployment.",
+   "parameter_ranges": "News window at least +/-2 minutes; share of trades closed within 30 seconds kept under 3%; fewer than 2,000 server requests per day with an internal ceiling of 500-1,000; minimum hold from 15 seconds to 2 minutes depending on the firm.",
+   "known_weaknesses": "Some firms prohibit EAs or automation outright on funded or futures accounts; enforcement is discretionary; published funnels show about 17% of evaluations passed and a third of funded traders paid.",
+   "source_urls": [
+    "https://ftmo.com/en/faq/can-i-trade-news/",
+    "https://ftmo.com/en/forbidden-trading-practices/",
+    "https://ftmo.com/en/faq/which-instruments-can-i-trade-and-what-strategies-am-i-allowed-to-use/",
+    "https://help.p1prop.com/en/articles/15601312-what-are-p1-s-trading-objectives-rules-and-prohibited-practices",
+    "https://help.fundednext.com/en/articles/8020351-what-are-the-restricted-prohibited-trading-strategies?q=risk",
+    "https://helpfutures.e8markets.com/en/articles/10209270-trading-policies-and-prohibited-trading-strategies",
+    "https://www.topstep.com/social-media-disclosure"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 8 - Realistic MT5 test protocol",
+   "mechanism": "Removes the modelling choices that flatter scalpers: fixed per-bar spread, fills at requested prices, bar-level stop checks, guaranteed limit fills, single feed.",
+   "rules_as_published": "Synthesised by this review from the MetaTrader documentation and the failure reports. Test only in 'Every tick based on real ticks' on the target broker's own tick history and check how much of it was replaced by generated ticks. Enable an execution delay (measured ping, plus a random-delay stress run). Add stress runs at 2x and 3x spread and with extra adverse slippage on market and stop fills. Take decisions on closed bars and evaluate stops and targets on ticks. Count a limit order as filled only when price trades through it. Repeat on a second broker's ticks and require a similar result. Include swaps and commissions. Include the weeks of clock changes and high-volatility periods.",
+   "evidence_level": "Official documentation (grade A) for tester behaviour; seller two-broker test and live journal (grade C/D) for the size of the gaps.",
+   "parameter_ranges": "Slippage stress 0.5-2 points per side on a NAS100 CFD; second-feed result at least about 70% of the first (one seller reports 77%, and 32% for an earlier version); accept only if still profitable at 2x spread.",
+   "known_weaknesses": "Depth of real-tick history varies by broker; the tester cannot model queueing, liquidity, requotes or dealer-side behaviour; the slippage model remains an assumption until measured live.",
+   "source_urls": [
+    "https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing_features",
+    "https://www.metatrader5.com/en/terminal/help/algotrading/testing",
+    "https://www.mql5.com/en/docs/runtime/testing",
+    "https://www.mql5.com/en/market/product/208795",
+    "https://thedecaylab.com/journal",
+    "https://www.elitetrader.com/et/threads/profitable-or-unprofitable.276201/"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 9 - Anti-overfitting validation gate",
+   "mechanism": "Limits the selection bias that makes the best of many backtests look profitable with no real edge.",
+   "rules_as_published": "From the cited papers, organised by this review. Write the specification before testing and log every configuration tried. Keep parameters few and prefer plateaus to peaks. Use walk-forward analysis and one final holdout touched once. Require a minimum number of out-of-sample trades over several regimes. Adjust the Sharpe ratio for the number of trials (deflated Sharpe, probability of backtest overfitting by CSCV). Treat implausibly good statistics as bugs.",
+   "evidence_level": "Peer-reviewed (grade A): expected maximum Sharpe under multiple testing, minimum backtest length, and empirical IS-to-OOS R2 of about 0.02 on 888 strategies.",
+   "parameter_ranges": "With 5 years of data no more than about 45 independent configurations; reject results with Sharpe above about 3 or equity-curve R2 near 0.99 until audited; several hundred out-of-sample trades as a working minimum (my suggestion).",
+   "known_weaknesses": "Trial independence is an assumption; walk-forward can itself be overfitted by repetition; none of this compensates for an edge smaller than costs.",
+   "source_urls": [
+    "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+    "https://davidhbailey.com/dhbpapers/backtest-prob.pdf",
+    "https://community.portfolio123.com/uploads/short-url/3WHpAUOzhCG8QAUez71HpoWnA62.pdf",
+    "https://reddit.sentinel-team.org/posts/1ulwuic/snapshots/2026-07-06T23%3A34%3A17.461722Z"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 10 - Operational hardening: state rebuild, idempotent orders, clock and feed sanity",
+   "mechanism": "Prevents the non-market failures seen in live journals: duplicate orders after restarts, missed sessions, wrong session times, stale or abnormal quotes.",
+   "rules_as_published": "Synthesised by this review. On every start rebuild state from the server (open positions, pending orders and the day's deals for the robot's magic number) before taking any decision. Persist daily counters and halt flags. Allow one order per signal, keyed by signal time. After each request confirm that the position and its stop exist and reconcile. Do not resend blindly after a timeout. Detect stale quotes, abnormal spread and price jumps. Compute session times from New York time with daylight-saving rules and compare with the server clock at start and daily. Halt and alert on any unknown state.",
+   "evidence_level": "Grade C live reports (accidental entries, duplicate orders after six restarts, data outage, wrong-bar logic) and a seller's note that the tester cannot verify clock settings.",
+   "known_weaknesses": "Adds code paths that themselves need testing; a halted robot misses trades; alerts need someone to act on them.",
+   "source_urls": [
+    "https://thedecaylab.com/journal",
+    "https://www.mql5.com/en/market/product/215534",
+    "https://www.forexfactory.com/thread/1259046-hft-trading-possible"
+   ]
+  },
+  {
+   "name": "SAFEGUARD 11 - Staged validation on a small real account before scaling",
+   "mechanism": "Measures the implementation shortfall that neither the tester nor a demo account reveals.",
+   "rules_as_published": "Synthesised by this review. Run the exact build at minimum size on a real account for a preset number of trades. Compare trade by trade with a backtest over the same dates on the same broker's ticks: share of trades matched, entry and exit price differences, win rate, average net trade. Fix acceptance thresholds in advance and scale in steps only while they hold. Stop if the live win rate leaves the confidence band implied by the backtest.",
+   "evidence_level": "Grade C cases showing the size of the gap: 9% live win rate versus 37-47% in backtest, +363 versus +4,123 USD in a first month, -98.74 versus +294.37 USD over the same dates, demo profit versus live loss.",
+   "parameter_ranges": "At least 100 trades or 2-3 months; at least 90% of trades matched; live average net trade at least 70% of backtest; note that with 100 trades the 95% band on a 50% win rate is about +/-10 points.",
+   "known_weaknesses": "Small-size fills are better than large-size fills; 100 trades cannot confirm a thin edge; conditions change after the test.",
+   "source_urls": [
+    "https://thedecaylab.com/journal",
+    "https://www.mql5.com/en/market/product/160280",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.mql5.com/en/market/product/24254"
+   ]
+  },
+  {
+   "name": "ANTI-PATTERN (documented failure) - Tick scalping or HFT EA on a retail index CFD or prop demo feed",
+   "mechanism": "Claimed edge: capture moves of a few points within seconds, often by bracketing price with pending stop orders. Why it fails: spread and stop slippage exceed the per-trade gain, results exist only on demo servers or coarse test modes, and brokers and prop firms cap messages and ban the behaviour.",
+   "rules_as_published": "As described in listings and threads: M1 or tick-driven entries on US30 or NAS100, targets of 1-2 pips or a few points, holds of seconds, backtests on 1 minute OHLC.",
+   "evidence_level": "Negative, grade C but consistent across independent reports, plus official prop-firm prohibitions (grade A).",
+   "horizon": "Seconds",
+   "cost_sensitivity": "Extreme: one extra point of slippage removes the entire expected gain.",
+   "known_weaknesses": "3,000 USD to 12.7 million on demo and unusable live; live account wiped six times faster than in testing; 100k challenge lost on day one; holds of 15 seconds or less defined as prohibited tick scalping.",
+   "source_urls": [
+    "https://www.forexfactory.com/thread/1259046-hft-trading-possible",
+    "https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets",
+    "https://www.mql5.com/en/market/product/119633",
+    "https://www.mql5.com/en/market/product/104871",
+    "https://help.p1prop.com/en/articles/15601312-what-are-p1-s-trading-objectives-rules-and-prohibited-practices"
+   ]
+  },
+  {
+   "name": "ANTI-PATTERN (documented failure) - High-win-rate scalper with small target and large or absent stop, grid or recovery trades",
+   "mechanism": "Claimed edge: most small targets are reached, so the equity curve rises smoothly. Why it fails: break-even win rate is k/(1+k) for an average loss k times the average win, and costs push the realised win rate below it; grids postpone the loss into floating equity.",
+   "rules_as_published": "As seen in reviews and tracked accounts: targets of 10-15 pips against 100-pip stops, take profit 1-2 pips against a 10-pip stop, fixed-lot or increasing-lot recovery positions closed as a basket.",
+   "evidence_level": "Negative, grade C tracked accounts and contest data on NAS100 and USTEC, consistent with regulator base rates.",
+   "cost_sensitivity": "High: each point of cost lowers the realised win rate while the required one stays above 80-90%.",
+   "known_weaknesses": "82% winners with a net loss of 48,395 USD on NAS100 in a contest; 77% winners with profit factor 0.48; 83.2% winners and -98.7% in 22 days; 96% win rate with -20% floating drawdown twice in the first weeks.",
+   "source_urls": [
+    "https://www.fxblue.com/trading-contests/1003",
+    "https://www.myfxbook.com/members/snlost4k/25k-prop-ustec/11363733",
+    "https://api.fxblue.com/users/augmenter-live",
+    "https://www.mql5.com/zh/market/product/75790",
+    "https://www.mql5.com/en/market/product/24254",
+    "https://algotradingspace.com/happy-index-ea-review"
+   ]
+  },
+  {
+   "name": "ANTI-PATTERN (documented failure) - Breakout entry with an ultra-tight stop validated on bars",
+   "mechanism": "Claimed edge: enter at the opening-range boundary with a stop of about 1 point for a very high reward-to-risk ratio. Why it fails: the stop is hit by intrabar noise that 5-minute bars hide, entries fill points beyond the boundary, and limit entries miss the winners.",
+   "rules_as_published": "From the live journal: 5-minute opening-range breakout on micro index futures, 1-point stop checked against 5-minute bar extremes in the backtest, limit or market entries at the range boundary.",
+   "evidence_level": "Negative, grade C: one detailed live journal with a small sample, supported by forum reports on NQ opening-range systems. It shows a testing error, not that every opening-range system fails.",
+   "horizon": "Minutes to hours, intraday",
+   "known_weaknesses": "9% live win rate (2 of 23) versus 37-47% in backtest; +363 USD versus +4,123 in the first month; entries filled 2-5 points from the boundary; 36% of limit signals unfilled.",
+   "source_urls": [
+    "https://thedecaylab.com/journal",
+    "https://reddit.sentinel-team.org/posts/1ulwuic/snapshots/2026-07-06T23%3A34%3A17.461722Z"
+   ]
+  }
+ ],
+ "open_questions": [
+  "What is the measured distribution of spread and of slippage on market and stop orders for the target broker's NAS100 symbol by minute of day (09:30-09:35 New York, scheduled releases, 15:50-16:15, daily break)? No independent time-stamped dataset was found; it has to be logged on the real account.",
+  "What are the actual stops level, freeze level, execution mode, minimum lot and contract size of the target symbol, and do the levels change around news? Exness only says 'refer to the trading platform'.",
+  "How deep and how clean is the target broker's real-tick history in MT5, and how does it compare with the public M1 and tick datasets used for research?",
+  "How much of each candidate's edge survives a 2x-3x spread and 1 point of slippage per side, and what is its average net trade in points? Any design with an average net trade of only a few points should be presumed dead.",
+  "Is the deployment target a retail CFD account or a prop-firm account, and which firm? News window, minimum hold, EA policy and daily-loss clock depend on it and change often; re-read the rule pages at deployment.",
+  "How can the news filter be replayed in the MT5 tester? Calendar availability in the tester was not checked in this review.",
+  "Reddit r/Daytrading and r/FuturesTrading could not be read (domain blocked for the search tools); only r/algotrading was read through a third-party snapshot mirror.",
+  "No random sample of index-EA outcomes exists in what I read. Would a systematic collection of all public automated NAS100 accounts on Myfxbook or FX Blue confirm the loss rate suggested by the regulator base rates?",
+  "The outcome of the NFA complaint against Gain Capital was not read, and the CFTC allegations against My Forex Funds were never adjudicated; how common dealer-side delay and asymmetric slippage are today is unknown.",
+  "How far do futures-based findings (Brazil, EliteTrader, the micro-futures journal) transfer to CFDs, whose cost is a session-dependent broker spread rather than commission plus exchange spread?",
+  "The seller figure of spread plus slippage rising from about 100 to 3000 points at the New York open in April 2025 is unverified and its unit is inferred; what is the real worst case on the target broker?"
+ ]
+}

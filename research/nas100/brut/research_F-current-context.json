@@ -1,0 +1,1259 @@
+{
+ "summary": "State of play on 2026-12-15 for a NAS100/USTEC intraday EA. (1) REGIME: the Nasdaq-100 closed at 25,951.63 on Dec 14, 2026 (+2.78% YTD) after a record close of 31,224.47 on Oct 6 and a -19.84% drawdown to 25,028.98 on Nov 20. 2026 is a high-level, high-volatility year: VXN averaged about 25.3 (22.1 in 2025), peaked at 45.25 on Nov 20 (intraday 48.74) and stood at 31.02 on Dec 11 (VIX 23.25); realised vol is above implied (QQQ 20-day realised 41.8% vs VXN 31.0). On the project's local M1 CFD data (cross-checked against published NDX closes) the median RTH range in 2026 is 375 points / 1.35% (mean 418 / 1.51%), the 24-hour mean range 573 points / 2.07%, the first 5 minutes average about 100 points and the first 30 minutes about 201 points; November 2026 averaged 696 points (2.56%) per RTH session. In percent the regime is normal-to-elevated (2022 was higher); in points it is 4-5x 2019, so any fixed-point parameter is obsolete, while a 1.2-1.5 point spread is now only about 0.3% of the median RTH range. (2) STRUCTURE: US equities trade 23/5 on Nasdaq and NYSE Arca since Dec 6, 2026 (overnight about 0.6-1.0% of turnover in week one; RTH and auctions unchanged); 0DTE hit a record 66.2% of SPX option volume (July 2026); the pattern-day-trader rule was replaced by intraday margin on Jun 4, 2026; tick-size and access-fee reform is deferred to November 2027 and rescission of the trade-through rule is proposed; CME hours are unchanged and NQ hit the +7% overnight limit on Nov 23, 2026; BEA now releases GDP and PCE the same morning; the Fed (hiking since September 2026, now 4.00-4.25%) plans only seven policy decisions in 2027. (3) CFD RULES: no change to index leverage in 2025-2026 (EU, UK, Australia: 5% margin = 20:1 on major indices, 50% close-out, negative balance protection); ASIC proposes extending its order to 1 April 2031 with tighter margin netting; FCA CP26/23 and an ESMA statement on perpetual futures are the only notable moves. (4)-(5) Exact FOMC, CPI, NFP, GDP/PCE, ISM, PPI and holiday/early-close dates for 2026-2027 are listed in the findings from official pages (ISM 2026 from a third-party list checked against ISM). (6) DECAY: the 02:00-03:00 ET overnight drift has averaged about zero since 2021 (NY Fed, July 2026); the noise-area intraday momentum strategy fell from Sharpe 1.33 in-sample to 0.39 out-of-sample (May 2024-Mar 2026) and lost 8.1% from Sep 2025 to Aug 2026; the 5-minute ORB keeps a small gross edge (about 0.10-0.13R, t about 2.8-2.9) that is roughly the size of CFD/futures costs, was nearly flat on QQQ in 2025-2026 and negative on NQ in 2026; last-half-hour momentum is flat on SPX over 2022-2026. No well-known intraday rule has clean, net-of-cost, out-of-sample evidence on the Nasdaq CFD as of December 2026. Whatever is kept must be percent/ATR-scaled, cost-stressed, calendar-aware and judged on the project's own holdout. No file was written; no strategy P&L was computed on local data (only descriptive range and spread statistics).",
+ "sources": [
+  {
+   "type": "contexte",
+   "title": "FOMC meeting calendars and information",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+   "author": "Board of Governors of the Federal Reserve System",
+   "date": "2026-12-09 (last update)",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "All 2026 meeting dates and tentative 2027 dates; statement at 2:00 pm ET on day 2, press conference 2:30 pm ET; SEP meetings flagged; minutes three weeks later."
+  },
+  {
+   "type": "contexte",
+   "title": "Federal Reserve press release: revised tentative 2027 meeting schedule",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
+   "author": "Federal Reserve Board",
+   "date": "2026-11-12",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "2027 has seven policy meetings; Oct 26-27, 2027 is a monetary policy strategy meeting with no policy decision; last policy meeting Nov 16-17; next Jan 25-26, 2028; dates tentative until confirmed."
+  },
+  {
+   "type": "contexte",
+   "title": "FOMC statement, December 9, 2026",
+   "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+   "author": "Federal Reserve Board",
+   "date": "2026-12-09",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Target range raised 25 bp to 4.00-4.25%, vote 12-0; headed 'For release at 2:00 p.m. EST'."
+  },
+  {
+   "type": "contexte",
+   "title": "FOMC meeting page December 8-9, 2026 (press conference materials)",
+   "url": "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261209.htm",
+   "author": "Federal Reserve Board",
+   "date": "2026-12-09",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Statement, implementation note and projections released Dec 9, 2026 at 2:00 pm; press conference listed (transcript not read)."
+  },
+  {
+   "type": "technique",
+   "title": "NYSE holidays and trading hours",
+   "url": "https://www.nyse.com/markets/hours-calendars",
+   "author": "NYSE",
+   "date": "2026 (page as read Dec 2026)",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Holiday closures 2026-2028; early closes 1:00 pm ET (1:15 pm for eligible options); NYSE Arca overnight session 9:00 pm-4:00 am ET and its holiday handling."
+  },
+  {
+   "type": "technique",
+   "title": "Nasdaq stock market holiday schedule and trading hours",
+   "url": "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule",
+   "author": "Nasdaq",
+   "date": "2026 (page as read Dec 2026)",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Same holiday and early-close list as NYSE; trading day shown as 9:00 pm to 8:00 pm ET, 23 hours a day, 5 days a week."
+  },
+  {
+   "type": "contexte",
+   "title": "BLS schedule of releases 2026",
+   "url": "https://www.bls.gov/schedule/2026/home.htm",
+   "author": "US Bureau of Labor Statistics",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "CPI, Employment Situation, PPI dates for 2026, all 8:30 am ET; JOLTS 10:00 am ET."
+  },
+  {
+   "type": "contexte",
+   "title": "BLS schedule of releases 2027",
+   "url": "https://www.bls.gov/schedule/2027/home.htm",
+   "author": "US Bureau of Labor Statistics",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "CPI, Employment Situation, PPI dates for 2027, 8:30 am ET."
+  },
+  {
+   "type": "contexte",
+   "title": "BLS CPI release schedule",
+   "url": "https://www.bls.gov/schedule/news_release/cpi.htm",
+   "author": "US Bureau of Labor Statistics",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "CPI dates and 8:30 am ET release time (cross-check of the yearly schedule)."
+  },
+  {
+   "type": "contexte",
+   "title": "BLS Employment Situation release schedule",
+   "url": "https://www.bls.gov/schedule/news_release/empsit.htm",
+   "author": "US Bureau of Labor Statistics",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "NFP dates and 8:30 am ET release time; irregular dates such as Wed Feb 11, 2026 and Thu Jul 2, 2026."
+  },
+  {
+   "type": "contexte",
+   "title": "BEA release schedule (current year, 2026)",
+   "url": "https://www.bea.gov/news/schedule/full",
+   "author": "US Bureau of Economic Analysis",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "GDP and Personal Income and Outlays (PCE) now published the same day at 8:30 am ET; 2026 dates."
+  },
+  {
+   "type": "contexte",
+   "title": "BEA release schedule (next year, 2027)",
+   "url": "https://www.bea.gov/news/schedule/next-year",
+   "author": "US Bureau of Economic Analysis",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "2027 GDP and PCE dates, same-day 8:30 am ET releases."
+  },
+  {
+   "type": "contexte",
+   "title": "ISM Report On Business release calendar",
+   "url": "https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/",
+   "author": "Institute for Supply Management",
+   "date": "2026",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "2027 dates: Manufacturing PMI on first business day, Services PMI on third business day, 10:00 am ET (page showed 2027 only)."
+  },
+  {
+   "type": "contexte",
+   "title": "ISM PMI release dates 2026: manufacturing and services",
+   "url": "https://narwhalapi.com/guides/ism-pmi-release-dates",
+   "author": "Narwhal API (Nusantara Ventures)",
+   "date": "2026-11-27",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Third-party table of the 24 ISM releases of 2026 at 10:00 ET, stated as checked against ISM reports on 27 Nov 2026; consistent with ISM rule and other calendars."
+  },
+  {
+   "type": "contexte",
+   "title": "CBOE NASDAQ 100 Volatility Index (VXNCLS) daily data",
+   "url": "https://fred.stlouisfed.org/data/VXNCLS.txt",
+   "author": "FRED, Federal Reserve Bank of St. Louis (source Cboe)",
+   "date": "data to 2026-10-27 as read",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Daily VXN closes Feb 2024-Oct 27, 2026: 2025 range 16.73-43.25; 2026 spikes Feb 5 29.19, Mar 27 33.54, Jun 10 32.68, Oct 22 28.72."
+  },
+  {
+   "type": "contexte",
+   "title": "Nasdaq 100 index page and daily data (Yahoo ^NDX based)",
+   "url": "https://portfolio-terminal.com/markets/nasdaq-100",
+   "author": "Portfolio Terminal",
+   "date": "2026-12-14",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Daily NDX closes for 2026 (239 sessions to Dec 14): record close 31,224.47 on Oct 6, 25,951.63 on Dec 14; aggregator, cross-checked against local M1 data."
+  },
+  {
+   "type": "contexte",
+   "title": "Indices claw back some losses Friday after a rough week of selling",
+   "url": "https://www.nasdaq.com/press-release/indices-claw-back-some-losses-friday-after-rough-week-selling-2026-12-14",
+   "author": "Stock Preachers via PRNewswire on nasdaq.com",
+   "date": "2026-12-14",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Dec 11, 2026 closes: VIX 23.25 (-11.36% on the day), VXN 31.02 (-9.14%); Nasdaq Composite -2.48% on the week, S&P 500 -3.16%."
+  },
+  {
+   "type": "courtier",
+   "title": "Correlation cools and the curve resets - Options Brief - 14 December 2026",
+   "url": "https://www.home.saxo/content/articles/options/correlation-cools-and-the-curve-resets---options-brief---14-december-2026-14122026",
+   "author": "Saxo",
+   "date": "2026-12-14",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "VIX 23.25, VXN/VIX ratio 1.33, VIX3M/VIX back to 1.04 after a one-session inversion (0.99) on Dec 10."
+  },
+  {
+   "type": "praticien",
+   "title": "Realized volatility blew past VIX (central bank week, Dec 2026)",
+   "url": "https://www.leadlagreport.com/realized-volatility-blew-past-vix-central-bank-week-dec-2026/",
+   "author": "Michael Gayed, Lead-Lag Report",
+   "date": "2026-12-14",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "QQQ 20-day realised vol 41.80% vs VXN 31.02; SPY 27.65% vs VIX 23.25; QQQ -15.68% from 52-week high. Paywalled, sponsored."
+  },
+  {
+   "type": "courtier",
+   "title": "Nasdaq 100 volatility erupts as futures positioning warning plays out",
+   "url": "https://www.stonex.com/en/insights/nasdaq-100-volatility-erupts-as-futures-positioning-warning-plays-out/",
+   "author": "Matt Simpson, StoneX",
+   "date": "2026-06-10",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "June 2026 pullback of 8.3%, VXN +8.1 points in a day; VXN long-run mean about 25."
+  },
+  {
+   "type": "contexte",
+   "title": "Nasdaq 100 volatility streak, VXN surges",
+   "url": "https://cryptobriefing.com/nasdaq-100-volatility-streak-vxn-surges/",
+   "author": "Crypto Briefing",
+   "date": "2026-06-13",
+   "grade": "D",
+   "read_status": "full_text",
+   "key_ideas": "Claims a VXN intraday peak of 52.2 in June 2026, inconsistent with FRED closes (June max 32.68) and CNBC 52-week high 48.74; not relied on."
+  },
+  {
+   "type": "contexte",
+   "title": "VXN quote page (52-week range)",
+   "url": "https://www.cnbc.com/quotes/.VXN",
+   "author": "CNBC",
+   "date": "2026-12",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "52-week high 48.74 on 2026-11-20 (search extract)."
+  },
+  {
+   "type": "contexte",
+   "title": "Nasdaq 100 Volatility Index historical chart",
+   "url": "https://www.macrotrends.net/3892/nasdaq-100-volatility-index",
+   "author": "Macrotrends",
+   "date": "2026-12",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "2026 average VXN 25.33 vs 22.13 in 2025; 52-week closing range 17.20 (Dec 24, 2025) to 45.25."
+  },
+  {
+   "type": "contexte",
+   "title": "Midterm results, worst Nasdaq day (Nov 5, 2026)",
+   "url": "https://www.freep.com/story/money/business/2026/11/07/midterm-results-worst-nasdaq-day/92642536007",
+   "author": "Detroit Free Press",
+   "date": "2026-11-07",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Nov 5, 2026: Nasdaq-100 -6.36%, worst day since March 16, 2020, after the Nov 3 midterms; semiconductors hit hardest (search extract)."
+  },
+  {
+   "type": "courtier",
+   "title": "Nasdaq 100 rebound after sell-off, technical analysis",
+   "url": "https://www.ig.com/en-ch/news-and-trade-ideas/nasdaq-100-rebound-sell-off-technical-analysis-261124",
+   "author": "IG",
+   "date": "2026-11-24",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Nasdaq-100 fell about 10.4% over the five sessions to Nov 20, 2026 before the Nov 23 rebound (search extract)."
+  },
+  {
+   "type": "contexte",
+   "title": "Nasdaq-100 Futures Hit Upside Limit (live coverage card)",
+   "url": "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-11-23-2026/card/nasdaq-100-futures-briefly-halted-after-7-surge-IvGrV4FodsyuHBKfUGKY",
+   "author": "Wall Street Journal",
+   "date": "2026-11-23",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "NQ hit the pre-set +7% limit just before 9:20 am ET on Nov 23, 2026; contracts stayed at the cap until the 9:30 open, when upside limits are removed."
+  },
+  {
+   "type": "contexte",
+   "title": "CME E-Mini Options Briefly Paused During Chaotic Opening Session",
+   "url": "https://www.bloomberg.com/news/articles/2026-11-25/cme-e-mini-options-briefly-paused-during-chaotic-opening-session",
+   "author": "Bloomberg",
+   "date": "2026-11-25",
+   "grade": "B",
+   "read_status": "title_only",
+   "key_ideas": "One-line extract only: E-mini Nasdaq 100 futures were halted on Monday Nov 23 after hitting the 7% limit in pre-market hours."
+  },
+  {
+   "type": "technique",
+   "title": "US-Based Equity Index Futures Price Limits: FAQ",
+   "url": "https://www.cmegroup.com/trading/equity-index/us-based-equity-index-futures-price-limits-faq.html",
+   "author": "CME Group",
+   "date": "current page",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "RTH (8:30 am-2:25 pm CT): 7%, 13%, 20% downside limits coordinated with cash circuit breakers; 3:00-4:00 pm CT: hard +/-7% from 3 pm reference; dynamic circuit breaker 3.5% in an hour = 2-minute pause."
+  },
+  {
+   "type": "technique",
+   "title": "Understanding Price Limits and Circuit Breakers",
+   "url": "https://www.cmegroup.com/education/articles-and-reports/understanding-price-limits-and-circuit-breakers",
+   "author": "CME Group",
+   "date": "current page",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Overnight: 7% up/down price limits, market stays open at the limit; dynamic 3.5% circuit breaker overnight; 7% and 13% daytime halts last 10 minutes, 20% closes the day."
+  },
+  {
+   "type": "technique",
+   "title": "Statement on minimum pricing increments and access fee caps",
+   "url": "https://www.sec.gov/newsroom/speeches-statements/atkins-statement-minimum-pricing-increments-access-fee-caps-061126",
+   "author": "SEC Chairman Paul Atkins",
+   "date": "2026-06-11",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Compliance dates for Rule 612 half-penny tick and Rule 610(c) fee cap deferred to the first business day of November 2027; same day proposal to rescind Rule 611 (trade-through) and Rule 610(e)."
+  },
+  {
+   "type": "technique",
+   "title": "Regulatory Notice 26-10: intraday margin standards replace pattern day trader requirements",
+   "url": "https://www.finra.org/rules-guidance/notices/26-10",
+   "author": "FINRA",
+   "date": "2026-04-20",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Rule 4210 amended: PDT designation and the 25,000 USD minimum replaced by intraday margin standards; SEC approval Apr 14, 2026; effective Jun 4, 2026; phase-in to Oct 20, 2027."
+  },
+  {
+   "type": "technique",
+   "title": "Cboe Global Markets reports trading volume for July 2026",
+   "url": "https://www.prnewswire.com/news-releases/cboe-global-markets-reports-trading-volume-for-july-2026-302844194.html",
+   "author": "Cboe Global Markets",
+   "date": "2026-08-05",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "0DTE record 66.2% of SPX option volume in July 2026; Global Trading Hours record ADV 224k; US on-exchange equities ADV -12.4% y/y, off-exchange +47.4%."
+  },
+  {
+   "type": "technique",
+   "title": "NYSE and Nasdaq move to a 23-hour trading day: an evolution, not yet a revolution",
+   "url": "https://www.jonesday.com/ja/insights/2026/09/nyse-and-nasdaq-move-to-23hour-trading-day-overnight-session-is-an-evolution-but-not-yet-a-revolution",
+   "author": "Jones Day",
+   "date": "2026-09",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Regulatory timeline (SEC approval Apr 10, 2026; SIP amendments Jun 26, 2026), overnight session 9 pm-4 am ET, limit orders only, about 20% price bands, T-condition prints, Rule 611 only in RTH; overnight about 0.9% of volume in Aug 2026."
+  },
+  {
+   "type": "contexte",
+   "title": "U.S. overnight trading tops 40 billion dollars in first week",
+   "url": "https://en.sedaily.com/market/2026/12/12/us-overnight-trading-tops-40-billion-in-first-week",
+   "author": "Seoul Economic Daily (data: Massive)",
+   "date": "2026-12-12",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Five overnight sessions Dec 6-10, 2026: 40.31bn USD, 1.85bn shares, 11m executions; 8.06bn per night = 0.6-1.0% of daily turnover; concentrated in leveraged/inverse ETFs; busiest on the Dec 9 Fed night."
+  },
+  {
+   "type": "contexte",
+   "title": "Round-the-clock stock trading runs into its hardest problem: liquidity",
+   "url": "https://investinglive.com/education/round-the-clock-stock-trading-runs-into-its-hardest-problem-liquidity",
+   "author": "investingLive",
+   "date": "2026-12-09",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "SIFMA debrief: overnight about 0.6% of ADV in late 2025, quoted spreads about 3x regular hours, price impact 2-10x, about 100 securities = 90% of overnight volume."
+  },
+  {
+   "type": "technique",
+   "title": "CS 64: proposed extension and amendments to the CFD product intervention order",
+   "url": "https://www.asic.gov.au/regulatory-resources/find-a-document/consultations/cs-64-protecting-retail-investors-proposed-extension-and-amendments-to-the-cfd-product-intervention-order",
+   "author": "ASIC",
+   "date": "2026-10-12",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Proposal to extend the CFD order (expiring 23 May 2027) and amend it; comments to 16 Nov 2026."
+  },
+  {
+   "type": "technique",
+   "title": "26-239MR ASIC moves to extend and strengthen CFD consumer protections",
+   "url": "https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2026-releases/26-239mr-asic-moves-to-extend-and-strengthen-cfd-consumer-protections",
+   "author": "ASIC",
+   "date": "2026-10-12",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Extension to 1 April 2031 (corrected from 2037); FY2023-24: 68% of retail CFD clients lost money, net losses above 458m AUD."
+  },
+  {
+   "type": "technique",
+   "title": "ASIC proposes to extend and strengthen the CFD product intervention order",
+   "url": "https://www.gtlaw.com.au/insights/key-topics/regulation-in-motion/asic-proposes-to-extend-and-strengthen-the-cfd-product-intervention-order",
+   "author": "Gilbert + Tobin",
+   "date": "2026-10-15",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "Leverage caps kept (major index 5% margin); amendments: no netting of margin across opposing CFDs, CFDs over options, digital-asset settlement, inducements."
+  },
+  {
+   "type": "technique",
+   "title": "ESMA public statement on derivatives in scope of the CFD product intervention measures",
+   "url": "https://www.esma.europa.eu/sites/default/files/2026-02/ESMA35-243228190-8024_-_Public_statement_on_derivatives_in_scope_of_the_CFD_product_intervention_measures.pdf",
+   "author": "ESMA",
+   "date": "2026-02-24",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Derivatives marketed as perpetual futures are likely CFDs within national product intervention measures (leverage limits, margin close-out, negative balance protection)."
+  },
+  {
+   "type": "technique",
+   "title": "ESMA TRV Risk Monitor No. 2, 2026",
+   "url": "https://www.esma.europa.eu/sites/default/files/2026-09/ESMA50-1949966494-4282_TRV_Risk_Monitor_2_2026.pdf",
+   "author": "ESMA",
+   "date": "2026-09",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Downward trend in retail CFD transactions, upward in turbo certificates (search extract)."
+  },
+  {
+   "type": "technique",
+   "title": "CP26/23: Consumer Duty and non-UK CFD clients",
+   "url": "https://theindustryspread.com/cp26-23-consumer-duty-non-uk-cfd-clients",
+   "author": "The Industry Spread",
+   "date": "2026-08-18",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "FCA CP26/23 (29 Jun 2026, closes 18 Sep 2026, final rules Q1 2027) would limit the Consumer Duty to UK-resident retail clients; leverage caps of COBS 22.5 unchanged."
+  },
+  {
+   "type": "contexte",
+   "title": "ESMA reviews CFD leverage limits (Q2 2026)",
+   "url": "https://thebrokerreport.com/news/esma-reviews-cfd-leverage-limits-q2-2026",
+   "author": "The Broker Report",
+   "date": "2026-04-03",
+   "grade": "D",
+   "read_status": "partial",
+   "key_ideas": "Claims an ESMA review of CFD leverage with consultation to 14 June 2026; nothing matching found on esma.europa.eu; treated as unverified."
+  },
+  {
+   "type": "science",
+   "title": "The Disappearing Overnight Drift (Liberty Street Economics)",
+   "url": "https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift",
+   "author": "Nina Boyarchenko, Lars C. Larsen, Paul Whelan (Federal Reserve Bank of New York)",
+   "date": "2026-07-01",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "The 02:00-03:00 ET return in ES (about 3.7% a year in 1998-2020) averaged close to zero in Jan 2021-Dec 2025 (1,245 days); same in NQ and YM; closing order-imbalance dispersion halved (6.5% to 2.9%). Official research post by the authors of the RFS 2023 paper, not itself peer-reviewed."
+  },
+  {
+   "type": "science",
+   "title": "Out-of-Sample Evaluation of an Intraday Momentum Strategy for SPY (replication repository)",
+   "url": "https://github.com/PazSheimy/spy-intraday-momentum-oos",
+   "author": "Sheimy Paz Serpa",
+   "date": "2026-08-15",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Zarattini-Aziz-Barbon noise-area strategy replicated on IQFeed 1-min SPY: in-sample Sharpe 1.34 (2015-2024), out-of-sample May 2024-Mar 2026 Sharpe 0.39, 4.8% a year, max DD 18.5%; README read, PDF not opened."
+  },
+  {
+   "type": "praticien",
+   "title": "When 'Beat the Market' meets the real world: an out-of-sample test of an intraday momentum strategy",
+   "url": "https://larryswedroe.substack.com/p/when-beat-the-market-meets-the-real",
+   "author": "Larry Swedroe",
+   "date": "2026-10-22",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Summary of Serpa (June 2026): faithful replication (19.8% vs 19.6%, Sharpe 1.34 vs 1.33) but all original results were in-sample; key findings section paywalled."
+  },
+  {
+   "type": "science",
+   "title": "'Beat the Market' Revisited: an independent replication and statistical audit of an intraday momentum strategy",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+   "author": "Jose Enrique Delgado",
+   "date": "2026-08-20",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "TradeStation 1-min SPY 2000-Aug 2026: paper window reproduced (Sharpe 1.317); May 2024-Aug 2025 +19.3% to +23.3% (Sharpe 1.06-1.28), then Sep 2, 2025-Aug 14, 2026 -8.1% (Sharpe -0.46); PBO 38-41% on 80 alternatives."
+  },
+  {
+   "type": "science",
+   "title": "Noise-band Intraday Momentum in Nasdaq-100 Futures",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7609644",
+   "author": "Justin Chuk",
+   "date": "2026-10-01",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "NQ micro contract, 1-min data 2020-Jul 2026: +10.26 USD per day net (95% CI 3.27-17.25), daily Sharpe 1.14; one index point of slippage on stop fills removes 22% of the edge; all in-sample, no live trading."
+  },
+  {
+   "type": "science",
+   "title": "Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study",
+   "url": "https://www.alphaxiv.org/abs/2605.04004",
+   "author": "Mathias Mesfin (independent)",
+   "date": "2026-05",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "14 signal families on 947 days of 5-min MNQ (Dec 2021-Aug 2025), walk-forward, 2.0-point round-trip friction: none passes; 11 have gross edge of 0.07-1.50 points; ORB long (30-min range, 75-min hold) +2.82 points net, t 0.88; no post-news drift."
+  },
+  {
+   "type": "science",
+   "title": "The End-of-Day Reversal After 2019: a pre-registered test on S&P 500 stocks",
+   "url": "https://www.alphaxiv.org/abs/2611.09286",
+   "author": "Alex Vidovich, Zivana Zerjal (independent)",
+   "date": "2026-11-06",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Last-half-hour reversal of intraday losers vs winners: 3.13 bps (2016-2019) vs 3.05 bps (2023-2026) ex about 80 heavily traded names, but 3.40 to 0.74 bps on the full index and 3.88 to 0.33 bps in the 80 largest; zero in 2020-2022."
+  },
+  {
+   "type": "retour_experience",
+   "title": "The opening-range breakout paper, replicated on five indices: gross reproduced, net zero",
+   "url": "https://www.mql5.com/en/blogs/post/776235",
+   "author": "Timon-pascal Krueger",
+   "date": "2026-09-25",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "First-5-minute-candle rule on NQ, SPX, Dow, DAX, FTSE CFDs, Jan 2015-Jun 2026: NQ gross +0.131R (t 2.9, 23.2% hits); net of 2.5 points +0.002R; rule minus random direction +0.124R (t 2.1); 2015-2017 negative everywhere; 2021-2026 +0.06R at best."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Opening range breakout on Nasdaq-100 futures: pre-registered, replicated with real orders, failed out of sample",
+   "url": "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample",
+   "author": "Ludwig J Marx",
+   "date": "2026-11-22",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "51 pre-registered variants; final rule 2020-Nov 2026 (MNQ) 16.8% a year, Sharpe 0.63; reserved 2015-2019 sample -4.0% a year, Sharpe -0.33, DD -31.7%; DSR 0.83 below 0.95; ten best trades = 66% of profit; minute-bar stop fills cost 0.16R vs 0.04R with second data."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Opening Range Breakout strategy backtest: the 5-minute ORB on six markets, 2011 to 2026",
+   "url": "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+   "author": "TradeAssay team (backtest software vendor)",
+   "date": "2026-11-27",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "314 tests: QQQ 26.6% a year to Feb 2023 then 16.3% (2025 +4.8%, 2026 to Oct +0.5%); NAS100 CFD +23.5% gross vs +4.4% net of 1.5 points; NQ +22.0% gross vs -0.5% net; 5-min range and no/10R target best; FTMO pass rate 16%."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Nasdaq opening range breakout, backtested with costs",
+   "url": "https://fxbacktest.app/nasdaq-opening-range-breakout",
+   "author": "Vasil K., FxBacktest (vendor)",
+   "date": "2026-11-30",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Dukascopy US100 CFD 5-min bars Jun 2013-Oct 2026: stop-entry break of the 09:30-09:35 range held to 16:00 = +0.103R after 1.17-point spread (t 2.8, 3,068 trades); +0.036R at double spread; 15/30/60-min ranges and 1R/2R targets about zero."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Is the opening range breakout dead? We tested it on the Nasdaq",
+   "url": "https://edgelabtrading.com/blog/nr7-breakout",
+   "author": "Robin Eriksson, EdgeLab",
+   "date": "2026-07-24",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "NQ 1-min 2010-2026: naive two-sided ORB in-sample Sharpe -0.27, OOS DD -43%, PF 1.06; long-only first-bar-direction with 200-day filter and 0.05 ATR stop: Sharpe 0.77 IS, 0.84 OOS, 12% win rate, fading since 2023."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Zarattini's intraday momentum on the Nasdaq: the long side survives, the short side is a mirage",
+   "url": "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq",
+   "author": "Robin Eriksson, EdgeLab",
+   "date": "2026-07-24",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Noise-area momentum on NQ 2010-2026, 0.01% round-trip cost: long-only Sharpe 0.90 IS / 0.68 OOS; short-only -0.21 IS / 1.22 OOS (2018 and 2022 selloffs); soft patch since the 2024 peak."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Does the QQQ opening range breakout work out of sample?",
+   "url": "https://orderblock.net/blog/qqq-opening-range-breakout-out-of-sample",
+   "author": "OrderBlock.net Research",
+   "date": "2026-10-22",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Summary of an independent GitHub test (15-min range, rules fixed on 2017-2022): 2023-Sep 2026 +0.074R gross, +0.054R to +0.022R net; by year +20.8R, +18.9R, +35.3R, then -7.7R in 2026."
+  },
+  {
+   "type": "praticien",
+   "title": "Opening Range Breakout (ORB): behind the 1,484% backtest",
+   "url": "https://www.quantinsti.com/articles/opening-range-breakout-strategy",
+   "author": "Ishan Shah, QuantInsti",
+   "date": "2026-11-18",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "43-day QQQ sample only; shows the 4x leverage cap binds when the first bar is under 0.25% of price, median first-bar width 0.31%, and about 1,100 trades are needed to separate 0.13R from zero."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Is intraday momentum still alive? Two published last-half-hour effects retested on 1,085 sessions, 2022-2026",
+   "url": "https://firmtape.com/research/is-intraday-momentum-still-alive",
+   "author": "FirmTape (BrightCode LLC)",
+   "date": "2026-08-27",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "SPX Apr 2022-Aug 2026: slope of last-half-hour return on rest-of-day return 0.006 (t 0.6), flat every year; continuation only on the 15% of days with a short dealer 0DTE book at 15:30 (interaction t 3.1, fragile)."
+  },
+  {
+   "type": "praticien",
+   "title": "November 2026 Research Recap",
+   "url": "https://concretumgroup.substack.com/p/november-2026-research-recap",
+   "author": "Concretum Research (authors of the ORB and Beat the Market papers)",
+   "date": "2026-12-07",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Authors' own summaries: 5-min ORB on TQQQ said to have doubled over the last two years; intraday momentum works in New York hours but loses in London hours; leveraged ETFs about 40% of ETF volume; open-interest GEX is fragile. Underlying articles paywalled, not read."
+  },
+  {
+   "type": "praticien",
+   "title": "Improving Performance with Fast Alphas: a tactical overlay for intraday trend trading (QuanTips 2)",
+   "url": "https://concretumgroup.com/wp-content/uploads/2026/02/Improving-Performance-with-Fast-Alphas-A-Tactical-Overlay-for-Intraday-Trend-Trading.pdf",
+   "author": "Carlo Zarattini, Alberto Pagani",
+   "date": "2026-02",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Authors' baseline intraday trend strategy on 5-min SPY 2007-2026: CAGR above 13%, Sharpe about 0.87 net of fees (search extract), below the 1.33 of the 2024 paper."
+  },
+  {
+   "type": "retour_experience",
+   "title": "QuantPad posts: Gao et al. rule and Beat the Market replicated on ES and NQ futures",
+   "url": "https://www.instagram.com/_y/reel/DfTymsXlR91",
+   "author": "QuantPad (backtest software vendor)",
+   "date": "2026-11-03",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Captions only, unverifiable: Beat the Market since May 2024 to Oct 2026 ES -10% vs +34% holding, NQ +45% vs +42%; Gao first/last half-hour rule on ES lost in 10 of 12 years 2014-2025 before costs."
+  },
+  {
+   "type": "retour_experience",
+   "title": "QuantPad post: first half hour vs last half hour on 15 years of E-mini futures",
+   "url": "https://www.instagram.com/reel/DfBrR-ME7t9",
+   "author": "QuantPad",
+   "date": "2026-10-27",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Caption only: Gao et al. rule on ES 2011-2025 (3,673 sessions): +9,512 USD in 2011-2013, -18,712 USD before costs in 2014-2025; NQ also negative."
+  },
+  {
+   "type": "retour_experience",
+   "title": "LinkedIn post: the overnight effect retested 1993-Nov 2026",
+   "url": "https://www.linkedin.com/posts/karlgauvin_the-overnight-effect-is-one-of-the-best-known-activity-7532790664615317504-dT91",
+   "author": "Karl Gauvin",
+   "date": "2026-11-29",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "SPY: overnight 13.4% vs daytime -2.8% a year in 1993-2007 (t 3.2); since 2008 7.6% vs 3.0% (t 0.9): gap no longer statistically distinguishable."
+  },
+  {
+   "type": "contexte",
+   "title": "24-hour stock trading starts December 6, 2026: what changes",
+   "url": "https://chartinglens.com/blog/24-hour-stock-trading",
+   "author": "ChartingLens",
+   "date": "2026-11-29",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "QQQ Mar 1999-Nov 27, 2026: overnight-only +13.9% a year, daytime-only -3.2% a year; 16.7% of QQQ sessions open 1% or more away from the prior close (before costs)."
+  },
+  {
+   "type": "video",
+   "title": "The Opening Range Breakout, Tested on 6 Years of Nasdaq Data",
+   "url": "https://www.youtube.com/watch?v=hzD2X-6KLbc",
+   "date": "2026-12-04",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Transcript excerpt from a search tool only, video not watched: Nasdaq-100 CFD 1-min Oct 2020-Oct 2026, median spread 0.77 points; first-candle 10R rule +113R falls to +4.5R with double spread and 2 points of stop slippage, and is down 15R in 2026; about 11,700 variations tried."
+  },
+  {
+   "type": "video",
+   "title": "I Tested the Opening Range Breakout Against the Research (Futures)",
+   "url": "https://www.youtube.com/watch?v=Rr9Epns8eUw",
+   "date": "2026-12-06",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Transcript excerpt only, not watched: about 50 sessions Sep-Dec 2026: paper rule +0.25R on QQQ, -0.05R on ES, -0.13R on NQ after costs; sample too short to conclude."
+  },
+  {
+   "type": "video",
+   "title": "0DTE Options: Do They Move the VIX? What the Data Shows",
+   "url": "https://www.youtube.com/watch?v=VdUg9dsIFmQ",
+   "date": "2026-11-29",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Transcript excerpt only, not watched: academic picture mixed (Brogaard-Han-Won: more 0DTE raises volatility about 10%; merged 2026 draft of Adams, Dim, Eraker, Fontaine, Ornthanalai, Vilkov: expiring 0DTE dampen intraday volatility, weaker momentum)."
+  },
+  {
+   "type": "praticien",
+   "title": "Dealer gamma exposure and its measured effect on realized volatility",
+   "url": "https://quantropy.ai/blog/dealer-gamma-exposure-and-realized-volatility",
+   "author": "Quantropy",
+   "date": "2026-07-31",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Secondary summary of Adams et al. (2026): on 0DTE expiration days intraday S&P 500 volatility lower by about 61 bp annualised (about 7%); market-maker net gamma positive in about 88% of 10-minute intervals (2018-2024)."
+  },
+  {
+   "type": "technique",
+   "title": "NQ futures trading hours",
+   "url": "https://www.helloweekends.com/hours/nq-futures",
+   "author": "helloweekends",
+   "date": "2026-10-02",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Globex Sun 6:00 pm-Fri 5:00 pm ET with daily break 5:00-6:00 pm ET; December 2026 contract stops trading 9:30 am ET on Fri Dec 18, 2026."
+  },
+  {
+   "type": "technique",
+   "title": "Nasdaq weekend futures: what trades and when",
+   "url": "https://www.tradingsim.com/blog/nasdaq-weekend-futures",
+   "author": "TradingSim",
+   "date": "2026-07-29",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "CME crypto futures moved to 24/7 trading on May 29, 2026; equity index futures such as NQ did not; weekend Nasdaq quotes are synthetic."
+  },
+  {
+   "type": "technique",
+   "title": "Futures trading hours today and CME holiday hours 2026-2027",
+   "url": "https://tradesearcher.ai/tools/futures-trading-hours",
+   "author": "TradeSearcher",
+   "date": "2026-11-07",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Third-party table of CME holiday hours: equity index halts 12:00 pm CT on most US holidays; Good Friday 2026 closed 8:15 am CT; full closures listed."
+  },
+  {
+   "type": "technique",
+   "title": "CME futures holidays 2026 and 2027",
+   "url": "https://www.financecalendar.com/futures-market-holidays",
+   "author": "Finance Calendar",
+   "date": "2026-08-25",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "2027: equity futures halt 12:00 CT on MLK, Presidents Day, Memorial Day, Juneteenth (Jun 18), Jul 5, Labor Day, Thanksgiving; 12:15 CT close on Nov 26, 2027; closed Jan 1, Mar 26, Dec 24, 2027."
+  },
+  {
+   "type": "contexte",
+   "title": "Nasdaq announces 2026 Nasdaq-100 index reconstitution (press release reproduced)",
+   "url": "https://www.quiverquant.com/news/Nasdaq+Announces+2026+Nasdaq-100+Index+Reconstitution%3B+Anthropic%2C+General+Motors%2C+Hilton%2C+Kimberly-Clark+and+Medline+to+Join+Index",
+   "author": "Nasdaq via GlobeNewswire, reproduced by Quiver Quantitative",
+   "date": "2026-12-11",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Annual reconstitution effective before the open on Monday Dec 21, 2026: five additions (Anthropic, GM, Hilton, Kimberly-Clark, Medline), five removals."
+  },
+  {
+   "type": "courtier",
+   "title": "Nasdaq-100 reconstitution December 2026: key dates and rules",
+   "url": "https://www.cmelitegroup.com/knowledge-hub/nasdaq-100-reconstitution",
+   "author": "Capital Markets Elite Group",
+   "date": "2026-12-08",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Reference date Nov 30, announcement Dec 11 after the close, quarterly expiry Fri Dec 18, effective Dec 21, 2026; close carries more than 10% of normal volume."
+  },
+  {
+   "type": "contexte",
+   "title": "Europe's first T+1 step lands next week",
+   "url": "https://www.fintechweekly.com/magazine/articles/eu-t1-first-deadline-allocations-confirmations-7-december-2026",
+   "author": "FinTech Weekly",
+   "date": "2026-12-03",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "EU T+1 on 11 Oct 2027 (Regulation EU 2025/2075), UK and Switzerland targeting the same day; first EU deadline 7 Dec 2026; US T+1 since 28 May 2024."
+  },
+  {
+   "type": "technique",
+   "title": "MOC and MOO order cutoff times: NYSE and Nasdaq",
+   "url": "https://www.strasmore.com/blog/moc-and-moo-order-cutoff-times",
+   "author": "Strasmore",
+   "date": "2026-08-10",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "As of Aug 2026 both exchanges stop accepting MOC/LOC at 3:50 pm ET and MOO/LOO at 9:28 am ET; imbalance data from 3:50 pm."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "LEVEL: the Nasdaq-100 closed at 25,951.63 on 2026-12-14 (+2.78% YTD), 16.9% below its record close of 31,224.47 (2026-10-06); 2026 was a sequence of four swings larger than 11%.",
+   "evidence": "Published daily closes (Yahoo ^NDX via Portfolio Terminal), 239 sessions from 2026-01-02 to 2026-12-14. Swings on closes: Jan 28 to Mar 30 -11.80% (52-week closing low 22,953.38); Mar 30 to Jun 2 +33.58%; Jun 2 to Jul 29 -11.31%; Jul 29 to Oct 6 +14.83%; Oct 6 to Nov 20 -19.84% (25,028.98, max drawdown of the year on closes). Month-end closes: Jul 28,274.20, Aug 29,456.97, Sep 30,408.50, Oct 28,384.85, Nov 27,065.43. The project's local CFD M1 file matches these closes within 0.1% on five spot checks (for example 2026-10-06: 31,227.2 local vs 31,224.47).",
+   "numbers": "2025 year-end 25,249.85; record 31,224.47 (Oct 6, 2026); low 22,953.38 (Mar 30, 2026); Dec 14, 2026 25,951.63",
+   "source_urls": [
+    "https://portfolio-terminal.com/markets/nasdaq-100",
+    "https://portfolio-terminal.com/markets/nasdaq-100/data.json"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "IMPLIED VOL: 2026 is an elevated-vol year for the Nasdaq: VXN averaged about 25.3 (22.1 in 2025), closed at a 52-week high of 45.25 on Nov 20, 2026 (intraday 48.74) and was still 31.02 on Dec 11 with VIX at 23.25 (VXN/VIX 1.33).",
+   "evidence": "FRED VXNCLS daily closes read up to Oct 27, 2026 (2025 range 16.73 on Aug 13 to 43.25 on Apr 10, 2025; 2026: Feb 5 29.19, Mar 27 33.54, Jun 10 32.68, low 19.29 on Sep 18, Oct 22 28.72); later values from Yahoo/CNBC/Macrotrends extracts (Nov 5 38.26, Nov 20 45.25, Nov 23 36.31, Dec 3 26.46, Dec 10 34.14, Dec 11 31.02). Saxo (Dec 14): VIX3M/VIX inverted for one session on Dec 10 (0.99) and returned to 1.04. A June 2026 claim of a 52.2 intraday VXN (Crypto Briefing) contradicts these series and is discarded.",
+   "numbers": "VXN 2026 average 25.33 vs 22.13 in 2025; 52-week closing range 17.20-45.25; long-run mean about 25",
+   "source_urls": [
+    "https://fred.stlouisfed.org/data/VXNCLS.txt",
+    "https://www.macrotrends.net/3892/nasdaq-100-volatility-index",
+    "https://www.cnbc.com/quotes/.VXN",
+    "https://www.nasdaq.com/press-release/indices-claw-back-some-losses-friday-after-rough-week-selling-2026-12-14",
+    "https://www.home.saxo/content/articles/options/correlation-cools-and-the-curve-resets---options-brief---14-december-2026-14122026"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "REALISED VOL: close-to-close volatility of the NDX in 2026 is 24.2% annualised, with 110 of 239 sessions moving more than 1%, 32 more than 2%, 13 more than 3% and 3 more than 5%; in December 2026 realised vol exceeds implied.",
+   "evidence": "Own computation on the published closes (no file written): mean absolute daily change 1.128% (311.7 points), median 0.889% (255.9 points). Monthly annualised vol: Jan 13.3%, Feb 18.3%, Mar 21.8%, Apr 14.9%, May 15.8%, Jun 31.6%, Jul 22.9%, Aug 17.4%, Sep 15.5%, Oct 21.8%, Nov 45.9%, Dec (10 sessions) 26.1%. Lead-Lag Report (Dec 14, 2026): QQQ 20-day realised 41.80% vs VXN 31.02, SPY 27.65% vs VIX 23.25.",
+   "numbers": "worst days: Nov 5 -6.36%, Nov 20 -5.61%, Jun 5 -4.77%, Oct 30 -3.46%, Jun 23 -3.29%, Dec 10 -3.25%; best: Nov 23 +6.86%, Mar 31 +3.43%, Nov 9 +3.40%, Jul 30 +3.36%, Aug 4 +3.32%",
+   "source_urls": [
+    "https://portfolio-terminal.com/markets/nasdaq-100/data.json",
+    "https://www.leadlagreport.com/realized-volatility-blew-past-vix-central-bank-week-dec-2026/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "AVERAGE DAILY RANGE: in 2026 (to Nov 27) the median RTH (09:30-16:00 NY) high-low range of the NAS100 CFD is 375 points = 1.35% (mean 418 points = 1.51%; p10 0.75%, p90 2.37%); the 24-hour mean range is 573 points = 2.07% (median 1.81%). In percent this is ordinary-to-elevated, in points it is the highest on record.",
+   "evidence": "Own computation on the project's local M1 CFD file (/home/user/Iabotf/data/nas100/cfd_m1.parquet, New York time, full RTH days only), by year, RTH mean points / median points / mean % / median %: 2019 84.7 / 71.3 / 1.13 / 0.94; 2020 202.3 / 181.3 / 2.04 / 1.75; 2021 195.7 / 175.3 / 1.36 / 1.22; 2022 310.2 / 289.1 / 2.43 / 2.23; 2023 201.6 / 185.5 / 1.45 / 1.31; 2024 247.6 / 222.6 / 1.30 / 1.17; 2025 327.3 / 268.3 / 1.51 / 1.18; 2026 417.6 / 374.8 / 1.51 / 1.35. 24-hour mean range: 2019 111.7 points (1.49%), 2022 375.4 (2.95%), 2024 305.4 (1.60%), 2025 406.1 (1.87%), 2026 573.0 (2.07%). Dataset closes cross-validated against published NDX closes.",
+   "numbers": "2026 RTH range: median 374.8 pts / 1.345%, mean 417.6 pts / 1.512%, 223 full sessions",
+   "source_urls": [
+    "https://portfolio-terminal.com/markets/nasdaq-100/data.json"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "OPENING RANGE AND MONTHLY DISPERSION: in 2026 the first 5 minutes after 09:30 average about 100 points (0.36%) and the first 30 minutes about 201 points (0.73%), versus 18.6 and 37.4 points in 2019; monthly mean RTH range in 2026 went from 293 points (0.99%, September) to 696 points (2.56%, November).",
+   "evidence": "Own computation on the local M1 file (days with at least 200 RTH bars). First-30-minute range mean: 2024 98.2 points (0.51%), 2025 136.9 (0.62%), 2026 200.8 (0.73%); first-5-minute: 2024 49.1 (0.26%), 2025 67.2 (0.30%), 2026 99.9 (0.36%). Mean absolute overnight gap 2026 0.74% (0.62% in 2025); mean absolute open-to-close move 0.76%. Monthly mean RTH range 2026, points / %: Jan 300 / 1.17; Feb 410 / 1.64; Mar 390 / 1.61; Apr 318 / 1.24; May 357 / 1.23; Jun 598 / 2.01; Jul 461 / 1.60; Aug 323 / 1.10; Sep 293 / 0.99; Oct 386 / 1.29; Nov 696 / 2.56 (first 30 minutes 333 points / 1.22%). 2025 extremes: Apr 657 points / 3.63%, Jul 190 / 0.83%. Independent check: FxBacktest reports a median 5-minute opening range of 0.26% of price, about 76 points at 29,000.",
+   "numbers": "single-day RTH ranges: 2025-04-09 2,152.8 pts (12.61%); 2026-11-20 1,519.9 pts (5.79%); 2026-11-05 1,392.5 pts (4.97%); 2026-06-05 1,115.5 pts (3.72%)",
+   "source_urls": [
+    "https://fxbacktest.app/nasdaq-opening-range-breakout"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "COSTS RELATIVE TO RANGE: with a spread of about 1.15-1.46 points, the spread fell from about 2.0% of the median RTH range in 2019 to about 0.3% in 2026 and to about 1-1.5% of the first-5-minute range; but the spread series in the local tick file looks like a broker schedule, not a market-driven spread.",
+   "evidence": "Own computation on the local tick-derived M1 file (ticks_m1.parquet, May 2021-May 2026): median spread by time bucket is almost constant, 1.41-1.46 points in RTH and 3.41-3.46 points outside RTH (18:00-09:30 NY) in 2023-2025, then 1.15 points at all hours in Jan-May 2026 with p95 1.16 everywhere except 08:30-08:35 (p95 2.67). So off-hours trading cost about 2.4x RTH until 2025, and widening at the open, on news and at rollover is not captured. Published cost assumptions for comparison: 1.17 points (Dukascopy typical, FxBacktest), 1.5 points round trip (TradeAssay NAS100), 2.5 points spread plus slippage (Krueger), 0.77 points median (YouTube excerpt, another feed), 2.0 points round trip on MNQ (Mesfin).",
+   "numbers": "1.40/71.3 = 1.96% of median RTH range in 2019; 1.15/374.8 = 0.31% in 2026",
+   "source_urls": [
+    "https://fxbacktest.app/nasdaq-opening-range-breakout",
+    "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "NOTABLE SHOCKS 2025-2026 (dates for regime tagging): April 2025 tariff crash; June 5, 2026; November 5, 2026 (worst day since March 2020); November 20, 2026 (VXN peak); November 23, 2026 (+6.86%, limit-up futures); December 10, 2026.",
+   "evidence": "2025-04: VXN 43.25 on Apr 10, RTH range 12.61% on Apr 9 (local data). 2026-06-05: NDX -4.77%, five consecutive moves above 1%, VXN +8.1 points in a day (StoneX). 2026-11-05: NDX -6.36%, worst day since 2020-03-16, two days after the Nov 3 midterms (Free Press extract). 2026-11-20: NDX -5.61%, close 25,028.98, about -10.4% in five sessions (IG), VXN 45.25. 2026-11-23: NDX +6.86%, mostly an opening gap (RTH range only 2.35% in local data), NQ at the +7% CME limit from about 9:20 to 9:30 am ET (WSJ). 2026-12-04 -2.59% and 2026-12-10 -3.25%.",
+   "source_urls": [
+    "https://www.stonex.com/en/insights/nasdaq-100-volatility-erupts-as-futures-positioning-warning-plays-out/",
+    "https://www.freep.com/story/money/business/2026/11/07/midterm-results-worst-nasdaq-day/92642536007",
+    "https://www.ig.com/en-ch/news-and-trade-ideas/nasdaq-100-rebound-sell-off-technical-analysis-261124",
+    "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-11-23-2026/card/nasdaq-100-futures-briefly-halted-after-7-surge-IvGrV4FodsyuHBKfUGKY",
+    "https://portfolio-terminal.com/markets/nasdaq-100/data.json"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "MACRO REGIME SHIFT: the Fed is hiking again. The FOMC raised the target range by 25 bp to 4.00-4.25% on Dec 9, 2026 (12-0), after a first hike in September 2026 reported by secondary sources; this is a tightening regime, unlike the 2024-2025 easing during which several of the popular intraday backtests end.",
+   "evidence": "Dec 9, 2026 statement read on federalreserve.gov (release 2:00 pm EST). The September 16, 2026 hike to 3.75-4.00%, the chair (Kevin Warsh), CPI near 3.7% y/y and a 10-year yield near 4.85-4.9% come from market commentaries and were not verified against primary releases.",
+   "source_urls": [
+    "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "https://www.leadlagreport.com/realized-volatility-blew-past-vix-central-bank-week-dec-2026/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "23/5 EQUITY TRADING is live since Sunday 2026-12-06, 9:00 pm ET (Nasdaq Night Session and NYSE Arca Overnight Session, 9:00 pm-4:00 am ET, daily pause 8:00-9:00 pm ET); RTH 09:30-16:00 and the opening/closing crosses are unchanged, and overnight volume is tiny.",
+   "evidence": "Nasdaq and NYSE hours pages; Jones Day (Sept 2026): SEC approved Nasdaq's proposal on Apr 10, 2026, SIP amendments on Jun 26, 2026; limit orders only overnight, static price bands of about 20%, overnight prints carry the T condition and are not last-sale eligible, Rule 611 applies only 09:30-16:00. First week (Dec 6-10, data from Massive via Seoul Economic Daily): 40.31bn USD in five nights, 8.06bn per night = 0.6-1.0% of daily turnover, concentrated in leveraged and inverse ETFs, institutions mostly absent. SIFMA figures (via investingLive): overnight spreads about 3x regular hours, price impact 2-10x. Index CFDs already traded nearly 24 hours off the futures, so the direct effect on a NAS100 CFD is nil for now; the indirect effect on the opening gap and the first minutes cannot be measured with one week of data.",
+   "numbers": "overnight share: about 0.6% of ADV late 2025, 0.9% in Aug 2026, 0.6-1.0% in week one",
+   "source_urls": [
+    "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule",
+    "https://www.nyse.com/markets/hours-calendars",
+    "https://www.jonesday.com/ja/insights/2026/09/nyse-and-nasdaq-move-to-23hour-trading-day-overnight-session-is-an-evolution-but-not-yet-a-revolution",
+    "https://en.sedaily.com/market/2026/12/12/us-overnight-trading-tops-40-billion-in-first-week",
+    "https://investinglive.com/education/round-the-clock-stock-trading-runs-into-its-hardest-problem-liquidity"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "0DTE keeps growing: a record 66.2% of SPX option volume in July 2026 (59% for 2025 per secondary sources); the best available evidence says dealers are usually long 0DTE gamma, which dampens intraday moves and weakens intraday momentum on most days.",
+   "evidence": "Cboe July 2026 volume release (read): 0DTE 66.2% of SPX volume, GTH record ADV 224k. Secondary summaries of the merged 2026 draft by Adams, Dim, Eraker, Fontaine, Ornthanalai and Vilkov: intraday S&P 500 volatility about 7% lower on 0DTE expiration days, market-maker net gamma positive in about 88% of 10-minute intervals (2018-2024); Brogaard, Han and Won find the opposite sign. FirmTape's SPX test finds last-half-hour continuation only on the roughly 15% of days when the measured dealer book is short. Academic papers themselves were not read (secondary sources, grade C).",
+   "numbers": "SPX 0DTE share: 59% (2025), about 63% (Feb 2026), 65% (May 2026), 66.2% (Jul 2026)",
+   "source_urls": [
+    "https://www.prnewswire.com/news-releases/cboe-global-markets-reports-trading-volume-for-july-2026-302844194.html",
+    "https://quantropy.ai/blog/dealer-gamma-exposure-and-realized-volatility",
+    "https://www.youtube.com/watch?v=VdUg9dsIFmQ",
+    "https://firmtape.com/research/is-intraday-momentum-still-alive"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The US pattern-day-trader rule is gone: since 2026-06-04 FINRA Rule 4210 uses intraday margin standards instead of the PDT designation and the 25,000 USD minimum (phase-in until 2027-10-20), which widens retail access to intraday trading in stocks, ETFs and options.",
+   "evidence": "FINRA Regulatory Notice 26-10 (Apr 20, 2026), SEC approval Apr 14, 2026. No study of the effect on intraday patterns was found; several ORB tests report 2026 as their weakest year, but no causal link is established.",
+   "source_urls": [
+    "https://www.finra.org/rules-guidance/notices/26-10"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Equity tick-size and access-fee reform has not happened: compliance with the half-penny tick (Rule 612) and the 0.001 USD fee cap (Rule 610(c)) is deferred to the first business day of November 2027, and on 2026-06-11 the SEC proposed rescinding the trade-through rule (Rule 611).",
+   "evidence": "SEC Chairman Atkins statement of June 11, 2026 (read in full): third deferral (originally Nov 2025, then Nov 2026); staff review of Rules 610(c) and 612 by end-2026. Penny ticks and the 0.003 USD cap still apply to QQQ and constituents; nothing changes for index CFDs or futures.",
+   "source_urls": [
+    "https://www.sec.gov/newsroom/speeches-statements/atkins-statement-minimum-pricing-increments-access-fee-caps-061126"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CME equity index futures hours are unchanged (Sunday 6:00 pm to Friday 5:00 pm ET, daily break 5:00-6:00 pm ET); price limits matter in this regime: +/-7% outside RTH with the market staying open at the limit, 7/13/20% downside circuit breakers in RTH, and a 3.5%-in-one-hour dynamic breaker (2-minute pause). NQ sat at the +7% cap from about 9:20 to 9:30 am ET on 2026-11-23.",
+   "evidence": "CME price-limit FAQ and education article (extracts): 7% up/down from 5:00 pm to 8:30 am CT; successive 7%, 13%, 20% declines from 8:30 am to 2:25 pm CT with 10-minute halts at 7% and 13%; hard +/-7% from the 3:00 pm CT reference between 3:00 and 4:00 pm CT. WSJ card of Nov 23, 2026 confirms the limit-up; Bloomberg reports a brief pause in E-mini options that week (one-line extract). CME moved crypto futures to 24/7 on May 29, 2026 but not equity index futures (TradingSim). A CFD priced off NQ can be capped, frozen or gapped at these levels.",
+   "source_urls": [
+    "https://www.cmegroup.com/trading/equity-index/us-based-equity-index-futures-price-limits-faq.html",
+    "https://www.cmegroup.com/education/articles-and-reports/understanding-price-limits-and-circuit-breakers",
+    "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-11-23-2026/card/nasdaq-100-futures-briefly-halted-after-7-surge-IvGrV4FodsyuHBKfUGKY",
+    "https://www.bloomberg.com/news/articles/2026-11-25/cme-e-mini-options-briefly-paused-during-chaotic-opening-session",
+    "https://www.helloweekends.com/hours/nq-futures",
+    "https://www.tradingsim.com/blog/nasdaq-weekend-futures"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CLOSE MECHANICS AND INDEX EVENTS: closing-auction cutoffs are unchanged (MOC/LOC entry stops at 3:50 pm ET, imbalance feed from 3:50 pm; MOO/LOO at 9:28 am); the close carries about 9-10% of daily volume and about double on expiry/rebalance days. The annual Nasdaq-100 reconstitution takes effect before the open on Monday 2026-12-21 (announced Dec 11; quarterly expiry Friday Dec 18).",
+   "evidence": "Strasmore (Aug 2026, citing Nasdaq Rule 4754 and NYSE Rule 7.35B); Nasdaq press release of Dec 11, 2026 reproduced by Quiver Quantitative (five additions, five removals); CapitalMEG timeline (reference date Nov 30). No rule change to the auctions in 2026 was found. Days to flag in the EA: Dec 18, 2026 (triple witching and rebalance trades at the close) and Dec 21, 2026.",
+   "source_urls": [
+    "https://www.strasmore.com/blog/moc-and-moo-order-cutoff-times",
+    "https://www.quiverquant.com/news/Nasdaq+Announces+2026+Nasdaq-100+Index+Reconstitution%3B+Anthropic%2C+General+Motors%2C+Hilton%2C+Kimberly-Clark+and+Medline+to+Join+Index",
+    "https://www.cmelitegroup.com/knowledge-hub/nasdaq-100-reconstitution"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "T+1: the US has settled T+1 since 2024-05-28; the EU, UK and Switzerland move on 2027-10-11. No direct effect on a cash-settled index CFD; no evidence found of an effect on intraday index patterns.",
+   "evidence": "FinTech Weekly (Dec 3, 2026) and RankiaPro (Oct 26, 2026): Regulation (EU) 2025/2075 fixes 11 October 2027; first EU operational deadline 7 December 2026; UK instrument not yet laid as of 30 Nov 2026.",
+   "source_urls": [
+    "https://www.fintechweekly.com/magazine/articles/eu-t1-first-deadline-allocations-confirmations-7-december-2026",
+    "https://rankiapro.com/en/insights/eu-t1-settlement-fund-managers"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "CFD LEVERAGE ON MAJOR INDICES IS UNCHANGED in 2025-2026: 5% initial margin (20:1) for retail clients in the EU (national measures since 2018-2019), the UK (COBS 22.5 since 1 Aug 2019) and Australia (since 29 Mar 2021), with 50% margin close-out and negative balance protection. The Nasdaq-100 counts as a major index.",
+   "evidence": "ESMA framework: 30:1 major FX; 20:1 non-major FX, gold and major indices; 10:1 other commodities and minor indices; 5:1 shares; 2:1 crypto. No amendment to the caps was found on esma.europa.eu, fca.org.uk extracts or asic.gov.au. At 26,000 with 5% margin, one index unit of exposure (1 USD per point) requires about 1,300 USD of margin. Retail CFDs remain prohibited for US residents; offshore entities advertise up to 500:1 without these protections.",
+   "source_urls": [
+    "https://www.esma.europa.eu/sites/default/files/2026-02/ESMA35-243228190-8024_-_Public_statement_on_derivatives_in_scope_of_the_CFD_product_intervention_measures.pdf",
+    "https://www.gtlaw.com.au/insights/key-topics/regulation-in-motion/asic-proposes-to-extend-and-strengthen-the-cfd-product-intervention-order",
+    "https://theindustryspread.com/cp26-23-consumer-duty-non-uk-cfd-clients"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "ASIC proposes to extend the Australian CFD product intervention order (expiring 2027-05-23) to 2031-04-01 with amendments, the most relevant being a ban on netting margin across opposing (hedged) CFD positions.",
+   "evidence": "ASIC CS 64 and media release 26-239MR (12 Oct 2026; comments closed 16 Nov 2026; sunset first stated as 2037 then corrected to 1 April 2031); Gilbert + Tobin summary: 28 issuers refunded more than 36m AUD over margin practices; margin rules for CFDs over options; digital-asset settlement brought in scope; tighter inducement rules. ASIC data: 68% of retail CFD clients lost money in FY2023-24, net losses above 458m AUD including 73m of fees.",
+   "source_urls": [
+    "https://www.asic.gov.au/regulatory-resources/find-a-document/consultations/cs-64-protecting-retail-investors-proposed-extension-and-amendments-to-the-cfd-product-intervention-order",
+    "https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2026-releases/26-239mr-asic-moves-to-extend-and-strengthen-cfd-consumer-protections",
+    "https://www.gtlaw.com.au/insights/key-topics/regulation-in-motion/asic-proposes-to-extend-and-strengthen-the-cfd-product-intervention-order"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Other 2026 CFD regulatory moves do not touch index leverage: ESMA's statement of 2026-02-24 puts perpetual futures inside the CFD measures; FCA CP26/23 (2026-06-29) concerns the Consumer Duty for non-UK clients; an alleged ESMA review of leverage limits is unverified.",
+   "evidence": "ESMA statement ESMA35-243228190-8024; ESMA TRV No. 2 2026 notes fewer retail CFD transactions and more turbo certificates; The Industry Spread on CP26/23 (consultation closed 18 Sep 2026, final rules expected Q1 2027). The Broker Report (3 Apr 2026) and a content-farm article claim an ESMA leverage review with volatility-sensitive bands: nothing matching was found on ESMA's site.",
+   "source_urls": [
+    "https://www.esma.europa.eu/sites/default/files/2026-02/ESMA35-243228190-8024_-_Public_statement_on_derivatives_in_scope_of_the_CFD_product_intervention_measures.pdf",
+    "https://www.esma.europa.eu/sites/default/files/2026-09/ESMA50-1949966494-4282_TRV_Risk_Monitor_2_2026.pdf",
+    "https://theindustryspread.com/cp26-23-consumer-duty-non-uk-cfd-clients",
+    "https://thebrokerreport.com/news/esma-reviews-cfd-leverage-limits-q2-2026"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "CALENDAR TABLE - FOMC 2026 decision days (statement 14:00 New York time, press conference 14:30; meeting starts the day before; * = with projections): 2026-01-28; 2026-03-18*; 2026-04-29; 2026-06-17*; 2026-07-29; 2026-09-16*; 2026-10-28; 2026-12-09*.",
+   "evidence": "Federal Reserve FOMC calendar page (last update Dec 9, 2026), read in full; the Dec 9, 2026 statement is headed 'For release at 2:00 p.m. EST'. Minutes are published three weeks after each decision at 14:00.",
+   "source_urls": [
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+    "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261209.htm"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CALENDAR TABLE - FOMC 2027 decision days (tentative, revised 2026-11-12; statement 14:00 NY, press conference 14:30; * = with projections): 2027-01-27; 2027-03-17*; 2027-04-28; 2027-06-09*; 2027-07-28; 2027-09-15*; 2027-11-17*. 2027-10-26/27 is a monetary policy strategy meeting WITHOUT a policy decision. There is no December 2027 meeting; next decision 2028-01-26.",
+   "evidence": "Fed press release of Nov 12, 2026 and calendar page: seven policy meetings in 2027 instead of eight; each date is tentative until confirmed at the preceding meeting. Secondary sources report that the chair expects communication changes in 2027, so the 14:00/14:30 convention should be re-checked.",
+   "source_urls": [
+    "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm",
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CALENDAR TABLE - CPI (08:30 New York time). 2026: 01-13; 02-13; 03-11; 04-10; 05-12; 06-10; 07-14; 08-12; 09-11; 10-14; 11-10; 12-10. 2027: 01-13; 02-11; 03-10; 04-13; 05-12; 06-10; 07-14; 08-11; 09-14; 10-14; 11-10; 12-10.",
+   "evidence": "BLS schedules for 2026 and 2027 and the CPI release page, read in full; all dates checked to be weekdays and non-holidays. Note 2027-06-10 CPI falls the morning after the June 9 FOMC decision.",
+   "source_urls": [
+    "https://www.bls.gov/schedule/2026/home.htm",
+    "https://www.bls.gov/schedule/2027/home.htm",
+    "https://www.bls.gov/schedule/news_release/cpi.htm"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CALENDAR TABLE - Employment Situation / NFP (08:30 New York time). 2026: 01-09; 02-11 (Wednesday); 03-06; 04-03 (Good Friday, cash market closed); 05-08; 06-05; 07-02 (Thursday); 08-07; 09-04; 10-02; 11-06; 12-04. 2027: 01-08; 02-05; 03-05; 04-02; 05-07; 06-04; 07-02; 08-06; 09-03; 10-08; 11-05; 12-03.",
+   "evidence": "BLS schedules and Employment Situation page, read in full. In 2027 every NFP is a Friday on a normal trading day; 2027-09-03 and 2027-12-03 also carry ISM Services at 10:00.",
+   "source_urls": [
+    "https://www.bls.gov/schedule/2026/home.htm",
+    "https://www.bls.gov/schedule/2027/home.htm",
+    "https://www.bls.gov/schedule/news_release/empsit.htm"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CALENDAR TABLE - GDP and Personal Income and Outlays (PCE), now released TOGETHER at 08:30 New York time. 2026: 01-22 (GDP 08:30, PCE at 10:00 that day); 02-20; 03-13; 04-09; 04-30; 05-28; 06-25; 07-30; 08-26; 09-30; 10-29; 11-25; 12-23. 2027: 01-28; 02-25; 03-31; 04-29; 05-27; 06-25; 07-29; 08-25; 09-30; 10-28; 11-24; 12-22.",
+   "evidence": "BEA schedule pages for 2026 and 2027, read in full. Advance GDP estimates: 2026-02-20 (Q4-25), 04-30, 07-30, 10-29; 2027-01-28, 04-29, 07-29, 10-28. The old pattern (GDP on Thursday, PCE on Friday) no longer applies; one event day now concentrates both. 2026-11-25 and 2027-11-24 fall on the eve of Thanksgiving, 2026-12-23 and 2027-12-22 just before Christmas.",
+   "source_urls": [
+    "https://www.bea.gov/news/schedule/full",
+    "https://www.bea.gov/news/schedule/next-year",
+    "https://www.bea.gov/news/schedule"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "CALENDAR TABLE - ISM PMI (10:00 New York time). Manufacturing 2026: 01-05; 02-02; 03-02; 04-01; 05-01; 06-01; 07-01; 08-03; 09-01; 10-01; 11-02; 12-01. Services 2026: 01-07; 02-04; 03-04; 04-06; 05-05; 06-03; 07-06; 08-05; 09-03; 10-05; 11-04; 12-03. Manufacturing 2027: 01-05; 02-01; 03-01; 04-01; 05-03; 06-01; 07-01; 08-02; 09-01; 10-01; 11-01; 12-01. Services 2027: 01-07; 02-03; 03-03; 04-05; 05-05; 06-03; 07-06; 08-04; 09-03; 10-05; 11-03; 12-03.",
+   "evidence": "2027 from the ISM release calendar (read in full; rule: Manufacturing on the first business day, Services on the third, 10:00 am ET, January later). 2026 from a third-party table (Narwhal API, stated as checked against ISM on 27 Nov 2026), consistent with the ISM rule, with ISM's own notices for Dec 3, 2026 and with the shift of March-2026 Services from Good Friday Apr 3 to Apr 6.",
+   "source_urls": [
+    "https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/",
+    "https://narwhalapi.com/guides/ism-pmi-release-dates"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "CALENDAR TABLE - PPI (08:30 New York time) and other fixed times. PPI 2026: 01-14; 01-30; 02-27; 03-18; 04-14; 05-13; 06-11; 07-15; 08-13; 09-10; 10-15; 11-13; 12-15. PPI 2027: 01-14; 02-12; 03-12; 04-14; 05-13; 06-11; 07-15; 08-10; 09-10; 10-15; 11-12; 12-15. JOLTS 10:00; FOMC minutes 14:00 three weeks after the decision.",
+   "evidence": "BLS schedules read in full. 2026-03-18 combined PPI and an FOMC decision. Schedules can move (the early-2026 calendar still shows catch-up releases: two PPI reports in January 2026, NFP on Wednesday Feb 11).",
+   "source_urls": [
+    "https://www.bls.gov/schedule/2026/home.htm",
+    "https://www.bls.gov/schedule/2027/home.htm"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "HOLIDAY TABLE 2026 (NYSE and Nasdaq closed all day): 2026-01-01; 2026-01-19; 2026-02-16; 2026-04-03; 2026-05-25; 2026-06-19; 2026-07-03; 2026-09-07; 2026-11-26; 2026-12-25. EARLY CLOSE at 13:00 New York time (13:15 for eligible options): 2026-11-27 and 2026-12-24.",
+   "evidence": "NYSE hours-calendars page and Nasdaq holiday schedule, both read in full and in agreement. No early close is listed for Thursday 2026-07-02. Remaining 2026 items as of today: Dec 24 early close, Dec 25 closed.",
+   "source_urls": [
+    "https://www.nyse.com/markets/hours-calendars",
+    "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "HOLIDAY TABLE 2027 (NYSE and Nasdaq closed all day): 2027-01-01; 2027-01-18; 2027-02-15; 2027-03-26; 2027-05-31; 2027-06-18 (Juneteenth observed); 2027-07-05 (Independence Day observed); 2027-09-06; 2027-11-25; 2027-12-24 (Christmas observed, full closure). EARLY CLOSE at 13:00 New York time: 2027-11-26 ONLY. 2028 preview: closed 01-17; 02-21; 04-14; 05-29; 06-19; 07-04; 09-04; 11-23; 12-25; early closes 2028-07-03 and 2028-11-24; no New Year closure (Jan 1, 2028 is a Saturday).",
+   "evidence": "NYSE and Nasdaq official pages read in full. 2027 has no Christmas Eve half day because Dec 24 is the observed holiday; Dec 31, 2027 is a normal session. The equity overnight sessions do not run on the evening before a holiday and resume at 9:00 pm on the holiday evening (NYSE Arca notes).",
+   "source_urls": [
+    "https://www.nyse.com/markets/hours-calendars",
+    "https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "On US cash holidays the futures (and therefore most NAS100 CFDs) still trade a shortened session: CME equity index futures halt at 12:00 CT = 13:00 New York time and reopen at 18:00; the day after Thanksgiving and Christmas Eve close at 12:15 CT = 13:15 New York time; full CME closures are New Year's Day, Good Friday 2027 and Christmas.",
+   "evidence": "Four third-party tables citing CME's holiday schedule agree (TradeSearcher, Finance Calendar, MarketFramework, DC Trade Lab): 13:00 ET halt on MLK, Presidents Day, Memorial Day, Juneteenth, Independence Day (observed), Labor Day and Thanksgiving; Good Friday 2026 closed at 8:15 am CT (after an NFP release at 8:30 ET), Good Friday 2027-03-26 fully closed; Christmas 2026: Dec 24 close 12:15 CT, reopen Sunday Dec 27 at 5:00 pm CT; Dec 31, 2026 regular close, reopen Sunday Jan 3, 2027. CME publishes final hours about two weeks ahead; each CFD broker publishes its own schedule, which was not checked.",
+   "source_urls": [
+    "https://tradesearcher.ai/tools/futures-trading-hours",
+    "https://www.financecalendar.com/futures-market-holidays",
+    "https://www.marketframework.com/tools/futures-holiday-hours",
+    "https://dctradelab.com/guides/futures-calendar-2027"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "DECAY - OVERNIGHT DRIFT: the well-known 02:00-03:00 New York return in equity index futures has disappeared. It earned about 3.7% a year in ES over 1998-2020 (more than 60% of the 5.9% annual close-to-close return) and has averaged close to zero from January 2021 to December 2025; the authors state the same holds for NQ and YM.",
+   "evidence": "Boyarchenko, Larsen and Whelan (NY Fed, 1 July 2026), the authors of the original RFS 2023 paper, on LSEG/CME data (5,691 days then 1,245 days). Mechanism: compensation for absorbing closing order imbalances; dispersion of end-of-day signed volume fell from 6.5% to 2.9% while VIX (20.4 to 19.4 mean) and overnight volume share (15% to 16%) barely moved; NightShares overnight ETFs (launched June 2022) closed after 14 months. Falsifiable prediction: the drift returns only if closing-imbalance dispersion widens again. No transaction costs are involved in the claim; with costs the 2021-2025 result is negative.",
+   "numbers": "3.7% a year (1998-2020) vs about 0 (2021-2025)",
+   "source_urls": [
+    "https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "DECAY - CLOSE-TO-OPEN EFFECT: the broader overnight (close-to-open) premium is still positive in the long sample but weaker and no longer statistically distinguishable since 2008; it is not capturable intraday-flat anyway.",
+   "evidence": "Karl Gauvin (LinkedIn, Nov 29, 2026; SPY 1993-Nov 2026): overnight 13.4% vs daytime -2.8% a year in 1993-2007 (t 3.2), 7.6% vs 3.0% since 2008 (t 0.9). ChartingLens (QQQ, Mar 1999-Nov 27, 2026, before costs): overnight-only +13.9% a year, daytime-only -3.2% a year, overnight beat daytime in 23 of 28 calendar years. Both are blog-level, dividend-adjusted, before costs; no 2025-2026 split was published. Whether 23/5 trading changes the premium is unknown (one week of data).",
+   "source_urls": [
+    "https://www.linkedin.com/posts/karlgauvin_the-overnight-effect-is-one-of-the-best-known-activity-7532790664615317504-dT91",
+    "https://chartinglens.com/blog/24-hour-stock-trading",
+    "https://summitward.com/learn/overnight-stock-returns"
+   ],
+   "confidence": "low"
+  },
+  {
+   "claim": "DECAY - NOISE-AREA INTRADAY MOMENTUM (Zarattini, Aziz, Barbon, 'Beat the Market'): the SPY result replicates in-sample (Sharpe 1.33-1.34, 2007-2024) but out-of-sample it drops to Sharpe 0.39 (May 2024-March 2026), and the path splits into a strong first 15 months and a losing last 12 months.",
+   "evidence": "Serpa (IQFeed 1-min SPY; commission 0.0035 and slippage 0.001 USD per share): OOS annual return 4.8%, vol 14.7%, Sharpe 0.39, max DD 18.5%, hit ratio 45%, below buy-and-hold; decline significant (p below 0.001). Delgado (TradeStation, 2000-Aug 2026): May 2024-Aug 29, 2025 +19.3% to +23.3% (Sharpe 1.06-1.28), then Sep 2, 2025-Aug 14, 2026 -8.1% (Sharpe -0.46); pooled Sharpe 0.35; probability of backtest overfitting 38-41% across 80 alternatives. The authors' own February 2026 note shows a baseline Sharpe of about 0.87 for 2007-2026. On Nasdaq futures: EdgeLab long-only Sharpe 0.90 in-sample (2010-2017) vs 0.68 out-of-sample (2018-2026) at 0.01% cost, short side negative in-sample; Chuk +10.26 USD per day per micro contract 2020-Jul 2026 (in-sample, 144 preregistered tests, two survivors); an unverified vendor caption gives NQ +45% vs ES -10% from May 2024 to Oct 2026.",
+   "numbers": "Sharpe 1.33 IS vs 0.39 OOS; -8.1% from Sep 2025 to Aug 2026",
+   "source_urls": [
+    "https://github.com/PazSheimy/spy-intraday-momentum-oos",
+    "https://larryswedroe.substack.com/p/when-beat-the-market-meets-the-real",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Improving-Performance-with-Fast-Alphas-A-Tactical-Overlay-for-Intraday-Trend-Trading.pdf",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7609644",
+    "https://www.instagram.com/_y/reel/DfTymsXlR91"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "DECAY - ORB (5-minute, Zarattini and Aziz 2023): the gross pattern is real and reproducible on the Nasdaq (about +0.10 to +0.13R per trade, t 2.8-2.9, about 23-29% winners), but the net result depends almost entirely on the cost assumption and is roughly zero at 2.5 points per round trip on a CFD.",
+   "evidence": "Krueger (NQ CFD, Jan 2015-Jun 2026, 2,934 sessions, rule unchanged): gross +0.131R (t 2.9, 23.2% hits, 2.4% reach 10R); net of 2.5 points +0.002R (t 0.0); rule minus random direction +0.124R (t 2.1); four of five indices negative net; 2015-2017 negative in every market. FxBacktest (Dukascopy US100 CFD, Jun 2013-Oct 2026, stop entry at the 5-minute range, exit 16:00): +0.169R before and +0.103R after a 1.17-point spread (t 2.8, 3,068 trades), +0.036R (t 1.0) at double spread, random-entry control -0.009R; halves +0.069R (2013-2019) and +0.133R (2020-2026); 12 specifications tested, so t 2.8 sits just under a strict multiple-testing bar. TradeAssay (vendor): NAS100 CFD 2014-2026 +23.5% a year before costs vs +4.4% after 1.5 points; NQ futures 2011-2026 +22.0% vs -0.5% after 0.75 USD per side and one tick per fill; QQQ +22.6% vs +13.3% (holding QQQ 18.9%). 15, 30 and 60-minute ranges and 1R-2R targets are consistently worse; profits come from the 23% of trades held to the close.",
+   "numbers": "gross about 0.10-0.13R; cost 0.03-0.15R depending on instrument and period",
+   "source_urls": [
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://fxbacktest.app/nasdaq-opening-range-breakout",
+    "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+    "https://www.quantinsti.com/articles/opening-range-breakout-strategy"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "DECAY - ORB SINCE PUBLICATION AND IN 2026: the edge shrank after the April 2023 paper and 2026 is a flat-to-losing year for every independent Nasdaq ORB test read, despite record point ranges.",
+   "evidence": "TradeAssay, QQQ with the paper's costs: 26.6% a year (2017-Feb 2023) vs 16.3% a year (Feb 2023-Oct 2026) while QQQ made 25.5%; 2024 +35.8%, 2025 +4.8%, 2026 to Oct 31 +0.5%; NQ futures before costs: 2024 +24.4%, 2025 +14.6%, 2026 to mid-Oct -13.6%. Independent 15-minute variant with rules frozen on 2017-2022 (via OrderBlock): 2023 +20.8R, 2024 +18.9R, 2025 +35.3R, 2026 to September -7.7R, net interval includes zero. Marx (pre-registered, real orders on QuantConnect): 2020-Nov 2026 Sharpe 0.63 but the reserved 2015-2019 sample fails (Sharpe -0.33, drawdown -31.7%), deflated Sharpe 0.83 below the 0.95 hurdle. Krueger: 2021-2026 +0.06R on NQ at best. Mesfin (MNQ, walk-forward 2023-2025): ORB long with a 30-minute range +2.82 points net, t 0.88. Counterpoint from the strategy's authors (Concretum, Dec 2026, paywalled, not read): the 5-minute ORB on 3x-leveraged TQQQ doubled over the last two years.",
+   "source_urls": [
+    "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+    "https://orderblock.net/blog/qqq-opening-range-breakout-out-of-sample",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample",
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://www.alphaxiv.org/abs/2605.04004",
+    "https://concretumgroup.substack.com/p/november-2026-research-recap",
+    "https://www.youtube.com/watch?v=hzD2X-6KLbc"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "DECAY - LAST-HALF-HOUR MOMENTUM (Gao et al. 2018; Baltussen et al. 2021): unconditionally gone in the 0DTE era. On SPX from April 2022 to August 2026 the slope of the last-half-hour return on the rest-of-day return is 0.006 (t 0.6) and flat in every year.",
+   "evidence": "FirmTape replication (1,085 sessions, public session files and code): yearly slopes +0.009, +0.002, -0.016, +0.016, -0.012. Continuation survives only on the 166 days (15%) when the tape-signed dealer 0DTE book is short at 15:30 (interaction +0.055, t 3.1, dominated by 2024, fragile in leave-one-out). Unverified vendor captions (QuantPad): the Gao rule on ES lost money before costs in 10 of 12 years from 2014 to 2025 and on NQ as well. The original papers measure predictability (R2 under 4%), not profit after costs, and their samples end in 2013 and 2020. No Nasdaq-specific replication on 2022-2026 data was found.",
+   "source_urls": [
+    "https://firmtape.com/research/is-intraday-momentum-still-alive",
+    "https://www.instagram.com/reel/DfBrR-ME7t9",
+    "https://orderblock.net/blog/nq-last-half-hour-intraday-momentum"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Simple OHLCV intraday signals on Nasdaq micro futures do not survive realistic friction: in a walk-forward falsification study none of 14 families passed, and 11 had a gross edge of only 0.07-1.50 points per trade against 2.0 points of round-trip friction.",
+   "evidence": "Mesfin (May 2026): 72,604 five-minute MNQ bars, 947 RTH days, Dec 2021-Aug 2025, expanding-window walk-forward with OOS years 2023, 2024 and 2025 (partial); entry at next bar open. Gap-fill fades, volume spikes and dry-ups, Asia-session range expansion (t -11.5 for continuation: the move is over within the breakout bar) and event-day trend after FOMC/ISM/GDP (t 0.14-0.69 from bar +6) all fail; gap continuation short is the closest near-miss (+14.52 points net, t 1.46, 35 trades). The two regime-based 'positive controls' have acknowledged selection and look-ahead limitations. Independent researcher, NinjaTrader data, no roll adjustment.",
+   "source_urls": [
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The late-day behaviour of the heaviest stocks has changed: the end-of-day reversal (intraday losers beating winners in the last half hour) persists outside the mega-caps but has vanished in the largest names that dominate the Nasdaq-100.",
+   "evidence": "Vidovich and Zerjal (pre-registered working paper, Nov 6, 2026, Alpaca SIP data): excluding about 80 heavily traded stocks the reversal is 3.13 bps a day (t 7.5) in 2016-2019 and 3.05 bps (t 3.0) in 2023-2026; on the dollar-volume-weighted full index it falls from 3.40 to 0.74 bps (t 0.55) and among the 80 largest from 3.88 (t 5.74) to 0.33 bps (t 0.18); indistinguishable from zero in 2020-2022; none of the pre-registered mechanism tests (0DTE expiries, leveraged ETFs) passes. Cross-sectional stock effect, not an index trade; exclusion list not public.",
+   "source_urls": [
+    "https://www.alphaxiv.org/abs/2611.09286"
+   ],
+   "confidence": "low"
+  },
+  {
+   "claim": "Breakout and momentum profits are concentrated in a few wide-range days and are regime-dependent, which explains both the 2020-2024 success and the pre-2018 and 2026 failures.",
+   "evidence": "Marx: sorted by realised day range, 24 gap/ORB rules lose 27 bp a day in the quietest fifth of days and earn 37 bp in the widest; the ten best trades carry 66% of total profit and the median trade is a full 1R loss. TradeAssay: 74.8% of QQQ trades stop out (-0.79R), 23.0% run to the close (+2.30R), 2.2% reach 10R. EdgeLab: the short side of noise-area momentum earned its out-of-sample profit in 2018 and 2022. Krueger: 2015-2017 negative in every index. FxBacktest: the opening-range size relative to its 20-day median is not monotonic (normal +0.178R, narrow +0.063R, wide +0.041R), so no simple ex-ante day-type filter is supported. Concretum reports the same momentum rule works in New York hours and loses in London hours (summary only).",
+   "source_urls": [
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample",
+    "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq",
+    "https://fxbacktest.app/nasdaq-opening-range-breakout",
+    "https://concretumgroup.substack.com/p/november-2026-research-recap"
+   ],
+   "confidence": "medium"
+  }
+ ],
+ "pitfalls": [
+  "Fixed-point parameters are obsolete: the index went from about 7,500 (2019) to 26,000-31,000 (2026) and the mean RTH range from 85 to 418 points; stops, targets, filters and minimum ranges must be expressed in percent, ATR or opening-range units.",
+  "Cost in R is not constant through history: a fixed 1.2-2.5 point cost was 0.10-0.15R of a 5-minute-range stop in 2015-2019 but only about 0.02-0.03R at 2026 levels. Full-sample 'net zero' verdicts are dominated by the early years, and recent-years 'net positive' verdicts ignore that slippage on stop orders at the open scales with volatility.",
+  "The local tick-derived spread series is quasi-constant (about 1.41-1.46 points in RTH and 3.41-3.46 off-hours in 2023-2025, then 1.15 flat in Jan-May 2026): it looks like a broker schedule and does not show real widening at 09:30, on 08:30 and 10:00 releases, at 14:00 FOMC or at the 17:00 New York rollover. Stress tests need 2-3x spread plus explicit stop slippage.",
+  "Fill model on bar data: a stop order filled at the close of the trigger minute cost 0.16R per trade versus 0.04R with second data in one study; M1 bracket simulations have discretisation bias, so compare the rule with the same bracket in a random direction rather than trusting the raw number.",
+  "Vendor volume data is unstable at the open: one researcher saw the opening one-minute bar volume jump fourfold in March 2025 and fall to a tenth in May 2026 (auction prints included or not). CFD tick volume is not exchange volume; volume filters taken from papers are not portable.",
+  "Averages for 2026 are driven by a handful of days (Nov 5, Nov 20, Nov 23, Jun 5); use medians and percentiles for sizing, and expect gaps: Nov 23, 2026 was +6.86% with an RTH range of only 2.35%.",
+  "Futures price limits can cap or freeze the CFD: +/-7% outside RTH (NQ sat at +7% from about 9:20 to 9:30 am ET on Nov 23, 2026), 7/13/20% circuit breakers in RTH and 2-minute pauses on 3.5% moves within an hour; orders may not fill and quotes may jump when limits lift at 09:30.",
+  "Early closes break end-of-day logic: on 2026-11-27, 2026-12-24 and 2027-11-26 the cash session ends at 13:00 New York time, and on cash holidays the futures/CFD session halts at 13:00. A fixed 15:55 exit would hold positions into a dead or closed market.",
+  "2027 calendar traps: no Christmas Eve half day (Dec 24, 2027 is a full closure); only seven FOMC decisions, none in October (strategy meeting Oct 26-27) or December; GDP and PCE are now one combined 08:30 event; NFP and ISM Services coincide on 2027-09-03 and 2027-12-03; CPI on 2027-06-10 follows the June 9 FOMC decision.",
+  "The 2027 FOMC schedule is tentative and BLS/BEA/ISM dates can move (the 2026 schedule shows catch-up releases and a Wednesday NFP); the embedded table needs a yearly refresh and a manual override.",
+  "Daylight saving mismatch between New York and a European broker server: US DST runs Mar 8-Nov 1, 2026 and Mar 14-Nov 7, 2027, EU DST Mar 29-Oct 25, 2026 and Mar 28-Oct 31, 2027 (computed from the statutory rules, not from a source). For about three weeks in March and one week in autumn the 09:30 New York open shifts by one hour in server time.",
+  "Many 2026 'replications' come from backtest-software vendors or social posts (TradeAssay, FxBacktest, EdgeLab, QuantPad, FirmTape): useful numbers, but grade C, mostly unaudited, with heterogeneous cost models (0.01% of price, fixed points, per-share). Do not average them.",
+  "In-sample versus out-of-sample labels are loose: Chuk's NQ result is entirely in-sample; EdgeLab's parameters are the published ones, so its 'out-of-sample' period overlaps the original papers' samples; Delgado states his extended search saw the 2024-2026 data. Only Serpa, the frozen-rule ORB test and Marx's reserved sample are clean holdouts, and all three disappoint.",
+  "A strategy that is negative in-sample and positive only out-of-sample (short side of noise-area momentum, naive two-sided ORB) is a regime bet on selloffs, not an edge.",
+  "Low win rates are structural: 12-29% winners with profits from a few trend days means losing streaks of 10-15 trades are routine; a prop-style 10% maximum loss failed 62 of 74 FTMO-rule simulations on the Nasdaq.",
+  "Published 2025-2026 performance figures overlap the project's holdout window (last 12-18 months). They are literature priors only; no strategy P&L was computed on local data for that window in this research step, and the holdout should still be opened once.",
+  "Leverage rules differ by entity: 20:1 on major indices applies to EU, UK and Australian retail accounts; offshore entities offering 100:1-500:1 lack mandatory negative balance protection and margin close-out, and the ASIC proposal would stop margin netting of hedged positions.",
+  "Unverified or discarded claims: an ESMA review of CFD leverage limits (content-farm sources only), a VXN intraday print of 52.2 in June 2026 (contradicted by FRED and CNBC), and September 2026 macro details taken from market commentary."
+ ],
+ "hypotheses": [
+  {
+   "name": "H1 - 5-minute opening range / first-candle direction, held to the close (Nasdaq)",
+   "mechanism": "Order flow accumulated overnight is released at 09:30; the direction of the first five minutes carries a small amount of information about the rest of the session, monetised on the minority of trend days.",
+   "rules_as_published": "Zarattini and Aziz (2023): if the 09:30-09:35 New York candle closes up buy at the 09:35 open (sell if down, no trade on a doji); stop at the other end of that candle; target 10R or exit at the close; risk 1% of equity, leverage capped at 4x; one trade a day. Variant tested on CFD data: stop orders at the 5-minute range high and low until 11:59, stop on the far side, exit 16:00.",
+   "evidence_level": "Gross edge replicated independently on NAS100 CFD (+0.131R, t 2.9, 2015-mid 2026; +0.169R before spread, 2013-Oct 2026) and against a random-direction benchmark (+0.11 to +0.12R, t 2.1-2.8). Net evidence is contradictory (+0.002R at 2.5 points; +0.103R at 1.17 points; +4.4% a year at 1.5 points) and recent out-of-sample results are weak: QQQ +4.8% in 2025 and +0.5% in 2026, NQ negative in 2026, failure on a reserved 2015-2019 sample. No live track record found.",
+   "cost_sensitivity": "Extreme: the gross edge is about the size of a 2.5-point round trip on a 25-point stop; doubling a 1.17-point spread cuts +0.103R to +0.036R (t 1.0); minute-bar stop fills alone cost 0.04-0.16R.",
+   "expected_trades_per_year": "about 230-250 (one a day)",
+   "horizon": "5 minutes to 6.5 hours; half of trades end within about 25 minutes",
+   "known_weaknesses": "75% stop-outs; profits from about 2-4 days in 100; negative in 2015-2017 on all indices; nearly flat on QQQ and negative on NQ in 2026; long side stronger than short; narrow first candle makes the stop a few points wide; shortened sessions.",
+   "parameter_ranges": "Range length 5 minutes clearly better than 15, 30, 60; no target or 10R better than 1R-3R; long breaks +0.150R vs short +0.052R on the CFD test.",
+   "source_urls": [
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://fxbacktest.app/nasdaq-opening-range-breakout",
+    "https://tradeassay.com/opening-range-breakout-strategy-backtest",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample",
+    "https://orderblock.net/blog/qqq-opening-range-breakout-out-of-sample"
+   ]
+  },
+  {
+   "name": "H2 - Noise-area intraday momentum (Beat the Market) adapted to the Nasdaq",
+   "mechanism": "Moves beyond the typical distance from the open at that time of day reflect demand/supply imbalances that tend to persist intraday (trend-following investors, leveraged-ETF and short-gamma hedging flows).",
+   "rules_as_published": "Zarattini, Aziz and Barbon (2024): noise band around the open and prior close whose half-width is the 14-day average absolute move from the open at each time of day; at each half hour go long if the close is above the upper band and VWAP (short if below the lower band and VWAP); trailing stop at the more protective of band and VWAP; flat at the close; size for 2% daily volatility, 4x cap.",
+   "evidence_level": "SPY in-sample Sharpe 1.33 (2007-2024) replicated twice; clean out-of-sample May 2024-Mar 2026 Sharpe 0.39; -8.1% from Sep 2025 to Aug 2026. Nasdaq adaptations are in-sample or vendor-level: +10.26 USD per day per micro contract (2020-Jul 2026), long-only Sharpe 0.68 on 2018-2026 with a short side that fails in-sample.",
+   "cost_sensitivity": "High: one index point of slippage on stop fills removes 22% of the NQ edge; the original uses per-share commission and near-zero slippage.",
+   "expected_trades_per_year": "about 290 on NQ with both sides (about 4,700 trades over 2010-2026 in one vendor test)",
+   "horizon": "30 minutes to the close",
+   "known_weaknesses": "All parameters chosen in-sample; probability of backtest overfitting 38-41% in one audit; short side is a selloff bet; loses in London hours according to the authors; dampened on long-gamma 0DTE days.",
+   "parameter_ranges": "Lookback 14 days (authors report a wide range works); decision every 30 minutes; volatility target 2% a day.",
+   "source_urls": [
+    "https://github.com/PazSheimy/spy-intraday-momentum-oos",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7609644",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq"
+   ]
+  },
+  {
+   "name": "H3 - Overnight drift, long 02:00-03:00 New York",
+   "mechanism": "Liquidity providers absorb closing order imbalances at a discount and are repaid when European buyers arrive at the Frankfurt/London open.",
+   "rules_as_published": "Boyarchenko, Larsen and Whelan: hold index futures from 02:00 to 03:00 ET every trading day (stronger after negative closing imbalances).",
+   "evidence_level": "Rejected for the current regime by its own authors: about 3.7% a year in 1998-2020, about zero in 2021-2025 in ES, NQ and YM.",
+   "cost_sensitivity": "A daily round trip in the off-hours session (local data show about 3.4 points of spread off-hours until 2025) exceeds any remaining edge.",
+   "expected_trades_per_year": "about 250",
+   "horizon": "1 hour",
+   "known_weaknesses": "Mechanism compressed (closing-imbalance dispersion halved); would need to be re-tested only if that dispersion widens.",
+   "source_urls": [
+    "https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift"
+   ]
+  },
+  {
+   "name": "H4 - Last-half-hour momentum (15:30-16:00 in the direction of the day)",
+   "mechanism": "Short-gamma hedgers and leveraged ETFs must trade with the day's move into the close.",
+   "rules_as_published": "Gao, Han, Li, Zhou (2018): sign of the return from the prior close to 10:00 predicts 15:30-16:00; Baltussen et al. (2021): sign of the return from the prior close to 15:30 predicts the last 30 minutes (NQ coefficient 6.36, t 7.97, out-of-sample R2 3.76% up to 2020, as quoted by a secondary source).",
+   "evidence_level": "Unconditional effect flat on SPX in 2022-2026 (slope 0.006, t 0.6); present only on short-dealer-gamma days (15% of sessions), which requires options tape data; negative on ES since 2014 in an unverified vendor test. No Nasdaq test on recent data found.",
+   "cost_sensitivity": "A 30-minute trade every day earns a few basis points at best; one spread per trade is of the same order.",
+   "expected_trades_per_year": "about 250 unconditional; about 35-40 if restricted to short-gamma days",
+   "horizon": "30 minutes",
+   "known_weaknesses": "Published samples end before 0DTE dominance; conditional variant rests on 166 days and one dominant year.",
+   "source_urls": [
+    "https://firmtape.com/research/is-intraday-momentum-still-alive",
+    "https://orderblock.net/blog/nq-last-half-hour-intraday-momentum",
+    "https://www.instagram.com/reel/DfBrR-ME7t9"
+   ]
+  },
+  {
+   "name": "H5 - Volatility / day-type gating of breakout rules",
+   "mechanism": "Breakout and momentum payoffs come from wide-range trend days; trading only when an ex-ante proxy of range is high should raise expectancy.",
+   "rules_as_published": "No published rule with out-of-sample support. Candidates seen: trade only when the first-minutes volume exceeds its 14-session average (Marx), opening range relative to its 20-day median (FxBacktest), elevated gap plus first-30-minute return plus volume classifier (Mesfin), VXN level thresholds (social posts).",
+   "evidence_level": "Weak and mixed: ex-post, rules lose 27 bp a day in the quietest quintile and earn 37 bp in the widest; ex-ante, the opening-range-size split is non-monotonic and the three-condition classifier flips sign between years. 2026 itself is a counter-example: record ranges, poor ORB results.",
+   "cost_sensitivity": "Fewer trades reduce cost drag but shrink the sample needed for validation.",
+   "expected_trades_per_year": "about 100-130 if half the days are filtered out",
+   "horizon": "intraday",
+   "known_weaknesses": "High multiple-testing risk; filters based on vendor volume are unstable; realised range is only known after the close.",
+   "source_urls": [
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample",
+    "https://fxbacktest.app/nasdaq-opening-range-breakout",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ]
+  }
+ ],
+ "open_questions": [
+  "Is the September 2025-2026 weakness of intraday momentum and ORB a regime effect (Fed hiking, gap-driven moves, long-gamma 0DTE days) or permanent decay after publication and after the removal of the pattern-day-trader rule? Twelve to fifteen months cannot tell; the project's holdout will be only one more draw.",
+  "What are the real spread and stop slippage of the target broker's NAS100 CFD in the first five minutes after 09:30, at 08:30 and 10:00 releases, at 14:00 FOMC and at the 17:00 New York rollover? The local tick file shows a near-constant spread and cannot answer.",
+  "How does the target broker handle CME limit states and halts (Nov 23, 2026 limit-up), US cash holidays (13:00 New York halt), early closes and the daily 17:00-18:00 break, and what server-time offset does it use across the US/EU daylight-saving gap?",
+  "Does 23/5 equity trading change the opening gap, the 09:30 auction or the information content of the first five minutes? Only one week of data exists (overnight about 0.6-1.0% of turnover).",
+  "June quarterly expiry: the third Friday of June is a market holiday in both 2026 (Jun 19) and 2027 (Jun 18, Juneteenth observed); the exact expiry and roll timing for June 2027 should be confirmed from CME and OCC notices before embedding it.",
+  "Will the Fed change its release times or press-conference format in 2027, and will the tentative 2027 dates be confirmed? The 2028 schedule (two strategy meetings mentioned in secondary sources) is not published.",
+  "No recent Nasdaq-specific, net-of-cost replication of the last-half-hour effect or of the overnight drift on CFD data was found; if needed these should be tested on the development period only, with a random-direction benchmark.",
+  "The authors' own post-publication results (Concretum: ORB on TQQQ doubling in two years, intraday momentum by session, leveraged-ETF and GEX studies) are paywalled and were not read; they conflict in tone with independent tests and deserve a full read before design decisions.",
+  "Will the SEC's proposed rescission of the trade-through rule and the November 2027 tick-size decision change intraday liquidity in QQQ and the mega-caps enough to matter for index behaviour?",
+  "Final ASIC decision on the CFD order (extension to 2031, margin-netting ban) and FCA final rules on CP26/23 (expected Q1 2027) are pending; neither is expected to change the 20:1 index cap, but this should be re-checked before deployment."
+ ]
+}

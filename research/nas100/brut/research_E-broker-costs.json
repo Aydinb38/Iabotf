@@ -1,0 +1,942 @@
+{
+ "summary": "Axis: broker costs and contract specifications for the Nasdaq 100 CFD on MT5 (14 brokers), independent spread measurements, and the CME NQ / MNQ reference. Pages read on 2026-12-15; NDX about 26,077, so 1 index point = 0.38 bp.\n\n1) Specifications. Most MT5 brokers quote 1 lot = USD 1 per index point (IC Markets USTEC, Pepperstone NAS100, FP Markets US100, FTMO US100.cash, Admirals US100, XM US100Cash, Exness USTEC, Vantage NAS100, BlackBull NAS100, ActivTrades UsaTec). Exceptions: Eightcap NDX100 and Darwinex NDX are USD 10 per point per lot, IG is USD 100 per contract and appears MT4-only. Minimum lot ranges from 0.01 (FP Markets, Eightcap, Darwinex) through 0.02 (Admirals), 0.05 (Exness), 0.1 (IC, Vantage, BlackBull) to 0.2 (ActivTrades). No commission on the index CFD except Darwinex (USD 2.75 per order per 10x contract = 0.55 pt round trip) and Exness Raw / Zero (USD 0.625 / 1.25 round trip per lot). EU / UK / AU retail leverage is 1:20 everywhere; offshore entities give 1:100 to 1:500; FTMO 1:50.\n\n2) Spreads. Published typical values: Pepperstone 1.0 (min = avg, August 2026), IC Markets min 1.0 / avg 1.807, FP Markets 0.63-0.66 (but 1.29 on its help centre), Fusion 0.80, Admirals 0.8 (2022), BlackBull 1.2 (live), Eightcap about 1.4 (inferred from '14 pips'), XM 2.90, IG 1 in cash hours / 2 otherwise / 5 in the rollover hour. Best independent measurement found (k-sea.com, real accounts, 5-minute snapshots, 15 Nov to 14 Dec 2026, CSV and JSON downloaded and checked): IC Markets median 1.0 (0.9 from 09:00 to 16:00 ET), Exness Pro 0.8, Exness Standard 1.1, Vantage 1.8 (mean 1.95, max 10.0), XM Standard 2.9 (mean 3.07, max 9.0). Median of 137 MetaTrader brokers in a one-day snapshot: 1.74.\n\n3) Time of day. At tight brokers the spread is almost flat across sessions (0.9-1.0); at mid-tier brokers it rises to 2-5 pt around the daily break (17:00-18:00 ET) and is 1.1x to 1.3x wider in Asia. The largest measured widenings were US holiday early closes and the Sunday reopen. I found NO trustworthy tick-level measurement of spread or slippage at the 09:30 New York open or on news: only unsourced blog ranges (grade D), one of which contradicts the brokers' own minimum spreads.\n\n4) Futures reference (my arithmetic). MNQ all-in round trip is about 0.85-1.19 pt (0.33-0.46 bp) with a 1-tick spread and NQ about 0.45-0.51 pt (0.17-0.19 bp), versus 0.38 bp for a 1.0 pt CFD and 0.69-1.11 bp for a 1.8-2.9 pt CFD. A good CFD is therefore as cheap as MNQ; NQ is about half.\n\n5) Cost model for the backtest (my synthesis). Base: spread 1.0 pt 09:30-16:00 ET, 1.2 pt 16:00-16:55, 1.3 pt overnight, 2.0 pt in the first 15 minutes after the 18:00 ET reopen, plus 0.5 pt slippage per market or stop fill (2 pt in the first 2 minutes after 09:30 and at tier-1 releases): 1.5-2.0 pt per round trip (0.6-0.8 bp). Pessimistic: 2.0 pt in cash hours, 3.0 pt outside, 5.0 pt around the break, 1.0 pt slippage per fill (5 pt at the open and on news): 4 pt or more per round trip (1.5 bp). The slippage allowances are derived (volatility x latency), not published broker statistics.\n\nLimits: stops level, freeze level and some minimum lots are not published and must be read from the MT5 symbol specification; XM, Vantage, Fusion and Admirals data partly come from snippets or third parties; no strategy hypotheses are returned because this axis is about costs only.",
+ "sources": [
+  {
+   "type": "courtier",
+   "title": "IC (IC Markets) - Index CFDs page",
+   "url": "https://www.ic.com/en/trading-markets/indices",
+   "grade": "A",
+   "read_status": "full_text",
+   "author": "Raw Trading Ltd",
+   "date": "read 2026-12-15",
+   "key_ideas": "USTEC 'US Tech 100 Index': spread MIN 1.000 / AVG 1.807, all accounts; 'No commission is charged on Indices'; one contract = USD 1 per index point; leverage up to 1:500. No averaging window stated for the average."
+  },
+  {
+   "type": "courtier",
+   "title": "IC - Spreads table",
+   "url": "https://www.ic.com/en/trading-pricing/spreads",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "read 2026-12-15",
+   "key_ideas": "Same USTEC figures (1.000 / 1.807); US500 0.2 / 0.492; US30 1.0 / 1.411. Self-reported averages, period not given."
+  },
+  {
+   "type": "courtier",
+   "title": "IC - Leverage and margin",
+   "url": "https://www.ic.com/en/trading-pricing/leverage-margin",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "USTEC 1:500 up to 200 lots, 1:200 above. Higher margin requirement: 1:200 from 30 min before the daily close to 15 min after the open, 1:100 over the weekend (from 2 h before the Friday close), 1:200 from 15 min before to 1 min after high-impact news; new positions only."
+  },
+  {
+   "type": "courtier",
+   "title": "IC - Trading hours",
+   "url": "https://www.ic.com/en/trading-pricing/trading-hours",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "USTEC 01:00-23:59 server time, daily break 23:59-01:00; server time GMT+2, GMT+3 when daylight saving is in effect."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone - Index CFD fees (SCB entity)",
+   "url": "https://pepperstone.com/en/markets/indices/index-fees",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "spreads from 01/08/2026 to 31/08/2026",
+   "key_ideas": "NAS100 Razor min 1 / avg 1, Standard min 1 / avg 1; no commission on index CFDs; swap = closing price x size x (2.5% +/- ARR or IBOR) / 360; forward NAS100-F min spread 3, no overnight funding."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone EU - Index CFDs (CySEC entity)",
+   "url": "https://pepperstone.com/en-eu/markets/index-cfds/",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "spreads from 01/08/2026 to 31/08/2026",
+   "key_ideas": "NAS100 Razor 1 / 1, Standard 1.2 / 1.2; 'Fixed spreads apply under normal market conditions'; averages cover 'all trading sessions, including rollover periods'; fill rate 98.84% (01/04-30/06/2026); opens 01:00 Monday, closes 23:55 Friday."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone - Costs and fees",
+   "url": "https://pepperstone.com/en-ae/trading/costs-and-fees",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Swaps applied at 17:00 New York; triple on Friday for index CFDs; retail major-index leverage 1:200 on the offshore licences, 1:20 EU / UK / AU."
+  },
+  {
+   "type": "courtier",
+   "title": "Pepperstone EU - RTS 28 execution quality summary",
+   "url": "https://files.pepperstone.com/RTS28_Execution-Quality-Summary-Statement_202169340.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "2021 (a later report is dated 30 April 2024)",
+   "key_ideas": "Average latency about 50 ms (2021 statement) and 121 ms (2023 report); execution likelihood 99.9% to 99.99%. No slippage distribution per instrument."
+  },
+  {
+   "type": "courtier",
+   "title": "FP Markets - Indices (AU site)",
+   "url": "https://www.fpmarkets.com/en-au/indices/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "December 2026",
+   "key_ideas": "US100 Standard account average spread 0.66; USD 1 per point; zero commission on cash indices; margins from 5%. EU site shows 0.63."
+  },
+  {
+   "type": "courtier",
+   "title": "FP Markets - Trading hours",
+   "url": "https://www.fpmarkets.com/trading-hours",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "US30, US500, US100: 01:00-24:00; times are GMT+2 or GMT+3 when DST takes effect."
+  },
+  {
+   "type": "courtier",
+   "title": "FP Markets help centre - Indices",
+   "url": "https://portal-cn-helper.fpmarkets.com/en/indices/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "updated about April 2026",
+   "key_ideas": "US100 average spread shown as 1.29, inconsistent with the 0.63-0.66 on the main sites: the published average moves a lot or differs by page."
+  },
+  {
+   "type": "courtier",
+   "title": "FP Markets EU - KID CFD on indices",
+   "url": "https://www.fpmarkets.eu/git-assets/kid/en/20260803-KID-CFD-on-Indices.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "2026-08-03",
+   "key_ideas": "Major index margin 5% = leverage 1:20 for EU retail clients."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO - symbols JSON endpoint (behind ftmo.com/en/symbols)",
+   "url": "https://ftmo.com/wp-json/ftmo/symbols",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "fetched 2026-12-15",
+   "key_ideas": "US100.cash: contractSize 1, digits 2, commission 0, marginPercent 2 (leverage 50 standard / 15 swing), swapLong -540.67, swapShort -104.83 (points), maxTradeVolume 1000, hours 23:05Z-21:50Z, platform offset UTC+2. No spread field."
+  },
+  {
+   "type": "courtier",
+   "title": "FTMO FAQ - account specifications",
+   "url": "https://ftmo.com/en/faq/what-are-the-account-specifications/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "MT4 / MT5 platform time is GMT+2 with DST (GMT+3 in summer)."
+  },
+  {
+   "type": "courtier",
+   "title": "Fusion Markets - Trading conditions",
+   "url": "https://fusionmarkets.com/Trading/Trading-conditions",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "averages 12-16 October 2026",
+   "key_ideas": "NAS100 'US Tech 100' min spread 0.80, avg spread 0.80; USD 0 commission on index CFDs. The NAS100 contract-specification row could not be extracted."
+  },
+  {
+   "type": "courtier",
+   "title": "Fusion Markets - FAQ trading questions",
+   "url": "https://fusionmarkets.com/faq/trading-questions",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Index CFD max leverage 1:100 for VFSC and FSA clients; max 100 lots; index triple swap at the Friday rollover (17:00 New York = 00:00 server); index minimum trade size 'may be as low as 0.01 lots'."
+  },
+  {
+   "type": "courtier",
+   "title": "Eightcap - NDX100 instrument page (SCB entity)",
+   "url": "https://www.eightcap.com/en/traders/trade/ndx100/",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "read 2026-12-15",
+   "key_ideas": "NDX100 'Nasdaq Cash': contract size 10, min 0.01 lot, step 0.01, max 25, minimum spread 14 'pips' on Standard and Raw, no commission, swap long -442.06 / short +122.85, leverage up to 1:200, hours 01:00-24:00."
+  },
+  {
+   "type": "courtier",
+   "title": "Eightcap EU - NDX100",
+   "url": "https://www.eightcap.eu/en/trade/ndx100/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "EU entity: leverage 1:20, lot size 10."
+  },
+  {
+   "type": "courtier",
+   "title": "Admirals - Margin requirements",
+   "url": "https://admiralmarkets.com/start-trading/margin-requirements",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Retail 1:20 for US100; offshore tier table up to 1:500 for notional up to 500,000; leverage cut to 1:50 in the hour before the Friday close."
+  },
+  {
+   "type": "contexte",
+   "title": "FX News Group - Admirals enhances trading conditions",
+   "url": "https://fxnewsgroup.com/forex-news/retail-forex/admirals-enhances-trading-conditions/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2022",
+   "key_ideas": "NQ100 minimum typical spread 0.8 points in normal hours; hours 01:00-23:59 Monday to Friday. A companion article gives min lot 0.02, step 0.01. Trade press relaying a broker announcement."
+  },
+  {
+   "type": "contexte",
+   "title": "Traders Union - Admirals to rename index symbols",
+   "url": "https://tradersunion.com/news/brokers-news/show/744666-admirals-review-broker-to-rename/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2025",
+   "key_ideas": "[NQ100] renamed US100 and [NQ100]-Z renamed US100-Z, effective 1 November 2025."
+  },
+  {
+   "type": "courtier",
+   "title": "XM - Equity indices",
+   "url": "https://www.xm.com/equity-indices",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "extracted 2026-12-15",
+   "key_ideas": "US100Cash NASDAQ (US100): 2.90 / 2.90 / 500, read as average spread / as low as / max leverage (column meaning inferred from the MENA page labels). MENA entity snippet: 1.97 / 1.95, leverage 20."
+  },
+  {
+   "type": "courtier",
+   "title": "Exness Help Centre - Indices",
+   "url": "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "updated 2026-12-04",
+   "key_ideas": "USTEC contract size 1 (USTEC_x100: 100), pip 0.1, min 0.05 lot, max 300 / 500 lots by day and 200 at night; commission USD 0.3125 per lot per side on Raw Spread and 0.625 on Zero; triple swap Friday; stop level 'refer to the trading platform'; max leverage 1:400 (KE entity), 1:100 (Jordan)."
+  },
+  {
+   "type": "courtier",
+   "title": "Exness - US Tech 100 product page",
+   "url": "https://www.exness.com/indices/us-tech-100/",
+   "grade": "D",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Marketing page: 'fixed leverage of 1:400', '54% reduced USTEC spread' (median on Pro, 16-29 August 2026 versus 21 June-4 July 2026). Useful only as a sign that spreads were cut in August 2026."
+  },
+  {
+   "type": "courtier",
+   "title": "BlackBull Markets - NAS100 instrument page",
+   "url": "https://blackbull.com/en/trading/instruments/indices/nas100-nas100/",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "last update 2026-12-15 03:35:10 UTC",
+   "key_ideas": "Data source MT5 server, Prime account pricing: digits 1, point 0.1, live spread 1.2, leverage 1:100 fixed, contract size 1, volume min 0.1 / step 0.1 / max 100, financing long -6.4 / short +1.4, price 26,077.20."
+  },
+  {
+   "type": "courtier",
+   "title": "BlackBull Markets - Product disclosure statement",
+   "url": "https://blackbull.com/wp-content/uploads/2026/10/product-disclosure-statement.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "2026-09-11",
+   "key_ideas": "Stop-loss slippage risk, particularly at the server rollover around 23:55-00:05; swap tripled at the Wednesday close per the PDS text."
+  },
+  {
+   "type": "courtier",
+   "title": "Darwinex - Index CFDs",
+   "url": "https://www.darwinex.com/eu/forex-cfds/indices",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "last update 14/12/2026 16:23 UTC",
+   "key_ideas": "NDX: margin 5.00%, min size 0.01 contracts, contract 10 x NDX, tick value 1 USD, swap long -42.85 / short +19.05 USD per contract per day, commission 2.75 USD per order per contract, hours 18:00:00-16:59:50 New York time, Friday close 16:55:00, triple swap Friday; live spread shown as '---'."
+  },
+  {
+   "type": "courtier",
+   "title": "ActivTrades - UsaTec instrument page",
+   "url": "https://www.activtrades.com/en/instrument/UsaTec",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "read 2026-12-15",
+   "key_ideas": "UsaTec 'US Tech 100 Cash Index': min volume 0.2 lots, max 200, point value 1 USD, swap short +1.15% / long -7.15%."
+  },
+  {
+   "type": "courtier",
+   "title": "ActivTrades support knowledge base - Nasdaq 100",
+   "url": "https://activtrades.support/global/base-conhecimento/nasdaq-100/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Lot size 1, min volume step 0.2, minimum spread 0.23 points, stop level 0.75, floating spread, hours in CET / CEST with rollover at 23:00; futures-based UsaTec(MonYY): contract 20, min 0.01, min spread 0.5, no swap."
+  },
+  {
+   "type": "courtier",
+   "title": "IG - MT4 indices product details",
+   "url": "https://www.ig.com/uk/help-and-support/articles/681920-mt4-indices-product-details",
+   "grade": "A",
+   "read_status": "full_text",
+   "date": "2026-09-08",
+   "key_ideas": "US Tech 100, MT4 symbol NAS100: one contract USD 100; dealing spread 1 point 14:30-21:00 London, 5 points 22:00-23:00, 2 points at all other times; retail margin 5%; minimum sizes 'usually start from 0.2 contracts'; funding on positions held through 22:00 London, 3 days on Friday; out-of-hours spreads may vary in US reporting season."
+  },
+  {
+   "type": "courtier",
+   "title": "IG - CFD indices product details",
+   "url": "https://www.ig.com/uk/help-and-support/articles/681825-cfd-indices-product-details",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "CFD contract USD 100 standard / USD 20 mini; same 1 / 2 / 5 point spread schedule."
+  },
+  {
+   "type": "praticien",
+   "title": "k-sea.com (Kaigai FX Wiki) - measured index CFD spreads, 22 accounts, last 30 days",
+   "url": "https://k-sea.com/spread-stats/indices/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "period 2026-11-15 to 2026-12-14, updated 2026-12-15",
+   "key_ideas": "Bid / ask difference logged every 5 minutes on real accounts at 13 brokers (IC Markets, Exness, Vantage, XM, HFM, Titan, Axi...), 5,541 valid samples per account, weekend and daily maintenance excluded. I downloaded and parsed the published CSV and JSON (hourly statistics); they match the page. Best independent measurement found. Weaknesses: affiliate-type site, 5-minute sampling misses second-scale spikes, its commission column is the FX commission and does not apply to indices."
+  },
+  {
+   "type": "praticien",
+   "title": "TR-MATE Global (copi-tools.com) - Exness spreads by account, measured cost per lot",
+   "url": "https://copi-tools.com/blog/exness-spread",
+   "grade": "C",
+   "read_status": "full_text",
+   "author": "Yuki Kikuchi",
+   "date": "2026-11-27, data 15/11/2026-14/12/2026",
+   "key_ideas": "Real Exness MT5 accounts: USTEC average spread Standard 1.04, Pro 0.73, Raw Spread 0.04 (+0.63 commission = 0.66), Zero 0.00 (+1.25). US indices pause 55 minutes at the rollover; first 5 minutes after reopening USTEC Standard 1.29 against 1.12 earlier (up to 1.94). Notes that news widening is not fully captured."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader VPS - Lowest NAS100 spread brokers, 137 compared",
+   "url": "https://metatrader-vps.com/broker-data/spreads/nas100/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "measured 2026-08-25",
+   "key_ideas": "One-timestamp snapshot: median 1.74; FP Markets 0.60, XM 0.76, Tickmill 0.80, Admirals 0.90, IC Markets 0.90, Exness 1.12, BlackBull 1.20, Vantage 1.80, HFM 3.0. Site sells VPS hosting; time of day unknown; Pepperstone, Fusion, Eightcap, Darwinex, ActivTrades absent."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader VPS - NAS100 instrument data across 141 brokers",
+   "url": "https://metatrader-vps.com/broker-data/instruments/nas100/",
+   "grade": "C",
+   "read_status": "full_text",
+   "date": "measured 2026-08-25",
+   "key_ideas": "Contract sizes of 1, 10, 20, 100 and 1000 coexist; average daily range 2.03% (about 592 points), annualised volatility 23.8%, price 29,070.5."
+  },
+  {
+   "type": "technique",
+   "title": "MetaTrader VPS - IC Markets NAS100 symbol data",
+   "url": "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+   "grade": "C",
+   "read_status": "full_text",
+   "date": "measured 2026-08-25",
+   "key_ideas": "Server ICMarketsSC-MT5-3: USTEC contract 1, digits 2, min lot 0.1, step 0.1, max 250, swap long -6.691 / short -0.306, market execution, IOC, snapshot spread 0.90. MT4 AU entity: min lot 1, step 1. Sister pages give FP Markets (US100, min 0.01, swap -4.27 / +1.79, spread 0.60), Admirals (US100-T, min 0.02, swap -6.15 / +1.15, spread 0.90) and Vantage (NAS100.r, min 0.1, swap -5.99 / +1.10, spread 1.80)."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Boty Tradingowe - Spread by hour: night, London and New York",
+   "url": "https://botytradingowe.pl/en/articles/spread/02-spread-by-hour-night-london-and-new-york/",
+   "grade": "C",
+   "read_status": "full_text",
+   "author": "Ryszard",
+   "date": "2026-11-14 (data May 2026)",
+   "key_ideas": "Tick-based, time-weighted Nasdaq spread on a Darwinex demo: 13.7 points in the first hour after the break, 10.5-11.3 in London hours, 8.7-9.2 in the NY session (average 8.9), day average 10.45; the M1 bar history gives 7 and has been practically constant since 2022, so bar-based tests understate cost. One month, one demo account."
+  },
+  {
+   "type": "retour_experience",
+   "title": "exnessonlinetrading.com - Exness live spreads, measured hour by hour",
+   "url": "https://exnessonlinetrading.com/live-spreads.html",
+   "grade": "D",
+   "read_status": "partial",
+   "date": "capture 25 Jul 2026",
+   "key_ideas": "Unofficial site with an Exness-like domain; EA capture on server Exness-MT5Trial11 (demo), Standard account: USTEC typical 360 points (min-p90 324-360), cost USD 0.36 per 0.1 lot, i.e. about 3.6 index points in July 2026, far above the 1.04-1.1 measured in Nov-Dec 2026."
+  },
+  {
+   "type": "contexte",
+   "title": "BrokerChooser - IC Markets NAS100 spread",
+   "url": "https://brokerchooser.com/broker-reviews/ic-markets-review/nas100-spread",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "updated 2026-10-21",
+   "key_ideas": "IC Markets NAS100 spread 1.00; across 100+ brokers lowest 0.20, highest 3.75, average 1.63; Fusion 0.80. Comparison site with affiliate model."
+  },
+  {
+   "type": "contexte",
+   "title": "forexspreadcompare - NAS100 spread during the US open, April 2026",
+   "url": "https://forexspreadcompare.com/artigos/nas100-spread-during-us-open-april-2026-pepperstone-vs-ic-markets-vs-xm",
+   "grade": "D",
+   "read_status": "partial",
+   "date": "2026-04-30",
+   "key_ideas": "Claims logged spreads over five days: pre-open 1.5 / 1.4 / 2.0 (Pepperstone / IC / XM), at the open 0.8 / 0.7 / 1.4, FOMC peak 4.5 / 4.2 / 5.8, CPI peak 3.2 / 3.0 / 4.8. Red flags: values below the brokers' own published 1.0 minimum, no raw data, content-farm style."
+  },
+  {
+   "type": "contexte",
+   "title": "For Traders blog - slippage impact on prop trading performance",
+   "url": "https://fortraders.com/blog/slippage-impact-prop-trading-performance",
+   "grade": "D",
+   "read_status": "partial",
+   "date": "2026",
+   "key_ideas": "Prop-firm blog, no data shown: US100 CFD spread about 1 point normal and 5-20 points at a release tick; market-order slippage 1-3 points normal, 10-20 points at the 09:30 open; normalisation in 2-5 minutes."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Trade2Win forum - lowest spreads for trading US indices",
+   "url": "https://www.trade2win.com/threads/lowest-spreads-for-trading-us-indices-us500-us100.242549/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2024",
+   "key_ideas": "A user reports a US100 spread of 3 points at Pepperstone / Oanda before the US market opens. Single anecdote."
+  },
+  {
+   "type": "contexte",
+   "title": "Kairotick - Nasdaq 100 statistics and best time to trade",
+   "url": "https://kairotick.com/markets/nasdaq-100-statistics.html",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "updated 2026-12-12 (data Nov 2025-Oct 2026)",
+   "key_ideas": "1-minute mid prices, 255 days: typical range of the busiest hour (09:00 New York) 181 points, whole day 459 points, 1 day in 10 above 803; first 15 minutes after US CPI 141 points, NFP 122, FOMC 109; spread about 1 point on a raw feed, widest in the hour from 18:00 New York."
+  },
+  {
+   "type": "technique",
+   "title": "CME Group - FAQ Micro E-mini equity index futures",
+   "url": "https://www.cmegroup.com/articles/faqs/frequently-asked-questions-micro-e-mini-equity-index-futures.html",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "MNQ multiplier USD 2, minimum tick 0.25 index points = USD 0.50; NQ multiplier USD 20; trading Sunday to Friday 18:00-17:00 ET."
+  },
+  {
+   "type": "technique",
+   "title": "CME Group - E-mini Nasdaq-100 contract specifications",
+   "url": "https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "NQ contract unit USD 20 x Nasdaq-100 index, tick 0.25 = USD 5.00, Globex Sunday 18:00 to Friday 17:00 ET with a daily maintenance period 17:00-18:00 ET."
+  },
+  {
+   "type": "courtier",
+   "title": "NinjaTrader - Commissions",
+   "url": "https://ninjatrader.com/pricing/commissions/",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "as of 2026-12-07",
+   "key_ideas": "Free plan, per side: MNQ exchange + NFA 0.36 + clearing 0.19 + commission 0.39 = USD 0.94; NQ 1.39 + 0.19 + 0.99 = USD 2.57. Tradovate publishes the same figures."
+  },
+  {
+   "type": "courtier",
+   "title": "Interactive Brokers - Futures commissions",
+   "url": "https://www.interactivebrokers.com/en/pricing/commissions-futures.php",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Micro contracts: 0.25 commission + 0.35 exchange + 0.01 regulatory = USD 0.61 per side; NQ: 0.85 + 1.38 + 0.01 = USD 2.24 per side."
+  },
+  {
+   "type": "courtier",
+   "title": "AMP Futures - exchange traded futures price quote",
+   "url": "https://commissions.ampglobal.com/exchange-traded-futures-price-quote",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "All-in per contract per side: MNQ USD 0.60, NQ USD 1.95."
+  },
+  {
+   "type": "science",
+   "title": "Wang, Chung and Yang (2007), Investment Management and Financial Innovations - bid-ask spreads of E-mini index futures",
+   "url": "https://businessperspectives.org/images/pdf/applications/publishing/templates/article/assets/1937/imfi_en_2007_04_1_Wang.pdf",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "2007 (data May 2003-February 2004)",
+   "key_ideas": "NQ average estimated bid-ask spread 0.5121 index points in regular hours (one tick of 0.5 at the time), 0.0380% of contract value: a 'one tick size market'. Old data."
+  },
+  {
+   "type": "science",
+   "title": "Kurov (2008), Journal of Futures Markets - tick size reduction, execution costs and informational efficiency in the E-mini Nasdaq-100 futures",
+   "url": "https://doi.org/10.1002/fut.20341",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "date": "2008",
+   "key_ideas": "NQ tick was cut from 0.5 to 0.25 index points on 2 April 2006; effective spreads fell afterwards."
+  },
+  {
+   "type": "technique",
+   "title": "CME Group - product update deck (Hong Kong 2016)",
+   "url": "https://www.cmegroup.com/globex/resources/files/product-updates-hk-2016.pdf",
+   "grade": "B",
+   "read_status": "partial",
+   "date": "2016",
+   "key_ideas": "NQ market width 2.1 ticks with size 15 in US hours, 6 ticks 18:00-24:00 CT, 2 ticks 01:00-12:00 CT. Dated; exchange promotional material but with numbers."
+  },
+  {
+   "type": "science",
+   "title": "Mesfin (2026) - Structural limits of OHLCV-based intraday momentum signals in MNQ futures: a systematic falsification study (arXiv preprint)",
+   "url": "https://arxiv.org/abs/2605.04004",
+   "grade": "B",
+   "read_status": "partial",
+   "author": "Mathias Mesfin",
+   "date": "2026-05-05",
+   "key_ideas": "947 regular-hours days of MNQ 5-minute bars (Dec 2021-Aug 2025); applies a fixed 2.0-point round-trip friction (about USD 4 per micro contract) for spread, exchange fees and conservative slippage; notes the MNQ spread can widen to two ticks or more and that the assumption may understate costs in high volatility. Preprint, not peer reviewed; only excerpts read."
+  },
+  {
+   "type": "technique",
+   "title": "CME Liquidity Tool",
+   "url": "https://www.cmegroup.com/tools-information/cme-liquidity-tool.html",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Official bid-ask spread, depth and cost-to-trade statistics for NQ by time zone (Chicago, London, Singapore); login required, so no figure could be read. CME DataMine also sells 'market width' and slippage statistics for NQ."
+  },
+  {
+   "type": "contexte",
+   "title": "BestProps - FTMO rules, official source summary",
+   "url": "https://bestprops.com/rules/ftmo-rules-official-source-summary/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026",
+   "key_ideas": "Funded standard FTMO accounts may not open or close trades on an affected instrument 2 minutes either side of a high-impact release; quotes FTMO: 'We do not add hidden markups or additional slippage'. Third-party summary."
+  },
+  {
+   "type": "contexte",
+   "title": "OnForex - Exness indices",
+   "url": "https://onforex.co/en/exness/indices/",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026-11-20",
+   "key_ideas": "Exness higher-margin window for USTEC: 4 hours before and 10 minutes after the weekend break, 2 hours before and 10 minutes after the daily break; Exness servers use UTC+0."
+  },
+  {
+   "type": "contexte",
+   "title": "InvestinGoal - Fusion Markets review",
+   "url": "https://investingoal.com/broker/fusion-markets",
+   "grade": "C",
+   "read_status": "partial",
+   "date": "2026",
+   "key_ideas": "Minimum order size 0.1 lots for indices at Fusion Markets, maximum 100 lots per order. Search snippet only; contradicts nothing official but the official FAQ says 'may be as low as 0.01 lots'."
+  },
+  {
+   "type": "courtier",
+   "title": "Darwinex help - assets available",
+   "url": "https://help.darwinex.com/assets-available",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "Retail maximum leverage 20:1 on indices; the offshore entity gives professional-type leverage."
+  },
+  {
+   "type": "courtier",
+   "title": "ActivTrades - UsaTec leverage (Bahamas entity)",
+   "url": "https://www.activtrades.com/en/leverage/bh/UsaTec",
+   "grade": "A",
+   "read_status": "partial",
+   "date": "read 2026-12-15",
+   "key_ideas": "1:200 up to 2000 lots, 1:100 from 2000 to 4000, 1:50 above."
+  },
+  {
+   "type": "contexte",
+   "title": "PropScorer Academy - mini versus micro futures",
+   "url": "https://www.propscorer.com/academy/mini-vs-micro-futures",
+   "grade": "D",
+   "read_status": "partial",
+   "date": "2026-03-12",
+   "key_ideas": "Unsourced statement: in regular hours NQ and MNQ both typically trade at a one-tick spread; overnight or around news MNQ can widen to 2-3 ticks while NQ stays tight."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "IC Markets (brand IC), MT5 symbol USTEC: USD 1 per index point per lot, min lot 0.1, no commission; published spread min 1.0 / avg 1.807 pt, but an independent 30-day measurement gives a median of 1.0 pt (0.9 pt in US cash hours).",
+   "evidence": "Official index and spreads pages read in full on 2026-12-15 (no averaging window stated). Symbol properties from a third-party MT5 scan of server ICMarketsSC-MT5-3 on 2026-08-25. Independent measurement: k-sea.com, real Standard and Raw accounts, 5-minute snapshots, 2026-11-15 to 2026-12-14 (CSV and JSON parsed by me). Hours and margin rules from the official hours and leverage pages (search highlights).",
+   "numbers": "Contract 1 (USD 1/pt/lot); digits 2; min 0.1, step 0.1, max 250 (the MT4 AU entity shows min 1.0, step 1.0). Spread: official min 1.000 / avg 1.807 pt; measured median 1.0, mean 0.98, p90 1.0, min 0.9, max 3.5 (Standard) / 2.2 (Raw); hourly mean 0.90-0.96 from 09:00 to 16:00 ET, 1.01 in 16:00-17:00 ET, 1.00 from 18:00 to 09:00 ET; snapshot 0.90 on 2026-08-25. Commission 0. Swap long -6.691 / short -0.306 per lot per night (MT5 value, 2026-08-25). Leverage 1:500 up to 200 lots then 1:200 (offshore), 1:20 EU retail. Higher margin: 1:200 from 30 min before the close to 15 min after the open and from 15 min before to 1 min after high-impact news, 1:100 over the weekend. Hours 01:00-23:59 server (GMT+2, GMT+3 in US daylight time), break 23:59-01:00. Stops level not published.",
+   "source_urls": [
+    "https://www.ic.com/en/trading-markets/indices",
+    "https://www.ic.com/en/trading-pricing/spreads",
+    "https://www.ic.com/en/trading-pricing/leverage-margin",
+    "https://www.ic.com/en/trading-pricing/trading-hours",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+    "https://k-sea.com/spread-stats/indices/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Pepperstone, symbol NAS100: published spread 1.0 pt (min = average) on Razor, 1.0 to 1.2 pt on Standard depending on the entity, no commission.",
+   "evidence": "Official fee pages of the SCB and CySEC entities read in full; averages computed by the broker over 01/08/2026-31/08/2026 'covering all trading sessions, including rollover periods', with the caveat 'Fixed spreads apply under normal market conditions'. Contract size and minimum lot come only from a third-party review; Pepperstone is absent from both independent spread datasets I found.",
+   "numbers": "Razor min 1 / avg 1; Standard 1 / 1 (SCB) and 1.2 / 1.2 (CySEC, UK, AU). Commission 0. Swap = closing price x size x (2.5% +/- benchmark) / 360, charged at 17:00 New York, triple on Friday. Forward contract NAS100-F: min spread 3 pt, no overnight funding. Hours 01:00-23:59 server (Friday 23:55), GMT+2, GMT+3 in US daylight time. Leverage up to 1:200 (SCB), 1:20 (EU / UK / AU retail). Fill rate 98.84% (01/04-30/06/2026); average latency about 50 ms (2021) and 121 ms (2023 report). Third party: contract 1, min lot 0.1. Forum anecdote (2024): 3 pt before the US open.",
+   "source_urls": [
+    "https://pepperstone.com/en/markets/indices/index-fees",
+    "https://pepperstone.com/en-eu/markets/index-cfds/",
+    "https://pepperstone.com/en-ae/trading/costs-and-fees",
+    "https://files.pepperstone.com/RTS28_Execution-Quality-Summary-Statement_202169340.pdf",
+    "https://brokersway.com/reviews/pepperstone/instruments/indices/nasdaq100/",
+    "https://www.trade2win.com/threads/lowest-spreads-for-trading-us-indices-us500-us100.242549/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "FP Markets, symbol US100: USD 1 per point per lot, min lot 0.01, no commission; published average spread 0.63-0.66 pt, but another official page shows 1.29 pt.",
+   "evidence": "Official AU and EU pages (search highlights, dated December 2026), official trading-hours page (index table extracted on 2026-12-15), EU KID of 03 Aug 2026, and a third-party MT5 scan of server FPMarketsLtd-Live2 on 2026-08-25. The 0.63-0.66 versus 1.29 discrepancy between two official pages means the published average cannot be trusted to within a factor of two.",
+   "numbers": "Contract 1; digits 2; min 0.01, step 0.01, max 200 (MT4 entity: min 1, step 1). Average spread 0.66 (AU site), 0.63 (EU site), 1.29 (help centre, about April 2026); snapshot 0.60 on 2026-08-25. Commission 0 on cash indices. Swap long -4.27 / short +1.79. Hours 01:00-24:00 server, GMT+2 or GMT+3 in DST. EU retail margin 5% (1:20). Offshore index leverage not confirmed.",
+   "source_urls": [
+    "https://www.fpmarkets.com/en-au/indices/",
+    "https://www.fpmarkets.eu/forex/spreads/",
+    "https://portal-cn-helper.fpmarkets.com/en/indices/",
+    "https://www.fpmarkets.com/trading-hours",
+    "https://www.fpmarkets.eu/git-assets/kid/en/20260803-KID-CFD-on-Indices.pdf",
+    "https://metatrader-vps.com/broker-data/answers/fp-markets/nas100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "FTMO (prop firm, simulated execution), symbol US100.cash: contract size 1, no commission, leverage 1:50, session 01:05-23:50 platform time; typical spread is not published.",
+   "evidence": "FTMO's own JSON endpoint behind the symbols page, fetched with curl and parsed on 2026-12-15 (167 symbols). The JSON has no spread field (the site shows a live ticker only). News rule from a third-party summary of FTMO rules.",
+   "numbers": "contractSize 1; digits 2; commission 0; marginPercent 2 (leverage 50 standard, 15 on swing accounts); swapLong -540.67 and swapShort -104.83 points per lot per night = -5.41 and -1.05 index points; maxTradeVolume 1000; trading 23:05Z-21:50Z, i.e. 01:05-23:50 platform time (UTC+2, +3 in summer) = 18:05-16:50 New York. Early close example: 20:15 platform time on 24 Dec 2026. Funded standard accounts: no trading on the affected instrument 2 minutes before and after high-impact news (third-party summary). Minimum lot not in the JSON.",
+   "source_urls": [
+    "https://ftmo.com/wp-json/ftmo/symbols",
+    "https://ftmo.com/en/symbols",
+    "https://ftmo.com/en/faq/what-are-the-account-specifications/",
+    "https://ftmo.com/en/trading-updates/",
+    "https://bestprops.com/rules/ftmo-rules-official-source-summary/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Fusion Markets, symbol NAS100: published min and average spread 0.80 pt, no commission; offshore index leverage capped at 1:100.",
+   "evidence": "Official trading-conditions and index pages (partially extracted; the NAS100 contract-specification row could not be read) and official FAQ. The averages cover only one week. Minimum lot comes from a third-party review snippet.",
+   "numbers": "Min spread 0.80 / avg 0.80 pt ('Average Spreads from 12th to 16th of October 2026'). Commission USD 0 on index CFDs. Leverage 1:100 (VFSC / FSA clients), 1:20 (ASIC / EU retail). Max 100 lots. Hours Monday 01:00 to Friday 23:59 platform time (GMT+2 / GMT+3), daily break 23:59-01:00. Triple swap at the Friday rollover. Minimum lot 0.1 per a third party; official FAQ says index minimum 'may be as low as 0.01 lots'. Contract size not confirmed on an official page.",
+   "source_urls": [
+    "https://fusionmarkets.com/Trading/Trading-conditions",
+    "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+    "https://fusionmarkets.com/faq/trading-questions",
+    "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+    "https://investingoal.com/broker/fusion-markets"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Eightcap, symbol NDX100: contract size 10 (USD 10 per index point per lot), min 0.01 lot, no commission, minimum spread quoted as '14 pips', which I read as 1.4 index points.",
+   "evidence": "Official SCB-entity instrument page read in full on 2026-12-15, EU page via highlights. The conversion of '14 pips' to 1.4 index points is my inference (a 14-point spread would be implausible) and is not confirmed by the page.",
+   "numbers": "Contract size 10; min 0.01 lot (= USD 0.10 per point), step 0.01, max 25 lots (40 on the Italian page). Minimum spread 14 'pips' on Standard and Raw. Commission 0. Swap long -442.06 / short +122.85. Leverage 1:200 (SCB), 1:20 (EU, ASIC, FCA). Hours 01:00-24:00 server (page shows GMT+3 / GMT+2). Platforms MT5, MT4, TradingView, TradeLocker.",
+   "source_urls": [
+    "https://www.eightcap.com/en/traders/trade/ndx100/",
+    "https://www.eightcap.eu/en/trade/ndx100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Admirals, symbol US100 (named [NQ100] until 1 November 2025): contract 1, min lot 0.02, typical spread about 0.8-0.9 pt, retail leverage 1:20.",
+   "evidence": "The official contract-specification page is script-driven and could not be read; data come from the official margin page (highlights), 2022 trade-press articles relaying Admirals announcements, a rename notice, and a third-party MT5 scan of the demo server AdmiralsGroup-Demo on 2026-08-25.",
+   "numbers": "Symbol US100 (US100-Z on Zero accounts; US100-T on the demo server). Contract 1; digits 2; min lot 0.02, step 0.01, max 500. Minimum typical spread 0.8 pt in normal hours (2022); snapshot 0.90 (2026-08-25, demo). Swap long -6.15 / short +1.15. Hours 01:00-23:59 Monday to Friday. Leverage 1:20 retail; offshore tiers up to 1:500 for notional up to 500,000; cut to 1:50 in the hour before the Friday close.",
+   "source_urls": [
+    "https://admiralmarkets.com/start-trading/margin-requirements",
+    "https://fxnewsgroup.com/forex-news/retail-forex/admirals-enhances-trading-conditions/",
+    "https://fxnewsgroup.com/forex-news/retail-forex/admirals-reduces-minimum-trade-sizes-for-cfds-on-major-indices/",
+    "https://tradersunion.com/news/brokers-news/show/744666-admirals-review-broker-to-rename/",
+    "https://metatrader-vps.com/broker-data/answers/admirals/nas100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "XM, symbol US100Cash: the most expensive of the brokers studied, with a published average spread of 2.90 pt on the standard offering, confirmed by an independent measurement (median 2.9 pt).",
+   "evidence": "Official equity-indices page: only the table rows could be extracted on 2026-12-15 (column meaning inferred from the MENA page labels 'average spread / as low as / max leverage'). Independent k-sea measurement on real XM Trading accounts, 2026-11-15 to 2026-12-14. Contract size and minimum lot from 2022 third-party pages. Values differ by entity and account type.",
+   "numbers": "xm.com: 2.90 / 2.90 / leverage 500. MENA entity snippet: 1.97 / 1.95, leverage 20. Measured Standard: median 2.9, mean 3.07, p90 2.9, max 9.0; hourly mean 2.90-2.96 from 09:00 to 16:00 ET, 3.15 at 16:00, 4.83 in the 17:00 ET hour, 3.83 at 18:00, 2.94-3.25 overnight. Measured KIWAMI account: median 2.0, mean 2.17, max 12.7. Third party (2022): contract 1, min lot 0.1, no commission, negative swap on both sides, margin 0.2%. The separate MT5 symbol 'Nasdaq' (contract 10, min 0.07) is a different instrument.",
+   "source_urls": [
+    "https://www.xm.com/equity-indices",
+    "https://www.xm.com/mena/equity-indices",
+    "https://k-sea.com/spread-stats/indices/",
+    "https://xem.fxsignup.com/en/reason/instruments.html",
+    "https://metatrader-vps.com/broker-data/spreads/nas100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Exness, symbol USTEC (USTECm on Standard): measured average spread 1.04 pt on Standard, 0.73 pt on Pro and 0.04 pt + USD 0.63 round-trip commission on Raw Spread; server time is UTC+0.",
+   "evidence": "Official help-centre article updated 4 December 2026 (highlights) for specifications and commissions; two independent measurements on real accounts that agree with each other (TR-MATE 15/11-14/12/2026; k-sea 2026-11-15 to 2026-12-14). A demo-feed capture from July 2026 showed about 3.6 pt on Standard, and Exness advertises a 54% spread reduction in August 2026, so the current level is recent.",
+   "numbers": "Contract 1 (USTEC_x100: 100); pip 0.1; min 0.05 lot, step 0.01; max 300 (MT4) / 500 (MT5) lots by day, 200 at night (21:00-06:59 GMT+0). Commission USD 0.3125 per lot per side on Raw Spread, 0.625 on Zero, none on Standard and Pro. Average spread: Standard 1.04, Pro 0.73, Raw 0.04 (total 0.66 with commission), Zero 0.00 (total 1.25). k-sea: Pro median 0.8 / max 2.1; Standard median 1.1 / max 3.0; 1.39 mean in the 17:00 ET hour. Daily pause about 55 minutes from 22:00 UTC in winter (21:00 in summer); first 5 minutes after reopening 1.29 pt on Standard (up to 1.94). Leverage 1:400 (1:100 Jordan entity), reduced to as low as 1:50 from 2 h before to 10 min after the daily break and from 4 h before the weekend. Triple swap Friday. Swap long -571.70 points / short 0 (Standard, 2026-08-25). Stop level: 'refer to the trading platform'.",
+   "source_urls": [
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://copi-tools.com/blog/exness-spread",
+    "https://k-sea.com/spread-stats/indices/",
+    "https://onforex.co/en/exness/indices/",
+    "https://www.exness.com/indices/us-tech-100/",
+    "https://exnessonlinetrading.com/live-spreads.html"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Vantage, symbol NAS100 (NAS100.r on Raw): measured spread about 1.8-2.0 pt, roughly double the tight brokers, with spikes to 10 pt; official specification pages could not be read.",
+   "evidence": "Vantage instrument pages are script-rendered (and one search result was a look-alike typo domain, not used). Data: independent k-sea measurement on real Standard and RAW ECN accounts (2026-11-15 to 2026-12-14) and a third-party MT5 scan on 2026-08-25. Both account types show the same index spread.",
+   "numbers": "Contract 1; min lot 0.1, step 0.1. Measured: median 1.8, mean 1.95-1.96, p90 2.1, min 1.8, max 10.0 (2026-12-11 16:58 ET); hourly mean 1.81-1.85 from 09:00 to 16:00 ET, 2.17 in 16:00-17:00, 3.79 in the 17:00 hour, 2.31 at 18:00, 1.9-2.06 overnight; widening (2x median) in 1.2-1.3% of samples. Snapshot 1.80 (2026-08-25). Swap long -5.99 / short +1.10.",
+   "source_urls": [
+    "https://k-sea.com/spread-stats/indices/",
+    "https://metatrader-vps.com/broker-data/brokers/vantage/nas100/",
+    "https://sizelot.com/en/lot-size/nas100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "BlackBull Markets, symbol NAS100: contract 1, 1 digit, min lot 0.1, fixed leverage 1:100, live spread 1.2 pt at the time of reading.",
+   "evidence": "Official instrument page fed from the MT5 server (Prime account pricing), last update 2026-12-15 03:35:10 UTC (about 22:35 New York, i.e. outside cash hours), official contract-specification page, and the product disclosure statement of 11 September 2026.",
+   "numbers": "Digits 1, point 0.1; contract size 1; volume min 0.1, step 0.1, max 100; leverage 1:100 fixed; spread 1.2 pt (single live reading; also 1.20 in the 2026-08-25 snapshot); financing long -6.4 / short +1.4 per night; price 26,077.20. PDS: stop-loss slippage risk particularly at the server rollover around 23:55-00:05; swap tripled at the Wednesday close (check against the platform).",
+   "source_urls": [
+    "https://blackbull.com/en/trading/instruments/indices/nas100-nas100/",
+    "https://blackbull.com/en/support/contract-specifications/",
+    "https://blackbull.com/wp-content/uploads/2026/10/product-disclosure-statement.pdf"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Darwinex, ticker NDX: contract of 10 x index with an explicit commission of USD 2.75 per order per contract (0.55 pt round trip) on top of a spread of about 0.9-1.4 pt; hours are quoted in New York time.",
+   "evidence": "Official index page read in full (last update 14/12/2026 16:23 UTC; the live spread field showed '---'). Spread from a third-party tick-based, time-weighted measurement on a Darwinex demo account in May 2026; converting its MT5 points to index points (x 0.1) is my inference from the official tick value of USD 1 on a 10x contract.",
+   "numbers": "Contract 10 x NDX; tick 0.1 = USD 1; min 0.01 contract (= USD 0.10 per point). Commission USD 2.75 per order per contract = 0.275 pt per side. Margin 5% (retail 1:20). Swap long -42.85 / short +19.05 USD per contract per day, triple on Friday. Hours 18:00:00-16:59:50 New York time, Friday close 16:55:00. Demo measurement: 13.7 points in the first hour after the break, 10.8-12.2 in Asian hours, 10.5-11.3 in London hours, 8.7-9.2 in the NY session (average 8.9), day average 10.45, i.e. 0.87-1.37 index points. All-in NY session about 0.89 + 0.55 = 1.44 pt (0.55 bp).",
+   "source_urls": [
+    "https://www.darwinex.com/eu/forex-cfds/indices",
+    "https://help.darwinex.com/assets-available",
+    "https://botytradingowe.pl/en/articles/spread/02-spread-by-hour-night-london-and-new-york/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "ActivTrades, symbol UsaTec: USD 1 per point per lot with a comparatively high minimum of 0.2 lot; it is the only broker of the 14 that publishes a stop level (0.75 pt).",
+   "evidence": "Official instrument page read in full; support knowledge base and leverage page via highlights. The published minimum spread of 0.23 pt is unusually low compared with every measured value at other brokers and was not verified by any independent measurement.",
+   "numbers": "Point value USD 1 per lot (lot size 1); min volume 0.2, step 0.2, max 200. Minimum spread 0.23 pt, floating. Stop level 0.75. Swap long -7.15% / short +1.15% per year, applied at 00:00 platform time, triple on Friday. Hours published in CET / CEST with rollover at 23:00. Leverage 1:200 up to 2000 lots, 1:100 to 4000, 1:50 above (Bahamas entity); 1:20 EU retail. Futures-based UsaTec(MonYY): contract 20, min 0.01, min spread 0.5, no swap.",
+   "source_urls": [
+    "https://www.activtrades.com/en/instrument/UsaTec",
+    "https://activtrades.support/global/base-conhecimento/nasdaq-100/",
+    "https://activtrades.lat/soporte/base-conhecimento/nasdaq-100-usatec/",
+    "https://www.activtrades.com/en/leverage/bh/UsaTec",
+    "https://www.activtrades.com/en/spreads-swaps"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "IG, US Tech 100 (MT4 symbol NAS100): the only broker that publishes an explicit spread schedule by time of day (1 pt in US cash hours, 2 pt otherwise, 5 pt in the rollover hour); one contract is USD 100 per point and only MT4 is offered.",
+   "evidence": "Official UK MT4 product-details page dated 8 September 2026, read in full, plus the UK CFD product page and charges page. No MT5 offering appeared on any IG page seen. Other IG entities read during the session (pages not retained as URLs) quote 0.50% margin for the international entity and a USD 1 contract in Switzerland.",
+   "numbers": "Contract USD 100 per point (CFD mini USD 20). Dealing spread: 1 pt 14:30-21:00 London (09:30-16:00 ET); 5 pt 22:00-23:00 London (17:00-18:00 ET); 2 pt at all other times. Retail margin 5% (1:20). MT4 minimum sizes 'usually start from 0.2 contracts'. 24-hour dealing from 23:00 Sunday to 22:00 Friday London time. Funding on positions held through 22:00 London, 3 days on Friday. Out-of-hours spreads on US indices 'may vary' in US reporting season.",
+   "source_urls": [
+    "https://www.ig.com/uk/help-and-support/articles/681920-mt4-indices-product-details",
+    "https://www.ig.com/uk/help-and-support/articles/681825-cfd-indices-product-details",
+    "https://www.ig.com/uk/about-us/charges/cfd"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Independent 30-day measurement on real accounts: at tight brokers the NAS100 spread is nearly flat across the day (0.9-1.0 pt at IC Markets), while mid-tier brokers widen around the daily break and in Asia; the biggest widenings were US holiday early closes and the Sunday reopen, not ordinary sessions.",
+   "evidence": "k-sea.com logs the bid / ask difference every 5 minutes on 22 real accounts at 13 brokers; period 2026-11-15 to 2026-12-14 (all in US standard time), 5,541 valid samples per account, weekend and daily maintenance excluded. I downloaded the published CSV and JSON and recomputed the hourly table (New York hour = Japan hour - 14). Limits stated by the site itself: 5-minute sampling misses spikes lasting seconds, and events were not matched to the economic calendar.",
+   "numbers": "Hourly mean spread (ET): IC Markets 0.90-0.96 (09:00-16:00), 1.01 (16:00-17:00, max 3.5), 1.00 (18:00-09:00, max 2.2). Exness Standard 1.02-1.04 all hours, 1.39 in the 17:00 hour. Exness Pro 0.72-0.75. Vantage 1.81-1.85 / 2.17 / 3.79 (17:00) / 2.31 (18:00) / 1.9-2.06 overnight. XM Standard 2.90-2.96 / 3.15 / 4.83 (17:00) / 3.83 (18:00) / 2.94-3.25 overnight. Maximum 5-minute reading in the 09:00 ET hour: IC 2.1, Exness Standard 3.0, Vantage 2.8, XM Standard 9.0, XM KIWAMI 7.3; in the 08:00 ET hour: IC 1.0, Exness Standard 2.4, XM Standard 7.0. Largest cross-broker widening: 26 Nov 2026 12:58 ET (Thanksgiving early close; median ratio 3.65x, up to 14.7 pt at one broker), 27 Nov 13:13 ET (2.87x) and the Sunday 22 Nov 17:58 ET reopen (3.04x).",
+   "source_urls": [
+    "https://k-sea.com/spread-stats/indices/",
+    "https://k-sea.com/wp-content/uploads/2026/12/stats_30d.csv",
+    "https://k-sea.com/wp-content/uploads/2026/12/stats_30d.json_.txt"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Across the whole MetaTrader broker universe the typical NAS100 spread is about 1.6-1.75 pt; the tight group (0.6-1.2 pt) is a minority, and contract sizes vary from 1 to 1000.",
+   "evidence": "Two aggregator datasets: a single-day scan of 137 MetaTrader brokers on 2026-08-25 (time of day unknown, site sells VPS hosting) and BrokerChooser's comparison updated 21 Oct 2026 (affiliate model). They are snapshots, not time-weighted averages, and Pepperstone, Fusion, Eightcap, Darwinex and ActivTrades are missing from the first.",
+   "numbers": "137 brokers: median 1.74; FP Markets 0.60, XM (symbol 'Nasdaq') 0.76, Tickmill 0.80, Admirals 0.90, IC Markets 0.90, FxPro 1.0, ThinkMarkets 1.0, Exness 1.12, BlackBull 1.20, Vantage 1.80, LMAX 1.90, FBS 2.0, AvaTrade 2.1, HFM 3.0, OctaFX 3.4. Contract sizes observed across 141 brokers: 1, 10, 20, 100, 1000. Average daily range 2.03% (about 592 pt), annualised volatility 23.8%, price 29,070.5 on that day. BrokerChooser: IC 1.00, Fusion 0.80; 100+ brokers lowest 0.20, highest 3.75, average 1.63.",
+   "source_urls": [
+    "https://metatrader-vps.com/broker-data/spreads/nas100/",
+    "https://metatrader-vps.com/broker-data/instruments/nas100/",
+    "https://brokerchooser.com/broker-reviews/ic-markets-review/nas100-spread"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "No trustworthy tick-level measurement of NAS100 CFD spread or slippage at the 09:30 New York open or at news releases was found; the figures in circulation are unsourced blog ranges, and one 'measurement' contradicts the brokers' own published minimum spreads.",
+   "evidence": "Myfxbook's live-spread page showed only FX pairs; fxverify and livespreads are script-loaded with no usable history. The content-farm article reports 0.7-0.8 pt at the open for Pepperstone and IC, below their published 1.0 pt minimum, with no raw data. Prop-firm blogs give ranges without data. The only hard numbers are the 5-minute snapshots above (which understate spikes) and price-range statistics around news.",
+   "numbers": "forexspreadcompare (30 Apr 2026, grade D): 30 min pre-open 1.5 / 1.4 / 2.0 (Pepperstone / IC / XM), at the open 0.8 / 0.7 / 1.4, FOMC presser peak 4.5 / 4.2 / 5.8, CPI peak 3.2 / 3.0 / 4.8, Asian session 2x-3x base. For Traders blog (grade D): spread about 1 pt normal, 5-20 pt at the release tick; slippage 1-3 pt normal, 10-20 pt at 09:30; normalisation in 2-5 minutes. Price context (Kairotick, 1-minute mid prices, Nov 2025-Oct 2026): typical range 181 pt in the 09:00 ET hour, 459 pt per day, 141 pt in the 15 minutes after CPI, 122 pt after NFP, 109 pt after FOMC.",
+   "source_urls": [
+    "https://forexspreadcompare.com/artigos/nas100-spread-during-us-open-april-2026-pepperstone-vs-ic-markets-vs-xm",
+    "https://fortraders.com/blog/slippage-impact-prop-trading-performance",
+    "https://fortraders.com/blog/how-news-events-impact-forex-and-indices-markets",
+    "https://kairotick.com/markets/nasdaq-100-statistics.html",
+    "https://www.myfxbook.com/forex-broker-spreads",
+    "https://fxverify.com/tools/forex-broker-spreads/NAS100",
+    "https://livespreads.com/spreads/NAS100"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Broker-published execution statistics are too coarse to calibrate slippage on NAS100; a volatility-times-latency calculation suggests roughly 0.5-0.7 pt of price displacement per market or stop fill in the cash session and 2-3 times more just after the open.",
+   "evidence": "Published items: Pepperstone's fill rate and average latency, FTMO's statement of no added slippage (simulated fills), BlackBull's PDS warning about stop-loss slippage at the server rollover. None gives a slippage distribution per instrument. The displacement figure is my own derivation, not a measurement: annualised volatility 23.8% gives a daily standard deviation of about 1.5% (390 pt at 26,000); assuming 70% of the variance falls in the 390 cash-session minutes gives about 16.5 pt per minute, hence about 0.5 pt over 50 ms and 0.7 pt over 120 ms. For a stop order the displacement is adverse by construction; for a market order unrelated to the last ticks it is roughly symmetric.",
+   "numbers": "Pepperstone EU: fill rate 98.84% (Q2 2026); average latency about 50 ms (2021) and 121 ms (2023 report). Derived: sd per minute about 16.5 pt in cash hours; 0.48 pt per 50 ms; 0.74 pt per 121 ms; about 1.3-2 pt in the first minutes after 09:30 ET if volatility is 2-3 times the session average.",
+   "source_urls": [
+    "https://pepperstone.com/en-eu/markets/index-cfds/",
+    "https://files.pepperstone.com/RTS28_Execution-Quality-Summary-Statement_202169340.pdf",
+    "https://eu-assets.contentstack.com/v3/assets/bltaec35894448c7261/blt5cd18a95dbdb7086/RTS28_Execution_Quality_Summary_Report.pdf",
+    "https://bestprops.com/rules/ftmo-rules-official-source-summary/",
+    "https://blackbull.com/wp-content/uploads/2026/10/product-disclosure-statement.pdf",
+    "https://metatrader-vps.com/broker-data/instruments/nas100/"
+   ],
+   "confidence": "low"
+  },
+  {
+   "claim": "CME reference contracts: NQ is USD 20 x index and MNQ USD 2 x index, both with a 0.25-point tick, trading nearly 24 hours with the same 17:00-18:00 ET daily break as the CFDs.",
+   "evidence": "CME Group FAQ on Micro E-mini equity index futures and the official NQ contract-specification feed, read on 2026-12-15.",
+   "numbers": "NQ: USD 20 x Nasdaq-100, tick 0.25 = USD 5.00. MNQ: USD 2 x index, tick 0.25 = USD 0.50. Globex Sunday 18:00 to Friday 17:00 ET with a daily maintenance period 17:00-18:00 ET. At 26,077 the notional is about USD 521,500 (NQ) and USD 52,150 (MNQ); one tick is about 0.10 bp. Equivalent CFD size: 1 MNQ = 2 lots at USD 1 per point; 1 NQ = 20 lots.",
+   "source_urls": [
+    "https://www.cmegroup.com/articles/faqs/frequently-asked-questions-micro-e-mini-equity-index-futures.html",
+    "https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146",
+    "https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.html"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "In basis points, a tight CFD (1.0 pt, no commission) costs about the same as MNQ all-in and about twice NQ; a mid-tier CFD (1.8-2.9 pt) costs two to six times NQ.",
+   "evidence": "Retail commission schedules read on the brokers' own pricing pages (NinjaTrader as of 7 December 2026, Tradovate, Interactive Brokers, AMP). The conversion to index points and basis points is my arithmetic at NDX 26,077, assuming the full quoted spread is paid once per round trip; the futures spread assumption (1 or 2 ticks) is not a recent measurement.",
+   "numbers": "All-in per side: NinjaTrader Free plan MNQ USD 0.94 (0.39 + 0.36 + 0.19), NQ USD 2.57 (0.99 + 1.39 + 0.19); Interactive Brokers MNQ USD 0.61, NQ USD 2.24; AMP MNQ USD 0.60, NQ USD 1.95. Round-trip fees in index points: MNQ 0.60-0.94 pt; NQ 0.20-0.26 pt. With a 1-tick spread (0.25 pt): MNQ 0.85-1.19 pt = 0.33-0.46 bp; NQ 0.45-0.51 pt = 0.17-0.19 bp. With a 2-tick spread: MNQ 1.10-1.44 pt = 0.42-0.55 bp; NQ 0.70-0.76 pt = 0.27-0.29 bp. CFD: 1.0 pt = 0.38 bp; 1.8 pt = 0.69 bp; 2.9 pt = 1.11 bp; Exness Raw 0.66 pt = 0.25 bp; Darwinex about 1.44 pt = 0.55 bp.",
+   "source_urls": [
+    "https://ninjatrader.com/pricing/commissions/",
+    "https://info.tradovate.com/pricing/commissions",
+    "https://www.interactivebrokers.com/en/pricing/commissions-futures.php",
+    "https://www.interactivebrokers.com/en/accounts/fees/CME.php",
+    "https://commissions.ampglobal.com/exchange-traded-futures-price-quote"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The NQ / MNQ quoted spread is usually described as about 1 tick in regular hours and 2 ticks or more overnight or in volatile periods, but I found no measured value for 2025-2026.",
+   "evidence": "Peer-reviewed evidence is old (2003-2004 data, when the tick was 0.5). CME's own 2016 deck gives widths by time of day. A 2026 preprint on MNQ uses a 2-point round-trip friction and warns that the MNQ spread can widen to two ticks or more. CME's Liquidity Tool covers NQ but requires a login; CME DataMine sells market-width and slippage statistics.",
+   "numbers": "Wang, Chung and Yang 2007: NQ average estimated spread 0.5121 index points in regular hours (1 tick of 0.5), 0.0380% of contract value. Tick halved to 0.25 on 2 April 2006 (Kurov 2008). CME 2016: NQ width 2.1 ticks with size 15 in US hours, 6 ticks 18:00-24:00 CT, 2 ticks 01:00-12:00 CT. Mesfin 2026 (preprint): 2.0 points round trip on MNQ, about USD 4 per micro contract, covering spread, fees and conservative slippage.",
+   "source_urls": [
+    "https://businessperspectives.org/images/pdf/applications/publishing/templates/article/assets/1937/imfi_en_2007_04_1_Wang.pdf",
+    "https://doi.org/10.1002/fut.20341",
+    "https://www.cmegroup.com/globex/resources/files/product-updates-hk-2016.pdf",
+    "https://arxiv.org/abs/2605.04004",
+    "https://www.cmegroup.com/tools-information/cme-liquidity-tool.html",
+    "https://www.cmegroup.com/market-data/files/datamine-equity-faq.pdf",
+    "https://www.propscorer.com/academy/mini-vs-micro-futures"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Overnight financing on a long NAS100 CFD is about 4.3 to 6.7 index points per night per USD 1 per point (roughly 5% to 8% a year), tripled once a week; it is irrelevant only if the EA is reliably flat before the daily break.",
+   "evidence": "Swap values read from official pages (FTMO JSON, BlackBull, Darwinex, ActivTrades, Pepperstone formula) and from the third-party MT5 scan of 2026-08-25 (IC, FP Markets, Admirals, Vantage, Exness). Conversion to index points and to an annual rate is my arithmetic and assumes the MT5 values are in account currency per lot or in MT5 points with 2 digits, as the magnitudes suggest.",
+   "numbers": "Long, per night, per USD 1 per point: IC -6.69; BlackBull -6.4; Admirals -6.15; Vantage -5.99; Exness Standard -5.72 (571.70 points); FTMO -5.41 (540.67 points); Darwinex -4.29 (42.85 USD per 10x contract); FP Markets -4.27. Short: from -1.05 (FTMO) and -0.31 (IC) to +1.4 (BlackBull), +1.79 (FP Markets), +1.9 (Darwinex). Formula brokers: Pepperstone 2.5% +/- benchmark over 360 days; ActivTrades -7.15% / +1.15% a year. Triple charge on Friday at Pepperstone, Fusion, Exness, Darwinex, ActivTrades and IG; BlackBull's PDS says Wednesday. One night long is therefore 4 to 7 times a 1.0 pt spread, and a Friday carry 13 to 20 points.",
+   "source_urls": [
+    "https://ftmo.com/wp-json/ftmo/symbols",
+    "https://blackbull.com/en/trading/instruments/indices/nas100-nas100/",
+    "https://www.darwinex.com/eu/forex-cfds/indices",
+    "https://www.activtrades.com/en/instrument/UsaTec",
+    "https://pepperstone.com/en/markets/indices/index-fees",
+    "https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/",
+    "https://metatrader-vps.com/broker-data/answers/fp-markets/nas100/",
+    "https://metatrader-vps.com/broker-data/answers/admirals/nas100/",
+    "https://metatrader-vps.com/broker-data/brokers/vantage/nas100/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Leverage on the Nasdaq 100 CFD is 1:20 for every EU / UK / AU retail entity and 1:100 to 1:500 offshore; several brokers also raise margin around the daily close, the weekend and news.",
+   "evidence": "Official margin, leverage and KID pages of each broker (mostly search highlights); FTMO JSON. Margin examples are my arithmetic at 26,077.",
+   "numbers": "Retail regulated entities: 1:20 (5% margin) at IC EU, Pepperstone, FP Markets EU, Fusion (ASIC), Eightcap, Admirals, Darwinex, ActivTrades EU, IG. Offshore: IC 1:500 up to 200 lots (1:200 above), XM 1:500, Admirals up to 1:500, Exness 1:400, Pepperstone 1:200, Eightcap 1:200, ActivTrades 1:200, IG international 1:200, Fusion 1:100, BlackBull 1:100; FTMO 1:50 (1:15 swing). Margin for 1 lot at USD 1 per point: about USD 1,304 at 1:20, USD 261 at 1:100, USD 52 at 1:500. Margin increases: IC (1:200 around the close / open and high-impact news, 1:100 over the weekend), Exness (from 2 h before to 10 min after the daily break; from 4 h before the weekend), Admirals (1:50 in the hour before the Friday close).",
+   "source_urls": [
+    "https://www.ic.com/en/trading-pricing/leverage-margin",
+    "https://pepperstone.com/en-ae/trading/costs-and-fees",
+    "https://www.fpmarkets.eu/git-assets/kid/en/20260803-KID-CFD-on-Indices.pdf",
+    "https://fusionmarkets.com/faq/trading-questions",
+    "https://www.eightcap.eu/en/trade/ndx100/",
+    "https://admiralmarkets.com/start-trading/margin-requirements",
+    "https://get.exness.help/hc/en-us/articles/17854383867548-Indices",
+    "https://onforex.co/en/exness/indices/",
+    "https://help.darwinex.com/assets-available",
+    "https://www.activtrades.com/en/leverage/bh/UsaTec",
+    "https://ftmo.com/wp-json/ftmo/symbols"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Most MT5 brokers run the server on GMT+2 (GMT+3 during US daylight time), i.e. New York time + 7 hours all year, with a daily break of about one hour at 17:00-18:00 New York; Exness, Darwinex, IG and ActivTrades use other clocks.",
+   "evidence": "Official trading-hours pages (IC, Pepperstone, FP Markets, Fusion, Eightcap), FTMO JSON and FAQ, Darwinex and IG pages, Exness help centre and the TR-MATE measurement of the Exness pause.",
+   "numbers": "Server = New York + 7 h: 09:30 ET = 16:30 server; 16:00 ET = 23:00; break 23:59-01:00 server = 16:59-18:00 ET. Sessions: IC 01:00-23:59; Pepperstone 01:00-23:59 (Friday 23:55); FP Markets 01:00-24:00; FTMO 01:05-23:50; Fusion 01:00-23:59; Eightcap 01:00-24:00; Admirals 01:00-23:59. Exness: UTC+0, pause of about 55 minutes from 22:00 UTC in winter and 21:00 UTC in summer. Darwinex: New York time, 18:00:00-16:59:50, Friday 16:55:00. IG: London time, 23:00 Sunday to 22:00 Friday. ActivTrades: CET / CEST, rollover 23:00. Holiday example: FTMO closes US100.cash at 20:15 platform time on 24 Dec 2026.",
+   "source_urls": [
+    "https://www.ic.com/en/trading-pricing/trading-hours",
+    "https://pepperstone.com/en-eu/markets/index-cfds/",
+    "https://www.fpmarkets.com/trading-hours",
+    "https://ftmo.com/wp-json/ftmo/symbols",
+    "https://ftmo.com/en/trading-updates/",
+    "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+    "https://www.eightcap.com/en/traders/trade/ndx100/",
+    "https://copi-tools.com/blog/exness-spread",
+    "https://www.darwinex.com/eu/forex-cfds/indices",
+    "https://www.ig.com/uk/help-and-support/articles/681920-mt4-indices-product-details"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "BASE-CASE cost model for the backtest (my synthesis for a tight, no-commission MT5 broker such as IC Markets, Pepperstone, FP Markets, Fusion, Exness Standard / Pro, Admirals or BlackBull): about 1.5 to 2.0 index points per round trip, i.e. 0.6 to 0.8 bp.",
+   "evidence": "Synthesis, not a published figure. The spread schedule is anchored on Pepperstone's published average (1.0), the 30-day independent measurement of IC Markets (0.90-0.96 in cash hours, 1.00 elsewhere) and Exness Standard (1.03-1.04; 1.29 just after the daily pause, up to 1.94), the Darwinex demo tick data (0.89 in the NY session, 1.37 in the first hour after the break) and BlackBull's live 1.2 at about 22:35 New York. I deliberately round up from the measured medians. The slippage allowance comes from the volatility-times-latency derivation, not from broker statistics.",
+   "numbers": "Spread by New York time (server time = NY + 7 h on GMT+2 / +3 servers): 09:30-16:00 -> 1.0 pt; 16:00-16:55 -> 1.2 pt; 16:59-18:00 -> market closed; 18:00-18:15 -> 2.0 pt (better: no entries); 18:15-09:30 -> 1.3 pt. Commission 0 (Darwinex: add 0.55 pt; Exness Raw: 0.04 pt spread + 0.63 commission). Slippage per market or stop fill: 0.5 pt in normal conditions; 2.0 pt for fills between 09:30:00 and 09:32:00 ET and within 1 minute of tier-1 releases at 08:30, 10:00 and 14:00 ET; 0 for limit fills (but model missed fills). Round trip: 1.0 + 0.5 = 1.5 pt (stop entry, limit exit) or 1.0 + 1.0 = 2.0 pt (market or stop on both sides) = 0.58-0.77 bp at 26,077, about 0.3-0.45% of a median 459-point day.",
+   "source_urls": [
+    "https://pepperstone.com/en/markets/indices/index-fees",
+    "https://k-sea.com/spread-stats/indices/",
+    "https://copi-tools.com/blog/exness-spread",
+    "https://botytradingowe.pl/en/articles/spread/02-spread-by-hour-night-london-and-new-york/",
+    "https://blackbull.com/en/trading/instruments/indices/nas100-nas100/",
+    "https://kairotick.com/markets/nasdaq-100-statistics.html"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "PESSIMISTIC cost model (mid-tier or standard-account broker, or stress on a tight broker): 4 index points or more per round trip (about 1.5 bp), and 8-12 points for trades opened on the 09:30 open or on news.",
+   "evidence": "Synthesis. Anchors: IC's own published all-hours average (1.807), Vantage measured mean 1.95, XM KIWAMI 2.0 and XM Standard 2.9, the 137-broker median 1.74, IG's published 2 pt out of hours and 5 pt in the rollover hour, XM Standard's measured 4.83 pt mean in the 17:00 ET hour, a forum report of 3 pt before the open, and 5-minute snapshot maxima of 7.0-12.7 pt at XM and 10.0 pt at Vantage (which understate second-scale spikes). Slippage figures are allowances, bracketed by the unsourced blog ranges of 10-20 pt at the open.",
+   "numbers": "Spread by New York time: 09:30-16:00 -> 2.0 pt; 16:00-16:55 -> 3.0 pt; 18:00-19:00 -> 5.0 pt; 19:00-09:30 -> 3.0 pt; spikes of 8-13 pt for 1-2 minutes at tier-1 news, at the open on event days and at holiday early closes. Slippage per market or stop fill: 1.0 pt normal; 5 pt in the first 2 minutes after 09:30 ET and at 08:30 / 14:00 ET releases; 10 pt or more through CPI, NFP and FOMC (or exclude those minutes). Round trip: 2.0 + 2.0 = 4.0 pt = 1.5 bp. On XM Standard the spread alone is 2.9 pt. Practical test: a strategy whose expectancy disappears between 2 and 4 points per round trip is not robust to broker choice.",
+   "source_urls": [
+    "https://www.ic.com/en/trading-pricing/spreads",
+    "https://k-sea.com/spread-stats/indices/",
+    "https://metatrader-vps.com/broker-data/spreads/nas100/",
+    "https://www.ig.com/uk/help-and-support/articles/681920-mt4-indices-product-details",
+    "https://www.xm.com/equity-indices",
+    "https://www.trade2win.com/threads/lowest-spreads-for-trading-us-indices-us500-us100.242549/",
+    "https://fortraders.com/blog/slippage-impact-prop-trading-performance"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Broker spreads on this symbol are not stable through time or consistent between a broker's own pages, so a single 'typical spread' cannot be applied to a multi-year backtest.",
+   "evidence": "Three documented cases: Exness Standard USTEC at about 3.6 pt on a demo feed in July 2026 versus 1.04-1.1 pt on real accounts in Nov-Dec 2026 (Exness itself advertises a 54% cut in August 2026); FP Markets 0.63-0.66 on its main sites versus 1.29 on its help centre; IC Markets' 2014 specification sheet with 2 pt by day and 4 pt at night versus 1.0 pt measured today, and its current official average of 1.807 versus 0.98 measured. In addition the index level itself has multiplied, so a fixed spread in points is a very different cost in basis points across years.",
+   "numbers": "Exness Standard: 360 MT5 points = about 3.6 pt (25 Jul 2026, demo server) versus 1.04 (15/11-14/12/2026). FP Markets: 0.63 / 0.66 versus 1.29. IC Markets: 2 pt day / 4 pt night (2014 sheet) versus min 1.0 / avg 1.807 published and median 1.0 / mean 0.98 measured in Nov-Dec 2026. 1 pt = 0.38 bp at 26,077 and 0.34 bp at 29,070 (25 Aug 2026).",
+   "source_urls": [
+    "https://exnessonlinetrading.com/live-spreads.html",
+    "https://copi-tools.com/blog/exness-spread",
+    "https://www.exness.com/indices/us-tech-100/",
+    "https://www.fpmarkets.com/en-au/indices/",
+    "https://portal-cn-helper.fpmarkets.com/en/indices/",
+    "https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf",
+    "https://www.ic.com/en/trading-pricing/spreads",
+    "https://k-sea.com/spread-stats/indices/"
+   ],
+   "confidence": "medium"
+  }
+ ],
+ "pitfalls": [
+  "Contract size is not standard: USD 1 per point per lot at most MT5 brokers, USD 10 at Eightcap and Darwinex (and on XM's MT5 symbol 'Nasdaq'), USD 100 per contract at IG, and 20 / 100 / 1000 exist elsewhere. Size positions from the symbol's own tick value and tick size, never from a hard-coded 'USD 1 per point'.",
+  "Minimum lot and step differ widely: 0.01 (FP Markets, Eightcap, Darwinex), 0.02 (Admirals), 0.05 (Exness), 0.1 (IC Markets, Vantage, BlackBull, probably Pepperstone and Fusion), 0.2 (ActivTrades), 1.0 on IC's MT4 AU entity. With a 0.1 minimum, a 50-point stop is at least USD 5 of risk, so percent-risk sizing can be impossible on a small account.",
+  "Digits and 'points' differ: 2 digits at most brokers, 1 digit at BlackBull and Darwinex, pip 0.1 at Exness. MT5 'points' are not index points (100-180 MT5 points = 1.0-1.8 index points on a 2-digit symbol); Eightcap's '14 pips' is presumably 1.4 index points. Any spread filter or stop distance expressed in MT5 points must be converted per symbol.",
+  "Published 'average' and 'from' spreads are not comparable between brokers: different windows (Pepperstone one month, Fusion one week, IC none stated), entities and account types. FP Markets shows 0.63-0.66 on one page and 1.29 on another; IC's official average (1.807) is nearly double an independent 30-day measurement (0.98). 'Fixed' spreads apply 'under normal market conditions' only.",
+  "Spreads change structurally over time: Exness Standard USTEC about 3.6 pt in July 2026 (demo feed) versus about 1.04-1.1 pt in Nov-Dec 2026; IC's 2014 sheet shows 2 pt by day and 4 pt at night. Applying today's 1 pt to a 2010-2026 backtest understates historical costs, all the more because the index was several times lower then, so 1-2 points was several basis points (rough orders of magnitude from general knowledge, not verified here: index near 2,000 in 2010 and near 4,000 in 2014).",
+  "Bar-history spread is not the real spread: on a Darwinex demo the M1 bar history gave 7 MT5 points while ticks gave 8.9 in the NY session and 10.45 over the day, and the bar spread has been practically constant since 2022. Tests on bars understate cost and hide the intraday pattern; use real ticks or an explicit spread schedule by hour.",
+  "Snapshot and 5-minute spread statistics miss the spikes lasting seconds at 08:30, 09:30, 10:00 and 14:00 ET. The 137-broker ranking is one timestamp on one day and says nothing about time of day. The measured maxima quoted here are lower bounds.",
+  "Daily break and rollover: no trading from about 23:59 to 01:00 server time (FTMO 23:50 to 01:05; Exness about 55 minutes on a UTC clock), and the widest spreads sit just before the close and just after the reopen (IG publishes 5 pt for the rollover hour; XM 4.8 pt and Vantage 3.8 pt measured in the 17:00 ET hour). 'Flat before the close' should mean flat by about 16:45-16:50 New York, with no entries in the first 10-15 minutes after 18:00.",
+  "US holiday early closes and the Sunday reopen produced the largest measured widenings (3x to 7x the median on 26 and 27 November 2026; up to 14.7 pt at one broker). The EA needs a holiday and early-close calendar, not only a clock.",
+  "Server time is not uniform: New York + 7 h at IC, Pepperstone, FP Markets, FTMO, Fusion and Eightcap, but UTC+0 at Exness, New York time at Darwinex, London time at IG and CET / CEST at ActivTrades. Hard-coded server hours break when the broker changes and during the weeks in March and October-November when US and European clocks are out of step. Derive sessions from New York time.",
+  "Margin and trading restrictions bite exactly when a scalper is active: IC, Exness and Admirals raise margin around the close, the weekend and news; FTMO forbids trading the affected instrument 2 minutes either side of high-impact news on funded standard accounts. Orders can be rejected or positions under-margined.",
+  "Stops level and freeze level are almost never published (only ActivTrades: 0.75 pt; Exness says 'refer to the trading platform'). A scalper with 3-10 point stops must read them from the symbol specification at run time and handle rejections and modifications refused near the price.",
+  "Overnight financing is 4-7 index points per night on a long position and is tripled once a week (Friday at most brokers, Wednesday per BlackBull's PDS): one accidental carry over the break costs more than several round trips. Cash index CFDs also receive dividend adjustments, which I did not quantify.",
+  "A commission or 'zero spread' account is not automatically cheaper: Exness Zero costs 1.25 pt all-in against 0.66 on Raw Spread and 0.73 on Pro; Darwinex adds 0.55 pt of commission to a 0.9-1.4 pt spread; the 'commission' columns of comparison sites usually refer to FX and do not apply to index CFDs.",
+  "EU retail leverage of 1:20 means about USD 1,300 of margin per USD 1 per point at 26,000; offshore entities of the same brands give 1:100 to 1:500 but under a different regulator and client-protection regime. The same brand name therefore hides different symbols, lot minima, spreads and leverage by entity.",
+  "Marketing and content-farm 'measurements' are unreliable: one article reports 0.7-0.8 pt at the open, below the brokers' own published 1.0 pt minimum, with no data. Look-alike domains appeared in search results (a Vantage typo domain, an XM clone, an unofficial Exness-named site): check the domain before trusting a specification.",
+  "IG is MT4-only as far as its pages show, and one contract is USD 100 per point: it is useful as a published spread schedule (1 / 2 / 5 points) but not as a target for an MT5 Expert Advisor.",
+  "Symbol names and suffixes change: Admirals renamed [NQ100] to US100 on 1 November 2025; suffixes vary by account (USTECm, NAS100.r, US100-T, US100.cash, US100Cash). The symbol must be an input and price history may be split across names.",
+  "Slippage depends on order type: stop and market orders in a fast market receive the next available price, limit orders do not slip but may not fill. No broker publishes a NAS100 slippage distribution (the standardised UK execution-quality reports were discontinued in 2021, according to my earlier notes in this research, source not retained). Log requested versus filled price in a forward test before trusting any allowance, including mine.",
+  "Several numbers above come from demo or 'trial' servers (Admirals, Darwinex, the July 2026 Exness capture): demo feeds can differ from live in spread and never show real slippage or rejections.",
+  "The futures comparison depends on size and assumptions: MNQ is not cheaper than a 1.0 pt CFD once commissions are included (0.33-0.55 bp against 0.38 bp), NQ is about half, and the futures spread I used (1-2 ticks) is not a recent measurement. With a CFD the broker is the counterparty and can change spreads, margin and symbol conditions unilaterally.",
+  "The independent dataset I relied on most (k-sea.com) is a single third-party site with an affiliate profile; its method and files are public and internally consistent, and its XM and Exness figures match the brokers' own pages and a second measurement, but it does not cover Pepperstone, FP Markets, Fusion, Eightcap, Admirals, BlackBull, Darwinex, ActivTrades, IG or FTMO."
+ ],
+ "open_questions": [
+  "What is the tick-level distribution of spread and of slippage (requested versus filled price) in the first 120 seconds after 09:30 ET and around the 08:30, 10:00 and 14:00 ET releases on the target broker? Nothing reliable was found; it has to be measured with a tick and fill logger on the target account.",
+  "What are the stops level and freeze level of each symbol? Only ActivTrades publishes one (0.75 pt); the others must be read from the MT5 symbol specification.",
+  "Why does IC Markets publish an average of 1.807 pt when a 30-day measurement on real accounts gives 0.98 pt? Which window and sessions does the published average cover?",
+  "Unconfirmed on official pages: Pepperstone NAS100 contract size and minimum lot on MT5; Fusion NAS100 contract size and minimum lot; FTMO minimum lot and typical spread for US100.cash; Vantage and Admirals official typical spreads; XM US100Cash conditions by entity; FP Markets offshore index leverage.",
+  "What is the current quoted spread of NQ and MNQ in ticks by time of day (2025-2026)? CME's Liquidity Tool covers NQ but needs a login, and the DataMine execution statistics are paid.",
+  "What was the spread path of the chosen broker from 2010 to 2026, so that a long backtest can be costed era by era rather than with today's value?",
+  "How large are dividend adjustments on the cash index CFD, and at what time are they applied (they should not affect a strategy that is flat before the daily break, but this was not verified)?",
+  "Does the project's own bid / ask tick data, if it exists for a broker symbol, reproduce the measured 0.9-1.0 pt cash-session spread and the 1.3-2.0 pt level just after the 18:00 ET reopen?",
+  "Is the Exness Raw Spread cost of about 0.66 pt all-in sustained over time and available in the user's jurisdiction, and what do live fills look like there compared with IC Markets or Pepperstone?",
+  "What is the live (not demo) spread at Darwinex and at Admirals, and how do they behave at the open?"
+ ]
+}

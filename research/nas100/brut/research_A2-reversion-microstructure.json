@@ -1,0 +1,972 @@
+{
+ "summary": "SCIENCE axis. 58 sources opened or returned by search; about 30 read in full or large part, the rest as abstract/excerpts (flagged per source). Cost benchmark used throughout: 1-2 NDX points = roughly 0.5-1 bp per round trip. Bottom line: (1) Mean reversion at 1-15 minutes in index futures is statistically real but is mostly tick-size/bid-ask bounce and about ten times smaller than the spread (Safari-Schmidhuber 2010-2023 tick data: out-of-sample R2 0.4-0.55 bp, 'markets seem to be efficient at minute scales'; MNQ falsification study: 11 of 14 five-minute signal families earn 0.07-1.5 points gross versus 2 points friction; Heston-Korajczyk-Sadka: only the 30-minute lag survives in mid-quotes). Gap fades, session-sweep reversals, ORB variants and machine-learning direction forecasts on NQ/MNQ all fail out of sample (preregistered test: 0 of 160 model cells beat a no-change forecast at 5-120 minutes). (2) The only index-level intraday effects with A/B-grade support are momentum-type and regime-dependent. Last-half-hour time-series momentum earns about 2.7 bp per day gross with no costs in the source papers, exists only when dealer gamma is negative or volatility is high, and vanished out of sample after 2013 except March-December 2020. The noise-area breakout with VWAP trailing stop is independently replicated (SPY Sharpe 1.32 for 2007-2024, QQQ 0.99 without retuning, about 2 bp net per trade, so it survives a 1-2 point spread on paper), but its Sharpe was 0.53 in 2000-2007 and -0.46 from September 2025 to August 2026, with PBO near 40%. (3) The US cash session has near-zero average return (3.4%/yr, Sharpe 0.23, first hour -1.2 bp); index returns accrue around the European open (1:30-3:30 ET, about 2.5 bp per night gross), which survives the futures spread only when conditioned on prior-day selling (Sharpe 1.1 after costs, ES 2004-2020). (4) Calendar alphas have decayed: the pre-FOMC drift of 49 bp (1994-2011) is 4.7 bp and insignificant for 2011-2019; end-of-day reversal and closing-auction effects are stock-level and have faded in mega-caps. The calendar is a risk filter, not an alpha source. (5) Volatility is far more predictable than direction (U-shape: 5-minute absolute return 0.095% at the open, 0.055% at noon, 0.105% into the close); volatility-targeted sizing reliably cuts tails but adds little Sharpe in real time. Dealer-gamma state flips momentum versus reversal by 1-3 bp over 30 minutes to 2 hours, yet market-maker gamma is not observable to retail and public open-interest proxies predict variance, not direction. (6) No credible net-of-cost evidence exists for fading VWAP deviations; VWAP is documented only as trend filter and trailing stop, and the published VWAP trend system earns under 1 bp per trade with zero slippage assumed. (7) Validation must assume 26-58% post-publication decay, count every trial, require t above 3, compute DSR and PBO, and keep a truly untouched holdout: a strategy with DSR near 1 and PBO 40% still lost money in its next 12 months. Figures marked 'my arithmetic' are my own conversions from numbers reported in the sources, not numbers reported by the authors.",
+ "sources": [
+  {
+   "type": "science",
+   "title": "Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study (arXiv 2605.04004)",
+   "url": "https://www.alphaxiv.org/abs/2605.04004",
+   "author": "M. Mesfin (independent researcher)",
+   "date": "2026-05",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "MNQ 5-min RTH bars, 947 days Dec 2021-Aug 2025, 2.0 pt round-trip friction, expanding walk-forward (OOS 2023, 2024, 2025), five acceptance gates. 14 signal families tested, none pass; 11 have gross edge 0.07-1.50 pts, below friction. ORB long 75-min hold +2.82 pts net (T=0.88, N=447); ORB short -3.45 (T=-3.16); gap-fill fade -1.92 pts (T=-0.44, N=766); Asia liquidity-grab fade -2.20 pts (T=-14.1); no post-news drift over 993 events. The author's own best signal (T=4.30) flips to T=-2.78 with a one-bar entry delay. Not peer reviewed, no roll adjustment, single 4-year sample."
+  },
+  {
+   "type": "science",
+   "title": "A Validated Volatility-Volume-Gap Classifier for Regime Identification in MNQ Intraday Data (arXiv 2605.11423)",
+   "url": "https://www.alphaxiv.org/abs/2605.11423",
+   "author": "M. Mesfin",
+   "date": "2026-05",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Day flag = abs first-30-min return, abs overnight gap and first-bar volume z-score all above the expanding 66.7th percentile: 40 of 947 days (4.2%). On flagged days 77.6% reverse from the intraday peak before the close (mean giveback 11.73 pts); next-day return +29.5 bp vs +3.9 bp. Opening return relates negatively to the last-30-min return (beta -0.0416, p=0.016, R2 0.046). All 8 directional strategies fail (best T=1.46, 127 OOS trades, 2024 negative). Useful as volatility flag only; N=40 events."
+  },
+  {
+   "type": "science",
+   "title": "Sequential Structure in Intraday Futures Data: LSTM vs Gradient Boosting on MNQ (arXiv 2605.17724)",
+   "url": "https://www.alphaxiv.org/abs/2605.17724",
+   "author": "M. Mesfin",
+   "date": "2026-05",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "944 days of MNQ 5-min RTH bars; target = close above the 10:30 open by more than 10 points (base rate 51.8%); walk-forward 2023/2024/2025. Combined OOS accuracy 50.00-50.89% (gradient boosting) and 50.59% (LSTM); permutation p-values 0.135, 0.390, 0.515; top features change every fold. First-hour OHLCV features do not predict the rest of the session."
+  },
+  {
+   "type": "science",
+   "title": "Do Time-Series Foundation Models Forecast Index-Futures Returns? A Preregistered Evaluation (arXiv 2611.12141)",
+   "url": "https://www.alphaxiv.org/abs/2611.12141",
+   "author": "R. Upadhyay",
+   "date": "2026-11",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "NQ (primary) and ES 1-min Databento data; train 2018-2022, validation 2023-2024, blind set 2025-01-01 to 2026-05-11 opened once, horizons 5/30/60/120 min. 0 of 160 model-representation-horizon-market cells beat a no-change forecast (Hansen SPA p=1.000); hold-out 0 of 120. Within-day RankIC of a trivial revert-to-mean rule is +0.35 at 30 min, about 95% reproduced by a sign-randomised random walk. For 5-min volatility a plain EWMA beats HAR (QLIKE ratio 0.955 NQ) and every model. Daily Kronos signal IC +0.116 but trading it (1 MNQ, 0.85 pt cost) made 4,682 USD versus 13,587 always-long."
+  },
+  {
+   "type": "science",
+   "title": "Evaluating the Predictive Validity of ICT's Accumulation-Manipulation-Distribution (AMD) Model on CME E-Mini NASDAQ-100 Futures (arXiv 2610.35887)",
+   "url": "https://www.alphaxiv.org/abs/2610.35887",
+   "author": "V. Taylor",
+   "date": "2026-07",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "NQ 15-min bars Jan 2022-Jul 2026, 1,140 days, 484 Asia-range false-breakout signal days. The mechanical reversal strategy yields 6 trades in 4 years; 57% of targets are hit before the 9:40 ET entry window. Bearish signal (Asia high swept in London) is right only 39.9% (p=0.002): inverted. Trend-aligned signals 62-71% correct, trend-opposed 25-30%: the sweep carries no reversal information beyond the daily trend. Outcome is close versus Asia midpoint, a coarse measure; cost track 6 NQ points round trip."
+  },
+  {
+   "type": "science",
+   "title": "Trends and Reversion in Financial Markets on Time Scales from Minutes to Decades (arXiv 2501.16772)",
+   "url": "https://www.alphaxiv.org/abs/2501.16772",
+   "author": "S. Safari, C. Schmidhuber (ZHAW / University of Zurich)",
+   "date": "2025-05",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "TickData end-of-minute prices for 16 futures (S&P 500, Eurostoxx, FTSE, Nikkei, rates, FX, commodities), 2010-2023. Trend horizons 2-16 min: next-minute return = -0.912% (t=-13.6) x trend t-stat plus tick-size step -0.282% (t=-12.5); cross-validated R2 0.42-0.55 bp. Reversion regime ends near 30 min; from 1 hour to 1 day weak trends persist (+0.132%, t=2.9) and strong trends revert (cubic -0.039%, t=-2.8), R2 0.009-0.02 bp. Authors: usable to reduce trading costs, 'not as a profitable trading strategy'. Short-horizon coefficients differ by asset class."
+  },
+  {
+   "type": "science",
+   "title": "Intraday Patterns in the Cross-Section of Stock Returns",
+   "url": "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+   "author": "S. Heston, R. Korajczyk, R. Sadka (Journal of Finance 65(4))",
+   "date": "2010",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "NYSE stocks 2001-2005, half-hour intervals: winners-minus-losers continuation of 3.01 bp at the same half-hour on following days, lasting up to 40 days. Short-lag reversal is mostly bid-ask bounce: with bid-to-bid, ask-to-ask or mid returns only the 30-min lag reversal is significant. After costs the strategy loses (about -14 to -20 bp); 'quite difficult to profit' without an exogenous reason to trade. Cross-sectional, not an index-direction signal."
+  },
+  {
+   "type": "science",
+   "title": "Intraday periodicity and volatility persistence in financial markets",
+   "url": "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf",
+   "author": "T. Andersen, T. Bollerslev (Journal of Empirical Finance 4)",
+   "date": "1997",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "S&P 500 futures 5-min returns, Jan 1986-Dec 1989, 991 days, 79,280 observations. Average absolute 5-min return is U-shaped: 0.095% in the morning, 0.055% around noon, 0.105% towards the cash close; J-shape on high-volatility days. Return autocorrelation is negligible (rho1 = 0.009) while absolute-return autocorrelation is 0.292: direction is unpredictable, volatility is."
+  },
+  {
+   "type": "science",
+   "title": "Intraday LeBaron effects",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/",
+   "author": "S. Bianco, F. Corsi, R. Reno (PNAS 106(28))",
+   "date": "2009",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "S&P 500 futures 1993-2007 (4,344 days), 84 five-minute returns per day, variance ratios at 10-30 min. Intraday serial correlation falls with predictable (HAR-forecast) volatility (coefficients about -6.3 to -7.8 x 1e-3) and rises with unexpected volatility (+12.7 to +17.6 x 1e-3); R2 3.5-4.9%. Daily AR(1) of returns only -0.0276: efficiency has increased. Suggests volatility surprise as a trend-versus-reversal regime variable."
+  },
+  {
+   "type": "science",
+   "title": "The Term Structure of Intraday Return Autocorrelations",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5227714",
+   "author": "R. Baule, S. Schlie, X. Zhou",
+   "date": "2025-04",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "US stock cross-section, high-frequency data: average intraday autocorrelations are mostly negative, reversals are strongest at the 15-minute horizon; continuation appears at sub-minute horizons in larger stocks, in stress and in the first half hour. Linked to intermediaries' inventory mean reversion, information asymmetry and option market-maker hedging. No trading-cost analysis in the abstract."
+  },
+  {
+   "type": "science",
+   "title": "Returns and Order Flow Imbalances: Intraday Dynamics and Macroeconomic News Effects (arXiv 2508.06788)",
+   "url": "https://www.alphaxiv.org/abs/2508.06788",
+   "author": "M. Takahashi (Hosei University)",
+   "date": "2025-10",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "E-mini S&P 500 best bid/offer data at one-second frequency, 1,490 days 2008-2013. Spread sits at the minimum tick (0.25); first-lag return response is negative in over 95% of intervals and all shocks dissipate within about one second. Around 10:00 ET macro releases price impact rises, liquidity is withdrawn, return volatility spikes in the first 5 minutes and order-flow volatility falls in the 5 minutes before. U-shaped intraday volatility and activity. No trading strategy tested."
+  },
+  {
+   "type": "science",
+   "title": "Push-response anomalies in high-frequency S&P 500 price series (arXiv 2511.06177)",
+   "url": "https://www.alphaxiv.org/abs/2511.06177",
+   "author": "D. Vlasiuk, M. Smirnov",
+   "date": "2025-11",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "SPY NBBO mid-quotes Jan 2018-Dec 2023, event-time lags from 1 to 500,000. Expected response is about zero at short lags; at lags of roughly 5,000-150,000 events large pushes are followed by reversal, and large negative pushes are followed by stronger positive responses than the mirror case (buy-the-dip asymmetry). Effects in standardised units, no transaction-cost overlay, tradability not shown."
+  },
+  {
+   "type": "science",
+   "title": "Intraday price reversals in the US stock index futures market: A 15-year study",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949",
+   "author": "J. Grant, A. Wolf, S. Yu (Journal of Banking and Finance 29(5))",
+   "date": "2005",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "S&P 500 futures Nov 1987-Sep 2002; opening filters of 0.10/0.20/0.30% versus prior close. About 10 minutes of continuation, then a long series of significant reversals, stronger after large positive opens. 'The significance of intraday price reversals is sharply reduced when gross trading results are adjusted by a bid-ask proxy for transactions costs.'"
+  },
+  {
+   "type": "science",
+   "title": "Intraday price reversals for index futures in the US and Hong Kong",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722",
+   "author": "A. Fung, D. Mok, K. Lam (Journal of Banking and Finance 24)",
+   "date": "2000",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "S&P 500 futures tick data Sep 1993-Jun 1996 (700 days): reversals follow large opening price changes, with magnitude positively related to the initial move; profitable after costs 'even though these may not be very significant'."
+  },
+  {
+   "type": "science",
+   "title": "Nasdaq-100 Index Futures: Intraday Momentum or Reversal?",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168",
+   "author": "S. Yu, J. Rentzler, A. Wolf",
+   "date": "2005",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "NQ futures show both intraday momentum and reversal depending on the sign of yesterday's and the overnight return and on Mondays; overnight returns are predominantly followed by reversals; structure concentrated in the opening hours. No numbers available from the abstract."
+  },
+  {
+   "type": "science",
+   "title": "Market intraday momentum",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+   "author": "L. Gao, Y. Han, S. Li, G. Zhou (Journal of Financial Economics 129)",
+   "date": "2018",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "SPY 1993-2013: the first half-hour return (from previous close) predicts the last half-hour return, R2 1.6% (2.6% adding the 15:00-15:30 return), recursive OOS R2 1.4-2.0%. Timing strategy 6.67%/yr, SD 6.19%, Sharpe 1.08; high-volatility tercile 14.73%/yr (Sharpe 1.63) versus 0.54%/yr (Sharpe 0.18) in low volatility; stronger on high-volume, recession and macro-news days; holds for QQQ among 10 other ETFs. Excluding the financial crisis the slope drops from 6.51 to 3.82 and R2 from 1.5% to 0.6% (appendix at guofuzhou.github.io/Appendix_IntraDay.pdf)."
+  },
+  {
+   "type": "science",
+   "title": "Hedging demand and market intraday momentum",
+   "url": "https://academicweb.nd.edu/~zda/intramom.pdf",
+   "author": "G. Baltussen, Z. Da, S. Lammers, M. Martens (Journal of Financial Economics 142)",
+   "date": "2021",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "60+ futures 1974-May 2020 incl. NQ (1996-2020). Rest-of-day return predicts the last 30 minutes: equity futures slope 4.18 (t=7.29), R2 2.45%, OOS R2 2.88%; first-half-hour signal OOS R2 -1.71%. Equity-index strategy 6.86%/yr, Sharpe 1.73, success rate 0.55; always-long last half hour 0.44%/yr. 'We do not consider transaction costs.' S&P days with negative net gamma: slope 6.63 (t=4.78), R2 3.58%; non-negative gamma: 0.82 (t=1.03), R2 0.05%. Effect reverts over the next days (price pressure)."
+  },
+  {
+   "type": "science",
+   "title": "Understanding intraday momentum strategies",
+   "url": "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+   "author": "C. Rosa (Journal of Futures Markets 42(12))",
+   "date": "2022",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "E-mini S&P 500 5-min data Sep 1997-Dec 2020 (also NQ and DJIA futures). Out of sample, after Gao et al.'s 2013 sample end, 'the predictability disappears', which the author reads as likely data mining. A Markov-switching model finds a high-predictability state that between 2014 and 2020 occurred only March-December 2020. Success rate, return per trade and Sharpe rise with a threshold on the absolute signal; total return is hump-shaped. Abstract and introduction read (introduction via vlex mirror); tables not read."
+  },
+  {
+   "type": "science",
+   "title": "Intraday time series momentum: Global evidence and links to market characteristics",
+   "url": "https://doi.org/10.1016/j.finmar.2021.100619",
+   "author": "Z. Li, A. Sakkas, A. Urquhart (Journal of Financial Markets)",
+   "date": "2021",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "16 developed equity markets (US 2000-2017): pooled first-to-last half-hour coefficient 2.68 (t=7.53); intraday momentum is stronger with low liquidity, high volatility and discrete information arrival."
+  },
+  {
+   "type": "praticien",
+   "title": "Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY) (Swiss Finance Institute RP 24-97)",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172",
+   "author": "C. Zarattini, A. Aziz, A. Barbon",
+   "date": "2024-05 (rev. 2025-09)",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "SPY 1-min May 2007-Apr 2024. Noise area = open x (1 +- 14-day average absolute move from open at that time of day), gap-adjusted; entries at HH:00/HH:30 on a band break; trailing stop at max(band, VWAP); flat at close. Unlevered: 380% total, IRR 9.7%, Sharpe 1.24, MDD 12%, hit ratio 43%; band-only stop Sharpe 0.61. With volatility-targeted leverage up to 4x: 1,985%, 19.6%/yr, Sharpe 1.33, MDD 25%, 7,668 trades. Costs 0.0035 USD/share + 0.001 USD/share slippage. Authors run a trading business (commercial interest). Full PDF also at concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf."
+  },
+  {
+   "type": "science",
+   "title": "'Beat the Market' Revisited: An Independent Replication and Statistical Audit of an Intraday Momentum Strategy (SSRN 7323419)",
+   "url": "https://doi.org/10.2139/ssrn.7323419",
+   "author": "J. E. Delgado (independent)",
+   "date": "2026",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "TradeStation SPY 1-min Jan 2000-14 Aug 2026 plus QQQ. Replicates the paper window (1,989%, Sharpe 1.317, MDD -24.5%, 7,742 trades) only with typical-price VWAP and VWAP confirmation at entry. By period: 2000-2007 Sharpe 0.53; 2007-2024 1.31; May 2024-Aug 2025 +19.3% (Sharpe 1.06); Sep 2025-Aug 2026 -8.1% (Sharpe -0.46, MDD -17.4%). 25-point grid Sharpe 0.82-1.20; CSCV PBO 38-41%; DSR ~1 with 80 logged trials. QQQ untuned Sharpe 0.987, 14.5%/yr, MDD -30.3%; IWM 0.45. 91% of losers exit via the dynamic stop; long leg Sharpe ~0.90, short ~0.56. Most intuitive add-ons (VIX filters, profit locks, breakeven stops, daily loss limits) were rejected."
+  },
+  {
+   "type": "praticien",
+   "title": "Volume Weighted Average Price (VWAP): The Holy Grail for Day Trading Systems",
+   "url": "https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf",
+   "author": "C. Zarattini, A. Aziz",
+   "date": "2023-11",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "QQQ/TQQQ 1-min, 2 Jan 2018-28 Sep 2023. Always in the market: long above session VWAP, short below, reverse when a 1-min bar closes across VWAP, flat at 16:00. QQQ: 25,000 -> 192,656 USD (671%), Sharpe 2.1, MDD 9.4%, 21,967 trades. Red flags: zero slippage assumed, commission 0.0005 USD/share, about 15 trades per day, promotional title, authors sell trading services. VWAP is used as a trend filter, not as a reversion anchor."
+  },
+  {
+   "type": "science",
+   "title": "Improving Mean-Reversion Strategy Performance: The Effect of Signal Thresholds under Volatility-Driven Market Noise",
+   "url": "https://fe.deanfrancis.press/article/download/1214/1215/4819",
+   "author": "K. Tian",
+   "date": "2026-10",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Minute-level VWAP mean-reversion on SPY, QQQ, AAPL with rolling VWAP windows of 10-60 min and deviation thresholds of 0-0.5%, costs 0-5 bp. Reports only qualitatively that the zero-threshold version has 'modest Sharpe ratios once realistic costs are applied' and that 0.1-0.2% or volatility-scaled thresholds help. No performance numbers, low-tier venue: weak evidence."
+  },
+  {
+   "type": "science",
+   "title": "A Systematic Backtest of Five Intraday Trading Strategies Across U.S. ETFs and Equities (OSF pre-registration)",
+   "url": "https://doi.org/10.17605/osf.io/ew7ng",
+   "author": "N. Semu",
+   "date": "2026-10",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Pre-registration only, no results yet: VWAP mean reversion, opening range breakout, fair value gaps, liquidity sweeps and order blocks on SPY, QQQ, IWM, AAPL, JPM, XOM; 5-min bars; in-sample 2022-2024, untouched out-of-sample 2025. Worth re-checking when results are posted."
+  },
+  {
+   "type": "science",
+   "title": "The Overnight Drift (NY Fed Staff Report 917; Review of Financial Studies 36(9))",
+   "url": "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+   "author": "N. Boyarchenko, L. Larsen, P. Whelan",
+   "date": "2023",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "E-mini S&P 500 mid-quotes 1998-2020. 2:00-3:00 ET return 1.48 bp/day (t=7.1), positive in 20 of 23 years; opening hour -1.2 bp (t=2.6); other intraday hours flat. Strategies 2004-2020: long 2:00-3:00 Sharpe 1.10 gross, -0.54 after bid-ask; long 1:30-3:30 6.21%/yr gross (Sharpe 1.30), 1.91%/yr (Sharpe 0.26) net; conditioned on negative closing order flow Sharpe 1.78 gross, 1.10 net (4.04%/yr). Close-to-open 4.62% and open-to-close 4.20% gross become 0.38% and -0.05% after spread. Mechanism: dealer inventory risk."
+  },
+  {
+   "type": "science",
+   "title": "Market Return Around the Clock: A Puzzle (JFQA 58(3))",
+   "url": "https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3",
+   "author": "O. Bondarenko, D. Muravyev",
+   "date": "2023",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "ES futures 2004-July 2018 (extended to 1998). The four hours around the European open account for the whole average market return: 1:30-3:30 ET 5.90%/yr, t=5.85, Sharpe 1.54, max drawdown 8.44%. US session 9:30-16:15: 3.44%/yr, t=0.89, Sharpe 0.23, max drawdown 44.55%; post-close 16:15-18:00 -2.83%/yr (t=-2.89). EU-open return predicted by the prior-day VIX change (R2 7.2%). Abstract plus internet appendix tables read."
+  },
+  {
+   "type": "science",
+   "title": "Does Overnight News Explain Overnight Returns? (arXiv 2507.04481)",
+   "url": "https://www.alphaxiv.org/abs/2507.04481",
+   "author": "P. Glasserman, K. Krstovski, P. Laliberte, H. Mamaysky (Columbia)",
+   "date": "2025-07",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "S&P 500 stocks, open/close prices, news 1996-2022. Overnight minus intraday return averages 2.75 bp/day (about 7.2%/yr) since 2000; characteristics-adjusted intraday shortfall -3.6 bp (2001-2022, significant) but -3.1 bp and not significant for 2011-2022. Authors: 'because of the extreme turnover required ... our findings fall short of being a viable trading strategy'."
+  },
+  {
+   "type": "contexte",
+   "title": "Strikingly Suspicious Overnight and Intraday Returns (arXiv 2010.01727)",
+   "url": "https://www.alphaxiv.org/abs/2010.01727",
+   "author": "B. Knuteson",
+   "date": "2020-10",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Cumulative returns to 30 Sep 2020 from Yahoo data: SPY since 1993 +1,288% overnight versus -8% intraday; NASDAQ Composite +3,402% overnight versus -30% intraday. Footnote: in US indices the divergence stopped in 2008. Polemical manipulation thesis, not peer reviewed, no cost analysis; the descriptive numbers are reproducible."
+  },
+  {
+   "type": "science",
+   "title": "A tug of war: Overnight versus intraday expected returns (Journal of Financial Economics 134)",
+   "url": "https://personal.lse.ac.uk/polk/research/TugOfWar.pdf",
+   "author": "D. Lou, C. Polk, S. Skouras",
+   "date": "2019",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "US stocks 1993-2013: overnight and intraday return components each persist and reverse into the other for years. Sorting on last month's overnight return earns +3.47%/month overnight (t=16.6) and -3.24%/month intraday. Momentum profits accrue overnight. Cross-sectional clientele effect, not an index-timing rule."
+  },
+  {
+   "type": "science",
+   "title": "Asset pricing: A tale of night and day (Journal of Financial Economics 138)",
+   "url": "https://faculty.haas.berkeley.edu/hender/CAPMday-night.pdf",
+   "author": "T. Hendershott, D. Livdan, D. Roesch",
+   "date": "2020",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "US stocks 1992-2016 (and 39 countries): returns rise with beta overnight (+14 bp per unit beta) and fall with beta intraday (-15 bp per unit beta); the highest-beta decile earns -8 bp during the day and +20 bp at night. High-beta assets such as Nasdaq names have had no intraday long premium."
+  },
+  {
+   "type": "science",
+   "title": "The Pre-FOMC Announcement Drift (Journal of Finance 70(1))",
+   "url": "https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf",
+   "author": "D. Lucca, E. Moench",
+   "date": "2015",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "S&P 500, Sep 1994-Mar 2011, 131 scheduled meetings: 48.8 bp average return from 14:00 the day before to 14:00 on FOMC day (t above 4.5) versus 0.4 bp in other 24-hour windows; 33.5 bp from prior close to 14:00; 0.2 bp from 14:00 to the close. Annualised Sharpe 1.14; about 80% of the annual excess return. No transaction-cost model. NY Fed Staff Report 512 version also returned by search."
+  },
+  {
+   "type": "science",
+   "title": "The disappearing pre-FOMC announcement drift (Finance Research Letters 40)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/",
+   "author": "A. Kurov, M. Wolfe, T. Gilbert",
+   "date": "2021",
+   "grade": "A",
+   "read_status": "full_text",
+   "key_ideas": "Original period Sep 1994-Mar 2011: 49.2 bp (SE 10.7, 131 meetings) versus 0.9 bp on other days. Apr 2011-Dec 2019: 4.7 bp (SE 6.0, 70 meetings) versus 3.8 bp on other days. Meetings with press conference: 44.5 bp for 2011-2015 (20 obs) but 9.2 bp, not significant, for 2016-2019. Decline is linked to lower uncertainty (VIX 17.7 -> 14.7)."
+  },
+  {
+   "type": "science",
+   "title": "Premium for Heightened Uncertainty: Explaining Pre-Announcement Market Returns (NBER WP 25817, rev. March 2020)",
+   "url": "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf",
+   "author": "G. X. Hu, J. Pan, J. Wang, H. Zhu",
+   "date": "2020",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "S&P 500 futures Sep 1994-May 2018, window from 16:00 the previous day to 5 minutes before the release: FOMC 27.1 bp (t=5.95, N=190), nonfarm payrolls 10.1 bp (t=3.63), ISM 9.1 bp (t=2.10), GDP 7.5 bp (t=2.08); CPI -2.1 bp and PPI -0.6 bp not significant. Return in the +-5 minute announcement window is not significant for any release. Day after a VIX spike: +57.2 bp close-to-close (t=3.24, N=202). Non-event days -0.85 bp. Working-paper version read."
+  },
+  {
+   "type": "science",
+   "title": "How Much Do Investors Care About Macroeconomic Risk? Evidence from Scheduled Economic Announcements (JFQA 48(2))",
+   "url": "https://repository.upenn.edu/server/api/core/bitstreams/80bbba5b-87be-4a72-84aa-d1ced5dd0b62/content",
+   "author": "P. Savor, M. Wilson",
+   "date": "2013",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "CRSP value-weighted daily excess returns 1958-2009: 11.4 bp on CPI/PPI, employment and FOMC announcement days (1,450 days) versus 1.1 bp on other days (11,641 days), difference t=3.77; 8.7 bp (1958-1983) and 11.4 bp (1984-2009) by half-sample. Daily close-to-close effect, not an intraday rule."
+  },
+  {
+   "type": "science",
+   "title": "More Than 100% of the Equity Premium: How Much Is Really Earned on Macroeconomic Announcement Days?",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3469703",
+   "author": "R. Ernst, T. Gilbert, C. Hrdlicka",
+   "date": "2019-10",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "The announcement-day premium in prior work is inflated by inadvertent sample selection and by the timing of releases within the month. Using the full set of macro variables and day-of-month fixed effects, announcements account for about half of the equity premium and Sharpe ratios are similar on announcement and non-announcement days."
+  },
+  {
+   "type": "science",
+   "title": "End-of-Day Reversal",
+   "url": "https://academicweb.nd.edu/~zda/EOD.pdf",
+   "author": "G. Baltussen, Z. Da, A. Soebhag",
+   "date": "2024",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "US stocks Jan 1993-Dec 2024: intraday losers outperform winners in the last half hour, value-weighted 3.55 bp/day (t=11.05, about 8.9%/yr gross), equal-weighted 5.81 bp/day. Authors caution it 'might not be exploitable by many investors after accounting for transaction costs'. Cross-sectional long-short, not an index signal."
+  },
+  {
+   "type": "science",
+   "title": "The End-of-Day Reversal After 2019: A Pre-Registered Test on S&P 500 Stocks Excluding Heavily Traded Names (arXiv 2611.09286)",
+   "url": "https://www.alphaxiv.org/abs/2611.09286",
+   "author": "Vidovich, Zerjal (independent)",
+   "date": "2026-11",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Pre-registered replication on SIP data with released code: 3.13 bp/day (t=7.5) for 2016-2019, -0.05 bp (t~0) for 2020-2022, 3.05 bp (t=3.0) for 2023-Oct 2026; none of 2024, 2025, 2026 individually significant. In the 80 largest stocks the effect fell from 3.88 bp to 0.33 bp (t=0.18). Gross of costs. Design drafted with an AI model, independent authors."
+  },
+  {
+   "type": "science",
+   "title": "Who trades at the close? Implications for price discovery and liquidity (Journal of Financial Markets 66)",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S1386418123000502",
+   "author": "V. Bogousslavsky, D. Muravyev",
+   "date": "2023",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "Closing auction share of volume rose from 3.1% (2010) to 7.5% (2018). Average absolute auction price deviation 8.1 bp versus half-spread 7.6 bp; deviations reverse almost fully overnight. Auction volume spikes on index rebalancing, option expiration and month-end days. Stock-level and after 16:00 ET: not usable for a flat-before-close index EA."
+  },
+  {
+   "type": "science",
+   "title": "Do S&P 500 Options Increase Market Volatility? Evidence from 0DTEs",
+   "url": "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+   "author": "G. Adams, C. Dim, B. Eraker, J.-S. Fontaine, C. Ornthanalai, G. Vilkov",
+   "date": "2026-07 (draft)",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "0DTE expiry days lower 10-min realised volatility by 61 annualised bp (about 7% of the 9.10% mean); 1 SD of market-maker 0DTE net gamma lowers next-10-min volatility by 23 bp for about an hour. After a 10-min move, continuation is positive (about 0.7 bp at 1-2 h) in the lowest gamma quartile and negative (1-2 bp reversal) in the highest; difference 1-3 bp, significant. 'This result does not translate into a feasible trading strategy since the market makers' net gamma is not observable to other investors.'"
+  },
+  {
+   "type": "science",
+   "title": "Does 0DTE Options Trading Increase Volatility?",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358",
+   "author": "J. Brogaard, J. Han, P. Won",
+   "date": "2026-10 (revised)",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "Opposite conclusion: a 1 SD increase in 0DTE trading raises volatility by 15.1% of its mean; 0DTE is 62% of index option volume; the retail component has about three times the effect; amplified on macro announcement days; holds after controlling for dealer net gamma."
+  },
+  {
+   "type": "science",
+   "title": "Gamma Fragility",
+   "url": "https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf",
+   "author": "A. Barbon, A. Buraschi",
+   "date": "2021-03",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Dealer inventories from ISE/GEMX/PHLX open-close data, Jan 2010-May 2020, 2,700 stocks plus S&P 500, Dow, Nasdaq 100, Russell 2000. A 1 SD rise in dealer gamma imbalance lowers the absolute daily return by 5-25 bp (mean 180 bp) and lowers intraday return autocorrelation by 1.5-2% at 5, 10, 20, 30 and 60 min (t from -2.35 to -4.83). Unconditional intraday autocorrelation is zero; 13% of days exceed +0.20 and 8% fall below -0.20. Stronger in illiquid names; no trading strategy."
+  },
+  {
+   "type": "science",
+   "title": "The Intraday Gamma-Variance Channel with Public Options Data",
+   "url": "https://doi.org/10.2139/ssrn.7202999",
+   "author": "D. Ardia, Vaudescal",
+   "date": "2026",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "Five years of half-hour SPX data: 1 SD higher net gamma from public open interest (non-0DTE) is followed by about 36% lower next-bar realised variance; replicates with SPY and QQQ options; the 0DTE gamma term is null (beta 0.007, p=0.67). A retail-accessible gamma proxy forecasts variance, not direction."
+  },
+  {
+   "type": "science",
+   "title": "Gamma exposure and next-day index volatility (master's thesis, NHH)",
+   "url": "https://hdl.handle.net/11250/5601662",
+   "author": "Sejersted, Rortveit",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Prior-day dealer gamma exposure predicts lower next-day volatility; short-gamma states amplify volatility 5-8 times more than long-gamma states dampen it. Title paraphrased from the repository record; abstract only."
+  },
+  {
+   "type": "science",
+   "title": "Volatility-Managed Portfolios (Journal of Finance 72(4))",
+   "url": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12513",
+   "author": "A. Moreira, T. Muir",
+   "date": "2017",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Scaling monthly exposure by the inverse of last month's realised variance gives a market alpha of 4.9%/yr, appraisal ratio 0.33 and about 25% higher Sharpe; authors argue it survives costs of 1-14 bp. In-sample, ex-post scaled."
+  },
+  {
+   "type": "science",
+   "title": "On the performance of volatility-managed portfolios (Journal of Financial Economics)",
+   "url": "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+   "author": "S. Cederburg, M. O'Doherty, F. Wang, X. Yan",
+   "date": "2020",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "103 equity strategies: the real-time volatility-managed combination beats the unmanaged strategy in only 45 of 103 cases on Sharpe and 31 of 103 on certainty-equivalent return. For the market the real-time Sharpe is 0.42 versus 0.46 unmanaged (0.53 ex-post optimal). Gains are an in-sample artefact of unstable parameters."
+  },
+  {
+   "type": "science",
+   "title": "Do limits to arbitrage explain the benefits of volatility-managed portfolios? (Journal of Financial Economics)",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0304405X21000775",
+   "author": "P. Barroso, A. Detzel",
+   "date": "2021",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "After transaction costs, volatility-managed versions of factors other than the market earn zero alpha (turnover up to 15 times higher); the managed market portfolio works only when sentiment is high."
+  },
+  {
+   "type": "science",
+   "title": "The Impact of Volatility Targeting (Journal of Portfolio Management 45(1))",
+   "url": "https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf",
+   "author": "C. Harvey, E. Hoyle, R. Korgaonkar, S. Rattray, M. Sargaison, O. Van Hemert",
+   "date": "2018",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "S&P 500 futures 1988-2017, cost 1 bp of notional: unscaled Sharpe 0.50; volatility-scaled 0.57-0.60 with daily-data estimates and 0.59-0.63 with 5-minute realised volatility (best: 15-40 day averaging). The 1% left tail of monthly returns improves from -11.2% to between -7.5% and -9.4%; volatility of volatility falls from 3.8% to 1.1-2.1%. Scaling constant chosen ex post."
+  },
+  {
+   "type": "science",
+   "title": "Conditional Volatility Targeting (Financial Analysts Journal 76(4))",
+   "url": "https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853",
+   "author": "D. Bongaerts, X. Kang, M. van Dijk",
+   "date": "2020",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "10 equity markets, 1972-2019, costs 3-5 bp, no ex-post scaling. Conventional volatility targeting adds only 0.04 Sharpe on average, raises maximum drawdown in 4 markets and expected shortfall in 8 of 10. Rescaling only in the extreme volatility quintiles adds 0.07 Sharpe in all 10 markets (significant only in the US and Hong Kong), cuts maximum drawdown by 6.6 points on average and needs less turnover (1.4 vs 2.1)."
+  },
+  {
+   "type": "science",
+   "title": "The Probability of Backtest Overfitting (Journal of Computational Finance 20(4))",
+   "url": "https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf",
+   "author": "D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",
+   "date": "2017",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Combinatorially symmetric cross-validation: T x N matrix of per-period P&L for N trials, S even blocks, every choice of S/2 blocks as training set (S=16 gives 12,870 splits), pick the in-sample best, record its out-of-sample relative rank as a logit; PBO = share of splits with logit <= 0."
+  },
+  {
+   "type": "science",
+   "title": "Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance (Notices of the AMS 61(5))",
+   "url": "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+   "author": "D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",
+   "date": "2014",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "Expected maximum Sharpe of N zero-skill trials ~ (1-g) Z^-1[1-1/N] + g Z^-1[1-1/(N e)], g = 0.5772. With N=10 the expected best in-sample Sharpe is 1.57 at zero true skill; with 5 years of data no more than 45 independent configurations should be tried; 7 configurations suffice to find Sharpe 1 on a 2-year backtest."
+  },
+  {
+   "type": "science",
+   "title": "The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting and Non-Normality (Journal of Portfolio Management 40(5))",
+   "url": "https://davidhbailey.com/dhbpapers/deflated-sharpe.pdf",
+   "author": "D. Bailey, M. Lopez de Prado",
+   "date": "2014",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "DSR = Z[(SR - SR0) sqrt(T-1) / sqrt(1 - skew x SR + ((kurt-1)/4) SR^2)], with SR0 the expected maximum Sharpe over N trials scaled by the cross-trial Sharpe variance. Example: annualised Sharpe 2.5 over 5 years of daily data, 100 trials, skew -3, kurtosis 10 gives DSR 0.9004, below the 0.95 bar (it would pass with 46 trials)."
+  },
+  {
+   "type": "science",
+   "title": "... and the Cross-Section of Expected Returns (Review of Financial Studies 29(1))",
+   "url": "https://people.duke.edu/~charvey/Research/Published_Papers/P118_and_the_cross.PDF",
+   "author": "C. Harvey, Y. Liu, H. Zhu",
+   "date": "2016",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "316 published factors: after multiple-testing adjustment a new factor needs t above 3.0; 'most claimed research findings in financial economics are likely false'."
+  },
+  {
+   "type": "science",
+   "title": "Backtesting (Journal of Portfolio Management)",
+   "url": "https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF",
+   "author": "C. Harvey, Y. Liu",
+   "date": "2015",
+   "grade": "A",
+   "read_status": "partial",
+   "key_ideas": "The Sharpe haircut for multiple testing is non-linear: above 50% when the annualised Sharpe is below 0.4, at most about 25% when it is above 1.0. The usual flat 50% discount is wrong in both directions."
+  },
+  {
+   "type": "science",
+   "title": "Does Academic Research Destroy Stock Return Predictability? (Journal of Finance 71(1))",
+   "url": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12365",
+   "author": "R. D. McLean, J. Pontiff",
+   "date": "2016",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "97 predictors: returns are 26% lower out of sample and 58% lower after publication; about 32 points attributed to publication-informed trading."
+  },
+  {
+   "type": "science",
+   "title": "Anomalies across the globe: Once public, no longer existent? (Journal of Financial Economics 135)",
+   "url": "https://ideas.repec.org/a/eee/jfinec/v135y2020i1p213-230.html",
+   "author": "H. Jacobs, S. Mueller",
+   "date": "2020",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "In the US anomaly returns fall about 36% post-sample and 60-65% post-publication; no reliable decline in 38 other markets. Decay is strongest in the most arbitraged market, i.e. the US."
+  },
+  {
+   "type": "science",
+   "title": "How and When are High-Frequency Stock Returns Predictable? (NBER WP 30366)",
+   "url": "https://doi.org/10.3386/w30366",
+   "author": "Y. Ait-Sahalia, J. Fan, L. Xue, Y. Zhou",
+   "date": "2022",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "High-frequency returns and durations are predictable to a large extent but only over very short horizons; the paper quantifies the value of milliseconds of latency. The predictability that exists is not accessible to a retail spread-paying EA."
+  },
+  {
+   "type": "science",
+   "title": "Microstructure noise components of the S&P 500 index: variances, autocorrelations and correlations",
+   "url": "https://eprints.lancs.ac.uk/id/eprint/77342/1/Microstructure_noise_components_December_2015.pdf",
+   "author": "S. Taylor (Lancaster University)",
+   "date": "2015",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "ES versus SPY one-minute price changes 2010-2012: autocorrelations are negative at lags 1-10 but only a few lags are significant, consistent with bid-ask and tick noise rather than exploitable reversal. Search excerpt only."
+  },
+  {
+   "type": "praticien",
+   "title": "The IBS Effect: Mean Reversion in Equity ETFs",
+   "url": "https://qusma.com/wp-content/uploads/2013/09/The-IBS-Effect-Mean-Reversion-in-Equity-ETFs.pdf",
+   "author": "QUSMA blog",
+   "date": "2013",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Daily (not intraday) mean reversion keyed to where the close sits in the day's range; notes that NQ mean-reverts mostly overnight and that a post-close effect disappeared around August 2010. Requires overnight holding; context only."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "Mean reversion at 1-15 minutes in equity index futures is statistically significant but is dominated by tick-size and bid-ask effects and is roughly ten times smaller than a 1-2 point CFD spread; it is not tradable by a spread-paying EA.",
+   "evidence": "Safari and Schmidhuber (TickData end-of-minute prices, 16 futures including S&P 500, 2010-2023): for trend horizons of 2-16 minutes the next-minute return loads negatively on trend strength (-0.912% of one standard deviation per unit of trend t-statistic, t=-13.6) plus a tick-size step (-0.282%, t=-12.5); cross-validated R2 is 0.42-0.55 basis points; the reversal regime ends near 30 minutes and from about 1 hour weak trends persist (+0.132%, t=2.9). The authors say the pattern 'may be used to reduce trading costs, but not as a profitable trading strategy'. Mesfin's MNQ study finds reversal after Asia-session expansion bars and liquidity grabs with gross edge of 0.2-0.8 points against 2.0 points friction, and 11 of 14 signal families below friction. Heston-Korajczyk-Sadka show short-lag reversal is mostly bid-ask bounce: in mid-quote returns only the 30-minute lag is significant. Andersen-Bollerslev report a 5-minute S&P futures return autocorrelation of 0.009; Takahashi finds ES return and order-flow shocks dissipate within one second with the spread pinned at one tick. Upadhyay shows a naive within-day revert-to-mean rule scores RankIC +0.35 at 30 minutes on NQ, about 95% of which a random walk reproduces.",
+   "numbers": "Predicted reversal after a 2-sigma 2-16 minute move = about 2% of a one-minute standard deviation, i.e. roughly 0.1 bp on NQ (my arithmetic, assuming a one-minute SD of 3-7 bp) versus 0.5-1 bp spread. Out-of-sample R2 0.42-0.55 bp. MNQ gross edges 0.07-1.50 points versus 2.0 points friction.",
+   "source_urls": [
+    "https://www.alphaxiv.org/abs/2501.16772",
+    "https://www.alphaxiv.org/abs/2605.04004",
+    "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+    "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf",
+    "https://www.alphaxiv.org/abs/2508.06788",
+    "https://www.alphaxiv.org/abs/2611.12141"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Reversal after large opening gaps was documented in S&P 500 futures up to 2002 but lost significance once bid-ask costs were included; gap fades on MNQ in 2021-2025 are negative after costs.",
+   "evidence": "Grant, Wolf and Yu (S&P 500 futures, Nov 1987-Sep 2002, opening filters 0.10/0.20/0.30%): about 10 minutes of continuation followed by significant reversals, stronger after large positive opens; significance 'sharply reduced' after a bid-ask proxy for costs. Fung, Mok and Lam (S&P futures ticks, Sep 1993-Jun 1996): reversal grows with the opening move; profits after costs 'may not be very significant'. Yu, Rentzler and Wolf (NQ): momentum or reversal depending on the sign of the previous day's and overnight return. Mesfin (MNQ walk-forward 2023-2025): gap-fill fade at 09:30 nets -1.92 points (T=-0.44, N=766, outcome SD 117 points), -1.05 at 09:45, -1.43 at 10:00; a gap-continuation short had T=1.46 on 35 trades and a negative 2024.",
+   "numbers": "Gap filter +-0.20%; continuation about 10 minutes; MNQ fade net -1.05 to -1.92 points per trade with 2.0 points friction (gross about 0 to +1 point).",
+   "source_urls": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The US cash session has had close to zero average return; index returns accrue overnight, concentrated at the European open (1:30-3:30 ET). An unconditional intraday long bias has no support, least of all for high-beta Nasdaq exposure, and the overnight drift survives spreads only when conditioned on prior-day selling.",
+   "evidence": "Bondarenko-Muravyev (ES 2004-2018): US session 9:30-16:15 earns 3.44%/yr (t=0.89, Sharpe 0.23, max drawdown 44.55%) while 1:30-3:30 ET earns 5.90%/yr (t=5.85, Sharpe 1.54, max drawdown 8.44%). Boyarchenko et al. (ES 1998-2020): 2:00-3:00 ET 1.48 bp/day (t=7.1); opening hour -1.2 bp (t=2.6). After bid-ask spread: 2:00-3:00 Sharpe -0.54; 1:30-3:30 1.91%/yr and Sharpe 0.26; only after negative closing order flow Sharpe 1.10 and 4.04%/yr; open-to-close -0.05%/yr net. Hendershott et al.: per unit of beta, +14 bp overnight and -15 bp intraday; top beta decile -8 bp by day. Glasserman et al.: overnight minus intraday 2.75 bp/day since 2000 but only -3.1 bp and insignificant for 2011-2022. Knuteson: NASDAQ Composite +3,402% overnight versus -30% intraday (1990-2020), divergence in US indices stopped in 2008. Mesfin: buying MNQ at 09:30 and exiting 65 minutes later, 2022-2024: -2.60 points net (T=-0.75, N=759).",
+   "numbers": "1:30-3:30 ET: about 2.5 bp per night gross (6.21%/yr / 252, my arithmetic), 0.8 bp net of the ES spread; conditional version about 3.2 bp net per trade on about 125 trades a year (my arithmetic). US session Sharpe 0.23.",
+   "source_urls": [
+    "https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3",
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://faculty.haas.berkeley.edu/hender/CAPMday-night.pdf",
+    "https://www.alphaxiv.org/abs/2507.04481",
+    "https://www.alphaxiv.org/abs/2010.01727",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Last-half-hour intraday time-series momentum is the best-documented index-level intraday effect, but it is small (about 2.7 bp per day gross), concentrated in high-volatility and negative-gamma regimes, was never tested net of costs in the source papers, and disappeared out of sample after 2013.",
+   "evidence": "Gao et al. (SPY 1993-2013): R2 1.6%, timing strategy 6.67%/yr, Sharpe 1.08; 14.73%/yr in the high-volatility tercile versus 0.54%/yr in the low one; excluding the financial crisis the slope falls from 6.51 to 3.82 and R2 from 1.5% to 0.6%. Baltussen et al. (60+ futures incl. NQ, 1974-2020): rest-of-day signal slope 4.18 (t=7.29), OOS R2 2.88%, strategy 6.86%/yr, Sharpe 1.73, 'we do not consider transaction costs'; first-half-hour signal OOS R2 -1.71%; on negative net gamma days slope 6.63 (t=4.78) versus 0.82 (t=1.03) otherwise. Rosa (ES, NQ, DJIA futures to Dec 2020): 'the predictability disappears in the out-of-sample period'; the high-predictability regime within 2014-2020 was only March-December 2020; a signal threshold improves results. Mesfin (MNQ 2021-2025): opening return relates negatively to the last 30 minutes.",
+   "numbers": "Gross about 2.6-2.7 bp per trade (6.67-6.86%/yr / 252, my arithmetic): a 0.5-1 bp spread takes 20-40% of it. Low-volatility tercile about 0.2 bp per day gross: negative after spread. High-volatility tercile about 5.8 bp per day gross.",
+   "source_urls": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://doi.org/10.1016/j.finmar.2021.100619",
+    "https://www.alphaxiv.org/abs/2605.11423"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The noise-area intraday momentum breakout with VWAP trailing stop is the only intraday index strategy found that is independently replicated, transfers to QQQ without retuning and has enough edge per trade (about 2 bp) to survive a 1-2 point spread on paper; its current strength is uncertain because the last 12 months were negative.",
+   "evidence": "Zarattini-Aziz-Barbon (SPY May 2007-Apr 2024): unlevered 380% total, IRR 9.7%, Sharpe 1.24, MDD 12%, hit ratio 43%; with leverage up to 4x 1,985%, 19.6%/yr, Sharpe 1.33, MDD 25%, 7,668 trades; costs 0.0045 USD per share per side. Delgado on a different vendor's data: 1,989%, Sharpe 1.317, MDD -24.5%, 7,742 trades; 2000-2007 Sharpe 0.53; May 2024-Aug 2025 +19.3% (Sharpe 1.06); Sep 2025-Aug 2026 -8.1% (Sharpe -0.46, MDD -17.4%); 2025 full year -2.6%, 2026 to 14 Aug -4.2%. QQQ untuned: Sharpe 0.987, 14.5%/yr, MDD -30.3%; IWM 0.45. PBO 38-41% on a 25-point grid with all grid Sharpes between 0.82 and 1.20; 91% of losers exit through the dynamic stop (whipsaw). The authors' 33-futures test averages Sharpe 0.60 (not independently verified).",
+   "numbers": "About 2.0 bp net per trade unlevered (ln(4.80)/7,668, my arithmetic) after modelled ETF costs of roughly 0.2-0.5 bp per round trip; about 1.4-1.9 bp left with a 0.5-1 bp CFD spread in the 2007-2024 window. About 450 trades per year.",
+   "source_urls": [
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://alexandria.unisg.ch/server/api/core/bitstreams/a99aba00-f967-49b3-aceb-f544dc386e0b/content"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "There is no credible net-of-cost evidence that fading deviations from VWAP works on index products. VWAP is documented as a trend filter and trailing stop, and even the VWAP trend system does not survive a CFD spread.",
+   "evidence": "Zarattini-Aziz VWAP trend system (QQQ Jan 2018-Sep 2023): 671% total, Sharpe 2.1, MDD 9.4% but with 21,967 trades, commission 0.0005 USD/share and zero slippage. In the noise-area paper the VWAP trailing stop lifts Sharpe from 0.61 to 1.24; in the replication, removing the band and keeping a VWAP-only stop lowers Sharpe from 1.35 to 1.17 and a binary VWAP filter is rejected. The only VWAP mean-reversion paper found (Tian 2026) reports no numbers and concedes modest Sharpe after realistic costs for the unfiltered version. A pre-registered test of VWAP mean reversion on SPY/QQQ (Semu 2026) has no results yet.",
+   "numbers": "VWAP trend: ln(7.71)/21,967 = about 0.93 bp per trade (my arithmetic), about 15 trades per day; a 0.5-1 bp spread per round trip removes 55-100% of it.",
+   "source_urls": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4631351",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://fe.deanfrancis.press/article/download/1214/1215/4819",
+    "https://doi.org/10.17605/osf.io/ew7ng"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Dealer gamma positioning decides whether intraday moves trend or revert (difference of 1-3 bp over 30 minutes to 2 hours), but the conditioning variable is not observable to a retail trader and public proxies forecast variance rather than direction.",
+   "evidence": "Adams et al.: 0DTE expiry days lower 10-minute realised volatility by 61 annualised bp; continuation of about 0.7 bp at 1-2 hours in the lowest market-maker gamma quartile versus a 1-2 bp reversal in the highest; the authors state this 'does not translate into a feasible trading strategy'. Baltussen et al.: last-half-hour momentum only with negative net gamma. Barbon-Buraschi (2010-2020, incl. Nasdaq 100): 1 SD higher gamma imbalance lowers 5-60 minute return autocorrelation by 1.5-2% and the absolute daily return by 5-25 bp. Ardia-Vaudescal: public-OI net gamma cuts next-half-hour variance by about 36% per SD on SPX, SPY and QQQ options, with the 0DTE term insignificant. Brogaard et al. find the opposite sign for 0DTE volume (+15.1% volatility per SD). A thesis reports short-gamma amplification 5-8 times stronger than long-gamma dampening.",
+   "numbers": "1-3 bp conditional return difference at 30 min-2 h; -23 bp annualised volatility per SD of net gamma for about 1 hour; autocorrelation shift 1.5-2% per SD.",
+   "source_urls": [
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf",
+    "https://doi.org/10.2139/ssrn.7202999",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358",
+    "https://hdl.handle.net/11250/5601662"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The pre-FOMC drift has largely disappeared and macro-announcement premia accrue before the release, mostly overnight; for an intraday EA the calendar is a risk filter (liquidity withdrawal and volatility spike around releases), not an alpha source.",
+   "evidence": "Lucca-Moench: 48.8 bp in the 24 hours before 131 scheduled announcements (1994-2011), Sharpe 1.14, and 0.2 bp from 14:00 to the close. Kurov et al.: 4.7 bp (SE 6.0) for Apr 2011-Dec 2019 versus 3.8 bp on other days; 9.2 bp, insignificant, for press-conference meetings in 2016-2019. Hu et al. (1994-2018): pre-announcement returns of 27.1 bp (FOMC), 10.1 bp (payrolls), 9.1 bp (ISM), 7.5 bp (GDP), nothing for CPI/PPI, and an insignificant return in the +-5 minute release window. Savor-Wilson: 11.4 versus 1.1 bp per day (1958-2009); Ernst et al. show that figure is inflated by sample selection and that Sharpe ratios are similar on announcement and other days. Mesfin: no post-news intraday drift on MNQ across 993 events (T 0.14-0.69). Takahashi: at 10:00 ET releases price impact rises and return volatility spikes for about 5 minutes.",
+   "numbers": "Pre-FOMC 49 bp -> 4.7 bp; 8 events per year; announcement-window (+-5 min) return not significant; day after a VIX spike +57 bp close-to-close (t=3.24, N=202).",
+   "source_urls": [
+    "https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf",
+    "https://repository.upenn.edu/server/api/core/bitstreams/80bbba5b-87be-4a72-84aa-d1ced5dd0b62/content",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3469703",
+    "https://www.alphaxiv.org/abs/2605.04004",
+    "https://www.alphaxiv.org/abs/2508.06788"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "End-of-day reversal and closing-auction effects are cross-sectional stock effects of a few basis points that have faded in mega-caps; they give no index-direction signal, and simply holding the index in the last half hour earns nothing.",
+   "evidence": "Baltussen-Da-Soebhag: value-weighted loser-minus-winner 3.55 bp/day in the last half hour (t=11.05, 1993-2024), with the authors doubting exploitability after costs. Vidovich-Zerjal pre-registered replication: 3.13 bp (2016-2019), -0.05 bp (2020-2022), 3.05 bp (2023-Oct 2026), and 3.88 -> 0.33 bp (t=0.18) in the 80 largest stocks, which dominate the Nasdaq 100. Bogousslavsky-Muravyev: auction price deviations of 8.1 bp against a 7.6 bp half-spread, reversing overnight. Baltussen et al.: always-long last half hour 0.44%/yr, Sharpe 0.11.",
+   "numbers": "3.5 bp/day gross long-short in stocks; 0.33 bp in mega-caps since 2023; index last-half-hour drift 0.44%/yr.",
+   "source_urls": [
+    "https://academicweb.nd.edu/~zda/EOD.pdf",
+    "https://www.alphaxiv.org/abs/2611.09286",
+    "https://www.sciencedirect.com/science/article/abs/pii/S1386418123000502",
+    "https://academicweb.nd.edu/~zda/intramom.pdf"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Intraday volatility is strongly periodic and far more forecastable than direction: use it for time-of-day filters, stop distances and sizing. A simple EWMA is a sufficient volatility forecaster for NQ at 5 minutes.",
+   "evidence": "Andersen-Bollerslev (S&P futures 1986-1989): average absolute 5-minute return 0.095% at the open, 0.055% around noon, 0.105% into the cash close; return autocorrelation 0.009 versus 0.292 for absolute returns; J-shape on high-volatility days. Takahashi (ES 2008-2013): same U-shape in return and order-flow volatility, with a spike at 10:00 ET releases. Upadhyay (NQ/ES 2025-2026 blind set): an EWMA of squared 1-minute returns beats HAR (QLIKE ratio 0.955 on NQ) and every foundation model. Bianco et al.: intraday serial correlation falls with forecastable volatility and rises with unexpected volatility (R2 3.5-4.9%).",
+   "numbers": "Open and close 5-minute volatility about 1.7-1.9 times the midday level, so a fixed 1-2 point spread is the largest fraction of the expected move at midday.",
+   "source_urls": [
+    "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf",
+    "https://www.alphaxiv.org/abs/2508.06788",
+    "https://www.alphaxiv.org/abs/2611.12141",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Volatility-targeted sizing reliably reduces tail risk and volatility-of-volatility, but its Sharpe benefit is small and not robust in real time; with leverage it raises drawdown.",
+   "evidence": "Harvey et al. (S&P 500 futures 1988-2017, 1 bp cost): Sharpe 0.50 unscaled versus 0.57-0.63 scaled, left tail -11.2% -> -7.5% to -9.4%, slightly better with 5-minute realised volatility. Cederburg et al.: in real time only 45 of 103 managed strategies beat the unmanaged one; market Sharpe 0.42 versus 0.46. Barroso-Detzel: zero alpha after costs except for the market. Bongaerts et al.: conventional targeting adds 0.04 Sharpe and can raise drawdowns; adjusting only in extreme volatility quintiles adds 0.07 and cuts max drawdown by 6.6 points; ex-post scaling in earlier papers is a look-ahead. Zarattini et al.: volatility-targeted leverage up to 4x doubles return (9.7% -> 19.6%/yr) with Sharpe 1.24 -> 1.33 and MDD 12% -> 25%. Delgado: VIX-based sizing rejected; continuous relative-volume sizing (0.5-1.5) helped in all four validation windows, binary volume filters failed.",
+   "numbers": "Sharpe gain +0.04 to +0.13; 1% left tail cut by roughly 2-4 points; real-time success rate 45/103.",
+   "source_urls": [
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf",
+    "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X21000775",
+    "https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853",
+    "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12513",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Backtest statistics must be deflated for the number of trials and for post-publication decay, and no statistic substitutes for an untouched holdout.",
+   "evidence": "Bailey et al.: 10 zero-skill trials give an expected best in-sample Sharpe of 1.57 (unit-variance Sharpe estimates); with 5 years of data no more than 45 independent configurations; 7 configurations suffice for Sharpe 1 on 2 years. DSR example: annualised Sharpe 2.5 over 5 years with 100 trials and fat tails gives DSR 0.9004, a fail. Harvey-Liu-Zhu: t above 3.0. Harvey-Liu: haircut above 50% for Sharpe below 0.4, at most 25% above 1.0. McLean-Pontiff: -26% out of sample, -58% after publication; Jacobs-Mueller: -36% and -60 to -65% in the US. Delgado: a strategy with DSR ~1 after 80 trials and PBO 38-41% then lost 8.1% in the following 12 months; 'none of those calculations can manufacture a holdout that no longer exists'. Upadhyay: price-level correlation above 0.9996 and within-day RankIC +0.35 both arise without any skill.",
+   "numbers": "With 16 years of data the same formula gives an expected best zero-skill annualised Sharpe of about 0.5 after 28 independent configurations and about 0.8 after 1,000 (my arithmetic: SD of annualised Sharpe = 1/sqrt(16) = 0.25 times the expected maximum of N normals).",
+   "source_urls": [
+    "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+    "https://davidhbailey.com/dhbpapers/deflated-sharpe.pdf",
+    "https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf",
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P118_and_the_cross.PDF",
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF",
+    "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12365",
+    "https://ideas.repec.org/a/eee/jfinec/v135y2020i1p213-230.html",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://www.alphaxiv.org/abs/2611.12141"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Direction forecasting of NQ/MNQ at 5 minutes to one session from OHLCV data shows no out-of-sample skill, whether with classical signals, gradient boosting, LSTM or pretrained time-series foundation models.",
+   "evidence": "Upadhyay: preregistered blind test on NQ and ES (2025-01 to 2026-05), 0 of 160 cells beat a no-change forecast, SPA p=1.000, hold-out 0 of 120; a transformation-aware ridge regression does as well as the foundation models; no traded cell beats random-direction and always-long benchmarks. Mesfin: gradient boosting and LSTM on first-hour MNQ features reach 50.0-50.9% accuracy against a 51.8% base rate (permutation p 0.135-0.515), and 14 classical signal families fail five acceptance gates; MNQ gross edge ceiling of about 1-2 points for single-bar 5-minute predictions.",
+   "numbers": "0/160 and 0/120 cells; MAE ratio versus no-change 1.007-2.07; OOS accuracy 50.0-50.9% versus 51.8% base rate.",
+   "source_urls": [
+    "https://www.alphaxiv.org/abs/2611.12141",
+    "https://www.alphaxiv.org/abs/2605.17724",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Session-range false-breakout reversal models on NQ (Asia range swept in London, then New York reversal) carry no reversal information; the sweep direction tends to continue with the daily trend.",
+   "evidence": "Taylor (NQ 15-min, Jan 2022-Jul 2026, 484 signal days): the bearish reversal signal is right only 39.9% of the time (p=0.002 after Benjamini-Hochberg); trend-aligned signals 62-71%, trend-opposed 25-30%; the fully mechanical strategy trades 6 times in 4 years because 57% of targets are reached before 9:40 ET. Mesfin: fading Asia-session liquidity grabs on MNQ nets -2.20 points (T=-14.12) and trading with the grab -1.80 (T=-13.24): the gross move is 0.2-0.8 points either way. Caveat: Taylor's outcome (close versus Asia midpoint) is measured after price is already beyond the range, so the 75% figure for the inverted signal is a base rate, not an edge from an entry price.",
+   "numbers": "39.9% correct (N=258); trend-opposed 24.8% (N=153); 6 valid trades in 1,140 days; MNQ fade -2.20 points net.",
+   "source_urls": [
+    "https://www.alphaxiv.org/abs/2610.35887",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Intraday effects are asymmetric: the long side of intraday momentum is stronger than the short side, and rebounds after sharp sell-offs are stronger than pullbacks after rallies.",
+   "evidence": "Delgado: long-leg Sharpe about 0.90 versus 0.56 for shorts; requiring a wider band for shorts (1.6 versus 1.3) and 0.75 size improved the historical Sharpe from 1.18 to 1.31. Mesfin: ORB short at the next bar -3.45 points (T=-3.16) versus ORB long with 75-minute hold +2.82 (T=0.88). Vlasiuk-Smirnov: larger positive responses after large negative pushes in SPY mid-quotes 2018-2023. Boyarchenko et al.: the overnight drift is earned after negative closing order flow. Hu et al.: +57 bp on the day after a VIX spike.",
+   "numbers": "Long Sharpe ~0.90 versus short ~0.56; short band multiplier 1.6 versus long 1.3; short size 0.75.",
+   "source_urls": [
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://www.alphaxiv.org/abs/2605.04004",
+    "https://www.alphaxiv.org/abs/2511.06177",
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Filters with literature support, none of them a standalone alpha: volatility state, dealer-gamma sign or a proxy, participation (volume), time of day, scheduled-release windows, daily trend alignment and long/short asymmetry.",
+   "evidence": "Volatility: intraday momentum only pays in the high-volatility tercile (Gao) and with low liquidity/high volatility across 16 markets (Li et al.); unexpected volatility goes with positive intraday autocorrelation (Bianco et al.). Gamma: momentum only with negative net gamma (Baltussen), reversal in the top gamma quartile (Adams), lower autocorrelation with higher dealer gamma (Barbon-Buraschi). Volume: stronger momentum on high-volume days (Gao); continuous relative-volume sizing helped while binary volume gates failed (Delgado). Time of day: U-shaped volatility (Andersen-Bollerslev); slightly negative first-hour mean return (Boyarchenko); momentum effect sits in the last 30 minutes. Calendar: no drift after releases, liquidity withdrawn around them (Takahashi, Hu, Mesfin); intraday momentum stronger on macro-news days (Gao); pre-FOMC drift gone (Kurov); closing volume spikes on expiration, rebalancing and month-end days (Bogousslavsky-Muravyev). Trend alignment: sweeps against the daily trend fail (Taylor). No robust day-of-week evidence was found in the sources read.",
+   "numbers": "High- versus low-volatility tercile: 14.73% versus 0.54%/yr; negative versus non-negative gamma: R2 3.58% versus 0.05%; trend-aligned versus opposed: 62-71% versus 25-30%.",
+   "source_urls": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://doi.org/10.1016/j.finmar.2021.100619",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf",
+    "https://www.alphaxiv.org/abs/2610.35887",
+    "https://www.sciencedirect.com/science/article/abs/pii/S1386418123000502"
+   ],
+   "confidence": "medium"
+  }
+ ],
+ "hypotheses": [
+  {
+   "name": "H1 - Noise-area intraday momentum with VWAP trailing stop (Zarattini-Aziz-Barbon), ported to NAS100",
+   "mechanism": "A price outside the band of 'normal' move-from-open for that time of day signals an abnormal demand/supply imbalance that tends to persist to the close (hedging and trend-chasing flows); persistence is stronger in high-volatility, negative-gamma sessions.",
+   "rules_as_published": "1-minute bars, regular session 9:30-16:00 ET. For each time of day t: sigma(t) = mean over the previous 14 sessions of abs(Close(t)/Open - 1). UB(t) = max(Open, PrevClose) x (1 + sigma(t)); LB(t) = min(Open, PrevClose) x (1 - sigma(t)). Decisions only at HH:00 and HH:30 from 10:00. Long if price > UB(t) and price > session VWAP (typical-price VWAP; the VWAP confirmation is in the authors' code and was needed to replicate); short if price < LB(t) and price < VWAP. Exit long when price < max(UB(t), VWAP); exit short when price > min(LB(t), VWAP); re-entry allowed; flat at 16:00. Size: leverage = min(4, 2% / 14-day daily volatility). Paper costs: 0.0035 USD/share commission + 0.001 USD/share slippage.",
+   "evidence_level": "B. Independently replicated on another data vendor (SPY May 2007-Apr 2024: 1,989%, Sharpe 1.317, MDD -24.5%, 7,742 trades versus published 1,985%, 1.33, -25%, 7,668). Transfers to QQQ untuned (Sharpe 0.987, 14.5%/yr, MDD -30.3%), weakly to IWM (0.45). PBO 38-41% on a 25-point grid; DSR ~1 with 80 logged trials. Not prospectively validated: Sharpe 0.53 in 2000-2007, 1.06 May 2024-Aug 2025, -0.46 Sep 2025-Aug 2026.",
+   "horizon": "Intraday, 30 minutes to 6.5 hours per trade, flat at the close",
+   "parameter_ranges": "Lookback 7-60 sessions (tested 7, 14, 21, 30, 60); band multiplier 0.7-2.0 with a Sharpe plateau at 1.0-1.6 (grid Sharpe 0.82-1.20); replication's frozen variant: long multiplier 1.3, short multiplier 1.6, short size 0.75, relative-volume size factor clipped to 0.5-1.5, leverage cap 4x; target daily volatility 2%.",
+   "expected_trades_per_year": "About 450 (7,668 trades in 17 years on SPY); about 310 with the wider frozen bands (8,340 trade rows in 26.6 years).",
+   "cost_sensitivity": "Unlevered: 380% over 7,668 trades = about 2.0 bp net per trade (my arithmetic) after modelled costs of roughly 0.2-0.5 bp per round trip; a CFD spread of 0.5-1 bp per round trip leaves about 1.4-1.9 bp in the 2007-2024 window. Authors' market-impact sensitivity lowers Sharpe from 1.33 to 1.17. Hit ratio 43%: slippage on stop exits and spread widening at 9:30-10:00 matter.",
+   "known_weaknesses": "Whipsaw is the failure mode (91% of losing trades exit through the dynamic stop; the last 12 months are negative). Returns depend on leverage up to 4x (unlevered IRR 9.7%). Short leg weaker than long leg. SPY-tuned overlays do not improve QQQ. Results change materially with the VWAP definition and with VWAP confirmation at entry. Authors have a commercial interest. A CFD has no exchange volume for VWAP.",
+   "source_urls": [
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172",
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "name": "H2 - Last-half-hour intraday time-series momentum, conditioned on volatility and signal strength",
+   "mechanism": "Late-day hedging and rebalancing flows (option delta-hedging under negative gamma, leveraged products) and late-informed trading push the last 30 minutes in the direction of the day's move.",
+   "rules_as_published": "Gao et al.: at 15:30 ET take the sign of the return from the previous close to 10:00 (optionally also the sign of the 15:00-15:30 return); long if positive, short if negative; exit at 16:00. Baltussen et al.: sign of the return from the previous close to 15:30, hold 15:30-16:00. Rosa: same trade, active only when the absolute signal exceeds a threshold. Conditioning shown in the papers: high-volatility tercile, high volume, macro-news days, negative net gamma exposure.",
+   "evidence_level": "A for in-sample existence (SPY 1993-2013; 60+ futures 1974-2020 incl. NQ 1996-2020). Out-of-sample evidence is negative (Rosa: predictability 'disappears'; high-predictability state only Mar-Dec 2020 within 2014-2020). No transaction costs in the source papers.",
+   "horizon": "30 minutes (15:30-16:00 ET)",
+   "parameter_ranges": "Signal window: previous close to 10:00, or previous close to 15:30. Volatility filter: top tercile of first-half-hour or recent volatility. Threshold on absolute signal above zero (optimal value not read). Gamma filter: negative net gamma only.",
+   "expected_trades_per_year": "252 unconditional; about 85 with a top-tercile volatility filter; fewer with a signal threshold.",
+   "cost_sensitivity": "Gross 6.67-6.86%/yr = about 2.6-2.7 bp per trade (my arithmetic); a 0.5-1 bp spread takes 20-40% of the full-sample average edge. Low-volatility tercile: 0.54%/yr gross, about 0.2 bp per day, negative after any spread. High-volatility tercile: 14.73%/yr gross.",
+   "known_weaknesses": "Crisis-driven (slope 14.49 in the financial crisis versus 3.82 outside; R2 0.6% ex-crisis). OOS R2 of the first-half-hour signal is -1.71% in pooled equity futures. No predictability with non-negative dealer gamma (slope 0.82, t=1.03); 0DTE-era positive gamma weakens momentum. Price pressure reverts over the following days. On MNQ 2021-2025 the opening return related negatively to the last 30 minutes.",
+   "source_urls": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://www.alphaxiv.org/abs/2605.11423"
+   ]
+  },
+  {
+   "name": "H3 - Momentum-versus-reversal regime switch on dealer gamma or a volatility-surprise proxy (filter for H1, H2, H8)",
+   "mechanism": "Dealers who are long gamma sell rallies and buy dips (dampening, reversal); dealers who are short gamma trade with the move (amplification, momentum).",
+   "rules_as_published": "Baltussen et al.: compute net gamma exposure from option open interest and apply last-half-hour momentum only when it is negative. Adams et al.: sort by market-maker 0DTE net gamma (CBOE open-close data) into quartiles; after a 10-minute move the next 30 minutes to 2 hours continue in the lowest quartile and reverse in the highest. Barbon-Buraschi: lagged gamma imbalance (dealer gamma x price / average daily volume) lowers 5-60 minute return autocorrelation. Ardia-Vaudescal: net gamma from public open interest (non-0DTE) forecasts next-half-hour variance. Bianco et al.: intraday autocorrelation rises with unexpected volatility and falls with predictable volatility.",
+   "evidence_level": "B for the mechanism (several independent data sets and samples). No source shows a tradable net-of-cost strategy; Adams et al. state it is not feasible because market-maker gamma is unobservable.",
+   "horizon": "Day-level regime flag; effect measured over 30 minutes to 2 hours",
+   "parameter_ranges": "Gamma sign or quartiles from a daily external file; or volatility-surprise ratio = realised volatility so far today / forecast (EWMA or HAR), thresholds to be fixed on development data only.",
+   "expected_trades_per_year": "Not a standalone system.",
+   "cost_sensitivity": "Conditional return difference of 1-3 bp over 30 minutes to 2 hours versus 0.5-1 bp spread: too thin alone, meaningful as an on/off switch.",
+   "known_weaknesses": "True dealer positioning needs CBOE open-close data. Public-OI gamma assumes the sign of customer positioning and predicted variance but not direction (0DTE term p=0.67). Conflicting evidence that 0DTE volume raises volatility. MT5 has no native options feed.",
+   "source_urls": [
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf",
+    "https://doi.org/10.2139/ssrn.7202999",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358"
+   ]
+  },
+  {
+   "name": "H4 - European-open overnight drift, buy-the-dip variant",
+   "mechanism": "Dealers absorb end-of-day selling and offload inventory when European liquidity arrives; uncertainty is resolved overnight (VIX futures fall at the EU open).",
+   "rules_as_published": "Boyarchenko-Larsen-Whelan: long ES from 1:30 to 3:30 ET only after days with negative closing order flow (their signed-volume measure below zero, about half of days); flat at 3:30. Unconditional variants: long 2:00-3:00 or 1:30-3:30 every night. Bondarenko-Muravyev: the EU-open return is predicted by the prior-day VIX change (R2 7.2% versus 1.9% for order imbalance).",
+   "evidence_level": "A (Review of Financial Studies 2023; JFQA 2023), ES mid-quotes 1998-2020 and 2004-2018. After the bid-ask spread only the conditional variant has a good Sharpe. Not verified after 2020 or on NQ.",
+   "horizon": "2 hours, 01:30-03:30 ET",
+   "parameter_ranges": "Window 1:30-3:30 ET (or 23:30-3:30). Condition: negative closing order flow; without order-flow data a down close, a negative last-hour return or a VIX rise could serve as proxy (proxy is my suggestion, untested).",
+   "expected_trades_per_year": "About 125 conditional, 252 unconditional.",
+   "cost_sensitivity": "Unconditional 1:30-3:30: 6.21%/yr gross (about 2.5 bp per night), 1.91%/yr and Sharpe 0.26 after the ES spread; 2:00-3:00 only: Sharpe 1.10 gross, -0.54 net. Conditional: Sharpe 1.78 gross, 1.10 net, 4.04%/yr. The CFD overnight spread has to be measured; anything much above the daytime 1-2 points removes the edge.",
+   "known_weaknesses": "Outside the US cash session. Long-only, so it carries equity beta. Evidence is S&P 500, not Nasdaq. Sample ends 2020. The order-flow sign is not available on a CFD. Small per trade.",
+   "source_urls": [
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3"
+   ]
+  },
+  {
+   "name": "H5 - Opening-gap fade after the first 10 minutes (documented but weak: use as a negative control)",
+   "mechanism": "Overreaction of the opening price to overnight information; liquidity providers are paid when the price reverts.",
+   "rules_as_published": "Grant-Wolf-Yu: classify days by the open versus the prior close (filters 0.10%, 0.20%, 0.30%); after about 10 minutes of continuation, fade the opening move and hold intraday. Fung-Mok-Lam: fade large opening price changes, reversal proportional to the initial move.",
+   "evidence_level": "A-grade journals but only abstracts read; profits not robust to bid-ask costs in the original studies; fails on MNQ 2021-2025.",
+   "horizon": "From 10 minutes after the open to a few hours",
+   "parameter_ranges": "Gap threshold 0.10-0.30%; entry delay about 10 minutes; exit at gap fill, time stop or close.",
+   "expected_trades_per_year": "Not reported; roughly 100-200 depending on the threshold (my estimate).",
+   "cost_sensitivity": "Very high. Significance 'sharply reduced' after a bid-ask proxy; MNQ fade nets -1.05 to -1.92 points with 2 points friction, i.e. gross about zero to +1 point.",
+   "known_weaknesses": "Evidence is from 1987-2002. NQ shows momentum or reversal depending on the prior return sign. Outcome standard deviation of about 117 points against a mean near zero.",
+   "source_urls": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "name": "H6 - Volatility-state sizing with time-of-day and release-window filters (risk overlay)",
+   "mechanism": "Volatility clusters and follows a stable intraday profile, so risk per trade can be equalised; liquidity is withdrawn around scheduled releases.",
+   "rules_as_published": "Harvey et al.: exposure = target volatility / forecast volatility, forecast from exponentially weighted daily returns (half-life 10-90 days) or 5-minute realised variance (5-60 day averaging), lagged so it is known in advance. Bongaerts et al.: rescale only in the extreme volatility quintiles, with a leverage cap. Zarattini et al.: leverage = min(4, 2% / 14-day volatility). Andersen-Bollerslev: normalise intraday volatility by time of day. Takahashi and Hu et al.: volatility spikes and liquidity drops in the minutes around 8:30 and 10:00 ET releases, and the +-5 minute announcement return is not significant.",
+   "evidence_level": "A for volatility predictability and tail reduction; Sharpe benefit modest and not robust in real time.",
+   "horizon": "Sizing set per trade or per day; filters intraday",
+   "parameter_ranges": "5-minute realised-variance estimator with 15-40 day averaging (best cells in Harvey et al.); conditional scaling in extreme quintiles; leverage cap; stop and band distances scaled by the time-of-day volatility profile (open and close about 1.7-1.9 times midday); no new entries in a few minutes around scheduled releases and the FOMC statement (window width is my suggestion).",
+   "expected_trades_per_year": "Not applicable (overlay).",
+   "cost_sensitivity": "Negligible own turnover when sizing changes only at entry; skipping midday entries removes the trades where the fixed spread is largest relative to the expected move.",
+   "known_weaknesses": "Real-time Sharpe gain unreliable (45 of 103 strategies; market 0.42 versus 0.46). Ex-post scaling in the original papers is a look-ahead. Leverage raises drawdown (12% -> 25% in the noise-area paper). VIX-based sizing was rejected in the replication.",
+   "source_urls": [
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf",
+    "https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853",
+    "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+    "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf",
+    "https://www.alphaxiv.org/abs/2508.06788"
+   ]
+  },
+  {
+   "name": "H7 - Pre-FOMC and pre-macro-announcement long (calendar effect, decayed)",
+   "mechanism": "Premium for heightened uncertainty that is resolved shortly before scheduled announcements.",
+   "rules_as_published": "Lucca-Moench: buy the S&P 500 at 14:00 ET on the day before a scheduled FOMC announcement and sell at 14:00 on the announcement day, about 15 minutes before the statement. Hu et al.: hold from 16:00 the previous day until 5 minutes before the release (FOMC, nonfarm payrolls, ISM, GDP).",
+   "evidence_level": "A, but decayed out of sample (Kurov et al. 2021).",
+   "horizon": "16-24 hours, overnight hold",
+   "parameter_ranges": "8 FOMC meetings a year; adding payrolls, ISM and GDP gives about 44 events; later work ties the effect to high-VIX regimes.",
+   "expected_trades_per_year": "8 to about 44.",
+   "cost_sensitivity": "Historically irrelevant (49 bp per trade); today the gross edge itself is 4.7-9.2 bp and statistically zero.",
+   "known_weaknesses": "Requires holding overnight, which breaks the flat-before-close rule. 131 observations in the original sample. 2011-2019: 4.7 bp (SE 6.0) versus 3.8 bp on other days. CPI and PPI show no pre-announcement drift. Best used as a 'do not fade before FOMC' rule, not as a strategy.",
+   "source_urls": [
+    "https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf"
+   ]
+  },
+  {
+   "name": "H8 - 15-30 minute fade in positive-gamma, low-surprise regimes (weak candidate, expected to fail on costs)",
+   "mechanism": "Liquidity provision: intermediaries' inventory mean-reverts over 15-30 minutes and long-gamma dealer hedging supplies contrarian flow.",
+   "rules_as_published": "No tradable rule is published. Statistical evidence only: stock autocorrelations are most negative at the 15-minute horizon (Baule et al.); only the 30-minute lag reversal survives in mid-quotes (Heston et al.); in the top market-maker gamma quartile a 10-minute S&P move is followed by a 1-2 bp reversal over 30 minutes to 2 hours (Adams et al.); futures revert for trend horizons below about 30 minutes (Safari-Schmidhuber).",
+   "evidence_level": "B/C: statistical regularity; every source that discusses tradability says it does not survive costs.",
+   "horizon": "15-120 minutes",
+   "parameter_ranges": "Trigger: 10-30 minute move larger than k times the time-of-day volatility; gate: positive-gamma proxy or realised volatility at or below forecast; exit after 30-120 minutes. All thresholds are open design choices, none is published.",
+   "expected_trades_per_year": "Unknown; several hundred if triggered a few times a day.",
+   "cost_sensitivity": "Expected gross 1-2 bp at best versus 0.5-1 bp spread; MNQ evidence shows single-bar reversal signals earn under 1 point gross.",
+   "known_weaknesses": "Gamma gate unobservable. Reversal statistics are inflated by bid-ask bounce and by within-day ranking bias. Fading on trend days (negative gamma, news) has a fat left tail.",
+   "source_urls": [
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5227714",
+    "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://www.alphaxiv.org/abs/2501.16772",
+    "https://www.alphaxiv.org/abs/2605.04004"
+   ]
+  }
+ ],
+ "pitfalls": [
+  "Bid-ask bounce and tick-size artefacts: one-minute reversal measured on last-trade prices is largely mechanical (tick-size step t=-12.5 in Safari-Schmidhuber; only the 30-minute lag survives in mid-quotes in Heston et al.). Backtest on bid and ask, entering at the ask and exiting at the bid.",
+  "Costs in the source papers are far below a CFD spread or absent: Baltussen et al. and Gao et al. model none; Zarattini et al. use about 0.2-0.5 bp per round trip; the VWAP paper assumes zero slippage; Harvey et al. 1 bp. Recompute every result at 1-2 points per round trip and with a wider spread at 9:30, around releases and overnight.",
+  "Edge per trade is the deciding number. Anything under about 1 bp gross per trade (VWAP trend system 0.93 bp, single-bar MNQ signals under 1.5 points) cannot survive a 1-2 point spread however good the published Sharpe looks.",
+  "Crisis dependence: intraday momentum results are driven by 2008-2009 and March-December 2020. Report results excluding those windows; ex-crisis R2 falls from 1.5% to 0.6%.",
+  "Post-publication and out-of-sample decay: expect 26-58% lower returns (36% and 60-65% in the US). Seen directly here: pre-FOMC drift 49 -> 4.7 bp, last-half-hour momentum gone after 2013, end-of-day reversal zero in 2020-2022, noise-area strategy negative over the last 12 months.",
+  "Multiple testing: 10 zero-skill trials give an expected best in-sample Sharpe of 1.57 on a one-year sample; require t above 3, log every configuration tried, and compute DSR and PBO on the full trial set, including rejected ideas.",
+  "Contaminated holdout: once post-sample data has influenced any design choice it is no longer a holdout. In the replication study a selected specification with DSR near 1 could not be called validated for exactly this reason.",
+  "Metric artefacts: within-day rank correlation of a revert-to-mean rule is +0.35 under a pure random walk; price-level correlation above 0.9996 is beaten by a no-change forecast; accuracy must be compared with the base rate (51.8% in the MNQ study), not with 50%.",
+  "Base-rate trap in session-sweep statistics: 'close above the Asia midpoint 75% of the time after the high is swept' is measured after price is already above the range. Always measure from an executable entry price with a stop and costs.",
+  "Fragility to timing: a signal with T=4.30 flipped to T=-2.78 when entry was delayed by one 5-minute bar. Run a one-bar-delay test on every candidate.",
+  "Implementation details change results: typical-price versus close-only VWAP and VWAP confirmation at entry closed almost the whole gap between a failed and a successful replication; dividend adjustment, early-close sessions, contract rolls and the daylight-saving offset between broker server time and New York time all matter.",
+  "Unobservable conditioning variables: market-maker gamma (CBOE open-close data) and closing order-flow sign are not available to a retail EA; a CFD has tick volume, not exchange volume, so VWAP and relative-volume rules are proxies that must be validated against futures or ETF volume (my inference, not tested in the sources).",
+  "Stock-level effects are not index effects: end-of-day reversal, half-hour return periodicity, closing-auction deviations and the overnight/intraday tug of war are cross-sectional long-short results and say nothing about index direction.",
+  "Leverage inflates headline numbers: the 19.6%/yr noise-area result uses up to 4x leverage; unlevered it is 9.7%/yr with MDD 12%, and on QQQ the levered MDD is 30%.",
+  "Ex-post volatility scaling is a look-ahead (scaling constant chosen over the full sample in Moreira-Muir and Harvey et al.); size only with volatility estimates known before the trade.",
+  "Low hit-ratio trend systems (43%) rely on the right tail: stop slippage, spread widening and a missed big day have a disproportionate effect; test with randomly dropped winning days and with slippage on stop exits.",
+  "Short samples and single regimes: the MNQ studies cover 947 days (2021-2025) with strongly different years (2024 persistent drift, 2025 crash); conclusions from them are regime-specific in both directions.",
+  "Author incentives: the Zarattini papers come from a trading and education business, and the positive controls in the MNQ falsification study are the author's own signals tuned on 53+ parameter combinations. Negative findings in these sources are more trustworthy than positive ones.",
+  "Overnight variants cross the broker's daily rollover and maintenance window and face wider spreads; the published overnight-drift results use ES mid-quotes or the ES spread, not CFD pricing."
+ ],
+ "open_questions": [
+  "Is intraday momentum (noise-area breakout and last-half-hour) on the Nasdaq 100 still alive after August 2025, or was the September 2025-August 2026 loss a regime shift tied to 0DTE positive dealer gamma? Only a bid/ask M1 test through 2026 with an untouched final segment can answer this.",
+  "Can a retail-accessible proxy reproduce the negative-gamma conditioning: public open-interest GEX for NDX/QQQ (reported to forecast variance on QQQ), VXN/VIX level or change, or a realised-volatility-surprise ratio? No source tests any of these as a direction filter.",
+  "What is the target broker's actual NAS100 spread by time of day (9:30-10:00, midday, 15:30-16:00, around 8:30/10:00/14:00 ET releases, and 1:30-3:30 ET)? This decides whether H2 and H4 are feasible at all.",
+  "Does the European-open drift (1:30-3:30 ET) persist after 2020 and on NQ rather than ES, and does a price-only proxy for negative closing order flow keep the conditional edge?",
+  "Has the sign of the opening-return to last-30-minute relation turned negative on NQ since 2021 (one small-sample MNQ result says so) while it was positive in 1993-2013 data?",
+  "VWAP reversion remains untested in any credible source. The OSF pre-registration by Semu (SPY, QQQ; 2025 out-of-sample) should be re-checked for posted results.",
+  "How well do SPY/QQQ results transfer to a CFD priced off NQ futures: definition of the session open and previous close, VWAP built from tick volume, behaviour of the CFD quote in the first minute after 9:30?",
+  "Zarattini et al. report that their 33-futures test averages Sharpe 0.60 and analyse day-of-week and gamma effects; these parts were not read in detail and are not independently replicated.",
+  "Rosa (2022) reports an optimal signal threshold and per-market results for NQ futures; only the abstract and introduction were accessible, so the NQ-specific numbers are missing.",
+  "The two 0DTE papers disagree on the sign of the volatility effect (dampening via market-maker gamma versus amplification via volume); which dominates on high-volume macro days for the Nasdaq 100 is unresolved.",
+  "The conditional overnight and after-VIX-spike effects (+57 bp the day after a VIX spike, N=202) suggest a buy-after-stress pattern; whether any intraday-only version exists was not found in the literature read."
+ ]
+}

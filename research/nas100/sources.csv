@@ -1,0 +1,463 @@
+axe,type,note,lecture,titre,auteur,date,url
+A1 momentum et cassures,science,A,partial,"Market intraday momentum (Journal of Financial Economics 129(2), 394-414)","Gao, Han, Li, Zhou",2018,https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351
+A1 momentum et cassures,science,A,partial,"Hedging demand and market intraday momentum (Journal of Financial Economics 142(1), 377-403)","Baltussen, Da, Lammers, Martens",2021,https://academicweb.nd.edu/~zda/intramom.pdf
+A1 momentum et cassures,science,A,partial,"Understanding intraday momentum strategies (Journal of Futures Markets 42(12), 2218-2234)",Carlo Rosa,2022,https://onlinelibrary.wiley.com/doi/10.1002/fut.22375
+A1 momentum et cassures,science,A,partial,Intraday time series momentum: Global evidence and links to market characteristics (Journal of Financial Markets 57),"Li, Sakkas, Urquhart",2022,https://centaur.reading.ac.uk/95566/1/Accepted-Version.pdf
+A1 momentum et cassures,science,B,full_text,"Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY), SFI Research Paper 24-97, SSRN 4824172","Zarattini, Aziz, Barbon",2024 (version 22 Sept 2025),https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf
+A1 momentum et cassures,science,B,full_text,"Can Day Trading Really Be Profitable? Evidence of Sustainable Long-term Profits from Opening Range Breakout (ORB), SSRN 4416622","Zarattini, Aziz",2023 (version 22 Sept 2025),https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf
+A1 momentum et cassures,science,B,partial,"A Profitable Day Trading Strategy For The U.S. Equity Market (ORB on Stocks in Play), SFI Research Paper 24-98, SSRN 4729284","Zarattini, Barbon, Aziz",2024,https://alexandria.unisg.ch/server/api/core/bitstreams/3c2989c4-688d-4d78-8a71-f02690990d51/content
+A1 momentum et cassures,science,C,partial,"Volume Weighted Average Price (VWAP) The Holy Grail for Day Trading Systems, SSRN 4631351","Zarattini, Aziz",2023,https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf
+A1 momentum et cassures,science,B,partial,"'Beat the Market' Revisited: An Independent Replication and Statistical Audit, SSRN 7323419",Delgado,2026-08,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419
+A1 momentum et cassures,science,B,partial,"Out-of-Sample Evaluation of an Intraday Momentum Strategy for the S&P 500 ETF (SPY), SSRN 7290621",Sheimy Paz,2026,https://doi.org/10.2139/ssrn.7290621
+A1 momentum et cassures,science,B,abstract_only,"Noise-band Intraday Momentum in Nasdaq-100 Futures, SSRN 7609644",Chuk,2026-10,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7609644
+A1 momentum et cassures,science,B,full_text,"Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study, arXiv 2605.04004",Mesfin,2026-05,https://arxiv.org/abs/2605.04004
+A1 momentum et cassures,science,B,full_text,"Opening-Range Breakout Does Not Survive Trading Costs: A Pre-Registered 225-Cell Study on Sixteen Years of Futures Data, SSRN 7428398",Mulham Mohammed Fetna,2026,https://doi.org/10.2139/ssrn.7428398
+A1 momentum et cassures,science,A,partial,Assessing the profitability of intraday opening range breakout strategies (Finance Research Letters 10(1)),"Holmberg, Lonnbark, Lundstrom",2013,https://doi.org/10.1016/j.frl.2012.09.001
+A1 momentum et cassures,science,B,partial,Day trading returns across volatility states (Umea Economic Studies working paper),Christian Lundstrom,2014,https://www.diva-portal.org/smash/get/diva2:732318/FULLTEXT02.pdf
+A1 momentum et cassures,science,A,partial,"Assessing the Profitability of Timely Opening Range Breakout on Index Futures Markets (IEEE Access 7, 32061-32071)","Tsai, Wu, Syu, Lei, Wu, Ho, Wang",2019,https://ieeexplore.ieee.org/document/8641124/
+A1 momentum et cassures,science,C,abstract_only,"Improvements to Intraday Momentum Strategies Using Parameter Optimization and Different Exit Strategies, SSRN 5095349",Maroy,2025-01,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5095349
+A1 momentum et cassures,contexte,B,abstract_only,"0DTEs: Trading, Gamma Risk and Volatility Propagation, SSRN 4692190","Dim, Eraker, Vilkov",2023 (revised 2025),https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4692190
+A1 momentum et cassures,contexte,B,partial,"The Intraday Gamma-Variance Channel with Public Options Data, SSRN 7202999","Ardia, Vaudescal",2026,https://doi.org/10.2139/ssrn.7202999
+A1 momentum et cassures,contexte,B,abstract_only,"Does 0DTE Options Trading Increase Volatility?, SSRN 4426358","Brogaard, Han, Won",2023 (abstract updated with data to Aug 2025),https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358
+A1 momentum et cassures,science,B,abstract_only,"Paivansisainen momentum futuurimarkkinoilla (Intraday momentum in futures markets), Aalto University thesis",Iiro Alm,2025,https://aaltodoc.aalto.fi/handle/123456789/134392
+A1 momentum et cassures,retour_experience,C,full_text,"Where Backtests and Live Trading Part Ways: Six Defects from One Intraday System, arXiv 2610.21846","Vidovich, Zerjal",2026-09-24,https://www.alphaxiv.org/abs/2610.21846
+A1 momentum et cassures,praticien,C,full_text,"Free Alpha, Fine Print: The Noise-Area Intraday Momentum Rule on 13 Years of Bid/Ask Data",T. Sucupira (Curupira),2026-11-23,https://curupira.dev/blog/noise-area-intraday-momentum/
+A1 momentum et cassures,praticien,C,full_text,"Noise Area Breakout Backtest: NQ Futures, Asia, London and New York",RIP Backtest,2026-10-11,https://ripbacktest.com/posts/noise-area-breakout-nq/
+A1 momentum et cassures,praticien,C,full_text,"Opening Range Breakout Backtest: The 5-Minute ORB on NQ Futures, 2020 to 2026",RIP Backtest,2026-10-17,https://ripbacktest.com/posts/opening-range-breakout-nq-futures/
+A1 momentum et cassures,praticien,C,partial,Intraday Momentum Backtest: NQ First to Last Half-Hour,RIP Backtest,2026-10-11,https://ripbacktest.com/posts/intraday-momentum-nq/
+A1 momentum et cassures,praticien,C,partial,"Intraday Momentum Strategies From 3 Research Papers, Backtested on ES, NQ, Gold and Bitcoin",RIP Backtest,2026-10-18,https://ripbacktest.com/posts/intraday-momentum-strategy-papers/
+A1 momentum et cassures,technique,C,partial,"Forward Test: NQ Noise Area Breakout (NA-NQ-NY-LS), protocol and journal",RIP Backtest,2026-10-14,https://ripbacktest.com/forward-test/nq-noise-area/
+A1 momentum et cassures,praticien,C,full_text,Zarattini's intraday momentum on the Nasdaq,R. Eriksson (EdgeLab),2026-07-24,https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq/
+A1 momentum et cassures,praticien,C,full_text,Intraday Momentum for ES and NQ,Quantitativo,2025-01-16,https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq
+A1 momentum et cassures,praticien,C,full_text,"Intraday momentum on QQQ: one published rule held up, and trading costs decide it",HelioQuant AI,2026-11-25,https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum
+A1 momentum et cassures,praticien,C,full_text,zarattini-2024-momentum-spy: replication and out-of-sample validation on SPY and ES futures (GitHub),Giovanni Brusco,2026-07,https://github.com/giovannibrusco/zarattini-2024-momentum-spy
+A1 momentum et cassures,praticien,C,full_text,zarattini-2023-orb-qqq: replication and execution stress test of the 5-minute ORB (GitHub),Giovanni Brusco,2025-10,https://github.com/giovannibrusco/zarattini-2023-orb-qqq
+A1 momentum et cassures,praticien,C,full_text,"The ORB Paper, Replicated on Five Indices: Gross Reproduced, Net Zero",Timon Kruger,2026-09-16,https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication
+A1 momentum et cassures,praticien,C,partial,"The opening-range breakout paper, replicated on five indices: gross reproduced, net zero (MQL5 Traders' Blogs)",Timon-pascal Krueger,2026-09-25,https://www.mql5.com/en/blogs/post/776235
+A1 momentum et cassures,praticien,C,full_text,Does the QQQ Opening Range Breakout Work Out of Sample?,OrderBlock.net Research,2026-10-22,https://orderblock.net/blog/qqq-opening-range-breakout-out-of-sample
+A1 momentum et cassures,praticien,C,full_text,"Opening range breakout backtest on NQ futures: 324 variations, 1,050,582 trades, 2016-2026",CE Market Solutions,2026-10-19,https://cemarketsolutions.com/research/orb-324-variations-nq
+A1 momentum et cassures,praticien,C,full_text,The ORB autopsy: how a Sharpe 2.81 day-trading strategy died at two cents a share,CandidPnL,2026-10,https://candidpnl.wakaresearch.com/lab/orb-autopsy
+A1 momentum et cassures,praticien,C,partial,"Opening Range Breakout Strategy: What's Under the 1,484% Backtest",Ishan Shah (QuantInsti),2026-11-18,https://www.quantinsti.com/articles/opening-range-breakout-strategy/
+A2 retour à la moyenne et microstructure,science,B,full_text,Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study (arXiv 2605.04004),M. Mesfin (independent researcher),2026-05,https://www.alphaxiv.org/abs/2605.04004
+A2 retour à la moyenne et microstructure,science,C,full_text,A Validated Volatility-Volume-Gap Classifier for Regime Identification in MNQ Intraday Data (arXiv 2605.11423),M. Mesfin,2026-05,https://www.alphaxiv.org/abs/2605.11423
+A2 retour à la moyenne et microstructure,science,C,full_text,Sequential Structure in Intraday Futures Data: LSTM vs Gradient Boosting on MNQ (arXiv 2605.17724),M. Mesfin,2026-05,https://www.alphaxiv.org/abs/2605.17724
+A2 retour à la moyenne et microstructure,science,B,partial,Do Time-Series Foundation Models Forecast Index-Futures Returns? A Preregistered Evaluation (arXiv 2611.12141),R. Upadhyay,2026-11,https://www.alphaxiv.org/abs/2611.12141
+A2 retour à la moyenne et microstructure,science,C,full_text,Evaluating the Predictive Validity of ICT's Accumulation-Manipulation-Distribution (AMD) Model on CME E-Mini NASDAQ-100 Futures (arXiv 2610.35887),V. Taylor,2026-07,https://www.alphaxiv.org/abs/2610.35887
+A2 retour à la moyenne et microstructure,science,B,partial,Trends and Reversion in Financial Markets on Time Scales from Minutes to Decades (arXiv 2501.16772),"S. Safari, C. Schmidhuber (ZHAW / University of Zurich)",2025-05,https://www.alphaxiv.org/abs/2501.16772
+A2 retour à la moyenne et microstructure,science,A,partial,Intraday Patterns in the Cross-Section of Stock Returns,"S. Heston, R. Korajczyk, R. Sadka (Journal of Finance 65(4))",2010,https://doi.org/10.1111/j.1540-6261.2010.01573.x
+A2 retour à la moyenne et microstructure,science,A,partial,Intraday periodicity and volatility persistence in financial markets,"T. Andersen, T. Bollerslev (Journal of Empirical Finance 4)",1997,https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf
+A2 retour à la moyenne et microstructure,science,A,full_text,Intraday LeBaron effects,"S. Bianco, F. Corsi, R. Reno (PNAS 106(28))",2009,https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/
+A2 retour à la moyenne et microstructure,science,B,abstract_only,The Term Structure of Intraday Return Autocorrelations,"R. Baule, S. Schlie, X. Zhou",2025-04,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5227714
+A2 retour à la moyenne et microstructure,science,B,partial,Returns and Order Flow Imbalances: Intraday Dynamics and Macroeconomic News Effects (arXiv 2508.06788),M. Takahashi (Hosei University),2025-10,https://www.alphaxiv.org/abs/2508.06788
+A2 retour à la moyenne et microstructure,science,C,partial,Push-response anomalies in high-frequency S&P 500 price series (arXiv 2511.06177),"D. Vlasiuk, M. Smirnov",2025-11,https://www.alphaxiv.org/abs/2511.06177
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Intraday price reversals in the US stock index futures market: A 15-year study,"J. Grant, A. Wolf, S. Yu (Journal of Banking and Finance 29(5))",2005,https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Intraday price reversals for index futures in the US and Hong Kong,"A. Fung, D. Mok, K. Lam (Journal of Banking and Finance 24)",2000,https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722
+A2 retour à la moyenne et microstructure,science,B,abstract_only,Nasdaq-100 Index Futures: Intraday Momentum or Reversal?,"S. Yu, J. Rentzler, A. Wolf",2005,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168
+A2 retour à la moyenne et microstructure,science,A,partial,Market intraday momentum,"L. Gao, Y. Han, S. Li, G. Zhou (Journal of Financial Economics 129)",2018,https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351
+A2 retour à la moyenne et microstructure,science,A,partial,Hedging demand and market intraday momentum,"G. Baltussen, Z. Da, S. Lammers, M. Martens (Journal of Financial Economics 142)",2021,https://academicweb.nd.edu/~zda/intramom.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,Understanding intraday momentum strategies,C. Rosa (Journal of Futures Markets 42(12)),2022,https://onlinelibrary.wiley.com/doi/10.1002/fut.22375
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Intraday time series momentum: Global evidence and links to market characteristics,"Z. Li, A. Sakkas, A. Urquhart (Journal of Financial Markets)",2021,https://doi.org/10.1016/j.finmar.2021.100619
+A2 retour à la moyenne et microstructure,praticien,B,partial,Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY) (Swiss Finance Institute RP 24-97),"C. Zarattini, A. Aziz, A. Barbon",2024-05 (rev. 2025-09),https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4824172
+A2 retour à la moyenne et microstructure,science,B,full_text,'Beat the Market' Revisited: An Independent Replication and Statistical Audit of an Intraday Momentum Strategy (SSRN 7323419),J. E. Delgado (independent),2026,https://doi.org/10.2139/ssrn.7323419
+A2 retour à la moyenne et microstructure,praticien,C,partial,Volume Weighted Average Price (VWAP): The Holy Grail for Day Trading Systems,"C. Zarattini, A. Aziz",2023-11,https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf
+A2 retour à la moyenne et microstructure,science,C,partial,Improving Mean-Reversion Strategy Performance: The Effect of Signal Thresholds under Volatility-Driven Market Noise,K. Tian,2026-10,https://fe.deanfrancis.press/article/download/1214/1215/4819
+A2 retour à la moyenne et microstructure,science,C,abstract_only,A Systematic Backtest of Five Intraday Trading Strategies Across U.S. ETFs and Equities (OSF pre-registration),N. Semu,2026-10,https://doi.org/10.17605/osf.io/ew7ng
+A2 retour à la moyenne et microstructure,science,A,partial,The Overnight Drift (NY Fed Staff Report 917; Review of Financial Studies 36(9)),"N. Boyarchenko, L. Larsen, P. Whelan",2023,https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,Market Return Around the Clock: A Puzzle (JFQA 58(3)),"O. Bondarenko, D. Muravyev",2023,https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3
+A2 retour à la moyenne et microstructure,science,B,partial,Does Overnight News Explain Overnight Returns? (arXiv 2507.04481),"P. Glasserman, K. Krstovski, P. Laliberte, H. Mamaysky (Columbia)",2025-07,https://www.alphaxiv.org/abs/2507.04481
+A2 retour à la moyenne et microstructure,contexte,C,full_text,Strikingly Suspicious Overnight and Intraday Returns (arXiv 2010.01727),B. Knuteson,2020-10,https://www.alphaxiv.org/abs/2010.01727
+A2 retour à la moyenne et microstructure,science,A,partial,A tug of war: Overnight versus intraday expected returns (Journal of Financial Economics 134),"D. Lou, C. Polk, S. Skouras",2019,https://personal.lse.ac.uk/polk/research/TugOfWar.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,Asset pricing: A tale of night and day (Journal of Financial Economics 138),"T. Hendershott, D. Livdan, D. Roesch",2020,https://faculty.haas.berkeley.edu/hender/CAPMday-night.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,The Pre-FOMC Announcement Drift (Journal of Finance 70(1)),"D. Lucca, E. Moench",2015,https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf
+A2 retour à la moyenne et microstructure,science,A,full_text,The disappearing pre-FOMC announcement drift (Finance Research Letters 40),"A. Kurov, M. Wolfe, T. Gilbert",2021,https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/
+A2 retour à la moyenne et microstructure,science,B,partial,"Premium for Heightened Uncertainty: Explaining Pre-Announcement Market Returns (NBER WP 25817, rev. March 2020)","G. X. Hu, J. Pan, J. Wang, H. Zhu",2020,https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,How Much Do Investors Care About Macroeconomic Risk? Evidence from Scheduled Economic Announcements (JFQA 48(2)),"P. Savor, M. Wilson",2013,https://repository.upenn.edu/server/api/core/bitstreams/80bbba5b-87be-4a72-84aa-d1ced5dd0b62/content
+A2 retour à la moyenne et microstructure,science,B,abstract_only,More Than 100% of the Equity Premium: How Much Is Really Earned on Macroeconomic Announcement Days?,"R. Ernst, T. Gilbert, C. Hrdlicka",2019-10,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3469703
+A2 retour à la moyenne et microstructure,science,B,partial,End-of-Day Reversal,"G. Baltussen, Z. Da, A. Soebhag",2024,https://academicweb.nd.edu/~zda/EOD.pdf
+A2 retour à la moyenne et microstructure,science,B,partial,The End-of-Day Reversal After 2019: A Pre-Registered Test on S&P 500 Stocks Excluding Heavily Traded Names (arXiv 2611.09286),"Vidovich, Zerjal (independent)",2026-11,https://www.alphaxiv.org/abs/2611.09286
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Who trades at the close? Implications for price discovery and liquidity (Journal of Financial Markets 66),"V. Bogousslavsky, D. Muravyev",2023,https://www.sciencedirect.com/science/article/abs/pii/S1386418123000502
+A2 retour à la moyenne et microstructure,science,B,partial,Do S&P 500 Options Increase Market Volatility? Evidence from 0DTEs,"G. Adams, C. Dim, B. Eraker, J.-S. Fontaine, C. Ornthanalai, G. Vilkov",2026-07 (draft),https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf
+A2 retour à la moyenne et microstructure,science,B,abstract_only,Does 0DTE Options Trading Increase Volatility?,"J. Brogaard, J. Han, P. Won",2026-10 (revised),https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358
+A2 retour à la moyenne et microstructure,science,B,partial,Gamma Fragility,"A. Barbon, A. Buraschi",2021-03,https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf
+A2 retour à la moyenne et microstructure,science,B,abstract_only,The Intraday Gamma-Variance Channel with Public Options Data,"D. Ardia, Vaudescal",2026,https://doi.org/10.2139/ssrn.7202999
+A2 retour à la moyenne et microstructure,science,C,abstract_only,"Gamma exposure and next-day index volatility (master's thesis, NHH)","Sejersted, Rortveit",2026,https://hdl.handle.net/11250/5601662
+A2 retour à la moyenne et microstructure,science,A,partial,Volatility-Managed Portfolios (Journal of Finance 72(4)),"A. Moreira, T. Muir",2017,https://onlinelibrary.wiley.com/doi/10.1111/jofi.12513
+A2 retour à la moyenne et microstructure,science,A,partial,On the performance of volatility-managed portfolios (Journal of Financial Economics),"S. Cederburg, M. O'Doherty, F. Wang, X. Yan",2020,https://www.lehigh.edu/~xuy219/research/COWY.pdf
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Do limits to arbitrage explain the benefits of volatility-managed portfolios? (Journal of Financial Economics),"P. Barroso, A. Detzel",2021,https://www.sciencedirect.com/science/article/abs/pii/S0304405X21000775
+A2 retour à la moyenne et microstructure,science,A,partial,The Impact of Volatility Targeting (Journal of Portfolio Management 45(1)),"C. Harvey, E. Hoyle, R. Korgaonkar, S. Rattray, M. Sargaison, O. Van Hemert",2018,https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,Conditional Volatility Targeting (Financial Analysts Journal 76(4)),"D. Bongaerts, X. Kang, M. van Dijk",2020,https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853
+A2 retour à la moyenne et microstructure,science,A,partial,The Probability of Backtest Overfitting (Journal of Computational Finance 20(4)),"D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",2017,https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance (Notices of the AMS 61(5)),"D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",2014,https://www.ams.org/notices/201405/rnoti-p458.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,"The Deflated Sharpe Ratio: Correcting for Selection Bias, Backtest Overfitting and Non-Normality (Journal of Portfolio Management 40(5))","D. Bailey, M. Lopez de Prado",2014,https://davidhbailey.com/dhbpapers/deflated-sharpe.pdf
+A2 retour à la moyenne et microstructure,science,A,partial,... and the Cross-Section of Expected Returns (Review of Financial Studies 29(1)),"C. Harvey, Y. Liu, H. Zhu",2016,https://people.duke.edu/~charvey/Research/Published_Papers/P118_and_the_cross.PDF
+A2 retour à la moyenne et microstructure,science,A,partial,Backtesting (Journal of Portfolio Management),"C. Harvey, Y. Liu",2015,https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF
+A2 retour à la moyenne et microstructure,science,A,abstract_only,Does Academic Research Destroy Stock Return Predictability? (Journal of Finance 71(1)),"R. D. McLean, J. Pontiff",2016,https://onlinelibrary.wiley.com/doi/10.1111/jofi.12365
+A2 retour à la moyenne et microstructure,science,A,abstract_only,"Anomalies across the globe: Once public, no longer existent? (Journal of Financial Economics 135)","H. Jacobs, S. Mueller",2020,https://ideas.repec.org/a/eee/jfinec/v135y2020i1p213-230.html
+A2 retour à la moyenne et microstructure,science,B,abstract_only,How and When are High-Frequency Stock Returns Predictable? (NBER WP 30366),"Y. Ait-Sahalia, J. Fan, L. Xue, Y. Zhou",2022,https://doi.org/10.3386/w30366
+A2 retour à la moyenne et microstructure,science,B,abstract_only,"Microstructure noise components of the S&P 500 index: variances, autocorrelations and correlations",S. Taylor (Lancaster University),2015,https://eprints.lancs.ac.uk/id/eprint/77342/1/Microstructure_noise_components_December_2015.pdf
+A2 retour à la moyenne et microstructure,praticien,C,partial,The IBS Effect: Mean Reversion in Equity ETFs,QUSMA blog,2013,https://qusma.com/wp-content/uploads/2013/09/The-IBS-Effect-Mean-Reversion-in-Equity-ETFs.pdf
+B praticiens,science,B,partial,Can Day Trading Really Be Profitable? Evidence of Sustainable Long-term Profits from Opening Range Breakout (ORB) Day Trading Strategy vs. Benchmark in the US Stock Market,"Carlo Zarattini, Andrew Aziz",2023-04 (SSRN 4416622),https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf
+B praticiens,praticien,B,partial,Opening Range Breakout on TQQQ: The Last 2 Years,Concretum Research (Zarattini),2026-11-29,https://concretumgroup.substack.com/p/opening-range-breakout-on-tqqq-the
+B praticiens,science,B,partial,Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY),"Carlo Zarattini, Andrew Aziz, Andrea Barbon","2024-05 (SSRN 4824172, SFI 24-97)",https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf
+B praticiens,retour_experience,C,full_text,"The ORB Paper, Replicated on Five Indices: Gross Reproduced, Net Zero",Krueger (KruegerAlgorithms),2026-09-16,https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication
+B praticiens,retour_experience,C,full_text,"Our own breakout rules, re-measured: none of 25 beats the random market",Krueger (KruegerAlgorithms),2026-09-30,https://kruegeralgorithms.com/en/research/breakout-setups-remeasured-random-market-real-ticks
+B praticiens,retour_experience,C,full_text,"Market Intraday Momentum, Replicated on Five Indices",Krueger (KruegerAlgorithms),2026-09-17,https://kruegeralgorithms.com/en/research/intraday-momentum-paper-replication
+B praticiens,retour_experience,C,partial,"KruegerAlgorithms research index (108 rules through an untouched holdout, 2 passed)",Krueger (KruegerAlgorithms),2026,https://kruegeralgorithms.com/en/research
+B praticiens,retour_experience,C,full_text,zarattini-2023-orb-qqq (replication with slippage and pre-open filter),Giovanni Brusco,2026,https://github.com/giovannibrusco/zarattini-2023-orb-qqq
+B praticiens,retour_experience,C,full_text,"zarattini-2024-momentum-spy (replication, SPY and ES)",Giovanni Brusco,2026,https://github.com/giovannibrusco/zarattini-2024-momentum-spy
+B praticiens,retour_experience,C,full_text,"Opening Range Breakout (ORB): Behind the 1,484% Backtest",Ishan Shah (QuantInsti),2026-11-18,https://www.quantinsti.com/articles/opening-range-breakout-strategy
+B praticiens,retour_experience,C,partial,ORB 5-min Zarattini QQQ (rule transcription and backtest),backtestladder,2026-12-13,https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq
+B praticiens,retour_experience,C,full_text,"Opening Range Breakout Backtest: 5-Minute ORB on NQ Futures, 2020 to 2026",RIP Backtest,2026-10-17,https://ripbacktest.com/posts/opening-range-breakout-nq-futures/
+B praticiens,retour_experience,C,full_text,"Noise Area Breakout Backtest: NQ Futures, Asia, London and New York",RIP Backtest,2026-10-11,https://ripbacktest.com/posts/noise-area-breakout-nq/
+B praticiens,retour_experience,C,full_text,"Forward Test: NQ Noise Area Breakout (NA-NQ-NY-LS), protocol and journal",RIP Backtest,2026-10-14,https://ripbacktest.com/forward-test/nq-noise-area/
+B praticiens,retour_experience,C,partial,"Day Trading Strategies Backtested: 34 Strategies, 44 Tests, One Survivor",RIP Backtest,2026-11-07 (updated 2026-12-07),https://ripbacktest.com/posts/day-trading-strategies-backtested/
+B praticiens,retour_experience,C,partial,How Much Do Trading Costs Eat? 537 Backtests Compared,RIP Backtest,2026-10-22,https://ripbacktest.com/posts/trading-costs-backtests/
+B praticiens,retour_experience,C,partial,Intraday Momentum Backtest: First to Last Half-Hour on NQ Futures,RIP Backtest,2026-10-11,https://ripbacktest.com/posts/intraday-momentum-nq/
+B praticiens,science,B,full_text,"Opening range breakout on Nasdaq-100 futures: pre-registered, replicated with real orders, failed out of sample (forum post for WP1, SSRN 7740185)",Ludwig J. Marx,2026-11-22,https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/
+B praticiens,science,B,partial,WP1: The Opening Gap and Intraday Breakouts in Nasdaq-100 Futures (research page),Ludwig J. Marx,2026-11,https://ludwigjmarx.com/research/wp1-opening-gap-breakouts
+B praticiens,science,B,full_text,Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study,Mesfin,2026-05,https://arxiv.org/abs/2605.04004
+B praticiens,retour_experience,C,full_text,Intraday Momentum for ES and NQ,Quantitativo,2025-01-16,https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq
+B praticiens,retour_experience,C,partial,"QQQ intraday noise-area momentum (1x, cost sensitivity)",HelioQuant AI,2026-11-25,https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum
+B praticiens,science,B,partial,SPY intraday momentum: out-of-sample evaluation (SSRN 7290621),Paz Serpa,2026-06,https://wato.it.com/papers/spy-intraday-momentum-oos-2026.pdf
+B praticiens,science,B,partial,'Beat the Market' Revisited: An Independent Replication and Statistical Audit of an Intraday Momentum Strategy (SSRN 7323419),Jose Enrique Delgado,2026-08-20,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419
+B praticiens,retour_experience,C,full_text,"Noise Area Momentum: Clean Backtest, Failed Test",Chris Bailey,2026-10-13,https://cbailey.uk/trading/noise-area-intraday-momentum/
+B praticiens,retour_experience,C,full_text,Orbital Strategy Library R09: intraday noise-area momentum,Orbital,2026,https://orbitalaip.com/strategies/r09
+B praticiens,contexte,C,abstract_only,Papers With Backtest: Opening Range Breakout,paperswithbacktest,2026,https://paperswithbacktest.com/strategies/opening-range-breakout
+B praticiens,praticien,B,abstract_only,"Quantpedia premium update (strategies #1016 intraday momentum SPY, #1014, #986 ORB stocks in play)",Quantpedia,2024-06,https://vvv.quantpedia.com/quantpedia-premium-update-june-25th/
+B praticiens,praticien,B,abstract_only,Market Sentiment and an Overnight Anomaly,Quantpedia,n/a,https://quantpedia.com/strategies/market-sentiment-and-an-overnight-anomaly
+B praticiens,science,A,abstract_only,"Market intraday momentum (Journal of Financial Economics, 2018)","Gao, Han, Li, Zhou",2018,https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351
+B praticiens,praticien,B,partial,Attention Prop Traders: The First Half-Hour of Trading Predicts the Last Half-Hour,Alpha Architect,2014,https://alphaarchitect.com/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/
+B praticiens,praticien,B,partial,Trading Costs Wipe Out the Overnight Return Anomaly,Alpha Architect,2020,https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/
+B praticiens,praticien,B,partial,Hot Topic: Does Gamma Hedging Actually Affect Stock Prices?,Alpha Architect (on Baltussen et al.),2021,https://alphaarchitect.com/hot-topic-does-gamma-hedging-actually-affect-stock-prices/
+B praticiens,praticien,B,partial,Revisiting Overnight vs Intraday Equity Returns,Robot Wealth,2024,https://robotwealth.com/revisiting-overnight-vs-intraday-equity-returns/
+B praticiens,praticien,B,partial,Quant Signal Trade-offs in the Real World,Robot Wealth,2024,https://robotwealth.com/quant-signal-trade-offs-in-the-real-world/
+B praticiens,praticien,B,partial,How fast should we trade?,Rob Carver,2020-04,https://qoppac.blogspot.com/2020/04/how-fast-should-we-trade.html
+B praticiens,praticien,B,partial,Very slow mean reversion and some thoughts on trading at different speeds,Rob Carver,2025-03,https://qoppac.blogspot.com/2025/03/very-slow-mean-reversion-and-some.html
+B praticiens,praticien,B,full_text,Can I build a scalping bot? A blogpost with numerous double digit SR,Rob Carver,2025-05,https://qoppac.blogspot.com/2025/05/can-i-build-scalping-bot-blogpost-with.html
+B praticiens,contexte,C,partial,Systematic Trading 5: Speed (summary of Carver's book),7 Circles (on Rob Carver),n/a,https://the7circles.uk/systematic-trading-5-speed/
+B praticiens,praticien,B,partial,All That Glitters Is Not Gold (expo slides): cost assumptions and live slippage,Kevin Davey,n/a,https://kjtradingsystems.com/EXPO_Glitter_Gold.pdf
+B praticiens,praticien,B,partial,Introduction to Algo Trading (ebook),Kevin Davey,2018,https://kjtradingsystems.com/IntroAlgoTrading.pdf
+B praticiens,video,C,transcript,"Confessions Of A Champion Algo Trader, Kevin Davey interview (Desire To Trade ep. 197), transcript",Kevin Davey / Etienne Crete,2019-06,https://pickscribe.com/v/x8UX8o5mqrc
+B praticiens,video,C,transcript,"Kevin Davey interview (Analyzing Alpha), transcript excerpt",Kevin Davey,n/a,https://open.video/@analyzingalphacom/video/hVUM5hPzBP2
+B praticiens,video,C,transcript,Trading Tips: Successful Trading In These Times Of Market Turmoil (transcript excerpt),Kevin Davey,2020-03-04,https://www.youtube.com/watch?v=BzyijasW7gI
+B praticiens,praticien,B,partial,Momentum Strategies (blog post),Ernest Chan,2011-03,http://epchan.blogspot.com/2011/03/momentum-strategies.html
+B praticiens,praticien,B,partial,Beware of Low Frequency Data,Ernest Chan,2015-04,http://epchan.blogspot.com/2015/04/beware-of-low-frequency-data.html
+B praticiens,praticien,C,partial,Trade the index futures market,Andrea Unger (Unger Academy),2017,https://ungeracademy.com/blog/trade-the-index-futures-market
+B praticiens,video,C,transcript,Nasdaq trading: exploit uptrends and downtrends with these intraday strategies live since 2018 (video transcript on blog page),Unger Academy,2022-11,https://ungeracademy.com/blog/nasdaq-trading-exploit-uptrends-and-downtrends-with-these-intraday-strategies-live-since-2018
+B praticiens,praticien,C,partial,The trading edge (intraday breakout template),Unger Academy,n/a,https://ungeracademy.com/blog/the-trading-edge
+B praticiens,video,C,partial,Better System Trader ep. 43: Breakout trading with Tomas Nesnidal (show notes),Tomas Nesnidal,n/a,https://bettersystemtrader.com/043-breakout-trading-tomas-nesnidal/
+B praticiens,praticien,C,partial,Research: false breakout filters (base model on E-mini Nasdaq),Breakout OS (Nesnidal),2026,https://breakoutos.com/blog/research-false-breakout-filters
+B praticiens,praticien,C,partial,"One rule, one bar algo strategy (NQ 30-min)",Breakout Trading Academy (Nesnidal),n/a,https://breakouttradingacademy.com/one-rule-one-bar-algo-strategy/
+B praticiens,technique,C,partial,Robustness testing guide,Build Alpha (Dave Bergstrom),n/a,https://www.buildalpha.com/robustness-testing-guide/
+B praticiens,praticien,D,partial,Opening Range Breakout (strategy guide),Build Alpha,n/a,https://www.buildalpha.com/opening-range-breakout/
+B praticiens,praticien,C,full_text,"Opening Range Breakout Strategy: Rules, Setup & Backtest",Oddmund Groette (Quantified Strategies),2026-01-06 (updated 2026-12-09),https://www.quantifiedstrategies.com/opening-range-breakout-strategy/
+B praticiens,praticien,C,partial,NQ futures gap day trading strategy,Quantified Strategies,2026,https://quantifiedstrategies.substack.com/p/nq-futures-gap-day-trading-strategy
+B praticiens,praticien,C,abstract_only,Opening Range Breakout for Stocks in Play (QuantConnect research),QuantConnect,n/a,https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play
+B praticiens,contexte,C,title_only,"Where to trade intraday trends (premium Concretum post on ES/NQ, not read)",Concretum Research,n/a,https://concretumgroup.com/where-to-trade-intraday-trends/
+C échecs en réel,science,B,partial,Day Trading for a Living?,"F. Chague, R. De-Losso, B. Giovannetti","2019, revised June 2020",https://repec.eae.fea.usp.br/documentos/Chague_Losso_Giovannetti_47WP.pdf
+C échecs en réel,science,A,partial,"The cross-section of speculator skill: Evidence from day trading (Journal of Financial Markets 18, 1-24)","B. Barber, Y.-T. Lee, Y.-J. Liu, T. Odean",2014,https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/The%20Cross-Section%20of%20Speculator%20Skill.pdf
+C échecs en réel,science,B,partial,Do Day Traders Rationally Learn About Their Ability? (working paper),"B. Barber, Y.-T. Lee, Y.-J. Liu, T. Odean",2017,https://faculty.haas.berkeley.edu/odean/papers/Day%20Traders/Day%20Trading%20and%20Learning%20110217.pdf
+C échecs en réel,science,A,partial,All That Glitters Is Not Gold: Comparing Backtest and Out-of-Sample Performance on a Large Cohort of Trading Algorithms (Journal of Investing 25(3)),"T. Wiecki, A. Campbell, J. Lent, J. Stauth",2016,https://community.portfolio123.com/uploads/short-url/3WHpAUOzhCG8QAUez71HpoWnA62.pdf
+C échecs en réel,science,A,partial,Pseudo-Mathematics and Financial Charlatanism: The Effects of Backtest Overfitting on Out-of-Sample Performance (Notices of the AMS 61(5)),"D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",2014,https://www.ams.org/notices/201405/rnoti-p458.pdf
+C échecs en réel,science,A,abstract_only,The Probability of Backtest Overfitting (Journal of Computational Finance),"D. Bailey, J. Borwein, M. Lopez de Prado, Q. Zhu",2016,https://davidhbailey.com/dhbpapers/backtest-prob.pdf
+C échecs en réel,contexte,A,full_text,ESMA agrees to prohibit binary options and restrict CFDs to protect retail investors (press release),ESMA,2018-03-27,https://www.esma.europa.eu/sites/default/files/library/esma71-98-128_press_release_product_intervention.pdf
+C échecs en réel,contexte,A,partial,ESMA Decision (EU) 2018/796 restricting CFDs for retail clients,ESMA,2018-05-22,https://eur-lex.europa.eu/eli/dec/2018/796/oj/eng
+C échecs en réel,contexte,A,full_text,CFTC Customer Advisory: AI Won't Turn Trading Bots into Money Machines (release 8854-24),CFTC,2024-01-25,https://www.cftc.gov/PressRoom/PressReleases/8854-24
+C échecs en réel,contexte,A,partial,"ASIC Report 724: Response to submissions on CP 348, CFD product intervention order",ASIC,2022-04-06,https://download.asic.gov.au/media/34mdfl2k/rep724-published-6-april-2022.pdf
+C échecs en réel,contexte,A,partial,ASIC media release 22-082MR: CFD product intervention order extended for five years,ASIC,2022-04,https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2022-releases/22-082mr-asic-s-cfd-product-intervention-order-extended-for-five-years
+C échecs en réel,contexte,A,partial,SEBI press release: study of profits and losses in the equity F&O segment FY22-FY24,SEBI,2024-09-23,https://www.sebi.gov.in/sebi_data/attachdocs/sep-2024/1727086965496.pdf
+C échecs en réel,contexte,A,partial,"NFA Business Conduct Committee complaint: Gain Capital Group LLC, case 10-BCC-015",National Futures Association,2010-06-30,https://www.nfa.futures.org/BasicNet/regulatory-actions-detail-doc.aspx?docid=2461
+C échecs en réel,contexte,B,partial,"CFTC v. Traders Global Group (My Forex Funds), complaint",CFTC,2023-08,https://www.cftc.gov/media/9196/enftradersglobalgroupcomplaint082923/download
+C échecs en réel,contexte,A,partial,"US District Court, D.N.J., case 1:23-cv-11808: order dismissing the CFTC complaint against Traders Global Group",US District Court for the District of New Jersey,2025-05-13,https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-11808/pdf/USCOURTS-njd-1_23-cv-11808-3.pdf
+C échecs en réel,courtier,A,partial,Topstep social media disclosure: 2025 Trader Performance Statistics,Topstep,2026,https://www.topstep.com/social-media-disclosure
+C échecs en réel,contexte,C,partial,Prop firm pass rates (compilation),The Prop Journalist,2026,https://thepropjournalist.com/analysis/prop-firm-pass-rates/
+C échecs en réel,contexte,C,partial,E8 Markets review: pass rate,PropFirmGrades Research,2026-10-01,https://propfirmgrades.com/reviews/e8-markets
+C échecs en réel,contexte,C,partial,How many prop firm traders actually succeed,TradeLoggy blog,2026,https://blog.tradeloggy.com/blog/how-many-prop-firm-traders-actually-succeed
+C échecs en réel,courtier,A,partial,IG Ireland: Indices CFD costs and details,IG,2026,https://www.ig.com/ie/markets/indices/indices-cfd-costs-and-details
+C échecs en réel,courtier,A,partial,What are IG's indices CFD product details? (help centre),IG,2026-11-24,https://www.ig.com/en/help-and-support/articles/691241-what-are-ig-s-indices-cfd-product-details
+C échecs en réel,courtier,A,partial,Pepperstone Limited: Costs and charges,Pepperstone,2020-03,https://files.pepperstone.com/Pepperstone-Limited-Cost-and-Charges.pdf
+C échecs en réel,courtier,A,full_text,Exness Help Center: Indices,Exness,2026-12-04,https://get.exness.help/hc/en-us/articles/17854383867548-Indices
+C échecs en réel,courtier,B,partial,Exness: US Tech 100 index product page,Exness,2026,https://www.exness.com/indices/us-tech-100/
+C échecs en réel,contexte,C,partial,Exness indices conditions (third-party summary),onforex.co,2026,https://onforex.co/en/exness/indices/
+C échecs en réel,contexte,C,partial,What is NAS100 on Exness,trading.biz,2026,https://trading.biz/posts/what-is-nas100-on-exness
+C échecs en réel,technique,A,partial,MetaTrader 5 Help: Strategy testing,MetaQuotes,2026,https://www.metatrader5.com/en/terminal/help/algotrading/testing
+C échecs en réel,technique,A,partial,MetaTrader 5 Help: Real and generated ticks,MetaQuotes,2026,https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation
+C échecs en réel,technique,A,partial,MetaTrader 5 Help: Testing features,MetaQuotes,2026,https://www.metatrader5.com/en/terminal/help/algotrading/testing_features
+C échecs en réel,technique,A,partial,MQL5 Reference: Testing trading strategies,MetaQuotes,2026,https://www.mql5.com/en/docs/runtime/testing
+C échecs en réel,technique,A,partial,The checks a trading robot must pass before publication in the Market (article 2555),MetaQuotes,2016-08-01,https://www.mql5.com/en/articles/2555
+C échecs en réel,technique,A,partial,MQL5 Reference: The Trade Request Structure (MqlTradeRequest),MetaQuotes,2026,https://www.mql5.com/en/docs/constants/structures/mqltraderequest
+C échecs en réel,courtier,A,partial,FTMO: Trading Objectives,FTMO,2026,https://ftmo.com/en/trading-objectives/
+C échecs en réel,courtier,A,partial,FTMO FAQ: Can I trade news?,FTMO,2026,https://ftmo.com/en/faq/can-i-trade-news/
+C échecs en réel,courtier,A,partial,FTMO: Forbidden trading practices,FTMO,2026,https://ftmo.com/en/forbidden-trading-practices/
+C échecs en réel,courtier,A,partial,FTMO FAQ: instruments and allowed strategies,FTMO,2026,https://ftmo.com/en/faq/which-instruments-can-i-trade-and-what-strategies-am-i-allowed-to-use/
+C échecs en réel,courtier,A,partial,FundedNext: restricted and prohibited trading strategies,FundedNext,2026,https://help.fundednext.com/en/articles/8020351-what-are-the-restricted-prohibited-trading-strategies?q=risk
+C échecs en réel,courtier,A,partial,"P1: trading objectives, rules and prohibited practices",P1 Prop,2026,https://help.p1prop.com/en/articles/15601312-what-are-p1-s-trading-objectives-rules-and-prohibited-practices
+C échecs en réel,courtier,A,partial,E8 Markets futures: trading policies and prohibited strategies,E8 Markets,2026,https://helpfutures.e8markets.com/en/articles/10209270-trading-policies-and-prohibited-trading-strategies
+C échecs en réel,contexte,C,partial,Tiger Funded review,fundedtrading.com,2026,https://fundedtrading.com/propfirm/tiger-funded/
+C échecs en réel,courtier,A,partial,FXCM: Execution transparency,FXCM,2025,https://www.fxcm.com/uk/execution/transparency/
+C échecs en réel,technique,C,partial,Virtual Dealer plugin description (archived copy of a MetaQuotes support article),MetaQuotes (copy hosted on Forex Factory; authenticity not verified),2006,https://www.forexfactory.com/attachment/file/544298?d=1284604804
+C échecs en réel,retour_experience,C,full_text,NAS100 index EA (499 USD): buyer reviews on MQL5 Market,MQL5 Market buyers; seller dong sun,2021-2022,https://www.mql5.com/en/market/product/14978
+C échecs en réel,retour_experience,C,partial,US100 Nasdaq EA (499.99 USD): seller comments,Babak Alamdar (seller),2025-04,https://www.mql5.com/ru/market/product/126122/comments
+C échecs en réel,retour_experience,C,partial,US30 Scalper Turbo: review and seller reply,MQL5 Market,2026,https://www.mql5.com/en/market/product/146875
+C échecs en réel,retour_experience,C,partial,Index Scalper PRO MT5 (US30): reviews,MQL5 Market buyers,2022-2024,https://www.mql5.com/zh/market/product/75790
+C échecs en réel,retour_experience,C,partial,"HFT Passing Prop EA MT5 (US30, M1): reviews",MQL5 Market buyers,2024-2026,https://www.mql5.com/en/market/product/119633
+C échecs en réel,retour_experience,C,partial,HFT Prop Firm EA: product page comments,MQL5 Market,2024,https://www.mql5.com/en/market/product/104871
+C échecs en réel,retour_experience,C,partial,Advanced Scalper: reviews,MQL5 Market buyers,2018-2024,https://www.mql5.com/en/market/product/24254
+C échecs en réel,retour_experience,C,partial,Akali (gold scalper): review,MQL5 Market buyer,2026,https://www.mql5.com/en/market/product/160280
+C échecs en réel,praticien,D,partial,Scalper Nasdaq (seller listing with two-broker real-tick tests),Abhijay Tiwari (seller),2026-11,https://www.mql5.com/en/market/product/208795
+C échecs en réel,praticien,D,partial,Kernvio Nasdaq Noise Trend (seller listing with cost sensitivity),Seller on MQL5 Market,2026-11,https://www.mql5.com/en/market/product/215534
+C échecs en réel,retour_experience,C,full_text,HFT trading - possible? (Forex Factory),Forex Factory members,2023-12,https://www.forexfactory.com/thread/1259046-hft-trading-possible
+C échecs en réel,retour_experience,C,full_text,HFT EA with IC Markets (fxDreema forum),fxDreema forum member,2020s,https://fxdreema.com/forum/topic/20835/hft-ea-with-ic-markets
+C échecs en réel,retour_experience,C,partial,US30 prices on different brokers (Forex Factory),Forex Factory members,2024,https://www.forexfactory.com/thread/1303294-us30-prices-on-different-brokers
+C échecs en réel,retour_experience,C,partial,"Most suitable broker for news trading, page 2 (Forex Factory)",Forex Factory members,2016-11,https://www.forexfactory.com/thread/594439-most-suitable-broker-for-news-trading?page=2
+C échecs en réel,retour_experience,C,partial,My automated strategy on NAS100/NQ (Forex Factory),TPtrades,2026-06,https://www.forexfactory.com/thread/1404655-my-automated-strategy-on-nas100nq
+C échecs en réel,retour_experience,C,partial,FTMO challenge max drawdown issue (Forex Factory),Forex Factory members,2020,https://www.forexfactory.com/thread/986070-ftmo-challenge-max-drawdown-issue
+C échecs en réel,retour_experience,C,partial,Prop-firm thread post on index slippage (Forex Factory),Forex Factory members,2023-04-28,https://www.forexfactory.com/thread/post/14410397
+C échecs en réel,retour_experience,C,partial,Prop firms scam alert (Forex Factory),Forex Factory members,2023-2026,https://www.forexfactory.com/thread/1270063-prop-firms-scam-alert
+C échecs en réel,praticien,C,partial,"Checklist: spotting martingale, grid and hidden drawdown (Forex Factory)",Forex Factory member,2026,https://www.forexfactory.com/thread/1438953-checklist-spotting-martingale-grid-and-hidden-drawdown-in
+C échecs en réel,retour_experience,C,partial,"Requesting guidance on broker for futures, spot, CFDs (Forex Factory)",Forex Factory members,2023,https://www.forexfactory.com/thread/1259848-requesting-guidance-on-broker-for-futures-spot-cfds
+C échecs en réel,retour_experience,C,partial,How does your EA handle the wide 5pm EST spread (Forex Factory),Forex Factory members,2015,https://www.forexfactory.com/thread/528130-how-does-your-ea-handle-wide-5pm-est
+C échecs en réel,retour_experience,C,partial,Profitable or Unprofitable (EliteTrader),EliteTrader members,2013-07,https://www.elitetrader.com/et/threads/profitable-or-unprofitable.276201/
+C échecs en réel,retour_experience,C,partial,How crazy am I to believe that this system can work live? (EliteTrader),EliteTrader members,2023,https://www.elitetrader.com/et/threads/how-crazy-am-i-to-believe-that-this-system-can-work-live.376785/
+C échecs en réel,retour_experience,C,partial,"How can I bring this system to the next level, page 3 (EliteTrader)",EliteTrader members,2017-07,https://www.elitetrader.com/et/threads/how-can-i-bring-this-system-to-the-next-level.311291/page-3
+C échecs en réel,retour_experience,C,partial,Is scalping 3 handles (12 ticks) on NQ feasible live? (EliteTrader),EliteTrader members,2024,https://www.elitetrader.com/et/threads/is-scalping-3-handles-12-ticks-on-nq-feasible-in-live-market-environment.379720/
+C échecs en réel,retour_experience,C,partial,How much slippage to use when back testing and optimizing (EliteTrader),EliteTrader members,2021,https://www.elitetrader.com/et/threads/how-much-slippage-to-use-when-back-testing-and-optimizing.362970/
+C échecs en réel,retour_experience,C,partial,"NQ fully automated trading system, page 4 (EliteTrader)",EliteTrader members,2021,https://www.elitetrader.com/et/threads/nq-fully-automated-trading-system.363194/page-4
+C échecs en réel,retour_experience,C,partial,r/algotrading: Early backtesting results NQ Hyperscalper (third-party snapshot mirror),Reddit users via reddit.sentinel-team.org,2026,https://reddit.sentinel-team.org/posts/1ukux8w/snapshots/2026-07-06T23%3A34%3A17.461722Z
+C échecs en réel,retour_experience,C,partial,r/algotrading snapshot: post on live fills during a -4% Nasdaq day (third-party mirror),Reddit users via reddit.sentinel-team.org,2026-06,https://reddit.sentinel-team.org/subreddits/algotrading/snapshots/2026-06-05T21%3A32%3A32.640709Z
+C échecs en réel,retour_experience,C,partial,r/algotrading: Feedback on my NQ strategy (ORB) (third-party snapshot mirror),Reddit users via reddit.sentinel-team.org,2026,https://reddit.sentinel-team.org/posts/1ulwuic/snapshots/2026-07-06T23%3A34%3A17.461722Z
+C échecs en réel,retour_experience,C,partial,The Decay Lab trading journal (live micro index futures ORB bots),thedecaylab.com,2026-06 onward,https://thedecaylab.com/journal
+C échecs en réel,retour_experience,C,partial,"Automated systems, 95% profitability: can it last? (Myfxbook forum)",Myfxbook members,2010s,"https://www.myfxbook.com/community/experienced-traders/automated-systems-95-profitability-can/939632,5"
+C échecs en réel,praticien,C,partial,"Hmmm, what's up with these systems? (Myfxbook forum)",Myfxbook members,2010s,"https://www.myfxbook.com/community/experienced-traders/hmmm-whats-up-these-systems/24001,1"
+C échecs en réel,retour_experience,C,partial,Myfxbook posts by user Venka,Myfxbook member,2020s,"https://www.myfxbook.com/posts-by-user/Venka/680938,1"
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account: nistFX ger40 scalper (automated, MT5, TMGM)",swe_trader,2026-10,https://www.myfxbook.com/members/swe_trader/nistfx-ger40-scalper/11969443
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account: NAS100 Live (automated, MT5, STARTRADER)",yssl42,2026-10,https://www.myfxbook.com/members/yssl42/nas100-live/12254209
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account: XAU/XAG/US100/US30 (automated, MT5, RoboForex)",peterFx1988,2026-02,https://www.myfxbook.com/members/peterFx1988/xauusd-xagusd-us100-us30/11923615
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account: NAS100 (MT4, RoboForex)",strategyworks,2020s,https://www.myfxbook.com/members/strategyworks/nas100/11244543
+C échecs en réel,retour_experience,C,partial,"Myfxbook demo account: 25K Prop USTEC (automated, MT5, IC Markets)",snlost4k,2025-02,https://www.myfxbook.com/members/snlost4k/25k-prop-ustec/11363733
+C échecs en réel,retour_experience,C,partial,"Myfxbook demo account: Nas100 Precision Bot (automated, MT5)",giordi948,2026,https://www.myfxbook.com/members/giordi948/nas100-precision-bot/12033443
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account of an EA vendor: US100 Nasdaq EA Ultra Conservative mode (IC Markets, MT5)",babakalamdar,2026-12,https://www.myfxbook.com/members/babakalamdar/us100-nasdaq-ea-ultra-conservative/11319422
+C échecs en réel,retour_experience,C,partial,"Myfxbook real account: Advanced Index Trader EA NAS100 (Pepperstone, MT5)",RobotTraderKing,2026,https://www.myfxbook.com/members/RobotTraderKing/advanced-index-trader-ea-nas100/11426907
+C échecs en réel,retour_experience,C,full_text,FX Blue trading contest 1003 'November run': market statistics,FX Blue,2026-11-30,https://www.fxblue.com/trading-contests/1003
+C échecs en réel,retour_experience,C,partial,FX Blue: vendor's live account of the Forex Augmenter EA,FX Blue (published by third-party review sites),2016-02,https://api.fxblue.com/users/augmenter-live
+C échecs en réel,retour_experience,C,partial,FX Blue: GRok AI EA (US30) real account,FX Blue,2026-09,https://api.fxblue.com/users/GRok_AI_EA
+C échecs en réel,retour_experience,C,partial,"FX Blue account 15322359 (US30, about 145 trades per day)",FX Blue,2021,https://api.fxblue.com/users/15322359/overviewscript
+C échecs en réel,retour_experience,C,partial,Forex Peace Army reviews: ProForexEA trading robots,FPA reviewers,2010s,https://www.forexpeacearmy.com/forex-reviews/15505/proforexea-trading-robots
+C échecs en réel,praticien,C,partial,Fabricated backtest results (Forex Peace Army),Forex Peace Army,2010s,https://www.forexpeacearmy.com/forex-books/203/fabricated-backtest-results-forex-scam
+C échecs en réel,retour_experience,C,partial,Pepperstone placed orders with 11 pips slippage (Forex Peace Army thread),FPA member,2020s,https://www.forexpeacearmy.com/community/threads/resolved-pepperstone-placed-orders-with-11pips-slippage-it-is-legal.71526
+C échecs en réel,praticien,C,partial,Scalping futures with order flow: the math of scalping (NexusFi Academy),futures.io / NexusFi,2020s,https://futures.io/a/strategies/scalping-futures-order-flow
+C échecs en réel,praticien,C,partial,Scalp (NexusFi/futures.io article),futures.io / NexusFi,2020s,https://futures.io/articles/trading/Scalp
+C échecs en réel,retour_experience,C,partial,What slippage is normal? Stats on my 4621 trades (EarnForex forum),MarkDragon,2016-01,https://www.earnforex.com/forum/threads/what-slippage-is-normal-stats-on-my-4621-trades.21094/
+C échecs en réel,retour_experience,D,partial,"Happy Index EA review (US30, DCA recovery)",algotradingspace.com,2026-03-19,https://algotradingspace.com/happy-index-ea-review
+D technique MT5,technique,A,partial,"MQL5 Reference - Symbol Properties (calc modes, tick size/value, volumes, stops/freeze level, filling, swap, order modes)",MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/environment_state/marketinfoconstants
+D technique MT5,technique,A,full_text,MQL5 Reference - Trade Server Return Codes,MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/errorswarnings/enum_trade_return_codes
+D technique MT5,technique,A,full_text,MQL5 Reference - SymbolInfoSessionTrade,MetaQuotes Ltd,,https://www.mql5.com/en/docs/marketinformation/symbolinfosessiontrade
+D technique MT5,technique,A,full_text,MQL5 Reference - OrderCalcProfit,MetaQuotes Ltd,,https://www.mql5.com/en/docs/trading/ordercalcprofit
+D technique MT5,technique,A,full_text,MQL5 Reference - OrderCalcMargin,MetaQuotes Ltd,,https://www.mql5.com/en/docs/trading/ordercalcmargin
+D technique MT5,technique,A,full_text,MQL5 Reference - Testing Trading Strategies (runtime/testing),MetaQuotes Ltd,,https://www.mql5.com/en/docs/runtime/testing
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeGMT,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timegmt
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeTradeServer,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timetradeserver
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeCurrent,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timecurrent
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeGMTOffset,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timegmtoffset
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeDaylightSavings,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timedaylightsavings
+D technique MT5,technique,A,full_text,MQL5 Reference - TimeLocal,MetaQuotes Ltd,,https://www.mql5.com/en/docs/dateandtime/timelocal
+D technique MT5,technique,A,full_text,MQL5 Reference - Economic Calendar functions,MetaQuotes Ltd,,https://www.mql5.com/en/docs/calendar
+D technique MT5,technique,A,full_text,MQL5 Reference - OnTester event handler,MetaQuotes Ltd,,https://www.mql5.com/en/docs/event_handlers/ontester
+D technique MT5,technique,A,full_text,MQL5 Reference - TesterStatistics,MetaQuotes Ltd,,https://www.mql5.com/en/docs/common/testerstatistics
+D technique MT5,technique,A,full_text,"MQL5 Reference - Order Properties (filling, time, state, reason enums)",MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/tradingconstants/orderproperties
+D technique MT5,technique,A,partial,MQL5 Reference - Trade Request Structure (MqlTradeRequest),MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/structures/mqltraderequest
+D technique MT5,technique,A,full_text,MQL5 Reference - Account Properties,MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/environment_state/accountinformation
+D technique MT5,technique,A,full_text,MQL5 Reference - OrderSend,MetaQuotes Ltd,,https://www.mql5.com/en/docs/trading/ordersend
+D technique MT5,technique,A,full_text,MQL5 Reference - OrderCheck,MetaQuotes Ltd,,https://www.mql5.com/en/docs/trading/ordercheck
+D technique MT5,technique,A,full_text,MQL5 Reference - Compilation Errors,MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/errorswarnings/errorscompile
+D technique MT5,technique,A,full_text,MQL5 Reference - Compiler Warnings,MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/errorswarnings/warningscompile
+D technique MT5,technique,A,full_text,MQL5 Reference - Runtime Errors (GetLastError codes),MetaQuotes Ltd,,https://www.mql5.com/en/docs/constants/errorswarnings/errorcodes
+D technique MT5,technique,A,full_text,"MetaTrader 5 Help - Strategy Testing (settings, delays, commission, custom symbol settings)",MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/algotrading/testing
+D technique MT5,technique,A,full_text,MetaTrader 5 Help - Real and Generated Ticks,MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/algotrading/tick_generation
+D technique MT5,technique,A,full_text,MetaTrader 5 Help - Testing Features (order triggering and execution in the tester),MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/algotrading/testing_features
+D technique MT5,technique,A,full_text,"MetaTrader 5 Help - Margin Calculation for Retail Forex, CFD, Futures",MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/trading_advanced/margin_forex
+D technique MT5,technique,A,full_text,"MetaTrader 5 Help - General Concept of trading (execution types, netting/hedging, order triggers, fill policies)",MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/trading/general_concept
+D technique MT5,technique,A,full_text,MetaTrader 5 Help - Custom Financial Instruments,MetaQuotes Ltd,,https://www.metatrader5.com/en/terminal/help/trading_advanced/custom_instruments
+D technique MT5,technique,A,full_text,The checks a trading robot must pass before publication in the Market (article 2555),MetaQuotes,2016-08-01,https://www.mql5.com/en/articles/2555
+D technique MT5,technique,A,full_text,MQL5 Programming for Traders - Economic calendar (chapter introduction),Stanislav Korotky (book published by MetaQuotes),,https://www.mql5.com/en/book/advanced/calendar
+D technique MT5,technique,A,partial,MQL5 Programming for Traders - Transferring calendar database to the tester,Stanislav Korotky (book published by MetaQuotes),,https://www.mql5.com/en/book/advanced/calendar/calendar_cache_tester
+D technique MT5,technique,A,partial,MQL5 Programming for Traders - Schedules of trading and quoting sessions,Stanislav Korotky (book published by MetaQuotes),,https://www.mql5.com/en/book/automation/symbols/symbols_sessions
+D technique MT5,technique,A,partial,MQL5 Programming for Traders - Buying and selling operations,Stanislav Korotky (book published by MetaQuotes),,https://www.mql5.com/en/book/automation/experts/experts_market_buy_sell
+D technique MT5,technique,A,abstract_only,MQL5 Programming for Traders - MqlTradeRequest structure,Stanislav Korotky (book published by MetaQuotes),,https://www.mql5.com/en/book/automation/experts/experts_mqltraderequest
+D technique MT5,praticien,B,partial,Broker Time vs Real Market Time - Building a DST-Aware Session Clock in MQL5 (article 22049),Ushana Kevin Iorkumbul,2026-10-26,https://www.mql5.com/en/articles/22049
+D technique MT5,praticien,B,full_text,Measuring Stop Order Slippage in MQL5 Against the Tick History (article 25314),Ali Akbar,2026-12-11,https://www.mql5.com/en/articles/25314
+D technique MT5,technique,C,partial,CodeBase 48291 - TimeGMT library for the strategy tester,amrali,2024-02-22,https://www.mql5.com/en/code/48291
+D technique MT5,technique,C,abstract_only,CodeBase 79684 - NyTime library (server time to New York time with US and EU DST),,,https://www.mql5.com/en/code/79684
+D technique MT5,praticien,B,title_only,Dealing with Time (Part 1): The Basics (article 9926),Carl Schreiber,,https://www.mql5.com/en/articles/9926
+D technique MT5,praticien,B,title_only,Dealing with Time (Part 2): The Functions (article 9929),Carl Schreiber,,https://www.mql5.com/en/articles/9929
+D technique MT5,contexte,C,abstract_only,MQL5 blog post 774934 - broker server time GMT+2/GMT+3 is a convention,,,https://www.mql5.com/en/blogs/post/774934
+D technique MT5,retour_experience,C,partial,MQL5 forum 453450 - wrong tick value on a CFD index symbol,,,https://www.mql5.com/en/forum/453450
+D technique MT5,retour_experience,C,partial,MQL5 forum 318234 - NASDAQ100 tick value differs 100x between two brokers,,,https://www.mql5.com/en/forum/318234
+D technique MT5,retour_experience,C,partial,"MQL5 forum 440059 - point value, tick size and OrderCalcProfit (F. Carreiro)",,,https://www.mql5.com/en/forum/440059
+D technique MT5,retour_experience,C,partial,MQL5 forum 521929 - lot sizing on indices with OrderCalcProfit (Nov 2026),,2026-11,https://www.mql5.com/en/forum/521929
+D technique MT5,retour_experience,C,partial,"MQL5 forum 522521 - tick value 0 after start, do not cache in OnInit (Dec 2026)",,2026-12,https://www.mql5.com/en/forum/522521
+D technique MT5,retour_experience,C,partial,MQL5 forum 438946 - will SymbolInfoSessionTrade adapt to holidays?,,2022-12-31,https://www.mql5.com/en/forum/438946
+D technique MT5,retour_experience,C,abstract_only,MQL5 forum 471766 - how to know trading interruptions and holidays in advance,,2024-08-21,https://www.mql5.com/en/forum/471766
+D technique MT5,retour_experience,C,partial,MQL5 forum 475806 - is tomorrow a trading day?,,2024-11-03,https://www.mql5.com/en/forum/475806
+D technique MT5,retour_experience,C,partial,MQL5 forum 231392 page 2 - no universal method to detect market open/close,,2018-03-11,https://www.mql5.com/en/forum/231392/page2
+D technique MT5,retour_experience,C,partial,MQL5 forum 373227 - how to check 'Market is closed' before opening a position,,2021-07-13,https://www.mql5.com/en/forum/373227
+D technique MT5,retour_experience,C,partial,MQL5 forum 519489 - sessions that cross midnight look closed with the usual check,,2026-10-29,https://www.mql5.com/en/forum/519489
+D technique MT5,retour_experience,C,partial,MQL5 forum 439594 - SymbolInfoSessionTrade returns 00:00 for start and end,,2023-01-11,https://www.mql5.com/en/forum/439594
+D technique MT5,retour_experience,C,partial,MQL5 forum 446038 - how to set slippage in MT5,,2023-04-21,https://www.mql5.com/en/forum/446038
+D technique MT5,retour_experience,C,abstract_only,MQL5 forum 458171 - slippage 0 sent but large slippage received,,2023-11-28,https://www.mql5.com/en/forum/458171
+D technique MT5,retour_experience,C,partial,MQL5 forum 507343 - how to set maximum slippage in an MQL5 EA,,2026-03-25,https://www.mql5.com/en/forum/507343
+D technique MT5,retour_experience,C,abstract_only,MQL5 forum 393096 - tester fills SL/TP at exact price (MT4 context),,,https://www.mql5.com/en/forum/393096
+D technique MT5,praticien,B,abstract_only,MQL5 article 1683 - testing on Moscow Exchange instruments (generated ticks understate slippage),,,https://www.mql5.com/en/articles/1683
+D technique MT5,courtier,B,full_text,IC Markets - Trading Hours,,,https://www.ic.com/en/trading-pricing/trading-hours
+D technique MT5,courtier,C,abstract_only,IC Markets - Indices product page,,,https://www.ic.com/en/trading-markets/indices
+D technique MT5,courtier,C,abstract_only,"IC Markets - Indices Product Specification Sheet (legacy, circa 2014)",,,https://ic.com/blog/wp-content/uploads/2018/04/Indices-Product-Specification-Sheet-20141.pdf
+D technique MT5,courtier,C,abstract_only,IC Markets blog - ex-dividend adjustments for index CFDs,,,https://www.ic.com/blog/ex-dividends-indices/
+D technique MT5,courtier,B,partial,Pepperstone - Trading Hours,,,https://pepperstone.com/en/about-us/trading-hours
+D technique MT5,courtier,C,abstract_only,Pepperstone - Indices page,,,https://pepperstone.com/en/markets/indices
+D technique MT5,courtier,C,abstract_only,metatrader-vps.com - IC Markets NAS100 (USTEC) contract data read from live server,,2026-08-25,https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/
+D technique MT5,courtier,C,abstract_only,Afterprime - NAS100 trading hours,,,https://afterprime.com/trading-hours/nas100
+D technique MT5,courtier,D,abstract_only,"TradersUnion - Pepperstone trading hours (third party, possibly outdated)",,,https://tradersunion.com/brokers/forex/view/pepperstone/pepperstone-trading-hours
+D technique MT5,contexte,C,full_text,"Babypips - Forex Is Open on Thanksgiving, So Why Can't I Trade My US500 CFD?",Pippo,2026-11-25,https://www.babypips.com/news/explainer-thanksgiving-cfd-trading-hours
+D technique MT5,courtier,B,abstract_only,Octa - U.S. Thanksgiving trading schedule changes,,,https://www.octabroker.com/company/news/u.s.-thanksgiving-trading-schedule-changes
+D technique MT5,courtier,C,abstract_only,Traders Trust - Thanksgiving 2026 Trading Hours,,,https://traders-trust.com/blog/thanksgiving-2026-trading-hours
+D technique MT5,courtier,C,abstract_only,ForTraders help - Thanksgiving updated trading schedule 26-27 Nov 2026,,,https://help.fortraders.com/en/articles/14405937-thanksgiving-updated-trading-schedule-november-26-27-2026
+D technique MT5,courtier,C,abstract_only,Titan FX research - US stock market hours 2026 and holiday calendar,,,https://research.titanfx.com/us-stock-trading/us-trading-time
+D technique MT5,contexte,A,abstract_only,CME Group rule filing 21-244R - elimination of the 3:15-3:30 p.m. CT equity index trading halt,,2021-06,https://www.cmegroup.com/market-regulation/rule-filings/2021/6/21-244R_2.pdf
+D technique MT5,contexte,A,abstract_only,CME Group - E-mini Nasdaq-100 contract specifications,,,https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146
+D technique MT5,courtier,D,abstract_only,FXNX blog - Triple swap Wednesday: which symbols charge 3x and when,,,https://fxnx.com/en/blog/triple-swap-wednesday-which-symbols-charge-3x-when
+D technique MT5,courtier,C,abstract_only,BingX support - MT5 swap rules,,,https://bingx.com/en/support/articles/17089048801679
+E coûts des courtiers,courtier,A,full_text,IC (IC Markets) - Index CFDs page,Raw Trading Ltd,read 2026-12-15,https://www.ic.com/en/trading-markets/indices
+E coûts des courtiers,courtier,A,full_text,IC - Spreads table,,read 2026-12-15,https://www.ic.com/en/trading-pricing/spreads
+E coûts des courtiers,courtier,A,partial,IC - Leverage and margin,,read 2026-12-15,https://www.ic.com/en/trading-pricing/leverage-margin
+E coûts des courtiers,courtier,A,partial,IC - Trading hours,,read 2026-12-15,https://www.ic.com/en/trading-pricing/trading-hours
+E coûts des courtiers,courtier,A,full_text,Pepperstone - Index CFD fees (SCB entity),,spreads from 01/08/2026 to 31/08/2026,https://pepperstone.com/en/markets/indices/index-fees
+E coûts des courtiers,courtier,A,full_text,Pepperstone EU - Index CFDs (CySEC entity),,spreads from 01/08/2026 to 31/08/2026,https://pepperstone.com/en-eu/markets/index-cfds/
+E coûts des courtiers,courtier,A,partial,Pepperstone - Costs and fees,,read 2026-12-15,https://pepperstone.com/en-ae/trading/costs-and-fees
+E coûts des courtiers,courtier,A,partial,Pepperstone EU - RTS 28 execution quality summary,,2021 (a later report is dated 30 April 2024),https://files.pepperstone.com/RTS28_Execution-Quality-Summary-Statement_202169340.pdf
+E coûts des courtiers,courtier,A,partial,FP Markets - Indices (AU site),,December 2026,https://www.fpmarkets.com/en-au/indices/
+E coûts des courtiers,courtier,A,partial,FP Markets - Trading hours,,read 2026-12-15,https://www.fpmarkets.com/trading-hours
+E coûts des courtiers,courtier,A,partial,FP Markets help centre - Indices,,updated about April 2026,https://portal-cn-helper.fpmarkets.com/en/indices/
+E coûts des courtiers,courtier,A,partial,FP Markets EU - KID CFD on indices,,2026-08-03,https://www.fpmarkets.eu/git-assets/kid/en/20260803-KID-CFD-on-Indices.pdf
+E coûts des courtiers,courtier,A,full_text,FTMO - symbols JSON endpoint (behind ftmo.com/en/symbols),,fetched 2026-12-15,https://ftmo.com/wp-json/ftmo/symbols
+E coûts des courtiers,courtier,A,partial,FTMO FAQ - account specifications,,read 2026-12-15,https://ftmo.com/en/faq/what-are-the-account-specifications/
+E coûts des courtiers,courtier,A,partial,Fusion Markets - Trading conditions,,averages 12-16 October 2026,https://fusionmarkets.com/Trading/Trading-conditions
+E coûts des courtiers,courtier,A,partial,Fusion Markets - FAQ trading questions,,read 2026-12-15,https://fusionmarkets.com/faq/trading-questions
+E coûts des courtiers,courtier,A,full_text,Eightcap - NDX100 instrument page (SCB entity),,read 2026-12-15,https://www.eightcap.com/en/traders/trade/ndx100/
+E coûts des courtiers,courtier,A,partial,Eightcap EU - NDX100,,read 2026-12-15,https://www.eightcap.eu/en/trade/ndx100/
+E coûts des courtiers,courtier,A,partial,Admirals - Margin requirements,,read 2026-12-15,https://admiralmarkets.com/start-trading/margin-requirements
+E coûts des courtiers,contexte,C,partial,FX News Group - Admirals enhances trading conditions,,2022,https://fxnewsgroup.com/forex-news/retail-forex/admirals-enhances-trading-conditions/
+E coûts des courtiers,contexte,C,partial,Traders Union - Admirals to rename index symbols,,2025,https://tradersunion.com/news/brokers-news/show/744666-admirals-review-broker-to-rename/
+E coûts des courtiers,courtier,A,partial,XM - Equity indices,,extracted 2026-12-15,https://www.xm.com/equity-indices
+E coûts des courtiers,courtier,A,partial,Exness Help Centre - Indices,,updated 2026-12-04,https://get.exness.help/hc/en-us/articles/17854383867548-Indices
+E coûts des courtiers,courtier,D,partial,Exness - US Tech 100 product page,,read 2026-12-15,https://www.exness.com/indices/us-tech-100/
+E coûts des courtiers,courtier,A,full_text,BlackBull Markets - NAS100 instrument page,,last update 2026-12-15 03:35:10 UTC,https://blackbull.com/en/trading/instruments/indices/nas100-nas100/
+E coûts des courtiers,courtier,A,partial,BlackBull Markets - Product disclosure statement,,2026-09-11,https://blackbull.com/wp-content/uploads/2026/10/product-disclosure-statement.pdf
+E coûts des courtiers,courtier,A,full_text,Darwinex - Index CFDs,,last update 14/12/2026 16:23 UTC,https://www.darwinex.com/eu/forex-cfds/indices
+E coûts des courtiers,courtier,A,full_text,ActivTrades - UsaTec instrument page,,read 2026-12-15,https://www.activtrades.com/en/instrument/UsaTec
+E coûts des courtiers,courtier,A,partial,ActivTrades support knowledge base - Nasdaq 100,,read 2026-12-15,https://activtrades.support/global/base-conhecimento/nasdaq-100/
+E coûts des courtiers,courtier,A,full_text,IG - MT4 indices product details,,2026-09-08,https://www.ig.com/uk/help-and-support/articles/681920-mt4-indices-product-details
+E coûts des courtiers,courtier,A,partial,IG - CFD indices product details,,read 2026-12-15,https://www.ig.com/uk/help-and-support/articles/681825-cfd-indices-product-details
+E coûts des courtiers,praticien,C,partial,"k-sea.com (Kaigai FX Wiki) - measured index CFD spreads, 22 accounts, last 30 days",,"period 2026-11-15 to 2026-12-14, updated 2026-12-15",https://k-sea.com/spread-stats/indices/
+E coûts des courtiers,praticien,C,full_text,"TR-MATE Global (copi-tools.com) - Exness spreads by account, measured cost per lot",Yuki Kikuchi,"2026-11-27, data 15/11/2026-14/12/2026",https://copi-tools.com/blog/exness-spread
+E coûts des courtiers,technique,C,partial,"MetaTrader VPS - Lowest NAS100 spread brokers, 137 compared",,measured 2026-08-25,https://metatrader-vps.com/broker-data/spreads/nas100/
+E coûts des courtiers,technique,C,full_text,MetaTrader VPS - NAS100 instrument data across 141 brokers,,measured 2026-08-25,https://metatrader-vps.com/broker-data/instruments/nas100/
+E coûts des courtiers,technique,C,full_text,MetaTrader VPS - IC Markets NAS100 symbol data,,measured 2026-08-25,https://metatrader-vps.com/broker-data/answers/ic-markets/nas100/
+E coûts des courtiers,retour_experience,C,full_text,"Boty Tradingowe - Spread by hour: night, London and New York",Ryszard,2026-11-14 (data May 2026),https://botytradingowe.pl/en/articles/spread/02-spread-by-hour-night-london-and-new-york/
+E coûts des courtiers,retour_experience,D,partial,"exnessonlinetrading.com - Exness live spreads, measured hour by hour",,capture 25 Jul 2026,https://exnessonlinetrading.com/live-spreads.html
+E coûts des courtiers,contexte,C,partial,BrokerChooser - IC Markets NAS100 spread,,updated 2026-10-21,https://brokerchooser.com/broker-reviews/ic-markets-review/nas100-spread
+E coûts des courtiers,contexte,D,partial,"forexspreadcompare - NAS100 spread during the US open, April 2026",,2026-04-30,https://forexspreadcompare.com/artigos/nas100-spread-during-us-open-april-2026-pepperstone-vs-ic-markets-vs-xm
+E coûts des courtiers,contexte,D,partial,For Traders blog - slippage impact on prop trading performance,,2026,https://fortraders.com/blog/slippage-impact-prop-trading-performance
+E coûts des courtiers,retour_experience,C,partial,Trade2Win forum - lowest spreads for trading US indices,,2024,https://www.trade2win.com/threads/lowest-spreads-for-trading-us-indices-us500-us100.242549/
+E coûts des courtiers,contexte,C,partial,Kairotick - Nasdaq 100 statistics and best time to trade,,updated 2026-12-12 (data Nov 2025-Oct 2026),https://kairotick.com/markets/nasdaq-100-statistics.html
+E coûts des courtiers,technique,A,partial,CME Group - FAQ Micro E-mini equity index futures,,read 2026-12-15,https://www.cmegroup.com/articles/faqs/frequently-asked-questions-micro-e-mini-equity-index-futures.html
+E coûts des courtiers,technique,A,partial,CME Group - E-mini Nasdaq-100 contract specifications,,read 2026-12-15,https://www.cmegroup.com/CmeWS/mvc/ContractSpecs/List/productId/146
+E coûts des courtiers,courtier,A,partial,NinjaTrader - Commissions,,as of 2026-12-07,https://ninjatrader.com/pricing/commissions/
+E coûts des courtiers,courtier,A,partial,Interactive Brokers - Futures commissions,,read 2026-12-15,https://www.interactivebrokers.com/en/pricing/commissions-futures.php
+E coûts des courtiers,courtier,A,partial,AMP Futures - exchange traded futures price quote,,read 2026-12-15,https://commissions.ampglobal.com/exchange-traded-futures-price-quote
+E coûts des courtiers,science,A,partial,"Wang, Chung and Yang (2007), Investment Management and Financial Innovations - bid-ask spreads of E-mini index futures",,2007 (data May 2003-February 2004),https://businessperspectives.org/images/pdf/applications/publishing/templates/article/assets/1937/imfi_en_2007_04_1_Wang.pdf
+E coûts des courtiers,science,A,abstract_only,"Kurov (2008), Journal of Futures Markets - tick size reduction, execution costs and informational efficiency in the E-mini Nasdaq-100 futures",,2008,https://doi.org/10.1002/fut.20341
+E coûts des courtiers,technique,B,partial,CME Group - product update deck (Hong Kong 2016),,2016,https://www.cmegroup.com/globex/resources/files/product-updates-hk-2016.pdf
+E coûts des courtiers,science,B,partial,Mesfin (2026) - Structural limits of OHLCV-based intraday momentum signals in MNQ futures: a systematic falsification study (arXiv preprint),Mathias Mesfin,2026-05-05,https://arxiv.org/abs/2605.04004
+E coûts des courtiers,technique,A,partial,CME Liquidity Tool,,read 2026-12-15,https://www.cmegroup.com/tools-information/cme-liquidity-tool.html
+E coûts des courtiers,contexte,C,partial,"BestProps - FTMO rules, official source summary",,2026,https://bestprops.com/rules/ftmo-rules-official-source-summary/
+E coûts des courtiers,contexte,C,partial,OnForex - Exness indices,,2026-11-20,https://onforex.co/en/exness/indices/
+E coûts des courtiers,contexte,C,partial,InvestinGoal - Fusion Markets review,,2026,https://investingoal.com/broker/fusion-markets
+E coûts des courtiers,courtier,A,partial,Darwinex help - assets available,,read 2026-12-15,https://help.darwinex.com/assets-available
+E coûts des courtiers,courtier,A,partial,ActivTrades - UsaTec leverage (Bahamas entity),,read 2026-12-15,https://www.activtrades.com/en/leverage/bh/UsaTec
+E coûts des courtiers,contexte,D,partial,PropScorer Academy - mini versus micro futures,,2026-03-12,https://www.propscorer.com/academy/mini-vs-micro-futures
+F contexte 2026,contexte,A,full_text,FOMC meeting calendars and information,Board of Governors of the Federal Reserve System,2026-12-09 (last update),https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
+F contexte 2026,contexte,A,full_text,Federal Reserve press release: revised tentative 2027 meeting schedule,Federal Reserve Board,2026-11-12,https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm
+F contexte 2026,contexte,A,full_text,"FOMC statement, December 9, 2026",Federal Reserve Board,2026-12-09,https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm
+F contexte 2026,contexte,A,partial,"FOMC meeting page December 8-9, 2026 (press conference materials)",Federal Reserve Board,2026-12-09,https://www.federalreserve.gov/monetarypolicy/fomcpresconf20261209.htm
+F contexte 2026,technique,A,full_text,NYSE holidays and trading hours,NYSE,2026 (page as read Dec 2026),https://www.nyse.com/markets/hours-calendars
+F contexte 2026,technique,A,full_text,Nasdaq stock market holiday schedule and trading hours,Nasdaq,2026 (page as read Dec 2026),https://www.nasdaq.com/market-activity/stock-market-holiday-schedule
+F contexte 2026,contexte,A,full_text,BLS schedule of releases 2026,US Bureau of Labor Statistics,2026,https://www.bls.gov/schedule/2026/home.htm
+F contexte 2026,contexte,A,full_text,BLS schedule of releases 2027,US Bureau of Labor Statistics,2026,https://www.bls.gov/schedule/2027/home.htm
+F contexte 2026,contexte,A,full_text,BLS CPI release schedule,US Bureau of Labor Statistics,2026,https://www.bls.gov/schedule/news_release/cpi.htm
+F contexte 2026,contexte,A,full_text,BLS Employment Situation release schedule,US Bureau of Labor Statistics,2026,https://www.bls.gov/schedule/news_release/empsit.htm
+F contexte 2026,contexte,A,full_text,"BEA release schedule (current year, 2026)",US Bureau of Economic Analysis,2026,https://www.bea.gov/news/schedule/full
+F contexte 2026,contexte,A,full_text,"BEA release schedule (next year, 2027)",US Bureau of Economic Analysis,2026,https://www.bea.gov/news/schedule/next-year
+F contexte 2026,contexte,A,full_text,ISM Report On Business release calendar,Institute for Supply Management,2026,https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/
+F contexte 2026,contexte,C,full_text,ISM PMI release dates 2026: manufacturing and services,Narwhal API (Nusantara Ventures),2026-11-27,https://narwhalapi.com/guides/ism-pmi-release-dates
+F contexte 2026,contexte,A,partial,CBOE NASDAQ 100 Volatility Index (VXNCLS) daily data,"FRED, Federal Reserve Bank of St. Louis (source Cboe)",data to 2026-10-27 as read,https://fred.stlouisfed.org/data/VXNCLS.txt
+F contexte 2026,contexte,C,full_text,Nasdaq 100 index page and daily data (Yahoo ^NDX based),Portfolio Terminal,2026-12-14,https://portfolio-terminal.com/markets/nasdaq-100
+F contexte 2026,contexte,C,partial,Indices claw back some losses Friday after a rough week of selling,Stock Preachers via PRNewswire on nasdaq.com,2026-12-14,https://www.nasdaq.com/press-release/indices-claw-back-some-losses-friday-after-rough-week-selling-2026-12-14
+F contexte 2026,courtier,B,partial,Correlation cools and the curve resets - Options Brief - 14 December 2026,Saxo,2026-12-14,https://www.home.saxo/content/articles/options/correlation-cools-and-the-curve-resets---options-brief---14-december-2026-14122026
+F contexte 2026,praticien,C,partial,"Realized volatility blew past VIX (central bank week, Dec 2026)","Michael Gayed, Lead-Lag Report",2026-12-14,https://www.leadlagreport.com/realized-volatility-blew-past-vix-central-bank-week-dec-2026/
+F contexte 2026,courtier,C,full_text,Nasdaq 100 volatility erupts as futures positioning warning plays out,"Matt Simpson, StoneX",2026-06-10,https://www.stonex.com/en/insights/nasdaq-100-volatility-erupts-as-futures-positioning-warning-plays-out/
+F contexte 2026,contexte,D,full_text,"Nasdaq 100 volatility streak, VXN surges",Crypto Briefing,2026-06-13,https://cryptobriefing.com/nasdaq-100-volatility-streak-vxn-surges/
+F contexte 2026,contexte,B,partial,VXN quote page (52-week range),CNBC,2026-12,https://www.cnbc.com/quotes/.VXN
+F contexte 2026,contexte,C,partial,Nasdaq 100 Volatility Index historical chart,Macrotrends,2026-12,https://www.macrotrends.net/3892/nasdaq-100-volatility-index
+F contexte 2026,contexte,B,partial,"Midterm results, worst Nasdaq day (Nov 5, 2026)",Detroit Free Press,2026-11-07,https://www.freep.com/story/money/business/2026/11/07/midterm-results-worst-nasdaq-day/92642536007
+F contexte 2026,courtier,C,partial,"Nasdaq 100 rebound after sell-off, technical analysis",IG,2026-11-24,https://www.ig.com/en-ch/news-and-trade-ideas/nasdaq-100-rebound-sell-off-technical-analysis-261124
+F contexte 2026,contexte,B,partial,Nasdaq-100 Futures Hit Upside Limit (live coverage card),Wall Street Journal,2026-11-23,https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-11-23-2026/card/nasdaq-100-futures-briefly-halted-after-7-surge-IvGrV4FodsyuHBKfUGKY
+F contexte 2026,contexte,B,title_only,CME E-Mini Options Briefly Paused During Chaotic Opening Session,Bloomberg,2026-11-25,https://www.bloomberg.com/news/articles/2026-11-25/cme-e-mini-options-briefly-paused-during-chaotic-opening-session
+F contexte 2026,technique,A,partial,US-Based Equity Index Futures Price Limits: FAQ,CME Group,current page,https://www.cmegroup.com/trading/equity-index/us-based-equity-index-futures-price-limits-faq.html
+F contexte 2026,technique,A,partial,Understanding Price Limits and Circuit Breakers,CME Group,current page,https://www.cmegroup.com/education/articles-and-reports/understanding-price-limits-and-circuit-breakers
+F contexte 2026,technique,A,full_text,Statement on minimum pricing increments and access fee caps,SEC Chairman Paul Atkins,2026-06-11,https://www.sec.gov/newsroom/speeches-statements/atkins-statement-minimum-pricing-increments-access-fee-caps-061126
+F contexte 2026,technique,A,partial,Regulatory Notice 26-10: intraday margin standards replace pattern day trader requirements,FINRA,2026-04-20,https://www.finra.org/rules-guidance/notices/26-10
+F contexte 2026,technique,A,full_text,Cboe Global Markets reports trading volume for July 2026,Cboe Global Markets,2026-08-05,https://www.prnewswire.com/news-releases/cboe-global-markets-reports-trading-volume-for-july-2026-302844194.html
+F contexte 2026,technique,B,partial,"NYSE and Nasdaq move to a 23-hour trading day: an evolution, not yet a revolution",Jones Day,2026-09,https://www.jonesday.com/ja/insights/2026/09/nyse-and-nasdaq-move-to-23hour-trading-day-overnight-session-is-an-evolution-but-not-yet-a-revolution
+F contexte 2026,contexte,B,partial,U.S. overnight trading tops 40 billion dollars in first week,Seoul Economic Daily (data: Massive),2026-12-12,https://en.sedaily.com/market/2026/12/12/us-overnight-trading-tops-40-billion-in-first-week
+F contexte 2026,contexte,C,partial,Round-the-clock stock trading runs into its hardest problem: liquidity,investingLive,2026-12-09,https://investinglive.com/education/round-the-clock-stock-trading-runs-into-its-hardest-problem-liquidity
+F contexte 2026,technique,A,partial,CS 64: proposed extension and amendments to the CFD product intervention order,ASIC,2026-10-12,https://www.asic.gov.au/regulatory-resources/find-a-document/consultations/cs-64-protecting-retail-investors-proposed-extension-and-amendments-to-the-cfd-product-intervention-order
+F contexte 2026,technique,A,partial,26-239MR ASIC moves to extend and strengthen CFD consumer protections,ASIC,2026-10-12,https://www.asic.gov.au/about-asic/news-centre/find-a-media-release/2026-releases/26-239mr-asic-moves-to-extend-and-strengthen-cfd-consumer-protections
+F contexte 2026,technique,B,full_text,ASIC proposes to extend and strengthen the CFD product intervention order,Gilbert + Tobin,2026-10-15,https://www.gtlaw.com.au/insights/key-topics/regulation-in-motion/asic-proposes-to-extend-and-strengthen-the-cfd-product-intervention-order
+F contexte 2026,technique,A,partial,ESMA public statement on derivatives in scope of the CFD product intervention measures,ESMA,2026-02-24,https://www.esma.europa.eu/sites/default/files/2026-02/ESMA35-243228190-8024_-_Public_statement_on_derivatives_in_scope_of_the_CFD_product_intervention_measures.pdf
+F contexte 2026,technique,A,partial,"ESMA TRV Risk Monitor No. 2, 2026",ESMA,2026-09,https://www.esma.europa.eu/sites/default/files/2026-09/ESMA50-1949966494-4282_TRV_Risk_Monitor_2_2026.pdf
+F contexte 2026,technique,C,partial,CP26/23: Consumer Duty and non-UK CFD clients,The Industry Spread,2026-08-18,https://theindustryspread.com/cp26-23-consumer-duty-non-uk-cfd-clients
+F contexte 2026,contexte,D,partial,ESMA reviews CFD leverage limits (Q2 2026),The Broker Report,2026-04-03,https://thebrokerreport.com/news/esma-reviews-cfd-leverage-limits-q2-2026
+F contexte 2026,science,A,full_text,The Disappearing Overnight Drift (Liberty Street Economics),"Nina Boyarchenko, Lars C. Larsen, Paul Whelan (Federal Reserve Bank of New York)",2026-07-01,https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift
+F contexte 2026,science,B,partial,Out-of-Sample Evaluation of an Intraday Momentum Strategy for SPY (replication repository),Sheimy Paz Serpa,2026-08-15,https://github.com/PazSheimy/spy-intraday-momentum-oos
+F contexte 2026,praticien,B,partial,When 'Beat the Market' meets the real world: an out-of-sample test of an intraday momentum strategy,Larry Swedroe,2026-10-22,https://larryswedroe.substack.com/p/when-beat-the-market-meets-the-real
+F contexte 2026,science,B,abstract_only,'Beat the Market' Revisited: an independent replication and statistical audit of an intraday momentum strategy,Jose Enrique Delgado,2026-08-20,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419
+F contexte 2026,science,B,abstract_only,Noise-band Intraday Momentum in Nasdaq-100 Futures,Justin Chuk,2026-10-01,https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7609644
+F contexte 2026,science,B,full_text,Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study,Mathias Mesfin (independent),2026-05,https://www.alphaxiv.org/abs/2605.04004
+F contexte 2026,science,B,partial,The End-of-Day Reversal After 2019: a pre-registered test on S&P 500 stocks,"Alex Vidovich, Zivana Zerjal (independent)",2026-11-06,https://www.alphaxiv.org/abs/2611.09286
+F contexte 2026,retour_experience,B,full_text,"The opening-range breakout paper, replicated on five indices: gross reproduced, net zero",Timon-pascal Krueger,2026-09-25,https://www.mql5.com/en/blogs/post/776235
+F contexte 2026,retour_experience,B,full_text,"Opening range breakout on Nasdaq-100 futures: pre-registered, replicated with real orders, failed out of sample",Ludwig J Marx,2026-11-22,https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample
+F contexte 2026,retour_experience,C,full_text,"Opening Range Breakout strategy backtest: the 5-minute ORB on six markets, 2011 to 2026",TradeAssay team (backtest software vendor),2026-11-27,https://tradeassay.com/opening-range-breakout-strategy-backtest
+F contexte 2026,retour_experience,C,full_text,"Nasdaq opening range breakout, backtested with costs","Vasil K., FxBacktest (vendor)",2026-11-30,https://fxbacktest.app/nasdaq-opening-range-breakout
+F contexte 2026,retour_experience,C,full_text,Is the opening range breakout dead? We tested it on the Nasdaq,"Robin Eriksson, EdgeLab",2026-07-24,https://edgelabtrading.com/blog/nr7-breakout
+F contexte 2026,retour_experience,C,full_text,"Zarattini's intraday momentum on the Nasdaq: the long side survives, the short side is a mirage","Robin Eriksson, EdgeLab",2026-07-24,https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq
+F contexte 2026,retour_experience,C,full_text,Does the QQQ opening range breakout work out of sample?,OrderBlock.net Research,2026-10-22,https://orderblock.net/blog/qqq-opening-range-breakout-out-of-sample
+F contexte 2026,praticien,C,partial,"Opening Range Breakout (ORB): behind the 1,484% backtest","Ishan Shah, QuantInsti",2026-11-18,https://www.quantinsti.com/articles/opening-range-breakout-strategy
+F contexte 2026,retour_experience,C,full_text,"Is intraday momentum still alive? Two published last-half-hour effects retested on 1,085 sessions, 2022-2026",FirmTape (BrightCode LLC),2026-08-27,https://firmtape.com/research/is-intraday-momentum-still-alive
+F contexte 2026,praticien,C,full_text,November 2026 Research Recap,Concretum Research (authors of the ORB and Beat the Market papers),2026-12-07,https://concretumgroup.substack.com/p/november-2026-research-recap
+F contexte 2026,praticien,B,partial,Improving Performance with Fast Alphas: a tactical overlay for intraday trend trading (QuanTips 2),"Carlo Zarattini, Alberto Pagani",2026-02,https://concretumgroup.com/wp-content/uploads/2026/02/Improving-Performance-with-Fast-Alphas-A-Tactical-Overlay-for-Intraday-Trend-Trading.pdf
+F contexte 2026,retour_experience,C,partial,QuantPad posts: Gao et al. rule and Beat the Market replicated on ES and NQ futures,QuantPad (backtest software vendor),2026-11-03,https://www.instagram.com/_y/reel/DfTymsXlR91
+F contexte 2026,retour_experience,C,partial,QuantPad post: first half hour vs last half hour on 15 years of E-mini futures,QuantPad,2026-10-27,https://www.instagram.com/reel/DfBrR-ME7t9
+F contexte 2026,retour_experience,C,partial,LinkedIn post: the overnight effect retested 1993-Nov 2026,Karl Gauvin,2026-11-29,https://www.linkedin.com/posts/karlgauvin_the-overnight-effect-is-one-of-the-best-known-activity-7532790664615317504-dT91
+F contexte 2026,contexte,C,partial,"24-hour stock trading starts December 6, 2026: what changes",ChartingLens,2026-11-29,https://chartinglens.com/blog/24-hour-stock-trading
+F contexte 2026,video,C,transcript,"The Opening Range Breakout, Tested on 6 Years of Nasdaq Data",,2026-12-04,https://www.youtube.com/watch?v=hzD2X-6KLbc
+F contexte 2026,video,C,transcript,I Tested the Opening Range Breakout Against the Research (Futures),,2026-12-06,https://www.youtube.com/watch?v=Rr9Epns8eUw
+F contexte 2026,video,C,transcript,0DTE Options: Do They Move the VIX? What the Data Shows,,2026-11-29,https://www.youtube.com/watch?v=VdUg9dsIFmQ
+F contexte 2026,praticien,C,partial,Dealer gamma exposure and its measured effect on realized volatility,Quantropy,2026-07-31,https://quantropy.ai/blog/dealer-gamma-exposure-and-realized-volatility
+F contexte 2026,technique,C,partial,NQ futures trading hours,helloweekends,2026-10-02,https://www.helloweekends.com/hours/nq-futures
+F contexte 2026,technique,C,partial,Nasdaq weekend futures: what trades and when,TradingSim,2026-07-29,https://www.tradingsim.com/blog/nasdaq-weekend-futures
+F contexte 2026,technique,C,partial,Futures trading hours today and CME holiday hours 2026-2027,TradeSearcher,2026-11-07,https://tradesearcher.ai/tools/futures-trading-hours
+F contexte 2026,technique,C,partial,CME futures holidays 2026 and 2027,Finance Calendar,2026-08-25,https://www.financecalendar.com/futures-market-holidays
+F contexte 2026,contexte,B,partial,Nasdaq announces 2026 Nasdaq-100 index reconstitution (press release reproduced),"Nasdaq via GlobeNewswire, reproduced by Quiver Quantitative",2026-12-11,https://www.quiverquant.com/news/Nasdaq+Announces+2026+Nasdaq-100+Index+Reconstitution%3B+Anthropic%2C+General+Motors%2C+Hilton%2C+Kimberly-Clark+and+Medline+to+Join+Index
+F contexte 2026,courtier,C,partial,Nasdaq-100 reconstitution December 2026: key dates and rules,Capital Markets Elite Group,2026-12-08,https://www.cmelitegroup.com/knowledge-hub/nasdaq-100-reconstitution
+F contexte 2026,contexte,C,partial,Europe's first T+1 step lands next week,FinTech Weekly,2026-12-03,https://www.fintechweekly.com/magazine/articles/eu-t1-first-deadline-allocations-confirmations-7-december-2026
+F contexte 2026,technique,C,partial,MOC and MOO order cutoff times: NYSE and Nasdaq,Strasmore,2026-08-10,https://www.strasmore.com/blog/moc-and-moo-order-cutoff-times

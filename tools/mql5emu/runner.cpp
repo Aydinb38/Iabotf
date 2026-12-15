@@ -21,6 +21,10 @@ static const SymPreset PRESETS[] = {
   {"EURGBP", "EUR", "GBP", 5, 100000, 6, 7.0, -6.0, -6.0, 1.30},
   {"EURCHF", "EUR", "CHF", 5, 100000, 9, 7.0, -6.0, -6.0, 1.02},
   {"GBPJPY", "GBP", "JPY", 3, 100000, 17, 7.0, -6.0, -6.0, 0.0090},
+  // Nasdaq 100 index CFD: 1 lot = 1 index, 2 digits, spread in points (0.01), no commission, swap per lot and per night
+  {"USTEC", "NAS", "USD", 2, 1, 150, 0.0, -5.0, 1.0},
+  {"NAS100", "NAS", "USD", 2, 1, 150, 0.0, -5.0, 1.0},
+  {"US100", "NAS", "USD", 2, 1, 150, 0.0, -5.0, 1.0},
 };
 
 static datetime parse_date(const std::string& s) {
@@ -32,6 +36,7 @@ static datetime parse_date(const std::string& s) {
 int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state; bool spread_set = false, comm_set = false, swap_set = false;
+  std::vector<std::pair<datetime, double>> balance_ops; size_t balance_i = 0;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0; bool has_spread = false, use_data_spread = true;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -60,10 +65,14 @@ int main(int argc, char** argv) {
     else if (a == "--spread-add") spread_add = std::stod(next());
     else if (a == "--fixed-spread") use_data_spread = false;
     else if (a == "--requote-prob") E.cfg.requote_prob = std::stod(next());
+    else if (a == "--slip-market") E.cfg.slip_market = std::stod(next());   // points lost on every market fill
+    else if (a == "--slip-stop") E.cfg.slip_stop = std::stod(next());       // points lost on every stop-loss fill
+    else if (a == "--files-dir") E.cfg.files_dir = next();                  // where the EA's FileOpen() files go
     else if (a == "--ignore-sltp-on-open") E.cfg.ignore_sltp_on_open = true;
     else if (a == "--reject-sltp") E.cfg.reject_sltp = true;
     else if (a == "--algo-off") E.cfg.algo_allowed = false;
     else if (a == "--live") E.cfg.tester = false;
+    else if (a == "--live-us-dst") { E.cfg.tester = false; E.cfg.live_us_dst = true; }   // live clock on exact US DST dates
     else if (a == "--visual") E.cfg.visual = true;
     else if (a == "--news") E.cfg.news_file = next();
     else if (a == "--aux") {  // SYMBOL=path.csv : extra symbol readable by the EA (iClose, iTime, iBarShift...)
@@ -76,6 +85,11 @@ int main(int argc, char** argv) {
     }
     else if (a == "--warmup-days") E.cfg.warmup_days = std::stol(next());
     else if (a == "--trades") trades_out = next();
+    else if (a == "--balance-op") {  // "YYYY-MM-DD HH:MM=amount" : deposit (+) or withdrawal (-) at that server time
+      std::string kv = next(); auto p = kv.rfind('=');
+      if (p == std::string::npos) { fprintf(stderr, "bad --balance-op %s\n", kv.c_str()); return 2; }
+      balance_ops.push_back({parse_date(kv.substr(0, p)), std::stod(kv.substr(p + 1))});
+    }
     else if (a == "--stop-at") stop_s = next();
     else if (a == "--save-state") save_state = next();
     else if (a == "--load-state") load_state = next();
@@ -156,6 +170,15 @@ int main(int argc, char** argv) {
   E.cfg.from = start; E.cfg.to = end;
 
   int init_rc = -1; E.peak_equity = E.cfg.deposit; E.peak_balance = E.cfg.deposit;
+  // scheduled deposits / withdrawals (a balance deal, like MT5)
+  auto apply_balance_ops = [&]() {
+    while (balance_i < balance_ops.size() && E.tick.time >= balance_ops[balance_i].first) {
+      double amt = balance_ops[balance_i++].second;
+      EmuDeal d{}; d.ticket = E.next_ticket++; d.order = 0; d.time = E.tick.time; d.time_msc = E.tick.time_msc;
+      d.type = DEAL_TYPE_BALANCE; d.entry = DEAL_ENTRY_IN; d.profit = amt; d.comment = string(amt >= 0 ? "deposit" : "withdrawal");
+      E.deals.push_back(d); E.balance += amt; E.peak_equity += amt; E.peak_balance += amt;
+    }
+  };
   long n_ticks = 0;
   for (size_t bi = 0; bi < m1.size() && !E.stopped; bi++) {
     const M1& b = m1[bi];
@@ -170,6 +193,7 @@ int main(int argc, char** argv) {
       E.on_tick_price(b.t + k * 15, p[k], k == 0);
       if (b.t < start) continue;
       if (!E.started) {
+        apply_balance_ops();  // operations dated before the start happened while the EA was not running
         E.started = true;
         std::feclearexcept(FE_ALL_EXCEPT);
         init_rc = OnInit();
@@ -185,6 +209,7 @@ int main(int argc, char** argv) {
         for (auto& ps : E.pos) ps.swap += (ps.type == 0 ? E.cfg.swap_long : E.cfg.swap_short) * ps.volume * mult;
         E.last_day = day;
       }
+      apply_balance_ops();
       E.check_stops();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }

@@ -1,0 +1,575 @@
+{
+ "verdicts": [
+  {
+   "claim": "#1 (A1) The noise-area intraday momentum rule is the only strategy on this axis with replicated, cost-inclusive evidence on Nasdaq 100 instruments, including an index CFD with quoted spreads. [SPY Sharpe 1.33; QQQ 0.99; NQ +USD 153.96/trade, PF 1.28, 1,504 trades; US100 CFD Sharpe 0.67 / 0.98]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "All four numbers are in the sources. Zarattini-Aziz-Barbon (version 22 Sep 2025): SPY May 2007-Apr 2024, 1,985%, Sharpe 1.33, costs USD 0.0035 + 0.001 per share. Delgado (SSRN 7323419, full text read): QQQ with unchanged rules, 'full available history' (data from Jan 2000 to Aug 2026): Sharpe 0.987, 14.5%/yr, max drawdown -30.3%. RIP Backtest: NQ futures Jan 2020-25 Sep 2026, 1,504 trades, +USD 153.96 net per trade after USD 15.76 round trip, PF 1.28. Curupira: Dukascopy US100 CFD bid/ask 1-min, 2013-20 Nov 2026, Sharpe 0.67 at the quoted spread and 0.98 at 0.5 bp per side. HelioQuant (QQQ 2021-2025, Sharpe 1.00 at 1 bp/side) and Chuk (NQ micro, 2020-Jul 2026, +USD 10.26/day net) agree.",
+   "correction": "Precision only: every item is a backtest. RIP states its holdout had already been used and 18 variants were tried; Chuk states 'all in-sample, no live trading'. The ORB also has cost-inclusive Nasdaq replications (Krueger CFD, RIP futures), but they come out at about zero net, so the accurate wording is 'the only one with positive cost-inclusive replicated evidence'.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://doi.org/10.2139/ssrn.7290621",
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://doi.org/10.2139/ssrn.7609644"
+   ]
+  },
+  {
+   "claim": "#2 (A1) On Nasdaq the noise-area gross edge per trade is roughly 5-12 times a 1-2 point spread; it breaks even at about 2.3-2.9 bp of cost per side. [gross 4.52 bp or about 8.5 points; index about 26,000]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Curupira reports a gross 4.52 bp per position on the US100 CFD. RIP reports gross USD 169.72 per NQ trade, i.e. 8.49 points. QQQ traded at 632.6 on 15 Dec 2026 (quote checked), which puts the index near 26,000, so 1-2 points = 0.38-0.77 bp. Neither break-even figure is stated by a source: 2.26 bp/side is 4.52/2, and 2.9 bp is an interpolation of HelioQuant's table (QQQ 2021-2025: +4.1%/yr at 2 bp per side, -0.5%/yr at 3 bp; the article only says the result turns negative at 3 bp).",
+   "correction": "The ratio is 5.9-11.7x only in bp terms with Curupira's figure; with RIP's 8.49 points it is 4.2-8.5x. Over Curupira's full 2013-2026 history the quoted spread actually cost 1.77 bp per position (net 2.75 bp of 4.52 gross), because the median half-spread was 3.48 bp in 2013 and only 0.20 bp in 2026; the 'survives costs' statement holds at today's spread, less so historically. Label the break-evens as derived, not published.",
+   "source_urls_checked": [
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://ripbacktest.com/posts/intraday-momentum-strategy-papers/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum"
+   ]
+  },
+  {
+   "claim": "#3 (A1) Since publication (May 2024) the S&P 500 version of the noise-area rule has decayed to roughly zero; the Nasdaq version has held up better but was weak in 2025 and lags badly in rallies.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Numbers match: Paz, SPY May 2024-Mar 2026 Sharpe 0.39 (total +9.4% vs 29.5% buy-and-hold, mean not different from zero, t 0.54); Delgado, SPY 2 Sep 2025-14 Aug 2026 -8.1%, Sharpe -0.461; Curupira 10 May 2024-20 Nov 2026 at quoted spread: US100 +12.8%/yr, Sharpe 0.87, US500 -2.0%/yr, Sharpe -0.06. Brusco: recent Sharpe about 0 on SPY and ES since 2025. HelioQuant: April-May 2026 QQQ +27.9% vs the rule -1.1%; Mar-Nov 2026 +4.1% vs QQQ +13.4%. US100 CFD 2025: +1.8% at quoted spread.",
+   "correction": "Delgado explicitly rejects 'immediate publication-induced decay': May 2024-29 Aug 2025 returned +19.3% with Sharpe 1.06 (1.28 from the exact publication date), then the following 12 months were negative; pooled May 2024-Aug 2026 is +9.7%, Sharpe 0.35. Curupira adds that neither index is statistically different from its own past yet. 'Weak in 2025' is true on the CFD (+1.8%) but QQQ 2025 was +4.7% at 1 bp/side and NQ futures were positive every year 2020-2026.",
+   "source_urls_checked": [
+    "https://doi.org/10.2139/ssrn.7290621",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://github.com/giovannibrusco/zarattini-2024-momentum-spy",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum"
+   ]
+  },
+  {
+   "claim": "#4 (A1) All intraday trend edges on equity indices are long-volatility: they earn in turbulent regimes (2008, 2018, 2020, 2022) and lose or stall in calm ones (2013-2014, 2016-2017, 2019, 2025). Most of the noise-area profit was made in 2018-2024.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "The cited numbers are right: paper table SPY 2016 -12.8%, 2017 -6.9%; Curupira US100 CFD Sharpe 0.24 (2013-2020) vs 1.28 (2021-2026) at quoted spread; EdgeLab NQ long/short 0.43 (2010-2017) vs 1.39 (2018-2026). Supporting: paper Sharpe about 1.5 overall vs 3.5 when VIX > 40; Lundstrom finds about 150 bp/day between the highest and lowest volatility state for ORB on S&P 500 futures; Rosa finds the high-predictability state only in Mar-Dec 2020 within 2014-2020.",
+   "correction": "The same paper table contradicts the generalisation: 2013 +9.6%, 2014 +12.6%, 2019 +6.9% (positive, not losses), and calm bull years 2021 +34.8%, 2023 +37.2%, 2024 +32.2%; 2010, a volatile year, only +1.3%. For SPY much profit predates 2018 (2008 +63.4%, 2009 +19.6%, 2011 +25.7%, 2012 +21.1%, 2015 +18.4%). EdgeLab's long-only leg is positive in both halves (0.90 / 0.68); it is the short leg that is the long-volatility bet. Part of the weak 2013-2020 CFD result is the wider spread of that period, not regime. 'All' and 'lose or stall' should be softened.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq/",
+    "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://www.diva-portal.org/smash/get/diva2:732318/FULLTEXT02.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375"
+   ]
+  },
+  {
+   "claim": "#5 (A1) The 5-minute opening range breakout of Zarattini and Aziz reproduces gross (+0.11 to +0.13R on Nasdaq) but does not survive a realistic index-CFD cost, is not statistically distinguishable from random direction with the same bracket, and depends on about ten trend days.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Gross: paper QQQ 0.13R (1,795 trades, 2016-Feb 2023); Krueger NQ CFD +0.131R (2015-Jun 2026); RIP NQ futures +0.107R (2020-Sep 2026). Net: Krueger +0.002R at 2.5 points (t 0.0); RIP +0.079R at 0.788 point, t 0.99 (the t is on development-period net dollars, 2020-2023), 78.6th percentile of the random-direction control, -USD 35,116 without the 10 best trades. Brusco: break-even entry slippage about 2.2 cents/share. Fetna: 0 of 225 pre-registered cells POSITIVE at USD 25 round trip.",
+   "correction": "'Not distinguishable from random direction' is contradicted by a cited source: Krueger measures rule minus random direction at +0.124R with t +2.1 on the NQ CFD (DAX t 2.5, FTSE 2.0) and concludes the first candle 'does know something', about 0.1R, which costs then consume. Only RIP (and backtestladder on QQQ, 82nd percentile) fail the random control. Fetna's 225 cells cover 9 futures and ranges of 5-60 minutes with close-confirmed entries, not the Zarattini-Aziz rule itself.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://doi.org/10.2139/ssrn.7428398",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq"
+   ]
+  },
+  {
+   "claim": "#6 (A1) First-half-hour to last-half-hour momentum (Gao et al., Baltussen et al.) is a real historical regularity, including on Nasdaq 100 futures, but it has no demonstrated tradable edge net of costs and has been absent or negative since about 2014 outside crisis months.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Gao et al. (SPY, 1 Feb 1993-31 Dec 2013): timing on the first half-hour return earns 6.67%/yr (6.67/252 = 2.65 bp per day, arithmetic correct). Baltussen et al.: NQ beta_ROD t 7.97, R2 4.10%, out-of-sample R2 3.76%. Rosa (abstract and text excerpt): predictability 'disappears in the out-of-sample period'; within 2014-2020 the high-predictability state occurs only Mar-Dec 2020. RIP: all eight versions on ES and NQ 2020-Sep 2026 lose before costs (NQ -USD 1.66 to -14.31 per trade). HelioQuant: QQQ 2021-2025 -4.8%/yr with no costs.",
+   "correction": "The 'no net-of-cost edge' part overstates: Gao et al. do treat costs and state the outperformance 'remains significant even after accounting for transaction costs' (working paper: cost under 3.78%/yr against a 6.85%/yr gain); Baltussen et al. exclude costs from their tables but report a positive net Sharpe in S&P 500 futures at a one-tick cost. 'Absent since 2014' rests on Rosa and the practitioner tests; Alm (20 futures, 2008-Oct 2024) finds intraday momentum 'still exists', though mostly not feasible after costs.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://ripbacktest.com/posts/intraday-momentum-nq/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://aaltodoc.aalto.fi/handle/123456789/134392"
+   ]
+  },
+  {
+   "claim": "#7 (A1) High-turnover intraday rules (VWAP trend following, short-hold OHLCV signals, tight-stop breakouts) have gross edges smaller than a 1-2 point spread: there is no evidence supporting scalping on a Nasdaq CFD. [VWAP about 0.93 bp per trade; MNQ gross 0.07-1.50 points vs 2.0 points friction]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "VWAP paper: QQQ 2 Jan 2018-28 Sep 2023, 671% and 21,967 trades, so ln(7.71)/21,967 = 0.93 bp per trade (after the USD 0.0005/share commission, before any spread). Mesfin (MNQ 5-min, Dec 2021-Aug 2025, 947 days, 2.0 points friction): 14 signal families, none passes; 11 of them have a best gross edge of 0.07-1.50 points.",
+   "correction": "The 0.07-1.50 range applies to 11 of Mesfin's 14 families, not all: three clear the friction (ORB long 15-bar hold net +2.82 points, VVG reversal +13.49, gap-continuation short +14.52) but fail the significance gates (T 0.88-1.46). CandidPnL, also cited, is a US stocks-in-play ORB study, not an index study.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf",
+    "https://arxiv.org/abs/2605.04004",
+    "https://candidpnl.wakaresearch.com/lab/orb-autopsy"
+   ]
+  },
+  {
+   "claim": "#8 (A1) On Nasdaq the long side of intraday breakouts is stronger and more stable than the short side, but the short side carries the crisis payoff, so dropping it is a trade-off rather than a free improvement. [NQ long USD 203.78 vs short about USD 105; long-only Sharpe 0.90 / 0.68]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "RIP: NQ long-only 747 trades, +USD 203.78 net per trade, PF 1.43; shorts inside the long/short version 757 trades, +USD 79,330, i.e. USD 104.8 per trade. EdgeLab (NQ 2010-2026, parameters locked on 2010-2017): long-only Sharpe 0.90 then 0.68; short-only -0.21 then 1.22, best years 2018 and 2022. Curupira US100: longs +3.40 bp, shorts +2.05 bp per position. HelioQuant QQQ 2021-2025: long-only 7.4%/yr vs 8.9% long/short at 1 bp. Delgado SPY: long-only Sharpe about 0.90 vs short-only 0.56.",
+   "correction": "Nuance: EdgeLab itself calls the short side 'a mirage' (a long-volatility bet) and prefers long-only; the 'trade-off' framing is the claimant's synthesis of RIP, HelioQuant and Curupira, where shorts are profitable.",
+   "source_urls_checked": [
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq/",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "claim": "#9 (A1) The noise-area rule is robust to its parameters but does not reward optimisation: published values sit on a plateau, re-optimised or adaptive versions do worse out of sample, and tuning does not transfer between indices. [Sharpe 1.23-1.50 across lookbacks 5-90; grid 0.82-1.20; PBO 38.5-40.9%; walk-forward 0.57 vs 0.92]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "All four numbers are in the sources. Paper FAQ Q6: lookbacks 5/10/14/20/25/30/60/90 give Sharpe 1.31/1.23/1.35/1.33/1.35/1.31/1.31/1.50. Delgado: 5x5 grid (lookback 7-60, multiplier 0.7-2.0) Sharpe 0.82-1.20, best at lookback 30 / multiplier 1.3; PBO 38.49% and 40.87%; SPY-tuned layers lower QQQ Sharpe (0.81-0.97 vs 0.987). Brusco: published configuration wins a 27-variant grid; quarterly walk-forward 0.57 vs 0.92 fixed.",
+   "correction": "Three cited or related sources point the other way in sample: the paper's own FAQ says the 90-day lookback (Sharpe 1.50) and a multiplier of 1.5 (Sharpe 1.55) beat the published 14 / 1.0; Maroy (SSRN 5095349, cited) claims Sharpe above 3.0 after optimising all parameters and exits; Delgado's tuned SPY variant lifts Sharpe from 0.996 to 1.274 in sample. The out-of-sample evidence against optimisation is one walk-forward (Brusco) and one transfer test (Delgado). Delgado's grid was run on his pre-fix engine (close-only VWAP, band-only entry).",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://github.com/giovannibrusco/zarattini-2024-momentum-spy",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5095349"
+   ]
+  },
+  {
+   "claim": "#10 (A1) The edge is specific to the New York cash session of the Nasdaq: the same rule loses in the Asian and London sessions and fails on ES, YM, gold, bitcoin and most single stocks. [NY +USD 153.96, Asia -11.07, London -43.14; gross/cost 10.8 vs 1.8]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "RIP: NQ New York +USD 153.96, Asia -USD 11.07, London -USD 43.14 per trade; gross-to-cost ratio 10.8x on NQ New York, 1.8x on ES New York, 0.9x on gold, none on Bitcoin; ES and YM did not pass its gates. Quantitativo could not make the rule work on most single stocks.",
+   "correction": "'Specific to the Nasdaq' is too strong. The rule was designed on SPY (Sharpe 1.33, independently replicated by Delgado and Paz); Brusco gets Sharpe 1.11 on SPY 2020-2026; Curupira's US500 CFD is positive (Sharpe 0.63 at 0.5 bp/side, 0.39 at quoted spread); Quantitativo reports ES Sharpe 0.91 since 2010. On ES at RIP the rule was gross-positive and failed the gates, it did not lose before costs. The single-stock statement comes from Quantitativo, not RIP.",
+   "source_urls_checked": [
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://ripbacktest.com/posts/intraday-momentum-strategy-papers/",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "claim": "#11 (A1) These edges are too small relative to their noise to be validated quickly: about two years of trades are needed, and short demo runs or single-year results are uninformative. [22% power at 250 trades, 38% at 500; about 1,100 trades for a 0.13R ORB edge]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "RIP forward-test page: if the true mean is +USD 154 per trade (SD USD 2,070), the chance of a 'supported' label is 22% after 250 trades (about 1.1 years) and 38% after 500 trades (about 2.2 years); at half the edge 9% and 13%. QuantInsti: with a per-trade SD of 2.16R, telling a 0.13R edge from zero at two standard errors takes about 1,100 trades, 'more than four years' at one trade a day.",
+   "correction": "The numbers are right but they show that two years is not enough: at about two years the test detects a true edge only 38% of the time, and the ORB figure means more than four years. Fetna gives about 13,000 trades to detect USD 25 at 80% power. The power figures are from RIP, not from Paz (Paz only reports that the post-publication mean is not different from zero, t 0.54).",
+   "source_urls_checked": [
+    "https://ripbacktest.com/forward-test/nq-noise-area/",
+    "https://www.quantinsti.com/articles/opening-range-breakout-strategy/",
+    "https://doi.org/10.2139/ssrn.7290621",
+    "https://doi.org/10.2139/ssrn.7428398"
+   ]
+  },
+  {
+   "claim": "#12 (A1) Implementation details move the result by as much as the edge itself: clock/session handling, VWAP definition, re-entry logic and end-of-day fills must be specified and tested explicitly. [10.9% -> 6.4%; 129 winter days (30%); 44% vs 18-100%]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "HelioQuant: three review fixes (42 days of bars shifted by four hours, half-days mixed into the average, immediate same-direction re-entry) cut the Mar-Nov 2026 annualised result from 10.9% to 6.4%. Vidovich-Zerjal (arXiv 2610.21846): a fixed UTC key '13:30' mis-read or dropped 129 winter days, 30% of the sample, in eleven scans. CandidPnL: on 549 ambiguous entries checked against tick data, 44% were really stopped after the fill, against 100% (pessimistic rule) and 18% (optimistic rule). Delgado: typical-price VWAP and VWAP confirmation at entry closed almost the whole replication gap.",
+   "correction": "Context to keep: the 129-day defect comes from an undisclosed intraday system on 97-98 US stocks, and the authors report that no verdict flipped although almost every number moved; the 44% figure comes from a US stocks-in-play ORB, not from an index or the noise-area rule.",
+   "source_urls_checked": [
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://www.alphaxiv.org/abs/2610.21846",
+    "https://candidpnl.wakaresearch.com/lab/orb-autopsy",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "claim": "#13 (A1) HYPOTHESIS H1 - Noise-area intraday momentum on NAS100, New York cash session, published parameters (long and short), with the listed rule steps, evidence and parameter ranges.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "The rule matches the sources: 14-session mean absolute move from the open, bands on max/min(open, previous close), checks at 10:00-15:30 with fill at the next minute's open (Curupira), typical-price VWAP, trailing stop max(UB, VWAP) / min(LB, VWAP), flat at 16:00, size min(4, 2%/14-day vol), costs USD 0.0035 + 0.001 per share. RIP requires 10 of 14 sessions. VWAP at entry: required by Delgado, Paz, Curupira; band alone at RIP and HelioQuant. Paper: unlevered Sharpe 1.24; lookbacks 5-90 Sharpe 1.23-1.50 (90 best); VWAP-only stop 1.17 vs 1.35. Delgado grid 0.82-1.20 (best lookback 30), PBO 38-41%, QQQ 0.987. Brusco: 27-variant grid, 0.92 vs 0.57.",
+   "correction": "(1) The '+0.21 bp vs +1.51 bp' figures for 12:00-13:30 are per held 30-minute segment in Curupira, not per position. (2) The paper does not say total return 'falls sharply above 1.6': it says total return declines as the multiplier rises and the best Sharpe is near 1.5 (1.55); the 1.0-1.6 plateau is Delgado's grid, where Sharpe drops to 0.82-1.02 at 2.0. (3) The paper's lookback and VWAP-only tables run to Dec 2024. (4) RIP notes its holdout was already used and 18 variants were tried, which weakens 'passes six pre-set gates'.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://curupira.dev/blog/noise-area-intraday-momentum/",
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://ripbacktest.com/forward-test/nq-noise-area/",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://doi.org/10.2139/ssrn.7290621",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://github.com/giovannibrusco/zarattini-2024-momentum-spy"
+   ]
+  },
+  {
+   "claim": "#14 (A1) HYPOTHESIS H2 - Long-only or asymmetric-short noise-area variant on NAS100 (EdgeLab, RIP long-only, HelioQuant long-only; Delgado's asymmetric layer).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Confirmed: RIP long-only 747 trades, +USD 203.78, PF 1.43, t 2.98 on 2020-2023, 99.6th percentile, positive every year. EdgeLab long-only 0.90 / 0.68, short-only -0.21 / 1.22. HelioQuant long-only 7.4%/yr at 1 bp, max drawdown -4.5% (2021-2025); Mar-Nov 2026 long-only +1.0% vs +4.1%. Delgado frozen specification: long multiplier 1.3, short 1.6, short size 0.75, relative-volume size clip(0.5, 1.5), size 0.7 when the band is the binding stop, Sharpe 1.274, max drawdown -14.8%, not prospectively validated; on QQQ 0.809 / 0.913 / 0.967 vs 0.987 base.",
+   "correction": "Two errors. (1) Delgado's 0.9 / 1.1 factor does not depend on the previous day: it is 0.9 when the trailing 30-session return of the same configuration without the overlay is positive and 1.1 when it is not, lagged one day (a performance-reversal overlay). (2) Long-only is not 'the only variant positive in both halves' at EdgeLab: long/short is positive in both too (0.43 and 1.39); only short-only is negative in the first half.",
+   "source_urls_checked": [
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://edgelabtrading.com/blog/zarattini-intraday-momentum-nasdaq/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "claim": "#15 (A1) HYPOTHESIS H3 - Opening-range breakout: first 5-minute candle (published baseline) and wider-range long-only breakout; evidence 'negative to weak'.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "The published rule is correctly described (direction of the first 5-min candle, entry at the open of the second, no trade on a doji, stop at the candle extreme, 10R or close, size min(1% risk/R, 4x), USD 0.0005/share, no slippage). Evidence figures match: +0.13R QQQ; +0.131R NQ CFD; +0.107R NQ futures; +0.002R net at 2.5 points; +0.079R, t 0.99, 78.6th percentile; 0 of 225 at USD 25 (= 1.25 NQ points); RIP classic long-only +USD 90.93, t 1.55; all four RIP versions lose without the 10 best trades and in 2026; Krueger's floor of risk >= 2x cost.",
+   "correction": "(1) Fetna does not use stop orders one tick beyond the range: entries are the first 1-minute close beyond the range, filled at the next open, one trade per session per side, across 9 futures. (2) CE Market Solutions' 324 variations are in gross R with no costs, and the wording is that none of the 30 stayed 'clearly positive' out of sample. (3) Omitted counter-evidence in the cited sources: Krueger's rule-minus-random +0.124R (t 2.1); Tsai et al. (IEEE, cited) report over 8%/yr with p < 3% for a timed ORB on DJIA, S&P 500, NASDAQ, HSI and TAIEX futures in 2003-2013. (4) Lundstrom's 0.5-1.0% range and the 10%-ATR source were not verifiable from what could be opened (Lundstrom abstract only).",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://doi.org/10.2139/ssrn.7428398",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://cemarketsolutions.com/research/orb-324-variations-nq",
+    "https://www.diva-portal.org/smash/get/diva2:732318/FULLTEXT02.pdf",
+    "https://ieeexplore.ieee.org/document/8641124/",
+    "https://www.quantinsti.com/articles/opening-range-breakout-strategy/"
+   ]
+  },
+  {
+   "claim": "#16 (A1) HYPOTHESIS H4 - Late-day momentum: sign of the day's return traded over the last 30 (or 10) minutes, with a strength filter (Gao, Baltussen, Rosa, Alm).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Gao: sign of the return from the previous close to 10:00 traded 15:30-16:00. Baltussen: r_ROD (previous close to 15:30); combined first-half-hour and r_ROD signal earns 5.47%/yr, Sharpe 1.60, success rate 0.61 on the equity-index futures portfolio; NQ beta_ROD t 7.97, R2 4.10%, out-of-sample R2 3.76%. Rosa: predictability 'disappears' out of sample; high-predictability state only Mar-Dec 2020 within 2014-2020; a threshold strategy beats an always-active one. Alm (abstract): most last-half-hour predictability comes from the last ten minutes. RIP and HelioQuant negatives match.",
+   "correction": "(1) Rosa's signal, per the abstract, is the overnight return predicting the last half hour, not exactly Gao's previous-close-to-10:00 return. (2) 'Costs excluded' holds for Baltussen's tables, but Gao et al. report significance after transaction costs. (3) 'The r_ROD and last-10-minute variants were not re-tested after 2020' is imprecise: Alm's sample (20 futures, Jan 2008-Oct 2024) covers them and finds the patterns still exist in sample, mostly not feasible after costs. The NQ sample start (1996) was not re-checked.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://ripbacktest.com/posts/intraday-momentum-nq/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://aaltodoc.aalto.fi/handle/123456789/134392"
+   ]
+  },
+  {
+   "claim": "#17 (A1) HYPOTHESIS H5 - Volatility-regime gate or sizing overlay on the intraday trend entries (published observations from Zarattini, Lundstrom, Fetna, Baltussen, Rosa; overlays mostly failed).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Paper: NR4 days 22 bp (t 5.14, 660 days); days after trend days -2 bp (t -0.24); RSI(5) regression beta -3.25, p 0.001; Wednesday 18 bp vs Monday 9 and Tuesday 9; FAQ Q19-Q21: VIX and SMA conditions do not help short trades. Lundstrom (abstract): about 150 bp/day between the highest and lowest volatility state on S&P 500 futures (200 bp on crude oil). Fetna: NQ 15-min USD 87 in the top volatility tercile vs USD 5 in the middle. Baltussen: R2 3.58% with negative gamma vs 0.05% otherwise. Ardia-Vaudescal: adding the gamma state to a volatility-targeting rule changes Sharpe by 0.016.",
+   "correction": "(1) The paper's text gives a Sharpe of about 3.50 when VIX exceeds 40, not 3.6. (2) Delgado did not keep 'only' relative-volume sizing: he adopted four layers (asymmetric short treatment, continuous relative-volume sizing, a 0.7 size discount when the band is the binding stop, a 0.9/1.1 performance-reversal overlay) and rejected VIX sizing, the binary volume filter, persistence, profit locks, intraday decay, loss limits/trade caps and whipsaw overlays. (3) 'Negative in low-volatility states' (Lundstrom) and the interval -0.130 to +0.151 were not found in the parts that could be opened.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://www.diva-portal.org/smash/get/diva2:732318/FULLTEXT02.pdf",
+    "https://doi.org/10.2139/ssrn.7428398",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://doi.org/10.2139/ssrn.7202999"
+   ]
+  },
+  {
+   "claim": "#18 (A1) HYPOTHESIS H6 - VWAP trend following on 1-minute closes (negative control), Zarattini-Aziz SSRN 4631351.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Rule and numbers match the paper: from 9:31, long while the 1-minute close is above the session VWAP, short below, flat at 16:00, 100% of equity, USD 0.0005/share, no slippage; QQQ 2 Jan 2018-28 Sep 2023: 671%, Sharpe 2.1, max drawdown 9.4%, 21,967 trades, hit ratio 17%. ln(7.71)/21,967 = 0.93 bp per trade and about 15 trades a day are correct arithmetic. The authors write that the study 'remains exploratory' and is not 'a fully developed trading system'. Beat the Market uses VWAP as a trailing stop.",
+   "correction": "The statement that the authors 'later reframed VWAP as a fast alpha for execution' was not found in either cited document and stays unverified. The 0.93 bp is after commission, before spread.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf",
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf"
+   ]
+  },
+  {
+   "claim": "#19 (A2) Mean reversion at 1-15 minutes in equity index futures is statistically significant but is dominated by tick-size and bid-ask effects and is roughly ten times smaller than a 1-2 point CFD spread; it is not tradable by a spread-paying EA.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Safari-Schmidhuber (arXiv 2501.16772): end-of-minute futures prices 2010-2023 pooled over equities, rates, currencies and commodities. For trend horizons up to 16 minutes the fit gives a linear coefficient of -0.912% +/- 0.067%, cubic +0.259%, quintic -0.038% and a tick-size step of -0.282% +/- 0.023%; the reversal beyond the tick effect ends at about 30 minutes. Mesfin: 11 of 14 MNQ signal families have gross edges of 0.07-1.50 points against 2.0 points friction. Heston et al.: short-term reversal driven by liquidity imbalances under an hour and bid-ask bounce (cross-section of stocks, half-hour intervals).",
+   "correction": "(1) The evidence is pooled across four asset classes, not equity index futures alone. (2) The reversal survives the tick-size control and the tick term is the smaller one, so 'dominated by tick-size' overstates. (3) At a 2-sigma trend the full fit gives about -1.0% to -1.25% of one standard deviation; 'about 2%' is the linear term alone (-1.8%). The order of magnitude (about 0.05-0.1 bp) still supports 'far below the spread'. (4) 'Out-of-sample R2 0.42-0.55 bp' was not found in any source opened; the Andersen-Bollerslev PDF could not be opened.",
+   "source_urls_checked": [
+    "https://www.alphaxiv.org/abs/2501.16772",
+    "https://arxiv.org/abs/2605.04004",
+    "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+    "https://www.alphaxiv.org/abs/2508.06788",
+    "https://www.alphaxiv.org/abs/2611.12141"
+   ]
+  },
+  {
+   "claim": "#20 (A2) Reversal after large opening gaps was documented in S&P 500 futures up to 2002 but lost significance once bid-ask costs were included; gap fades on MNQ in 2021-2025 are negative after costs. [filter +-0.20%; continuation about 10 minutes; MNQ -1.05 to -1.92 points]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Grant-Wolf-Yu (abstract and method snippet): S&P 500 futures Nov 1987-Sep 2002, filters +-0.10%, 0.20%, 0.30% (0.20% reported), 'highly significant' intraday reversals, more pronounced after large positive opens; 'the significance of intraday price reversals is sharply reduced' with a bid-ask proxy. Fung-Mok-Lam: reversals in S&P 500 and HSI futures, proportional to the initial move, 'not caused by a bid-ask spread', profitable after transaction costs 'even though these may not be very significant'. Mesfin: MNQ gap-fill fade net -1.92 / -1.05 / -1.43 points for entries at 9:30 / 9:45 / 10:00.",
+   "correction": "'Lost significance' should read 'significance sharply reduced' (Grant et al.), and Fung et al. report small profits after costs. The MNQ fades are negative but not statistically different from zero (T -0.26 to -0.44). The 10-minute continuation is not in the abstracts read. SSRN 712168 is a different paper (Yu, Rentzler, Wolf on Nasdaq-100 futures): it finds both momentum and reversal, with the overnight return 'predominately associated with reversals'.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168",
+    "https://arxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "claim": "#21 (A2) The US cash session has had close to zero average return; index returns accrue overnight, concentrated at the European open (1:30-3:30 ET). An unconditional intraday long bias has no support, least of all for high-beta Nasdaq exposure, and the overnight drift survives spreads only when conditioned on prior-day selling.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Glasserman et al.: over 30 years nearly all US gains were earned overnight, intraday returns negative or flat. Knuteson: S&P 500 1990-2020 +1,288% overnight vs -8% intraday. Bondarenko-Muravyev (JFQA 2023): four hours around the European open account for the entire average return of E-mini S&P futures, Sharpe 1.6, the other 20 hours a noisy zero. Boyarchenko-Larsen-Whelan (SR 917, 2004-2020): long 2:00-3:00 Sharpe 1.1 before costs, -0.5 after; 1:30-3:30 Sharpe 1.3 before, 0.3 after; buy-the-dip after negative closing order flow 1.8 before, 1.1 after, trading on about half the days. Hendershott et al.: returns rise with beta overnight and fall with beta intraday.",
+   "correction": "'Survives spreads only when conditioned' is the New York Fed paper's result, but Bondarenko-Muravyev state that their unconditional European-open return 'remain[s] high after transaction costs'; the two sources disagree. The table values behind 6.21%/yr, 0.8 bp, 3.2 bp and 'US session Sharpe 0.23' could not be retrieved, so those figures stay unverified (6.21/252 = 2.46 bp is correct arithmetic). The beta result is about beta-sorted stocks, an inference for Nasdaq.",
+   "source_urls_checked": [
+    "https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3",
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://faculty.haas.berkeley.edu/hender/CAPMday-night.pdf",
+    "https://www.alphaxiv.org/abs/2507.04481",
+    "https://www.alphaxiv.org/abs/2010.01727"
+   ]
+  },
+  {
+   "claim": "#22 (A2) Last-half-hour intraday time-series momentum is the best-documented index-level intraday effect, but it is small (about 2.7 bp per day gross), concentrated in high-volatility and negative-gamma regimes, was never tested net of costs in the source papers, and disappeared out of sample after 2013.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Gao et al.: 6.67%/yr on SPY 1993-2013; volatility terciles 0.54%, 4.75%, 14.73%/yr (0.21 and 5.85 bp per day, arithmetic correct). Baltussen et al.: 6.86%/yr for the r_ROD rule on equity-index futures; R2 3.58% when net gamma is negative vs 0.05% otherwise. Rosa: out-of-sample predictability disappears; high-predictability state only Mar-Dec 2020 within 2014-2020. Li-Sakkas-Urquhart: stronger when volatility is high and liquidity low.",
+   "correction": "'Never tested net of costs' is wrong for Gao et al., who state the outperformance 'remains significant even after accounting for transaction costs' (working paper: cost under 3.78%/yr against 6.85%/yr); Baltussen et al. mention a positive net Sharpe in S&P futures at a one-tick cost. 'Disappeared after 2013' is Rosa's finding only: Li et al. report significance 'both in- and out-of-sample in most countries' (16 markets) and Alm finds the effect still present in 2008-2024. arXiv 2605.11423 is an MNQ day-classifier paper and says nothing about this effect.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://doi.org/10.1016/j.finmar.2021.100619",
+    "https://www.alphaxiv.org/abs/2605.11423"
+   ]
+  },
+  {
+   "claim": "#23 (A2) The noise-area intraday momentum breakout with VWAP trailing stop is the only intraday index strategy found that is independently replicated, transfers to QQQ without retuning and has enough edge per trade (about 2 bp) to survive a 1-2 point spread on paper; its current strength is uncertain because the last 12 months were negative.",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Paper: unlevered band + VWAP version 380% with 7,668 trades over 17 years, so ln(4.80)/7,668 = 2.05 bp per trade and 451 trades a year; modelled cost USD 0.0045 per share per side, about 0.18 bp per side at the average SPY price of USD 247. Delgado: independent replication on TradeStation data (1,989%, Sharpe 1.317 vs 1,985%, 1.33); QQQ untuned Sharpe 0.987; 2 Sep 2025-14 Aug 2026 -8.1%, Sharpe -0.461.",
+   "correction": "The third link (University of St. Gallen repository) is the same Zarattini-Aziz-Barbon paper, not an independent source. The 2 bp figure is an average over 2007-2024 on SPY; Curupira measures 2.52 bp gross on a US500 CFD and 4.52 bp on a US100 CFD.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://alexandria.unisg.ch/server/api/core/bitstreams/a99aba00-f967-49b3-aceb-f544dc386e0b/content"
+   ]
+  },
+  {
+   "claim": "#24 (A2) There is no credible net-of-cost evidence that fading deviations from VWAP works on index products. VWAP is documented as a trend filter and trailing stop, and even the VWAP trend system does not survive a CFD spread.",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "The two sources on VWAP fading do not supply such evidence: Tian (Dean&Francis) studies entry thresholds of 0.1-0.5% for a VWAP mean-reversion rule on unnamed minute data and only reports that a 0.1% threshold improved Sharpe over the original rule; the OSF entry ew7ng is a pre-registration (VWAP mean reversion and four other rules on SPY, QQQ, IWM, AAPL, JPM, XOM) that states no profitability findings are claimed. Zarattini-Aziz VWAP trend: 671%, 21,967 trades, 0.93 bp per trade, about 15 trades a day; 0.5-1 bp per round trip is 54-108% of that.",
+   "correction": "An absence claim: it is consistent with every source opened but cannot be proven. The OSF study's results may be published later.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Volume-Weighted-Average-Price.pdf",
+    "https://fe.deanfrancis.press/article/download/1214/1215/4819",
+    "https://doi.org/10.17605/osf.io/ew7ng",
+    "https://doi.org/10.2139/ssrn.7323419"
+   ]
+  },
+  {
+   "claim": "#25 (A2) Dealer gamma positioning decides whether intraday moves trend or revert (difference of 1-3 bp over 30 minutes to 2 hours), but the conditioning variable is not observable to a retail trader and public proxies forecast variance rather than direction.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Adams-Fontaine-Ornthanalai: momentum returns fall across market-maker net-gamma quartiles; the first-minus-fourth quartile difference is -1 to -3 bp at 30 minutes to 2 hours, with reversals of about 1-2 bp at high gamma; one standard deviation of 0DTE net gamma lowers predicted volatility by about 23 bp annualised in the next 10-minute interval, an effect that persists for the next hour; 'this result does not translate into a feasible trading strategy since the market makers' net gamma is not observable'. Ardia-Vaudescal and the BI thesis: gamma from public open interest predicts variance. Baltussen: momentum only with negative gamma.",
+   "correction": "The Barbon-Buraschi figure (autocorrelation shift of 1.5-2% per standard deviation) could not be verified: the PDF did not parse. SSRN 4426358 is Brogaard, Han and Won, not a gamma-dampening paper: it finds that 0DTE trading raises volatility by 15.1% per standard deviation even after controlling for dealer net gamma, a dissenting result the claim does not mention.",
+   "source_urls_checked": [
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf",
+    "https://doi.org/10.2139/ssrn.7202999",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358",
+    "https://hdl.handle.net/11250/5601662"
+   ]
+  },
+  {
+   "claim": "#26 (A2) The pre-FOMC drift has largely disappeared and macro-announcement premia accrue before the release, mostly overnight; for an intraday EA the calendar is a risk filter, not an alpha source. [49 bp -> 4.7 bp; 8 events/yr; +-5 min return not significant; +57 bp after a VIX spike, t 3.24, N=202]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Lucca-Moench: 49 bp in the 24 hours before scheduled FOMC announcements, Sep 1994-Mar 2011, 131 meetings, eight a year. Kurov et al.: 0.492% in that sample vs 0.047% (standard error 0.060, 70 meetings) in Apr 2011-Dec 2019. Hu et al.: for payrolls, ISM and GDP about 9 of the 12 bp announcement-day return are earned from 4 pm the previous day to 5 minutes before the release; days after a VIX spike return 57.22 bp close-to-close, t 3.24 (Sep 1994-May 2018, about eight such days a year). Takahashi: around releases price impact rises, volatility spikes, liquidity is withdrawn.",
+   "correction": "Kurov et al. also show about 44 bp for press-conference meetings in Apr 2011-Dec 2015; the drift vanishes mainly after 2015. N=202 and the non-significance of the +-5 minute window were not found in the passages retrieved (the window is defined in Hu et al.), so those two details stay unverified.",
+   "source_urls_checked": [
+    "https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf",
+    "https://repository.upenn.edu/server/api/core/bitstreams/80bbba5b-87be-4a72-84aa-d1ced5dd0b62/content",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3469703",
+    "https://www.alphaxiv.org/abs/2508.06788"
+   ]
+  },
+  {
+   "claim": "#27 (A2) End-of-day reversal and closing-auction effects are cross-sectional stock effects of a few basis points that have faded in mega-caps; they give no index-direction signal, and simply holding the index in the last half hour earns nothing. [3.5 bp/day; 0.33 bp in mega-caps since 2023; 0.44%/yr]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Baltussen-Da-Soebhag: long-short end-of-day reversal of 3.78 bp per day value-weighted (9.5%/yr) and 6.86 bp equal-weighted; 3.41 bp alpha in the largest 20% of firms; may not be exploitable after costs. Vidovich-Zerjal (arXiv 2611.09286): among the 80 largest stocks by dollar volume the reversal falls from 3.88 bp (2016-2019) to 0.33 bp (t 0.18) in 2023-2026. Baltussen et al. (intraday momentum paper): always long in the last half hour earns 0.44%/yr on equity-index futures. Bogousslavsky-Muravyev: closing-auction price deviations revert quickly.",
+   "correction": "'3.5 bp/day' is not a figure in either source: the published values are 3.78 bp (value-weighted) and 6.86 bp (equal-weighted). The mega-cap fade is a descriptive, non-registered comparison; outside those names the effect persists (3.05 bp, t 3.0, excluding heavily traded stocks; 3.17 bp equal-weighted on the full index in 2023-2026), and the registered test of a decline on the full index did not pass (t -1.83 against a bar of -3).",
+   "source_urls_checked": [
+    "https://academicweb.nd.edu/~zda/EOD.pdf",
+    "https://www.alphaxiv.org/abs/2611.09286",
+    "https://www.sciencedirect.com/science/article/abs/pii/S1386418123000502",
+    "https://academicweb.nd.edu/~zda/intramom.pdf"
+   ]
+  },
+  {
+   "claim": "#28 (A2) Intraday volatility is strongly periodic and far more forecastable than direction: use it for time-of-day filters, stop distances and sizing. A simple EWMA is a sufficient volatility forecaster for NQ at 5 minutes. [open and close about 1.7-1.9 times midday]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Upadhyay (arXiv 2611.12141): for returns, 0 of 160 cells beat no-change; for 5-minute volatility the standalone EWMA beats HAR (QLIKE ratio 0.955 on NQ, 0.968 on ES) and the best foundation model is significantly worse than the EWMA (1.016 on NQ); at 30 minutes and longer nothing beats HAR. Takahashi: volatilities and price impact vary strongly through the day and around releases. Bianco et al.: intraday serial correlation falls with forecast volatility and rises with unexpected volatility.",
+   "correction": "The '1.7-1.9 times midday' ratio could not be verified: the Andersen-Bollerslev PDF could not be opened and the figure does not appear in the other sources read. 'Sufficient' is the claimant's wording; the source shows the EWMA was the best of the forecasters compared at 5 minutes, not that nothing better exists.",
+   "source_urls_checked": [
+    "https://www.alphaxiv.org/abs/2611.12141",
+    "https://www.alphaxiv.org/abs/2508.06788",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/",
+    "https://public.econ.duke.edu/~boller/Published_Papers/joef_97.pdf"
+   ]
+  },
+  {
+   "claim": "#29 (A2) Volatility-targeted sizing reliably reduces tail risk and volatility-of-volatility, but its Sharpe benefit is small and not robust in real time; with leverage it raises drawdown. [Sharpe gain +0.04 to +0.13; 1% left tail cut 2-4 points; real-time 45/103]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Harvey et al.: volatility targeting 'consistently reduces the likelihood of extreme returns (and the volatility of volatility)' across 60+ assets; US equity Sharpe rises from 0.40 to 0.48-0.51. Cederburg et al.: 'only 45 of the 103' real-time combination portfolios beat the originals on Sharpe (31 on certainty-equivalent return); in direct comparisons 53 of 103. Barroso-Detzel: after costs, managed factors other than the market give zero abnormal returns. Bongaerts et al.: conventional volatility targeting 'can lead to markedly greater drawdowns'. Zarattini et al.: max drawdown 12% unlevered vs 25% with sizing up to 4x.",
+   "correction": "The exact ranges '+0.04 to +0.13' and '2-4 points on the 1% tail' were not found in the passages retrieved; the passage read gives +0.08 to +0.11 for US equities. Treat those two ranges as unverified.",
+   "source_urls_checked": [
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf",
+    "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X21000775",
+    "https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853",
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf"
+   ]
+  },
+  {
+   "claim": "#30 (A2) Backtest statistics must be deflated for the number of trials and for post-publication decay, and no statistic substitutes for an untouched holdout. [16 years: expected best zero-skill Sharpe about 0.5 after 28 configurations, about 0.8 after 1,000]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Recomputed with the Bailey-Lopez de Prado expected-maximum approximation: 2.045 x 0.25 = 0.51 for 28 independent trials and 3.255 x 0.25 = 0.81 for 1,000, with SD of annualised Sharpe = 1/sqrt(16). McLean-Pontiff: returns 26% lower out of sample and 58% lower after publication (97 predictors). Jacobs-Muller: a reliable post-publication decline only in the United States. Delgado: Deflated Sharpe 99.99998% with 80 logged trials, yet 'none of those calculations can manufacture a holdout that no longer exists'.",
+   "correction": "The Bailey et al. and Harvey et al. PDFs were opened only at title/introduction level in this check; the formula itself was applied, not re-read. The figures assume independent trials and normal returns.",
+   "source_urls_checked": [
+    "https://www.ams.org/notices/201405/rnoti-p458.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12365",
+    "https://ideas.repec.org/a/eee/jfinec/v135y2020i1p213-230.html",
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://www.alphaxiv.org/abs/2611.12141"
+   ]
+  },
+  {
+   "claim": "#31 (A2) Direction forecasting of NQ/MNQ at 5 minutes to one session from OHLCV data shows no out-of-sample skill, whether with classical signals, gradient boosting, LSTM or pretrained time-series foundation models. [0/160 and 0/120; MAE ratio 1.007-2.07; accuracy 50.0-50.9% vs 51.8%]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Upadhyay: NQ and ES, 5-120 minutes, five zero-shot foundation models plus Kronos; 0 of 160 cells beat no-change on the blind set and 0 of 120 on the hold-out; MAE ratios 1.007-2.07 for the return representations (1.019-1.145 for prices, 1.07-139 for the volume clock). Mesfin (arXiv 2605.17724): MNQ, 944 days 2021-2025, target = session close above the 10:30 open by more than ten points; accuracy 50.00-50.89% for gradient boosting and 50.59% for the LSTM against a 51.8% base rate. Mesfin (2605.04004): none of 14 signal families passes.",
+   "correction": "All three numbers are right; the generalisation is slightly too strong. In Mesfin's signal paper two positive-control signals do pass out of sample (RTH Confluence, T 3.11; a London signal), and Mesfin attributes the machine-learning null to insufficient data (four years of one instrument), not to proof of no structure. The foundation-model test stops at 120 minutes; only the Mesfin test covers a session.",
+   "source_urls_checked": [
+    "https://www.alphaxiv.org/abs/2611.12141",
+    "https://www.alphaxiv.org/abs/2605.17724",
+    "https://arxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "claim": "#32 (A2) Session-range false-breakout reversal models on NQ (Asia range swept in London, then New York reversal) carry no reversal information; the sweep direction tends to continue with the daily trend. [39.9% (N=258); 24.8% (N=153); 6 valid trades in 1,140 days; MNQ fade -2.20 points]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Taylor (arXiv 2610.35887, NQ 15-minute data Jan 2022-Jul 2026): the bearish signal (Asia high swept) is correct 39.9% of the time (N=258, significant but inverted); the bullish signal 46.9% (N=226, a coin flip); the 153 bearish signals in an uptrend are wrong 75.2% of the time; trend-aligned signals are right 62-71%, trend-opposed 25-30%; the full filter pipeline leaves 6 valid trades from 1,140 trading days. Mesfin: Asia-session liquidity-grab fade on MNQ, mean net -2.20 points (T -14.12).",
+   "correction": "Precision: 39.9% is the bearish signal only, and the result is for one mechanical operationalisation of the ICT model.",
+   "source_urls_checked": [
+    "https://www.alphaxiv.org/abs/2610.35887",
+    "https://arxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "claim": "#33 (A2) Intraday effects are asymmetric: the long side of intraday momentum is stronger than the short side, and rebounds after sharp sell-offs are stronger than pullbacks after rallies. [long Sharpe ~0.90 vs short ~0.56; multipliers 1.6 vs 1.3; short size 0.75]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Delgado: on the SPY baseline, long-only Sharpe about 0.90 vs short-only 0.56; frozen specification with long multiplier 1.3, short multiplier 1.6, short size 0.75. Vlasiuk-Smirnov (SPY, about 1,500 days): large negative pushes are followed by stronger positive responses than equally large positive pushes. New York Fed SR 917: the overnight drift is larger after negative closing order flow (buy-the-dip Sharpe 1.8 vs 1.3 before costs). Hu et al.: +57 bp on the day after a VIX spike. Mesfin: ORB long +2.82 points vs short -2.16 on MNQ.",
+   "correction": "The Sharpe and parameter figures are for SPY, in sample; Delgado shows the asymmetric layer does not improve QQQ (0.809 vs 0.987).",
+   "source_urls_checked": [
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://www.alphaxiv.org/abs/2511.06177",
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf",
+    "https://arxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "claim": "#34 (A2) Filters with literature support, none of them a standalone alpha: volatility state, dealer-gamma sign or a proxy, participation (volume), time of day, scheduled-release windows, daily trend alignment and long/short asymmetry. [14.73% vs 0.54%/yr; R2 3.58% vs 0.05%; 62-71% vs 25-30%]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Gao et al.: 14.73%/yr in the high-volatility tercile vs 0.54% in the low one (SPY 1993-2013). Baltussen et al., Table 7: R2 3.58% (beta 6.63, t 4.78) when net gamma exposure is negative vs 0.05% (t 1.03) otherwise, S&P 500 futures 1996-2020. Taylor: trend-aligned signals right 62-71%, trend-opposed 25-30%. Li-Sakkas-Urquhart: momentum stronger when liquidity is low and volatility high. Adams et al.: the gamma variable is not observable to outside investors.",
+   "correction": "None needed on the numbers. All are in-sample conditional statistics on S&P instruments or one NQ study; none was tested as a filter on a Nasdaq CFD.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://doi.org/10.1016/j.finmar.2021.100619",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://www.alphaxiv.org/abs/2610.35887"
+   ]
+  },
+  {
+   "claim": "#35 (A2) HYPOTHESIS H1 - Noise-area intraday momentum with VWAP trailing stop (Zarattini-Aziz-Barbon), ported to NAS100, with Delgado's replication and parameter ranges.",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Delgado's full text matches every figure: SPY May 2007-Apr 2024 1,989.0%, Sharpe 1.317, max drawdown -24.5%, 7,742 trades vs 1,985%, 1.33, -25.0%, 7,668; typical-price VWAP and VWAP confirmation at entry are in the authors' code and were needed to replicate; QQQ 0.987, 14.5%/yr, -30.3%; IWM 0.450 (2004-2026); PBO 38.49% / 40.87% on the 25-point grid (lookbacks 7, 14, 21, 30, 60; multipliers 0.7-2.0; Sharpe 0.82-1.20; plateau 1.0-1.6); DSR 99.99998% with 80 trials; Sharpe 0.53 (Jan 2000-Apr 2007), 1.057 (May 2024-Aug 2025), -0.461 (Sep 2025-Aug 2026); frozen variant 1.3 / 1.6 / 0.75 / clip 0.5-1.5 / 4x cap.",
+   "correction": "Minor: the 25-point grid was run on Delgado's pre-fix engine (close-only VWAP, band-only entry); the frozen variant also includes a 0.7 band-binding discount and a 0.9/1.1 performance-reversal overlay; Delgado lists checkpoints up to 16:00.",
+   "source_urls_checked": [
+    "https://doi.org/10.2139/ssrn.7323419",
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf"
+   ]
+  },
+  {
+   "claim": "#36 (A2) HYPOTHESIS H2 - Last-half-hour intraday time-series momentum, conditioned on volatility and signal strength (Gao, Baltussen, Rosa); 'No transaction costs in the source papers'.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "The rules are described correctly (Gao: previous close to 10:00, traded 15:30-16:00, SPY 1993-2013; Baltussen: previous close to 15:30, 60+ futures Dec 1974-May 2020, NQ t 7.97; Rosa: thresholds beat the always-active rule, out-of-sample predictability disappears, high state only Mar-Dec 2020 within 2014-2020). Conditioning on volatility and on negative net gamma is in the papers.",
+   "correction": "'No transaction costs in the source papers' is wrong: Gao et al. state the outperformance remains significant after transaction costs (working paper: under 3.78%/yr of cost against 6.85%/yr), and Baltussen et al. cite a positive net Sharpe in S&P futures at a one-tick cost. Out-of-sample evidence is not uniformly negative: Li et al. find significance out of sample in most of 16 markets and Baltussen reports an out-of-sample R2 of 3.76% on NQ. Rosa's signal is the overnight return. arXiv 2605.11423 is unrelated to this effect.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://onlinelibrary.wiley.com/doi/10.1002/fut.22375",
+    "https://www.alphaxiv.org/abs/2605.11423",
+    "https://doi.org/10.1016/j.finmar.2021.100619"
+   ]
+  },
+  {
+   "claim": "#37 (A2) HYPOTHESIS H3 - Momentum-versus-reversal regime switch on dealer gamma or a volatility-surprise proxy (Baltussen, Adams, Barbon-Buraschi, Ardia-Vaudescal, Bianco).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Baltussen: momentum present only when net gamma exposure is negative. Adams et al.: across market-maker net-gamma quartiles, small continuation at low gamma and 1-2 bp reversal at high gamma over 30 minutes to 2 hours; 'does not translate into a feasible trading strategy since the market makers' net gamma is not observable'. Ardia-Vaudescal: non-0DTE net gamma rebuilt from public open interest predicts next half-hour realised variance about 36% lower per standard deviation, and adds 0.016 of Sharpe to a volatility-targeting rule. Bianco et al.: intraday serial correlation falls with forecast volatility and rises with unexpected volatility.",
+   "correction": "The Barbon-Buraschi description could not be checked (PDF unreadable). SSRN 4426358 is Brogaard, Han and Won, who find that 0DTE trading raises volatility even after controlling for dealer gamma; the evidence base is therefore not unanimous.",
+   "source_urls_checked": [
+    "https://academicweb.nd.edu/~zda/intramom.pdf",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://www.abarbon.com/assets/Barbon_Buraschi_2021_Gamma_Fragility.pdf",
+    "https://doi.org/10.2139/ssrn.7202999",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4426358"
+   ]
+  },
+  {
+   "claim": "#38 (A2) HYPOTHESIS H4 - European-open overnight drift, buy-the-dip variant (Boyarchenko-Larsen-Whelan; Bondarenko-Muravyev).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "New York Fed SR 917: long ES 2:00-3:00 or 1:30-3:30; buy-the-dip = long 1:30-3:30 only after negative closing order flow, about half of trading days; strategy sample 2004.1-2020.12, returns from mid quotes; Sharpe before / after bid-ask: 1.1 / -0.5 (2:00-3:00), 1.3 / 0.3 (1:30-3:30), 1.8 / 1.1 (buy-the-dip). Bondarenko-Muravyev (JFQA 58(3), May 2023): four hours around the European open carry the whole average return, Sharpe 1.6.",
+   "correction": "'After the bid-ask spread only the conditional variant has a good Sharpe' is the New York Fed paper's result; Bondarenko-Muravyev say their unconditional return 'remain[s] high after transaction costs'. The R2 figures (7.2% vs 1.9%) and the 2004-2018 sample were not verifiable from the abstract, which mentions the 2020 COVID crisis, so the sample runs later than 2018. The published journal of the New York Fed paper was not checked.",
+   "source_urls_checked": [
+    "https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf",
+    "https://www.cambridge.org/core/journals/journal-of-financial-and-quantitative-analysis/article/abs/market-return-around-the-clock-a-puzzle/089E33AC0B4D3B9A02CBA31EDF6505B3"
+   ]
+  },
+  {
+   "claim": "#39 (A2) HYPOTHESIS H5 - Opening-gap fade after the first 10 minutes (Grant-Wolf-Yu; Fung-Mok-Lam); 'profits not robust to bid-ask costs in the original studies; fails on MNQ 2021-2025'.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Grant-Wolf-Yu: filters of 0.10%, 0.20%, 0.30% on the opening gap of S&P 500 futures, Nov 1987-Sep 2002; significance 'sharply reduced' after a bid-ask proxy. Fung-Mok-Lam: reversal size positively related to the initial move. Mesfin: MNQ gap-fill fade net -1.05 to -1.92 points after 2.0 points of friction.",
+   "correction": "Fung-Mok-Lam say the reversals are 'not caused by a bid-ask spread' and are profitable after transaction costs, 'even though these may not be very significant', so 'not robust to costs' fits Grant et al. only. The MNQ result is negative but statistically indistinguishable from zero (T -0.26 to -0.44). The 10-minute continuation is not in the abstracts. SSRN 712168 (Yu, Rentzler, Wolf) is a Nasdaq-100 futures paper that finds overnight returns mostly followed by reversals.",
+   "source_urls_checked": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426604000949",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0378426699000722",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=712168",
+    "https://arxiv.org/abs/2605.04004"
+   ]
+  },
+  {
+   "claim": "#40 (A2) HYPOTHESIS H6 - Volatility-state sizing with time-of-day and release-window filters (Harvey et al., Bongaerts et al., Zarattini et al., Andersen-Bollerslev, Takahashi, Hu et al.).",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Harvey et al.: scaling by exponentially weighted volatility (20-day and 90-day half-lives appear in the passages read) or by five-minute S&P 500 futures data from 1988; Sharpe, vol of vol and left tail 'slightly improve' with intraday data. Bongaerts et al.: conditional targeting adjusts exposure 'only in the extremes during high- and low-volatility states', with low turnover and leverage. Zarattini et al.: min(4, 2%/14-day vol). Takahashi: around releases volatility spikes and liquidity is withdrawn. Cederburg et al.: 45 of 103 in real time.",
+   "correction": "Not found in the passages retrieved, so unverified: the 10-90 day half-life range, the 5-60 day averaging and the '15-40 day best cells' in Harvey et al.; 'quintiles' in Bongaerts et al.; the non-significant +-5 minute return in Hu et al.; the 1.7-1.9 ratio (Andersen-Bollerslev could not be opened).",
+   "source_urls_checked": [
+    "https://people.duke.edu/~charvey/Research/Published_Papers/P135_The_impact_of.pdf",
+    "https://www.tandfonline.com/doi/full/10.1080/0015198X.2020.1790853",
+    "https://www.lehigh.edu/~xuy219/research/COWY.pdf",
+    "https://www.alphaxiv.org/abs/2508.06788",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf"
+   ]
+  },
+  {
+   "claim": "#41 (A2) HYPOTHESIS H7 - Pre-FOMC and pre-macro-announcement long (calendar effect, decayed): Lucca-Moench; Hu et al.; Kurov et al.",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Lucca-Moench: 2 pm-to-2 pm return of 49 bp before scheduled FOMC announcements; the simple strategy buys the index at 2 pm the day before and sells 15 minutes before the announcement; eight meetings a year. Hu et al.: pre-announcement window from 4 pm the previous day to 5 minutes before the release; FOMC, nonfarm payrolls, ISM and GDP show significant pre-announcement returns; the effect is tied to heightened uncertainty (VIX). Kurov et al.: mean pre-FOMC return 0.047% in Apr 2011-Dec 2019 vs 0.492% before.",
+   "correction": "Kurov et al. still find about 44 bp for press-conference meetings in Apr 2011-Dec 2015; the decay is clearest after 2015. '44 events' is arithmetic (8 + 12 + 12 + 12), not a number from a source.",
+   "source_urls_checked": [
+    "https://www.emanuelmoench.com/files/papers/Lucca_Moench(JF2015).pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7525326/",
+    "https://www.nber.org/system/files/working_papers/w25817/revisions/w25817.rev2.pdf"
+   ]
+  },
+  {
+   "claim": "#42 (A2) HYPOTHESIS H8 - 15-30 minute fade in positive-gamma, low-surprise regimes (Baule et al., Heston et al., Adams et al., Safari-Schmidhuber); 'every source that discusses tradability says it does not survive costs'.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "Baule et al.: in US stocks, 'on 15-minute horizons, return reversals are most pronounced'. Heston et al.: short-term reversal driven by liquidity imbalances lasting less than an hour and bid-ask bounce. Adams et al.: reversal of about 1-2 bp at high market-maker net gamma, significant at 1 and 2 hours in the top quartile. Safari-Schmidhuber: reversion beyond the tick effect for trend horizons up to about 30 minutes.",
+   "correction": "The tradability sentence is too uniform: Adams et al. say the pattern is not a feasible strategy because gamma is unobservable (not because of costs) and that gamma scalping can pay for market makers when costs are low; Heston et al. say timing trades can save the equivalent of the effective spread. 'Only the 30-minute lag reversal survives in mid-quotes' could not be checked from the abstract.",
+   "source_urls_checked": [
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5227714",
+    "https://doi.org/10.1111/j.1540-6261.2010.01573.x",
+    "https://www.jean-sebastienfontaine.com/papers/0dte-options-volatility.pdf",
+    "https://www.alphaxiv.org/abs/2501.16772"
+   ]
+  },
+  {
+   "claim": "#43 (B) The first-5-minute-candle ORB pattern replicates before costs on every independent dataset checked: about +0.11 to +0.15R per trade, 23-25% winners, and only about 2% of trades reach the 10R target.",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "On Nasdaq datasets it holds: paper QQQ 0.13R, 24% winners, 1,795 trades in about 7.1 years; Krueger NQ CFD +0.131R, 23.2% winners, 2.4% reach 10R (+0.147R and 24.3% with the cost floor); RIP NQ futures +0.107R, 24.3% winners, 1.9% reach 10R; Brusco QQQ 1,775 trades, about 2-3% reach 10R; backtestladder QQQ 24.6% winners.",
+   "correction": "'Every dataset' is wrong within the same Krueger study: Dow +0.048R, FTSE +0.050R; S&P 500 +0.119R with 20.1% winners and 3.6% at 10R; DAX +0.116R with 20.8% and 3.7%; and 2015-2017 is negative in every market. The statement should be limited to Nasdaq 100 instruments.",
+   "source_urls_checked": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq"
+   ]
+  },
+  {
+   "claim": "#44 (B) Net of realistic costs the ORB edge is about zero on a Nasdaq CFD: the cost is as large as the edge because the stop is one 5-minute candle wide. [+0.002R; median stop 39 points since 2021; 2.2 cents/share]",
+   "verdict": "confirmed",
+   "what_the_source_actually_says": "Krueger (CFD M1 data, 5 Jan 2015-5 Jun 2026): with trades limited to risk of at least twice the round-trip cost, NQ gross +0.147R and net +0.002R at 2.5 points (t 0.0); median NQ stop since 2021 is 39 points. Brusco: QQQ break-even entry slippage about 2.2 cents per share; with slippage Sharpe 0.23. backtestladder (QQQ, Mar 2021-Apr 2026): profit factor 1.08, 82nd percentile of random entry, breaks even only with zero slippage and half fees.",
+   "correction": "Context: the 2.5 points are current Pepperstone costs applied to the whole history, above the 1-2 point spread assumed elsewhere; at 0.79 point (futures) the net was +0.079R, still not significant.",
+   "source_urls_checked": [
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq"
+   ]
+  },
+  {
+   "claim": "#45 (B) Even where costs are small (NQ futures, 0.028R per trade), the ORB does not beat a random-direction control; the profit comes from the trade shape (tight stop, hold to close) on about ten trend days. [PF 1.06-1.11; 79th percentile; 2026 to Sep -$28,193]",
+   "verdict": "partially_confirmed",
+   "what_the_source_actually_says": "RIP (NQ futures Jan 2020-25 Sep 2026): cost USD 15.76 = 0.028R; profit factors 1.06, 1.07, 1.07, 1.11; published rule at the 78.6th percentile of the random-direction control; -USD 35,116 without the 10 best trades; 2026 to 25 Sep -USD 28,193 on one contract. backtestladder: QQQ 82nd percentile, 'not better than random entry'. QuantConnect forum post: a close variant has Sharpe 0.63 in 2020-Nov 2026 and -0.33 in the 2015-2019 test sample.",
+   "correction": "Krueger, cited for this claim, finds the opposite on the direction question: rule minus random direction +0.124R with t +2.1 on NQ (2015-2026), i.e. the first candle carries about 0.1R of information before costs. The 'does not beat random' statement is true in the RIP and backtestladder tests, not in all sources.",
+   "source_urls_checked": [
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication"
+   ]
+  }
+ ],
+ "overall_note": "The list contains 45 claims (18 on A1, 24 on A2, 3 on B); verdicts are in the input order. No claim is refuted outright: 12 are confirmed and 33 partially confirmed. Almost every quoted number was found in its source; the weaknesses are in the wording around the numbers.\n\nCorrections that matter for the project:\n- 'No net-of-cost test in the source papers' for late-day momentum is wrong: Gao et al. report significance after transaction costs, and Baltussen et al. mention a positive net Sharpe at a one-tick cost (claims 6, 16, 22, 36).\n- 'ORB is not distinguishable from random direction' holds in the RIP and backtestladder tests only; Krueger measures +0.124R over random direction with t 2.1 on the Nasdaq CFD before costs (claims 5, 15, 45). The gross replication 'on every dataset' fails on Dow and FTSE (claim 43).\n- 'About two years are needed' understates: the cited power figure is 38% at about two years, and the ORB figure means more than four years (claim 11).\n- The overnight drift 'survives spreads only when conditioned' is one paper's result; Bondarenko-Muravyev say the unconditional return remains high after costs (claims 21, 38).\n- Delgado's 0.9 / 1.1 factor depends on the trailing 30-session performance, not on the previous day, and he kept four layers, not only relative-volume sizing (claims 14, 17). Long/short is also positive in both halves at EdgeLab (claim 14).\n- The 12:00-13:30 figures (+0.21 vs +1.51 bp) are per held 30-minute segment, not per position (claim 13). The break-evens of 2.3 and 2.9 bp per side are derived, not published (claim 2).\n- 'Long-volatility' and 'specific to the Nasdaq' are over-generalised: the paper's own SPY table shows strong calm years, and the rule was built and replicated on S&P instruments (claims 4, 10).\n\nSource identity issues: SSRN 4426358 is Brogaard-Han-Won (0DTE trading raises volatility), a dissenting paper; the St. Gallen link is the same Zarattini-Aziz-Barbon paper; arXiv 2605.11423 is unrelated to last-half-hour momentum; SSRN 712168 is a Nasdaq-100 futures reversal paper.\n\nNot verifiable from what could be opened: the Barbon-Buraschi autocorrelation figure (PDF unreadable), the Andersen-Bollerslev 1.7-1.9 ratio (PDF not reachable), the table values behind 6.21%/yr, 0.8 bp and Sharpe 0.23 in the New York Fed paper, the Bondarenko-Muravyev R2 figures, several Harvey et al. parameter ranges, 'out-of-sample R2 0.42-0.55 bp', N=202, and the 'fast alpha' remark. Rosa, Alm, Grant-Wolf-Yu, Fung-Mok-Lam, Heston et al., Li et al., Baule et al., Bongaerts et al., Lundstrom, Maroy and Chuk were read at abstract level only (plus one text excerpt for Rosa). Arithmetic in the claims was recomputed and is correct. QQQ was 632.6 on 15 Dec 2026, consistent with an index near 26,000. No file was written."
+}

@@ -1,0 +1,944 @@
+{
+ "summary": "Practitioner axis: about 65 sources opened (working papers, independent replications, practitioner blogs, interview transcripts). Bottom line for a retail Nasdaq 100 CFD (1-2 point spread, flat by the close):\n\n1) Nobody shows a robust, net-of-cost, cleanly out-of-sample intraday edge on the Nasdaq 100. In the two largest independent test batteries, 2 of 108 holdout-tested rules survived on index CFDs (Krueger; neither is intraday) and 2 of 172 day-trading versions survived on futures (RIP Backtest; both are the same rule, noise-area momentum on NQ in the New York session).\n\n2) Best-supported candidate: noise-area intraday momentum (Zarattini-Aziz-Barbon 2024) on NQ/QQQ, 09:30-16:00 ET. NQ futures 2020-Sep 2026: 1,504 trades, profit factor 1.28, +7.7 points per trade net, positive every calendar year, 100th percentile of a random control (RIP Backtest, holdout already used). QQQ at 1x 2021-2025: Sharpe 1.00 at 1 bp per side, break-even near 3 bp per side (HelioQuant). NQ 2010-2024 Sharpe 1.67 after in-sample tuning (Quantitativo). Against it: the SPY/ES version decayed (out-of-sample Sharpe 0.39 for May 2024-Mar 2026; -8.1% for Sep 2025-Aug 2026; 2026 YTD -12.9%), it fails on ES, YM, gold, Bitcoin and in NQ's Asia/London sessions, and one pre-registered MNQ validation (modified rule) made -0.015R per trade in Jan 2025-Aug 2026. Evidence level: moderate, not proven.\n\n3) The 5-minute opening range breakout (Zarattini-Aziz 2023) is real as a pattern and worthless as a CFD trade. Gross it replicates everywhere (+0.11 to +0.15R, 23-25% winners). Net on a Nasdaq CFD it is +0.002R (Krueger, 2.5-point round trip, 2,638 trades). On NQ futures, where costs are small, it does not beat random direction, its profit is ten trend days, and it lost in 2026. A pre-registered version failed its 2015-2019 test sample. The authors' own Nov 2026 update shows the published stop/target version losing over the last 12 months.\n\n4) Consistent negative evidence: first-half-hour to last-half-hour momentum on NQ, scalping and 2-30 minute mean reversion with market orders, EMA/VWAP/RSI/MACD/ICT rules, midday breakouts, unconditional gap fades, overnight carry through a CFD.\n\n5) Cost per unit of risk and the fill model decide the result more than the signal. Noise-area gross is about 8.5 NQ points per trade, ORB about 2.8 points; a 2-2.5 point all-in CFD cost removes about a quarter of the first and all of the second (my arithmetic from published dollar figures). Phantom edges of +0.5R to +0.9R per trade came from three backtest bugs: fills at the level, favourable first minute, look-ahead in volume filters and trailing stops.\n\n6) Named practitioners (Carver, Chan, Robot Wealth, Davey, Unger, Nesnidal, Build Alpha) agree that the minutes-to-hours horizon is the hardest for retail; their own published intraday Nasdaq systems come with equity curves or gross numbers only.\n\nLimits of this research: most replication evidence is 2026 blog or preprint material with method shown, not peer reviewed; conversions of futures/ETF costs into CFD points are my own arithmetic; VigorTas results are second-hand; RIP Backtest's forward test had no published data in the copy I read; premium Concretum posts on NQ/ES were not read.",
+ "sources": [
+  {
+   "type": "science",
+   "title": "Can Day Trading Really Be Profitable? Evidence of Sustainable Long-term Profits from Opening Range Breakout (ORB) Day Trading Strategy vs. Benchmark in the US Stock Market",
+   "url": "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+   "author": "Carlo Zarattini, Andrew Aziz",
+   "date": "2023-04 (SSRN 4416622)",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "QQQ/TQQQ 5-min ORB, 1 Jan 2016-17 Feb 2023, entirely in-sample. Rule: direction of first 5-min candle, enter at 09:35 open, stop at candle low/high, target 10R or close, 1% risk, max 4x leverage. Costs: $0.0005/share, 'We assumed no slippage in fills'. QQQ: 1,795 trades, 24% wins, +0.13R, 675% total, Sharpe 1.12, vol 29%, MDD 22%. TQQQ: 1,484%, Sharpe 1.19, MDD 28%. 60% of trades ran about 40% below intended size because of the 4x cap. Authors run trading-education businesses."
+  },
+  {
+   "type": "praticien",
+   "title": "Opening Range Breakout on TQQQ: The Last 2 Years",
+   "url": "https://concretumgroup.substack.com/p/opening-range-breakout-on-tqqq-the",
+   "author": "Concretum Research (Zarattini)",
+   "date": "2026-11-29",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Authors' own out-of-sample update, two data vendors, commission $0.0035/share, slippage NOT modelled. Last 12 months: published stop/target version -11%/-19% with profit factor below 1; ATR-stop variant (stop 5% of 14-day ATR, no target, hold to close) +38%/+27%. Full period Dec 2016-Nov 2026: ATR variant CAGR 52-57%, Sharpe about 1.0, drawdown -61% to -68%, about 1 winner in 10; stop/target version CAGR 22-23%, below TQQQ buy and hold (34%). A two-cent difference in one opening print flipped the trade direction between vendors."
+  },
+  {
+   "type": "science",
+   "title": "Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY)",
+   "url": "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+   "author": "Carlo Zarattini, Andrew Aziz, Andrea Barbon",
+   "date": "2024-05 (SSRN 4824172, SFI 24-97)",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Noise-area rule: band = 14-day average absolute move from the open at each time of day around max/min(open, previous close); decisions at HH:00/HH:30; trailing exit at band or VWAP; flat at close. SPY 1-min May 2007-Apr 2024, costs $0.0035/share + $0.001/share slippage. 1x: 9.7%/yr, Sharpe 1.24, hit 43%, MDD 12%. Vol-targeted (2% daily, max 4x): 19.6%/yr, Sharpe 1.33, MDD 25%, 7,668 trades. Authors' later FAQ: +32.2% in 2024, +1.0% Jan-Aug 2025."
+  },
+  {
+   "type": "retour_experience",
+   "title": "The ORB Paper, Replicated on Five Indices: Gross Reproduced, Net Zero",
+   "url": "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+   "author": "Krueger (KruegerAlgorithms)",
+   "date": "2026-09-16",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Most relevant source: index CFD M1 data, Jan 2015-Jun 2026, about 2,900 sessions per market, paper rule unchanged, CFD costs in points (Nasdaq 2.5 round trip), risk floor 2x cost. Nasdaq gross +0.131R (t 2.9, 23.2% wins); net +0.002R (n=2,638, SE 0.047). SPX, Dow, DAX, FTSE net negative. Rule minus random direction on Nasdaq +0.124R (t 2.1). Nasdaq net by epoch: 2015-17 -0.225R, 2018-20 +0.057R, 2021-26 +0.058R. Median stop since 2021: 39 points. Self-published by an MT5 developer, but method, standard errors and limits are shown (C+ in practice). Also posted at mql5.com/en/blogs/post/776235."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Our own breakout rules, re-measured: none of 25 beats the random market",
+   "url": "https://kruegeralgorithms.com/en/research/breakout-setups-remeasured-random-market-real-ticks",
+   "author": "Krueger (KruegerAlgorithms)",
+   "date": "2026-09-30",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "25 reference-candle breakout rules x market (DAX, FTSE, Dow, Nasdaq) on CFD minute data 2015-Jun 2026 plus real broker ticks Jun 2023-Sep 2026 in the MT strategy tester; 55,337 trades. Old backtest chain showed +0.00 to +0.92R per trade; corrected chain: 24 of 25 negative, mean -0.078R. Best Nasdaq rule on real ticks: 700 trades, +0.053R, PF 1.15, t 1.33. Information 0.024R per trade vs costs 0.140R. Six filters passed the 2015-2022 search, none passed the 2023-2026 holdout. Holding to session end beat a trailing stop in 18 of 25. Names the three bugs that created phantom edges."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Market Intraday Momentum, Replicated on Five Indices",
+   "url": "https://kruegeralgorithms.com/en/research/intraday-momentum-paper-replication",
+   "author": "Krueger (KruegerAlgorithms)",
+   "date": "2026-09-17",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Gao et al. first-half-hour to last-half-hour effect on index CFDs: Nasdaq slope -0.003 (t -0.4), sign agreement 50.4%; exists only on DAX and FTSE and only through the overnight gap. Timing strategy net: Nasdaq -3.15 bp/day (t -5.5, median cost 2.3 bp)."
+  },
+  {
+   "type": "retour_experience",
+   "title": "KruegerAlgorithms research index (108 rules through an untouched holdout, 2 passed)",
+   "url": "https://kruegeralgorithms.com/en/research",
+   "author": "Krueger (KruegerAlgorithms)",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "One-line results on index CFDs incl. Nasdaq: EMA9/VWAP cross +1.35 bps net (t 1.1); no 15/30-minute time-of-day window net positive out of 963; midday breakouts -0.106R; volume-confirmation filter created a fake +0.90R through look-ahead; own chain earned up to +0.51R per trade on a directionless random market; 0 of 30,240 net tests reach t>2; range is predictable, direction is not; candlesticks, SMC/ICT, VWAP bands, RSI(2) intraday, MACD, Donchian: nothing after costs. Passed: daily RSI(2) dip buying on US index CFDs (+48 bps/trade net in 2019-2026 holdout, t 3.6, about 8 trades/yr per market)."
+  },
+  {
+   "type": "retour_experience",
+   "title": "zarattini-2023-orb-qqq (replication with slippage and pre-open filter)",
+   "url": "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+   "author": "Giovanni Brusco",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "QQQ 5-min, Jan 2016-Feb 2023, code public. Replication: 1,775 trades, Sharpe 1.06, CAGR 30.4%, MDD 22.4%. With $0.02/share entry slippage and +$0.04 on stops: Sharpe 0.23, CAGR 2.7%, MDD 43.9%; break-even about 2.2 cents/share. NQ 09:25 pre-open confirmation filter: 844 trades, Sharpe 0.77, but 2022 alone = 76% of filtered PnL and the filter was chosen in-sample. About 75% of trades stop out, 2-3% reach 10R."
+  },
+  {
+   "type": "retour_experience",
+   "title": "zarattini-2024-momentum-spy (replication, SPY and ES)",
+   "url": "https://github.com/giovannibrusco/zarattini-2024-momentum-spy",
+   "author": "Giovanni Brusco",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "SPY Jul 2020-Jul 2026 and ES May 2024-Jul 2026: Sharpe 1.11 overall, alpha +16.7%/yr (t 2.85), win rate 41%, payoff 1.69. Yearly Sharpe 1.4-2.0 in 2020-2024, then 2025 -4.9% (Sharpe -0.27) and 2026 YTD -12.9% (Sharpe -1.91); costs are about 0.4 bp per round trip so the decay is not a cost problem. A 27-variant grid picks the paper configuration; quarterly walk-forward reselection lowers Sharpe to 0.57 vs 0.92 fixed."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Opening Range Breakout (ORB): Behind the 1,484% Backtest",
+   "url": "https://www.quantinsti.com/articles/opening-range-breakout-strategy",
+   "author": "Ishan Shah (QuantInsti)",
+   "date": "2026-11-18",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Own 43-day QQQ test with $0.02/share slippage per side: first-candle +0.32R, classic breakout +0.18R, 15/30-min ranges negative; removing one day turns +0.18R into -0.07R. SD of R per trade 2.16R, so about 1,100 trades (4+ years) are needed to tell 0.13R from zero. First 5-min bar = 8.7% of day volume; the 4x cap bound on a quarter to half of trades; median 10R target 3.2% away vs median day range 0.9%. Course vendor, but self-critical."
+  },
+  {
+   "type": "retour_experience",
+   "title": "ORB 5-min Zarattini QQQ (rule transcription and backtest)",
+   "url": "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq",
+   "author": "backtestladder",
+   "date": "2026-12-13",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "QQQ 1-min, 22 Mar 2021-21 Apr 2026, 1,273 trades, fixed $10,000 per trade: net +22.3%, win rate 24.6%, profit factor 1.08, max DD -15.5%, 82nd percentile of random entry (p 0.181): 'not better than random entry'. 'Only breaks even or better with slippage 0 tick(s), half fees.' Detailed cost table not read."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Opening Range Breakout Backtest: 5-Minute ORB on NQ Futures, 2020 to 2026",
+   "url": "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+   "author": "RIP Backtest",
+   "date": "2026-10-17",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "NQ 1-min 2020-25 Sep 2026, $15.76 per round trip, rules frozen before the run, code and trade logs public. Paper rule long/short: 1,729 trades, +$70,146, +$40.57/trade net (+$56.33 gross), 24.3% wins, PF 1.06, DD -$58,784, +0.107R gross, cost 0.028R. Classic stop-order breakout: PF 1.07 (long only 1.11). All four versions buried: 79th percentile of a shifted-direction control (which itself earned +$18.66/trade), -$35,116 without the 10 best trades, 2026 to Sep -$28,193, holdout Apr 2025-Sep 2026 -$15,750. Median opening range 51 points, median risk 38 points."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Noise Area Breakout Backtest: NQ Futures, Asia, London and New York",
+   "url": "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+   "author": "RIP Backtest",
+   "date": "2026-10-11",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Paper rule unchanged, one contract, NQ 1-min 2020-25 Sep 2026, $15.76 per round trip. New York session long/short: 1,504 trades, +$231,557, +$153.96/trade net (+$169.72 gross), 41.4% wins, PF 1.28, closed-trade DD -$44,648, development t 2.82, validation PF 1.33, holdout +$48,864, positive every year 2020-2026, longs and shorts both positive, +$107,255 without 10 best trades, 100th percentile of control. Long only: 747 trades, PF 1.43. Asia and London sessions lose (PF 0.90-1.07). Caveats stated: holdout already used, 18 variants, fails on ES/YM/gold/Bitcoin."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Forward Test: NQ Noise Area Breakout (NA-NQ-NY-LS), protocol and journal",
+   "url": "https://ripbacktest.com/forward-test/nq-noise-area/",
+   "author": "RIP Backtest",
+   "date": "2026-10-14",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Exact frozen rule text (sigma over 14 sessions with at least 10, checkpoints from 10:00, fills at next minute open, typical-price VWAP with contract volume). Paper forward record from 12 Oct 2026, verdict at 250 and 500 trades. Power: with historical mean +$154 and SD $2,070 per trade, only 22% chance of a 'supported' verdict after 250 trades and 38% after 500. Longest losing run 9 trades. The journal showed no forward data in the copy read."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Day Trading Strategies Backtested: 34 Strategies, 44 Tests, One Survivor",
+   "url": "https://ripbacktest.com/posts/day-trading-strategies-backtested/",
+   "author": "RIP Backtest",
+   "date": "2026-11-07 (updated 2026-12-07)",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "172 versions of 34 day-trading strategies: 119 positive before costs, 58 after, 2 pass all six gates (both noise-area on NQ, New York). Costs killed 61 versions; 53 lost before costs. NQ is the friendliest market (55% of versions positive after costs vs 30% on ES, 18% on gold). Within day trading, breakouts beat mean reversion (41% vs 25% positive after costs). Near misses on NQ with 4 of 6 gates: initial balance breakout, Keltner channel breakout, EMA ribbon, MACD+RSI+200 EMA. Buried on NQ: first 5-min candle + fair value gap, bull flags, POC bounce, 9 EMA, EMA 9/20 + VWAP scalp, ChoCh."
+  },
+  {
+   "type": "retour_experience",
+   "title": "How Much Do Trading Costs Eat? 537 Backtests Compared",
+   "url": "https://ripbacktest.com/posts/trading-costs-backtests/",
+   "author": "RIP Backtest",
+   "date": "2026-10-22",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "537 versions of 103 strategies: costs turned 171 (32%) from profit to loss and took a median 81% of gross profit (46% on index futures). Versions trading under 60 times a year lost a median 23% of gross to costs; over 182 times a year, 122%. EMA 9/20 + VWAP scalp on NQ 1-min: 2,794 trades a year, costs = 2,774% of gross. NQ noise area: median cost share 32%; NQ ORB: 24%."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Intraday Momentum Backtest: First to Last Half-Hour on NQ Futures",
+   "url": "https://ripbacktest.com/posts/intraday-momentum-nq/",
+   "author": "RIP Backtest",
+   "date": "2026-10-11",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "NQ 2020-2026, four variants of the first-half-hour to last-half-hour rule: all lose before costs (gross -$1.66 to -$14.31 per trade), net -$17 to -$30, 47-49% wins, PF 0.92-0.95, about 199 trades a year."
+  },
+  {
+   "type": "science",
+   "title": "Opening range breakout on Nasdaq-100 futures: pre-registered, replicated with real orders, failed out of sample (forum post for WP1, SSRN 7740185)",
+   "url": "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+   "author": "Ludwig J. Marx",
+   "date": "2026-11-22",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "51 pre-registered variants, all counted in the deflated Sharpe. Final rule: direction from first 5-min QQQ candle, trade only if volume of 9:31-9:34 is at least the 14-session average, stop order at range high/low valid to 11:30, stop other side, exit 15:55, 1% risk, max 4x. Real orders on QuantConnect: 2020-Nov 2026 (MNQ) +16.8%/yr, Sharpe 0.63, DD -16.6%, 649 trades, DSR 0.83 below the 0.95 hurdle; test sample 2015-2019 (NQ) -4.0%/yr, Sharpe -0.33, 426 trades, -0.005R. Ten best trades = 66% of profit. Minute-bar stop fills cost 0.16R per trade vs 0.04R with second data."
+  },
+  {
+   "type": "science",
+   "title": "WP1: The Opening Gap and Intraday Breakouts in Nasdaq-100 Futures (research page)",
+   "url": "https://ludwigjmarx.com/research/wp1-opening-gap-breakouts",
+   "author": "Ludwig J. Marx",
+   "date": "2026-11",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Gap direction beat random in only 4 of 24 gap rules. Breakout rules lose 27 bps/day in the quietest fifth of days and earn 37 in the widest, which is known only after the close. Using the futures instead of QQQ for direction and volume made the same rule lose (Sharpe -0.31). Vendor opening-bar volume jumped 4x in March 2025 and fell to a tenth in May 2026."
+  },
+  {
+   "type": "science",
+   "title": "Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures: A Systematic Falsification Study",
+   "url": "https://arxiv.org/abs/2605.04004",
+   "author": "Mesfin",
+   "date": "2026-05",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "947 days of 5-min MNQ regular-session bars, Dec 2021-Aug 2025, expanding walk-forward, friction 2.0 points round trip, entry at next bar open. 14 signal families, none passes (t>=2 net, 30+ trades per fold, year stability); 11 have gross edge of 0.07-1.50 points, below the 2-point friction. ORB (09:30-09:55 range) long with 75-min hold: +2.82 points net, t 0.88; shorts -3.45 (t -3.16). Gap-fill fade -1.05 to -1.92 points. Volume spike rules negative (t -2.2 to -5.3). Independent-researcher preprint."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Intraday Momentum for ES and NQ",
+   "url": "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq",
+   "author": "Quantitativo",
+   "date": "2025-01-16",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Databento 1-min since 2010, futures commissions and fees plus slippage. ES with paper parameters: 8.1%/yr vs 12.4% benchmark, Sharpe 0.91, +2 bps/trade, 36% wins, 'basically flat from 2010 to 2017'. After in-sample changes (90-day lookback, 3% vol target, 8x cap): NQ 24.3%/yr vs 17.6%, Sharpe 1.67 vs 0.93, MDD 24%, +6 bps/trade, 38% wins, payoff 2.25. With one tick slippage: +4 bps/trade. Did not work on single stocks."
+  },
+  {
+   "type": "retour_experience",
+   "title": "QQQ intraday noise-area momentum (1x, cost sensitivity)",
+   "url": "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+   "author": "HelioQuant AI",
+   "date": "2026-11-25",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "QQQ 5-min bars, 1x, paper parameters, 15 Jan 2021-19 Dec 2025, 1,109 round trips (about 220 a year). Slippage 0 bp: 13.9%/yr, Sharpe 1.51; 1 bp per side: 8.9%/yr, Sharpe 1.00, DD -7.7%, positive every year; 2 bp: 4.1%; 3 bp: -0.5%. 'Each extra basis point per side costs about five percentage points of annual return.' 30 Mar-24 Nov 2026 (141 round trips): +4.1% at 1 bp, QQQ +13.4%."
+  },
+  {
+   "type": "science",
+   "title": "SPY intraday momentum: out-of-sample evaluation (SSRN 7290621)",
+   "url": "https://wato.it.com/papers/spy-intraday-momentum-oos-2026.pdf",
+   "author": "Paz Serpa",
+   "date": "2026-06",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Same data vendor and costs as the paper. In-sample 2015-Apr 2024: 19.8%/yr, Sharpe 1.34. Out-of-sample May 2024-Mar 2026 (480 days): +9.4% total vs SPY +29.5%, 4.8%/yr, Sharpe 0.39, MDD 18.5%, mean daily return t 0.54. Hit ratio unchanged at about 45%, winners got smaller."
+  },
+  {
+   "type": "science",
+   "title": "'Beat the Market' Revisited: An Independent Replication and Statistical Audit of an Intraday Momentum Strategy (SSRN 7323419)",
+   "url": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+   "author": "Jose Enrique Delgado",
+   "date": "2026-08-20",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "TradeStation SPY 1-min 2000-Aug 2026. Reproduces 1,989% and Sharpe 1.317 only after matching the authors' code (typical-price VWAP, VWAP confirmation at entry). Sharpe by period: pre-paper 2000-Apr 2007 0.53; paper window 1.31; May 2024-Aug 2025 1.06 (+19.3%); 2 Sep 2025-14 Aug 2026 -0.46 (-8.1%, MDD -17.4%). Probability of backtest overfitting 38-41%. QQQ with unchanged rules: Sharpe 0.987, 14.5%/yr, MDD -30.3%; IWM only 0.45; SPY-tuned overlays do not improve QQQ."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Noise Area Momentum: Clean Backtest, Failed Test",
+   "url": "https://cbailey.uk/trading/noise-area-intraday-momentum/",
+   "author": "Chris Bailey",
+   "date": "2026-10-13",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Pre-registered grid of 54 settings x MNQ/MES/MYM/M2K (lookback 14/30/90, checks every 15/30/60 min, stop band/VWAP/tighter, multiplier 1.0/1.5), $1 per side, one tick slippage, worst-case fills, added hard stop of 1.0 daily SD. Development 2019-2024: MNQ 54/54 profitable (median +0.060R), MES 54/54, M2K 0/54; best cell (14-day, 30-min, VWAP stop, 1.0) PF 1.35 on MES. Validation Jan 2025-Aug 2026: MES 284 trades -0.051R; MNQ 205 trades -0.015R. Site carries prop-firm affiliate ads."
+  },
+  {
+   "type": "retour_experience",
+   "title": "Orbital Strategy Library R09: intraday noise-area momentum",
+   "url": "https://orbitalaip.com/strategies/r09",
+   "author": "Orbital",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Reports the VigorTas GitHub replication second-hand (repository itself could not be opened): NQ futures profitable after costs 2010-2026 (t 2.74), almost all after 2018; ES net negative 2013-2026; since publication in June 2024 NQ gained and ES lost, neither significant (t 1.37 and -1.21). Orbital's own SPY 1x test Oct 2023-Oct 2026 with 0.05% slippage per fill: -46.3%, 687 trades, costs = 995% of gross gain."
+  },
+  {
+   "type": "contexte",
+   "title": "Papers With Backtest: Opening Range Breakout",
+   "url": "https://paperswithbacktest.com/strategies/opening-range-breakout",
+   "author": "paperswithbacktest",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Snippet only: 27 replicated intraday/overnight strategies have median Sharpe 0.05 vs 0.37 for the whole catalogue, 44% negative; ORB paper replicates at -0.20, first-half-hour momentum -0.25, gap fill -0.34, market intraday momentum +0.45."
+  },
+  {
+   "type": "praticien",
+   "title": "Quantpedia premium update (strategies #1016 intraday momentum SPY, #1014, #986 ORB stocks in play)",
+   "url": "https://vvv.quantpedia.com/quantpedia-premium-update-june-25th/",
+   "author": "Quantpedia",
+   "date": "2024-06",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "Database entries restate the source papers: #1016 intraday momentum for SPY (2007-2024, 19.6%/yr, vol 14.3%, instruments listed as CFDs, ETFs, futures), #986 ORB in individual stocks (2016-2023, 41.6%). No independent out-of-sample test seen in what I read."
+  },
+  {
+   "type": "praticien",
+   "title": "Market Sentiment and an Overnight Anomaly",
+   "url": "https://quantpedia.com/strategies/market-sentiment-and-an-overnight-anomaly",
+   "author": "Quantpedia",
+   "date": "n/a",
+   "grade": "B",
+   "read_status": "abstract_only",
+   "key_ideas": "SPY overnight strategy with SPY/VIX/sentiment 20-day moving-average filters, 2018-2021, 15.58%/yr, Sharpe 2.12, MDD -10.97%, transaction costs excluded. Not usable through a CFD (spread plus swap)."
+  },
+  {
+   "type": "science",
+   "title": "Market intraday momentum (Journal of Financial Economics, 2018)",
+   "url": "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351",
+   "author": "Gao, Han, Li, Zhou",
+   "date": "2018",
+   "grade": "A",
+   "read_status": "abstract_only",
+   "key_ideas": "First half-hour return (from previous close) predicts the last half-hour return on SPY 1993-2013, R2 1.6%, timing strategy 6.67%/yr, Sharpe 1.08. Later replications on the Nasdaq fail (see Krueger, RIP Backtest)."
+  },
+  {
+   "type": "praticien",
+   "title": "Attention Prop Traders: The First Half-Hour of Trading Predicts the Last Half-Hour",
+   "url": "https://alphaarchitect.com/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/",
+   "author": "Alpha Architect",
+   "date": "2014",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Summary of Gao et al.: 6.34%/yr, R2 2%. The follow-up post (alphaarchitect.com/overnight-momentum-vs-intraday-momentum/, 2015) says: 'We find no evidence to support this result from our in-house backtests.'"
+  },
+  {
+   "type": "praticien",
+   "title": "Trading Costs Wipe Out the Overnight Return Anomaly",
+   "url": "https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/",
+   "author": "Alpha Architect",
+   "date": "2020",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "SPY 1993-Jan 2020: overnight +717% vs intraday +12% gross; with bid-ask spread and $0.01/share the overnight strategy returns -32%. Intraday index drift is about zero, so a flat-by-the-close system earns no equity premium."
+  },
+  {
+   "type": "praticien",
+   "title": "Hot Topic: Does Gamma Hedging Actually Affect Stock Prices?",
+   "url": "https://alphaarchitect.com/hot-topic-does-gamma-hedging-actually-affect-stock-prices/",
+   "author": "Alpha Architect (on Baltussen et al.)",
+   "date": "2021",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Rest-of-day return predicts the last half hour across 60+ futures 1974-2020, gross Sharpe 0.87-1.73 per asset class, concentrated on negative net-gamma days. Gross of costs; mechanism offered for intraday trend persistence."
+  },
+  {
+   "type": "praticien",
+   "title": "Revisiting Overnight vs Intraday Equity Returns",
+   "url": "https://robotwealth.com/revisiting-overnight-vs-intraday-equity-returns/",
+   "author": "Robot Wealth",
+   "date": "2024",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Most SPY return accrues overnight; intraday total return since 2000 is roughly nil. Their strategy index notes the intraday/overnight seasonality strategy 'wasn't traded' and that 'Everything decays'."
+  },
+  {
+   "type": "praticien",
+   "title": "Quant Signal Trade-offs in the Real World",
+   "url": "https://robotwealth.com/quant-signal-trade-offs-in-the-real-world/",
+   "author": "Robot Wealth",
+   "date": "2024",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "'You might be really good at predicting minute-ahead returns, but you don't actually want to turn over every minute. You can't afford that.' Related post (three-types-of-systematic-strategy-that-work): fast supply/demand trades 'isn't practical for home gamers'."
+  },
+  {
+   "type": "praticien",
+   "title": "How fast should we trade?",
+   "url": "https://qoppac.blogspot.com/2020/04/how-fast-should-we-trade.html",
+   "author": "Rob Carver",
+   "date": "2020-04",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Speed limit: 'DO NOT SPEND MORE THAN ONE THIRD OF YOUR EXPECTED PRE-COST RETURNS ON COSTS'. Small traders pay half the spread with market orders; fast trend followers must use market orders. Fastest moving-average pair (2,8) realised Sharpe 0.07: 'Momentum just doesn't work so well at shorter timeframes'."
+  },
+  {
+   "type": "praticien",
+   "title": "Very slow mean reversion and some thoughts on trading at different speeds",
+   "url": "https://qoppac.blogspot.com/2025/03/very-slow-mean-reversion-and-some.html",
+   "author": "Rob Carver",
+   "date": "2025-03",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Horizon map. 'A few hours to several days: Trend still just about works... Avoid.' '1 hour to a few hours: ... very weak trend effect here can't overcome the tick size effect. Avoid.' 'Two minute to 30 minute horizon: Mean reversion works... There is no possibility that you would be able to overcome trading costs unless you were passively filled'."
+  },
+  {
+   "type": "praticien",
+   "title": "Can I build a scalping bot? A blogpost with numerous double digit SR",
+   "url": "https://qoppac.blogspot.com/2025/05/can-i-build-scalping-bot-blogpost-with.html",
+   "author": "Rob Carver",
+   "date": "2025-05",
+   "grade": "B",
+   "read_status": "full_text",
+   "key_ideas": "Bracket-limit scalper simulated on iid prices: costs take 78% of gross at a 5-minute horizon; Sharpe swings from +28.9 to -120 depending on whether stop losses fill at the level or at the next price. 'Postscript: It didn't work.' A commenter on 1-minute data gets Sharpe +8 or -9 depending on same-bar target/stop ordering."
+  },
+  {
+   "type": "contexte",
+   "title": "Systematic Trading 5: Speed (summary of Carver's book)",
+   "url": "https://the7circles.uk/systematic-trading-5-speed/",
+   "author": "7 Circles (on Rob Carver)",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "'NASDAQ futures are even cheaper, and might support a holding period of a couple of days. But day-trading is out.' Third-party summary, not Carver's own page."
+  },
+  {
+   "type": "praticien",
+   "title": "All That Glitters Is Not Gold (expo slides): cost assumptions and live slippage",
+   "url": "https://kjtradingsystems.com/EXPO_Glitter_Gold.pdf",
+   "author": "Kevin Davey",
+   "date": "n/a",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "Assumes $35 per round turn per full-size contract ($5 commission + $30 slippage); measured $30.3 average over 60 live trades. Incubation of 3-6 months before real money (related PDFs: WhatHappensAfterOptimization.pdf, monte-carlo-simulation.html). Workshop vendor; process content, no intraday Nasdaq system."
+  },
+  {
+   "type": "praticien",
+   "title": "Introduction to Algo Trading (ebook)",
+   "url": "https://kjtradingsystems.com/IntroAlgoTrading.pdf",
+   "author": "Kevin Davey",
+   "date": "2018",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "'Include $5 round turn trade for commissions, and $25 round turn for slippage (VERY important!).' 'for futures markets $25-50 per round trip trade per contract is a good rule of thumb.' 'most strategies will show a profit, until you include these two frictional costs.' Walk-forward preferred over optimised in-sample curves."
+  },
+  {
+   "type": "video",
+   "title": "Confessions Of A Champion Algo Trader, Kevin Davey interview (Desire To Trade ep. 197), transcript",
+   "url": "https://pickscribe.com/v/x8UX8o5mqrc",
+   "author": "Kevin Davey / Etienne Crete",
+   "date": "2019-06",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Transcript excerpt: intraday systems 'that exit by the end of the day those are typically the hardest [to] create'; daily-bar swing systems are easier; most ideas lose 'when you include slippage and commissions'; feasibility test on limited data before any optimisation; wants return/drawdown of at least 2 from Monte Carlo. NexusFi AMA (nexusfi.com/showthread.php?page=10&t=26335, 2015): 'I have a few day trading strategies, but many more swing.'"
+  },
+  {
+   "type": "video",
+   "title": "Kevin Davey interview (Analyzing Alpha), transcript excerpt",
+   "url": "https://open.video/@analyzingalphacom/video/hVUM5hPzBP2",
+   "author": "Kevin Davey",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Assume one tick of slippage per entry on the mini S&P; 'as soon as you include trading costs then it falls apart'; limit orders must be traded through, not touched; '99 times out of 100' ideas fail; walk-forward is second best to live; 85-90% of students say incubation saved them money."
+  },
+  {
+   "type": "video",
+   "title": "Trading Tips: Successful Trading In These Times Of Market Turmoil (transcript excerpt)",
+   "url": "https://www.youtube.com/watch?v=BzyijasW7gI",
+   "author": "Kevin Davey",
+   "date": "2020-03-04",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Transcript excerpt returned by search (video not watched): in turmoil the bid-ask spread on the mini S&P jumps from one tick to two or more, which 'can actually take a winning strategy and turn it into a loser'; monitor the spread, trade only liquid hours, or switch the strategy off."
+  },
+  {
+   "type": "praticien",
+   "title": "Momentum Strategies (blog post)",
+   "url": "http://epchan.blogspot.com/2011/03/momentum-strategies.html",
+   "author": "Ernest Chan",
+   "date": "2011-03",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "'Intraday trend without an overnight breakout does not seem persistent enough to be traded profitably.' Book chapter 7 excerpt (anyflip.com/jwfqx/enit/basic/151-200): opening-gap momentum on FSTX, long if open > prior high x (1 + 0.1 x 90-day sigma), exit at close: APR 13%, Sharpe 1.4, Jul 2004-May 2012; momentum duration 'gets progressively shorter as more traders catch on to it'."
+  },
+  {
+   "type": "praticien",
+   "title": "Beware of Low Frequency Data",
+   "url": "http://epchan.blogspot.com/2015/04/beware-of-low-frequency-data.html",
+   "author": "Ernest Chan",
+   "date": "2015-04",
+   "grade": "B",
+   "read_status": "partial",
+   "key_ideas": "An intraday momentum strategy trading once a day looked good on 1-minute bars and much worse on 1-millisecond quotes because of bid/ask flip-flops; losses confirmed live. Related post (2012/04/life-and-death-of-strategy.html): buy-on-gap went from APR 19%, Sharpe 1.4 to APR -6%: 'once a strategy is in decline for some time, it seldom comes back to health'."
+  },
+  {
+   "type": "praticien",
+   "title": "Trade the index futures market",
+   "url": "https://ungeracademy.com/blog/trade-the-index-futures-market",
+   "author": "Andrea Unger (Unger Academy)",
+   "date": "2017",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "DAX is trend-following (intraday stop 50-100 points); ES is mean-reverting, long side. On the e-mini Nasdaq: 'I've never been able to find something that works properly on it... My students and colleagues, too, had trouble.' Course vendor; no statistics."
+  },
+  {
+   "type": "video",
+   "title": "Nasdaq trading: exploit uptrends and downtrends with these intraday strategies live since 2018 (video transcript on blog page)",
+   "url": "https://ungeracademy.com/blog/nasdaq-trading-exploit-uptrends-and-downtrends-with-these-intraday-strategies-live-since-2018",
+   "author": "Unger Academy",
+   "date": "2022-11",
+   "grade": "C",
+   "read_status": "transcript",
+   "key_ideas": "Two NQ intraday systems said to be out of sample since 2018. (1) Mean reversion: fade a false breakout of the previous day's high (short) or low (long), exit at close; flat to declining Jul 2020-early 2022. (2) Trend: buy when price is up at least 'six times the Average True Range from the day's opening' (short mirror), $2,000 take profit, stop loss, exit at close. Says the Nasdaq developed 'a trend-following behavior' after the pandemic. Equity curves only, no trade statistics or cost detail."
+  },
+  {
+   "type": "praticien",
+   "title": "The trading edge (intraday breakout template)",
+   "url": "https://ungeracademy.com/blog/the-trading-edge",
+   "author": "Unger Academy",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Template: wait a couple of hours after the open, place stop orders at the day's high/low so far, exit at close, stop loss, no take profit; optimise start time and order-cancel time. Related posts use 'average trade' as the cost-robustness metric (DAX example: costs EUR 60 per trade vs average trade EUR 258)."
+  },
+  {
+   "type": "video",
+   "title": "Better System Trader ep. 43: Breakout trading with Tomas Nesnidal (show notes)",
+   "url": "https://bettersystemtrader.com/043-breakout-trading-tomas-nesnidal/",
+   "author": "Tomas Nesnidal",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Breakout framework: point of initiation + distance (k x ATR) + time filter + regular filter, one side only, end-of-day exit. 30-40 candidates yield 1-2 survivors. ES is hard for intraday trend breakouts. Audio not listened to; show notes only."
+  },
+  {
+   "type": "praticien",
+   "title": "Research: false breakout filters (base model on E-mini Nasdaq)",
+   "url": "https://breakoutos.com/blog/research-false-breakout-filters",
+   "author": "Breakout OS (Nesnidal)",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Base model on NQ 60-min bars 2021-2026: point of initiation = 10-period moving average on daily data, entry level = POI + 2.2 x ATR(20), $3,000 stop, exit end of day; average trade $120, profit/drawdown 5.24; pre-market entries lose, after-market best ($143). 80/20 in-sample/out-of-sample split, costs not stated. Software vendor."
+  },
+  {
+   "type": "praticien",
+   "title": "One rule, one bar algo strategy (NQ 30-min)",
+   "url": "https://breakouttradingacademy.com/one-rule-one-bar-algo-strategy/",
+   "author": "Breakout Trading Academy (Nesnidal)",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "NQ 30-min one-rule breakout: average trade about $41 historically, about $100 in the last two high-volatility years; 'a $41 average trade doesn't leave much margin for error'. Related post (breakoutos.com/blog/price-atr-breakout-strategy): ES 30-min long-only, 02:00 price + 0.8 x ATR(5), exit 23:30, no stop: 2,317 trades, win 54.1%, costs not stated."
+  },
+  {
+   "type": "technique",
+   "title": "Robustness testing guide",
+   "url": "https://www.buildalpha.com/robustness-testing-guide/",
+   "author": "Build Alpha (Dave Bergstrom)",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Test list: versus-random baseline, Monte Carlo permutation, noise test, shifted bars, delayed entry, slippage at 1x/2x/3x/5x, look-inside-bar fills, parameter permutation of +/-10%. No performance numbers. Software vendor."
+  },
+  {
+   "type": "praticien",
+   "title": "Opening Range Breakout (strategy guide)",
+   "url": "https://www.buildalpha.com/opening-range-breakout/",
+   "author": "Build Alpha",
+   "date": "n/a",
+   "grade": "D",
+   "read_status": "partial",
+   "key_ideas": "Vendor page without results: 'Most ORB strategies fail due to overfitting'; cap at one or two trades a day, forced end-of-day exit, opening-range/ATR size filter. The ES/NQ page adds: 'simple edges get competed away, and the backtests that look best are often the most overfit'."
+  },
+  {
+   "type": "praticien",
+   "title": "Opening Range Breakout Strategy: Rules, Setup & Backtest",
+   "url": "https://www.quantifiedstrategies.com/opening-range-breakout-strategy/",
+   "author": "Oddmund Groette (Quantified Strategies)",
+   "date": "2026-01-06 (updated 2026-12-09)",
+   "grade": "C",
+   "read_status": "full_text",
+   "key_ideas": "Simple ES breakouts of the first 30-90 minutes, exit at close: best average gain 0.04% per trade; 'We tested additional contracts for Nasdaq (NQ), gold (GC), silver (SI), and oil (CL) as well - with the same negative result.' One filtered NQ version (1-min bars + undisclosed daily filter, exit at close): 198 trades, 65% wins, 0.27% per trade, PF 2; rules, period and costs not disclosed (reserved for paying subscribers). 'ORB strategies don't work as well as they used to.'"
+  },
+  {
+   "type": "praticien",
+   "title": "NQ futures gap day trading strategy",
+   "url": "https://quantifiedstrategies.substack.com/p/nq-futures-gap-day-trading-strategy",
+   "author": "Quantified Strategies",
+   "date": "2026",
+   "grade": "C",
+   "read_status": "partial",
+   "key_ideas": "Rule: yesterday's 5-session RSI > 70 and today's session open at least 0.20 x ATR(20) below yesterday's close: buy at the open, exit 60 minutes later. NQ 5-min data Sep 2016-Sep 2026: 157 trades (about 16 a year), 64% wins, profit factor above 2 BEFORE costs. Paid newsletter; unreplicated."
+  },
+  {
+   "type": "praticien",
+   "title": "Opening Range Breakout for Stocks in Play (QuantConnect research)",
+   "url": "https://www.quantconnect.com/research/18444/opening-range-breakout-for-stocks-in-play",
+   "author": "QuantConnect",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "abstract_only",
+   "key_ideas": "Snippet only: implementation of the Zarattini-Barbon-Aziz stocks-in-play ORB on a 2016-only backtest, Sharpe 2.396, 17 of 25 parameter combinations beat SPY. Single-stock selection, not applicable to one index CFD."
+  },
+  {
+   "type": "contexte",
+   "title": "Where to trade intraday trends (premium Concretum post on ES/NQ, not read)",
+   "url": "https://concretumgroup.com/where-to-trade-intraday-trends/",
+   "author": "Concretum Research",
+   "date": "n/a",
+   "grade": "C",
+   "read_status": "title_only",
+   "key_ideas": "Paywalled. Listed only so that the gap is visible: the original authors' own results for the noise-area rule on NQ/ES futures were not read."
+  }
+ ],
+ "findings": [
+  {
+   "claim": "The first-5-minute-candle ORB pattern replicates before costs on every independent dataset checked: about +0.11 to +0.15R per trade, 23-25% winners, and only about 2% of trades reach the 10R target.",
+   "evidence": "Paper (QQQ 2016-Feb 2023, in-sample, no slippage): 1,795 trades, 24% wins, +0.13R, Sharpe 1.12. Krueger, index CFD M1 data 2015-Jun 2026: Nasdaq n=2,934, +0.131R gross (t 2.9), 23.2% wins, 10R hit 2.4%. RIP Backtest, NQ futures 2020-Sep 2026: 1,729 trades, 24.3% wins, +0.107R gross, 10R reached 1.9%, 74.9% stopped. Brusco, QQQ: 1,775 trades, Sharpe 1.06 without slippage.",
+   "numbers": "+0.107 to +0.147R gross; 23-25% wins; 10R hit 1.9-2.4%; about 250 trades a year",
+   "source_urls": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Net of realistic costs the ORB edge is about zero on a Nasdaq CFD: the cost is as large as the edge because the stop is one 5-minute candle wide.",
+   "evidence": "Krueger with CFD costs (Nasdaq 2.5 points round trip, trades kept only if risk is at least 2x the cost): gross +0.147R becomes net +0.002R (n=2,638, SE 0.047); SPX -0.081R, Dow -0.081R, DAX -0.038R, FTSE -0.079R. Nasdaq net by epoch: 2015-17 -0.225R, 2018-20 +0.057R, 2021-26 +0.058R (t 0.9). Brusco on QQQ: $0.02/share entry slippage plus $0.04 on stops cuts Sharpe from 1.06 to 0.23 and CAGR from 30.4% to 2.7%; break-even about 2.2 cents/share. backtestladder, QQQ Mar 2021-Apr 2026: profit factor 1.08, 'only breaks even or better with slippage 0 tick(s), half fees'.",
+   "numbers": "Nasdaq CFD net +0.002R per trade; median stop 39 points since 2021; QQQ break-even slippage 2.2 cents/share",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://www.mql5.com/en/blogs/post/776235",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Even where costs are small (NQ futures, 0.028R per trade), the ORB does not beat a random-direction control; the profit comes from the trade shape (tight stop, hold to close) on about ten trend days.",
+   "evidence": "RIP Backtest: paper rule long/short +$70,146 on one contract, PF 1.06, DD -$58,784; a control with directions taken from other days earned a median +$18.66 per trade and the rule ranked at the 78.6th percentile (95 needed); the 10 best trades made +$105,262, so the rest lost $35,116. By year: 2020 -$2,530; 2021 +$19,235; 2022 +$42,544; 2023 -$1,719; 2024 +$32,078; 2025 +$8,730; 2026 to 25 Sep -$28,193. Classic stop-order breakout: PF 1.07, 57.6th percentile. Marx: ten best trades = 66% of profit, median trade = full -1R. backtestladder: 82nd percentile of random entry. Krueger does find a small directional content on CFD data (rule minus random direction +0.124R, t 2.1), too small to pay costs.",
+   "numbers": "PF 1.06-1.11 on NQ futures 2020-2026; 79th percentile of random control; 2026 to Sep -$28,193 per contract",
+   "source_urls": [
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "A pre-registered Nasdaq opening-range rule simulated with real orders passed 2020-2026 and failed its untouched 2015-2019 test sample.",
+   "evidence": "Marx WP1 (51 variants, all counted): QQQ first-candle direction + opening-volume filter + stop order valid to 11:30 + exit 15:55, 1% risk, max 4x. 2020-Nov 2026 on MNQ: +16.8%/yr, Sharpe 0.63, DD -16.6%, 649 trades, beats 99.8% of random-direction runs, but deflated Sharpe 0.83 is below the registered 0.95 hurdle. Test sample 2015-2019 on NQ: -4.0%/yr, Sharpe -0.33, DD -31.7%, 426 trades, -0.005R per trade, better than only 30% of random runs. Whole period Sharpe 0.31. Taking direction and volume from the futures instead of QQQ made the same rule lose (Sharpe -0.31).",
+   "numbers": "Sharpe 0.63 (2020-2026) vs -0.33 (2015-2019); about 94 trades a year with the volume filter",
+   "source_urls": [
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+    "https://ludwigjmarx.com/research/wp1-opening-gap-breakouts"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "The ORB paper's authors' own November 2026 update shows the published stop/target version losing over the last 12 months; the variant that still makes money is a lottery-like profile reported without slippage.",
+   "evidence": "Concretum Substack (TQQQ, two data vendors, commission $0.0035/share, slippage not modelled). Last 12 months: stop/target version -11%/-19%, profit factor below 1; ATR-stop variant +38%/+27%. Last 24 months: stop/target +52%/+39% (Sharpe 0.76/0.64, DD -34% to -40%); ATR variant +106%/+89% (Sharpe 0.91/0.83). Full period Dec 2016-Nov 2026: ATR variant CAGR 52-57%, Sharpe about 1.0, DD -61% to -68%, about 1 trade in 10 wins, almost +300% in 2018 and -20% to -26% in 2024; stop/target version CAGR 22-23% and Sharpe 0.71-0.74, below TQQQ buy and hold (CAGR 34%).",
+   "numbers": "Last 12 months: -11% to -19% (published version); ATR variant drawdown -61% to -68% over the full period",
+   "source_urls": [
+    "https://concretumgroup.substack.com/p/opening-range-breakout-on-tqqq-the"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Noise-area intraday momentum is the only intraday rule with repeated positive net results on Nasdaq 100 instruments across independent implementations.",
+   "evidence": "RIP Backtest, NQ futures, New York session, 2020-25 Sep 2026, $15.76 per round trip: 1,504 trades, +$231,557 per contract, +$153.96 per trade net (+$169.72 gross), 41.4% wins, PF 1.28, closed-trade DD -$44,648, positive in every calendar year (2025 +$22,410; 2026 to Sep +$34,256), longs +$152,227 and shorts +$79,330, +$107,255 without the 10 best trades, 100th percentile of a moved-entry control. Quantitativo, NQ 2010-2024 after in-sample tuning: 24.3%/yr vs 17.6%, Sharpe 1.67, MDD 24%, +6 bps per trade. HelioQuant, QQQ 1x 2021-2025: Sharpe 1.00 at 1 bp per side, positive every year; +4.1% in Mar-Nov 2026. Delgado: QQQ with the SPY rules unchanged, Sharpe 0.987, 14.5%/yr, MDD -30.3%. Orbital, reporting VigorTas second-hand: NQ net t 2.74 for 2010-2026, t 1.37 since June 2024.",
+   "numbers": "NQ 2020-Sep 2026: PF 1.28, +7.7 points per trade net, about 223 trades a year; QQQ 1x: 8.9%/yr at 1 bp per side",
+   "source_urls": [
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+    "https://orbitalaip.com/strategies/r09"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The noise-area rule is regime-dependent and has weakened on S&P instruments since publication; whether it still works on the Nasdaq after 2025 is disputed and depends on implementation details.",
+   "evidence": "Paz Serpa: SPY out-of-sample May 2024-Mar 2026 Sharpe 0.39 (+9.4% vs SPY +29.5%, t 0.54) vs 1.34 in-sample. Delgado: Sharpe 0.53 before the paper window (2000-Apr 2007), 1.31 inside it, 1.06 for May 2024-Aug 2025, then -0.46 (-8.1%, MDD -17.4%) for 2 Sep 2025-14 Aug 2026; probability of backtest overfitting 38-41%. Brusco: SPY/ES 2025 -4.9%, 2026 YTD -12.9% (Sharpe -1.91), not caused by costs. Quantitativo: ES 'basically flat from 2010 to 2017'. RIP Backtest: same rule fails on ES (development t 1.91, losing holdout), YM, gold, Bitcoin and in NQ's Asia and London sessions. Bailey, pre-registered with an added 1.0 daily-SD hard stop and worst-case fills: MNQ profitable in 54 of 54 settings in 2019-2024 (median +0.060R), then -0.015R over 205 trades in Jan 2025-Aug 2026; MES -0.051R over 284 trades. This conflicts with RIP Backtest's positive 2025 and 2026 on NQ with the unmodified rule.",
+   "numbers": "SPY OOS Sharpe 0.39; SPY Sep 2025-Aug 2026 -8.1%; MNQ validation -0.015R (205 trades) vs NQ +$56,666 per contract over 2025-Sep 2026 in another implementation",
+   "source_urls": [
+    "https://wato.it.com/papers/spy-intraday-momentum-oos-2026.pdf",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+    "https://github.com/giovannibrusco/zarattini-2024-momentum-spy",
+    "https://cbailey.uk/trading/noise-area-intraday-momentum/",
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Cost arithmetic separates the two published Nasdaq rules: the noise-area rule earns several times a CFD round-trip cost per trade, the ORB earns about one round-trip cost. (Conversions to points are my own arithmetic from published figures.)",
+   "evidence": "RIP Backtest dollar results at $20 per NQ point: noise-area gross $169.72 = 8.5 points per trade; ORB paper rule gross $56.33 = 2.8 points; classic breakout $69.85 = 3.5 points. HelioQuant: 13.9%/yr at zero cost over about 220 round trips = about 6 bp gross per round trip; about 5 points of annual return lost per extra bp per side; break-even near 3 bp per side. Published cost assumptions: Krueger 2.5 points round trip on a Nasdaq CFD; Mesfin 2.0 points on MNQ; RIP Backtest 0.79 point on NQ; Davey's $25-50 slippage per round trip per contract = 1.25-2.5 NQ points. A 1-2 point spread at an index level near 29,000-31,000 is about 0.3-0.7 bp per round trip. Orbital's SPY test at 5 bp per fill lost 46.3% with costs at 995% of gross, which shows how fast the edge disappears at higher friction.",
+   "numbers": "Gross per trade: noise-area about 8.5 NQ points, ORB about 2.8 points; CFD all-in cost 2-2.5 points",
+   "source_urls": [
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://arxiv.org/abs/2605.04004",
+    "https://kjtradingsystems.com/IntroAlgoTrading.pdf",
+    "https://orbitalaip.com/strategies/r09"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "First-half-hour to last-half-hour 'market intraday momentum' does not work on the Nasdaq 100.",
+   "evidence": "Krueger on index CFDs: Nasdaq slope -0.003 (t -0.4), sign agreement 50.4%, timing strategy -3.15 bp/day net (t -5.5); 'last half hour follows the day' +1.15 bps gross, -1.89 net. RIP Backtest on NQ 2020-2026: four variants all lose before costs, PF 0.92-0.95. Alpha Architect (2015): 'We find no evidence to support this result from our in-house backtests.' The original effect (Gao et al., SPY 1993-2013, R2 1.6%) is gross of costs.",
+   "numbers": "Nasdaq: -3.15 bp/day net; PF 0.92-0.95",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research/intraday-momentum-paper-replication",
+    "https://ripbacktest.com/posts/intraday-momentum-nq/",
+    "https://alphaarchitect.com/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/",
+    "https://www.sciencedirect.com/science/article/abs/pii/S0304405X18301351"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Scalping and short-horizon (2-30 minute) rules with market orders cannot pay their costs on index instruments; the more a rule trades, the larger the share costs take.",
+   "evidence": "Carver: at a 5-minute horizon costs take 78% of gross, simulated Sharpe swings from +28.9 to -120 depending on the stop-fill assumption, 'Postscript: It didn't work'; horizon map says 2-30 minutes is mean-reverting but untradeable unless passively filled, and 1 hour to a few hours has a trend too weak to beat costs. Mesfin, MNQ 5-min: 11 of 14 signal families have gross edge 0.07-1.50 points, under the 2-point friction; none passes. Krueger: 0 of 30,240 net tests reach t>2; EMA9/VWAP cross +3.86 bps gross becomes +1.35 net (t 1.1). RIP Backtest: versions trading more than 182 times a year lose a median 122% of gross profit to costs; an EMA 9/20 + VWAP scalp on NQ 1-min traded 2,794 times a year with costs at 2,774% of gross.",
+   "numbers": "Costs = 78% of gross at 5-min horizon; >182 trades a year: median 122% of gross lost to costs",
+   "source_urls": [
+    "https://qoppac.blogspot.com/2025/05/can-i-build-scalping-bot-blogpost-with.html",
+    "https://qoppac.blogspot.com/2025/03/very-slow-mean-reversion-and-some.html",
+    "https://arxiv.org/abs/2605.04004",
+    "https://kruegeralgorithms.com/en/research",
+    "https://ripbacktest.com/posts/trading-costs-backtests/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Reference-candle breakouts on index CFDs lose after costs once the backtest chain is corrected; earlier 'edges' of up to +0.9R per trade were artefacts of three fill-model bugs.",
+   "evidence": "Krueger: 25 rule x market combinations, 55,337 trades, CFD minute data 2015-Jun 2026 and real broker ticks Jun 2023-Sep 2026. Old chain: +0.00 to +0.92R per trade. Corrected: 24 of 25 negative, mean -0.078R, negative in 10 of 12 years. Nasdaq, seven reference candles: 16,647 trades, -0.104R. Best Nasdaq rules on real ticks: PF 1.15 (700 trades, t 1.33) and PF 1.08; none reaches t 2. Information content 0.024R per trade against costs of 0.140R. Six filters passed a 2015-2022 search, none passed the 2023-Jun 2026 holdout. Bugs: entry filled at the level even when not tradable there; first minute after the break computed too favourably; trailing stop knew the order of events inside the candle. A volume-confirmation filter produced +0.90R at 60% wins through look-ahead.",
+   "numbers": "Mean -0.078R over 55,337 trades; information 0.024R vs cost 0.140R",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research/breakout-setups-remeasured-random-market-real-ticks",
+    "https://kruegeralgorithms.com/en/research"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "These strategies need more than 1,000 trades to be distinguished from zero and their profit is concentrated in a handful of days, so short live records and single-year backtests are uninformative.",
+   "evidence": "QuantInsti: SD of R per trade 2.16R, so about 1,100 trades (4+ years) to tell 0.13R from zero; three best trades = 17.7R of a 7.4R total in a 43-day sample. Marx: ten best trades = 66% of profit. RIP Backtest ORB: ten best trades exceed total profit. Brusco: 2022 alone = 76% of the filtered ORB PnL. RIP Backtest forward-test power for the noise-area rule: 22% chance of a 'supported' verdict after 250 trades (about 1.1 years), 38% after 500, even if the historical mean is true; longest losing run 9 trades.",
+   "numbers": "About 1,100 trades needed; 22% power after 250 trades",
+   "source_urls": [
+    "https://www.quantinsti.com/articles/opening-range-breakout-strategy",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://ripbacktest.com/forward-test/nq-noise-area/"
+   ],
+   "confidence": "high"
+  },
+  {
+   "claim": "Breadth evidence: in systematic batteries of popular day-trading rules almost nothing survives, the Nasdaq is the least hostile market, and intraday breakouts do better than intraday mean reversion.",
+   "evidence": "RIP Backtest: 172 versions of 34 day-trading strategies; 119 positive before costs, 58 after, 2 pass all six gates (both noise-area on NQ, New York). NQ: 55% of versions positive after costs vs 30% on ES and 18% on gold. Breakouts 41% positive after costs vs 25% for mean reversion, and 34% vs 22% beat random entries. Krueger: 108 rules through an untouched holdout, 2 passed, neither intraday (daily RSI(2) dip buying on US index CFDs, +48 bps per trade net in the 2019-2026 holdout, t 3.6, about 8 trades a year per market; an FTSE event-day short).",
+   "numbers": "2 of 172 day-trading versions; 2 of 108 holdout-tested rules",
+   "source_urls": [
+    "https://ripbacktest.com/posts/day-trading-strategies-backtested/",
+    "https://kruegeralgorithms.com/en/research"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Recognised practitioners put the minutes-to-hours horizon in the 'avoid' or 'hardest' category for retail traders and none of them publishes a verified net intraday Nasdaq system.",
+   "evidence": "Carver: never spend more than one third of expected pre-cost return on costs; 'day-trading is out' even for cheap Nasdaq futures (book summary). Chan: 'Intraday trend without an overnight breakout does not seem persistent enough to be traded profitably'; a once-a-day intraday momentum strategy looked good on 1-minute bars and failed on quote data and live. Robot Wealth: intraday SPY return since 2000 roughly nil; fast trades not practical for home traders. Davey: systems 'that exit by the end of the day those are typically the hardest [to] create'; most of his strategies are swing. Unger (2017) on the e-mini Nasdaq: 'I've never been able to find something that works properly on it'; in 2022 he shows two NQ intraday systems with equity curves only. Nesnidal: 30-40 candidates give 1-2 survivors; a $41 average trade on NQ 'doesn't leave much margin for error'.",
+   "source_urls": [
+    "https://qoppac.blogspot.com/2020/04/how-fast-should-we-trade.html",
+    "https://the7circles.uk/systematic-trading-5-speed/",
+    "http://epchan.blogspot.com/2011/03/momentum-strategies.html",
+    "http://epchan.blogspot.com/2015/04/beware-of-low-frequency-data.html",
+    "https://robotwealth.com/revisiting-overnight-vs-intraday-equity-returns/",
+    "https://pickscribe.com/v/x8UX8o5mqrc",
+    "https://ungeracademy.com/blog/trade-the-index-futures-market",
+    "https://breakouttradingacademy.com/one-rule-one-bar-algo-strategy/"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "The size of the coming range is forecastable, the direction is not; volatility and volume filters reduce drawdown but have not survived holdouts as a source of edge.",
+   "evidence": "Krueger: the next two hours' range is predictable (typical error 39.5% vs 70.9% for daily ATR); VIX1D/VIX9D/VVIX/gamma predict session width, not direction; a strong pre-open hour gives a 29% larger first-hour range (t 10.8) with no direction; breakouts earned +0.149R in the top volatility tercile vs +0.046R in the bottom on the old chain, described as 'insurance, not edge'; all six filters failed the 2023-2026 holdout. Marx: breakout rules lose 27 bps/day in the quietest fifth of days and earn 37 in the widest, known only after the close; the opening-volume filter helped in 2020-2026 and failed in 2015-2019.",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research",
+    "https://kruegeralgorithms.com/en/research/breakout-setups-remeasured-random-market-real-ticks",
+    "https://ludwigjmarx.com/research/wp1-opening-gap-breakouts"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "claim": "Vendor-reported intraday Nasdaq strategies come without costs, statistics or disclosed rules and should be treated as ideas only.",
+   "evidence": "Quantified Strategies: simple ORB tests on ES and NQ are 'not close to tradeable' (best 0.04% per trade); the filtered NQ version (198 trades, 65% wins, PF 2) has undisclosed rules, period and costs; the NQ gap-rebound rule (157 trades in 10 years, 64% wins, PF above 2) is before costs. Unger Academy: two NQ systems shown as equity curves, one of them flat to declining from Jul 2020 to early 2022. Nesnidal/Breakout OS: NQ 60-min base model average trade $120 over 2021-2026 with costs not stated. Build Alpha: methodology only, no results.",
+   "source_urls": [
+    "https://www.quantifiedstrategies.com/opening-range-breakout-strategy/",
+    "https://quantifiedstrategies.substack.com/p/nq-futures-gap-day-trading-strategy",
+    "https://ungeracademy.com/blog/nasdaq-trading-exploit-uptrends-and-downtrends-with-these-intraday-strategies-live-since-2018",
+    "https://breakoutos.com/blog/research-false-breakout-filters",
+    "https://www.buildalpha.com/opening-range-breakout/"
+   ],
+   "confidence": "low"
+  },
+  {
+   "claim": "The index's long-run return is earned overnight, and a CFD cannot harvest it; a flat-by-the-close system therefore has no drift to lean on and must earn everything from timing.",
+   "evidence": "Alpha Architect: SPY 1993-Jan 2020 overnight +717% vs intraday +12% gross; after spread and $0.01/share the overnight strategy returns -32%. Robot Wealth: intraday SPY total return since 2000 roughly nil. Krueger: overnight effect +3.22 bps per night gross for 2000-2018, but CFD spread of 2 bps plus swap of 1.5-2.1 bps gives -0.68 to -0.03 bps net.",
+   "numbers": "Overnight +717% vs intraday +12% (SPY 1993-2020, gross)",
+   "source_urls": [
+    "https://alphaarchitect.com/trading-costs-wipe-out-the-overnight-return-anomaly/",
+    "https://robotwealth.com/revisiting-overnight-vs-intraday-equity-returns/",
+    "https://kruegeralgorithms.com/en/research"
+   ],
+   "confidence": "high"
+  }
+ ],
+ "pitfalls": [
+  "Stop orders at the open are the main source of fake profit: filling a stop at the trigger level is fiction. Marx measured 0.16R of slippage per trade when a stop fills at the close of the trigger minute versus 0.04R with second data; Carver's simulated Sharpe went from +28.9 to -120 by changing only the stop-fill assumption.",
+  "Measure cost in R, not in points: round-trip cost divided by stop distance. On the Nasdaq a 2.5-point round trip on a 25-39 point first-candle stop is 0.06-0.10R, the size of the whole ORB edge. Krueger dropped every trade whose risk was under 2x the round-trip cost; treat that as a minimum.",
+  "The 4x leverage cap in the Zarattini papers silently shrinks risk on narrow-range days (60% of trades in the paper ran about 40% under intended size), which are exactly the days that could reach 10R. An EA with fixed-fractional risk and a broker margin limit will not reproduce the paper's sizing.",
+  "Same-bar ambiguity: when one minute touches both stop and target, the order chosen decides the result (a Carver commenter got Sharpe +8 or -9). Use stop-first, or tick data.",
+  "Volume-confirmation look-ahead: Krueger's own filter created +0.90R at 60% wins because the trigger moved a median 100 minutes later while the entry stayed at the old level.",
+  "Trailing stops simulated on coarse bars know the order of events inside the candle. Holding to session end beat a trailing stop in 18 of 25 rule x market combinations once this was fixed.",
+  "Check the backtest chain on a directionless 'random market' (mirrored or shuffled candles): it must lose exactly the costs. Krueger's old chain earned up to +0.51R per trade on such data.",
+  "Always benchmark against random direction and random entry day with the same exits. On the Nasdaq a tight stop plus hold-to-close makes money with random directions (median +$18.66 per trade on NQ 2020-2026), so a positive backtest alone proves nothing about the signal.",
+  "Profit concentration: the ten best trades are 66% to more than 100% of total ORB profit; one day flips a 43-day result. Report results without the ten best trades.",
+  "Statistical power: about 1,100 trades are needed to tell 0.13R from zero; a one-year forward test of the noise-area rule has only about 22% power. Do not tune or abandon on a few months of live results, and do not trust any source with under a year of history.",
+  "Regime dependence: ORB lost in 2015-2017 (-0.225R net on CFD), 2023 and 2026; noise-area on ES was flat in 2010-2017 and negative on SPY from Sep 2025 to Aug 2026. Both rules need large intraday ranges; expect multi-year dead periods.",
+  "Publication decay and crowding: SPY noise-area Sharpe fell from 1.3 to about 0.35-0.4 after May 2024; Chan: 'once a strategy is in decline for some time, it seldom comes back to health'.",
+  "Data-vendor fragility at the open: a two-cent difference in the first print flipped the ORB direction between two vendors and explained their whole performance gap; opening-bar volume in one vendor jumped 4x in March 2025 and fell to a tenth in May 2026. A CFD feed is a third, different series.",
+  "CFD specifics: the symbol quotes nearly 24 hours, so 'open' and 'previous close' must be the 09:30 and 16:00 New York cash times converted from broker server time, with the US/EU daylight-saving mismatch weeks and early closes (13:00 ET) handled explicitly.",
+  "CFD volume is tick volume, not traded volume: the VWAP exit of the noise-area rule and any volume filter will differ from the published tests, and Delgado shows the result depends on the VWAP definition (typical price) and on VWAP confirmation at entry.",
+  "Spread is not constant: it widens at 09:30 ET, around news and in turmoil (Davey: slippage doubles from one tick to two or more). Backtest with time-of-day spread from real ticks, not a fixed average, and stress at 2x-5x.",
+  "Applying today's cost in points to old, lower index levels overcharges early years; applying a fixed percentage undercharges today. State which convention each test uses.",
+  "Do not reselect parameters by walk-forward among correlated variants: it lowered the noise-area Sharpe from 0.92 to 0.57 (Brusco). SPY-tuned overlays did not transfer to QQQ (Delgado), and the exact best parameter set has a 38-41% probability of backtest overfitting.",
+  "In-sample filter selection: one ORB filter drew 76% of its PnL from 2022; six volatility/gamma filters passed a 2015-2022 search and none passed the 2023-2026 holdout; a gap-and-go rule went from +0.167R in search to -0.087R in holdout.",
+  "Multiple testing: count every variant tried. Marx's 51 variants pushed the required deflated Sharpe above what the rule achieved; RIP Backtest raises the t threshold to 2.5 when 18 variants are run; Krueger reports that the best of hundreds of thousands of mined rules did not exceed the best found on a random market.",
+  "Bar data hides bid/ask flip-flops: Chan's once-a-day intraday momentum strategy looked good on 1-minute bars and failed on quote data and live. Validate the final candidate on real ticks with bid and ask.",
+  "Session matters: the noise-area rule earned in New York and lost in London and Asia on the same instrument. Do not extend the trading window to the full CFD day.",
+  "Instrument transfer is not guaranteed: rules that work on NQ failed on ES, YM, gold and Bitcoin; a rule driven by QQQ data lost when driven by the futures. Re-test on the broker's own CFD history.",
+  "Low hit rates (24% for ORB, about 10% for the ATR-stop variant, 41% for noise-area) with drawdowns of -30% to -68% in leveraged versions make live adherence and sizing the practical failure point; size for a run of at least 9-15 consecutive losses.",
+  "Conflicts of interest: Concretum, Unger Academy, Breakout OS, Build Alpha, Quantified Strategies, QuantInsti and the prop-firm-affiliated blogs sell courses, software or subscriptions. Red flags seen: equity curves without statistics, undisclosed rules, gross-of-cost profit factors, 65% win rates without a drawdown figure.",
+  "Incubate before real money: Davey recommends 3-12 months of paper or minimal-size trading and checks that live slippage matches the assumption (his measured $30.3 per round turn versus $30 assumed)."
+ ],
+ "hypotheses": [
+  {
+   "name": "1. Noise-area intraday momentum, New York cash session (Zarattini-Aziz-Barbon 2024) on the Nasdaq 100",
+   "mechanism": "Intraday trend persistence: when price leaves the band of its usual move from the open for that time of day, the imbalance tends to continue to the close (dealer gamma hedging and leveraged-ETF rebalancing are the explanations offered in the literature). A trailing exit at the band or VWAP keeps trend days and cuts choppy ones. Hit rate 38-46%, payoff ratio about 1.7-2.25.",
+   "rules_as_published": "Session 09:30-16:00 ET, early closes respected. Open = open of the first 1-minute bar; PrevClose = previous cash-session close. For each checkpoint minute m: sigma(m) = average over the previous 14 sessions (at least 10) of |close(m)/open - 1|. Upper band = max(Open, PrevClose) x (1 + sigma(m)); lower band = min(Open, PrevClose) x (1 - sigma(m)). Decisions only at HH:00 and HH:30 from 10:00 to 15:30, on the close of the checkpoint minute, executed at the next minute's open. Flat and close above the upper band: buy; below the lower band: sell short. Exit a long when close < max(upper band, VWAP); exit a short when close > min(lower band, VWAP); a flip is allowed at the same checkpoint; everything is closed at the session close. VWAP = session VWAP on typical price (H+L+C)/3, volume-weighted. Sizing in the paper: 1x notional, or a 2% daily volatility target with leverage capped at 4x. The authors' reference code also requires price above VWAP for a long entry and below for a short (needed by Delgado to match the paper). RIP Backtest ran one contract with no sizing.",
+   "evidence_level": "MODERATE, the strongest available for an intraday Nasdaq rule, not proven. Positive net results from several independent implementations on NQ/QQQ (NQ futures 2020-Sep 2026: PF 1.28, positive every year, top of a random control; QQQ 1x 2021-2025: Sharpe 1.00 at 1 bp per side; NQ 2010-2024: Sharpe 1.67 after in-sample tuning; QQQ full history Sharpe 0.99). Against: no clean holdout (the one used was already seen, 18-22 variants tried), decay on SPY/ES after 2024-2025, one pre-registered MNQ validation at -0.015R with a modified rule. A forward test started on 12 Oct 2026; no results were published in the copy read.",
+   "cost_sensitivity": "Gross about 8.5 NQ points per trade in 2020-2026, about 6 bp per round trip; break-even near 3 bp per side on QQQ; about 5 points of annual return lost per extra bp per side at 1x. A 2-2.5 point all-in CFD cost would take roughly a quarter of the gross edge (my arithmetic). Orders are market orders at half-hour marks, not stops at the open, so fill risk is lower than for ORB. At 5 bp per fill the SPY version lost 46%.",
+   "expected_trades_per_year": "About 170-250 round trips long and short (211-252 a year on NQ futures, about 220 on QQQ); about 95-125 long only.",
+   "horizon": "30 minutes to 6 hours; always flat at 16:00 ET.",
+   "known_weaknesses": "Regime-dependent (ES flat 2010-2017; SPY negative Sep 2025-Aug 2026); weaker after publication on S&P instruments; fails in the London and Asia sessions and on ES, YM, gold, Bitcoin; sensitive to implementation (VWAP definition, entry confirmation, added hard stop); needs real volume for VWAP while a CFD only has tick volume; closed-trade drawdown of about 2,230 NQ points per contract and 9 losses in a row in the best backtest; leveraged versions show 24-30% drawdowns.",
+   "parameter_ranges": "Lookback 14 sessions (tested 14/30/90); checkpoint spacing 30 minutes (15/30/60); band multiplier 1.0 (1.0/1.5); exit = band only, VWAP only, or max(band, VWAP); VWAP confirmation at entry on/off; long-only or long-short; optional hard stop of 1.0 daily SD; leveraged variants use a 2-3% daily volatility target with a 4-8x cap. Two independent grids selected the paper's own settings (14, 30 min, 1.0). Fix the parameters; do not reselect by walk-forward.",
+   "source_urls": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Beat-the-Market.pdf",
+    "https://ripbacktest.com/posts/noise-area-breakout-nq/",
+    "https://ripbacktest.com/forward-test/nq-noise-area/",
+    "https://www.quantitativo.com/p/intraday-momentum-for-es-and-nq",
+    "https://www.helioquantai.com/en/insights/qqq-intraday-noise-area-momentum",
+    "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7323419",
+    "https://cbailey.uk/trading/noise-area-intraday-momentum/",
+    "https://github.com/giovannibrusco/zarattini-2024-momentum-spy",
+    "https://wato.it.com/papers/spy-intraday-momentum-oos-2026.pdf",
+    "https://orbitalaip.com/strategies/r09"
+   ]
+  },
+  {
+   "name": "2. First 5-minute candle direction / 5-minute opening range breakout with hold to close (Zarattini-Aziz 2023 and classic variant)",
+   "mechanism": "Opening-drive continuation: the first candle of the cash session carries a little information about the day's direction, and a tight stop with no exit before the close gives a positively skewed payoff that collects rare trend days (about 2% of trades reach 10R).",
+   "rules_as_published": "Paper rule: at 09:35 ET, if the 09:30-09:35 candle closed up buy, if down sell short, if unchanged no trade; entry at the open of the 09:35 bar; stop at the low/high of the first candle; target 10R, otherwise exit at 16:00; risk 1% of equity, leverage capped at 4x; one trade a day. ATR variant: stop = 5% of the 14-day ATR, no target, hold to close. Classic variant: from 09:35, buy stop one tick above the range high and sell stop one tick below the range low, first one touched is the trade, valid until 13:30 (RIP Backtest) or 11:30 (Marx), stop at the other side, exit 15:55-16:00. Filters tested: volume of bars 09:31-09:34 at least the 14-session average (Marx); pre-open 09:25 NQ bar confirming the direction (Brusco).",
+   "evidence_level": "WEAK after costs. The gross pattern is replicated by five independent sources, but net it is about zero on a Nasdaq CFD (+0.002R), it is no better than random direction on NQ futures, a pre-registered version failed its 2015-2019 test sample, and the published version lost over the last 12 months in the authors' own update.",
+   "cost_sensitivity": "Extreme. Median stop 38-39 NQ points, so a 2.5-point round trip is about 0.065R against a gross edge of 0.107-0.147R, before any stop-order slippage (0.04-0.16R per trade depending on the fill model). QQQ break-even at about 2.2 cents/share of entry slippage. The ATR-stop variant has an even tighter stop, so cost per R is higher still, and it was published without slippage.",
+   "expected_trades_per_year": "About 250 unfiltered (one per session); about 95-120 with the volume or pre-open filter.",
+   "horizon": "Entry 09:35 ET; average hold about 2 hours; flat at 16:00 ET.",
+   "known_weaknesses": "Profit rests on about ten trend days; random directions with the same exits also make money; losing or flat years 2015-2017, 2020, 2023, 2026; leverage cap binds on narrow-range days; direction flips with a two-cent difference in the opening print; spread widest exactly at entry; filters were selected in-sample (2022 = 76% of one filter's PnL).",
+   "parameter_ranges": "Opening range 5 minutes (15 and 30 minutes are worse in the sources read); target 10R or none; stop = candle extreme or 5% of 14-day ATR; order validity to 11:30 or 13:30; minimum risk at least 2x round-trip cost; long-only variant (PF 1.07-1.11 on NQ futures).",
+   "source_urls": [
+    "https://concretumgroup.com/wp-content/uploads/2026/02/Can-Day-Trading-Really-Be-Profitable.pdf",
+    "https://concretumgroup.substack.com/p/opening-range-breakout-on-tqqq-the",
+    "https://kruegeralgorithms.com/en/research/opening-range-breakout-paper-replication",
+    "https://ripbacktest.com/posts/opening-range-breakout-nq-futures/",
+    "https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/",
+    "https://github.com/giovannibrusco/zarattini-2023-orb-qqq",
+    "https://backtestladder.com/en/strategies/orb-5min-zarattini-qqq",
+    "https://www.quantinsti.com/articles/opening-range-breakout-strategy"
+   ]
+  },
+  {
+   "name": "3. Range-conditioned breakout: take intraday trend signals only when a pre-declared volatility measure predicts a wide session",
+   "mechanism": "Breakout and trend rules earn on wide-range days and lose on quiet ones; the size of the coming range is partly predictable from implied volatility, recent realised range, the pre-open hour and opening volume, even though direction is not. The filter is meant to raise average stop distance and so cut cost per R.",
+   "rules_as_published": "No single published rule. Elements measured: breakouts +0.149R in the top volatility tercile vs +0.046R in the bottom (Krueger, old chain); next-two-hours range forecast error 39.5% vs 70.9% for daily ATR; VIX1D/VIX9D/VVIX/dealer gamma predict session width; a strong pre-open hour gives a 29% larger first-hour range; breakout rules lose 27 bps/day in the quietest fifth of days and earn 37 in the widest (Marx); opening-volume filter >= 14-session average (Marx); opening-range/ATR size filter (Build Alpha); daily ADX(20) > 17.5 (Nesnidal). Codable form: apply hypothesis 1 or 2 only when, for example, the 14-day ATR percentile, the overnight range or the first-minutes range relative to its 14-day average is above a fixed threshold declared before testing.",
+   "evidence_level": "WEAK. The range forecast is well supported, but as a profit filter it failed holdouts: all six of Krueger's filters failed 2023-Jun 2026, and Marx's volume filter helped 2020-2026 and failed 2015-2019. Described by Krueger as 'insurance, not edge'.",
+   "cost_sensitivity": "Lowers cost per R by removing narrow-range days, but cuts the trade count, which weakens statistical power further.",
+   "expected_trades_per_year": "Roughly half of the underlying rule: about 90-125.",
+   "horizon": "Same as the underlying rule; flat at the close.",
+   "known_weaknesses": "High risk of in-sample filter selection; real VIX1D/gamma data are not available inside MT5 and would have to be replaced by price-based proxies; vendor volume series are unstable.",
+   "parameter_ranges": "One filter, one threshold, fixed in advance (median or top-tercile split of a 14-20 day measure). Avoid stacking filters.",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research",
+    "https://kruegeralgorithms.com/en/research/breakout-setups-remeasured-random-market-real-ticks",
+    "https://ludwigjmarx.com/research/wp1-opening-gap-breakouts",
+    "https://www.buildalpha.com/opening-range-breakout/"
+   ]
+  },
+  {
+   "name": "4. ATR-distance breakout from a point of initiation with end-of-day exit (Nesnidal / Unger templates) and related session-range breakouts",
+   "mechanism": "Volatility expansion: a move of several ATR units away from a reference price (prior close, today's open, a daily moving average, the day's range so far) is taken as the start of a trend day and held to the close with a wide stop. One side only, one trade a day.",
+   "rules_as_published": "Nesnidal base model on NQ 60-minute bars: point of initiation = 10-period moving average on daily data; entry level = POI + 2.2 x ATR(20); $3,000 stop; exit at end of day; time filter (pre-market entries lose). General grid: 6 POIs x ATR 5/20/40 x multipliers 0.2-5.0, one direction, rarely below 10-minute bars. Unger NQ trend system: buy when price is up at least 'six times the Average True Range from the day's opening' (short mirror; the ATR timeframe is not stated), $2,000 take profit, stop loss, exit at close. Unger breakout template: wait about two hours after the open, stop orders at the day's high/low so far, exit at close, no target. Related independently tested rules: initial balance breakout and Keltner channel breakout on NQ (all versions positive after futures costs, 4 of 6 gates, not passing).",
+   "evidence_level": "WEAK. Vendor-reported with equity curves or average-trade figures only, costs not stated, no independent replication of the exact rules. The closest independent tests are positive after costs on NQ futures but do not beat the random control or the development t-test.",
+   "cost_sensitivity": "Wide stops keep cost per R low, but the average trade is small in points: Nesnidal's NQ examples show $41-$120 per contract (2-6 points), so a 2-2.5 point CFD cost takes 35-100% of it (my arithmetic).",
+   "expected_trades_per_year": "40-120 per strategy.",
+   "horizon": "Hours; flat at the close.",
+   "known_weaknesses": "Selection bias (30-40 candidates for 1-2 survivors); performance tied to the 2021-2026 high-volatility period; one-sided long rules mostly capture the index's upward drift; Unger himself reported years of failure on the Nasdaq and a flat period Jul 2020-early 2022 for his mean-reversion system.",
+   "parameter_ranges": "POI in {prior close, today's open, daily MA(10), prior day high/low}; distance 0.6-2.2 x ATR(5-40); entry window limited to the cash session; stop about 150 NQ points ($3,000) in the base model; daily ADX(20) > 17.5 as optional trend filter.",
+   "source_urls": [
+    "https://breakoutos.com/blog/research-false-breakout-filters",
+    "https://bettersystemtrader.com/043-breakout-trading-tomas-nesnidal/",
+    "https://breakouttradingacademy.com/one-rule-one-bar-algo-strategy/",
+    "https://ungeracademy.com/blog/nasdaq-trading-exploit-uptrends-and-downtrends-with-these-intraday-strategies-live-since-2018",
+    "https://ungeracademy.com/blog/the-trading-edge",
+    "https://ripbacktest.com/posts/day-trading-strategies-backtested/"
+   ]
+  },
+  {
+   "name": "5. Opening gap-down rebound in an uptrend, and fade of a false break of the previous day's high/low",
+   "mechanism": "Short-term mean reversion around the open: a gap down after a strong run tends to be bought in the first hour; failed breaks of yesterday's extremes tend to reverse.",
+   "rules_as_published": "Quantified Strategies: if yesterday's 5-session RSI is above 70 and today's cash open is at least 0.20 x ATR(20) below yesterday's close, buy at the open and exit 60 minutes later (NQ, 5-minute data Sep 2016-Sep 2026: 157 trades, 64% wins, profit factor above 2 before costs). Unger: sell a false breakout of the previous day's high, buy a false breakout of the previous day's low, exit at the close (exact trigger not published).",
+   "evidence_level": "WEAK. One paid-newsletter source, gross of costs, about 16 trades a year, unreplicated. Unconditional gap fades fail (MNQ gap-fill fade -1.05 to -1.92 points per trade; ES gap fill 'buried by costs'; gap direction beat random in only 4 of 24 rules). A previous-day high/low reversal reached 5 of 6 gates on Dow futures and 2 of 6 on gold in an independent battery; it was not tested there on NQ.",
+   "cost_sensitivity": "Entry at the open pays the widest spread of the day; with about 16 trades a year the cost drag is small in total but the edge per trade is unverified.",
+   "expected_trades_per_year": "About 16 for the gap rule; unknown for the false-breakout fade.",
+   "horizon": "60 minutes for the gap rule; to the close for the fade.",
+   "known_weaknesses": "Too few trades for any statistical conclusion; long-only in a decade-long bull market; intraday mean reversion lost more versions to costs than breakouts did in the day-trading battery (25% vs 41% positive after costs).",
+   "parameter_ranges": "RSI length 5, threshold 70; gap at least 0.20 x ATR(20); holding time 60 minutes. Do not optimise on 157 trades.",
+   "source_urls": [
+    "https://quantifiedstrategies.substack.com/p/nq-futures-gap-day-trading-strategy",
+    "https://ungeracademy.com/blog/nasdaq-trading-exploit-uptrends-and-downtrends-with-these-intraday-strategies-live-since-2018",
+    "https://arxiv.org/abs/2605.04004",
+    "https://ludwigjmarx.com/research/wp1-opening-gap-breakouts",
+    "https://ripbacktest.com/posts/day-trading-strategies-backtested/"
+   ]
+  },
+  {
+   "name": "6. Reference only, violates the flat-before-close brief: daily RSI(2) dip buying on US index CFDs (multi-day hold)",
+   "mechanism": "Short-term daily mean reversion in equity indices: sharp pullbacks in an uptrend tend to rebound within days.",
+   "rules_as_published": "Rule family only: buy when the daily RSI(2) is oversold, exit on the rebound, hold a few days. The exact thresholds were not captured in what I read and must be taken from the source before coding.",
+   "evidence_level": "STRONGER than any intraday candidate found: it passed Krueger's untouched 2019-2026 holdout on US index CFDs (+48 bps per trade after costs, t 3.6, +34 bps over random entries, +0.07 to +0.18R), and Connors' RSI(2) rule on SPY passed all six gates in the RIP Backtest battery. The same idea failed on ES 1-hour bars there ('fragile'). Listed so the workflow knows where the practitioner evidence actually points.",
+   "cost_sensitivity": "Low per trade (about 8 trades a year per market), but it pays overnight CFD swap for each night held.",
+   "expected_trades_per_year": "About 8 per market.",
+   "horizon": "Several days; not intraday.",
+   "known_weaknesses": "Overnight gap risk and swap; long-only; outside the stated constraint of being flat before the daily close.",
+   "source_urls": [
+    "https://kruegeralgorithms.com/en/research",
+    "https://ripbacktest.com/posts/trading-costs-backtests/"
+   ]
+  }
+ ],
+ "open_questions": [
+  "What are the real spread and slippage of the target broker's Nasdaq symbol at 09:30-09:35 ET and at each half-hour mark, measured on its own tick history? Every conclusion above turns on whether the all-in round trip is nearer 1 point or 3.",
+  "Is the noise-area rule still positive on the Nasdaq after 2025? Two implementations disagree for Jan 2025-Aug/Sep 2026 (unmodified rule on NQ futures positive; a pre-registered MNQ variant with a hard stop at -0.015R). The difference (hard stop, fill convention, flips, trade count 205 vs about 370) has not been reconciled.",
+  "Does a tick-volume VWAP on the CFD reproduce the VWAP exit of the published rule, or should the EA use the band-only exit? Replications show the result depends on the VWAP definition and on VWAP confirmation at entry.",
+  "Does the noise-area result on NQ futures survive on CFD prices with CFD session definitions (server-time conversion, 16:00 ET close on a 23-hour quote, early closes)? No source tested this rule on CFD data.",
+  "Does any pre-declared volatility filter add value out of sample, given that every filter tested so far failed its holdout?",
+  "What did the first monthly updates of the pre-registered NQ noise-area forward test (started 12 Oct 2026) show? The journal was empty in the copy I read.",
+  "The original authors' own NQ/ES results for the noise-area rule are in paywalled Concretum posts that were not read; the VigorTas replication was seen only second-hand because its repository could not be opened.",
+  "How much of the noise-area profit on NQ in 2020-2026 is specific to that high-volatility period? The only pre-2020 NQ evidence (Quantitativo, VigorTas second-hand) says the rule earned almost nothing before 2018.",
+  "Is long-only preferable? Long-only had the higher profit factor on NQ futures (1.43 vs 1.28) but half the trades, and shorts carried the SPY version in 2022.",
+  "Exact rules and costs of the vendor systems (Unger's six-ATR rule, Quantified Strategies' filtered NQ breakout) are not published, so they cannot be tested as stated."
+ ]
+}

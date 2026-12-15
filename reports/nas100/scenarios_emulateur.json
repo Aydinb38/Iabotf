@@ -1,0 +1,191 @@
+{
+ "periode": "2024-01-01 -> 2025-01-01 (avant la période de réserve)",
+ "resultats": [
+  {
+   "n": "1",
+   "scenario": "Référence 2024 (dépôt 10 000, risque 0,5 %, réglages par défaut)",
+   "ok": true,
+   "detail": "134 trades, solde final 11904.10, sorties {'EA': 74, 'SL': 32, 'TP': 28}"
+  },
+  {
+   "n": "2",
+   "scenario": "Version instrumentée (dépassements mémoire, comportements indéfinis, NaN)",
+   "ok": true,
+   "detail": "63 trades, 0 alerte(s)"
+  },
+  {
+   "n": "3",
+   "scenario": "Requotes sur 30 % des ordres",
+   "ok": true,
+   "detail": "86 refus rejoués, 134 trades, solde 11904.10 (référence 11904.10)"
+  },
+  {
+   "n": "4",
+   "scenario": "Le courtier ignore SL/TP à l'ouverture (exécution au marché)",
+   "ok": true,
+   "detail": "134 poses de stop après coup pour 134 trades, solde 11904.10"
+  },
+  {
+   "n": "5",
+   "scenario": "SL/TP ignorés ET modification refusée : aucune position sans stop ne doit survivre",
+   "ok": true,
+   "detail": "41 positions refermées dans la même seconde, 0 restée(s) ouverte(s) sans stop"
+  },
+  {
+   "n": "6",
+   "scenario": "Niveau de stops du courtier supérieur à la distance du stop",
+   "ok": true,
+   "detail": "0 trade, 122 signaux refusés proprement"
+  },
+  {
+   "n": "7",
+   "scenario": "Mode de remplissage IOC seulement",
+   "ok": true,
+   "detail": "134 trades, solde 11904.10"
+  },
+  {
+   "n": "8",
+   "scenario": "Mode de remplissage RETURN seulement",
+   "ok": true,
+   "detail": "134 trades, solde 11904.10"
+  },
+  {
+   "n": "9",
+   "scenario": "Compte sans couverture (netting)",
+   "ok": true,
+   "detail": "134 trades, solde 11904.10"
+  },
+  {
+   "n": "10",
+   "scenario": "Bouton Algo Trading désactivé",
+   "ok": true,
+   "detail": "0 trade, 24 signaux ignorés avec message"
+  },
+  {
+   "n": "11",
+   "scenario": "Terminal coupé puis relancé en cours de position (2024-01-08 18:10)",
+   "ok": true,
+   "detail": "état sauvegardé : 1 position ouverte ; après reprise 134 trades, solde 11904.10 (référence 11904.10), trades identiques : True"
+  },
+  {
+   "n": "12",
+   "scenario": "Redémarrage sans position après le trade du jour (2024-01-02 18:33), 1 trade/jour au plus",
+   "ok": true,
+   "detail": "42 trades après reprise contre 42 sans coupure, identiques : True"
+  },
+  {
+   "n": "13",
+   "scenario": "Terminal éteint jusqu'au lendemain avec une position ouverte",
+   "ok": true,
+   "detail": "position du 2024.01.02 20:00:00 fermée par le robot à 2024.01.03 10:00:30 (reprise à 2024-01-03 10:00:00), message : 00: #1003 clôturé 0.8 lot(s) - raison : position hors séance"
+  },
+  {
+   "n": "14",
+   "scenario": "Capital trop faible pour le lot minimal (lot mini 1, dépôt 2 000)",
+   "ok": true,
+   "detail": "0 trade ; message :   IABot NAS100: Signal non exécuté - Lot minimal 1 = risque 2.84% (> 1.00%) : capital trop faible pour ce stop"
+  },
+  {
+   "n": "15",
+   "scenario": "Coupe-circuit drawdown (limite 2 %, risque 1 %) : arrêt, mémoire après redémarrage, réarmement",
+   "ok": true,
+   "detail": "2024.01.17 17:15:15 arrêt ; 0 trade après l'arrêt ; après redémarrage : 0 nouveau trade ; après réarmement : 5 nouveaux trades"
+  },
+  {
+   "n": "16",
+   "scenario": "Perte journalière maximale (0,4 % pour un risque de 0,5 % par trade)",
+   "ok": true,
+   "detail": "34 journées stoppées, 0 trade pris après la limite, 120 trades"
+  },
+  {
+   "n": "17",
+   "scenario": "Écart achat/vente anormal (+20 points d'indice) : filtre d'écart",
+   "ok": true,
+   "detail": "0 trade, 122 signaux refusés"
+  },
+  {
+   "n": "18",
+   "scenario": "Mode réel : horloge automatique (mesure du décalage serveur - GMT), minuterie 1 s",
+   "ok": true,
+   "detail": "2024-01-02->2024-03-08 : 27 trades, identiques au mode test : True ; 2024-04-01->2024-10-25 : 67 trades, identiques au mode test : True"
+  },
+  {
+   "n": "19",
+   "scenario": "Retrait de 40 % puis dépôt en cours de route (mode réel)",
+   "ok": true,
+   "detail": "2 mouvements pris en compte, mêmes entrées : True, arrêts intempestifs : 0"
+  },
+  {
+   "n": "20",
+   "scenario": "Retrait de 40 % pendant que le robot est arrêté",
+   "ok": true,
+   "detail": "S100: mouvement de fonds détecté (-4000.00 USD) - sommet de capitaux ajusté à 6255.85 USD, le drawdown en % est inchangé ; 27 trades au total, arrêt drawdown : 0"
+  },
+  {
+   "n": "21",
+   "scenario": "Perte réelle de 25 % survenue robot arrêté (limite 20 %)",
+   "ok": true,
+   "detail": "2024.02.07 02:00:30 RAWDOWN MAXIMAL ATTEINT (25.08%) - robot arrêté ; 0 trade après la reprise"
+  },
+  {
+   "n": "22",
+   "scenario": "Jour exclu par l'utilisateur (InpSkipDates=2024.07.15)",
+   "ok": true,
+   "detail": "0 trade ce jour-là, autres trades inchangés : True"
+  },
+  {
+   "n": "23",
+   "scenario": "Achats seulement / ventes seulement",
+   "ok": true,
+   "detail": "82 achats + 52 ventes = 134 (référence 134), réunion identique : True"
+  },
+  {
+   "n": "24",
+   "scenario": "Requotes sur 90 % des ordres : clôtures retentées jusqu'à aboutir",
+   "ok": true,
+   "detail": "45 trades, 754 refus, 0 position restée ouverte après 15:57 (New York)"
+  },
+  {
+   "n": "25",
+   "scenario": "Autres horloges de serveur (réglages volontairement différents des données) : pas d'erreur",
+   "ok": true,
+   "detail": "GMT fixe : 136 trades ; GMT + heure d'été européenne : 128 trades"
+  },
+  {
+   "n": "26",
+   "scenario": "Paramètres aux bornes (mémoire 120 séances) et autre période (2019)",
+   "ok": true,
+   "detail": "mémoire 120 : 29 trades ; 2019 T1 : 19 trades"
+  },
+  {
+   "n": "27",
+   "scenario": "Réglage dangereux refusé au démarrage (stop à 0)",
+   "ok": true,
+   "detail": "1:00:00  IABot NAS100: InpStopMult doit être strictement positif (le stop est obligatoire)"
+  },
+  {
+   "n": "28",
+   "scenario": "Journal d'exécution, exécution parfaite : une ligne par ordre, glissement nul",
+   "ok": true,
+   "detail": "134 entrées, 74 sorties du robot, 32 stops, 28 objectifs (émulateur : 134 trades, sorties {'EA': 74, 'SL': 32, 'TP': 28}) ; glissement maximal relevé 0.00"
+  },
+  {
+   "n": "29",
+   "scenario": "Journal d'exécution, glissement injecté (0,25 point au marché, 0,50 point sur stop)",
+   "ok": true,
+   "detail": "relevé par le robot : entrées 0.250 (n=135), sorties 0.250 (n=74), stops 0.505 en moyenne, pire 0.67 (n=33), objectifs -0.028 ; solde 11783.69 contre 11904.10 sans glissement ; 135 recalages du stop sur le prix obtenu"
+  },
+  {
+   "n": "30",
+   "scenario": "Mode réel sur l'année entière, changements d'heure américains compris",
+   "ok": true,
+   "detail": "134 trades, identiques au mode test : True, solde 11904.10 ; 2987 relevés d'écart aux contrôles"
+  },
+  {
+   "n": "31",
+   "scenario": "Journal d'exécution désactivé, ou fichier impossible à écrire : les ordres ne changent pas",
+   "ok": true,
+   "detail": "63 trades dans les trois cas : True ; journal désactivé : 0 ligne ; fichier inaccessible : 42 avertissement(s) (au plus un par jour), 63 trades"
+  }
+ ]
+}
