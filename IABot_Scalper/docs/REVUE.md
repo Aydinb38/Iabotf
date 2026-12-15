@@ -61,6 +61,11 @@ des copies, sans aucune donnée de prix postérieure au 30/11/2025 (règle du ho
 **Exigence de preuve.** Chaque constat devait citer le fichier et la ligne, décrire un scénario d'échec et apporter
 une preuve : lecture du code, et le plus souvent une reproduction dans l'émulateur ou en Python.
 
+**Provenance des chiffres.** Les chiffres tirés des essais des relecteurs et des vérificateurs (reproduction d'un
+défaut, contrôle refait sur une copie de l'EA) ne sont pas archivés dans le dépôt, sauf mention contraire. Les
+chiffres des scénarios viennent des sorties archivées (`reports/fumee/`, `reports/parite/`) ; celles des versions
+précédentes restent dans l'historique git de ces fichiers, comme le T37 de la troisième revue (commit 04e7041).
+
 **Vérification contradictoire.** Trois vérificateurs ont ensuite tenté de réfuter chaque constat en relançant les
 reproductions. Chacun a rendu un verdict (confirmé, réfuté ou incertain) et réévalué la gravité. Aucune gravité n'a
 été modifiée.
@@ -330,7 +335,7 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 
 | Id | Constat | Correction |
 |---|---|---|
-| TH-1 | Défaut ancien, présent depuis la v2.02. Pendant l'arrêt de sécurité, `OnTick` s'arrêtait avant les sorties des modules. Une position restée sans stop chez le courtier n'avait plus ni repose du stop ni sortie d'urgence : l'arrêt ne la fermait qu'à 330 s. Reproduit le 30/11/2011 : sortie à 15:05:30 pour -102,60 au lieu de -46,35 (sorties de la revue, non archivées dans le dépôt). | Les sorties des modules passent avant le test de l'arrêt : stop reposé s'il manque, sortie d'urgence maintenue. Le même jour, la position sortait alors à 15:01:00 pour -46,35, avec la notification « AVANT la duree minimale » (non archivé). Depuis la sortie d'urgence à chaque cotation (§7), elle sort à 15:00:22 pour -22,30 avec une cotation par seconde, et à 15:00:30 pour -47,35 avec quatre cotations par minute (scénario T37). |
+| TH-1 | Défaut ancien, présent depuis la v2.02. Pendant l'arrêt de sécurité, `OnTick` s'arrêtait avant les sorties des modules. Une position restée sans stop chez le courtier n'avait plus ni repose du stop ni sortie d'urgence : l'arrêt ne la fermait qu'à 330 s. Reproduit le 30/11/2011, avec quatre cotations par minute : sortie à 15:05:30 pour -102,60 (reproduction de la revue, non archivée). | Les sorties des modules passent avant le test de l'arrêt : stop reposé s'il manque, sortie d'urgence maintenue. Le même jour, à la même densité de cotations, la position sortait alors à 15:01:00 pour -46,35, avec la notification « AVANT la duree minimale » (T37 au commit 04e7041). Depuis la sortie d'urgence à chaque cotation (§7), elle sort pendant l'arrêt à 15:00:22 pour -22,30 avec une cotation par seconde (T37, cas b). Avec quatre cotations par minute (cas c), elle sort à 15:00:30 pour -47,35, au plus haut de la minute, avant que cette perte ne déclenche l'arrêt (15:02:00) : ce cas ne vérifie pas la sortie pendant l'arrêt. |
 
 ### 6.2 Importants
 
@@ -339,7 +344,7 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 | SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. *Remplacé à la vérification ciblée (§7, RC-1 et ES-1) par une référence du solde enregistrée.* |
 | SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. *Simplifié au §7 : pic = equity et référence du solde prise au même instant (une opération en transit y est déjà).* |
 | CV-1 | `InpResetHalt` laissé à `true`, puis changement de compte dans le même terminal : l'arrêt de sécurité de l'autre compte était effacé, et l'EA reprenait les entrées (3 trades au lieu de 0). | La marque du réarmement déjà fait ne dépend plus du compte. L'autre compte reste arrêté, et la notification cite le compte. Pour le réarmer : `false`, puis `true`. Scénario T42. |
-| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les positions sans stop, comme le rappel « ARRETE » envoyé toutes les heures pendant l'arrêt de sécurité ; la notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes. Scénario T38. |
+| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les positions sans stop, comme le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position de l'EA reste ouverte : au plus tôt une heure après la notification d'arrêt, puis toutes les heures, et dès la reprise après un redémarrage (T37) ; la notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes. Scénario T38. |
 
 ### 6.3 Mineurs
 
@@ -387,8 +392,9 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
   seconde.
 - **Trading et heures.** Conversions d'heure, semaines de décalage de mars et d'octobre-novembre, ancrage du
   01/07/2016, jours exclus (BCE, TARGET avec Pâques, fin d'année). Modules 1 et 2 : la jambe 2 entre au tick où la
-  jambe 1 sort. Attente de 2 s après une clôture. Durée minimale de 330 s pour toute clôture non urgente. Reprise
-  après redémarrage, risque initial de l'export, `HISTORY_END` valide.
+  jambe 1 sort. En réel, avant une entrée, nouvel essai pendant 2 s au plus si le solde n'est pas encore expliqué par
+  l'historique. Durée minimale de 330 s pour toute clôture non urgente. Reprise après redémarrage, risque initial de
+  l'export, `HISTORY_END` valide.
 - **Compilation et émulateur.** Aucune erreur ni aucun avertissement probable trouvés à la lecture : signatures des
   fonctions de fichiers, `FILE_COMMON`, formats `%I64d` et `%I64u`, conversions, ternaires, liste officielle des
   avertissements. Compilation stricte de l'émulateur réussie. Parité v2.02 / v2.03 : 4 329 et 8 658 trades
@@ -448,10 +454,12 @@ corrigé dans tous les cas (RC-2).
 - Dans le testeur, ce chemin n'est jamais pris : le compteur des positions sans stop n'y est pas tenu. Les trades ne
   changent pas (§9).
 - Scénario T37 (30/11/2011, prix fin : 15 cotations par tranche de 15 s) : la position sort à 15:00:22 à 1,33429,
-  pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85. Avant, elle sortait à 15:01:00
-  pour 46,35.
+  pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85.
 - La sortie se fait au prix du marché. Si le prix saute (annonce, gap), la perte peut dépasser le risque prévu.
-  Avec 4 cotations par minute, la même position sort à 15:00:30, au plus haut de la minute, pour 47,35.
+  Avec 4 cotations par minute, la première cotation au-delà du stop est celle de 15:00:30, au plus haut de la
+  minute : la même position sort alors pour 47,35. À cette densité, l'ancien contrôle d'une fois par minute la
+  faisait sortir à 15:01:00 pour 46,35 (T37 au commit 04e7041). Le gain de la correction dépend donc de la
+  fréquence des cotations : il est net quand elles sont fréquentes.
 
 ### 7.2 Constats et corrections
 
@@ -464,8 +472,8 @@ corrigé dans tous les cas (RC-2).
 | RC-3 | Mineur | Écart négatif permanent (deal d'annulation, par exemple) : 24 h sans entrée à chaque redémarrage. | Après 24 h, la nouvelle référence est enregistrée : le redémarrage suivant n'attend plus. T57. |
 | RC-4 (+ EC-1) | Mineur | Changement de compte avec une position sans stop : la notification disait « seul le stop les protege ». | Le nombre de positions sans stop est celui compté avant le changement de compte. Message : « 1 SANS STOP chez le courtier : poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». T58. |
 | RC-5 (+ ES-4) | Mineur | Au relais, la notification donnait un drawdown calculé sur un pic provisoire (20 % ou -20 %), alors que le bilan disait « DD en attente ». | « drawdown en attente » tant que le solde n'est pas expliqué ; sinon, drawdown jamais négatif. T55. |
-| RC-6 | Mineur | La sortie d'urgence n'avait lieu qu'une fois par minute, et non dès que le prix franchit le stop voulu. T37 : sortie à 15:01:00 pour 46,35, risque prévu 21,85. | Contrôle à chaque cotation (§7.1). T37 : sortie à 15:00:22 pour 22,30. |
-| RC-7 | Mineur | Arrêt de l'EA avec une position sans stop : le message invitait à la fermer à la main tout de suite, donc avant 5 minutes, hors de l'exception prévue. | « poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) ». Même conseil dans la notification de l'arrêt de sécurité, au GUIDE §7 et à la SURVEILLANCE §5. T38. |
+| RC-6 | Mineur | La sortie d'urgence n'avait lieu qu'une fois par minute, et non dès que le prix franchit le stop voulu. T37, quatre cotations par minute : sortie à 15:01:00 pour 46,35, risque prévu 21,85 (commit 04e7041). | Contrôle à chaque cotation (§7.1). T37 : sortie à 15:00:22 pour 22,30 avec une cotation par seconde ; à 15:00:30 pour 47,35 avec quatre cotations par minute (première cotation au-delà du stop, au plus haut de la minute). |
+| RC-7 | Mineur | Arrêt de l'EA avec une position sans stop : le message invitait à la fermer à la main tout de suite, donc avant 5 minutes, hors de l'exception prévue. | « poser un stop a la main ou relancer l'EA (fermeture apres 5 min 30) », même conseil au GUIDE §7 et à la SURVEILLANCE §5. Conseil voisin dans le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position reste ouverte : « poser un stop a la main ou la fermer (apres 5 min 30 de detention) ». T38. |
 | ES-5 | Mineur | En arrêt de sécurité, la notification d'écart annonçait une reprise des entrées à l'arrivée de l'opération. | Texte propre à l'arrêt : « aucune entree avant le rearmement ». T56. |
 
 ### 7.3 Défauts trouvés pendant les corrections
@@ -566,10 +574,10 @@ vérifications ci-dessous portent sur ce fichier.
 | Scénarios T1 à T64 (96 runs de la version instrumentée) | Tous conformes ; 0 erreur ASan ou UBSan ; code retour non nul seulement pour les démarrages refusés voulus (bilan de chaque run à la fin de la sortie) | `reports/fumee/scenarios_v203.txt` |
 | Test de fumée d'un mois (testeur émulé, octobre 2025) | 22 trades, PF 1,86, 0 rejet ; identique à la v2.02 | `reports/fumee/testeur_1mois.txt` |
 | Redémarrage en réel simulé avec une position ouverte | Position reprise et fermée à l'heure ; 10 trades ; export identique octet pour octet à celui des v2.01 et v2.02 (comparaison dans la sortie de T2) | `reports/fumee/reel_redemarrage.txt`, `reports/fumee/scenarios_v203.txt` |
-| Profils `.set` chargés dans l'émulateur | 48 paramètres reconnus dans chacun ; Standard identique octet pour octet à un run sans paramètre (défauts de l'EA) ; 22 trades chacun en octobre 2025, aux mêmes heures et dans le même sens ; seuls les volumes changent | `reports/fumee/profils_set_v203.txt` |
+| Profils `.set` chargés dans l'émulateur | 48 paramètres reconnus dans chacun ; Standard identique octet pour octet à un run sans paramètre (défauts de l'EA) ; 22 trades chacun en octobre 2025, avec les mêmes heures, sens, prix, stop, tp, R et motif de sortie ; seuls les volumes, donc les montants, changent | `reports/fumee/profils_set_v203.txt` |
 | Tests des outils Python | 87 tests verts | `outils/test_*.py` |
 | `validation.py` | Pas relancé : il analyse les trades du simulateur, et ceux de l'EA ne changent pas. Verdict inchangé : NON VALIDÉ | `reports/revue/validation_C6_P_oos_bloc60.txt` |
-| Documents relus contre le code et les sorties archivées (deux contrôles : cohérence, puis chiffres) | Écarts corrigés ; les chiffres relevés qui ne viennent d'aucune sortie archivée sont marqués « non archivé » | `docs/`, `reports/fumee/LISEZMOI.md`, `CHANGELOG.md` |
+| Documents relus contre le code et les sorties archivées (deux contrôles : cohérence, puis chiffres) | Écarts corrigés ; provenance des chiffres précisée au §1 | `docs/`, `reports/fumee/LISEZMOI.md`, `CHANGELOG.md` |
 
 ## 10. Ce que ces revues n'ont pas pu vérifier
 

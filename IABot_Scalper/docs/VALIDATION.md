@@ -300,17 +300,18 @@ connaissances : juin 2026). C'est aussi la plus mauvaise.
   - mode réel simulé avec redémarrage pendant une position ouverte : position reprise et clôturée à l'heure, journal
     complété, export à jour ;
   - scénarios de robustesse T1 à T64, tous conformes. Ils couvrent les dépôts et retraits (y compris le week-end,
-    avec un historique en retard ou pendant une attente, les bonus et une correction de solde), l'écart durable entre le
-    solde et l'historique, l'arrêt de sécurité sous requotes ou pendant une position sans stop, la sortie
-    d'urgence à la seconde, le netting, le stop refusé, le verrou d'instance et sa prise de relais, l'horloge décalée,
-    les dates BCE, la barre manquante, les variables globales effacées, le fichier d'état illisible, le réarmement,
-    le changement de compte ou de paramètre et le symbole refusé.
+    avec un historique en retard ou pendant une attente, et les bonus), une correction de solde (comptée dans le
+    résultat, T41b), l'écart durable entre le solde et l'historique, l'arrêt de sécurité sous requotes ou pendant
+    une position sans stop, la sortie d'urgence à la seconde, le netting, le stop refusé, le verrou d'instance et sa
+    prise de relais, l'horloge décalée, les dates BCE, la barre manquante, les variables globales effacées, le
+    fichier d'état illisible, le réarmement, le changement de compte ou de paramètre et le symbole refusé.
 - **Profils `.set`** (`sets/`, générés par `outils/genere_sets.py` ; runs dans `reports/fumee/profils_set_v203.txt`) :
   - chargés dans l'émulateur : les 48 paramètres sont reconnus ;
   - le profil Standard reproduit exactement les défauts (trades identiques octet pour octet à un run sans
     paramètre) ;
   - Prudent et Dynamique ne changent que le risque par trade (0,25 % et 1 %) et le seuil d'arrêt (10 % et 20 % de
-    drawdown). En octobre 2025, les trois profils donnent les mêmes 22 trades ; seuls les volumes changent ;
+    drawdown). En octobre 2025, les trois profils donnent les mêmes 22 trades (heures, sens, prix, stop, tp, R,
+    motif de sortie) ; seuls les volumes, donc les montants, changent ;
   - perte du jour maximale de 2 % dans les trois profils.
 - **Garde-fous durs codés dans l'EA** :
   - stop loss obligatoire, vérifié et reposé s'il manque ;

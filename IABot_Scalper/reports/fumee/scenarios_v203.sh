@@ -65,7 +65,7 @@ echo "### T2 redemarrage en reel (arret 14:50 position ouverte, reprise)"
 run t2a --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t2a/state.txt
 grep -E "NOTIFICATION|state saved|pic d|rc=" $D/t2a/out.txt
 grep -E "^deal 1 " $D/t2a/state.txt
-mkdir -p $D/t2b; cp $D/t2a/$LIVE_LOG $D/t2b/ 2>/dev/null
+rm -rf $D/t2b; mkdir -p $D/t2b; cp $D/t2a/$LIVE_LOG $D/t2b/ || echo "copie du journal de t2a impossible"
 $E $DATA --files-dir $D/t2b --live --load-state $D/t2a/state.txt --from "2025-10-08 14:50" --to 2025-10-15 --trades $D/t2b/trades.csv > $D/t2b/out.txt 2>&1; rc=$?; echo "rc=$rc" >> $D/t2b/out.txt; bilan t2b $rc
 grep -E "reprise|pic d|trades  |rc=" $D/t2b/out.txt
 show $D/t2b $LIVE_LOG "2025.10.08 1[45]:|REPRISE" 8
@@ -100,10 +100,10 @@ run t7b --from 2025-10-01 --to 2025-10-08 --ignore-sltp-on-open --reject-sltp
 grep -E "trades  |exit reasons|NOTIFICATION|rc=" $D/t7b/out.txt | head -5
 show $D/t7b $TEST_LOG "STOP|ERREUR" 4
 echo "### T8a verrou perime (battement de plus de 180 s) : instance active"
-printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266000\n' "$DEP" $K $K > $D/t8_state.txt
-run t8 --live --load-state $D/t8_state.txt --from 2025-10-01 --to 2025-10-03
-grep -E "NOTIFICATION|verrou|rc=" $D/t8/out.txt | head -4
-show $D/t8 $LIVE_LOG "VERROU|ENTREE" 6
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266000\n' "$DEP" $K $K > $D/t8a_state.txt
+run t8a --live --load-state $D/t8a_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "NOTIFICATION|verrou|rc=" $D/t8a/out.txt | head -4
+show $D/t8a $LIVE_LOG "VERROU|ENTREE" 6
 echo "### T9 raison d'arret 1 (retrait) puis 5 (parametres), position ouverte"
 run t9a --live --from 2025-10-01 --stop-at "2025-10-08 14:50" --save-state $D/t9a/state.txt --deinit-reason 1
 grep -E "NOTIFICATION.*raison|rc=" $D/t9a/out.txt
@@ -136,14 +136,14 @@ run t15 --live --load-state $D/t15_state.txt --from 2025-10-01 --to 2025-10-03
 grep -E "NOTIFICATION|rc=" $D/t15/out.txt | head -3
 show $D/t15 $LIVE_LOG "REFUS|ARRET|ENTREE" 4
 echo "### T8b verrou d'instance (battement de l'autre instance a 00:04 serveur = 21:04 UTC) : relais apres deux constats"
-printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8_state.txt
-run t8 --live --load-state $D/t8_state.txt --from 2025-10-01 --to 2025-10-03
-grep -E "NOTIFICATION.*(instance|relais)|verrou|rc=" $D/t8/out.txt | head -4
-show $D/t8 $LIVE_LOG "VERROU|ENTREE" 4
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 999\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8b_state.txt
+run t8b --live --load-state $D/t8b_state.txt --from 2025-10-01 --to 2025-10-03
+grep -E "NOTIFICATION.*(instance|relais)|verrou|rc=" $D/t8b/out.txt | head -4
+show $D/t8b $LIVE_LOG "VERROU|ENTREE" 4
 echo "### T8c meme jeton (meme graphique) : pas de mode passif"
-printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 2\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8b_state.txt
-run t8b --live --load-state $D/t8b_state.txt --from 2025-10-01 --to 2025-10-02
-show $D/t8b $LIVE_LOG "VERROU|ENTREE" 3
+printf 'balance 5000\nnext_ticket 2000\n%s\ngv %s_owner 2\ngv %s_beat 1759266240\n' "$DEP" $K $K > $D/t8c_state.txt
+run t8c --live --load-state $D/t8c_state.txt --from 2025-10-01 --to 2025-10-02
+show $D/t8c $LIVE_LOG "VERROU|ENTREE" 3
 echo "### T17 commentaire illisible : reprise par l'heure d'ouverture"
 sed -e 's/^\(pos .*\) IABot_Scalper|M1$/\1 xyz/' $D/t2a/state.txt > $D/t17_state.txt
 grep "^pos" $D/t17_state.txt
@@ -258,7 +258,7 @@ grep -E "NOTIFICATION.*STOP ABSENT|state saved|rc=" $D/t37a/out.txt
 again t37b t37a --live --reject-sltp --fine-ticks 15 --load-state $D/t37b_state.txt --from "2011-11-30 15:00:10" --to "2011-11-30 16:00"
 grep -E "final balance|NOTIFICATION.*(ARRET|fermee par l'EA)|rc=" $D/t37b/out.txt
 show $D/t37b $LIVE_LOG "REPRISE|ARRET|SORTIE" 4
-echo "meme jour, quatre cotations par minute (ouverture, extremes, cloture) : fermeture a la cotation de :30, plus haut de la minute"
+echo "c) meme jour, sans arret pose, quatre cotations par minute (ouverture, extremes, cloture) : fermeture a la cotation de :30, plus haut de la minute, puis arret de securite declenche par cette perte"
 run t37c --live --ignore-sltp-on-open --reject-sltp --load-state $D/t37_state.txt --from "2011-11-30 10:00" --to "2011-11-30 16:00"
 grep -E "final balance|NOTIFICATION.*(ARRET|fermee par l'EA)|rc=" $D/t37c/out.txt
 echo "### T38 sortie d'urgence impossible (Algo Trading coupe apres un redemarrage) : notifiee tout de suite, sans stop chez le courtier"

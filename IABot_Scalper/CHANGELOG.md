@@ -4,7 +4,7 @@ Chaque version est identifiée par son numéro (`#property version` de l'EA) et 
 Toute modification du code ou des réglages par défaut crée une **nouvelle stratégie**, à revalider sur des données
 postérieures au 2026-12-11 (`docs/SPEC.md` §3.5).
 
-## v2.03 — 2026-12-14 : corrections des deuxième et troisième revues et des vérifications
+## v2.03 — 2026-12-14 (EA : commit 9261716, sha256 `924a20e8…c24d5`) : corrections des deuxième et troisième revues et des vérifications
 
 Détail des constats et de leurs corrections : `docs/REVUE.md` §5 à §8. **Les trades sont identiques à ceux des
 v2.00, v2.01 et v2.02** : les corrections touchent le fonctionnement en démo et en réel (solde, verrou,
@@ -25,8 +25,9 @@ redémarrages, notifications), pas la logique de trading.
 - **Pas de dépôt ni de retrait juste avant la mise à jour.** Au premier démarrage, la v2.03 prend une référence du
   solde. Une opération en cours à cet instant est oubliée ou comptée deux fois sur le pic : faux arrêt de sécurité
   dans la minute, ou drawdown effacé. Avant : vérifiez que la dernière opération figure dans le solde et dans
-  l'onglet `Historique`. Après : vérifiez le pic affiché au démarrage (onglet `Experts`, `docs/GUIDE_INSTALLATION.md`
-  §5).
+  l'onglet `Historique`, et notez le pic (ligne `peak` du fichier `_etat.csv`, que la v2.03 réécrit dès son
+  démarrage). Après : vérifiez que le pic affiché au démarrage (onglet `Experts`) est celui-là, décalé seulement
+  par les lignes `SOLDE` (`docs/GUIDE_INSTALLATION.md` §5).
 
 **EA :**
 - **Solde contrôlé contre l'historique.** L'EA garde une référence : le solde (crédit compris) au premier
@@ -67,13 +68,16 @@ redémarrages, notifications), pas la logique de trading.
 
 **Troisième revue** (`docs/REVUE.md` §6 ; scénarios T37 à T48 de `reports/fumee/scenarios_v203.txt`) :
 - **Arrêt de sécurité (bloquant, défaut présent depuis la v2.02)** : le stop manquant est reposé et la sortie
-  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011, la position sortait à 15:05:30
-  pour -102,60 ; après cette correction, à 15:01:00 pour -46,35 (runs de la troisième revue, non archivés) ;
-  depuis la vérification ciblée (sortie d'urgence à chaque cotation), à 15:00:22 pour -22,30 (T37).
+  d'urgence d'une position sans stop reste active pendant l'arrêt. Le 30/11/2011, avec quatre cotations par minute,
+  la position sortait à 15:05:30 pour -102,60 (reproduction de la revue, non archivée) ; après cette correction, à
+  15:01:00 pour -46,35 (T37 au commit 04e7041). Depuis la vérification ciblée (sortie d'urgence à chaque cotation),
+  elle sort pendant l'arrêt à 15:00:22 pour -22,30 avec une cotation par seconde (T37b) ; avec quatre cotations
+  par minute, à 15:00:30 pour -47,35, au plus haut de la minute, avant que cette perte ne déclenche l'arrêt (T37c).
 - **Sortie d'urgence impossible** (Algo Trading coupé, rejet) : notifiée tout de suite, avec « AUCUN STOP chez le
   courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les
-  positions sans stop, comme le rappel « ARRETE » envoyé toutes les heures pendant l'arrêt de sécurité. La
-  notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes.
+  positions sans stop, comme le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position de l'EA
+  reste ouverte : au plus tôt une heure après la notification d'arrêt, puis toutes les heures, et dès la reprise
+  après un redémarrage (T37). La notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes.
 - **Opération de solde en transit plus de 10 minutes** : elle n'est plus prise comme référence avant 24 heures, donc
   plus comptée deux fois à son arrivée (faux arrêt sur un dépôt en retard de 15 min, T39).
 - **Premier démarrage avec un retrait en transit** : pic = equity, et non plus equity + retrait (faux drawdown, T40).
@@ -93,8 +97,9 @@ redémarrages, notifications), pas la logique de trading.
   opération en transit ne provoquent plus de faux arrêt et n'effacent plus le drawdown (T49, T50, T55, T59). Deux
   opérations proches, un retrait visible dans l'historique avant le solde, un dépôt arrivé avec des frais : chacun
   est reporté une seule fois sur le pic (T51 à T53). Un écart durable n'impose qu'une attente de 24 h (T57).
-- **Sortie d'urgence à chaque cotation**, au lieu d'une fois par minute : le 30/11/2011, sortie à 15:00:22 pour
-  -22,30, pour un risque prévu de 21,85 (T37).
+- **Sortie d'urgence à chaque cotation**, au lieu d'une fois par minute : le 30/11/2011, avec une cotation par
+  seconde, sortie à 15:00:22 pour -22,30, pour un risque prévu de 21,85 (T37). Le gain dépend de la fréquence des
+  cotations : avec quatre par minute, sortie à 15:00:30 pour -47,35, au plus haut de la minute.
 - **Messages.** Position sans stop au changement de compte ou à l'arrêt de l'EA : « poser un stop a la main ou
   relancer l'EA (fermeture apres 5 min 30) » (T38, T58). Drawdown « en attente » au relais pendant un écart (T55).
   Pendant l'arrêt de sécurité, la notification d'écart ne promet plus la reprise des entrées (T56).
@@ -132,9 +137,11 @@ redémarrages, notifications), pas la logique de trading.
 
 **Tests et rapports** (`reports/fumee/`) : le script des scénarios donne à la fin le bilan de chaque run (code
 retour, messages ASan/UBSan), compare l'export de T2 à `export_trades_reel.csv` octet pour octet, affiche l'alerte
-de T50 et ajoute une correction de solde (T41b, comptée dans le résultat). Nouveau script `profils_set_v203.sh` :
-les trois profils chargés dans l'émulateur, comparés entre eux et à un run sans paramètre (sortie
-`profils_set_v203.txt`).
+de T50 et ajoute une correction de solde (T41b, comptée dans le résultat). T2b repart d'un dossier vide ; les runs
+de T8 s'appellent t8a, t8b et t8c. Nouveau script `profils_set_v203.sh` : les trois profils chargés dans
+l'émulateur, comparés entre eux (heures, sens, prix, stop, tp, R, motif de sortie) et à un run sans paramètre
+(sortie `profils_set_v203.txt`). `reports/parite/emulateur_runs_v203.txt` : l'en-tête indique le binaire utilisé
+(`emu`, compilation optimisée, sans instrumentation).
 
 **Émulateur** (`tools/mql5emu`) : week-end sans cotation avec minuteur (`--idle-timer`), retard de l'historique
 (`--balance-lag`, `--close-deal-lag-ms`), variables globales posées en cours de run (`--gv-at`), compte changé à
