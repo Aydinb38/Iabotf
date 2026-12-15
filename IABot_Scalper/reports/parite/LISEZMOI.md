@@ -58,8 +58,10 @@ Conditions du run :
 - dépôt 5 000 USD, risque 0,5 %, période 2008-2025, qui contient l'IS des walk-forward ;
 - coûts du préréglage de l'émulateur, différents du modèle Fusion des cycles 2 et 3 :
   - spread constant d'un point (0,1 pip) ;
-  - commission de 7 USD par lot aller-retour, au-dessus des 4,9 à 5,3 USD environ par lot de Fusion Zero sur
-    EURUSD (4,50 USD par 100 000 USD de notionnel) ;
+  - commission de 7 USD par lot aller-retour. Celle de Fusion Zero sur EURUSD (4,50 USD par 100 000 USD de
+    notionnel) va de 4,29 à 7,22 USD par lot sur 2008-2025 selon le cours, environ 4,6 à 5,4 USD en 2023-2025 ;
+    elle ne dépasse 7 USD qu'en 2008, sur 1,7 % des barres de la période (calcul sur les clôtures des barres M1
+    OANDA de l'émulateur) ;
   - aucun glissement.
 
 **Ce ne sont pas des résultats hors échantillon** : la validation qui fait foi est celle des cycles 2-3 (`docs/CYCLE2_RESULTATS.md`,

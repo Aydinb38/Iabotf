@@ -345,7 +345,7 @@ Les scénarios T37 à T48 sont dans `reports/fumee/scenarios_v203.sh`, leurs ré
 | SD-1 | Une opération de solde restée plus de 10 minutes hors de l'historique devenait la référence. À son arrivée, elle était comptée une seconde fois. Un dépôt de 1 000 arrivé avec 15 min de retard provoquait un faux arrêt de sécurité (drawdown affiché 16,6 %). Même effet avec un retrait en Prudent, après un redémarrage, ou avec un historique en avance sur le solde. | Seul un écart positif présent dès le démarrage (historique archivé) devient la référence après 10 minutes. Un écart apparu en cours de route, ou négatif, est une opération en transit : entrées suspendues, notification après 10 minutes, référence après 24 heures seulement. L'arrivée d'une opération déjà comprise dans la référence ne décale pas le pic. Scénario T39, en quatre cas : aucun faux arrêt. *Remplacé à la vérification ciblée (§7, RC-1 et ES-1) par une référence du solde enregistrée.* |
 | SD-2 | Régression de la v2.03. Premier démarrage, ou état perdu, avec un retrait déjà dans le solde mais pas encore dans l'historique : le pic était placé au-dessus de l'equity, du montant du retrait. Il n'était jamais corrigé si le retrait datait de plus d'une heure : faux drawdown. | Pic = equity, moins un éventuel dépôt en transit. Un retrait en transit n'est plus ajouté. Scénario T40. *Simplifié au §7 : pic = equity et référence du solde prise au même instant (une opération en transit y est déjà).* |
 | CV-1 | `InpResetHalt` laissé à `true`, puis changement de compte dans le même terminal : l'arrêt de sécurité de l'autre compte était effacé, et l'EA reprenait les entrées (3 trades au lieu de 0). | La marque du réarmement déjà fait ne dépend plus du compte. L'autre compte reste arrêté, et la notification cite le compte. Pour le réarmer : `false`, puis `true`. Scénario T42. |
-| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les positions sans stop, comme le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position de l'EA reste ouverte : au plus tôt une heure après la notification d'arrêt, puis toutes les heures, et dès la reprise après un redémarrage (T37) ; la notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes. Scénario T38. |
+| TH-2 | Quand la sortie d'urgence échouait (Algo Trading coupé, rejet), l'EA ne prévenait qu'après 330 s, en écrivant « seul son stop la protege » alors que la position n'avait pas de stop. | Notification immédiate : « AUCUN STOP chez le courtier : la fermer a la main ». Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les positions sans stop, comme le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position de l'EA reste ouverte : au plus tôt une heure après la notification d'arrêt, puis toutes les heures, et dès la reprise après un redémarrage (T37, cas b) ; la notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes. Scénario T38. |
 
 ### 6.3 Mineurs
 
@@ -455,15 +455,18 @@ corrigé dans tous les cas (RC-2).
 - Dans le testeur, ce chemin n'est jamais pris : le compteur des positions sans stop n'y est pas tenu. Les trades ne
   changent pas (§9).
 - Scénario T37, cas b (30/11/2011, prix fin : 15 cotations par tranche de 15 s) : la position sort à 15:00:22 à
-  1,33429, pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85 (perte au stop de 21,55
-  pour les 0,05 lot vendus à 1,32990, ligne `ENTREE` du cas a, plus 0,30 de commission estimée ; l'export indique
-  un risque nul, faute de stop chez le courtier).
+  1,33429, pour un stop voulu à 1,33421. Perte nette : 22,30, pour un risque prévu de 21,85. Calcul, d'après la ligne
+  `ENTREE` du cas a (0,05 lot vendu à 1,32990) : 21,55 de perte au stop, plus 0,30 de commission aller-retour
+  estimée par l'EA (`InpCommissionPer100k` = 4,5 pour 100 000 de notionnel : 4,5 × 1,32990 × 0,05). L'émulateur
+  prélève, lui, 0,35 de commission : perte brute de 21,95 à 1,33429, nette de 22,30. L'export des trades du cas b,
+  non archivé, indique un risque nul : l'EA ne calcule ce risque que si le deal d'entrée porte un stop.
 - La sortie se fait au prix du marché. Si le prix saute (annonce, gap), la perte peut dépasser le risque prévu.
   Avec 4 cotations par minute (cas c), la première cotation au-delà du stop est celle de 15:00:30, au plus haut de
   la minute : la même position sort alors pour 47,35. À cette densité, l'ancien contrôle d'une fois par minute la
   faisait sortir à 15:01:00 pour 46,35 (T37 au commit 04e7041). Le gain de la correction dépend donc de la
-  fréquence des cotations : net quand elles sont fréquentes, nul dans cet exemple avec 4 cotations par minute
-  (perte plus forte de 1,00).
+  fréquence des cotations : net quand elles sont fréquentes. Dans cet exemple à 4 cotations par minute, il n'y en a
+  aucun : la perte est même plus forte de 1,00 (sortie au plus haut de la minute, au lieu de l'ouverture de la
+  minute suivante).
 
 ### 7.2 Constats et corrections
 

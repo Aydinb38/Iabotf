@@ -77,7 +77,7 @@ redémarrages, notifications), pas la logique de trading.
   courtier : la fermer a la main » (T38). Les messages d'arrêt de l'EA et de démarrage refusé comptent aussi les
   positions sans stop, comme le rappel « ARRETE », envoyé pendant l'arrêt de sécurité tant qu'une position de l'EA
   reste ouverte : au plus tôt une heure après la notification d'arrêt, puis toutes les heures, et dès la reprise
-  après un redémarrage (T37). La notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes.
+  après un redémarrage (T37b). La notification qui déclenche l'arrêt ne donne que le nombre de positions ouvertes.
 - **Opération de solde en transit plus de 10 minutes** : elle n'est plus prise comme référence avant 24 heures, donc
   plus comptée deux fois à son arrivée (faux arrêt sur un dépôt en retard de 15 min, T39).
 - **Premier démarrage avec un retrait en transit** : pic = equity, et non plus equity + retrait (faux drawdown, T40).
@@ -101,7 +101,7 @@ redémarrages, notifications), pas la logique de trading.
   seconde, sortie à 15:00:22 pour -22,30, pour un risque prévu de 21,85 (T37b ; calcul du risque :
   `docs/REVUE.md` §7.1). Le gain dépend de la fréquence des cotations : avec quatre par minute, sortie à 15:00:30
   pour -47,35, au plus haut de la minute, contre -46,35 à 15:01:00 avec l'ancien contrôle (T37 au commit
-  04e7041) : aucun gain dans cet exemple à cette densité.
+  04e7041) : aucun gain dans cet exemple à cette densité, la perte est même plus forte de 1,00.
 - **Messages.** Position sans stop au changement de compte ou à l'arrêt de l'EA : « poser un stop a la main ou
   relancer l'EA (fermeture apres 5 min 30) » (T38, T58). Drawdown « en attente » au relais pendant un écart (T55).
   Pendant l'arrêt de sécurité, la notification d'écart ne promet plus la reprise des entrées (T56).

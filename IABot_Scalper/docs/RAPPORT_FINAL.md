@@ -199,8 +199,8 @@ Détail dans `docs/REVUE.md`.
   - La sortie d'urgence a lieu à chaque cotation, et non plus une fois par minute. Le 30/11/2011, avec une
     cotation par seconde dans l'émulateur, la position sort à 15:00:22 pour 22,30, pour un risque prévu de 21,85
     (calcul : `docs/REVUE.md` §7.1). Avec quatre cotations par minute seulement, elle sort à 15:00:30 pour 47,35
-    (46,35 à 15:01:00 avant la correction) : le gain dépend de la fréquence des cotations, et il est nul dans cet
-    exemple à cette densité.
+    (46,35 à 15:01:00 avant la correction) : le gain dépend de la fréquence des cotations. Dans cet exemple, à
+    cette densité, il n'y en a aucun : la perte est même plus forte de 1,00.
 - **Contre-vérification des corrections.** 3 relecteurs chargés de les mettre en défaut, puis 3 vérificateurs qui
   ont refait chaque essai.
   - 11 constats distincts : 1 important, 10 mineurs. Dix sont corrigés dans la v2.03 finale ; le onzième est
