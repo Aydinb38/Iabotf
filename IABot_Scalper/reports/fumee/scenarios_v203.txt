@@ -294,9 +294,12 @@ retard de 5 s : entree refusee, motif ecrit
 2025.10.01 14:45:00,2025.10.01 11:45:00,ENTREE,0,sens=VENTE lots=0.15 bid=1.17378 ask=1.17379 prix_execute=1.17378 stop=1.17538 risque_pct=0.50
 2025.10.01 15:00:00,2025.10.01 12:00:00,REFUS,1,solde pas encore explique par l'historique (ecart 4.42) : pic et drawdown en attente
 ### T37 arret de securite avec une position sans stop, puis stop voulu franchi (30/11/2011, une cotation par seconde) : sortie d'urgence maintenue pendant l'arret
+a) vente ouverte a 15:00:00 sans stop (pose refusee), puis EA arrete (etat enregistre a 15:00:00)
 2011.11.30 15:00:00  NOTIFICATION: IABot_Scalper EURUSD : STOP ABSENT sur la position #2000 (pose refusee), nouvel essai a chaque minute
 state saved at 2011.11.30 15:00:00 with 1 open position(s), balance 4999.82
 rc=0
+2011.11.30 15:00:00,2011.11.30 13:00:00,ENTREE,0,sens=VENTE lots=0.05 bid=1.32990 ask=1.32991 prix_execute=1.32990 stop=1.33421 risque_pct=0.50
+b) reprise depuis cet etat, arret de securite pose (premiere cotation a 15:00:16) : rappel ARRETE, puis sortie d'urgence pendant l'arret
 2011.11.30 15:00:17  NOTIFICATION: IABot_Scalper EURUSD ARRETE : 1 position(s) encore ouverte(s) malgre l'arret ; 1 SANS STOP chez le courtier : poser un stop a la main ou la fermer (apres 5 min 30 de detention)
 2011.11.30 15:00:22  NOTIFICATION: IABot_Scalper EURUSD : position #2000 fermee par l'EA apres 22 s (aucun stop chez le courtier, prix au-dela du stop voulu) : AVANT la duree minimale
 2011.11.30 15:01:16  NOTIFICATION: IABot_Scalper EURUSD : equity 4977.70, DD 14.77%, ARRETE
