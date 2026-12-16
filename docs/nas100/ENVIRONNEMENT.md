@@ -114,11 +114,13 @@ réserve est « partiellement dévoilée » (`JOURNAL_ESSAIS.md` § 3.8). Ce seg
 
 L'exploration (2011-2018, `docs/nas100/JOURNAL_ESSAIS.md` §1) n'a trouvé aucun avantage qui survive aux coûts sur des
 durées de quelques secondes à quelques minutes : l'écart achat/vente y mange le mouvement attendu. Le seul candidat
-qui tient est intrajournalier : environ un trade tous les deux jours, gardé une heure et demie en moyenne, jamais la
-nuit. Le robot livré est donc un robot **intrajournalier rapide**, pas un robot à haute fréquence.
+retenu par l'exploration est intrajournalier (en échec au test final : `docs/nas100/RAPPORT_FINAL.md`) : environ un
+trade tous les deux jours, gardé une heure et demie en moyenne, jamais la nuit. Le robot est donc un robot
+**intrajournalier rapide**, pas un robot à haute fréquence.
 
 « IA » désigne ici un modèle statistique qui s'adapte : la bande de bruit est recalculée chaque jour sur les
-dernières séances, et les réglages sont choisis de nouveau tous les six mois en marche avant. Un filtre appris
+dernières séances, et les réglages étaient re-sélectionnés tous les six mois en marche avant, hors du robot (sans
+objet depuis l'échec du test final). Un filtre appris
 (apprentissage automatique) a été testé et écarté : il n'améliorait pas le hors-échantillon.
 
 ## 6. Refaire les calculs

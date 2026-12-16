@@ -14,7 +14,7 @@ des essais (`JOURNAL_ESSAIS.md`), qui reste la référence pour les chiffres.
 | Moteur de recherche : fuites du futur | relecteur | 22 scripts écrits, rapport interrompu ; rejoués par l'auteur | Aucune fuite ; deux dépendances au futur sans effet, décrites au § 4 |
 | Robot MQL5 : logique en conditions réelles et conformité au langage | deux relecteurs puis un vérificateur | terminé | 1 constat bloquant, 2 majeurs, 10 mineurs ; tous corrigés sauf les points de spécification et de documentation (§ 5) |
 | Corrections du robot (contre-revue) | deux nouveaux relecteurs (conformité MQL5 ; attaques dans un émulateur à pannes), puis un vérificateur par relecteur | terminé | 12 constats : 3 majeurs, 8 mineurs, 1 information ; tous corrigés sauf trois trous du journal d'exécution dans des cas très rares (§ 5) ; testeur inchangé |
-| Documents de clôture (rapport final, validation, guide, journal § 5, README) | deux vérificateurs : chiffres recalculés depuis les fichiers de résultats ; conformité au protocole pré-enregistré | terminé | 36 constats, 27 distincts : 7 erreurs (chiffre de la réécriture du moteur, conclusion du § 4.5 citée inexactement, usage en démonstration après un ÉCHEC, dépôt du testeur, fourchette du Sharpe dégonflé, usage de la période de décision, effet de la décision anticipée), 15 imprécisions, 5 suggestions ; tous corrigés ; aucun chiffre du test final n'a changé |
+| Documents de clôture (rapport final, validation, guide, journal § 5, README) | deux vérificateurs : chiffres recalculés depuis les fichiers de résultats ; conformité au protocole pré-enregistré | terminé | Tour 1 : 36 constats, 27 distincts : 7 erreurs (chiffre de la réécriture du moteur, conclusion du § 4.5 citée inexactement, usage en démonstration après un ÉCHEC, dépôt du testeur, fourchette du Sharpe dégonflé, usage de la période de décision, effet de la décision anticipée), 15 imprécisions, 5 suggestions. Tour 2, sur les corrections : 21 constats, 17 distincts : 3 erreurs (porte de la statistique t comptée à tort comme dépendant de 2021, deux passages du guide contraires au code : lignes de journal jamais écrites au testeur, message cité avec un faux préfixe), 11 imprécisions, 3 suggestions. Tous corrigés ; aucun chiffre du test final n'a changé. Sorties : `reports/nas100/relecture_cloture_tour1.txt`, `relecture_cloture_tour2.txt` |
 | Compilation dans MetaEditor, essai sur un compte de démonstration | — | **non fait** (impossible depuis cet environnement) | Essai en démonstration exclu depuis l'échec du test final (ne pas utiliser le robot, ni en réel ni en démonstration) ; la compilation dans MetaEditor reste à faire pour qui veut l'étudier dans le testeur (guide d'installation) |
 
 **Limite à connaître.** Les relectures ont été lancées trois fois ; une limite d'utilisation de la session a coupé
@@ -60,7 +60,7 @@ sous le seuil de 0,95. **Aucun constat bloquant** : rien ne fausse les résultat
 | C07 | mineur | Le garde-fou git passait en silence si git échouait et ne vérifiait pas la publication | Toute erreur git arrête le script ; le commit doit être présent sur le dépôt distant |
 | C08 | mineur | Transparence incomplète sur ce qui est déjà connu de la réserve | Journal § 3.8 réécrit : chronologie, chiffres connus, statistiques descriptives calculées par erreur sur 2026, pronostic de l'auteur |
 | C09 | mineur | « Regardée trois fois » sous-estimait l'usage de la période de décision | Liste complète des usages au journal § 3.7 |
-| C10 | mineur | Les portes facteur de profit, t et efficacité tiennent à deux années | Tableau « une année retirée » au journal § 3.7 (sans 2021 : facteur de profit 1,25, t 2,02, efficacité 0,40) |
+| C10 | mineur | Les portes facteur de profit, t et efficacité tiennent à deux années | Tableau « une année retirée » au journal § 3.7 (sans 2021 : facteur de profit 1,245, t 2,02, efficacité 0,40) |
 | C11 | mineur | DSR : formule juste, entrées hétérogènes | Fourchette 0,58 à 0,94 selon la lecture, publiée ; la porte reste non franchie |
 | C12 | mineur | « Le résultat ne dépend plus du délai » : vrai seulement si l'ordre part avant l'heure pile | Texte corrigé (journal § 3.5, SPEC) ; le robot mesure désormais l'instant d'exécution par rapport à l'heure pile (colonne `ecart_heure_pile_s`) |
 | C13 | mineur | Les réglages livrés expirent le 31/12/2026 et la suite n'était pas écrite | Règle de re-sélection semestrielle écrite (journal § 4.6) et outillée (`reselect.py`) |
@@ -193,5 +193,6 @@ dans le dépôt, marqué NON VALIDÉ (`REGLES.md` § 8.4), comme documentation. 
   l'émulateur du dépôt (traduction puis compilation stricte), ce qui détecte la plupart des erreurs mais pas toutes ;
 - **vérifier les caractéristiques du symbole chez son courtier** (nom, taille du contrat, pas de volume, distance
   minimale des stops, heures de cotation, écart en séance) : le guide d'installation donne la liste ;
-- **le rejouer dans le testeur de stratégie seulement**, en sachant qu'un tel rejeu porte sur des années déjà vues
-  et n'a aucune valeur de validation.
+- **le rejouer dans le testeur de stratégie seulement**, en sachant qu'un tel rejeu porte en tout ou partie sur des
+  périodes déjà vues (jusqu'au 30/11/2026) et que, même sur des données postérieures, un rejeu sans protocole écrit
+  d'avance n'a aucune valeur de validation.

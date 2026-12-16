@@ -27,7 +27,7 @@ def write_presets(k, nlook, sl, tp, max_tr, note=""):
     written = []
     for name, risk, day, dd, minlot in PROFILS:
         lines = [f"; IABot NAS100 - profil {name} : risque {num(risk)} % par trade" + (f" - {note}" if note else ""),
-                 "; Non valide au sens strict : compte de demonstration d'abord (docs/nas100/RAPPORT_FINAL.md)",
+                 "; ECHEC du test final : ne pas utiliser, ni en reel ni en demonstration (docs/nas100/RAPPORT_FINAL.md)",
                  f"InpBandK={num(k)}",
                  f"InpNoiseDays={int(nlook)}",
                  "InpGapMin=0.1",

@@ -603,8 +603,8 @@ s'il n'existe pas.
 **Conséquences.**
 
 - **Ne pas l'utiliser, ni en réel ni en démonstration** (§ 4.5) : l'usage en démonstration était la suite prévue
-  pour l'issue NON CONCLUANT, pas pour un ÉCHEC. Conformément à `REGLES.md` § 8.4, le robot reste dans le dépôt,
-  marqué NON VALIDÉ, comme documentation du code ; son guide n'est conservé qu'à ce titre, avec cet avertissement en
+  pour l'issue NON CONCLUANT, pas pour un ÉCHEC. Le robot reste dans le dépôt, marqué NON VALIDÉ comme le demande
+  `REGLES.md` § 8.4, comme documentation du code ; son guide n'est conservé qu'à ce titre, avec cet avertissement en
   tête, et un rejeu dans le testeur de stratégie, à titre d'étude, n'a aucune valeur de validation. Après le test,
   seuls le commentaire d'en-tête et la description du robot ont changé (avertissement de l'échec) ; la traduction
   de l'émulateur est identique hors commentaires, le comportement est inchangé.
@@ -614,5 +614,10 @@ s'il n'existe pas.
   aucun profil ne sont livrés, et la règle de re-sélection de janvier 2027 est sans objet, puisqu'il n'y a plus de
   réglages à tenir à jour. Les valeurs par défaut du robot (réglages de la première fenêtre) ne sont pas une
   recommandation. La phase 6 de `REGLES.md` (déploiement : démonstration, VPS, suivi) n'est pas engagée.
+- **Écart à `REGLES.md` § 8.4, déclaré.** En cas d'échec, les règles prévoient un retour à la conception (trois
+  cycles au plus) avant de livrer le meilleur candidat marqué NON VALIDÉ, de déconseiller l'argent réel et de
+  proposer des pistes. Aucun nouveau cycle n'est lancé : toutes les données du dépôt ont été vues, et un nouveau
+  cycle ne pourrait être jugé que sur des données postérieures au 30/11/2026. Les pistes sont au § 6 de
+  `RAPPORT_FINAL.md`.
 - La période 2025-07 → 2026-11 est consommée : toute nouvelle variante devra être jugée sur des données postérieures
   au 30/11/2026.

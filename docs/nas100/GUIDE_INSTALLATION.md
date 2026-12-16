@@ -40,16 +40,17 @@ Au démarrage, le robot écrit dans le journal (onglet **Journal** du testeur) :
 | Ligne du journal | Ce qu'il faut vérifier |
 |---|---|
 | `démarré sur USTEC \| k=… mémoire=… séances …` | Les réglages sont bien ceux que vous avez choisis |
-| `horloge - serveur …, New York … (serveur = New York + 7.0 h)` | Le décalage correspond au serveur de votre courtier : vérifiez l'heure des premières entrées (§4) |
 | `contrat USTEC - 1 point d'indice sur 1 lot = 1.00 USD \| lot minimal 0.1, pas 0.1 …` | Valeur du point et lot minimal de **votre** courtier : ils servent au calcul du §6 |
 | `ATTENTION - ce symbole ne ressemble pas à un Nasdaq 100` | Le symbole choisi dans le testeur n'est pas le bon |
-| `historique M1 insuffisant - 23 séance(s) complète(s) trouvée(s), 60 nécessaires` | Le courtier ne fournit pas assez d'historique M1 avant le début du test : commencez le test plus tard (§7). Le robot ne trade pas tant qu'il manque de l'historique, et le redemande tout seul chaque minute |
-| `ATTENTION - horloge automatique : un changement d'heure a eu lieu pendant la période que le robot relit…` | Normal pendant les premières semaines si un changement d'heure est récent : voir §4 |
+| `historique M1 insuffisant - 23 séance(s) complète(s) trouvée(s), 60 nécessaires` | Le courtier ne fournit pas assez d'historique M1 avant le début du test : commencez le test plus tard (§7). Le robot ne trade pas tant qu'il en manque ; le « remède » qu'il écrit à la suite vise un terminal connecté |
+
+Dans le testeur, le mode d'horloge automatique devient « Serveur = New York + N heures » sans rien écrire au journal
+(§4). Les lignes `horloge - …` et `ATTENTION - horloge automatique…` ne sont écrites que sur un terminal connecté.
 
 Chaque jour de bourse, à 09:30 (New York), il écrit le plan du jour :
 
 ```
-IABot NAS100: Écart d'ouverture +0.42 x mouvement typique -> achats seulement | ouverture 25010.50, veille 24925.10, mouvement typique 0.78% | stop 97.54 pts, objectif 195.08 pts
+IABot NAS100: Écart d'ouverture +0.44 x mouvement typique -> achats seulement | ouverture 25010.50, veille 24925.10 (séance du 2026.03.12), mouvement typique 0.78% | stop 97.54 pts, objectif 195.08 pts
 ```
 
 Le **panneau** en haut à gauche du graphique (mode visuel du testeur) affiche en continu l'heure de New York, l'état
@@ -166,11 +167,13 @@ C'est une protection, pas une panne. Ne relevez pas la limite `Risque maximal ac
 | Dépôt, levier | 10 000 et le levier par défaut du testeur, comme les simulations du dépôt (il s'agit d'étudier le robot, pas de préparer un compte) |
 | Paramètres | Valeurs par défaut (§5) ; `Horloge du serveur` selon le §4 |
 
-Comparez ensuite avec les repères du [`RAPPORT_FINAL.md`](RAPPORT_FINAL.md) : nombre de trades (une centaine par an),
-part des trades gagnants, profit factor. Votre résultat dépendra des cotations et de l'écart de **votre** courtier ;
-un écart de quelques dixièmes de profit factor entre deux courtiers est normal sur une seule année. Un tel rejeu
-porte sur des années déjà vues par la recherche : il n'a aucune valeur de validation et ne remplace pas un test sur
-des données futures.
+Les repères du [`RAPPORT_FINAL.md`](RAPPORT_FINAL.md) (nombre de trades, part des trades gagnants, profit factor)
+viennent de la marche avant, dont les réglages changent chaque semestre : un rejeu à réglages fixes est une autre
+simulation et ne s'y compare pas directement. Pour s'en approcher, reprenez les réglages de chaque semestre
+([`VALIDATION.md`](VALIDATION.md) § 2 et § 6) ; même ainsi, le résultat dépendra des cotations et de l'écart de
+**votre** courtier. Un tel rejeu porte en tout ou partie sur des périodes déjà vues par la recherche (jusqu'au
+30/11/2026) ; même sur des données postérieures, un rejeu sans protocole écrit d'avance n'a aucune valeur de
+validation.
 
 Pour exporter la liste des trades d'un test (comparaison trade par trade), mettez `Testeur : exporter les trades` sur
 `true` : le fichier est écrit dans le dossier commun de MetaTrader.
@@ -189,59 +192,62 @@ Pour exporter la liste des trades d'un test (comparaison trade par trade), mette
   la position, donne une alerte et ne prend plus de nouvelle entrée ce jour-là.
 - **Coupure pendant une position** : le stop et l'objectif sont chez le courtier, ils restent actifs. Seules la
   sortie suiveuse et la sortie de 15:55 demandent que le terminal tourne. **Si le terminal reste éteint jusqu'après
-  15:55, la position reste ouverte avec son stop** : elle doit être fermée à la main.
+  15:55, la position reste ouverte avec son stop** tant que le terminal est éteint.
 - **Dépôt ou retrait** : le robot le détecte et ajuste son sommet de capitaux ; le drawdown en % n'est pas faussé.
 - **Numéro magique.** Le robot reconnaît ses positions à son `Numéro magique` : deux exemplaires sur le même compte
   et le même symbole devraient en avoir deux différents.
 - **Les coupe-circuits regardent tout le compte.** La perte journalière et le drawdown sont mesurés sur les capitaux
   du compte entier : des positions manuelles ou d'autres robots les déclenchent aussi.
 - **Réarmement.** Laissé sur `true`, `Réarmer le robot après un arrêt drawdown` réarme le robot à **chaque**
-  redémarrage : remettez-le sur `false` dès que le robot est reparti.
+  redémarrage : ce réglage n'est prévu que pour un réarmement ponctuel.
 
-## 9. Messages et remèdes
+## 9. Messages du robot
 
-Ce tableau documente les messages du code. La plupart ne peuvent apparaître que sur un terminal connecté, usage
-exclu par la conclusion du test final.
+Ce tableau documente les messages du code et ce que fait le robot. La plupart ne peuvent apparaître que sur un
+terminal connecté, usage exclu par la conclusion du test final.
 
-| Message (onglet Experts ou panneau) | Sens | Que faire |
+| Message (journal ou panneau) | Sens | Ce que fait le robot, remarque |
 |---|---|---|
-| `Trading automatique désactivé dans le terminal` | Bouton Algo Trading éteint | Rien : le robot ne trade pas |
-| `Trading non autorisé pour ce robot` | Case « Autoriser le trading algorithmique » non cochée | Rien : le robot ne trade pas |
-| `historique M1 insuffisant` | Pas assez de séances M1 en mémoire | §3 : commencer le test plus tard |
-| `cause probable - l'horloge du serveur n'est pas encore mesurée…` (après le message précédent) | Régime d'horloge pas encore appris, et un changement d'heure tombe dans les 60 séances relues | Si vous connaissez le régime de votre courtier, choisissez-le dans `InpServerClock` (§4) ; sinon le robot reprend seul quand le régime est mesuré ou que le changement d'heure sort des séances relues (jusqu'à trois mois selon la date d'installation ; un mois dans nos essais) |
-| `Signal ignoré - Écart trop large (…)` | L'écart du courtier dépassait 8 % de la distance du stop au moment du signal | Rien : le trade est sauté. Si c'est fréquent, l'écart de ce courtier est trop élevé pour ce robot |
-| `Signal non exécuté - Lot minimal … capital trop faible pour ce stop` | Voir §6 | Dans le testeur : un dépôt plus élevé (§6) |
-| `SL/TP trop proches du prix (niveau de stops du courtier)` | Le courtier impose une distance minimale supérieure au stop | Rare sur un indice ; si c'est systématique, le robot ne convient pas aux conditions de ce courtier |
-| `échec ACHAT … retcode=…` | Ordre refusé (requote, marché fermé, marge) | Le robot réessaie quelques fois puis abandonne ce signal. Notez le code si cela se répète |
+| `Trading automatique désactivé dans le terminal` | Bouton Algo Trading éteint | Le robot ne trade pas |
+| `Trading non autorisé pour ce robot` | Case « Autoriser le trading algorithmique » non cochée | Le robot ne trade pas |
+| `historique M1 insuffisant` | Pas assez de séances M1 en mémoire | Pas de trade tant qu'il en manque. Dans le testeur : commencer le test plus tard (§3) |
+| `cause probable - l'horloge du serveur n'est pas encore mesurée…` (après le message précédent) | Terminal connecté, horloge automatique : régime du serveur pas encore appris, et un changement d'heure tombe dans les 60 séances relues | Le robot reprend seul quand le régime est mesuré ou que le changement d'heure sort des séances relues (jusqu'à trois mois selon la date d'installation ; un mois dans nos essais). Un régime choisi dans `InpServerClock` (§4) supprime cette attente |
+| `Signal non exécuté - Écart trop large (…)` | L'écart du courtier dépassait 8 % de la distance du stop au moment du signal | Le trade est sauté. Fréquent, ce message signale un écart trop élevé pour ce robot |
+| `Signal non exécuté - Lot minimal … capital trop faible pour ce stop` | Voir §6 | Le trade est sauté. Dans le testeur : un dépôt plus élevé (§6) |
+| `SL/TP trop proches du prix (niveau de stops du courtier)` | Le courtier impose une distance minimale supérieure au stop | Rare sur un indice ; systématique, il signale que le robot ne convient pas aux conditions de ce courtier |
+| `échec ACHAT … retcode=…` | Ordre refusé (requote, marché fermé, marge) | Le robot réessaie quelques fois puis abandonne ce signal ; le code de retour indique la cause |
 | `stop impossible à poser -> fermeture immédiate par sécurité` | Le courtier a ouvert la position sans accepter le stop (trois essais) | Voir l'alerte suivante |
-| Alerte `le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui` | Le stop a été refusé ; la position est fermée. Panneau : `Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop` | **Agir** : vérifier les conditions du compte (niveau de stops, mode d'exécution). Le robot reprend le lendemain ; si le refus persiste, il refermera de même |
-| `stop manquant reposé` | Une position du robot était sans stop (redémarrage, stop retiré ou refusé à l'ouverture) | Rien : le stop est reposé. Si c'est fréquent, signalez-le |
-| `position sans stop, pose refusée -> fermeture par sécurité` | Le stop n'a pas pu être reposé | Rien : la position est fermée |
-| `ordre exécuté mais position pas encore visible` | Le serveur a répondu avant que la position n'apparaisse | Rien : le robot termine au battement suivant (stop vérifié) |
-| `réponse du serveur perdue … ordre d'entrée non renvoyé` | Délai dépassé ou connexion coupée pendant l'envoi. Panneau : `Réponse du serveur perdue : résultat de l'ordre inconnu, vérifié pendant une minute` | Rien : le robot ne renvoie jamais une entrée dans ce cas (elle a pu passer). Si la position apparaît, il vérifie son stop ; vérifiez la connexion |
-| `réponse du serveur perdue et aucune position en 60 secondes - ordre d'entrée tenu pour non exécuté` | Suite du message précédent : l'ordre n'est pas passé | Rien ; vérifiez la connexion si cela se répète |
-| `réponse du serveur perdue mais position soldée - clôture tenue pour exécutée` | Réponse perdue pendant une clôture, mais la position est bien fermée | Rien : la sortie est relue dans l'historique |
-| `position déjà soldée chez le courtier - sortie lue dans l'historique` | Le stop ou l'objectif a été touché juste avant la clôture demandée par le robot | Rien |
-| Alerte `clôture impossible depuis plus d'une minute` | Une position doit être fermée et ne peut pas l'être (trading algorithmique coupé, marché fermé, connexion) | **Agir** : rallumer Algo Trading, vérifier la connexion ; sinon fermer à la main. L'alerte revient toutes les heures |
-| `Historique M1 en cours de synchronisation` | Le terminal télécharge l'historique (démarrage, reconnexion) | Attendre ; la décision du jour est prise dès que c'est fini |
-| Alerte `historique M1 toujours en cours de synchronisation après 5 minutes - pas de trade` | L'historique ne se synchronise pas | Vérifier la connexion ; ouvrir un graphique M1 du symbole |
-| `Horloge automatique : décalage du serveur pas encore mesuré` (panneau) | Le terminal n'est pas encore connecté au serveur | Attendre la connexion ; si cela dure, vérifier la connexion, l'horloge et le fuseau de l'ordinateur (§4) |
-| `En attente de la première cotation de 09:30` | La bougie de l'ouverture n'est pas encore arrivée | Rien (une minute au plus) |
-| `Pas de cotation récente à l'ouverture de 09:30 - pas de trade` | Aucune cotation dans le quart d'heure avant l'ouverture | Rien : pas de trade ce jour-là ; vérifiez l'historique si cela se répète |
-| `ATTENTION - données inhabituelles : clôture de la veille prise sur la séance du …` | La séance de la veille manque ou est incomplète dans l'historique | Normal après une fermeture exceptionnelle du marché (vous pouvez ajouter la date à `InpSkipDates`) ; sinon, vérifiez l'historique M1 |
-| `contrôle de … min abandonné - données M1 de la séance indisponibles` | Les bougies M1 n'ont pas pu être lues pendant une minute | Rien ; si cela se répète, vérifier que le test est lancé en M1 (§7) |
-| Alerte `le serveur du courtier ne suit pas l'heure de New York` | Le robot a mesuré le régime d'horloge du serveur | Rien : il en tient compte. Si l'alerte dit `Ne changez pas InpServerClock pour l'instant`, ne touchez à rien : la seconde alerte donnera le réglage manuel, que vous pourrez reporter (§4) |
-| `perte journalière maximale atteinte` | Coupe-circuit du jour | Rien : le robot reprend le lendemain |
-| `DRAWDOWN MAXIMAL ATTEINT - robot arrêté` | Coupe-circuit général | **Ne pas réarmer par réflexe.** Cherchez d'abord la cause (coûts, horloge, historique) ; si vous décidez de reprendre l'étude, mettez une fois `Réarmer le robot après un arrêt drawdown` sur `true`, validez, puis remettez-le sur `false` |
-| `mouvement de fonds détecté` | Dépôt ou retrait | Rien |
-| `journal d'exécution indisponible` | Le fichier CSV de suivi est ouvert dans un autre programme | Fermez-le dans Excel. Les ordres ne sont pas affectés |
+| Alerte `le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui` | Le stop a été refusé ; la position est fermée. Panneau : `Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop` | Le robot reprend le lendemain ; si le refus persiste, il refermera de même. La cause est dans les conditions du compte (niveau de stops, mode d'exécution) |
+| `stop manquant reposé` | Une position du robot était sans stop (redémarrage, stop retiré ou refusé à l'ouverture) | Le stop est reposé à la distance du jour, comptée depuis le prix d'entrée (l'objectif aussi, s'il manquait) |
+| `position sans stop, pose refusée -> fermeture par sécurité` | Le stop n'a pas pu être reposé | La position est fermée |
+| `ordre exécuté mais position pas encore visible` | Le serveur a répondu avant que la position n'apparaisse | Le robot termine au battement suivant (stop vérifié) |
+| `réponse du serveur perdue … ordre d'entrée non renvoyé` | Délai dépassé ou connexion coupée pendant l'envoi. Panneau : `Réponse du serveur perdue : résultat de l'ordre inconnu, vérifié pendant une minute` | Le robot ne renvoie jamais une entrée dans ce cas (elle a pu passer). Si la position apparaît, il vérifie son stop |
+| `réponse du serveur perdue et aucune position en 60 secondes - ordre d'entrée tenu pour non exécuté` | Suite du message précédent : l'ordre n'est pas passé | Rien de plus ; répété, ce message signale une connexion instable |
+| `réponse du serveur perdue mais position soldée - clôture tenue pour exécutée` | Réponse perdue pendant une clôture, mais la position est bien fermée | La sortie est relue dans l'historique |
+| `position déjà soldée chez le courtier - sortie lue dans l'historique` | Le stop ou l'objectif a été touché juste avant la clôture demandée par le robot | Rien de plus |
+| Alerte `clôture impossible depuis plus d'une minute` | Une position doit être fermée et ne peut pas l'être (trading algorithmique coupé, marché fermé, connexion) | Le robot réessaie ; l'alerte revient toutes les heures. La position garde son stop chez le courtier |
+| `Historique M1 en cours de synchronisation` | Le terminal télécharge l'historique (démarrage, reconnexion) | La décision du jour est prise dès que c'est fini |
+| Alerte `historique M1 toujours en cours de synchronisation après 5 minutes - pas de trade` | L'historique ne se synchronise pas | Le robot continue d'attendre ; pas de trade avant la synchronisation |
+| `Horloge automatique : décalage du serveur pas encore mesuré` (panneau) | Le terminal n'est pas encore connecté au serveur | Aucune décision avant la première mesure (§4) |
+| `En attente de la première cotation de 09:30` | La bougie de l'ouverture n'est pas encore arrivée | Une minute au plus |
+| `Pas de cotation récente à l'ouverture de 09:30 - pas de trade` | Aucune cotation dans le quart d'heure avant l'ouverture | Pas de trade ce jour-là |
+| `ATTENTION - données inhabituelles : clôture de la veille prise sur la séance du …` | La séance de la veille manque ou est incomplète dans l'historique | Normal après une fermeture exceptionnelle du marché (la date peut être ajoutée à `InpSkipDates`) ; sinon, l'historique M1 est incomplet |
+| `contrôle de … min abandonné - données M1 de la séance indisponibles` | Les bougies M1 n'ont pas pu être lues pendant une minute | Le contrôle est abandonné. Dans le testeur, vérifier que le test est lancé en M1 (§7) |
+| Alerte `le serveur du courtier ne suit pas l'heure de New York` | Terminal connecté : le robot a mesuré le régime d'horloge du serveur | Il en tient compte. Si le changement d'heure américain est mesuré avant l'européen, l'alerte dit `Ne changez pas InpServerClock pour l'instant` ; au changement européen suivant, une nouvelle alerte donne le réglage manuel équivalent (§4) |
+| `perte journalière maximale atteinte` | Coupe-circuit du jour | Plus de trade ce jour-là ; le robot reprend le lendemain |
+| `DRAWDOWN MAXIMAL ATTEINT (…) - robot arrêté` | Coupe-circuit général | Le robot reste arrêté, redémarrage compris, jusqu'à un réarmement explicite (`Réarmer le robot après un arrêt drawdown` sur `true`, une seule fois) |
+| `mouvement de fonds détecté` | Dépôt ou retrait | Le sommet de capitaux est ajusté ; le drawdown en % est inchangé |
+| `journal d'exécution indisponible` | Le fichier CSV de suivi est ouvert dans un autre programme qui le verrouille | Les ordres ne sont pas affectés ; les lignes ne sont pas écrites tant que le fichier reste verrouillé |
 
 ## 10. Le journal d'exécution
 
-Le robot écrit une ligne par ordre dans `MQL5/Files/IABot_NAS100_execution_<symbole>_<numéro magique>.csv`
-(menu **Fichier → Ouvrir le dossier des données**, puis `MQL5/Files`). Le fichier s'ouvre dans un tableur.
-Fermez-le après lecture : tant qu'il est ouvert dans Excel, le robot ne peut plus y écrire (les ordres ne sont pas
-affectés, mais les lignes de la journée sont perdues).
+Le robot écrit une ligne par ordre dans `IABot_NAS100_execution_<symbole>_<numéro magique>.csv` (sauf en
+optimisation). Sur un terminal connecté, le fichier est dans `MQL5/Files` (menu **Fichier → Ouvrir le dossier des
+données**). Dans le testeur, il est écrit dans le dossier `MQL5/Files` de l'agent de test (`Tester/Agent-…`), pas
+dans celui du terminal : le robot le vide au début de chaque test, et MetaTrader peut l'effacer à la fin du test
+(MetaQuotes, « MQL5 Programming for Traders », chapitre sur les fichiers). L'export des trades (§7), écrit dans le
+dossier commun, reste après le test. Le fichier s'ouvre dans un tableur. Tant qu'un autre programme le garde ouvert et
+verrouillé, le robot ne peut plus y écrire : les ordres ne sont pas affectés, mais ces lignes sont perdues.
 
 | Colonne | Contenu |
 |---|---|
@@ -261,5 +267,5 @@ Le panneau du graphique et le message d'arrêt du robot donnent le résumé (moy
 
 Envoyez :
 - la ligne de l'onglet **Erreurs** de MetaEditor (problème de compilation) ;
-- ou les 30 dernières lignes de l'onglet **Experts** (terminal) ou **Journal** (testeur) ;
-- la ligne `contrat …` et la ligne `horloge …` écrites au démarrage.
+- ou les 30 dernières lignes de l'onglet **Journal** du testeur ;
+- la ligne `démarré sur …` et la ligne `contrat …` écrites au démarrage.

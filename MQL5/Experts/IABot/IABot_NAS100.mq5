@@ -2,10 +2,11 @@
 //|                                                 IABot_NAS100.mq5 |
 //|      Robot intrajournalier du Nasdaq 100 (CFD USTEC/NAS100/US100) |
 //|                                                                  |
-//|  Idée (mesurée sur 2011-2026, voir docs/nas100) : quand l'indice |
-//|  ouvre en écart par rapport à la veille ET que la séance part    |
-//|  dans le même sens plus fort que d'habitude à cette heure-là,    |
-//|  le mouvement a tendance à se prolonger jusqu'à la clôture       |
+//|  Idée (mesurée sur 2011 -> 2025-06, contredite par le test final |
+//|  2025-07 -> 2026-11, voir docs/nas100) : quand l'indice ouvre en |
+//|  écart par rapport à la veille ET que la séance part dans le     |
+//|  même sens plus fort que d'habitude à cette heure-là, le         |
+//|  mouvement avait tendance à se prolonger jusqu'à la clôture      |
 //|  (flux de couverture de fin de journée).                         |
 //|                                                                  |
 //|  Règle :                                                         |

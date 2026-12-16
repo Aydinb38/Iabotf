@@ -38,7 +38,7 @@ suivants. Seuls ces six mois « jamais vus » comptent dans le résultat.
 |---|---|---|---|
 | Trades hors échantillon | ≥ 200 | 762 | franchie |
 | Profit factor net de coûts | ≥ 1,25 | 1,33 | franchie, mais dépend de 2021 (journal § 3.7 : sans 2021, PF 1,245) |
-| Espérance, statistique t | ≥ 2 | +5,0 pb par trade, t = 2,93 | franchie, mais dépend de 2021 (sans 2021 : t = 2,02) |
+| Espérance, statistique t | ≥ 2 | +5,0 pb par trade, t = 2,93 | franchie, de justesse sans 2021 (t = 2,02) |
 | **Sharpe dégonflé (DSR)** | **≥ 0,95** | **0,585** avec les 406 essais journalisés (0,727 en R ; 0,742 en comptant 102 familles d'essais) | **non franchie** |
 | Efficacité de la marche avant | ≥ 0,5 | 0,64 | franchie, mais dépend de 2021 (sans 2021 : 0,40) |
 | Fenêtres de test rentables | ≥ 60 % | 11 sur 13 | franchie |
@@ -131,7 +131,7 @@ le modèle (0,5 point) est un peu optimiste sur la moyenne.
 |---|---|
 | Compilation dans l'émulateur MQL5 (`tools/mql5emu/`), tout avertissement traité comme une erreur | 0 erreur, 0 avertissement |
 | AddressSanitizer et UBSan | Aucun défaut signalé |
-| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`), réglages par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), lot fixe, sans glissement | **761 trades sur 761** : mêmes jours, mêmes minutes, mêmes sens, prix à 0,01 point près. C'est une autre simulation que la marche avant du § 2 (762 trades, réglages changés chaque semestre) : avec ces réglages fixes, le moteur compte 761 trades sans glissement et 762 avec |
+| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`), réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), lot fixe, sans glissement, sans décision anticipée, sans filtre d'écart ni coupe-circuits (mêmes conventions que pour la réserve, `tools/nas100/holdout_ea.py`) | **761 trades sur 761** : mêmes jours, mêmes minutes d'entrée, mêmes sens, prix à 0,01 point près (une sortie décalée d'une minute, au même prix : journal § 3.6). Avec tous ses réglages par défaut, le robot prend 748 trades : son filtre d'écart en écarte 13 (`SPEC.md` § 4.4). C'est une autre simulation que la marche avant du § 2 (762 trades, réglages changés chaque semestre) : avec ces réglages fixes, le moteur compte 761 trades sans glissement et 762 avec |
 | Scénarios de pannes et de cas limites (`tools/nas100/emu_scenarios.py`) | **37 scénarios sur 37 conformes** (`reports/nas100/scenarios_emulateur.json`) |
 | Relectures indépendantes du code ([`REVUE.md`](REVUE.md)) | Revue (deux relecteurs, un vérificateur) : 1 bloquant, 2 majeurs, 10 mineurs. Contre-revue des corrections (deux relecteurs, deux vérificateurs) : 3 majeurs, 8 mineurs, 1 information. Tout corrigé, sauf des points de spécification et de documentation et trois trous rares du journal d'exécution |
 | Compilation dans MetaEditor, testeur de stratégie de MetaTrader 5 | **Non faits** : pas de Windows ici ([`GUIDE_INSTALLATION.md`](GUIDE_INSTALLATION.md)) |
@@ -154,7 +154,8 @@ réglages de la première fenêtre conformes à ceux annoncés. Fichiers : `repo
 `holdout_trades.csv`, `holdout_console.txt`, `holdout_ouverture.json`.
 
 Procédure : la même marche avant qu'au § 2, poursuivie sur trois fenêtres jamais testées (aucun résultat de
-stratégie n'y avait été calculé ; leur régime de marché et leurs coûts étaient en partie connus, journal § 3.8), avec
+cette stratégie n'y avait été calculé ; leur régime de marché, leurs coûts et des résultats publiés de variantes de la
+même famille étaient en partie connus, journal § 3.8), avec
 des paramètres choisis chaque fois sur les 24 mois précédents.
 
 | Mesure principale | Condition | Résultat |
@@ -211,7 +212,7 @@ Fichiers des analyses secondaires : `reports/nas100/holdout.json` (champ `second
 | Verdict au sens de `REGLES.md` § 8.4 | **NON VALIDÉ** : porte du Sharpe dégonflé non franchie (acquis avant le test final), porte de la période de réserve non franchie |
 | Issue du test final | **ÉCHEC** (PF 0,92, repli 10,2 %, 153 trades) |
 | Conclusion fixée d'avance pour cette issue (journal § 4.5) | « NON VALIDÉ, porte de la réserve non franchie, et le test contredit l'avantage mesuré : **ne pas l'utiliser** », ni en réel ni en démonstration |
-| Le robot fait-il ce que dit le moteur ? | Oui (émulateur, lot fixe, sans glissement) : 761 trades sur 761 sur la période de décision avec les réglages par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), 153 sur 153 sur la réserve avec les réglages de la marche avant |
+| Le robot fait-il ce que dit le moteur ? | Oui (émulateur, lot fixe, sans glissement, sans décision anticipée, sans filtre d'écart ni coupe-circuits) : 761 trades sur 761 sur la période de décision avec les réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), 153 sur 153 sur la réserve avec les réglages de la marche avant |
 | L'exécution explique-t-elle l'échec ? | Non, pour l'exécution simulée : sur la partie couverte par les ticks (2025-07 → 24/05/2026, 80 à 81 trades), rejeu sur ticks (configuration du robot) et moteur M1 au même facteur de profit (0,87). L'exécution chez un courtier réel n'a pas été testée |
 
 La période 2019-2025 montrait un avantage net de coûts (PF 1,33, t = 2,93), mais trouvé après 406 essais, et le
