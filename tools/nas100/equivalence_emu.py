@@ -10,12 +10,14 @@ Deux passages de l'Expert Advisor dans l'émulateur du dépôt, avec les réglag
 Les trades du passage 1 absents du passage 2 (et l'inverse) sont listés, avec les refus « Écart trop large » du
 journal ; somme_R : somme des résultats en multiples du risque (colonne R de l'émulateur).
 
-usage: equivalence_emu.py --emu-dir BUILD [--out reports/nas100/equivalence_emu_2019_2025.json]
+usage: equivalence_emu.py --emu-dir BUILD [--out reports/nas100/equivalence_emu_2019_2025.json] [--keep-work]
+(le dossier de travail temporaire est effacé à la fin, sauf avec --keep-work)
 """
 import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,9 +35,20 @@ def main():
     ap.add_argument("--from", dest="frm", default="2019-01-01")
     ap.add_argument("--to", default="2025-07-01")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--keep-work", action="store_true")
     a = ap.parse_args()
-    binary = os.path.join(a.emu_dir, "emu")
     work = tempfile.mkdtemp(prefix="iabn_eq_")
+    try:
+        return run(a, work)
+    finally:
+        if a.keep_work:
+            print("dossier de travail conservé :", work)
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+
+
+def run(a, work):
+    binary = os.path.join(a.emu_dir, "emu")
     par = [f"InpBandK={SIGNAL['k']}", f"InpNoiseDays={SIGNAL['nlook']}", f"InpStopMult={SIGNAL['sl']}",
            f"InpTargetMult={SIGNAL['tp']}", f"InpMaxTradesPerDay={SIGNAL['max_tr']}"]
 
