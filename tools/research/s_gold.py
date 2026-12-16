@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0, "/home/user/Iabotf/tools/research")
-exec(open("/home/user/Iabotf/tools/research/s_trend2.py").read().split("rows = []")[0].replace('syms = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD"]', 'syms = ["XAUUSD"]'))
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s_trend2.py")).read().split("rows = []")[0].replace('syms = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD"]', 'syms = ["XAUUSD"]'))
 pd.set_option("display.width", 250)
 f = F["XAUUSD"]
 def by_year(e, r):

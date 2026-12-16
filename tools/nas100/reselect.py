@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-sélection semestrielle des réglages du robot (marche avant), prévue début janvier et début juillet.
+"""Re-sélection semestrielle des réglages du robot (marche avant), qui était prévue début janvier et début juillet.
 
 Sans objet depuis l'échec du test final (docs/nas100/RAPPORT_FINAL.md) : conservé pour la traçabilité ; les réglages
 produits ne doivent pas être utilisés, ni en réel ni en démonstration.

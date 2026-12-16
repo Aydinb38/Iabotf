@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0, "/home/user/Iabotf/tools/research")
-exec(open("/home/user/Iabotf/tools/research/s_oos.py").read().split("CFG = ")[0])
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s_oos.py")).read().split("CFG = ")[0])
 for adxmin in [0, 20, 25, 30]:
   for sepmin in [0.0, 1.0]:
     print("== ADX(H1) >=", adxmin, " EMA50-200 separation >= ATR(H1) x", sepmin)

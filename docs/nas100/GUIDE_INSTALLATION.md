@@ -169,30 +169,33 @@ C'est une protection, pas une panne. Ne relevez pas la limite `Risque maximal ac
 
 Les repères du [`RAPPORT_FINAL.md`](RAPPORT_FINAL.md) (nombre de trades, part des trades gagnants, profit factor)
 viennent de la marche avant, dont les réglages changent chaque semestre, avec les coûts du modèle : écart du fichier
-de données, plus 0,25 point de glissement par ordre au marché et 0,5 point sur stop ([`VALIDATION.md`](VALIDATION.md)
-§ 1). Leur profit factor est calculé en % du prix ; celui du testeur l'est en argent : avec le risque en % par défaut,
-le compte réinvestit ses gains ; à lot fixe, cela revient à un profit factor en points d'indice. Un rejeu à réglages
-fixes est donc une autre simulation. Pour s'approcher du moteur, il faut un test par semestre, avec les réglages de
-signal de ce semestre ([`VALIDATION.md`](VALIDATION.md) § 2 et § 6), un lot fixe, et la décision anticipée
-(`InpAnticipationSec`), le filtre d'écart (`InpMaxSpreadPctStop`) et les deux coupe-circuits à 0 : ce sont les
-conventions de `tools/nas100/holdout_ea.py`, qui comparent le robot au moteur sans glissement. À cotations égales, un
-tel rejeu sans glissement est donc plus favorable que les repères. Même ainsi, le résultat dépendra des cotations et
-de l'écart de **votre** courtier. Un tel rejeu porte en tout ou partie sur des périodes déjà vues par la recherche
-(jusqu'au 30/11/2026) ; même sur des données postérieures, un rejeu sans protocole écrit d'avance n'a aucune valeur de
-validation.
+de données, plus 0,25 point de glissement par ordre au marché et 0,5 point sur stop, sans commission
+([`VALIDATION.md`](VALIDATION.md) § 1). Leur profit factor est calculé en % du prix ; celui du testeur l'est en
+argent : avec le risque en % par défaut, le compte réinvestit ses gains ; à lot fixe, sur un compte en dollars et sans
+commission, cela revient à un profit factor en points d'indice. Un rejeu à réglages fixes est donc une autre
+simulation. Pour s'approcher du moteur, il faut un test par semestre, avec les réglages de signal de ce semestre
+([`VALIDATION.md`](VALIDATION.md) § 2 et § 6), un lot fixe, et la décision anticipée (`InpAnticipationSec`), le filtre
+d'écart (`InpMaxSpreadPctStop`) et les deux coupe-circuits à 0 : ce sont les conventions de
+`tools/nas100/holdout_ea.py`, qui comparent le robot au moteur sans glissement. À cotations égales, écart compris, et
+sans commission, un tel rejeu sans glissement est donc plus favorable que les repères. Même ainsi, le résultat
+dépendra des cotations, de l'écart et des commissions de **votre** courtier : une commission peut suffire à inverser
+ce sens. Un tel rejeu porte en tout ou partie sur des périodes déjà vues par la recherche (jusqu'au 30/11/2026) ; même
+sur des données postérieures, un rejeu sans protocole écrit d'avance n'a aucune valeur de validation.
 
 Pour exporter la liste des trades d'un test (comparaison trade par trade), mettez `Testeur : exporter les trades` sur
 `true` : le fichier est écrit dans le dossier commun de MetaTrader.
 
 ## 8. Redémarrages et coupures (comportement du code)
 
-- **Redémarrage du terminal** : le robot retrouve sa position ouverte (elle a normalement son stop chez le
-  courtier), recompte ses trades du jour dans l'historique du compte et reprend le suivi. Le sommet de capitaux, un
-  éventuel arrêt drawdown, l'arrêt « perte journalière » du jour et le régime d'horloge du serveur sont mémorisés
-  dans les variables globales du terminal (réécrites chaque jour : le terminal efface celles qui restent 4 semaines
-  sans usage). Ces variables sont écrites sur le disque à chaque modification. Après un redémarrage, le robot
-  attend que l'historique M1 soit synchronisé avant de décider quoi que ce soit (alerte si l'attente dépasse 5
-  minutes) ; redémarré en séance avec une position, il rejoue le contrôle le plus récent, pas ceux qu'il a manqués.
+- **Redémarrage du terminal** : le robot retrouve sa position ouverte (elle a normalement son stop chez le courtier),
+  recompte ses trades du jour dans l'historique du compte et reprend le suivi. Le sommet de capitaux, un éventuel
+  arrêt drawdown, l'arrêt « perte journalière » du jour et le régime d'horloge du serveur sont mémorisés dans les
+  variables globales du terminal (réécrites chaque jour : le terminal efface celles qui restent 4 semaines sans
+  usage). Ces variables sont écrites sur le disque à chaque modification. Après un redémarrage, le robot attend que
+  l'historique M1 soit synchronisé avant de préparer la journée et de faire ses contrôles (entrées, sortie suiveuse ;
+  alerte si l'attente dépasse 5 minutes) ; les clôtures décrites ci-dessous et les coupe-circuits n'attendent pas
+  cette synchronisation. Redémarré en séance avec une position, il rejoue le contrôle le plus récent, pas ceux qu'il a
+  manqués.
 - **Position d'un autre jour ou hors séance** : au redémarrage comme à tout moment, le robot demande aussitôt la
   clôture d'une position ouverte un autre jour, ou encore ouverte hors de la séance ou après l'heure de sortie (motif
   « position hors séance » ou « sortie horaire »). Si le marché est fermé (week-end, pause quotidienne du courtier) ou
@@ -203,7 +206,8 @@ Pour exporter la liste des trades d'un test (comparaison trade par trade), mette
   moment) : le robot le repose dans les secondes qui suivent, à la distance du jour ; s'il n'y arrive pas, il demande
   la fermeture de la position (renouvelée toutes les 2 secondes si elle échoue, la position restant alors sans stop),
   donne une alerte et ne prend plus de nouvelle entrée ce jour-là (blocage tenu en mémoire seulement : un redémarrage
-  le lève).
+  du terminal, ou le robot retiré puis remis sur le graphique, le lève ; un changement de paramètres, de symbole ou
+  d'unité de temps, qui laisse le robot en mémoire, ne le lève pas).
 - **Coupure pendant une position** : le stop et l'objectif sont chez le courtier, ils restent actifs. Seules la
   sortie suiveuse et la sortie de 15:55 demandent que le terminal tourne. **Si le terminal reste éteint jusqu'après
   15:55, la position reste ouverte avec son stop** tant que le terminal est éteint.
@@ -232,9 +236,9 @@ terminal connecté, usage exclu par la conclusion du test final.
 | `SL/TP trop proches du prix (niveau de stops du courtier)` | Le courtier impose une distance minimale supérieure au stop | Rare sur un indice ; systématique, il signale que le robot ne convient pas aux conditions de ce courtier |
 | `échec ACHAT … retcode=…` | Ordre refusé par le serveur | Requote, prix modifié, pas de cotation pour traiter l'ordre, trop de requêtes, requête bloquée pendant son traitement : jusqu'à 5 envois, puis abandon du signal (`échec … après plusieurs tentatives`) ; mode de remplissage refusé : le robot en essaie un autre ; tout autre refus (marché fermé, trading désactivé…) : abandon immédiat du signal. Le code de retour indique la cause. Une marge insuffisante est d'ordinaire arrêtée avant l'envoi (`Marge libre insuffisante`, `Ordre refusé par la vérification`) |
 | `stop impossible à poser -> fermeture immédiate par sécurité` | Le courtier a ouvert la position sans accepter le stop (trois essais) | Voir l'alerte suivante |
-| Alerte `le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui` | Le stop n'a pas pu être posé ou reposé ; le robot a demandé la fermeture de la position (l'alerte part sans en attendre le résultat). Panneau : `Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop` | Plus de nouvelle entrée ce jour-là (blocage tenu en mémoire seulement : un redémarrage le lève) ; le robot reprend le lendemain et, si le refus persiste, refermera de même. L'alerte renvoie aux conditions du compte (niveau de stops, mode d'exécution) ; elle part aussi après une coupure de connexion, avec le trading algorithmique coupé ou, après un redémarrage en séance, si la distance de stop du jour n'est pas encore connue au bout de 30 secondes. Avec le trading algorithmique coupé, et d'ordinaire après une coupure de connexion, la fermeture échoue elle aussi : la position reste ouverte sans stop, et le robot réessaie toutes les 2 secondes (alerte `clôture impossible depuis plus d'une minute`) |
+| Alerte `le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui` | Le stop n'a pas pu être posé ou reposé ; le robot a demandé la fermeture de la position (l'alerte part sans en attendre le résultat). Panneau : `Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop` | Plus de nouvelle entrée ce jour-là (blocage tenu en mémoire seulement : un redémarrage du terminal, ou le robot retiré puis remis sur le graphique, le lève ; un changement de paramètres, de symbole ou d'unité de temps, non) ; le robot reprend le lendemain et, si le refus persiste, refermera de même. L'alerte renvoie aux conditions du compte (niveau de stops, mode d'exécution) ; elle part aussi après une coupure de connexion, avec le trading algorithmique coupé ou, après un redémarrage en séance, si la distance de stop du jour n'est pas encore connue au bout de 30 secondes. Avec le trading algorithmique coupé, et d'ordinaire après une coupure de connexion, la fermeture échoue elle aussi : la position reste ouverte sans stop, et le robot réessaie toutes les 2 secondes (alerte `clôture impossible depuis plus d'une minute`) |
 | `#… stop manquant reposé -> SL=… TP=…` | Une position du robot était sans stop (redémarrage, stop retiré ou refusé à l'ouverture) | Le stop est reposé à la distance du jour, comptée depuis le prix d'entrée (l'objectif aussi, s'il manquait). En cas d'échec, le message est `échec modification SL/TP (stop manquant reposé) …`, suivi de la ligne suivante |
-| `position sans stop, pose refusée -> fermeture par sécurité` | Le stop n'a pas pu être reposé : pose refusée (précédée de `échec modification SL/TP (stop manquant reposé) …`) ou, après un redémarrage en séance, distance de stop du jour encore inconnue au bout de 30 secondes (aucune pose n'est alors tentée et cette ligne paraît seule) | Fermeture demandée (si elle échoue : alerte `clôture impossible depuis plus d'une minute`) ; alerte `le courtier refuse le stop` (terminal connecté) et plus de nouvelle entrée ce jour-là, sauf redémarrage |
+| `position sans stop, pose refusée -> fermeture par sécurité` | Le stop n'a pas pu être reposé : pose refusée (précédée de `échec modification SL/TP (stop manquant reposé) …`) ou, après un redémarrage en séance, distance de stop du jour encore inconnue au bout de 30 secondes (aucune pose n'est alors tentée et cette ligne paraît seule) | Fermeture demandée (si elle échoue : alerte `clôture impossible depuis plus d'une minute`) ; alerte `le courtier refuse le stop` (terminal connecté) et plus de nouvelle entrée ce jour-là, sauf redémarrage du terminal ou robot retiré puis remis sur le graphique |
 | `ordre exécuté mais position pas encore visible` | Le serveur a répondu avant que la position n'apparaisse | Le robot termine au battement suivant (stop vérifié) |
 | `réponse du serveur perdue … ordre d'entrée non renvoyé` | Délai dépassé ou connexion coupée pendant l'envoi. Panneau : `Réponse du serveur perdue : résultat de l'ordre inconnu, vérifié pendant une minute` | Le robot ne renvoie jamais une entrée dans ce cas (elle a pu passer). Si la position apparaît, il vérifie son stop |
 | `réponse du serveur perdue et aucune position en 60 secondes - ordre d'entrée tenu pour non exécuté` | Suite du message précédent : l'ordre n'est pas passé | Rien de plus ; répété, ce message signale une connexion instable |

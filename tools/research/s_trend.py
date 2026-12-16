@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, "/home/user/Iabotf/tools/research")
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from explore import *
 syms = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD"]
 F = {s: prep(s, "IS") for s in syms}

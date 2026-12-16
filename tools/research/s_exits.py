@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0, "/home/user/Iabotf/tools/research")
-exec(open("/home/user/Iabotf/tools/research/s_oos.py").read().split("CFG = ")[0].replace('syms = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD"]', 'syms = ["XAUUSD"]'))
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s_oos.py")).read().split("CFG = ")[0].replace('syms = ["EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "XAUUSD"]', 'syms = ["XAUUSD"]'))
 for (lab, rr, be, lock, ts, td, pr, pf_) in [
     ("TP4 BE1 trail2/1.5", 4.0, 1.0, 0.05, 2.0, 1.5, 99, 0.0),
     ("TP4 BE1 lock.2 trail2/1.5", 4.0, 1.0, 0.2, 2.0, 1.5, 99, 0.0),

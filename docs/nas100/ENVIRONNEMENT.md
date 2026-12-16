@@ -135,7 +135,7 @@ python3 tick_replay.py                                       # rejeu sur ticks r
 python3 emu_scenarios.py --emu-dir ../mql5emu/build          # 37 scénarios de panne dans l'émulateur
 python3 compare_emu.py <trades.csv> --k 1.2 --sl 0.5 --nlook 60 --tp 1.0 --max-tr 2   # robot contre moteur
 # 2019-2025 : robot contre moteur (signal par défaut, conventions de holdout_ea.py), puis robot seul avec tous
-# ses réglages par défaut ; --out <fichier> écrit les résultats (reports/nas100/equivalence_emu_2019_2025.json)
+# ses réglages par défaut ; --out ../../reports/nas100/equivalence_emu_2019_2025.json réécrit le fichier publié
 python3 equivalence_emu.py --emu-dir ../mql5emu/build
 python3 verif/compare_grid.py                                # moteur contre une réécriture indépendante (verif/README.md)
 ```

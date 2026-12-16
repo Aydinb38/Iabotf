@@ -1,5 +1,5 @@
-import sys; sys.path.insert(0, "/home/user/Iabotf/tools/research")
-src = open("/home/user/Iabotf/tools/research/s_trend2.py").read().split("rows = []")[0]
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "s_trend2.py")).read().split("rows = []")[0]
 src = src.replace('F = {s: prep(s, "IS") for s in syms}', 'F = {}\nfor tag in ["IS", "OOS2018", "OOS2026"]:\n    for s in syms:\n        try: F[(s, tag)] = prep(s, tag)\n        except FileNotFoundError: pass')
 src = src.replace("for s in syms:\n    f = F[s]", "for s in list(F):\n    f = F[s]")
 exec(src)

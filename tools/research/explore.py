@@ -1,5 +1,5 @@
 import os, sys, itertools, numpy as np, pandas as pd
-sys.path.insert(0, "/home/user/Iabotf/tools/research")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rlib import *
 
 DATA = os.environ.get("IABOT_DATA", os.path.join(os.path.dirname(__file__), "..", "..", "data", "m1"))
