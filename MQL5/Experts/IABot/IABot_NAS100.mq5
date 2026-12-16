@@ -178,6 +178,7 @@ int      g_exDelayN      = 0;     // délais d'exécution relevés (milliseconde
 double   g_exDelaySum    = 0.0;
 int      g_lastAttempts  = 0;     // nombre d'envois de la dernière requête
 bool     g_exFileWarned  = false;
+bool     g_contractShown = false; // caractéristiques du contrat affichées une fois au démarrage
 ulong    g_trkTicket     = 0;     // position suivie : si le courtier la ferme (stop, objectif), on mesure le glissement
 long     g_trkPosId      = 0;
 int      g_trkDir        = 0;
@@ -1844,6 +1845,35 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
      }
   }
 
+// Caractéristiques du contrat chez ce courtier, affichées une fois : elles changent d'un courtier à l'autre
+// (valeur du point, lot minimal, niveau de stops), et c'est d'elles que dépend la taille des positions.
+void PrintContract()
+  {
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   if(bid <= 0.0)
+      return;
+   g_contractShown = true;
+   double perPoint = LossPerLot(ORDER_TYPE_BUY, bid, bid - 1.0) - MathMax(InpCommissionPerLot, 0.0);
+   long em = SymbolInfoInteger(_Symbol, SYMBOL_TRADE_EXEMODE);
+   string exec = "bourse";
+   if(em == SYMBOL_TRADE_EXECUTION_MARKET)
+      exec = "au marché";
+   if(em == SYMBOL_TRADE_EXECUTION_INSTANT)
+      exec = "instantanée";
+   if(em == SYMBOL_TRADE_EXECUTION_REQUEST)
+      exec = "sur demande";
+   PrintFormat("IABot NAS100: contrat %s - 1 point d'indice sur 1 lot = %s | lot minimal %s, pas %s | niveau de stops %d point(s) | exécution %s",
+               _Symbol, (perPoint > 0.0 ? FmtMoney(perPoint) : "inconnu"),
+               DoubleToString(SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN), VolumeDigits()),
+               DoubleToString(SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP), VolumeDigits()),
+               (int)SymbolInfoInteger(_Symbol, SYMBOL_TRADE_STOPS_LEVEL), exec);
+   string up = _Symbol;
+   StringToUpper(up);
+   if(StringFind(up, "NAS") < 0 && StringFind(up, "TEC") < 0 && StringFind(up, "US100") < 0 && StringFind(up, "NDX") < 0
+      && StringFind(up, "NQ") < 0)
+      Print("IABot NAS100: ATTENTION - ce symbole ne ressemble pas à un Nasdaq 100. Le robot n'a été étudié que sur cet indice.");
+  }
+
 void Heartbeat()
   {
    datetime now = TimeCurrent();
@@ -1851,6 +1881,8 @@ void Heartbeat()
       return;
    RefreshAutoOffset();
    UpdateProtections();
+   if(!g_contractShown)
+      PrintContract();
 
    datetime ny = ToNY(now);
    datetime day = DayStart(ny);
@@ -2019,6 +2051,7 @@ int OnInit()
    g_trkTicket = 0;
    g_trkLostAt = 0;
    g_exFileWarned = false;
+   g_contractShown = false;
    if(g_isTester && ExecJournalOn())
       FileDelete(ExecFileName());            // au testeur, chaque test repart d'un journal vide
    ParseSkipDates();

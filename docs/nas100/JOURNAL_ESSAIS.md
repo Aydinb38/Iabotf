@@ -176,7 +176,10 @@ le modèle (0,5 pt) est légèrement optimiste sur la moyenne, sans effet visibl
 Dans l'émulateur MQL5 du dépôt, sur 2019-01 → 2025-06, lot fixe, paramètres (1,2 ; 0,5 ; 60 ; 1,0 ; 2) :
 **761 trades sur 761 appariés** avec le moteur, mêmes sens, prix d'entrée et de sortie à 0,01 point près, une seule
 sortie décalée d'une minute (arrondi du stop, même prix). Idem avec (1,0 ; 0,35 ; 14 ; 0 ; 1) : 599 sur 599.
-27 scénarios de pannes et de cas limites passent (`reports/nas100/scenarios_emulateur.json`).
+31 scénarios de pannes et de cas limites passent (`reports/nas100/scenarios_emulateur.json`) : 27 d'origine, plus 4
+ajoutés avec le journal d'exécution du robot (glissement injecté retrouvé à 0,25 et 0,50 point, année entière en
+horloge réelle identique au mode test, journal coupé ou fichier inaccessible sans effet sur les ordres). Après
+l'ajout du journal, l'équivalence avec le moteur a été refaite : 761 trades sur 761.
 
 ### 3.7 Lecture honnête avant le test final
 
@@ -202,3 +205,116 @@ sortie décalée d'une minute (arrondi du stop, même prix). Idem avec (1,0 ; 0,
   de réserve sont antérieurs à cette date, les mois 2026-07 → 2026-11 lui sont postérieurs. La conception vient de
   l'exploration 2011-2018 et de la littérature, pas d'un souvenir de la période ; le segment 2026-07 → 2026-11 sera
   néanmoins rapporté à part comme le plus propre.
+
+- Sur le Nasdaq, l'information extérieure est contrastée : une batterie de tests indépendante donne la règle publiée
+  positive sur le contrat NQ en 2025 et en 2026 jusqu'au 25 septembre ; un test sur QQQ donne +4,7 % en 2025 et
+  +4,1 % du 30 mars au 24 novembre 2026. Ces chiffres portent sur d'autres instruments, d'autres règles et d'autres
+  coûts que ceux du projet : ils ne disent pas ce que donnera le test ci-dessous.
+- L'agent de recherche chargé du contexte 2026 a calculé, sans que cela lui soit demandé, des statistiques
+  **descriptives** sur les données locales de 2026 (amplitude médiane d'une séance, écart moyen). Aucun résultat de
+  stratégie n'a été calculé et aucune règle n'en dépend, mais ces données font partie de la période de réserve : le
+  fait est consigné ici.
+- Le régime de 2026 est connu de l'auteur par la recherche (année de forte volatilité, record début octobre puis
+  recul de près de 20 % jusqu'au 20 novembre). Là encore, rien n'a été ajusté en conséquence.
+
+## 4. Pré-enregistrement du test final (écrit AVANT d'ouvrir la période de réserve)
+
+*Rédigé le 15/12/2026. Ce texte et le script `tools/nas100/holdout.py` sont enregistrés dans git **avant**
+l'exécution ; le script refuse de tourner si ce n'est pas le cas, note l'empreinte du commit et refuse toute seconde
+exécution (`reports/nas100/holdout_ouverture.json`).*
+
+### 4.1 Ce qui est figé
+
+| Élément | Valeur figée |
+|---|---|
+| Règles de trading | `docs/nas100/SPEC.md` § 4, sans changement |
+| Procédure | Marche avant de `wf.py`, inchangée : apprentissage 24 mois, test 6 mois, pas de 6 mois, grille de 108 combinaisons, critère = Sharpe des résultats journaliers en R sur l'apprentissage, 60 trades au moins |
+| Coûts | « hist » : écart réel du flux minute par minute, + 0,25 point par ordre au marché, + 0,5 point sur stop |
+| Données | `data/nas100/cfd_m1.parquet`, du 01/07/2025 à la fin du fichier (dernière séance fin novembre 2026), sans nouveau téléchargement ni retraitement |
+| Compte simulé | Dépôt 10 000, risque 0,5 % des capitaux par trade, gains réinvestis |
+| Code | `engine.py`, `wf.py`, `nasdata.py`, `robust.py`, `holdout.py` : empreintes notées à l'ouverture |
+
+Le script vérifie d'abord que les fenêtres de décision 2019-01 → 2025-06, recalculées avec l'historique prolongé,
+sont **identiques** à celles du rapport publié (`reports/nas100/wf_hist.json`). Si ce n'est pas le cas, il s'arrête
+avant d'afficher le moindre résultat de la période de réserve.
+
+### 4.2 Résultat principal : un seul
+
+L'agrégat des trois fenêtres de test de la marche avant poursuivie :
+
+| Fenêtre de test | Paramètres choisis sur |
+|---|---|
+| 2025-07 → 2025-12 | 2023-07 → 2025-06 |
+| 2026-01 → 2026-06 | 2024-01 → 2025-12 |
+| 2026-07 → fin des données (2026-11) | 2024-07 → 2026-06 |
+
+Deux mesures, définies comme pour la période de décision : le **facteur de profit** des rendements des trades, et le
+**repli maximal** du compte simulé.
+
+| Issue | Condition |
+|---|---|
+| **RÉUSSI** | facteur de profit ≥ 1,10 **et** repli maximal ≤ 95ᵉ centile de la bande attendue |
+| **ÉCHEC** | facteur de profit < 1,00 |
+| **NON CONCLUANT** | tous les autres cas |
+
+La bande attendue du repli est calculée par le script pour le nombre de trades obtenu : 10 000 tirages avec remise
+dans les 762 trades de la période de décision, graine 20261215 (fonction `dd_band`).
+
+### 4.3 Ce que ce test peut prouver
+
+Calculé avant l'ouverture, sur la période de décision seulement (`holdout.py --puissance`) :
+
+| Trades | Réussite si l'avantage est intact | … s'il est divisé par deux | … s'il n'existe pas | Échec si intact / s'il n'existe pas | Repli p95 |
+|---|---|---|---|---|---|
+| 120 | 78 % | 57 % | 34 % | 12 % / 50 % | 8,3 % |
+| 140 | 81 % | 58 % | 33 % | 10 % / 51 % | 8,6 % |
+| 160 | 82 % | 59 % | 32 % | 9 % / 50 % | 9,0 % |
+| 180 | 84 % | 59 % | 31 % | 7 % / 50 % | 9,3 % |
+| 200 | 85 % | 59 % | 30 % | 6 % / 50 % | 9,6 % |
+
+(« Réussite » = facteur de profit ≥ 1,10 ; « Échec » = facteur de profit < 1,00 ; environ 150 à 200 trades attendus.)
+
+Lecture : **ce test ne peut pas prouver l'avantage.** Une stratégie sans aucun avantage le réussit environ une fois
+sur trois. Une réussite ne multiplie les chances de « l'avantage est intact » par rapport à « il n'existe pas » que
+par 2,6 environ. Un échec est plus parlant : il est environ cinq fois plus probable sans avantage qu'avec. C'est la
+raison pour laquelle le verdict au sens strict ne dépend pas de ce test (§ 4.5).
+
+### 4.4 Analyses secondaires, déclarées d'avance
+
+Elles sont descriptives et **ne changent pas l'issue** du § 4.2 :
+
+1. détail par fenêtre et par mois ; achats et ventes séparés ; répartition des motifs de sortie ;
+2. segment 2026-07 → 2026-11, postérieur à la date de connaissances du modèle (le plus propre) ;
+3. résultat sans les 5 % de meilleurs trades ;
+4. paramètres fixes v1 ; part des 108 combinaisons rentables et facteur de profit médian de la grille ;
+5. coûts ×1,5, ×2 et ×3 ; exécution retardée de 1, 2 et 5 minutes (mêmes paramètres choisis) ;
+6. mêmes règles et mêmes paramètres sur les contrats à terme NQ et ES (autres flux de données) ;
+7. piste hors échantillon complète 2019-01 → 2026-11 ;
+8. le robot dans l'émulateur, fenêtre par fenêtre, avec les paramètres choisis : équivalence trade par trade avec le
+   moteur (lot fixe), puis compte de 10 000 avec les protections par défaut ;
+9. rejeu sur les cotations tick par tick (disponibles jusqu'au 24/05/2026) avec décision anticipée de 5 secondes.
+
+### 4.5 Ce qui sera conclu dans chaque cas
+
+Le verdict au sens des règles du projet (`REGLES.md` § 8.4) est **déjà acquis : NON VALIDÉ**, parce que la porte du
+Sharpe dégonflé n'est pas franchie (§ 3.3, § 3.7). Le test de réserve ne peut pas le transformer en « VALIDÉ ».
+Il décide seulement de la recommandation d'usage :
+
+| Issue du test de réserve | Conclusion annoncée d'avance |
+|---|---|
+| RÉUSSI | NON VALIDÉ au sens strict, mais candidat sérieux : compte de démonstration d'abord ; un petit compte réel à risque réduit ne se décide que par l'utilisateur, le journal d'exécution servant de juge des coûts. |
+| NON CONCLUANT | NON VALIDÉ. Robot livré comme outil d'étude : compte de démonstration uniquement. |
+| ÉCHEC | NON VALIDÉ, et le test contredit l'avantage mesuré : ne pas l'utiliser avec de l'argent réel. Le constat figure en tête du rapport final. |
+
+### 4.6 Engagements
+
+- **Une seule exécution.** Aucune règle, aucun paramètre, aucun seuil, aucun coût n'est modifié après avoir vu le
+  résultat. Toute modification ultérieure serait une nouvelle version, à juger sur des données futures.
+- **Paramètres livrés** : ceux que la marche avant a choisis pour la fenêtre en cours (2026-07 → 2026-12,
+  apprentissage 2024-07 → 2026-06). Ce choix est mécanique et fait partie du résultat principal ; il n'y a pas de
+  nouvelle optimisation après le test. Achats et ventes restent tous deux actifs ; « achats seulement » reste une
+  option du robot, rapportée à titre secondaire.
+- **Tout est publié**, quel que soit le résultat : `reports/nas100/holdout.json`, `holdout_trades.csv`,
+  `docs/nas100/VALIDATION.md`.
+- Les simulations du test final ne sont pas ajoutées au compte des essais (`research/nas100/essais.csv`) : ce ne
+  sont pas des essais de recherche, et le compte de 406 reste celui qui a servi au Sharpe dégonflé.

@@ -42,9 +42,20 @@ Conséquences à connaître :
 Modifications apportées à l'émulateur pour ce projet :
 
 - symboles `USTEC`, `NAS100`, `US100` (2 décimales, contrat de 1, pas de commission) ;
-- écriture de fichiers (`FileOpen`, `FileWrite`, `FileClose`) pour l'export des trades ;
+- fichiers : `FileOpen` (un fichier ouvert en lecture + écriture garde son contenu, comme dans MetaTrader),
+  `FileWrite`, `FileSeek`, `FileSize`, `FileTell`, `FileFlush`, `FileIsExist`, `FileDelete`, `FileClose` ;
+  option `--files-dir DOSSIER` : dossier qui tient lieu de `MQL5\Files` ;
 - option `--balance-op "AAAA-MM-JJ HH:MM=montant"` : dépôt ou retrait simulé en cours de test ;
-- `DEAL_TYPE_BALANCE` et les autres types de mouvements de fonds ; `TERMINAL_MAXBARS`.
+- options `--slip-market P` et `--slip-stop P` : chaque ordre au marché, ou chaque stop, est exécuté P points
+  (centièmes de point d'indice) moins bien que demandé, pour vérifier que le robot mesure bien le glissement ;
+- option `--live-us-dst` : mode réel avec une horloge GMT exacte (heure d'été américaine). L'option `--live`
+  d'origine garde son approximation par mois, pour ne pas changer la vérification du robot EURUSD ;
+- `HistoryDealSelect`, `DEAL_TYPE_BALANCE` et les autres types de mouvements de fonds, `TERMINAL_MAXBARS`,
+  `ArrayInitialize` sur un tableau de taille fixe.
+
+Les trois autres robots du dépôt se compilent toujours avec l'émulateur modifié (contrôlé le 15/12/2026). Leurs
+scénarios n'ont pas été rejoués ici, faute de données EURUSD dans ce conteneur ; les ajouts sont inactifs par
+défaut.
 
 ## 3. Données
 

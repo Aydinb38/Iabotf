@@ -147,6 +147,8 @@ def main():
     ap.add_argument("--antic", default="0", help="décisions anticipées (secondes, négatif), ex. 0,-2,-5")
     ap.add_argument("--json", default=None)
     ap.add_argument("--unlock-holdout", action="store_true")
+    ap.add_argument("--trades-csv", default=os.path.join(ROOT, "reports", "nas100", "ticks_rejeu_trades.csv"),
+                    help="liste des trades rejoués (première combinaison décision / délai)")
     a = ap.parse_args()
     if pd.Timestamp(a.end) > HOLDOUT_START and not a.unlock_holdout:
         raise SystemExit("fin dans le holdout : --unlock-holdout requis (test final unique)")
@@ -229,7 +231,7 @@ def main():
     if a.json:
         with open(a.json, "w") as f:
             json.dump(out, f, indent=1, default=float)
-    frames[lats[0]].to_csv(os.path.join(ROOT, "reports", "nas100", "ticks_rejeu_trades.csv"), index=False)
+    frames[lats[0]].to_csv(a.trades_csv, index=False)
 
 
 if __name__ == "__main__":
