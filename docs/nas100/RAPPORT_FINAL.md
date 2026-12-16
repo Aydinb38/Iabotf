@@ -40,14 +40,14 @@
   statistiques adaptatives : le robot recalcule chaque jour le bruit habituel de chaque heure ; ses réglages
   devaient être re-sélectionnés tous les six mois hors du robot (`tools/nas100/reselect.py`), règle sans objet
   depuis l'échec.
-- Sur 2019-2025, cette règle franchissait huit des neuf portes de la période de décision, avec un facteur de profit
-  de 1,33 et une statistique t de 2,93. Parmi les trois portes recalculées sans 2021
+- Sur 2019-2025, cette règle franchissait huit des neuf portes de la période de décision, avec un facteur de profit de
+  1,33 et une statistique t de 2,93. Parmi les trois portes recalculées sans 2021
   ([`JOURNAL_ESSAIS.md`](JOURNAL_ESSAIS.md) § 3.7), deux ne tenaient qu'avec cette année (sans elle : facteur de
-  profit 1,245 et efficacité de la marche avant 0,40) ; la statistique t tombait sans elle à 2,02, juste au-dessus
-  du seuil de 2. L'efficacité tombait aussi sans 2024 (0,495, que le journal arrondit à 0,50). Seule manquait la
-  porte du Sharpe dégonflé, qui avertissait qu'un tel résultat, trouvé après 406
-  essais, pouvait venir du nombre d'essais. **Le test final contredit l'avantage mesuré,
-  comme cet avertissement le laissait craindre.**
+  profit 1,245 et efficacité de la marche avant 0,40) ; la statistique t tombait sans elle à 2,02, juste au-dessus du
+  seuil de 2. Sans 2024, l'efficacité passait aussi sous son seuil de 0,5 (0,495, que le journal arrondit à 0,50).
+  Seule manquait la porte du Sharpe dégonflé, qui avertissait qu'un tel résultat, trouvé après 406 essais, pouvait
+  venir du nombre d'essais. **Le test final contredit l'avantage mesuré, comme cet avertissement le laissait
+  craindre.**
 
 ## 2. Chiffres clés
 
@@ -138,12 +138,14 @@ demandera des données postérieures au 30/11/2026 (§ 6).
   est déconseillé.
 - **Pistes.**
   1. Juger une version figée et écrite d'avance sur des données postérieures au 30/11/2026, avec le moteur du dépôt,
-     sans faire tourner le robot. Aucune variante ne se distingue aujourd'hui : la règle d'origine sans
-     re-sélection, par exemple, fait 1,28 sur la réserve (t = 1,10), mais 1,20 sur 2019-2025 (t = 1,85, 102ᵉ des
-     108 combinaisons), et 88 % des 108 combinaisons sont rentables sur la réserve (médiane 1,12). Tout choix fait
-     maintenant l'est après coup. Au rythme de ces règles (118 trades par an pour la marche avant, environ 130 pour
-     la règle d'origine), une centaine de trades demande neuf à dix mois ; le § 4.3 du journal, calculé pour la
-     marche avant, montre que même 120 à 200 trades ne départagent qu'imparfaitement.
+     sans faire tourner le robot. Aucune variante ne se distingue aujourd'hui : la règle d'origine sans re-sélection,
+     par exemple, fait 1,28 sur la réserve (t = 1,10), mais 1,20 sur 2019-2025 (t = 1,85 ; 102ᵉ des 108 combinaisons
+     au facteur de profit, journal § 3.7, et 82ᵉ au Sharpe, critère de la marche avant, d'après
+     `tools/nas100/grid_report.py`), et 88 % des 108 combinaisons sont rentables sur la réserve (médiane 1,12). Tout
+     choix fait maintenant l'est après coup. Au rythme de 2019-2025 (118 trades par an pour la marche avant, environ
+     130 pour la règle d'origine), une centaine de trades demande neuf à dix mois, et onze au rythme de la marche
+     avant sur la réserve (153 trades en 17 mois) ; le § 4.3 du journal, calculé pour la marche avant, montre que même
+     120 à 200 trades ne départagent qu'imparfaitement.
   2. Toute autre idée ou tout autre horizon est un nouveau cycle de recherche, avec ses règles écrites avant les
      tests. La recherche n'a trouvé aucun avantage de scalping net de coûts ; la seule règle intrajournalière qu'elle
      a trouvée avec des preuves répliquées, frais compris, sur le Nasdaq est le momentum de séance « zone de bruit »

@@ -65,5 +65,5 @@
   ],
   "somme_R": 106.05
  },
- "remarque": "L'émulateur avance minute par minute : la décision anticipée (InpAnticipationSec) n'y joue pas."
+ "remarque": "L'émulateur rejoue au plus quatre ticks par bougie M1 (à 0, 15, 30 et 45 s) : aucun ne tombe dans les 5 s qui précèdent un contrôle, la décision anticipée (InpAnticipationSec = 5) n'y joue donc pas."
 }

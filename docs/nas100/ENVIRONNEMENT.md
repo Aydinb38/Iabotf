@@ -127,14 +127,16 @@ objet depuis l'échec du test final). Un filtre appris
 
 ```bash
 tools/data/fetch_nas100.sh                                   # données (5 Go)
-bash tools/mql5emu/build.sh MQL5/Experts/IABot/IABot_NAS100.mq5 /tmp/emu_nas   # traduction, compilation stricte
+bash tools/mql5emu/build.sh MQL5/Experts/IABot/IABot_NAS100.mq5   # compilation stricte, dans tools/mql5emu/build
 cd tools/nas100
 python3 wf.py --no-journal                                   # marche avant 2019 → 2025-06
 python3 robust.py                                            # coûts majorés, retards, voisinage, permutations
 python3 tick_replay.py                                       # rejeu sur ticks réels
-python3 emu_scenarios.py --emu-dir /tmp/emu_nas              # 37 scénarios de panne dans l'émulateur
+python3 emu_scenarios.py --emu-dir ../mql5emu/build          # 37 scénarios de panne dans l'émulateur
 python3 compare_emu.py <trades.csv> --k 1.2 --sl 0.5 --nlook 60 --tp 1.0 --max-tr 2   # robot contre moteur
-python3 equivalence_emu.py --emu-dir /tmp/emu_nas            # robot contre moteur 2019-2025, réglages par défaut
+# 2019-2025 : robot contre moteur (signal par défaut, conventions de holdout_ea.py), puis robot seul avec tous
+# ses réglages par défaut ; --out <fichier> écrit les résultats (reports/nas100/equivalence_emu_2019_2025.json)
+python3 equivalence_emu.py --emu-dir ../mql5emu/build
 python3 verif/compare_grid.py                                # moteur contre une réécriture indépendante (verif/README.md)
 ```
 

@@ -66,12 +66,7 @@ def main():
     print(f"semestre réglé : {w.date()} -> {wend.date()} (apprentissage {is0.date()} -> {(w - pd.Timedelta(days=1)).date()}, "
           f"Sharpe d'apprentissage {r.is_sharpe:.2f})")
     print(f"réglages : InpBandK={r.k:g}  InpNoiseDays={int(r.nlook)}  InpStopMult={r.sl:g}  InpTargetMult={r.tp:g}  InpMaxTradesPerDay={int(r.max_tr)}")
-    print("rappel : re-sélection sans objet depuis l'échec du test final (docs/nas100/RAPPORT_FINAL.md)")
-    if w != nxt:
-        print(f"prochaine re-sélection : le {nxt.date()}, quand les données iront jusqu'au {(nxt - pd.Timedelta(days=1)).date()} "
-              f"(il manque {missing_sessions(last_day, nxt)} séance(s)).")
-    else:
-        print(f"prochaine re-sélection : le {(w + pd.DateOffset(months=6)).date()}.")
+    print("aucune re-sélection prévue : règle sans objet depuis l'échec du test final (docs/nas100/RAPPORT_FINAL.md)")
     if a.presets:
         from make_presets import write_presets
         write_presets(r.k, int(r.nlook), r.sl, r.tp, int(r.max_tr),

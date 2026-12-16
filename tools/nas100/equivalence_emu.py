@@ -6,7 +6,8 @@ Deux passages de l'Expert Advisor dans l'émulateur du dépôt, avec les réglag
   1. équivalence : mêmes conventions que tools/nas100/holdout_ea.py (lot fixe, sans glissement, sans décision
      anticipée, sans filtre d'écart ni coupe-circuits), comparé trade par trade au moteur par compare_emu.py ;
   2. réglages par défaut : tous les réglages par défaut du robot, sans glissement ajouté. L'émulateur n'exerce pas la
-     décision anticipée de 5 s (il avance minute par minute) : ce passage ne mesure donc pas son effet.
+     décision anticipée de 5 s (il rejoue au plus quatre ticks par bougie M1, à 0, 15, 30 et 45 s : aucun ne tombe dans
+     les 5 secondes qui précèdent un contrôle) : ce passage ne mesure donc pas son effet.
 Les trades du passage 1 absents du passage 2 (et l'inverse) sont listés, avec les refus « Écart trop large » du
 journal ; somme_R : somme des résultats en multiples du risque (colonne R de l'émulateur).
 
@@ -91,7 +92,8 @@ def run(a, work):
 
     res = dict(periode=[a.frm, a.to], donnees=os.path.relpath(DATA, os.path.join(HERE, "..", "..")),
                reglages_signal=SIGNAL, conventions_equivalence=CONVENTIONS, equivalence=eq, reglages_par_defaut=df,
-               remarque="L'émulateur avance minute par minute : la décision anticipée (InpAnticipationSec) n'y joue pas.")
+               remarque="L'émulateur rejoue au plus quatre ticks par bougie M1 (à 0, 15, 30 et 45 s) : aucun ne tombe dans "
+                        "les 5 s qui précèdent un contrôle, la décision anticipée (InpAnticipationSec = 5) n'y joue donc pas.")
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1)

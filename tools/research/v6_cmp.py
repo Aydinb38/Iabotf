@@ -1,6 +1,7 @@
+import sys
 import v6lib as v, numpy as np, pandas as pd
 exec(open("v6_base.py").read().split("T = v.run")[0])
-E = pd.read_csv("/tmp/claude-0/-home-user-Iabotf/7b3b2ecf-5bfa-5d65-b21b-3a2940c98cd5/scratchpad/runs_v5f/mt5.csv")
+E = pd.read_csv(sys.argv[1])  # usage : python3 v6_cmp.py <trades de l'émulateur, CSV>
 E["entry_t"] = (pd.to_datetime(E.open_time, format="%Y.%m.%d %H:%M:%S") - pd.Timestamp("1970-01-01")) // pd.Timedelta(seconds=1)
 E["year"] = E.open_time.str[:4].astype(int)
 T = v.run(X, m1, v5mask(), -1); P = v.portfolio(T, 2, 2, 3600)
