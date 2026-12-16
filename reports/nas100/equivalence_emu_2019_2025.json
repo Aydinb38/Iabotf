@@ -1,0 +1,69 @@
+{
+ "periode": [
+  "2019-01-01",
+  "2025-07-01"
+ ],
+ "donnees": "data/m1/USTEC_MT5.csv",
+ "reglages_signal": {
+  "k": 1.2,
+  "sl": 0.5,
+  "nlook": 60,
+  "tp": 1.0,
+  "max_tr": 2
+ },
+ "conventions_equivalence": [
+  "InpRiskMode=2",
+  "InpFixedLot=1",
+  "InpMaxDailyLossPct=0",
+  "InpMaxDrawdownPct=0",
+  "InpMaxSpreadPctStop=0",
+  "InpAnticipationSec=0",
+  "InpExecJournal=false"
+ ],
+ "equivalence": {
+  "robot": 761,
+  "apparies": 761,
+  "robot_seul": 0,
+  "moteur_seul": 0,
+  "ecart_max_prix_entree_pt": 0.01,
+  "prix_entree_differents": 0,
+  "ecart_max_prix_sortie_pt": 0.01,
+  "prix_sortie_differents": 0,
+  "minute_sortie_differente": 1,
+  "somme_R": 104.5
+ },
+ "reglages_par_defaut": {
+  "trades": 748,
+  "absents_par_rapport_au_passage_1": 14,
+  "absents_refuses_pour_ecart_a_la_meme_minute": 14,
+  "en_plus": 1,
+  "entrees_absentes": [
+   "2019.04.30 18:30:00",
+   "2019.05.03 18:00:00",
+   "2019.05.03 19:30:00",
+   "2019.05.09 17:00:00",
+   "2019.05.09 17:30:00",
+   "2019.05.10 17:30:00",
+   "2019.05.10 18:00:00",
+   "2019.05.13 17:30:00",
+   "2019.05.13 18:30:00",
+   "2019.05.14 17:30:00",
+   "2019.05.14 18:30:00",
+   "2019.06.03 17:00:00",
+   "2020.01.28 18:00:00",
+   "2020.01.28 21:30:00"
+  ],
+  "entrees_en_plus": [
+   "2019.06.03 19:00:00"
+  ],
+  "lignes_ecart_trop_large_au_journal": 43,
+  "jours_avec_refus": 8,
+  "exemple_refus": [
+   "2019.04.30 18:30:00  IABot NAS100: Signal non exécuté - Écart trop large (1.40, limite 8.0% du stop)",
+   "2019.05.03 18:00:00  IABot NAS100: Signal non exécuté - Écart trop large (1.40, limite 8.0% du stop)",
+   "2019.05.03 19:30:00  IABot NAS100: Signal non exécuté - Écart trop large (1.40, limite 8.0% du stop)"
+  ],
+  "somme_R": 106.05
+ },
+ "remarque": "L'émulateur avance minute par minute : la décision anticipée (InpAnticipationSec) n'y joue pas."
+}

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Écrit les trois fichiers de réglages MetaTrader 5 du robot (MQL5/Presets/IABot_NAS100_*.set).
 
+Sans objet depuis l'échec du test final (docs/nas100/RAPPORT_FINAL.md) : conservé pour la traçabilité ; les réglages
+produits ne doivent pas être utilisés, ni en réel ni en démonstration.
+
 Les paramètres de stratégie sont ceux choisis par la marche avant pour la fenêtre en cours ; seuls le risque et les
 protections changent d'un profil à l'autre. Format attendu par MetaTrader 5 : UTF-16 LE avec BOM, fins de ligne CRLF.
 

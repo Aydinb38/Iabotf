@@ -40,7 +40,7 @@ suivants. Seuls ces six mois « jamais vus » comptent dans le résultat.
 | Profit factor net de coûts | ≥ 1,25 | 1,33 | franchie, mais dépend de 2021 (journal § 3.7 : sans 2021, PF 1,245) |
 | Espérance, statistique t | ≥ 2 | +5,0 pb par trade, t = 2,93 | franchie, de justesse sans 2021 (t = 2,02) |
 | **Sharpe dégonflé (DSR)** | **≥ 0,95** | **0,585** avec les 406 essais journalisés (0,727 en R ; 0,742 en comptant 102 familles d'essais) | **non franchie** |
-| Efficacité de la marche avant | ≥ 0,5 | 0,64 | franchie, mais dépend de 2021 (sans 2021 : 0,40) |
+| Efficacité de la marche avant | ≥ 0,5 | 0,64 | franchie, mais dépend de 2021 (sans 2021 : 0,40) et de 2024 (sans 2024 : 0,495, que le journal arrondit à 0,50) |
 | Fenêtres de test rentables | ≥ 60 % | 11 sur 13 | franchie |
 | Drawdown Monte Carlo p95 | ≤ 20 % | 12,6 % à 0,5 % de risque par trade (p99 : 15,8 %) | franchie |
 | Coûts +50 % | PF ≥ 1,1 | 1,27 (1,20 en re-sélectionnant les paramètres) | franchie |
@@ -131,7 +131,7 @@ le modèle (0,5 point) est un peu optimiste sur la moyenne.
 |---|---|
 | Compilation dans l'émulateur MQL5 (`tools/mql5emu/`), tout avertissement traité comme une erreur | 0 erreur, 0 avertissement |
 | AddressSanitizer et UBSan | Aucun défaut signalé |
-| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`), réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), lot fixe, sans glissement, sans décision anticipée, sans filtre d'écart ni coupe-circuits (mêmes conventions que pour la réserve, `tools/nas100/holdout_ea.py`) | **761 trades sur 761** : mêmes jours, mêmes minutes d'entrée, mêmes sens, prix à 0,01 point près (une sortie décalée d'une minute, au même prix : journal § 3.6). Avec tous ses réglages par défaut, le robot prend 748 trades : son filtre d'écart en écarte 13 (`SPEC.md` § 4.4). C'est une autre simulation que la marche avant du § 2 (762 trades, réglages changés chaque semestre) : avec ces réglages fixes, le moteur compte 761 trades sans glissement et 762 avec |
+| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`), réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), lot fixe, sans glissement, sans décision anticipée, sans filtre d'écart ni coupe-circuits (conventions de `tools/nas100/holdout_ea.py`, appliquées par `tools/nas100/equivalence_emu.py`) | **761 trades sur 761** : mêmes jours, mêmes minutes d'entrée, mêmes sens, prix à 0,01 point près (une sortie décalée d'une minute, au même prix : journal § 3.6). Avec tous ses réglages par défaut (dans l'émulateur, qui n'exerce pas la décision anticipée de 5 s), le robot prend 748 trades : son filtre d'écart refuse 14 des 761 trades, et l'un de ces refus en libère un autre plus tard dans la journée. Résultats : `reports/nas100/equivalence_emu_2019_2025.json`. C'est une autre simulation que la marche avant du § 2 (762 trades, réglages changés chaque semestre) : avec ces réglages fixes, le moteur compte 761 trades sans glissement et 762 avec |
 | Scénarios de pannes et de cas limites (`tools/nas100/emu_scenarios.py`) | **37 scénarios sur 37 conformes** (`reports/nas100/scenarios_emulateur.json`) |
 | Relectures indépendantes du code ([`REVUE.md`](REVUE.md)) | Revue (deux relecteurs, un vérificateur) : 1 bloquant, 2 majeurs, 10 mineurs. Contre-revue des corrections (deux relecteurs, deux vérificateurs) : 3 majeurs, 8 mineurs, 1 information. Tout corrigé, sauf des points de spécification et de documentation et trois trous rares du journal d'exécution |
 | Compilation dans MetaEditor, testeur de stratégie de MetaTrader 5 | **Non faits** : pas de Windows ici ([`GUIDE_INSTALLATION.md`](GUIDE_INSTALLATION.md)) |
@@ -190,7 +190,7 @@ Analyses secondaires, fixées d'avance et descriptives (aucune ne change l'issue
 | Exécution retardée de 1 / 2 / 5 min | 152 / 152 / 153 | 0,98 / 0,89 / 0,86 | |
 | Contrats à terme NQ (données jusqu'au 24/11/2026) / ES (jusqu'au 31/07/2026 seulement), autres flux de données | 150 / 94 | 0,89 / 0,67 | Pas un défaut des données du CFD |
 | Rejeu tick par tick, 2025-07 → 2026-05 (ticks disponibles jusqu'au 24/05/2026) | 80 à 82 | 0,87 robot (décision 5 s avant, délai 0,3 s) ; 0,82 à l'heure pile avec 1 s de délai ; 0,87 moteur M1 | Sur cette partie de la réserve, l'exécution simulée n'explique pas l'échec ; dépassement moyen des 30 stops : 0,68 point |
-| Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | — | 153 trades appariés avec le moteur sur 153 (lot fixe, sans glissement), dont un à un prix de sortie différent ; compte avec les protections par défaut 10 000 → 10 026,21 |
+| Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | — | 153 trades appariés avec le moteur sur 153 (mêmes conventions qu'au § 5), dont un à un prix de sortie différent ; compte avec les protections par défaut 10 000 → 10 026,21 |
 | Paramètres fixes v1 (sans re-sélection) | 190 | 1,28 | t = 1,10 |
 | Grille complète de 108 combinaisons | — | médiane 1,12 (0,84 à 1,59) | 88 % des combinaisons rentables |
 | Piste hors échantillon complète 2019-01 → 2026-11 | 915 | 1,26 | t = 2,61 ; 83 % de ces trades étaient déjà connus : aucune porte n'y est recalculée |

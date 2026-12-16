@@ -41,9 +41,11 @@
   devaient être re-sélectionnés tous les six mois hors du robot (`tools/nas100/reselect.py`), règle sans objet
   depuis l'échec.
 - Sur 2019-2025, cette règle franchissait huit des neuf portes de la période de décision, avec un facteur de profit
-  de 1,33 et une statistique t de 2,93 ; deux de ces portes ne tenaient qu'avec l'année 2021 (sans elle : facteur de
-  profit 1,245 et efficacité de la marche avant 0,40), et la statistique t tombait sans elle à 2,02, juste au-dessus
-  du seuil de 2. Seule manquait la porte du Sharpe dégonflé, qui avertissait qu'un tel résultat, trouvé après 406
+  de 1,33 et une statistique t de 2,93. Parmi les trois portes recalculées sans 2021
+  ([`JOURNAL_ESSAIS.md`](JOURNAL_ESSAIS.md) § 3.7), deux ne tenaient qu'avec cette année (sans elle : facteur de
+  profit 1,245 et efficacité de la marche avant 0,40) ; la statistique t tombait sans elle à 2,02, juste au-dessus
+  du seuil de 2. L'efficacité tombait aussi sans 2024 (0,495, que le journal arrondit à 0,50). Seule manquait la
+  porte du Sharpe dégonflé, qui avertissait qu'un tel résultat, trouvé après 406
   essais, pouvait venir du nombre d'essais. **Le test final contredit l'avantage mesuré,
   comme cet avertissement le laissait craindre.**
 
@@ -59,14 +61,16 @@
 | Compte simulé, dépôt 10 000, risque 0,5 % par trade | +74,2 % en 6,5 ans | +0,15 % en 1 an et 5 mois |
 | Repli maximal du compte | 9,9 % | **10,2 %** |
 
-Le robot MetaTrader, exécuté dans l'émulateur du dépôt, reproduit le moteur de recherche trade par trade : 761
-trades sur 761 sur la période de décision avec ses réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), ce
-qui est une autre simulation que la marche avant du tableau, et 153 sur 153 sur la réserve avec les réglages choisis
-par la marche avant. Les deux comparaisons suivent les mêmes conventions : lot fixe, sans glissement, sans décision
-anticipée, sans filtre d'écart ni coupe-circuits (`tools/nas100/holdout_ea.py`). Avec tous ses réglages par défaut,
-le robot prend 748 trades sur la période de décision : son filtre d'écart en écarte 13 ([`SPEC.md`](SPEC.md) § 4.4).
-Avec ses protections par défaut et le glissement du modèle de coûts, son compte passe de 10 000 à 10 026,21 sur la
-réserve.
+Le robot MetaTrader, exécuté dans l'émulateur du dépôt, reproduit le moteur de recherche trade par trade : 761 trades
+sur 761 sur la période de décision avec ses réglages de signal par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), ce qui est
+une autre simulation que la marche avant du tableau, et 153 sur 153 sur la réserve avec les réglages choisis par la
+marche avant. Les deux comparaisons suivent les mêmes conventions : lot fixe, sans glissement, sans décision
+anticipée, sans filtre d'écart ni coupe-circuits (`tools/nas100/equivalence_emu.py` pour 2019-2025,
+`tools/nas100/holdout_ea.py` pour la réserve ; résultats dans `reports/nas100/equivalence_emu_2019_2025.json` et
+`holdout_robot.json`). Avec tous ses réglages par défaut, dans l'émulateur (qui n'exerce pas la décision anticipée de
+5 s), le robot prend 748 trades sur la période de décision : son filtre d'écart refuse 14 des 761 trades, et l'un de
+ces refus en libère un autre plus tard dans la journée. Avec ses protections par défaut et le glissement du modèle de
+coûts, son compte passe de 10 000 à 10 026,21 sur la réserve.
 
 **Analyses secondaires** (fixées d'avance, descriptives, sans effet sur l'issue : journal § 4.4). La règle figée
 d'origine, sans re-sélection, donne un facteur de profit de 1,28 sur 190 trades (t = 1,10) ; la médiane des 108
@@ -125,20 +129,27 @@ demandera des données postérieures au 30/11/2026 (§ 6).
   validation.
 - **Écart déclaré à [`REGLES.md`](REGLES.md) § 8.4.** En cas d'échec, les règles prévoient un retour à la
   conception (trois cycles au plus), puis, si rien ne passe, de livrer le meilleur candidat marqué NON VALIDÉ, de
-  déconseiller l'argent réel et de proposer des pistes. Le candidat est livré marqué NON VALIDÉ et l'argent réel est
-  déconseillé, mais aucun nouveau cycle n'a été lancé : toutes les données du dépôt ont déjà été vues, et un nouveau
-  cycle ne pourrait être jugé que sur des données postérieures au 30/11/2026.
+  déconseiller l'argent réel et de proposer des pistes. L'échec au sens du § 8.4 était acquis avant le test final
+  (porte du Sharpe dégonflé : [`JOURNAL_ESSAIS.md`](JOURNAL_ESSAIS.md) § 3.7 et § 4.5) : le retour à la conception
+  était dû dès ce moment. Le projet a préféré soumettre le candidat existant au test final pré-enregistré ; cette
+  décision est notée au journal (§ 3.7 : « prise après avoir vu un bon résultat »), mais pas comme un écart à cette
+  règle. Depuis l'ouverture de la réserve, toutes les données du dépôt ont été vues : un nouveau cycle ne pourrait
+  être jugé que sur des données postérieures au 30/11/2026. Le candidat est livré marqué NON VALIDÉ et l'argent réel
+  est déconseillé.
 - **Pistes.**
   1. Juger une version figée et écrite d'avance sur des données postérieures au 30/11/2026, avec le moteur du dépôt,
-     sans faire tourner le robot. Par exemple la règle d'origine sans re-sélection (facteur de profit 1,28 sur la
-     réserve, t = 1,10) : choisie après avoir vu ce résultat, elle ne peut être jugée que sur des données futures.
-     Au rythme de la règle, une centaine de trades demande environ un an, et même cela ne départage
-     qu'imparfaitement ([`JOURNAL_ESSAIS.md`](JOURNAL_ESSAIS.md) § 4.3).
+     sans faire tourner le robot. Aucune variante ne se distingue aujourd'hui : la règle d'origine sans
+     re-sélection, par exemple, fait 1,28 sur la réserve (t = 1,10), mais 1,20 sur 2019-2025 (t = 1,85, 102ᵉ des
+     108 combinaisons), et 88 % des 108 combinaisons sont rentables sur la réserve (médiane 1,12). Tout choix fait
+     maintenant l'est après coup. Au rythme de ces règles (118 trades par an pour la marche avant, environ 130 pour
+     la règle d'origine), une centaine de trades demande neuf à dix mois ; le § 4.3 du journal, calculé pour la
+     marche avant, montre que même 120 à 200 trades ne départagent qu'imparfaitement.
   2. Toute autre idée ou tout autre horizon est un nouveau cycle de recherche, avec ses règles écrites avant les
      tests. La recherche n'a trouvé aucun avantage de scalping net de coûts ; la seule règle intrajournalière qu'elle
      a trouvée avec des preuves répliquées, frais compris, sur le Nasdaq est le momentum de séance « zone de bruit »
-     (Zarattini, Aziz, Barbon, 2024 ; [`RAPPORT_RECHERCHE.md`](../../research/nas100/RAPPORT_RECHERCHE.md) § 1),
-     la famille de ce robot.
+     (Zarattini, Aziz, Barbon, 2024 ; [`RAPPORT_RECHERCHE.md`](../../research/nas100/RAPPORT_RECHERCHE.md) § 1).
+     Ce sont des backtests, publiés pour la plupart dans des blogs ou des prépublications non relus (même rapport,
+     § 3.1 et § 7), et c'est la famille de ce robot, dont la variante étudiée ici a échoué sur la réserve.
   3. Ne pas trader cette stratégie est une issue légitime.
 - **Le risque des CFD est réel.** Avec l'effet de levier, le capital engagé peut fondre vite : 74 à 89 % des comptes
   CFD de particuliers européens perdent de l'argent

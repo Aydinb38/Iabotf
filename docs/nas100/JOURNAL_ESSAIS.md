@@ -581,7 +581,7 @@ s'il n'existe pas.
 | Exécution retardée de 1 / 2 / 5 min | 152 / 152 / 153 | 0,98 / 0,89 / 0,86 | |
 | Contrats à terme NQ (jusqu'au 24/11/2026) / ES (jusqu'au 31/07/2026) | 150 / 94 | 0,89 / 0,67 | autres flux de données |
 | Piste hors échantillon complète 2019-01 → 2026-11 | 915 | 1,26 | t = 2,61 ; 762 trades sur 915 (83 %) déjà connus, aucune porte recalculée |
-| 8. Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | | 153 trades appariés avec le moteur sur 153 (lot fixe), dont un à un prix de sortie différent : 0,70 point sur une sortie à l'objectif du 16/10/2026, lu dans la sortie console de `compare_emu.py` (non conservée) et recalculé par la relecture des documents, `holdout_robot.json` ne gardant que le nombre d'écarts ; compte avec les protections par défaut 10 000 → 10 026,21 |
+| 8. Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | | 153 trades appariés avec le moteur sur 153 (lot fixe, sans glissement, sans décision anticipée, sans filtre d'écart ni coupe-circuits), dont un à un prix de sortie différent : 0,70 point sur une sortie à l'objectif du 16/10/2026, lu dans la sortie console de `compare_emu.py` (non conservée) et recalculé par la relecture des documents, `holdout_robot.json` ne gardant que le nombre d'écarts ; compte avec les protections par défaut 10 000 → 10 026,21 |
 | 9. Rejeu tick par tick, 2025-07-01 → 2026-06-01 | 80 à 82 | 0,87 (configuration du robot), 0,82 (référence), 0,87 (moteur M1) | dépassement moyen des stops 0,68 point (30 stops) |
 
 **Lecture, sans changer l'issue.**
@@ -616,8 +616,13 @@ s'il n'existe pas.
   recommandation. La phase 6 de `REGLES.md` (déploiement : démonstration, VPS, suivi) n'est pas engagée.
 - **Écart à `REGLES.md` § 8.4, déclaré.** En cas d'échec, les règles prévoient un retour à la conception (trois
   cycles au plus) avant de livrer le meilleur candidat marqué NON VALIDÉ, de déconseiller l'argent réel et de
-  proposer des pistes. Aucun nouveau cycle n'est lancé : toutes les données du dépôt ont été vues, et un nouveau
-  cycle ne pourrait être jugé que sur des données postérieures au 30/11/2026. Les pistes sont au § 6 de
-  `RAPPORT_FINAL.md`.
+  proposer des pistes. L'échec au sens du § 8.4 était acquis avant le test final (§ 3.7, § 4.5) : le retour à la
+  conception était dû dès ce moment. Le projet a préféré soumettre le candidat existant au test final ; cette
+  décision est notée au § 3.7, mais pas comme un écart à cette règle. Depuis l'ouverture de la réserve, toutes les
+  données du dépôt ont été vues : un nouveau cycle ne pourrait être jugé que sur des données postérieures au
+  30/11/2026. Les pistes sont au § 6 de `RAPPORT_FINAL.md`.
+- **Rectificatifs aux § 3.3 et § 3.7, figés.** La porte t y est dite dépendre de 2021 : sans 2021, t vaut 2,02 et
+  la porte reste franchie, de justesse. Le tableau « une année retirée » arrondit à 0,50 l'efficacité de la marche
+  avant sans 2024 : elle vaut 0,495, sous le seuil de 0,5 (relectures des documents de clôture, tours 2 et 3).
 - La période 2025-07 → 2026-11 est consommée : toute nouvelle variante devra être jugée sur des données postérieures
   au 30/11/2026.

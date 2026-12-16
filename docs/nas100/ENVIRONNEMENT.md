@@ -134,6 +134,7 @@ python3 robust.py                                            # coûts majorés, 
 python3 tick_replay.py                                       # rejeu sur ticks réels
 python3 emu_scenarios.py --emu-dir /tmp/emu_nas              # 37 scénarios de panne dans l'émulateur
 python3 compare_emu.py <trades.csv> --k 1.2 --sl 0.5 --nlook 60 --tp 1.0 --max-tr 2   # robot contre moteur
+python3 equivalence_emu.py --emu-dir /tmp/emu_nas            # robot contre moteur 2019-2025, réglages par défaut
 python3 verif/compare_grid.py                                # moteur contre une réécriture indépendante (verif/README.md)
 ```
 
