@@ -14,7 +14,8 @@ des essais (`JOURNAL_ESSAIS.md`), qui reste la référence pour les chiffres.
 | Moteur de recherche : fuites du futur | relecteur | 22 scripts écrits, rapport interrompu ; rejoués par l'auteur | Aucune fuite ; deux dépendances au futur sans effet, décrites au § 4 |
 | Robot MQL5 : logique en conditions réelles et conformité au langage | deux relecteurs puis un vérificateur | terminé | 1 constat bloquant, 2 majeurs, 10 mineurs ; tous corrigés sauf les points de spécification et de documentation (§ 5) |
 | Corrections du robot (contre-revue) | deux nouveaux relecteurs (conformité MQL5 ; attaques dans un émulateur à pannes), puis un vérificateur par relecteur | terminé | 12 constats : 3 majeurs, 8 mineurs, 1 information ; tous corrigés sauf trois trous du journal d'exécution dans des cas très rares (§ 5) ; testeur inchangé |
-| Compilation dans MetaEditor, essai sur un compte de démonstration | — | **non fait** (impossible depuis cet environnement) | Sans objet pour trader depuis l'échec du test final ; à faire seulement pour étudier le robot (guide d'installation) |
+| Documents de clôture (rapport final, validation, guide, journal § 5, README) | deux vérificateurs : chiffres recalculés depuis les fichiers de résultats ; conformité au protocole pré-enregistré | terminé | 36 constats, 27 distincts : 7 erreurs (chiffre de la réécriture du moteur, conclusion du § 4.5 citée inexactement, usage en démonstration après un ÉCHEC, dépôt du testeur, fourchette du Sharpe dégonflé, usage de la période de décision, effet de la décision anticipée), 15 imprécisions, 5 suggestions ; tous corrigés ; aucun chiffre du test final n'a changé |
+| Compilation dans MetaEditor, essai sur un compte de démonstration | — | **non fait** (impossible depuis cet environnement) | Essai en démonstration exclu depuis l'échec du test final (ne pas utiliser le robot, ni en réel ni en démonstration) ; la compilation dans MetaEditor reste à faire pour qui veut l'étudier dans le testeur (guide d'installation) |
 
 **Limite à connaître.** Les relectures ont été lancées trois fois ; une limite d'utilisation de la session a coupé
 les relecteurs en cours de travail à chaque fois. La revue statistique et la vérification de la recherche se sont
@@ -177,18 +178,20 @@ attaqués ; les 12 tests ciblés passent, et les 37 scénarios du banc d'essai s
 **Ce qui n'a pas pu être testé ici.** Les exécutions partielles (l'émulateur ne les simule pas), la synchronisation
 réelle de l'historique par MetaTrader (toujours complète dans l'émulateur : le comportement du drapeau de
 synchronisation sur une série M1 libérée reste une hypothèse), l'heure du serveur avant la connexion, les codes de
-retour réels d'une coupure du réseau, le régime d'horloge d'un vrai courtier, et la compilation dans MetaEditor. Ce
-sont les points à observer si le robot est étudié en démonstration.
+retour réels d'une coupure du réseau, le régime d'horloge d'un vrai courtier, et la compilation dans MetaEditor. La
+plupart ne s'observent que sur un compte connecté, usage exclu depuis l'échec du test final ; seules la compilation
+dans MetaEditor et l'heure du serveur dans l'historique du courtier se vérifient dans le testeur de stratégie.
 
 ## 6. Ce qui reste à la charge de l'utilisateur
 
-Le test final a échoué (`RAPPORT_FINAL.md`) : la conclusion fixée d'avance est de **ne pas utiliser ce robot pour
-trader**, et l'essai à blanc en démonstration, prévu seulement en cas de réussite (`JOURNAL_ESSAIS.md` § 4.5), n'a
-pas lieu. Pour qui veut seulement étudier le robot :
+Le test final a échoué (`RAPPORT_FINAL.md`). La conclusion fixée d'avance pour cette issue (`JOURNAL_ESSAIS.md`
+§ 4.5) est de **ne pas utiliser ce robot, ni en réel ni en démonstration** : l'usage en démonstration était la suite
+prévue pour l'issue NON CONCLUANT, et l'essai à blanc, prévu seulement en cas de réussite, n'a pas lieu. Le code reste
+dans le dépôt, marqué NON VALIDÉ (`REGLES.md` § 8.4), comme documentation. Pour qui veut seulement l'étudier :
 
 - **le compiler dans MetaEditor.** Il n'a jamais été compilé par le compilateur officiel : il l'a été par
   l'émulateur du dépôt (traduction puis compilation stricte), ce qui détecte la plupart des erreurs mais pas toutes ;
 - **vérifier les caractéristiques du symbole chez son courtier** (nom, taille du contrat, pas de volume, distance
   minimale des stops, heures de cotation, écart en séance) : le guide d'installation donne la liste ;
-- **l'exécuter dans le testeur de stratégie ou sur un compte de démonstration seulement**, et observer les points
-  que l'émulateur n'a pas pu tester (§ 5).
+- **le rejouer dans le testeur de stratégie seulement**, en sachant qu'un tel rejeu porte sur des années déjà vues
+  et n'a aucune valeur de validation.

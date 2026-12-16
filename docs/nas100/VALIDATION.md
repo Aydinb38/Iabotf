@@ -7,7 +7,8 @@ Le détail chronologique (y compris les pistes abandonnées) est dans [`JOURNAL_
 **Verdict : NON VALIDÉ au sens des règles du projet** ([`REGLES.md`](REGLES.md) §8.4). La porte du Sharpe dégonflé
 n'est pas franchie (0,585 pour 0,95 exigé), et le test final sur la période de réserve, pré-enregistré et lancé une
 seule fois, se solde par un **ÉCHEC** : facteur de profit 0,92 sur 153 trades. Selon les règles fixées avant ce test,
-**la stratégie ne doit pas être utilisée** (§ 6 et § 7).
+le test contredit l'avantage mesuré et **la stratégie ne doit pas être utilisée**, ni en réel ni en démonstration
+(§ 6 et § 7).
 
 ## 1. Ce qui est mesuré
 
@@ -24,7 +25,7 @@ Découpage, fixé avant le premier test et verrouillé dans le code (`tools/nas1
 | Période | Rôle | Regardée |
 |---|---|---|
 | 2011-01 → 2018-12 | Exploration : choix de la structure | librement (174 essais) |
-| 2019-01 → 2025-06 | Décision : marche avant hors échantillon | trois fois, sans rien modifier d'après les résultats (journal §3.7) |
+| 2019-01 → 2025-06 | Décision : marche avant hors échantillon | à de nombreuses reprises (liste au journal § 3.7) ; aucune règle ni aucun paramètre du moteur n'a changé d'après les résultats, mais deux choix d'exécution du robot en dépendent (décision anticipée de 5 s, filtre d'écart maximal) |
 | 2025-07 → 2026-11 | Réserve | **une seule fois**, après pré-enregistrement (§6) |
 
 ## 2. Marche avant sur la période de décision (2019-01 → 2025-06)
@@ -36,13 +37,13 @@ suivants. Seuls ces six mois « jamais vus » comptent dans le résultat.
 | Porte ([`REGLES.md`](REGLES.md) §8.4) | Seuil | Mesure | État |
 |---|---|---|---|
 | Trades hors échantillon | ≥ 200 | 762 | franchie |
-| Profit factor net de coûts | ≥ 1,25 | 1,33 | franchie |
-| Espérance, statistique t | ≥ 2 | +5,0 pb par trade, t = 2,93 | franchie |
+| Profit factor net de coûts | ≥ 1,25 | 1,33 | franchie, mais dépend de 2021 (journal § 3.7 : sans 2021, PF 1,245) |
+| Espérance, statistique t | ≥ 2 | +5,0 pb par trade, t = 2,93 | franchie, mais dépend de 2021 (sans 2021 : t = 2,02) |
 | **Sharpe dégonflé (DSR)** | **≥ 0,95** | **0,585** avec les 406 essais journalisés (0,727 en R ; 0,742 en comptant 102 familles d'essais) | **non franchie** |
-| Efficacité de la marche avant | ≥ 0,5 | 0,64 | franchie |
+| Efficacité de la marche avant | ≥ 0,5 | 0,64 | franchie, mais dépend de 2021 (sans 2021 : 0,40) |
 | Fenêtres de test rentables | ≥ 60 % | 11 sur 13 | franchie |
 | Drawdown Monte Carlo p95 | ≤ 20 % | 12,6 % à 0,5 % de risque par trade (p99 : 15,8 %) | franchie |
-| Coûts +50 % | PF ≥ 1,1 | 1,27 | franchie |
+| Coûts +50 % | PF ≥ 1,1 | 1,27 (1,20 en re-sélectionnant les paramètres) | franchie |
 | Voisinage des paramètres | ≥ 70 % rentables | 108 combinaisons sur 108 (PF médian 1,32, minimum 1,17) | franchie |
 | Alarme « trop beau » | PF > 3 ou Sharpe > 3 | PF 1,33, Sharpe 1,26 | pas d'alarme |
 | Période de réserve | PF ≥ 1,1 et drawdown dans la bande | PF 0,92 ; repli 10,2 % pour une borne de 8,9 % (§6) | **non franchie : ÉCHEC** |
@@ -51,10 +52,11 @@ Fichiers : `reports/nas100/wf_hist.json`, `wf_oos_hist.csv`, `validation_wf_hist
 
 **Pourquoi la porte DSR compte.** 406 configurations ont été évaluées pendant la recherche. Quand on essaie
 beaucoup de variantes, la meilleure paraît bonne même si aucune n'a d'avantage. Le Sharpe dégonflé estime la
-probabilité que le Sharpe observé dépasse ce que le hasard seul aurait produit avec autant d'essais : 58 % à 74 %
-selon la lecture, loin des 95 % exigés. C'est la raison du verdict.
+probabilité que le Sharpe observé dépasse ce que le hasard seul aurait produit avec autant d'essais : 58 % dans la
+lecture stricte (406 essais), de 58 % à 94 % selon le compte des essais et l'unité (journal § 3.7), toujours sous
+les 95 % exigés. C'est la raison du verdict.
 
-Compte simulé au profil Standard (10 000 de dépôt, 0,5 % de risque par trade, gains réinvestis, 6,5 ans) :
+Compte simulé (10 000 de dépôt, 0,5 % de risque par trade, valeur par défaut du robot, gains réinvestis, 6,5 ans) :
 
 | Mesure | Valeur |
 |---|---|
@@ -96,8 +98,8 @@ Résultat par semestre (paramètres choisis sur les 24 mois précédents) :
 | **Sans les 5 % meilleurs trades** | **PF 0,90** | **Le gain repose sur peu de grosses journées** ; le 1 % des meilleurs trades fait 32 % du gain |
 | Achats seuls / ventes seules | PF 1,75 / **1,04** | Depuis 2019, les ventes sont à l'équilibre |
 | Paramètres fixes « v1 » (sans re-sélection) | 849 trades, PF 1,20, t = 1,85 | La règle figée seule ne franchit pas la porte de 1,25 |
-| Sens du jour tiré au hasard (500 tirages) | réel +38,3 % contre médiane +11,0 %, p = 0,006 | Le filtre par l'écart d'ouverture apporte bien quelque chose |
-| Mêmes règles sur le contrat à terme NQ / ES | PF 1,37 (t = 3,2) / 1,51 (t = 4,1) | L'effet existe sur d'autres flux de données |
+| Sens du jour tiré au hasard (500 tirages) | réel +38,3 % contre médiane +11,0 %, p = 0,006 | Sur 2019-2025, le filtre par l'écart d'ouverture apportait quelque chose |
+| Mêmes règles sur le contrat à terme NQ / ES | PF 1,37 (t = 3,2) / 1,51 (t = 4,1) | Sur 2019-2025, l'effet se retrouvait sur d'autres flux de données (sur la réserve : NQ 0,89, ES 0,67, § 6) |
 | Par année (R) | 2019 +1,5 · 2020 +10,7 · 2021 +56,2 · 2022 +4,7 · 2023 +5,5 · 2024 +32,9 · 2025 S1 +2,5 | Résultat irrégulier : deux années font l'essentiel |
 | Pire creux | 20,7 R ; 189 séances sans nouveau sommet | Neuf mois sans progrès sont possibles |
 
@@ -111,11 +113,14 @@ Période couverte par les ticks achat/vente : 2021-06 → 2025-06.
 | Moteur M1 (modèle) | 521 | 1,30 | +4,5 |
 | Ticks, décision à l'heure pile, exécution immédiate | 520 | 1,32 | +4,7 |
 | … exécution retardée de 0,3 s / 1 s / 3 s / 10 s / 60 s | 521-526 | 1,26 / 1,20 / 1,18 / 1,21 / 1,22 | +4,0 à +2,8 |
-| Ticks, décision **5 secondes avant** l'heure pile, délai 0 à 1 s | 512-517 | 1,35 à 1,39 | +5,1 à +5,7 |
+| Ticks, décision anticipée de 1 à 10 s, délai 0 à 1 s (15 essais) | 512-517 | 1,35 à 1,39 | +5,1 à +5,7 |
+| … dont décision **5 secondes avant** (réglage du robot), délai 0 / 0,3 / 1 s | 515 / 514 / 514 | 1,36 / 1,39 / 1,38 | +5,3 / +5,7 / +5,5 |
 
 À l'heure pile, d'autres acteurs agissent au même instant : une seconde de retard coûte environ 1,5 pb par trade.
-En décidant 5 secondes avant, le résultat ne dépend plus du délai. C'est le réglage du robot (`InpAnticipationSec`).
-Ce choix a été fait sur 2021-2025 : c'est un degré de liberté de plus, compté comme tel.
+En décidant 5 secondes avant, le résultat devient insensible au délai tant que l'ordre est exécuté avant l'heure
+pile, et seulement dans ce cas : avec 4,9 s de délai, PF 1,34 ; avec 6 s, il retombe à 1,23 (+3,6 pb, journal § 3.5).
+C'est le réglage du robot (`InpAnticipationSec`). Ce choix a été fait sur 2021-2025 : c'est un degré de liberté de
+plus, absent du compte de 406 essais (428 avec les 22 rejeux, journal § 3.5).
 
 Dépassement réel des stops (176 stops) : 0,70 point en moyenne (médiane 0,31, 95ᵉ centile 1,78, maximum 31,96) ;
 le modèle (0,5 point) est un peu optimiste sur la moyenne.
@@ -126,7 +131,7 @@ le modèle (0,5 point) est un peu optimiste sur la moyenne.
 |---|---|
 | Compilation dans l'émulateur MQL5 (`tools/mql5emu/`), tout avertissement traité comme une erreur | 0 erreur, 0 avertissement |
 | AddressSanitizer et UBSan | Aucun défaut signalé |
-| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`) | **761 trades sur 761** : mêmes jours, mêmes minutes, mêmes sens, prix à 0,01 point près |
+| Équivalence trade par trade avec le moteur, 2019-01 → 2025-06 (`tools/nas100/compare_emu.py`), réglages par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), lot fixe, sans glissement | **761 trades sur 761** : mêmes jours, mêmes minutes, mêmes sens, prix à 0,01 point près. C'est une autre simulation que la marche avant du § 2 (762 trades, réglages changés chaque semestre) : avec ces réglages fixes, le moteur compte 761 trades sans glissement et 762 avec |
 | Scénarios de pannes et de cas limites (`tools/nas100/emu_scenarios.py`) | **37 scénarios sur 37 conformes** (`reports/nas100/scenarios_emulateur.json`) |
 | Relectures indépendantes du code ([`REVUE.md`](REVUE.md)) | Revue (deux relecteurs, un vérificateur) : 1 bloquant, 2 majeurs, 10 mineurs. Contre-revue des corrections (deux relecteurs, deux vérificateurs) : 3 majeurs, 8 mineurs, 1 information. Tout corrigé, sauf des points de spécification et de documentation et trois trous rares du journal d'exécution |
 | Compilation dans MetaEditor, testeur de stratégie de MetaTrader 5 | **Non faits** : pas de Windows ici ([`GUIDE_INSTALLATION.md`](GUIDE_INSTALLATION.md)) |
@@ -148,8 +153,9 @@ fois**, le 16/12/2026 (`tools/nas100/holdout.py --unlock-holdout`), et son résu
 réglages de la première fenêtre conformes à ceux annoncés. Fichiers : `reports/nas100/holdout.json`,
 `holdout_trades.csv`, `holdout_console.txt`, `holdout_ouverture.json`.
 
-Procédure : la même marche avant qu'au § 2, poursuivie sur trois fenêtres jamais regardées, avec des paramètres
-choisis chaque fois sur les 24 mois précédents.
+Procédure : la même marche avant qu'au § 2, poursuivie sur trois fenêtres jamais testées (aucun résultat de
+stratégie n'y avait été calculé ; leur régime de marché et leurs coûts étaient en partie connus, journal § 3.8), avec
+des paramètres choisis chaque fois sur les 24 mois précédents.
 
 | Mesure principale | Condition | Résultat |
 |---|---|---|
@@ -177,21 +183,23 @@ Analyses secondaires, fixées d'avance et descriptives (aucune ne change l'issue
 
 | Analyse | Trades | PF | Lecture |
 |---|---|---|---|
-| Achats / ventes | 81 / 72 | 0,81 / 1,00 | Les deux sens échouent |
+| Achats / ventes | 81 / 72 | 0,81 / 1,00 | Achats en perte, ventes à l'équilibre (+5,0 R) : aucun des deux sens ne porte l'avantage mesuré |
 | Sans les 5 % de meilleurs trades | 145 | 0,65 | Attendu sous 1 dans 67 % des cas même avec un avantage intact |
 | Coûts ×1,5 / ×2 / ×3 | 153 | 0,91 / 0,88 / 0,86 | Déjà sous 1 au coût mesuré |
 | Exécution retardée de 1 / 2 / 5 min | 152 / 152 / 153 | 0,98 / 0,89 / 0,86 | |
-| Contrats à terme NQ / ES (autres flux de données) | 150 / 94 | 0,89 / 0,67 | Pas un défaut des données du CFD |
-| Rejeu tick par tick, 2025-07 → 2026-05 (ticks disponibles jusqu'au 24/05/2026) | 80 à 82 | 0,87 robot (décision 5 s avant, délai 0,3 s) ; 0,82 à l'heure pile avec 1 s de délai ; 0,87 moteur M1 | L'exécution n'explique pas l'échec ; dépassement moyen des 30 stops : 0,68 point |
-| Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | — | 153 trades appariés avec le moteur sur 153 ; compte avec les protections par défaut 10 000 → 10 026,21 |
+| Contrats à terme NQ (données jusqu'au 24/11/2026) / ES (jusqu'au 31/07/2026 seulement), autres flux de données | 150 / 94 | 0,89 / 0,67 | Pas un défaut des données du CFD |
+| Rejeu tick par tick, 2025-07 → 2026-05 (ticks disponibles jusqu'au 24/05/2026) | 80 à 82 | 0,87 robot (décision 5 s avant, délai 0,3 s) ; 0,82 à l'heure pile avec 1 s de délai ; 0,87 moteur M1 | Sur cette partie de la réserve, l'exécution simulée n'explique pas l'échec ; dépassement moyen des 30 stops : 0,68 point |
+| Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | — | 153 trades appariés avec le moteur sur 153 (lot fixe, sans glissement), dont un à un prix de sortie différent ; compte avec les protections par défaut 10 000 → 10 026,21 |
 | Paramètres fixes v1 (sans re-sélection) | 190 | 1,28 | t = 1,10 |
 | Grille complète de 108 combinaisons | — | médiane 1,12 (0,84 à 1,59) | 88 % des combinaisons rentables |
 | Piste hors échantillon complète 2019-01 → 2026-11 | 915 | 1,26 | t = 2,61 ; 83 % de ces trades étaient déjà connus : aucune porte n'y est recalculée |
 
-La règle figée v1 et la médiane de la grille font mieux que la marche avant : le réglage choisi pour le premier
-semestre 2026 (k = 1,5, un trade par jour) a perdu 9,8 R. Retenir maintenant v1 ou la grille d'après ce constat
-serait un choix fait après avoir vu le résultat ; ce n'est pas un résultat, et aucune de ces lectures n'atteint une
-statistique t de 2.
+La règle figée v1 et la médiane de la grille font mieux que la marche avant, mais la médiane de la grille tombe de
+1,32 (2019-2025) à 1,12. Le réglage choisi pour le premier semestre 2026 (k = 1,5, un trade par jour) a perdu
+9,8 R ; le repli maximal, du 24/11/2025 au 30/07/2026 (dates tirées de `holdout_trades.csv`), comprend aussi décembre
+2025 (−4,2 R) et juillet 2026 (−7,5 R, détail par mois dans `holdout.json`). Retenir maintenant v1 ou la grille
+d'après ce constat serait un choix fait après avoir vu le résultat ; ce n'est pas un résultat, et aucune de ces
+lectures n'atteint une statistique t de 2.
 
 Fichiers des analyses secondaires : `reports/nas100/holdout.json` (champ `secondaires`), `holdout_robot.json`,
 `holdout_ticks.json`, `holdout_ticks_trades.csv`.
@@ -202,11 +210,12 @@ Fichiers des analyses secondaires : `reports/nas100/holdout.json` (champ `second
 |---|---|
 | Verdict au sens de `REGLES.md` § 8.4 | **NON VALIDÉ** : porte du Sharpe dégonflé non franchie (acquis avant le test final), porte de la période de réserve non franchie |
 | Issue du test final | **ÉCHEC** (PF 0,92, repli 10,2 %, 153 trades) |
-| Conclusion fixée d'avance pour cette issue | Le test contredit l'avantage mesuré : **ne pas utiliser la stratégie** |
-| Le robot fait-il ce que dit le moteur ? | Oui : 761 trades sur 761 sur la période de décision, 153 sur 153 sur la réserve |
-| L'exécution explique-t-elle l'échec ? | Non : rejeu sur ticks et moteur au même facteur de profit (0,87) |
+| Conclusion fixée d'avance pour cette issue (journal § 4.5) | « NON VALIDÉ, porte de la réserve non franchie, et le test contredit l'avantage mesuré : **ne pas l'utiliser** », ni en réel ni en démonstration |
+| Le robot fait-il ce que dit le moteur ? | Oui (émulateur, lot fixe, sans glissement) : 761 trades sur 761 sur la période de décision avec les réglages par défaut fixes (1,2 ; 0,5 ; 60 ; 1,0 ; 2), 153 sur 153 sur la réserve avec les réglages de la marche avant |
+| L'exécution explique-t-elle l'échec ? | Non, pour l'exécution simulée : sur la partie couverte par les ticks (2025-07 → 24/05/2026, 80 à 81 trades), rejeu sur ticks (configuration du robot) et moteur M1 au même facteur de profit (0,87). L'exécution chez un courtier réel n'a pas été testée |
 
 La période 2019-2025 montrait un avantage net de coûts (PF 1,33, t = 2,93), mais trouvé après 406 essais, et le
-Sharpe dégonflé avertissait qu'il pouvait venir du nombre d'essais. Le test sur des données jamais regardées va dans
-le sens de cet avertissement. Aucun profil de réglages prêt à charger n'est livré ; la règle de re-sélection de
-janvier 2027 est sans objet ; la période 2025-07 → 2026-11 est consommée pour toute variante future.
+Sharpe dégonflé avertissait qu'il pouvait venir du nombre d'essais. Le test final, sur une période jamais testée,
+contredit l'avantage mesuré. Le § 4.6 du journal prévoyait de livrer les réglages choisis pour la fenêtre en cours ;
+l'issue ÉCHEC prime : ni ces réglages ni aucun profil ne sont livrés, et la règle de re-sélection de janvier 2027 est
+sans objet. La période 2025-07 → 2026-11 est consommée pour toute variante future.

@@ -25,9 +25,10 @@ un seul graphique et rien d'autre à configurer. Une fois lancé, il fait tout s
 > Graphique : **EURUSD, M5**. Compte **hedging** recommandé.
 
 > **Autre robot de ce dépôt : IABot NAS100** (Nasdaq 100, MetaTrader 5), robot intrajournalier développé avec un
-> protocole de validation complet : règles écrites avant chaque test, marche avant, test final pré-enregistré sur des
-> données jamais regardées. **Son test final a échoué** (facteur de profit 0,92 sur 153 trades, juillet 2025 →
-> novembre 2026) : **ne pas l'utiliser pour trader.** Rapport : [`docs/nas100/RAPPORT_FINAL.md`](docs/nas100/RAPPORT_FINAL.md).
+> protocole de validation complet : règles écrites avant chaque test, marche avant, test final pré-enregistré sur une
+> période jamais testée. **Son test final a échoué** (facteur de profit 0,92 sur 153 trades, juillet 2025 →
+> novembre 2026) : **ne pas l'utiliser**, ni en réel ni en démonstration. Rapport :
+> [`docs/nas100/RAPPORT_FINAL.md`](docs/nas100/RAPPORT_FINAL.md).
 
 ---
 

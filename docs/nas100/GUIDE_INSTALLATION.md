@@ -2,23 +2,25 @@
 
 > **À lire d'abord : le test final de ce robot a échoué.** Sur la période de réserve (juillet 2025 → novembre 2026),
 > testée une seule fois avec des règles fixées d'avance, la stratégie a obtenu un facteur de profit de 0,92 sur
-> 153 trades ([`RAPPORT_FINAL.md`](RAPPORT_FINAL.md)). Conclusion fixée avant le test : **ne pas utiliser ce robot
-> pour trader.** Ce guide reste publié pour qui veut l'étudier dans le testeur de stratégie ou sur un compte de
-> démonstration, jamais avec de l'argent réel. Aucun gain n'est garanti. Ceci n'est pas un conseil financier.
+> 153 trades ([`RAPPORT_FINAL.md`](RAPPORT_FINAL.md)). Conclusion fixée avant le test
+> ([`JOURNAL_ESSAIS.md`](JOURNAL_ESSAIS.md) § 4.5) : **ne pas l'utiliser**, ni en réel ni en démonstration. L'usage
+> en démonstration était la suite prévue pour l'issue NON CONCLUANT, pas pour un ÉCHEC. Ce guide n'est conservé que
+> comme documentation du code ; un rejeu dans le testeur de stratégie, à titre d'étude, n'a aucune valeur de
+> validation. Aucun gain n'est garanti. Ceci n'est pas un conseil financier.
 
 ## 1. Ce qu'il vous faut
 
 | Élément | Exigence | Pourquoi |
 |---|---|---|
-| Plateforme | MetaTrader 5 (ordinateur Windows ou VPS Windows) | Le robot est un Expert Advisor MQL5 |
+| Plateforme | MetaTrader 5 (Windows) | Le robot est un Expert Advisor MQL5 |
 | Symbole | Le CFD **Nasdaq 100** de votre courtier (USTEC, NAS100, US100, USTECH, NDX100… selon le courtier) | Seul marché étudié |
-| Écart (spread) | **Environ 1 à 2 points d'indice** pendant la séance américaine | Le robot a été mesuré avec 1,4 point ; à 3 fois ce coût, l'avantage mesuré sur 2019-2025 disparaît presque (facteur de profit 1,11 contre 1,33) |
-| Cotation M1 | Au moins **4 mois d'historique M1** disponible chez le courtier | Le robot calcule ses repères sur les 60 dernières séances complètes (réglage par défaut) |
-| Type de compte | Couverture (hedging) ou compensation (netting) : les deux fonctionnent | Sur un compte netting, ne tradez pas ce symbole à la main en même temps |
+| Écart (spread) | **Environ 1 à 2 points d'indice** pendant la séance américaine | Le robot a été mesuré avec 1,4 point ; à 3 fois ce coût, l'avantage mesuré sur 2019-2025 disparaissait presque (facteur de profit 1,11 contre 1,33) |
+| Cotation M1 | Au moins **4 mois d'historique M1** chez le courtier avant le début du test | Le robot calcule ses repères sur les 60 dernières séances complètes (réglage par défaut) |
+| Type de compte | Couverture (hedging) ou compensation (netting) : les deux fonctionnent | Les deux modes font partie des scénarios du banc d'essai |
 | Capital | Voir §6 : il dépend du lot minimal du courtier | Avec trop peu de capital, le robot refuse de trader plutôt que de risquer trop |
-| Disponibilité | Terminal allumé du lundi au vendredi, de 15 h 30 à 22 h (heure de Paris) | Le robot trade de 10:00 à 15:55, heure de New York |
+| Horaires | Le robot lit l'ouverture de 09:30 et trade de 10:00 à 15:55, heure de New York | Soit 15 h 30 à 21 h 55 à Paris la plupart de l'année, une heure plus tôt pendant les semaines où les heures d'été américaine et européenne sont décalées (environ trois semaines en mars, une semaine fin octobre) |
 
-## 2. Installation (10 minutes)
+## 2. Installation et compilation (10 minutes)
 
 1. Dans MetaTrader 5 : **Fichier → Ouvrir le dossier des données**. Copiez
    [`MQL5/Experts/IABot/IABot_NAS100.mq5`](../../MQL5/Experts/IABot/IABot_NAS100.mq5) dans `MQL5/Experts/IABot/`
@@ -28,28 +30,20 @@
    > **Franchise.** Le fichier a été compilé et exécuté ici dans un émulateur MQL5 (compilation stricte, 37 scénarios),
    > mais **jamais dans MetaEditor lui-même** : ce poste n'a pas Windows. Si MetaEditor signale une erreur ou un
    > avertissement, copiez la ligne de l'onglet **Erreurs** et envoyez-la : c'est en général une correction d'une ligne.
-3. **Historique M1.** Menu **Outils → Options → Graphiques** : réglez « Barres max. dans le graphique » sur
-   **Unlimited**, puis redémarrez MetaTrader. Ouvrez un graphique **M1** du symbole et appuyez sur la touche **Début**
-   plusieurs fois pour faire remonter l'historique sur 4 mois au moins.
-4. Ouvrez un graphique **M1** du symbole Nasdaq et glissez **IABot_NAS100** dessus. Le robot lit toujours les
-   bougies M1 ; sur un graphique M1, le terminal les garde à jour en permanence (sur une autre unité de temps, il
-   peut devoir les recharger au moment d'une décision).
-5. Onglet **Commun** : cochez **« Autoriser le trading algorithmique »**. Onglet **Paramètres d'entrée** : les
-   valeurs par défaut sont celles du profil Standard ; pour un autre profil, changez les quatre réglages du §5.
-   Validez.
-6. Activez le bouton **Algo Trading** de la barre d'outils (il doit être vert).
+3. Pour l'étudier, lancez-le dans le **testeur de stratégie** (§7). Ne le placez pas sur le graphique d'un compte,
+   réel ou de démonstration : c'est l'usage que la conclusion du test final exclut.
 
 ## 3. Vérifier que tout est en ordre
 
-Ouvrez l'onglet **Experts** de la boîte à outils. Au démarrage, le robot écrit :
+Au démarrage, le robot écrit dans le journal (onglet **Journal** du testeur) :
 
 | Ligne du journal | Ce qu'il faut vérifier |
 |---|---|
 | `démarré sur USTEC \| k=… mémoire=… séances …` | Les réglages sont bien ceux que vous avez choisis |
-| `horloge - serveur …, New York … (serveur = New York + 7.0 h)` | L'heure de New York affichée est la bonne (comparez avec une horloge mondiale). Voir §4 |
+| `horloge - serveur …, New York … (serveur = New York + 7.0 h)` | Le décalage correspond au serveur de votre courtier : vérifiez l'heure des premières entrées (§4) |
 | `contrat USTEC - 1 point d'indice sur 1 lot = 1.00 USD \| lot minimal 0.1, pas 0.1 …` | Valeur du point et lot minimal de **votre** courtier : ils servent au calcul du §6 |
-| `ATTENTION - ce symbole ne ressemble pas à un Nasdaq 100` | Vous avez mis le robot sur le mauvais graphique |
-| `historique M1 insuffisant - 23 séance(s) complète(s) trouvée(s), 60 nécessaires` | Refaites l'étape 3 du §2. Le robot ne trade pas tant qu'il manque de l'historique, et le redemande tout seul chaque minute |
+| `ATTENTION - ce symbole ne ressemble pas à un Nasdaq 100` | Le symbole choisi dans le testeur n'est pas le bon |
+| `historique M1 insuffisant - 23 séance(s) complète(s) trouvée(s), 60 nécessaires` | Le courtier ne fournit pas assez d'historique M1 avant le début du test : commencez le test plus tard (§7). Le robot ne trade pas tant qu'il manque de l'historique, et le redemande tout seul chaque minute |
 | `ATTENTION - horloge automatique : un changement d'heure a eu lieu pendant la période que le robot relit…` | Normal pendant les premières semaines si un changement d'heure est récent : voir §4 |
 
 Chaque jour de bourse, à 09:30 (New York), il écrit le plan du jour :
@@ -58,9 +52,9 @@ Chaque jour de bourse, à 09:30 (New York), il écrit le plan du jour :
 IABot NAS100: Écart d'ouverture +0.42 x mouvement typique -> achats seulement | ouverture 25010.50, veille 24925.10, mouvement typique 0.78% | stop 97.54 pts, objectif 195.08 pts
 ```
 
-Le **panneau** en haut à gauche du graphique affiche en continu l'heure de New York, l'état (« En attente : cours dans
-la bande de bruit », « Position suivie », « Pas de trade aujourd'hui »…), la bande, le nombre de trades du jour, les
-capitaux, le drawdown et les mesures d'exécution.
+Le **panneau** en haut à gauche du graphique (mode visuel du testeur) affiche en continu l'heure de New York, l'état
+(« En attente : cours dans la bande de bruit », « Position suivie », « Pas de trade aujourd'hui »…), la bande, le
+nombre de trades du jour, les capitaux, le drawdown et les mesures d'exécution.
 
 **Ce qui est normal :**
 - **aucun trade certains jours** : environ un trade tous les deux jours en moyenne. Quand l'écart d'ouverture est trop
@@ -72,59 +66,59 @@ capitaux, le drawdown et les mesures d'exécution.
 
 ## 4. L'heure du serveur
 
-Le robot raisonne en heure de New York. Il doit donc connaître le décalage de votre courtier, **aujourd'hui et pour
-chacune des 60 séances passées qu'il relit** : c'est là que les changements d'heure comptent.
+Le robot raisonne en heure de New York. Il doit donc connaître le décalage du serveur de votre courtier, **pour le
+jour même et pour chacune des 60 séances passées qu'il relit** : c'est là que les changements d'heure comptent.
 
-**En mode automatique (défaut, compte réel ou démo)**, le robot mesure chaque heure, terminal connecté, l'écart entre
-l'heure du serveur et l'heure GMT de l'ordinateur, et en déduit l'écart avec New York (ligne `horloge - serveur …`).
-Il ne décide rien avant la première mesure, prise dès la connexion (panneau : `Horloge automatique : décalage du
-serveur pas encore mesuré`). Il doit aussi savoir
-comment le serveur change d'heure : avec New York (le cas le plus courant, « New York + 7 h » toute l'année), aux
-dates européennes, ou jamais (GMT fixe). Il l'apprend tout seul au premier changement d'heure qui distingue ces cas
-(mi-mars, fin mars, fin octobre ou début novembre), sur une mesure confirmée une heure plus tard, et l'écrit : `horloge - changement d'heure mesuré : le serveur suit
-l'heure de New York`. Le résultat est gardé d'un redémarrage à l'autre. D'ici là, il suppose « New York + 7 h » ; si
-un changement d'heure récent tombe dans les séances qu'il relit, il l'écrit au démarrage puis chaque lundi
-(`ATTENTION - horloge automatique…`). Si le serveur ne suit pas New York, une **alerte** le signale ; le robot s'adapte de
-lui-même. L'alerte ne donne le réglage manuel équivalent qu'une fois le régime entièrement mesuré : au printemps, la
-première alerte (changement d'heure américain) dit seulement de **ne pas changer** `InpServerClock` pour l'instant ;
-la seconde, au changement d'heure européen deux ou trois semaines plus tard, donne le réglage. Le reporter n'est pas
-obligatoire.
+**Dans le testeur de stratégie**, choisissez le réglage d'après le régime du serveur :
 
-Deux conditions : **l'horloge et le fuseau horaire de l'ordinateur (ou du VPS) doivent être justes** (synchronisation
-automatique de l'heure activée), puisque l'heure GMT vient de l'ordinateur ; et si vous connaissez le régime de votre
-courtier, le choisir à la main supprime toute période d'apprentissage.
-
-| Situation | Réglage `Horloge du serveur` |
+| Serveur du courtier | Réglage `Horloge du serveur` |
 |---|---|
-| **Compte réel ou démo** (cas général) | **Automatique** (défaut), ou le réglage manuel qui correspond à votre courtier s'il est connu |
-| Courtier dont le serveur vaut « New York + 7 h » toute l'année (minuit serveur = 17:00 New York) | « Serveur = New York + N heures », avec N = 7 (défaut) |
-| **Testeur de stratégie**, courtier dont le serveur vaut « New York + 7 h » toute l'année (minuit serveur = 17:00 New York ; le plus courant) | Automatique ou « Serveur = New York + N heures », avec N = 7 (défaut) |
-| Testeur, serveur en GMT + N fixe toute l'année | « Serveur = GMT + N heures, sans heure d'été », et `Décalage GMT d'hiver` = N |
-| Testeur, serveur en GMT + 2 l'hiver et GMT + 3 l'été aux dates **européennes** | « Serveur = GMT + N heures, heure d'été européenne », et `Décalage GMT d'hiver` = 2 |
+| « New York + 7 h » toute l'année (minuit serveur = 17:00 New York ; le plus courant) | Automatique ou « Serveur = New York + N heures », avec N = 7 (défaut) |
+| GMT + N fixe toute l'année | « Serveur = GMT + N heures, sans heure d'été », et `Décalage GMT d'hiver` = N |
+| GMT + 2 l'hiver et GMT + 3 l'été aux dates **européennes** | « Serveur = GMT + N heures, heure d'été européenne », et `Décalage GMT d'hiver` = 2 |
 
 **Comment vérifier dans le testeur :** les premières entrées doivent tomber à xx:00 ou xx:30 **heure de New York**,
 entre 10:00 et 15:00 (soit 17:00 à 22:00 sur un serveur « New York + 7 »). Si vous voyez des entrées décalées d'une
 heure pendant trois semaines en mars ou une semaine fin octobre, le mode d'horloge n'est pas le bon.
 
-## 5. Les trois profils
+**Mode automatique sur un terminal connecté** (comportement du code, décrit pour la documentation : cet usage est
+exclu depuis l'échec du test final). Le robot mesure chaque heure l'écart entre l'heure du serveur et l'heure GMT de
+l'ordinateur, et en déduit l'écart avec New York (ligne `horloge - serveur …`). Il ne décide rien avant la première
+mesure, prise dès la connexion (panneau : `Horloge automatique : décalage du serveur pas encore mesuré`). Il doit
+aussi savoir comment le serveur change d'heure : avec New York (le cas le plus courant, « New York + 7 h » toute
+l'année), aux dates européennes, ou jamais (GMT fixe). Il l'apprend tout seul au premier changement d'heure qui
+distingue ces cas (mi-mars, fin mars, fin octobre ou début novembre), sur une mesure confirmée une heure plus tard,
+et l'écrit : `horloge - changement d'heure mesuré : le serveur suit l'heure de New York`. Le résultat est gardé d'un
+redémarrage à l'autre. D'ici là, il suppose « New York + 7 h » ; si un changement d'heure récent tombe dans les
+séances qu'il relit, il l'écrit au démarrage puis chaque lundi (`ATTENTION - horloge automatique…`). Si le serveur
+ne suit pas New York, une **alerte** le signale ; le robot s'adapte de lui-même. L'alerte ne donne le réglage manuel
+équivalent qu'une fois le régime entièrement mesuré : au printemps, la première alerte (changement d'heure
+américain) dit seulement de **ne pas changer** `InpServerClock` pour l'instant ; la seconde, au changement d'heure
+européen deux ou trois semaines plus tard, donne le réglage. Le reporter n'est pas obligatoire. L'heure GMT vient de
+l'ordinateur : son horloge et son fuseau horaire doivent être justes ; si le régime du courtier est connu, le
+choisir à la main supprime toute période d'apprentissage.
 
-Les trois profils utilisent **la même stratégie et les mêmes réglages de signal** ; seuls la taille des positions et
-les coupe-circuits changent. Aucun fichier de réglages prêt à charger n'est livré, puisque le test final a échoué :
-les valeurs par défaut du robot sont celles du profil Standard ; pour un autre profil, changez ces quatre réglages.
+## 5. Réglages livrés : aucun
 
-| Réglage (onglet Paramètres d'entrée) | Prudent | Standard (défaut) | Dynamique |
-|---|---:|---:|---:|
-| `Risque par trade (% du capital)` | 0,25 | 0,5 | 1 |
-| `Perte journalière maximale (%, 0 = sans)` | 1,5 | 3 | 4 |
-| `Drawdown maximal avant arrêt (%, 0 = sans)` | 10 | 20 | 30 |
-| `Risque maximal accepté au lot minimal (%)` | 0,5 | 1 | 2 |
+Le § 4.6 du journal prévoyait de livrer les réglages choisis par la marche avant pour la fenêtre en cours (k 1,0 ;
+stop 0,5 ; mémoire 30 séances ; objectif 1,0 ; 2 trades par jour, valables jusqu'au 31/12/2026), et la phase 5 des
+règles du projet, trois profils de risque. L'issue ÉCHEC (journal § 4.5 : « ne pas l'utiliser ») prime : ni ces
+réglages ni aucun profil ne sont livrés, et la re-sélection de janvier 2027 est sans objet. Les valeurs par défaut du
+robot, ci-dessous, sont des valeurs techniques, pas une recommandation.
 
-Le résultat et le drawdown sont à peu près proportionnels au risque par trade. Repères mesurés au profil Standard
-(dépôt 10 000, gains réinvestis, coûts du modèle) :
+| Réglage (onglet Paramètres d'entrée) | Valeur par défaut |
+|---|---:|
+| `Risque par trade (% du capital)` | 0,5 |
+| `Perte journalière maximale (%, 0 = sans)` | 3 |
+| `Drawdown maximal avant arrêt (%, 0 = sans)` | 20 |
+| `Risque maximal accepté au lot minimal (%)` | 1 |
+
+Le résultat et le drawdown sont à peu près proportionnels au risque par trade. Repères mesurés avec 0,5 % de risque
+par trade (dépôt 10 000, gains réinvestis, coûts du modèle) :
 
 | Période | Trades | Résultat | Drawdown maximal |
 |---|---:|---:|---:|
-| 2019-01 → 2025-06, période de décision (marche avant) | 762 | +74,2 % | 9,9 % (12,6 % dans 95 % des tirages) |
+| 2019-01 → 2025-06, période de décision (marche avant) | 762 | +74,2 % | 9,9 % (au plus 12,6 % dans 95 % des tirages Monte Carlo) |
 | 2025-07 → 2026-11, test final | 153 | +0,15 % | 10,2 % |
 
 Réglages de signal : les valeurs par défaut (k = 1,2, mémoire 60 séances, stop 0,5, objectif 1,0, 2 trades par
@@ -148,14 +142,14 @@ volume = capital × risque % ÷ (distance du stop en points × valeur du point p
 | Exemple (1 point sur 1 lot = 1 USD, stop de 80 points) | Lot minimal 0,1 | Lot minimal 0,01 |
 |---|---:|---:|
 | Perte au stop avec le lot minimal | 8 USD | 0,80 USD |
-| Capital pour que cela fasse 0,5 % (profil Standard) | 1 600 USD | 160 USD |
+| Capital pour que cela fasse 0,5 % (risque par défaut) | 1 600 USD | 160 USD |
 | Capital en dessous duquel le robot refuse de trader (limite 1 % au lot minimal) | 800 USD | 80 USD |
 
 Avec un capital proche du minimum, le volume ne peut pas suivre exactement le risque demandé (il est arrondi au pas
 de volume, vers le bas) : le résultat s'écarte alors de la simulation. Au lot minimal, le robot accepte un risque
-**jusqu'à** la limite `Risque maximal accepté au lot minimal` (1 % au profil Standard), soit jusqu'au double du
-risque demandé : c'est le prix de pouvoir trader avec un petit capital. **Capital conseillé : au moins 5 fois le capital
-« 0,5 % au lot minimal »** de votre courtier, pour que l'arrondi reste petit.
+**jusqu'à** la limite `Risque maximal accepté au lot minimal` (1 % par défaut), soit jusqu'au double du risque
+demandé : c'est le prix de pouvoir trader avec un petit capital. Dans le testeur, un dépôt d'au moins 5 fois le
+capital « 0,5 % au lot minimal » du courtier limite l'effet de cet arrondi.
 
 Si le capital est insuffisant, le journal affiche :
 `Signal non exécuté - Lot minimal 1 = risque 2.84% (> 1.00%) : capital trop faible pour ce stop`.
@@ -169,19 +163,21 @@ C'est une protection, pas une panne. Ne relevez pas la limite `Risque maximal ac
 | Symbole, unité de temps | votre Nasdaq 100, **M1** |
 | Modélisation | **« Chaque tick basé sur des ticks réels »** (à défaut « Chaque tick ») |
 | Période | Commencez par les 12 derniers mois ; le testeur charge seul l'historique antérieur dont le robot a besoin |
-| Dépôt, levier | Votre capital réel envisagé, le levier de votre compte |
-| Paramètres | Valeurs par défaut, ou un profil du §5 ; `Horloge du serveur` selon le §4 |
+| Dépôt, levier | 10 000 et le levier par défaut du testeur, comme les simulations du dépôt (il s'agit d'étudier le robot, pas de préparer un compte) |
+| Paramètres | Valeurs par défaut (§5) ; `Horloge du serveur` selon le §4 |
 
 Comparez ensuite avec les repères du [`RAPPORT_FINAL.md`](RAPPORT_FINAL.md) : nombre de trades (une centaine par an),
 part des trades gagnants, profit factor. Votre résultat dépendra des cotations et de l'écart de **votre** courtier ;
-un écart de quelques dixièmes de profit factor entre deux courtiers est normal sur une seule année.
+un écart de quelques dixièmes de profit factor entre deux courtiers est normal sur une seule année. Un tel rejeu
+porte sur des années déjà vues par la recherche : il n'a aucune valeur de validation et ne remplace pas un test sur
+des données futures.
 
 Pour exporter la liste des trades d'un test (comparaison trade par trade), mettez `Testeur : exporter les trades` sur
 `true` : le fichier est écrit dans le dossier commun de MetaTrader.
 
-## 8. Redémarrages, VPS, coupures
+## 8. Redémarrages et coupures (comportement du code)
 
-- **Redémarrage du terminal ou du VPS** : le robot retrouve sa position ouverte (elle a toujours son stop chez le
+- **Redémarrage du terminal** : le robot retrouve sa position ouverte (elle a toujours son stop chez le
   courtier), recompte ses trades du jour dans l'historique du compte et reprend le suivi. Le sommet de capitaux, un
   éventuel arrêt drawdown, l'arrêt « perte journalière » du jour et le régime d'horloge du serveur sont mémorisés
   dans les variables globales du terminal (réécrites chaque jour : le terminal efface celles qui restent 4 semaines
@@ -193,27 +189,29 @@ Pour exporter la liste des trades d'un test (comparaison trade par trade), mette
   la position, donne une alerte et ne prend plus de nouvelle entrée ce jour-là.
 - **Coupure pendant une position** : le stop et l'objectif sont chez le courtier, ils restent actifs. Seules la
   sortie suiveuse et la sortie de 15:55 demandent que le terminal tourne. **Si le terminal reste éteint jusqu'après
-  15:55, la position reste ouverte avec son stop** : fermez-la à la main. Un VPS évite ce cas.
+  15:55, la position reste ouverte avec son stop** : elle doit être fermée à la main.
 - **Dépôt ou retrait** : le robot le détecte et ajuste son sommet de capitaux ; le drawdown en % n'est pas faussé.
-- **Changement de réglages en cours de journée** : évitez. Changez les réglages le soir ou le week-end.
-- **Un seul exemplaire par compte et par symbole.** Si vous lancez deux exemplaires, donnez-leur des
-  `Numéro magique` différents — mais il n'y a aucune raison de le faire.
+- **Numéro magique.** Le robot reconnaît ses positions à son `Numéro magique` : deux exemplaires sur le même compte
+  et le même symbole devraient en avoir deux différents.
 - **Les coupe-circuits regardent tout le compte.** La perte journalière et le drawdown sont mesurés sur les capitaux
-  du compte entier : des positions manuelles ou d'autres robots les déclenchent aussi. Un compte dédié est préférable.
+  du compte entier : des positions manuelles ou d'autres robots les déclenchent aussi.
 - **Réarmement.** Laissé sur `true`, `Réarmer le robot après un arrêt drawdown` réarme le robot à **chaque**
   redémarrage : remettez-le sur `false` dès que le robot est reparti.
 
 ## 9. Messages et remèdes
 
+Ce tableau documente les messages du code. La plupart ne peuvent apparaître que sur un terminal connecté, usage
+exclu par la conclusion du test final.
+
 | Message (onglet Experts ou panneau) | Sens | Que faire |
 |---|---|---|
-| `Trading automatique désactivé dans le terminal` | Bouton Algo Trading éteint | L'activer |
-| `Trading non autorisé pour ce robot` | Case non cochée | F7 → onglet Commun → cocher « Autoriser le trading algorithmique » |
-| `historique M1 insuffisant` | Pas assez de séances M1 en mémoire | §2 étape 3 |
+| `Trading automatique désactivé dans le terminal` | Bouton Algo Trading éteint | Rien : le robot ne trade pas |
+| `Trading non autorisé pour ce robot` | Case « Autoriser le trading algorithmique » non cochée | Rien : le robot ne trade pas |
+| `historique M1 insuffisant` | Pas assez de séances M1 en mémoire | §3 : commencer le test plus tard |
 | `cause probable - l'horloge du serveur n'est pas encore mesurée…` (après le message précédent) | Régime d'horloge pas encore appris, et un changement d'heure tombe dans les 60 séances relues | Si vous connaissez le régime de votre courtier, choisissez-le dans `InpServerClock` (§4) ; sinon le robot reprend seul quand le régime est mesuré ou que le changement d'heure sort des séances relues (jusqu'à trois mois selon la date d'installation ; un mois dans nos essais) |
 | `Signal ignoré - Écart trop large (…)` | L'écart du courtier dépassait 8 % de la distance du stop au moment du signal | Rien : le trade est sauté. Si c'est fréquent, l'écart de ce courtier est trop élevé pour ce robot |
-| `Signal non exécuté - Lot minimal … capital trop faible pour ce stop` | Voir §6 | Plus de capital, ou un courtier au lot minimal plus petit |
-| `SL/TP trop proches du prix (niveau de stops du courtier)` | Le courtier impose une distance minimale supérieure au stop | Rare sur un indice ; changer de courtier si c'est systématique |
+| `Signal non exécuté - Lot minimal … capital trop faible pour ce stop` | Voir §6 | Dans le testeur : un dépôt plus élevé (§6) |
+| `SL/TP trop proches du prix (niveau de stops du courtier)` | Le courtier impose une distance minimale supérieure au stop | Rare sur un indice ; si c'est systématique, le robot ne convient pas aux conditions de ce courtier |
 | `échec ACHAT … retcode=…` | Ordre refusé (requote, marché fermé, marge) | Le robot réessaie quelques fois puis abandonne ce signal. Notez le code si cela se répète |
 | `stop impossible à poser -> fermeture immédiate par sécurité` | Le courtier a ouvert la position sans accepter le stop (trois essais) | Voir l'alerte suivante |
 | Alerte `le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui` | Le stop a été refusé ; la position est fermée. Panneau : `Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop` | **Agir** : vérifier les conditions du compte (niveau de stops, mode d'exécution). Le robot reprend le lendemain ; si le refus persiste, il refermera de même |
@@ -231,7 +229,7 @@ Pour exporter la liste des trades d'un test (comparaison trade par trade), mette
 | `En attente de la première cotation de 09:30` | La bougie de l'ouverture n'est pas encore arrivée | Rien (une minute au plus) |
 | `Pas de cotation récente à l'ouverture de 09:30 - pas de trade` | Aucune cotation dans le quart d'heure avant l'ouverture | Rien : pas de trade ce jour-là ; vérifiez l'historique si cela se répète |
 | `ATTENTION - données inhabituelles : clôture de la veille prise sur la séance du …` | La séance de la veille manque ou est incomplète dans l'historique | Normal après une fermeture exceptionnelle du marché (vous pouvez ajouter la date à `InpSkipDates`) ; sinon, vérifiez l'historique M1 |
-| `contrôle de … min abandonné - données M1 de la séance indisponibles` | Les bougies M1 n'ont pas pu être lues pendant une minute | Rien ; si cela se répète, mettre le robot sur un graphique M1 (§2) |
+| `contrôle de … min abandonné - données M1 de la séance indisponibles` | Les bougies M1 n'ont pas pu être lues pendant une minute | Rien ; si cela se répète, vérifier que le test est lancé en M1 (§7) |
 | Alerte `le serveur du courtier ne suit pas l'heure de New York` | Le robot a mesuré le régime d'horloge du serveur | Rien : il en tient compte. Si l'alerte dit `Ne changez pas InpServerClock pour l'instant`, ne touchez à rien : la seconde alerte donnera le réglage manuel, que vous pourrez reporter (§4) |
 | `perte journalière maximale atteinte` | Coupe-circuit du jour | Rien : le robot reprend le lendemain |
 | `DRAWDOWN MAXIMAL ATTEINT - robot arrêté` | Coupe-circuit général | **Ne pas réarmer par réflexe.** Cherchez d'abord la cause (coûts, horloge, historique) ; si vous décidez de reprendre l'étude, mettez une fois `Réarmer le robot après un arrêt drawdown` sur `true`, validez, puis remettez-le sur `false` |

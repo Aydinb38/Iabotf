@@ -571,7 +571,7 @@ s'il n'existe pas.
 
 | Analyse | Trades | Facteur de profit | Remarque |
 |---|---|---|---|
-| Achats / ventes | 81 / 72 | 0,81 / 1,00 | |
+| Achats / ventes | 81 / 72 | 0,81 / 1,00 | achats en perte, ventes à l'équilibre (+5,0 R) |
 | Motifs de sortie | | | stop : 60 trades, −60,4 R ; objectif : 29, +58,0 R ; sortie suiveuse : 46, −10,8 R ; 15:55 : 18, +14,0 R |
 | 2026-07 → fin (après la date de connaissances) | 66 | 1,03 | ne départage rien (§ 4.4) |
 | Sans les 5 % de meilleurs trades | 145 | 0,65 | inférieur à 1 dans 67 % des cas même avec un avantage intact |
@@ -581,28 +581,38 @@ s'il n'existe pas.
 | Exécution retardée de 1 / 2 / 5 min | 152 / 152 / 153 | 0,98 / 0,89 / 0,86 | |
 | Contrats à terme NQ (jusqu'au 24/11/2026) / ES (jusqu'au 31/07/2026) | 150 / 94 | 0,89 / 0,67 | autres flux de données |
 | Piste hors échantillon complète 2019-01 → 2026-11 | 915 | 1,26 | t = 2,61 ; 762 trades sur 915 (83 %) déjà connus, aucune porte recalculée |
-| 8. Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | | 153 trades appariés avec le moteur sur 153 (un prix de sortie à l'objectif écarté de 0,70 point, le 16/10/2026) ; compte avec les protections par défaut 10 000 → 10 026,21 |
+| 8. Robot dans l'émulateur (EA du commit `dc68e62`) | 153 | | 153 trades appariés avec le moteur sur 153 (lot fixe), dont un à un prix de sortie différent : 0,70 point sur une sortie à l'objectif du 16/10/2026, lu dans la sortie console de `compare_emu.py` (non conservée) et recalculé par la relecture des documents, `holdout_robot.json` ne gardant que le nombre d'écarts ; compte avec les protections par défaut 10 000 → 10 026,21 |
 | 9. Rejeu tick par tick, 2025-07-01 → 2026-06-01 | 80 à 82 | 0,87 (configuration du robot), 0,82 (référence), 0,87 (moteur M1) | dépassement moyen des stops 0,68 point (30 stops) |
 
 **Lecture, sans changer l'issue.**
 
-- L'exécution n'explique pas l'échec : le rejeu sur ticks et le moteur donnent le même facteur de profit (0,87), et
-  le robot reproduit le moteur trade par trade. Les contrats à terme NQ et ES, autres flux de données, sont aussi
-  sous 1 : ce n'est pas un défaut des données du CFD.
-- La re-sélection semestrielle a fait moins bien que la règle figée v1 et que la médiane de la grille ; le premier
-  semestre 2026, avec le réglage choisi (k = 1,5, un trade par jour), perd 9,8 R. Retenir maintenant la règle v1 ou
-  la grille d'après ce constat serait un choix fait après avoir vu le résultat : ce n'est pas un résultat, et aucune
-  de ces lectures n'atteint une statistique t de 2.
+- Sur la partie couverte par les ticks (juillet 2025 → 24/05/2026, 81 trades du moteur sur 153), l'exécution
+  simulée n'explique pas l'échec : rejeu sur ticks et moteur y donnent le même facteur de profit (0,87), et le
+  robot reproduit le moteur trade par trade. L'exécution chez un courtier réel n'a pas été testée. Les contrats à
+  terme NQ (jusqu'au 24/11/2026) et ES (jusqu'au 31/07/2026 seulement), autres flux de données, sont aussi sous 1 :
+  ce n'est pas un défaut des données du CFD.
+- La re-sélection semestrielle a fait moins bien que la règle figée v1 et que la médiane de la grille, qui tombe
+  pourtant de 1,32 (2019-2025) à 1,12. Le premier semestre 2026, avec le réglage choisi (k = 1,5, un trade par
+  jour), perd 9,8 R ; le repli maximal, du 24/11/2025 au 30/07/2026 (dates tirées de `holdout_trades.csv`),
+  comprend aussi décembre 2025 (−4,2 R) et juillet 2026 (−7,5 R). Retenir maintenant la règle v1 ou la grille
+  d'après ce constat serait un choix fait après avoir vu le résultat : ce n'est pas un résultat, et aucune de ces
+  lectures n'atteint une statistique t de 2.
 - Le Sharpe dégonflé (0,585) signalait que l'avantage de la période de décision pouvait venir du nombre d'essais.
-  Le test final va dans le même sens.
+  Le test final contredit l'avantage mesuré, comme ce signal le laissait craindre.
 
 **Conséquences.**
 
-- Aucun profil de réglages prêt à charger n'est livré (livrable prévu en phase 5 de `REGLES.md`). Le robot reste
-  dans le dépôt comme objet d'étude : son guide est publié avec cet avertissement en tête. Après le test, seuls le
-  commentaire d'en-tête et la description du robot ont changé (avertissement de l'échec) ; la traduction de
-  l'émulateur est identique hors commentaires, le comportement est inchangé.
-- La règle de re-sélection de janvier 2027 (§ 4.6) est sans objet, et la phase 6 de `REGLES.md` (déploiement :
-  démonstration, VPS, suivi) n'est pas engagée.
+- **Ne pas l'utiliser, ni en réel ni en démonstration** (§ 4.5) : l'usage en démonstration était la suite prévue
+  pour l'issue NON CONCLUANT, pas pour un ÉCHEC. Conformément à `REGLES.md` § 8.4, le robot reste dans le dépôt,
+  marqué NON VALIDÉ, comme documentation du code ; son guide n'est conservé qu'à ce titre, avec cet avertissement en
+  tête, et un rejeu dans le testeur de stratégie, à titre d'étude, n'a aucune valeur de validation. Après le test,
+  seuls le commentaire d'en-tête et la description du robot ont changé (avertissement de l'échec) ; la traduction
+  de l'émulateur est identique hors commentaires, le comportement est inchangé.
+- **Écart au § 4.6, assumé.** Le § 4.6 prévoyait de livrer les réglages choisis pour la fenêtre en cours (k 1,0 ;
+  stop 0,5 ; mémoire 30 ; objectif 1,0 ; 2 trades par jour, valables jusqu'au 31/12/2026), et la phase 5 de
+  `REGLES.md` trois profils de risque. L'issue ÉCHEC (§ 4.5 : « ne pas l'utiliser ») prime : ni ces réglages ni
+  aucun profil ne sont livrés, et la règle de re-sélection de janvier 2027 est sans objet, puisqu'il n'y a plus de
+  réglages à tenir à jour. Les valeurs par défaut du robot (réglages de la première fenêtre) ne sont pas une
+  recommandation. La phase 6 de `REGLES.md` (déploiement : démonstration, VPS, suivi) n'est pas engagée.
 - La période 2025-07 → 2026-11 est consommée : toute nouvelle variante devra être jugée sur des données postérieures
   au 30/11/2026.

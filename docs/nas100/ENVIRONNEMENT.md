@@ -14,7 +14,7 @@ ainsi.
 | Plateforme | MetaTrader 5, Expert Advisor MQL5 en un seul fichier | Convention du dépôt (robot EURUSD existant) |
 | Instrument | CFD Nasdaq 100 (USTEC, NAS100, US100, USTECH…) | C'est le « Nasdaq » des courtiers MT5 |
 | Style | Intrajournalier, aucune position gardée la nuit | Voir §5 : pas d'avantage mesurable en scalping de quelques secondes |
-| Capital et risque | Dépôt de test 10 000, risque 0,5 % par trade (réglable) | Défaut prudent ; trois profils livrés |
+| Capital et risque | Dépôt de test 10 000, risque 0,5 % par trade (réglable) | Défaut prudent ; trois profils prévus, non livrés après l'échec du test final ([`RAPPORT_FINAL.md`](RAPPORT_FINAL.md)) |
 | Courtier | Inconnu : rien n'est codé en dur | Horloge serveur, lot, niveaux de stop et mode de remplissage lus chez le courtier |
 | Objectif | Espérance positive après coûts, prouvée hors échantillon | « Le plus rentable » ne se promet pas : il se mesure |
 
