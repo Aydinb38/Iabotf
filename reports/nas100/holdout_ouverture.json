@@ -1,0 +1,53 @@
+{
+ "ouverture": "2026-12-16 14:41:52 +0000",
+ "commit": "dc68e626a1f1e934ca303c660cafd6bf5f7b3db2",
+ "commande": "holdout.py --unlock-holdout",
+ "resultat_enregistre": true,
+ "empreintes": {
+  "tools/nas100/holdout.py": "c2d102576a87b2ad886ed0996ad9384246d6274ad1d0b80d7a0d7125f9701157",
+  "tools/nas100/wf.py": "5244e931e6a1a6735d69a3eb5698ffbe387a5a7e90f0b2616843642e49fc8e3d",
+  "tools/nas100/engine.py": "012ee1e569b829e1dc92784c3a46e94fc17eb1b311e1ead8762cab1716084144",
+  "tools/nas100/nasdata.py": "981e1007f4aa56421de382c15eb94df9dcd4b2b4359838550611880a45e13d73",
+  "tools/nas100/robust.py": "03388b3534728b79bb6496b25fd2ce248374a8a7ceeecf1e920ecf4607a6d119",
+  "tools/nas100/tick_replay.py": "34889522b6be7505fe0e9910aed7368f5f9d3ff817abbd960c554d2702eb332d",
+  "tools/nas100/holdout_ea.py": "11e6ad6b3c0a647ef3b817b3b299d8936119ccc68c140c3c31f35d46519bab88",
+  "MQL5/Experts/IABot/IABot_NAS100.mq5": "8ddbeb5e52fe8e04be892925434db27c634e4351221de9e106d3fdd200339010",
+  "docs/nas100/JOURNAL_ESSAIS.md": "5d9552aba7e11cf385c2462105d31858f3333b1c34b1d5a8fae4bdd76af5ce49"
+ },
+ "entrees": {
+  "data/nas100/cfd_m1.parquet": {
+   "sha256": "5bba5cd8777d4507dd7d7a9c4b545491625a36e37bf2c0c75627d2727f16e5df",
+   "octets": 110605625
+  },
+  "data/nas100/nq_m1.parquet": {
+   "sha256": "d8295fe72c6403afb44428b925f1436ba8dc9d4b9830822127d7f44b297d1399",
+   "octets": 84746413
+  },
+  "data/nas100/es_m1.parquet": {
+   "sha256": "2bd906d02ee190de577695f953b6161eb917929d09004a6e88c3dba3c6d877c0",
+   "octets": 69331706
+  },
+  "data/nas100/ticks_m1.parquet": {
+   "sha256": "1208e7c4977dc41a20b4087dfeb4e3ae82b7764d6169c720a54756b85100a2dc",
+   "octets": 86686136
+  },
+  "data/m1/USTEC_MT5.csv": {
+   "sha256": "dde5e08022084234708759b91ed24f1c4c043b81a40126e93503735e9cabd9cf",
+   "octets": 235394074
+  },
+  "data/m1/USTEC_MT5_complet.csv": {
+   "sha256": "26dc3830594ae34fb7c343172f95c744250f0e5f3731673d7ba4ae5693c7b98c",
+   "octets": 260115962
+  },
+  "reports/nas100/wf_hist.json": {
+   "sha256": "695e97d27606ceab8d1fc84183d851053b125a2061a0482988f4713bd1d5549b",
+   "octets": 9427
+  },
+  "data/raw/ustech-ticks": {
+   "sha256": "65e8edb1947ea2a33b34ce8cb9d7543af5b79e3d82ed5d1a2fc765f084f6e105",
+   "octets": 3936721231,
+   "fichiers": 212
+  }
+ },
+ "incidents": []
+}

@@ -1,0 +1,36 @@
+témoin d'ouverture écrit : reports/nas100/holdout_ouverture.json (commit dc68e626a1f1e934ca303c660cafd6bf5f7b3db2, publié sur le dépôt distant ; 8 entrées conformes aux empreintes figées)
+contrôle de procédure : 25 fenêtres antérieures identiques au rapport publié
+contrôle de procédure : première fenêtre 2025-07-01 : k=1.2 stop=0.5 mémoire=60 objectif=1 trades/jour=2 (réglages annoncés)
+
+== RÉSULTAT PRINCIPAL : marche avant poursuivie, 2025-07-01 -> 2026-11-30 (353 séances) ==
+       oos     k    sl  nlook    tp  max_tr  is_sharpe  is_meanR  n   sumR  meanR_day    pf  sharpe  ret_pct
+2025-07-01 1.200 0.500     60 1.000       2      1.960     0.089 58  6.085      0.049 1.164   1.054    1.217
+2026-01-01 1.500 0.500     60 1.000       1      2.398     0.091 29 -9.772     -0.079 0.362  -2.948   -3.606
+2026-07-01 1.000 0.500     30 1.000       2      1.517     0.078 66  4.491      0.043 1.030   0.686    0.342
+  fenêtres du test                               n= 153  PF=0.92  moy= -1.34 pb  t=-0.45  gagnants=36.6%  somme=   +0.8 R
+  compte simulé 10000 à 0.5 % de risque par trade : capital final 10015 (+0.1 %), repli maximal 10.2 % ; bande attendue pour 153 trades : médiane 4.7 %, p95 8.9 %, p99 11.8 %
+  critères : FP >= 1.10 : non (0.916) ; repli <= p95 : non (10.2 % contre 8.9 %)  ->  TEST DE RÉSERVE : ÉCHEC
+
+== ANALYSES SECONDAIRES (descriptives, sans effet sur l'issue) ==
+  achats                                         n=  81  PF=0.81  moy= -2.58 pb  t=-0.73  gagnants=35.8%  somme=   -4.2 R
+  ventes                                         n=  72  PF=1.00  moy= +0.06 pb  t=+0.01  gagnants=37.5%  somme=   +5.0 R
+  sortie horaire 15:55                           n=  18  (12 % des trades)  somme=  +14.0 R
+  sortie suiveuse                                n=  46  (30 % des trades)  somme=  -10.8 R
+  stop de protection                             n=  60  (39 % des trades)  somme=  -60.4 R
+  objectif                                       n=  29  (19 % des trades)  somme=  +58.0 R
+  2026-07 -> fin (après la date de connaissances ; descriptif) n=  66  PF=1.03  moy= +0.52 pb  t=+0.10  gagnants=40.9%  somme=   +4.5 R
+  sans les 5 % meilleurs trades                  n= 145  PF=0.65  moy= -5.93 pb  t=-2.22  gagnants=33.1%  somme=  -15.2 R
+  par mois (R, soit x0.5 % du capital) : 2025-07:-0.0R/4  2025-08:+9.0R/18  2025-09:-2.4R/4  2025-10:+0.5R/7  2025-11:+3.2R/16  2025-12:-4.2R/9  2026-01:-3.0R/3  2026-02:-2.4R/9  2026-03:-0.1R/5  2026-04:-0.7R/2  2026-05:-1.0R/4  2026-06:-2.5R/6  2026-07:-7.5R/10  2026-08:+3.4R/7  2026-09:+2.7R/13  2026-10:+7.1R/19  2026-11:-1.2R/17
+  paramètres fixes v1                            n= 190  PF=1.28  moy= +4.06 pb  t=+1.10  gagnants=40.0%  somme=  +23.9 R
+  grille complète sur la période du test : 88 % des 108 combinaisons rentables ; FP médian 1.12, min 0.84, max 1.59
+  coûts x1.5                                     n= 153  PF=0.91  moy= -1.51 pb  t=-0.50  gagnants=36.6%  somme=   -0.1 R
+  coûts x2.0                                     n= 153  PF=0.88  moy= -2.00 pb  t=-0.67  gagnants=35.9%  somme=   -3.0 R
+  coûts x3.0                                     n= 153  PF=0.86  moy= -2.34 pb  t=-0.78  gagnants=35.9%  somme=   -4.7 R
+  exécution retardée de 1 min                    n= 152  PF=0.98  moy= -0.26 pb  t=-0.09  gagnants=37.5%  somme=   +3.9 R
+  exécution retardée de 2 min                    n= 152  PF=0.89  moy= -1.85 pb  t=-0.62  gagnants=35.5%  somme=   -2.4 R
+  exécution retardée de 5 min                    n= 153  PF=0.86  moy= -2.22 pb  t=-0.76  gagnants=38.6%  somme=   -2.5 R
+  NQ — mêmes paramètres (données jusqu'au 2026-11-24) n= 150  PF=0.89  moy= -1.68 pb  t=-0.57  gagnants=35.3%  somme=   -2.2 R
+  ES — mêmes paramètres (données jusqu'au 2026-07-31) n=  94  PF=0.67  moy= -3.68 pb  t=-1.62  gagnants=34.0%  somme=  -12.3 R
+  hors échantillon complet 2019-01-01 -> 2026-11-30 (descriptif : aucune porte n'y est recalculée) n= 915  PF=1.26  moy= +3.96 pb  t=+2.61  gagnants=40.0%  somme= +114.8 R
+
+écrit : /home/user/Iabotf/reports/nas100/holdout.json, holdout_trades.csv et la copie de la sortie console
