@@ -14,7 +14,7 @@ des essais (`JOURNAL_ESSAIS.md`), qui reste la référence pour les chiffres.
 | Moteur de recherche : fuites du futur | relecteur | 22 scripts écrits, rapport interrompu ; rejoués par l'auteur | Aucune fuite ; deux dépendances au futur sans effet, décrites au § 4 |
 | Robot MQL5 : logique en conditions réelles et conformité au langage | deux relecteurs puis un vérificateur | terminé | 1 constat bloquant, 2 majeurs, 10 mineurs ; tous corrigés sauf les points de spécification et de documentation (§ 5) |
 | Corrections du robot (contre-revue) | deux nouveaux relecteurs (conformité MQL5 ; attaques dans un émulateur à pannes), puis un vérificateur par relecteur | terminé | 12 constats : 3 majeurs, 8 mineurs, 1 information ; tous corrigés sauf trois trous du journal d'exécution dans des cas très rares (§ 5) ; testeur inchangé |
-| Compilation dans MetaEditor, essai sur un compte de démonstration | — | **non fait** (impossible depuis cet environnement) | À faire par l'utilisateur, voir le guide d'installation |
+| Compilation dans MetaEditor, essai sur un compte de démonstration | — | **non fait** (impossible depuis cet environnement) | Sans objet pour trader depuis l'échec du test final ; à faire seulement pour étudier le robot (guide d'installation) |
 
 **Limite à connaître.** Les relectures ont été lancées trois fois ; une limite d'utilisation de la session a coupé
 les relecteurs en cours de travail à chaque fois. La revue statistique et la vérification de la recherche se sont
@@ -178,13 +178,17 @@ attaqués ; les 12 tests ciblés passent, et les 37 scénarios du banc d'essai s
 réelle de l'historique par MetaTrader (toujours complète dans l'émulateur : le comportement du drapeau de
 synchronisation sur une série M1 libérée reste une hypothèse), l'heure du serveur avant la connexion, les codes de
 retour réels d'une coupure du réseau, le régime d'horloge d'un vrai courtier, et la compilation dans MetaEditor. Ce
-sont les points à observer pendant l'essai en démonstration.
+sont les points à observer si le robot est étudié en démonstration.
 
 ## 6. Ce qui reste à la charge de l'utilisateur
 
-- **Compiler le robot dans MetaEditor.** Il n'a jamais été compilé par le compilateur officiel : il l'a été par
-  l'émulateur du dépôt (traduction puis compilation stricte), ce qui détecte la plupart des erreurs mais pas toutes.
-- **Vérifier les caractéristiques du symbole chez son courtier** (nom, taille du contrat, pas de volume, distance
-  minimale des stops, heures de cotation, écart en séance) : le guide d'installation donne la liste.
-- **Faire l'essai à blanc en compte de démonstration** décrit au journal § 4.5 avant toute autre décision, et
-  comparer le journal d'exécution du robot aux seuils annoncés.
+Le test final a échoué (`RAPPORT_FINAL.md`) : la conclusion fixée d'avance est de **ne pas utiliser ce robot pour
+trader**, et l'essai à blanc en démonstration, prévu seulement en cas de réussite (`JOURNAL_ESSAIS.md` § 4.5), n'a
+pas lieu. Pour qui veut seulement étudier le robot :
+
+- **le compiler dans MetaEditor.** Il n'a jamais été compilé par le compilateur officiel : il l'a été par
+  l'émulateur du dépôt (traduction puis compilation stricte), ce qui détecte la plupart des erreurs mais pas toutes ;
+- **vérifier les caractéristiques du symbole chez son courtier** (nom, taille du contrat, pas de volume, distance
+  minimale des stops, heures de cotation, écart en séance) : le guide d'installation donne la liste ;
+- **l'exécuter dans le testeur de stratégie ou sur un compte de démonstration seulement**, et observer les points
+  que l'émulateur n'a pas pu tester (§ 5).

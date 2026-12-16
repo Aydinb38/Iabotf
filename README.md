@@ -24,6 +24,11 @@ un seul graphique et rien d'autre à configurer. Une fois lancé, il fait tout s
 > Fichier à installer : [`MQL5/Experts/IABot/IABot_EURUSD.mq5`](MQL5/Experts/IABot/IABot_EURUSD.mq5)
 > Graphique : **EURUSD, M5**. Compte **hedging** recommandé.
 
+> **Autre robot de ce dépôt : IABot NAS100** (Nasdaq 100, MetaTrader 5), robot intrajournalier développé avec un
+> protocole de validation complet : règles écrites avant chaque test, marche avant, test final pré-enregistré sur des
+> données jamais regardées. **Son test final a échoué** (facteur de profit 0,92 sur 153 trades, juillet 2025 →
+> novembre 2026) : **ne pas l'utiliser pour trader.** Rapport : [`docs/nas100/RAPPORT_FINAL.md`](docs/nas100/RAPPORT_FINAL.md).
+
 ---
 
 ## ⚠️ À lire avant tout
@@ -352,12 +357,15 @@ build/eurusd/emu --data data/m1/EURUSD_MT5c.csv --symbol EURUSD --commission 0
 MQL5/Experts/IABot/IABot_EURUSD.mq5  ← LE robot (v10, 100 % EURUSD)
 MQL5/Experts/IABot/IABot_FX_M5.mq5   ← ancien robot, non maintenu
 MQL5/Experts/IABot/IABot_M5.mq5      ← ancien robot (or), non maintenu
+MQL5/Experts/IABot/IABot_NAS100.mq5  ← robot Nasdaq 100 : test final en échec, à ne pas utiliser (docs/nas100/)
 MQL5/Presets/IABot_EURUSD_*.set     ← réglages des 4 profils de risque (à charger dans MT5)
 results/                             ← résultats détaillés
 tools/mql5emu/                       ← émulateur MQL5
 tools/verify/                        ← scénarios de vérification + rapports
 tools/research/                      ← toute la recherche (v9_*.py, v10_*.py : dernières études)
 tools/data/                          ← téléchargement, nettoyage et préparation des données
+docs/nas100/, tools/nas100/          ← robot Nasdaq 100 : rapport final, validation, journal, moteur, outils
+research/nas100/, reports/nas100/    ← recherche documentaire et résultats du robot Nasdaq 100
 ```
 
 *Ce logiciel est fourni à titre éducatif, sans garantie. Le trading sur marge comporte un risque élevé de perte en

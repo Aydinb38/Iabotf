@@ -27,13 +27,15 @@
 //|                                                                  |
 //|  Peu de trades (environ un tous les deux jours) : aux horizons   |
 //|  plus courts, l'avantage mesuré est inférieur à l'écart du CFD.  |
-//|  Aucun gain n'est garanti : tester en démo avant tout.           |
+//|  Test final sur la période de réserve (2025-07 -> 2026-11) :     |
+//|  ÉCHEC. Ne pas utiliser ce robot pour trader                     |
+//|  (docs/nas100/RAPPORT_FINAL.md).                                 |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
 #property version     "1.00"
 #property description "Nasdaq 100 intrajournalier : momentum de séance confirmé par l'écart d'ouverture."
 #property description "Contrôles toutes les 30 min de 10:00 à 15:00 (New York), stop systématique, sortie à 15:55."
-#property description "Une position à la fois, risque fixe par trade. Aucune garantie de gain : démo d'abord."
+#property description "Test final en échec : ne pas utiliser pour trader (docs/nas100/RAPPORT_FINAL.md)."
 
 enum ENUM_NAS_CLOCK
   {
