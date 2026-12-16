@@ -7,7 +7,8 @@
   data/nas100/es_m1.parquet    E-mini S&P 500 futures, New York time, 2011-12 -> 2026-07 (cross-market robustness)
   data/m1/USTEC_MT5.csv        the CFD series for the MQL5 emulator: time = broker server time as Unix seconds
                                (New York + 7 h, i.e. GMT+2 in winter / GMT+3 during US daylight saving), spread in
-                               MT5 points (1 point = 0.01)
+                               MT5 points (1 point = 0.01). Stops before the reserve period (2025-07-01).
+  data/m1/USTEC_MT5_complet.csv  the same series including the reserve period: read only by the final test
 
 Sources (all public, credited in research/nas100/sources.csv):
   2011-2015  HistData NSXUSD M1 bid bars (mirror riknv/fx-m1-data), stamped in New York time (checked: the 09:30
@@ -113,8 +114,13 @@ def build_cfd(raw, out):
     e = pd.DataFrame({"time": epoch.values, "open": d.open.values, "high": d.high.values, "low": d.low.values,
                       "close": d.close.values, "spread": np.round(d.spread.values * 100).astype(int)})
     os.makedirs(os.path.join(out, "m1"), exist_ok=True)
-    e.to_csv(os.path.join(out, "m1", "USTEC_MT5.csv"), index=False, float_format="%.2f")
-    print("USTEC_MT5.csv written:", len(e), "rows")
+    # two files: the complete series (reserve period included, read only by the final test) and the working file,
+    # cut where the research lock of tools/nas100/nasdata.py cuts (New York 2025-06-30 18:00), so that no emulator
+    # run can read the reserve period by accident
+    e.to_csv(os.path.join(out, "m1", "USTEC_MT5_complet.csv"), index=False, float_format="%.2f")
+    keep = d.index < pd.Timestamp("2025-07-01") - pd.Timedelta(hours=6)
+    e[keep].to_csv(os.path.join(out, "m1", "USTEC_MT5.csv"), index=False, float_format="%.2f")
+    print("USTEC_MT5_complet.csv written:", len(e), "rows; USTEC_MT5.csv (before the reserve period):", int(keep.sum()), "rows")
     return d
 
 

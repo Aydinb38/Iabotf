@@ -119,6 +119,11 @@ string                  g_gvPrefix      = "";
 ENUM_NAS_CLOCK          g_clock         = CLOCK_NY_PLUS;
 int                     g_autoOffset    = 25200;   // serveur - New York mesuré (secondes), mode automatique
 datetime                g_autoLastCheck = 0;
+int                     g_autoSrvGmt    = 0;       // serveur - GMT mesuré (secondes)
+datetime                g_autoRefGmt    = 0;       // heure GMT de cette mesure
+int                     g_autoFollowUS  = -1;      // le serveur change d'heure aux dates américaines : 1 oui, 0 non, -1 pas encore mesuré
+int                     g_autoFollowEU  = -1;      // le serveur change d'heure aux dates européennes : 1 oui, 0 non, -1 pas encore mesuré
+datetime                g_autoWarnDay   = 0;       // dernier jour où l'avertissement « régime d'horloge non mesuré » a été écrit
 
 double   g_sig[];                 // bruit sigma(m), m = 0..389
 double   g_sum[];                 // tampon de calcul
@@ -178,6 +183,11 @@ int      g_exDelayN      = 0;     // délais d'exécution relevés (milliseconde
 double   g_exDelaySum    = 0.0;
 int      g_lastAttempts  = 0;     // nombre d'envois de la dernière requête
 bool     g_exFileWarned  = false;
+int      g_markSec       = -1;    // contrôle ou sortie horaire en cours : son heure pile, en secondes depuis 09:30 (-1 : aucun)
+int      g_decisionSec   = 0;     // instant de la décision en cours, en secondes depuis 09:30 (connu à la seconde près)
+int      g_closeMark     = -1;    // heure pile de la clôture en attente d'un nouvel essai
+int      g_exTimedN      = 0;     // entrées réelles dont l'instant d'exécution par rapport à l'heure pile est mesuré
+int      g_exAfterMarkN  = 0;     // dont celles exécutées à l'heure pile ou après (la recherche les suppose exécutées avant)
 bool     g_contractShown = false; // caractéristiques du contrat affichées une fois au démarrage
 ulong    g_trkTicket     = 0;     // position suivie : si le courtier la ferme (stop, objectif), on mesure le glissement
 long     g_trkPosId      = 0;
@@ -185,6 +195,36 @@ int      g_trkDir        = 0;
 double   g_trkSL         = 0.0;
 double   g_trkTP         = 0.0;
 datetime g_trkLostAt     = 0;     // position disparue : transaction de clôture attendue dans l'historique depuis
+datetime g_lastStopFix   = 0;     // dernier essai de pose d'un stop manquant
+datetime g_noStopSince   = 0;     // position vue sans stop depuis cet instant
+bool     g_recountDay    = false; // compte des trades du jour à relire dans l'historique au prochain contrôle
+ulong    g_lastExitDeal  = 0;     // dernière transaction de clôture déjà écrite au journal par le robot
+double   g_pendGot       = 0.0;   // prix, volume et ordre renvoyés par le serveur pour cette entrée
+double   g_pendVol       = 0.0;
+ulong    g_pendOrder     = 0;
+bool     g_pendEntry     = false; // entrée exécutée dont la position n'était pas encore visible : suite au battement suivant
+int      g_pendDir       = 0;
+double   g_pendPrice     = 0.0;   // prix vu au moment de la décision
+double   g_pendSpread    = 0.0;
+double   g_pendDelayMs   = 0.0;
+int      g_pendAttempts  = 0;
+int      g_pendMark      = -1;
+int      g_pendDecision  = 0;
+datetime g_pendSince     = 0;
+datetime g_closeFailSince = 0;    // clôture refusée depuis cet instant (0 : aucune clôture en échec)
+datetime g_closeFailLog  = 0;     // dernier échec de clôture écrit au journal
+datetime g_closeFailAlert = 0;    // dernière alerte « clôture impossible »
+bool     g_sendQuiet     = false; // essai répété : l'échec n'est pas réécrit au journal
+datetime g_prevDay       = 0;     // séance (date de New York) qui fournit la clôture de la veille
+string   g_notePrinted   = "";    // dernier motif d'attente écrit au journal
+bool     g_lostReply     = false; // la dernière requête d'entrée a perdu sa réponse (délai dépassé, connexion)
+bool     g_pendLost      = false; // entrée en attente après une réponse perdue : exécution incertaine
+datetime g_syncSince     = 0;     // historique M1 non synchronisé depuis cet instant (heure GMT de l'ordinateur)
+bool     g_syncAlerted   = false;
+datetime g_clkCandDay    = 0;     // mesure du décalage serveur - GMT en attente de confirmation (régime d'horloge)
+int      g_clkCandGmt    = 0;
+datetime g_clkCandAt     = 0;
+datetime g_noStopDay     = 0;     // jour où le courtier a refusé le stop : plus de nouvelle entrée ce jour-là
 
 //+------------------------------------------------------------------+
 //| Outils : symbole, prix, volumes                                   |
@@ -461,6 +501,47 @@ void ParseSkipDates()
   }
 
 //+------------------------------------------------------------------+
+//| Variables globales du terminal (persistance après redémarrage)    |
+//+------------------------------------------------------------------+
+string GVName(const string key)
+  {
+   return g_gvPrefix + key;
+  }
+
+double GVGet(const string key, const double def)
+  {
+   string n = GVName(key);
+   if(!GlobalVariableCheck(n))
+      return def;
+   return GlobalVariableGet(n);
+  }
+
+// le terminal n'écrit ses variables globales sur le disque qu'à sa fermeture normale : elles le sont ici à chaque
+// écriture (quelques fois par jour : arrêts, sommet, capital du début de journée, horloge), pour survivre à un arrêt
+// brutal de l'ordinateur
+void GVFlush()
+  {
+   if(!g_isTester)
+      GlobalVariablesFlush();
+  }
+
+void GVSet(const string key, const double value)
+  {
+   GlobalVariableSet(GVName(key), value);
+   GVFlush();
+  }
+
+void GVDel(const string key)
+  {
+   string n = GVName(key);
+   if(GlobalVariableCheck(n))
+     {
+      GlobalVariableDel(n);
+      GVFlush();
+     }
+  }
+
+//+------------------------------------------------------------------+
 //| Outils : heure de New York                                        |
 //+------------------------------------------------------------------+
 // heure d'été américaine (2e dimanche de mars -> 1er dimanche de novembre), t en heure locale approximative
@@ -493,11 +574,166 @@ bool IsEUDST(const datetime t)
    return day < LastWeekday(dt.year, 10, 0);
   }
 
+string AutoRegimeName()
+  {
+   if(g_autoFollowUS == 1)
+      return "le serveur suit l'heure de New York";
+   if(g_autoFollowUS == 0 && g_autoFollowEU == 1)
+      return "le serveur suit l'heure d'été européenne";
+   if(g_autoFollowUS == 0 && g_autoFollowEU == 0)
+      return "le serveur reste à GMT fixe";
+   if(g_autoFollowUS == 0)
+      return "le serveur ne suit pas l'heure de New York";
+   if(g_autoFollowEU == 0)
+      return "le serveur ne suit pas l'heure d'été européenne";
+   return "régime du serveur pas encore mesuré, supposé : New York";
+  }
+
+// Le serveur ne suit pas New York : suit-il l'heure d'été européenne ? Tant que ce n'est pas mesuré, on le suppose
+// si son décalage d'hiver serait alors de 2 heures (heure d'Europe de l'Est, le cas le plus courant).
+bool AutoFollowsEU()
+  {
+   if(g_autoFollowEU >= 0)
+      return (g_autoFollowEU == 1);
+   int winter = g_autoSrvGmt - (IsEUDST(g_autoRefGmt) ? 3600 : 0);
+   return (winter == 2 * 3600);
+  }
+
+// Mode automatique : le régime du serveur s'apprend par la mesure. Entre deux mesures faites de part et d'autre d'un
+// changement d'heure américain (ou européen), le décalage serveur - GMT a bougé d'une heure ou n'a pas bougé : on sait
+// alors si le serveur suit New York, l'heure d'été européenne, ou reste à GMT fixe. Le résultat est conservé dans les
+// variables globales du terminal. Tant que rien n'est mesuré, le robot suppose que le serveur suit New York.
+void AutoLearn(const datetime gmt, const int srvGmt)
+  {
+   int dow = DowOf(gmt);
+   if(dow == 0 || dow == 6)
+      return;                                      // les serveurs changent d'heure le week-end : mesures en semaine seulement
+   datetime day = DayStart(gmt);
+   double pd = GVGet("clkd", 0.0);
+   if(pd > 0.0 && (double)day < pd + 0.5)
+      return;                                      // déjà mesuré aujourd'hui
+   // une mesure n'est retenue que si une seconde, prise au moins 50 minutes plus tard le même jour, la confirme
+   if(g_clkCandDay != day || g_clkCandGmt != srvGmt)
+     {
+      g_clkCandDay = day;
+      g_clkCandGmt = srvGmt;
+      g_clkCandAt = gmt;
+      return;
+     }
+   if(gmt - g_clkCandAt < 3000)
+      return;
+   if(pd > 0.0)
+     {
+      datetime prev = (datetime)(long)MathRound(pd);
+      int delta = srvGmt - (int)MathRound(GVGet("clkg", 0.0));
+      bool usCh = (IsUSDST(prev) != IsUSDST(day));
+      bool euCh = (IsEUDST(prev) != IsEUDST(day));
+      int us = g_autoFollowUS;
+      int eu = g_autoFollowEU;
+      if(usCh && !euCh)
+        {
+         if(delta == (IsUSDST(day) ? 3600 : -3600))
+           {
+            us = 1;
+            eu = 0;
+           }
+         else
+            if(delta == 0)
+               us = 0;
+        }
+      if(euCh && !usCh)
+        {
+         if(delta == (IsEUDST(day) ? 3600 : -3600))
+           {
+            eu = 1;
+            us = 0;
+           }
+         else
+            if(delta == 0)
+               eu = 0;
+        }
+      if(usCh && euCh && delta == 0)
+        {
+         us = 0;
+         eu = 0;
+        }
+      if(!usCh && !euCh && delta != 0)
+         PrintFormat("IABot NAS100: ATTENTION - le décalage serveur - GMT mesuré a changé de %+.1f h hors changement d'heure : vérifiez l'horloge et le fuseau de l'ordinateur",
+                     (double)delta / 3600.0);
+      if(us != g_autoFollowUS || eu != g_autoFollowEU)
+        {
+         g_autoFollowUS = us;
+         g_autoFollowEU = eu;
+         GVSet("clkus", (double)us);
+         GVSet("clkeu", (double)eu);
+         Print("IABot NAS100: horloge - changement d'heure mesuré : " + AutoRegimeName());
+         if(us == 0 && eu < 0)
+            Alert("IABot NAS100: le serveur du courtier ne suit pas l'heure de New York. Le robot en tient compte. Ne changez pas InpServerClock pour l'instant : le prochain changement d'heure européen dira si le serveur suit l'heure d'été européenne ou reste à GMT fixe, et une nouvelle alerte donnera alors le réglage manuel.");
+         if(us == 0 && eu >= 0)
+           {
+            bool euNow = (eu == 1);
+            int winter = (srvGmt - ((euNow && IsEUDST(gmt)) ? 3600 : 0)) / 3600;
+            Alert("IABot NAS100: le serveur du courtier ne suit pas l'heure de New York (" + AutoRegimeName() + "). Le robot en tient compte. Réglage manuel équivalent : InpServerClock = " + (euNow ? "GMT + N heures, heure d'été européenne" : "GMT + N heures, sans heure d'été") + StringFormat(", InpGMTOffsetWinter = %d.", winter));
+           }
+        }
+     }
+   GVSet("clkd", (double)day);
+   GVSet("clkg", (double)srvGmt);
+   // réécrit chaque jour : le terminal efface les variables globales restées 4 semaines sans accès
+   if(g_autoFollowUS >= 0)
+      GVSet("clkus", (double)g_autoFollowUS);
+   if(g_autoFollowEU >= 0)
+      GVSet("clkeu", (double)g_autoFollowEU);
+  }
+
+// Horloge automatique : vrai si le régime du serveur n'est pas mesuré alors qu'un changement d'heure tombe dans les
+// séances que le robot relit (mémoire du bruit)
+bool AutoClockUnsure(const datetime day)
+  {
+   if(g_isTester || g_clock != CLOCK_AUTO)
+      return false;
+   if(g_autoFollowUS == 1 || (g_autoFollowUS == 0 && g_autoFollowEU >= 0))
+      return false;                                // régime mesuré
+   bool usIn = false;
+   bool euIn = false;
+   int span = InpNoiseDays * 3 / 2 + 7;            // jours civils couverts par la mémoire du bruit
+   for(int k = 7; k <= span; k += 7)
+     {
+      datetime d = day - (datetime)(k * 86400);
+      if(IsUSDST(d) != IsUSDST(day))
+         usIn = true;
+      if(IsEUDST(d) != IsEUDST(day))
+         euIn = true;
+     }
+   bool matters = (usIn || euIn);
+   if(g_autoFollowUS == 0)
+      matters = euIn;
+   else
+      if(g_autoFollowEU == 0)
+         matters = usIn;
+   return matters;
+  }
+
+// Horloge automatique : avertissement, au démarrage puis chaque lundi, quand un changement d'heure récent n'a pas pu être mesuré
+void AutoClockWarn(const datetime day)
+  {
+   if(g_isTester || g_clock != CLOCK_AUTO || g_autoWarnDay == day)
+      return;
+   if(g_autoWarnDay != 0 && DowOf(day) != 1)
+      return;                                      // au démarrage, puis chaque lundi
+   if(!AutoClockUnsure(day))
+      return;
+   g_autoWarnDay = day;
+   Print("IABot NAS100: ATTENTION - horloge automatique : un changement d'heure a eu lieu pendant la période que le robot relit (mémoire du bruit) et il n'a pas pu mesurer si le serveur du courtier l'a suivi (" + AutoRegimeName() + "). Si le serveur suit l'heure d'été européenne ou reste à GMT fixe, choisissez ce mode dans InpServerClock : sinon les séances d'avant le changement sont lues avec une heure de décalage.");
+  }
+
 // mode automatique en réel : mesure du décalage serveur - GMT, puis serveur - New York
 void RefreshAutoOffset()
   {
    if(g_isTester || InpServerClock != CLOCK_AUTO)
       return;
+   if(TerminalInfoInteger(TERMINAL_CONNECTED) == 0)
+      return;                                      // pas de mesure hors connexion : on garde la précédente
    datetime srv = TimeTradeServer();
    if(g_autoLastCheck != 0 && srv - g_autoLastCheck < 3600)
       return;
@@ -516,6 +752,9 @@ void RefreshAutoOffset()
                   (double)off / 3600.0);
    g_autoOffset = off;
    g_autoLastCheck = srv;
+   g_autoSrvGmt = srvGmt;
+   g_autoRefGmt = gmt;
+   AutoLearn(gmt, srvGmt);
   }
 
 // décalage (secondes) entre l'heure du serveur et l'heure de New York à l'instant serveur donné
@@ -524,7 +763,17 @@ int ServerMinusNY(const datetime srv)
    if(g_clock == CLOCK_NY_PLUS)
       return InpNYOffsetHours * 3600;
    if(g_clock == CLOCK_AUTO)
-      return g_autoOffset;
+     {
+      if(g_autoFollowUS != 0 || g_autoLastCheck == 0)
+         return g_autoOffset;                      // le serveur suit New York (mesuré, ou supposé faute de mesure)
+      // le serveur ne suit pas New York : son décalage GMT à cette date, puis celui de New York à cette date
+      int sg = g_autoSrvGmt;
+      if(AutoFollowsEU())
+         sg += (IsEUDST(srv - sg) ? 3600 : 0) - (IsEUDST(g_autoRefGmt) ? 3600 : 0);
+      datetime g = srv - sg;
+      int ng = IsUSDST(g - 5 * 3600) ? -4 * 3600 : -5 * 3600;
+      return sg - ng;
+     }
    int srvGmt = InpGMTOffsetWinter * 3600;
    if(g_clock == CLOCK_GMT_EU_DST && IsEUDST(srv - srvGmt))
       srvGmt += 3600;
@@ -542,34 +791,6 @@ datetime NYToServer(const datetime ny)
   {
    int off = ServerMinusNY(ny + 7 * 3600);
    return ny + off;
-  }
-
-//+------------------------------------------------------------------+
-//| Variables globales du terminal (persistance après redémarrage)    |
-//+------------------------------------------------------------------+
-string GVName(const string key)
-  {
-   return g_gvPrefix + key;
-  }
-
-double GVGet(const string key, const double def)
-  {
-   string n = GVName(key);
-   if(!GlobalVariableCheck(n))
-      return def;
-   return GlobalVariableGet(n);
-  }
-
-void GVSet(const string key, const double value)
-  {
-   GlobalVariableSet(GVName(key), value);
-  }
-
-void GVDel(const string key)
-  {
-   string n = GVName(key);
-   if(GlobalVariableCheck(n))
-      GlobalVariableDel(n);
   }
 
 //+------------------------------------------------------------------+
@@ -644,10 +865,27 @@ void ExecRecord(const int kind, const double slip, const double delayMs)
      }
   }
 
-// une ligne du fichier ; les valeurs inconnues (prix <= 0, écart ou délai < 0) restent vides
+// Instant d'exécution par rapport à l'heure pile du contrôle, en secondes (négatif : avant l'heure pile). Quand
+// l'heure d'exécution du serveur est connue à la milliseconde (position ou transaction), c'est elle qui sert ; sinon
+// l'instant de la décision, connu à la seconde près par défaut, plus le délai d'exécution mesuré. Les mesures de
+// recherche montrent que l'avantage diminue nettement quand l'entrée est exécutée après l'heure pile : c'est la
+// colonne à surveiller en compte réel.
+bool MarkLag(const double delayMs, const long execMsc, double &lag)
+  {
+   lag = 0.0;
+   if(g_markSec < 0)
+      return false;
+   if(execMsc > 0 && g_openSrv > 0)
+      lag = (double)(execMsc - ((long)g_openSrv + (long)g_markSec) * 1000) / 1000.0;
+   else
+      lag = (double)(g_decisionSec - g_markSec) + (delayMs > 0.0 ? delayMs / 1000.0 : 0.0);
+   return true;
+  }
+
+// une ligne du fichier ; les valeurs inconnues (prix <= 0, écart ou délai < 0, pas d'heure pile) restent vides
 void ExecWrite(const datetime when, const string event, const int dir, const double volume, const double asked,
                const double got, const double slip, const double spread, const double delayMs, const int attempts,
-               const ulong ticket, const string note)
+               const ulong ticket, const string note, const long execMsc)
   {
    if(!ExecJournalOn())
       return;
@@ -666,17 +904,19 @@ void ExecWrite(const datetime when, const string event, const int dir, const dou
      }
    if(FileSize(h) == 0)
       FileWrite(h, "heure_serveur", "heure_new_york", "evenement", "sens", "volume", "prix_demande", "prix_obtenu",
-                "glissement", "ecart", "delai_ms", "envois", "ticket", "note");
+                "glissement", "ecart", "delai_ms", "envois", "ticket", "note", "ecart_heure_pile_s");
    FileSeek(h, 0, SEEK_END);
    int dg = SymDigits();
    bool priced = (asked > 0.0 && got > 0.0);
+   double lag = 0.0;
+   bool timed = MarkLag(delayMs, execMsc, lag);
    FileWrite(h, TimeToString(when, TIME_DATE | TIME_SECONDS), TimeToString(ToNY(when), TIME_DATE | TIME_SECONDS), event,
              (dir > 0 ? "ACHAT" : (dir < 0 ? "VENTE" : "")),
              (volume > 0.0 ? DoubleToString(volume, VolumeDigits()) : ""),
              (asked > 0.0 ? DoubleToString(asked, dg) : ""), (got > 0.0 ? DoubleToString(got, dg) : ""),
              (priced ? DoubleToString(slip, dg) : ""), (spread >= 0.0 ? DoubleToString(spread, dg) : ""),
              (delayMs >= 0.0 ? DoubleToString(delayMs, 0) : ""), IntegerToString(attempts),
-             IntegerToString((long)ticket), note);
+             IntegerToString((long)ticket), note, (timed ? DoubleToString(lag, 1) : ""));
    FileClose(h);
   }
 
@@ -712,6 +952,8 @@ void ExecBrokerClose()
          if(entry != DEAL_ENTRY_OUT && entry != DEAL_ENTRY_OUT_BY)
             continue;
          found = true;
+         if(deal == g_lastExitDeal)
+            break;                                 // clôture déjà écrite par le robot (position restée visible un instant)
          double px = HistoryDealGetDouble(deal, DEAL_PRICE);
          ENUM_DEAL_REASON reason = (ENUM_DEAL_REASON)HistoryDealGetInteger(deal, DEAL_REASON);
          int kind = EX_OTHER;
@@ -734,7 +976,7 @@ void ExecBrokerClose()
             ExecRecord(kind, slip, -1.0);
            }
          ExecWrite((datetime)HistoryDealGetInteger(deal, DEAL_TIME), ExecEventName(kind), g_trkDir,
-                   HistoryDealGetDouble(deal, DEAL_VOLUME), ref, px, slip, -1.0, -1.0, 0, g_trkTicket, "");
+                   HistoryDealGetDouble(deal, DEAL_VOLUME), ref, px, slip, -1.0, -1.0, 0, g_trkTicket, "", 0);
          break;
         }
      }
@@ -757,7 +999,7 @@ void ExecSampleSpread()
    if(spread > g_exSpreadMax)
       g_exSpreadMax = spread;
    if(!g_isTester)
-      ExecWrite(TimeCurrent(), "CONTROLE", 0, 0.0, 0.0, 0.0, 0.0, spread, -1.0, 0, 0, "");
+      ExecWrite(TimeCurrent(), "CONTROLE", 0, 0.0, 0.0, 0.0, 0.0, spread, -1.0, 0, 0, "", 0);
   }
 
 // résumé des mesures (panneau et journal Experts)
@@ -779,6 +1021,9 @@ string ExecSummary()
                         g_exN[EX_STOP]);
    if(g_exDelayN > 0 && !g_isTester)
       s += StringFormat("%sdélai moyen %.0f ms", (s == "" ? "" : " | "), g_exDelaySum / g_exDelayN);
+   if(g_exTimedN > 0)
+      s += StringFormat("%sentrées exécutées à l'heure pile ou après : %d sur %d", (s == "" ? "" : " | "), g_exAfterMarkN,
+                        g_exTimedN);
    return s;
   }
 
@@ -815,6 +1060,7 @@ bool IsRetryable(const uint rc)
 // envoie une requête avec nouvelles tentatives (requote, prix modifié, mode de remplissage...)
 bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
   {
+   g_lostReply = false;
    for(int attempt = 0; attempt < 5; attempt++)
      {
       g_lastAttempts = attempt + 1;
@@ -838,18 +1084,56 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
          g_filling = req.type_filling;
          continue;
         }
+      // réponse perdue pour une entrée : l'ordre a pu être exécuté, il n'est donc jamais renvoyé ; on regarde
+      // seulement si la position existe (les clôtures, elles, gardent leurs nouveaux essais)
+      if((rc == TRADE_RETCODE_TIMEOUT || rc == TRADE_RETCODE_CONNECTION) && req.action == TRADE_ACTION_DEAL && req.position == 0)
+        {
+         if(!g_isTester)
+            Sleep(1000);
+         if(FindMyPosition() != 0)
+           {
+            Print("IABot NAS100: réponse du serveur perdue mais position présente - entrée tenue pour exécutée");
+            return true;
+           }
+         g_recountDay = true;                      // si la position apparaît plus tard, le compte du jour sera relu
+         g_lostReply = true;
+         PrintFormat("IABot NAS100: réponse du serveur perdue (retcode=%u) - ordre d'entrée non renvoyé", rc);
+         return false;
+        }
+      // clôture et réponse perdue : si la position a disparu, la clôture est tenue pour exécutée (sa transaction est
+      // relue dans l'historique)
+      if((rc == TRADE_RETCODE_TIMEOUT || rc == TRADE_RETCODE_CONNECTION) && req.action == TRADE_ACTION_DEAL && req.position != 0)
+        {
+         if(!g_isTester)
+            Sleep(500);
+         if(!PositionSelectByTicket(req.position))
+           {
+            Print("IABot NAS100: réponse du serveur perdue mais position soldée - clôture tenue pour exécutée");
+            return true;
+           }
+        }
+      // position déjà soldée chez le courtier (stop ou objectif touché juste avant) : ce n'est pas un échec ; la sortie
+      // réelle sera écrite d'après l'historique par le suivi de position
+      if(rc == TRADE_RETCODE_POSITION_CLOSED && req.action == TRADE_ACTION_DEAL && req.position != 0
+         && !PositionSelectByTicket(req.position))
+        {
+         Print("IABot NAS100: position déjà soldée chez le courtier - sortie lue dans l'historique");
+         return false;
+        }
       if(IsRetryable(rc))
         {
          if(!g_isTester)
             Sleep(150 * (attempt + 1));
          continue;
         }
-      PrintFormat("IABot NAS100: échec %s (envoyé=%s) retcode=%u (%s) erreur=%d",
-                  what, (sent ? "oui" : "non"), rc, res.comment, GetLastError());
+      if(!g_sendQuiet)
+         PrintFormat("IABot NAS100: échec %s (envoyé=%s) retcode=%u (%s) erreur=%d",
+                     what, (sent ? "oui" : "non"), rc, res.comment, GetLastError());
       return false;
      }
-   PrintFormat("IABot NAS100: échec %s après plusieurs tentatives, dernier retcode=%u (%s)",
-               what, res.retcode, res.comment);
+   if(!g_sendQuiet)
+      PrintFormat("IABot NAS100: échec %s après plusieurs tentatives, dernier retcode=%u (%s)",
+                  what, res.retcode, res.comment);
    return false;
   }
 
@@ -885,6 +1169,7 @@ bool ClosePosition(const ulong ticket, const string why)
    double vol = PositionGetDouble(POSITION_VOLUME);
    if(vol <= 0.0)
       return false;
+   long posId = PositionGetInteger(POSITION_IDENTIFIER);
    MqlTradeRequest req;
    MqlTradeResult res;
    ZeroMemory(req);
@@ -908,8 +1193,48 @@ bool ClosePosition(const ulong ticket, const string why)
      {
       double delayMs = (double)(GetMicrosecondCount() - t0) / 1000.0;
       double got = res.price;
-      if(got <= 0.0 && res.deal > 0 && HistoryDealSelect(res.deal))
-         got = HistoryDealGetDouble(res.deal, DEAL_PRICE);
+      long execMsc = 0;                            // heure d'exécution du serveur, à la milliseconde, si la transaction est lisible
+      if(res.deal > 0)
+         g_lastExitDeal = res.deal;
+      if(res.deal > 0 && HistoryDealSelect(res.deal))
+        {
+         execMsc = HistoryDealGetInteger(res.deal, DEAL_TIME_MSC);
+         if(got <= 0.0)
+            got = HistoryDealGetDouble(res.deal, DEAL_PRICE);
+        }
+      // réponse perdue : la transaction de clôture est cherchée dans l'historique de la position. Si c'est le stop ou
+      // l'objectif du courtier qui l'a soldée, ou si elle n'est pas encore lisible, la sortie est laissée au suivi de
+      // position (ExecBrokerClose), qui l'écrira avec son vrai motif
+      if(res.deal == 0)
+        {
+         bool mine = false;
+         if(HistorySelectByPosition(posId))
+           {
+            for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+              {
+               ulong d = HistoryDealGetTicket(i);
+               if(d == 0)
+                  continue;
+               ENUM_DEAL_ENTRY de = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(d, DEAL_ENTRY);
+               if(de != DEAL_ENTRY_OUT && de != DEAL_ENTRY_OUT_BY)
+                  continue;
+               ENUM_DEAL_REASON dr = (ENUM_DEAL_REASON)HistoryDealGetInteger(d, DEAL_REASON);
+               if(dr != DEAL_REASON_SL && dr != DEAL_REASON_TP && dr != DEAL_REASON_SO)
+                 {
+                  mine = true;
+                  g_lastExitDeal = d;
+                  execMsc = HistoryDealGetInteger(d, DEAL_TIME_MSC);
+                  got = HistoryDealGetDouble(d, DEAL_PRICE);
+                 }
+               break;
+              }
+           }
+         if(!mine)
+           {
+            PrintFormat("IABot NAS100: #%I64u soldé - sortie lue dans l'historique", ticket);
+            return true;
+           }
+        }
       double slip = 0.0;
       if(got > 0.0)
         {
@@ -917,7 +1242,7 @@ bool ClosePosition(const ulong ticket, const string why)
          ExecRecord(EX_EXIT, slip, delayMs);
         }
       ExecWrite(TimeCurrent(), ExecEventName(EX_EXIT), (ptype == POSITION_TYPE_BUY ? 1 : -1), vol, asked, got, slip, spread,
-                delayMs, g_lastAttempts, ticket, why);
+                delayMs, g_lastAttempts, ticket, why, execMsc);
       g_trkTicket = 0;                             // clôture faite par le robot : rien à chercher dans l'historique
       g_trkLostAt = 0;
       PrintFormat("IABot NAS100: #%I64u clôturé %s lot(s) - raison : %s", ticket, DoubleToString(vol, VolumeDigits()), why);
@@ -925,17 +1250,34 @@ bool ClosePosition(const ulong ticket, const string why)
    return ok;
   }
 
+// délais des nouveaux essais de clôture et des alertes : au testeur l'heure simulée ; en réel l'heure GMT de
+// l'ordinateur, qui avance même quand aucune cotation n'arrive (TimeCurrent reste alors figé)
+datetime WallClock()
+  {
+   if(g_isTester)
+      return TimeCurrent();
+   return TimeGMT();
+  }
+
 // clôture avec nouvelle tentative à chaque battement tant qu'elle n'a pas abouti
 void CloseOrQueue(const ulong ticket, const string why)
   {
-   if(ClosePosition(ticket, why))
+   // la clôture n'est acquise que si la position a disparu : après une exécution partielle, le reliquat reste à solder
+   if(ClosePosition(ticket, why) && !PositionSelectByTicket(ticket))
      {
       g_closePending = false;
       return;
      }
    g_closePending = true;
    g_closeWhy = why;
-   g_lastCloseTry = TimeCurrent();
+   g_closeMark = g_markSec;
+   g_lastCloseTry = WallClock();
+   if(g_closeFailSince == 0)
+     {
+      g_closeFailSince = g_lastCloseTry;           // l'échec vient d'être écrit : les suivants le seront toutes les 10 minutes
+      g_closeFailLog = g_lastCloseTry;
+      g_closeFailAlert = 0;
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -1037,6 +1379,117 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, const double sl,
 //+------------------------------------------------------------------+
 //| Ouverture d'une position (stop toujours joint à l'ordre)          |
 //+------------------------------------------------------------------+
+// Le courtier refuse le stop : la position vient d'être fermée par sécurité ; plus de nouvelle entrée ce jour-là
+void NoStopRefused()
+  {
+   if(g_noStopDay == g_day)
+      return;
+   g_noStopDay = g_day;
+   if(!g_isTester)
+      Alert("IABot NAS100: le courtier refuse le stop - position fermée par sécurité, plus de nouvelle entrée aujourd'hui. Vérifiez les conditions du compte (niveau de stops, mode d'exécution).");
+  }
+
+// Suite d'une ouverture, la position étant visible : journal d'exécution, puis recalage du stop et de l'objectif sur
+// le prix réellement obtenu. Le stop doit toujours exister : s'il ne peut pas être posé, la position est fermée.
+bool FinishEntry(const ulong ticket, const int dir, const double price, const double spread, const double delayMs,
+                 const int attempts, string &msg)
+  {
+   if(!PositionSelectByTicket(ticket))
+     {
+      msg = "Position introuvable";
+      return false;
+     }
+   double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+   double posSL = PositionGetDouble(POSITION_SL);
+   double posTP = PositionGetDouble(POSITION_TP);
+   double posVol = PositionGetDouble(POSITION_VOLUME);
+   datetime posTime = (datetime)PositionGetInteger(POSITION_TIME);
+   long posMsc = PositionGetInteger(POSITION_TIME_MSC);
+   // journal d'exécution : prix obtenu contre prix vu au moment de la décision
+   double slipIn = (dir > 0) ? openPrice - price : price - openPrice;
+   ExecRecord(EX_ENTRY, slipIn, delayMs);
+   double lagIn = 0.0;
+   if(!g_isTester && MarkLag(delayMs, posMsc, lagIn))
+     {
+      g_exTimedN++;
+      if(lagIn >= 0.0)
+         g_exAfterMarkN++;
+     }
+   ExecWrite(posTime, ExecEventName(EX_ENTRY), dir, posVol, price, openPrice, slipIn, spread, delayMs, attempts, ticket, "", posMsc);
+
+   // le stop et l'objectif sont recalés sur le prix réellement obtenu ; le stop doit toujours exister
+   double wantSL = NormalizePrice((dir > 0) ? openPrice - g_slDist : openPrice + g_slDist);
+   double wantTP = 0.0;
+   if(g_tpDist > 0.0)
+      wantTP = NormalizePrice((dir > 0) ? openPrice + g_tpDist : openPrice - g_tpDist);
+   double tol = 2.0 * TickSize();
+   bool needFix = (posSL == 0.0) || (MathAbs(posSL - wantSL) > tol) || (wantTP > 0.0 && MathAbs(posTP - wantTP) > tol);
+   if(needFix)
+     {
+      // un refus peut être passager : deux nouveaux essais à 0,3 seconde d'intervalle, puis fermeture
+      bool fixed = ModifyStops(ticket, wantSL, wantTP, "recalage SL/TP");
+      for(int k = 0; k < 2 && !fixed && posSL == 0.0; k++)
+        {
+         if(!g_isTester)
+            Sleep(300);
+         fixed = ModifyStops(ticket, wantSL, wantTP, "recalage SL/TP");
+        }
+      if(!fixed && posSL == 0.0)
+        {
+         Print("IABot NAS100: stop impossible à poser -> fermeture immédiate par sécurité");
+         CloseOrQueue(ticket, "stop non posé");
+         NoStopRefused();
+         msg = "Stop impossible à poser";
+         return false;
+        }
+     }
+   TrackPosition(ticket);
+   PrintFormat("IABot NAS100: %s %s lot(s) @ %s  SL=%s  TP=%s  (stop à %s points)",
+               (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(posVol, VolumeDigits()),
+               DoubleToString(openPrice, SymDigits()), DoubleToString(wantSL, SymDigits()),
+               DoubleToString(wantTP, SymDigits()), DoubleToString(g_slDist, SymDigits()));
+   msg = "Position ouverte";
+   return true;
+  }
+
+// Garde-fou permanent : une position du robot doit toujours porter un stop. S'il manque (stop ignoré par le courtier,
+// position devenue visible après coup, stop retiré, redémarrage), il est reposé à la distance du jour ; si la pose
+// est refusée ou impossible, la position est fermée.
+void EnsureStop(const ulong ticket, const datetime now)
+  {
+   if(!PositionSelectByTicket(ticket) || PositionGetDouble(POSITION_SL) != 0.0)
+     {
+      g_noStopSince = 0;
+      return;
+     }
+   if(g_closePending || now - g_lastStopFix < 2)
+      return;
+   g_lastStopFix = now;
+   if(g_noStopSince == 0)
+      g_noStopSince = now;
+   if(g_slDist <= 0.0 && now - g_noStopSince < 30)
+      return;                                      // démarrage : la distance du jour arrive avec la préparation de la journée
+   int dir = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY) ? 1 : -1;
+   double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+   double tp = PositionGetDouble(POSITION_TP);
+   bool ok = false;
+   if(g_slDist > 0.0)
+     {
+      double sl = NormalizePrice((dir > 0) ? openPrice - g_slDist : openPrice + g_slDist);
+      if(tp == 0.0 && g_tpDist > 0.0)
+         tp = NormalizePrice((dir > 0) ? openPrice + g_tpDist : openPrice - g_tpDist);
+      ok = ModifyStops(ticket, sl, tp, "stop manquant reposé");
+     }
+   if(ok)
+      TrackPosition(ticket);
+   else
+     {
+      Print("IABot NAS100: position sans stop, pose refusée -> fermeture par sécurité");
+      CloseOrQueue(ticket, "stop non posé");
+      NoStopRefused();
+     }
+  }
+
 bool OpenPosition(const int dir, string &msg)
   {
    MqlTick tk;
@@ -1138,6 +1591,26 @@ bool OpenPosition(const int dir, string &msg)
    ulong t0 = GetMicrosecondCount();
    if(!SendRequest(req, res, (dir > 0 ? "ACHAT" : "VENTE")))
      {
+      if(g_lostReply)
+        {
+         // réponse perdue : la position peut encore apparaître ; si c'est le cas dans la minute, le battement suivant
+         // termine l'entrée (journal, recalage du stop) comme pour une position pas encore visible
+         g_pendEntry = true;
+         g_pendLost = true;
+         g_pendDir = dir;
+         g_pendPrice = price;
+         g_pendSpread = spread;
+         g_pendDelayMs = (double)(GetMicrosecondCount() - t0) / 1000.0;
+         g_pendAttempts = g_lastAttempts;
+         g_pendGot = 0.0;
+         g_pendVol = 0.0;
+         g_pendOrder = 0;
+         g_pendMark = g_markSec;
+         g_pendDecision = g_decisionSec;
+         g_pendSince = TimeCurrent();
+         msg = "Réponse du serveur perdue : résultat de l'ordre inconnu, vérifié pendant une minute";
+         return false;
+        }
       msg = StringFormat("Échec de l'ouverture : retcode %u", res.retcode);
       return false;
      }
@@ -1145,49 +1618,42 @@ bool OpenPosition(const int dir, string &msg)
    int attempts = g_lastAttempts;
    g_tradesToday++;
 
+   // la position peut n'apparaître qu'un instant après la réponse du serveur : courte attente en réel
    ulong ticket = 0;
-   if(res.order > 0 && PositionSelectByTicket(res.order))
-      ticket = res.order;
-   else
-      ticket = FindMyPosition();
-   if(ticket == 0 || !PositionSelectByTicket(ticket))
+   for(int w = 0; w < 20 && ticket == 0; w++)
      {
-      msg = "Position ouverte (ticket non retrouvé immédiatement)";
-      return true;
-     }
-   double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
-   double posSL = PositionGetDouble(POSITION_SL);
-   double posTP = PositionGetDouble(POSITION_TP);
-   double posVol = PositionGetDouble(POSITION_VOLUME);
-   // journal d'exécution : prix obtenu contre prix vu au moment de la décision
-   double slipIn = (dir > 0) ? openPrice - price : price - openPrice;
-   ExecRecord(EX_ENTRY, slipIn, delayMs);
-   ExecWrite(TimeCurrent(), ExecEventName(EX_ENTRY), dir, posVol, price, openPrice, slipIn, spread, delayMs, attempts, ticket, "");
-
-   // le stop et l'objectif sont recalés sur le prix réellement obtenu ; le stop doit toujours exister
-   double wantSL = NormalizePrice((dir > 0) ? openPrice - g_slDist : openPrice + g_slDist);
-   double wantTP = 0.0;
-   if(g_tpDist > 0.0)
-      wantTP = NormalizePrice((dir > 0) ? openPrice + g_tpDist : openPrice - g_tpDist);
-   double tol = 2.0 * TickSize();
-   bool needFix = (posSL == 0.0) || (MathAbs(posSL - wantSL) > tol) || (wantTP > 0.0 && MathAbs(posTP - wantTP) > tol);
-   if(needFix)
-     {
-      if(!ModifyStops(ticket, wantSL, wantTP, "recalage SL/TP") && posSL == 0.0)
+      if(res.order > 0 && PositionSelectByTicket(res.order))
+         ticket = res.order;
+      else
+         ticket = FindMyPosition();
+      if(ticket == 0)
         {
-         Print("IABot NAS100: stop impossible à poser -> fermeture immédiate par sécurité");
-         CloseOrQueue(ticket, "stop non posé");
-         msg = "Stop impossible à poser";
-         return false;
+         if(g_isTester)
+            break;
+         Sleep(50);
         }
      }
-   TrackPosition(ticket);
-   PrintFormat("IABot NAS100: %s %s lot(s) @ %s  SL=%s  TP=%s  (stop à %s points)",
-               (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString(posVol, VolumeDigits()),
-               DoubleToString(openPrice, SymDigits()), DoubleToString(wantSL, SymDigits()),
-               DoubleToString(wantTP, SymDigits()), DoubleToString(g_slDist, SymDigits()));
-   msg = "Position ouverte";
-   return true;
+   if(ticket == 0 || !PositionSelectByTicket(ticket))
+     {
+      // toujours pas visible : le journal, le recalage du stop et le garde-fou se feront au battement suivant
+      g_pendEntry = true;
+      g_pendLost = false;
+      g_pendDir = dir;
+      g_pendPrice = price;
+      g_pendSpread = spread;
+      g_pendDelayMs = delayMs;
+      g_pendAttempts = attempts;
+      g_pendGot = res.price;
+      g_pendVol = res.volume;
+      g_pendOrder = res.order;
+      g_pendMark = g_markSec;
+      g_pendDecision = g_decisionSec;
+      g_pendSince = TimeCurrent();
+      Print("IABot NAS100: ordre exécuté mais position pas encore visible - stop vérifié au battement suivant");
+      msg = "Position ouverte (pas encore visible)";
+      return true;
+     }
+   return FinishEntry(ticket, dir, price, spread, delayMs, attempts, msg);
   }
 
 //+------------------------------------------------------------------+
@@ -1247,6 +1713,7 @@ bool BuildNoise(const datetime today)
    ArrayInitialize(g_sum, 0.0);
    int nFull = 0;
    g_prevClose = 0.0;
+   g_prevDay = 0;
    int maxBack = InpNoiseDays * 2 + 20;
    for(int k = 1; k <= maxBack && nFull < InpNoiseDays; k++)
      {
@@ -1261,7 +1728,10 @@ bool BuildNoise(const datetime today)
       if(nReal < NAS_FULL_MIN || o <= 0.0)
          continue;                               // férié, clôture anticipée ou journée incomplète
       if(nFull == 0)
+        {
          g_prevClose = g_closes[NAS_BARS - 1];
+         g_prevDay = d;
+        }
       for(int m = 0; m < NAS_BARS; m++)
          g_sum[m] += MathAbs(g_closes[m] / o - 1.0);
       nFull++;
@@ -1286,6 +1756,8 @@ void RequestHistory()
       PrintFormat("IABot NAS100: historique M1 insuffisant - %d séance(s) complète(s) trouvée(s), %d nécessaires (%d bougies M1 disponibles, limite du terminal %d). Pas de trade tant qu'il manque.",
                   g_histFound, InpNoiseDays, bars, maxBars);
       Print("IABot NAS100: remède - Outils > Options > Graphiques > « Barres max. dans le graphique » = Unlimited, redémarrer MetaTrader, puis ouvrir un graphique M1 du symbole et remonter dans le passé (touche Début).");
+      if(AutoClockUnsure(g_day))
+         Print("IABot NAS100: cause probable - l'horloge du serveur n'est pas encore mesurée et un changement d'heure tombe dans les séances relues : si votre courtier ne suit pas l'heure de New York, choisissez son réglage dans InpServerClock (guide, § 4).");
      }
    if(g_isTester)
       return;
@@ -1316,11 +1788,54 @@ bool PrepareDay()
       g_ready = true;
       return true;
      }
+   // en réel, rien n'est décidé avant la mesure de l'horloge automatique, ni sur un historique en cours de
+   // téléchargement (redémarrage, reconnexion). La copie d'une bougie demande la série M1 (comme l'exemple
+   // CheckLoadHistory de la documentation) : elle la fait construire ou recharger si aucun graphique M1 ne l'a fait.
+   // Après 5 minutes sans synchronisation, une alerte ; le robot continue d'attendre.
+   if(!g_isTester && g_clock == CLOCK_AUTO && g_autoLastCheck == 0)
+     {
+      g_dayNote = "Horloge automatique : décalage du serveur pas encore mesuré (connexion au serveur, horloge de l'ordinateur)";
+      return false;
+     }
+   if(!g_isTester)
+     {
+      MqlRates touch[];
+      bool synced = (CopyRates(_Symbol, PERIOD_M1, 0, 1, touch) > 0
+                     && SeriesInfoInteger(_Symbol, PERIOD_M1, SERIES_SYNCHRONIZED) != 0);
+      if(!synced)
+        {
+         datetime w = TimeGMT();
+         if(g_syncSince == 0)
+            g_syncSince = w;
+         if(!g_syncAlerted && w - g_syncSince >= 300)
+           {
+            g_syncAlerted = true;
+            Alert("IABot NAS100: historique M1 toujours en cours de synchronisation après 5 minutes - pas de trade. Vérifiez la connexion et ouvrez un graphique M1 du symbole.");
+           }
+         g_dayNote = "Historique M1 en cours de synchronisation";
+         return false;
+        }
+      g_syncSince = 0;
+      g_syncAlerted = false;
+     }
    if(!BuildNoise(g_day))
      {
       g_dayNote = StringFormat("Historique M1 insuffisant : %d séance(s) complète(s) sur %d nécessaires", g_histFound, InpNoiseDays);
       RequestHistory();
       return false;
+     }
+   // en réel, la clôture de la veille devrait venir de la dernière séance normale du calendrier. Sinon (séance
+   // incomplète dans l'historique, fermeture exceptionnelle du marché), le robot fait comme le moteur de recherche
+   // - dernière séance complète - et le signale dans le journal
+   string prevWarn = "";
+   if(!g_isTester)
+     {
+      datetime expect = g_day - 86400;
+      for(int k = 0; k < 12 && SessionKind(expect) != 0; k++)
+         expect -= 86400;
+      if(g_prevDay < expect)
+         prevWarn = StringFormat("IABot NAS100: ATTENTION - données inhabituelles : clôture de la veille prise sur la séance du %s ; celle du %s est incomplète ou absente de l'historique M1. Si le marché était fermé ce jour-là, c'est normal (vous pouvez ajouter la date à InpSkipDates) ; sinon, vérifiez l'historique du symbole.",
+                                 TimeToString(g_prevDay, TIME_DATE), TimeToString(expect, TIME_DATE));
      }
    int sh = iBarShift(_Symbol, PERIOD_M1, g_openSrv, false);
    if(sh < 0)
@@ -1328,10 +1843,25 @@ bool PrepareDay()
       g_dayNote = "Ouverture du jour indisponible";
       return false;
      }
-   if(iTime(_Symbol, PERIOD_M1, sh) == g_openSrv)
+   datetime openBar = iTime(_Symbol, PERIOD_M1, sh);
+   if(openBar == g_openSrv)
       g_open = iOpen(_Symbol, PERIOD_M1, sh);
    else
+     {
+      // la bougie 09:30 n'existe pas (encore) : elle peut arriver pendant la première minute ; ensuite, repli sur le
+      // dernier cours connu, qui en réel doit être récent
+      if(TimeCurrent() < g_openSrv + 60)
+        {
+         g_dayNote = "En attente de la première cotation de 09:30";
+         return false;
+        }
+      if(!g_isTester && g_openSrv - openBar > 15 * 60)
+        {
+         g_dayNote = "Pas de cotation récente à l'ouverture de 09:30 - pas de trade";
+         return false;
+        }
       g_open = iClose(_Symbol, PERIOD_M1, sh);
+     }
    if(g_open <= 0.0 || g_prevClose <= 0.0 || g_dayMove <= 0.0)
      {
       g_dayNote = "Données du jour incomplètes";
@@ -1352,10 +1882,12 @@ bool PrepareDay()
    g_ready = true;
    g_dayNote = StringFormat("Écart d'ouverture %+.2f x mouvement typique -> %s", g_gapRatio,
                             (g_side > 0 ? "achats seulement" : (g_side < 0 ? "ventes seulement" : "pas de trade aujourd'hui")));
-   PrintFormat("IABot NAS100: %s | ouverture %s, veille %s, mouvement typique %.2f%% | stop %s pts%s",
+   PrintFormat("IABot NAS100: %s | ouverture %s, veille %s (séance du %s), mouvement typique %.2f%% | stop %s pts%s",
                g_dayNote, DoubleToString(g_open, SymDigits()), DoubleToString(g_prevClose, SymDigits()),
-               g_dayMove * 100.0, DoubleToString(g_slDist, SymDigits()),
+               TimeToString(g_prevDay, TIME_DATE), g_dayMove * 100.0, DoubleToString(g_slDist, SymDigits()),
                (g_tpDist > 0.0 ? ", objectif " + DoubleToString(g_tpDist, SymDigits()) + " pts" : ""));
+   if(prevWarn != "")
+      Print(prevWarn);
    return true;
   }
 
@@ -1374,8 +1906,8 @@ bool SessionState(const int tt, const bool anticipated, double &cl, double &avg,
    int count = shA - shB + 1;
    MqlRates r[];
    int n = CopyRates(_Symbol, PERIOD_M1, shB, count, r);
-   if(n <= 0)
-      return false;
+   if(n != count)
+      return false;                                // données M1 indisponibles ou partielles à cet instant
    int j = 0;
    while(j < n && r[j].time < g_openSrv)
       j++;
@@ -1589,6 +2121,7 @@ void UpdateProtections()
       if(Confirmed(g_ddSince, dd >= InpMaxDrawdownPct, clock))
         {
          g_ddHalt = true;
+         g_ddSince = 0;
          GVSet("halt", 1.0);
          string m = StringFormat("IABot NAS100: DRAWDOWN MAXIMAL ATTEINT (%.2f%%) - robot arrêté", dd);
          Print(m);
@@ -1609,6 +2142,8 @@ void UpdateProtections()
       if(Confirmed(g_dailySince, loss >= InpMaxDailyLossPct, clock))
         {
          g_dailyHalt = true;
+         g_dailySince = 0;
+         GVSet("dayhalt", (double)g_day);          // persistant : un redémarrage dans la journée ne lève pas l'arrêt
          PrintFormat("IABot NAS100: perte journalière maximale atteinte (%.2f%%) - plus de trade aujourd'hui", loss);
          ulong t = FindMyPosition();
          if(t != 0)
@@ -1734,8 +2269,18 @@ void StartDay(const datetime day, const int elapsed)
    g_ready = false;
    g_side = 0;
    g_lastPrepTry = 0;
-   g_dailyHalt = false;
+   g_dailyHalt = (MathAbs(GVGet("dayhalt", 0.0) - (double)day) < 0.5);
    g_dailySince = 0;
+   g_notePrinted = "";
+   AutoClockWarn(day);
+   // le terminal efface les variables globales restées 4 semaines sans accès : celles des protections sont réécrites
+   if(g_peakReady && g_peakEquity > 0.0)
+     {
+      GVSet("peak", g_peakEquity);
+      g_peakSaved = g_peakEquity;
+     }
+   if(g_ddHalt)
+      GVSet("halt", 1.0);
    g_lastUpper = 0.0;
    g_lastLower = 0.0;
    g_lastAvg = 0.0;
@@ -1760,20 +2305,26 @@ void StartDay(const datetime day, const int elapsed)
      }
   }
 
-void ProcessCheck(const int tt, const bool anticipated, const bool late)
+// Renvoie false seulement si les données M1 de la séance sont indisponibles à cet instant (le contrôle sera retenté).
+bool ProcessCheck(const int tt, const bool anticipated, const bool late)
   {
    if(!g_ready || g_kind != 0)
-      return;
+      return true;
+   if(g_recountDay)
+     {
+      g_recountDay = false;
+      g_tradesToday = CountEntriesSince(g_openSrv);   // après une réponse perdue : le compte du jour est relu dans l'historique
+     }
    double cl = 0.0;
    double avg = 0.0;
    bool realBar = false;
    if(!SessionState(tt, anticipated, cl, avg, realBar))
-      return;
+      return false;
    if(!late)
       ExecSampleSpread();
    int t = tt - 1;
    if(t < 0 || t >= NAS_BARS)
-      return;
+      return true;
    double ub = g_open * (1.0 + InpBandK * g_sig[t]);
    double lb = g_open * (1.0 - InpBandK * g_sig[t]);
    g_lastUpper = ub;
@@ -1788,7 +2339,7 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
       // qu'à partir du contrôle suivant
       datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
       if(opened >= g_openSrv + (datetime)(tt * 60 - InpAnticipationSec - 2))
-         return;
+         return true;
       // sortie suiveuse : le cours est repassé sous max(bande, moyenne) (achat) ou au-dessus de min(bande, moyenne) (vente)
       ENUM_POSITION_TYPE ptype = (ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
       if(ptype == POSITION_TYPE_BUY && cl < MathMax(ub, avg))
@@ -1796,21 +2347,26 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
       else
          if(ptype == POSITION_TYPE_SELL && cl > MathMin(lb, avg))
             CloseOrQueue(ticket, "sortie suiveuse");
-      return;                                    // pas de nouvelle entrée au contrôle où une position existait
+      return true;                               // pas de nouvelle entrée au contrôle où une position existait
      }
    if(late || !realBar)
-      return;
+      return true;
    if(tt < InpFirstEntryMin || tt > InpLastEntryMin)
-      return;
+      return true;
    if(g_side == 0)
      {
       g_status = "Pas de trade aujourd'hui (écart d'ouverture trop faible ou sens non autorisé)";
-      return;
+      return true;
      }
    if(g_tradesToday >= InpMaxTradesPerDay)
      {
       g_status = "Nombre maximal de trades du jour atteint";
-      return;
+      return true;
+     }
+   if(g_noStopDay == g_day)
+     {
+      g_status = "Pas de nouvelle entrée aujourd'hui : le courtier a refusé le stop";
+      return true;
      }
    int want = 0;
    if(g_side > 0 && cl > ub)
@@ -1821,7 +2377,7 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
    if(want == 0)
      {
       g_status = "En attente : cours dans la bande de bruit";
-      return;
+      return true;
      }
    string why = "";
    if(!TradingAllowed(why))
@@ -1833,7 +2389,7 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
          g_lastWhy = why;
          g_lastWhyDay = g_day;
         }
-      return;
+      return true;
      }
    string msg = "";
    if(OpenPosition(want, msg))
@@ -1842,6 +2398,32 @@ void ProcessCheck(const int tt, const bool anticipated, const bool late)
      {
       g_status = "Signal non exécuté - " + msg;
       Print("IABot NAS100: " + g_status);
+     }
+   return true;
+  }
+
+// Suivi des clôtures refusées : un échec écrit au journal toutes les 10 minutes au plus, et une alerte (après une
+// minute, puis toutes les heures) tant qu'une position reste ouverte
+void CloseFailWatch(const bool ok, const datetime now)
+  {
+   if(ok)
+     {
+      g_closeFailSince = 0;
+      return;
+     }
+   if(g_closeFailSince == 0)
+     {
+      g_closeFailSince = now;
+      g_closeFailLog = now;
+      g_closeFailAlert = 0;
+     }
+   else
+      if(now - g_closeFailLog >= 600)
+         g_closeFailLog = now;                     // l'essai qui vient d'échouer a été écrit au journal (un toutes les 10 minutes)
+   if(!g_isTester && now - g_closeFailSince >= 60 && (g_closeFailAlert == 0 || now - g_closeFailAlert >= 3600))
+     {
+      g_closeFailAlert = now;
+      Alert("IABot NAS100: clôture impossible depuis plus d'une minute - une position du robot reste ouverte. Vérifiez le terminal (trading algorithmique, connexion, marché).");
      }
   }
 
@@ -1879,6 +2461,7 @@ void Heartbeat()
    datetime now = TimeCurrent();
    if(now <= 0)
       return;
+   datetime wall = WallClock();
    RefreshAutoOffset();
    UpdateProtections();
    if(!g_contractShown)
@@ -1896,24 +2479,62 @@ void Heartbeat()
       TrackPosition(ticket);
       datetime opened = (datetime)PositionGetInteger(POSITION_TIME);
       bool stale = (DayStart(ToNY(opened)) != day) || elapsed < 0 || elapsed >= exitDue;
-      if(stale && now - g_lastCloseTry >= 2)
+      if(stale && wall - g_lastCloseTry >= 2)
         {
-         g_lastCloseTry = now;
-         ClosePosition(ticket, (elapsed >= exitDue && elapsed < 6 * 3600 + 1800) ? "sortie horaire" : "position hors séance");
+         g_lastCloseTry = wall;
+         bool timeExit = (elapsed >= exitDue && elapsed < 6 * 3600 + 1800);
+         if(timeExit)
+           {
+            g_markSec = InpExitMin * 60;           // heure pile de la sortie horaire
+            g_decisionSec = elapsed;
+           }
+         g_sendQuiet = (g_closeFailSince != 0 && wall - g_closeFailLog < 600);
+         bool closed = ClosePosition(ticket, timeExit ? "sortie horaire" : "position hors séance");
+         g_sendQuiet = false;
+         g_markSec = -1;
+         CloseFailWatch(closed, wall);
         }
       else
-         if(g_closePending && now - g_lastCloseTry >= 2)
+         if(g_closePending && wall - g_lastCloseTry >= 2)
            {
-            g_lastCloseTry = now;
-            if(ClosePosition(ticket, g_closeWhy))
-               g_closePending = false;
+            g_lastCloseTry = wall;
+            g_markSec = g_closeMark;
+            g_decisionSec = elapsed;
+            g_sendQuiet = (g_closeFailSince != 0 && wall - g_closeFailLog < 600);
+            bool closed = ClosePosition(ticket, g_closeWhy);
+            g_sendQuiet = false;
+            if(closed && !PositionSelectByTicket(ticket))
+               g_closePending = false;             // après une exécution partielle, le reliquat reste à solder
+            g_markSec = -1;
+            CloseFailWatch(closed, wall);
            }
      }
    else
      {
       g_closePending = false;
+      g_closeFailSince = 0;
       if(g_trkTicket != 0)
          ExecBrokerClose();
+      g_noStopSince = 0;
+      if(g_pendEntry && now - g_pendSince >= 60)
+        {
+         g_pendEntry = false;
+         g_recountDay = true;
+         if(g_pendLost)
+            Print("IABot NAS100: réponse du serveur perdue et aucune position en 60 secondes - ordre d'entrée tenu pour non exécuté");
+         else
+            Print("IABot NAS100: ATTENTION - ordre d'entrée annoncé exécuté, mais aucune position n'est apparue en 60 secondes");
+         if(!g_pendLost && g_pendGot > 0.0)
+           {
+            double slipP = (g_pendDir > 0) ? g_pendGot - g_pendPrice : g_pendPrice - g_pendGot;
+            ExecRecord(EX_ENTRY, slipP, g_pendDelayMs);
+            g_markSec = g_pendMark;
+            g_decisionSec = g_pendDecision;
+            ExecWrite(g_pendSince, ExecEventName(EX_ENTRY), g_pendDir, g_pendVol, g_pendPrice, g_pendGot, slipP, g_pendSpread,
+                      g_pendDelayMs, g_pendAttempts, g_pendOrder, "position jamais visible", 0);
+            g_markSec = -1;
+           }
+        }
      }
    if(elapsed < 0 || elapsed >= 7 * 3600)
      {
@@ -1928,10 +2549,44 @@ void Heartbeat()
      {
       g_lastPrepTry = now;
       PrepareDay();
+      if(g_ready)
+        {
+         // contrôles retenus pendant l'attente : seul le plus récent est rejoué (comme au démarrage)
+         int stepR = InpCheckMinutes * 60;
+         g_lastCheck = MathMax(g_lastCheck, (elapsed / stepR) * InpCheckMinutes - InpCheckMinutes);
+        }
       if(!g_ready)
+        {
          g_status = g_dayNote;
+         if(!g_isTester && g_dayNote != g_notePrinted)
+           {
+            Print("IABot NAS100: " + g_dayNote);  // en réel, chaque motif d'attente est écrit une fois
+            g_notePrinted = g_dayNote;
+           }
+        }
+     }
+   // position du robot : fin d'une entrée dont la position n'était pas encore visible, puis garde-fou du stop
+   if(ticket != 0 && PositionSelectByTicket(ticket))
+     {
+      if(g_pendEntry)
+        {
+         g_pendEntry = false;
+         g_markSec = g_pendMark;
+         g_decisionSec = g_pendDecision;
+         string pm = "";
+         FinishEntry(ticket, g_pendDir, g_pendPrice, g_pendSpread, g_pendDelayMs, g_pendAttempts, pm);
+         g_markSec = -1;
+        }
+      EnsureStop(ticket, now);
      }
 
+   // journée pas encore prête (redémarrage, historique en cours de synchronisation) : les contrôles attendent au lieu
+   // d'être sautés ; dès qu'elle l'est, le plus récent est rejoué (en retard, il n'évalue que la sortie suiveuse)
+   if(!g_ready && g_kind == 0)
+     {
+      UpdatePanel(now, ny);
+      return;
+     }
    // contrôles : décision prise InpAnticipationSec secondes avant l'heure pile (ou au premier tick suivant)
    int lastCheckMin = ((InpExitMin - 1) / InpCheckMinutes) * InpCheckMinutes;
    while(true)
@@ -1944,7 +2599,14 @@ void Heartbeat()
          break;
       bool anticipated = (elapsed < mark);
       bool late = (elapsed >= mark + 60);
-      ProcessCheck(nextTT, anticipated, late);
+      g_markSec = mark;
+      g_decisionSec = elapsed;
+      bool done = ProcessCheck(nextTT, anticipated, late);
+      g_markSec = -1;
+      if(!done && !late)
+         break;                                    // données M1 indisponibles : nouvel essai au battement suivant, une minute au plus
+      if(!done)
+         PrintFormat("IABot NAS100: contrôle de %d min abandonné - données M1 de la séance indisponibles", nextTT);
       g_lastCheck = nextTT;
      }
    UpdatePanel(now, ny);
@@ -2036,6 +2698,11 @@ int OnInit()
       g_clock = CLOCK_NY_PLUS;                    // le testeur ne connaît pas l'heure GMT réelle
    g_autoOffset = InpNYOffsetHours * 3600;
    g_autoLastCheck = 0;
+   g_autoSrvGmt = 0;
+   g_autoRefGmt = 0;
+   g_autoFollowUS = (int)MathRound(GVGet("clkus", -1.0));
+   g_autoFollowEU = (int)MathRound(GVGet("clkeu", -1.0));
+   g_autoWarnDay = 0;
    ArrayResize(g_sig, NAS_BARS);
    ArrayResize(g_sum, NAS_BARS);
    ArrayResize(g_closes, NAS_BARS);
@@ -2048,6 +2715,16 @@ int OnInit()
    g_exSpreadMax = 0.0;
    g_exDelayN = 0;
    g_exDelaySum = 0.0;
+   g_exTimedN = 0;
+   g_exAfterMarkN = 0;
+   g_lastStopFix = 0;
+   g_noStopSince = 0;
+   g_closeFailSince = 0;
+   g_sendQuiet = false;
+   g_notePrinted = "";
+   g_syncSince = 0;
+   g_syncAlerted = false;
+   g_clkCandDay = 0;
    g_trkTicket = 0;
    g_trkLostAt = 0;
    g_exFileWarned = false;

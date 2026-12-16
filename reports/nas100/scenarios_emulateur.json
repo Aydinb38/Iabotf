@@ -29,7 +29,7 @@
    "n": "5",
    "scenario": "SL/TP ignorés ET modification refusée : aucune position sans stop ne doit survivre",
    "ok": true,
-   "detail": "41 positions refermées dans la même seconde, 0 restée(s) ouverte(s) sans stop"
+   "detail": "24 positions refermées dans la même seconde, 0 restée(s) ouverte(s) sans stop"
   },
   {
    "n": "6",
@@ -186,6 +186,42 @@
    "scenario": "Journal d'exécution désactivé, ou fichier impossible à écrire : les ordres ne changent pas",
    "ok": true,
    "detail": "63 trades dans les trois cas : True ; journal désactivé : 0 ligne ; fichier inaccessible : 42 avertissement(s) (au plus un par jour), 63 trades"
+  },
+  {
+   "n": "32",
+   "scenario": "Redémarrage avec une position sans stop : stop reposé ; pose refusée : position fermée par sécurité",
+   "ok": true,
+   "detail": "1 position à l'arrêt ; 2024.01.08 17:10:15 1006 stop manquant reposé -> SL=16422.16 TP=16573.82 ; pose refusée : 1006 clôturé 0.9 lot(s) - raison : stop non posé"
+  },
+  {
+   "n": "33",
+   "scenario": "Clôture refusée pendant 30 heures (trading algorithmique coupé) : journal limité, alertes",
+   "ok": true,
+   "detail": "212 lignes de journal dont 172 échecs de clôture (une ligne toutes les 10 minutes au plus) ; 29 alertes (après une minute, puis toutes les heures)"
+  },
+  {
+   "n": "34",
+   "scenario": "Arrêt « perte journalière » conservé après un redémarrage dans la même journée",
+   "ok": true,
+   "detail": "arrêt du jour le 2024.01.17 17:03:45 (4 arrêts journaliers avant la coupure) ; après le redémarrage de 17:30 : 0 trade, 1 signal(aux) ignoré(s)"
+  },
+  {
+   "n": "35",
+   "scenario": "Serveur à l'heure d'été européenne : régime appris au changement d'heure, mêmes trades que la référence",
+   "ok": true,
+   "detail": "92 trades contre 92, identiques : True ; 2023.10.30 03:00:00 horloge - changement d'heure mesuré : le serveur suit l'heure d'été européenne ; installation entre les deux changements de mars : 2 avertissement(s)"
+  },
+  {
+   "n": "36",
+   "scenario": "Démarrage sur un historique troué, sans bougie 09:30 : pas de décision sur un cours périmé",
+   "ok": true,
+   "detail": "2024.03.18 17:55:15 Pas de cotation récente à l'ouverture de 09:30 - pas de trade ; 0 trade ce jour-là"
+  },
+  {
+   "n": "37",
+   "scenario": "Séance de la veille absente de l'historique : avertissement, mêmes trades qu'au testeur",
+   "ok": true,
+   "detail": "2 trades, identiques au testeur : True ; ATTENTION - données inhabituelles : clôture de la veille prise sur la séance du 2024.03.14 ; celle du 2024.03.15 es"
   }
  ]
 }

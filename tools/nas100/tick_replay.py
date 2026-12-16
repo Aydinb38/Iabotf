@@ -18,7 +18,7 @@ import json
 import os
 import numpy as np
 import pandas as pd
-from nasdata import ROOT, HOLDOUT_START
+from nasdata import ROOT, HOLDOUT_START, holdout_opened
 from engine import load_prep, run
 from wf import simulate_all, walk, kw_of, GRID, FIXED
 
@@ -150,8 +150,20 @@ def main():
     ap.add_argument("--trades-csv", default=os.path.join(ROOT, "reports", "nas100", "ticks_rejeu_trades.csv"),
                     help="liste des trades rejoués (première combinaison décision / délai)")
     a = ap.parse_args()
+    DEFAULT_CSV = os.path.join(ROOT, "reports", "nas100", "ticks_rejeu_trades.csv")
     if pd.Timestamp(a.end) > HOLDOUT_START and not a.unlock_holdout:
         raise SystemExit("fin dans le holdout : --unlock-holdout requis (test final unique)")
+    if a.unlock_holdout:
+        # période de réserve : seulement après holdout.py (le chargeur de données le vérifie), et jamais en écrasant les
+        # fichiers publiés de la période de décision
+        if not holdout_opened():
+            raise SystemExit("refus : la période de réserve ne s'ouvre que par tools/nas100/holdout.py --unlock-holdout")
+        if not a.json or os.path.abspath(a.trades_csv) == os.path.abspath(DEFAULT_CSV):
+            raise SystemExit("refus : avec --unlock-holdout, donner --json et --trades-csv vers de NOUVEAUX fichiers "
+                             "(les fichiers publiés de la période de décision ne doivent pas être écrasés)")
+        for f in (a.json, a.trades_csv):
+            if os.path.exists(f):
+                raise SystemExit(f"refus : {f} existe déjà (le rejeu de la réserve ne se fait qu'une fois)")
     lats = [(float(x), float(y)) for y in a.antic.split(",") for x in a.lat.split(",")]
     d0, d1 = pd.Timestamp(a.start), pd.Timestamp(a.end)
 

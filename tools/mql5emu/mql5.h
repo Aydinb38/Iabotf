@@ -139,6 +139,8 @@ enum ENUM_ACCOUNT_INFO_DOUBLE { ACCOUNT_BALANCE, ACCOUNT_CREDIT, ACCOUNT_PROFIT,
 enum ENUM_ACCOUNT_INFO_INTEGER { ACCOUNT_LOGIN, ACCOUNT_TRADE_MODE, ACCOUNT_LEVERAGE, ACCOUNT_LIMIT_ORDERS, ACCOUNT_MARGIN_SO_MODE,
                                  ACCOUNT_TRADE_ALLOWED, ACCOUNT_TRADE_EXPERT, ACCOUNT_MARGIN_MODE, ACCOUNT_CURRENCY_DIGITS };
 enum ENUM_ACCOUNT_INFO_STRING { ACCOUNT_NAME, ACCOUNT_SERVER, ACCOUNT_CURRENCY, ACCOUNT_COMPANY };
+enum ENUM_SERIES_INFO_INTEGER { SERIES_BARS_COUNT, SERIES_FIRSTDATE, SERIES_LASTBAR_DATE, SERIES_SERVER_FIRSTDATE,
+                                 SERIES_TERMINAL_FIRSTDATE, SERIES_SYNCHRONIZED };
 enum ENUM_TERMINAL_INFO_INTEGER { TERMINAL_CONNECTED, TERMINAL_TRADE_ALLOWED, TERMINAL_DLLS_ALLOWED, TERMINAL_PING_LAST, TERMINAL_MAXBARS };
 enum ENUM_MQL_INFO_INTEGER { MQL_TESTER, MQL_OPTIMIZATION, MQL_VISUAL_MODE, MQL_TRADE_ALLOWED, MQL_DEBUG, MQL_PROFILER };
 enum ENUM_POSITION_PROPERTY_DOUBLE { POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_SL, POSITION_TP, POSITION_PRICE_CURRENT,
@@ -270,6 +272,7 @@ struct EmuConfig {
   double requote_prob = 0; bool ignore_sltp_on_open = false; bool reject_sltp = false; bool algo_allowed = true;
   double slip_market = 0, slip_stop = 0;   // adverse slippage in points on market fills / on stop-loss fills
   bool live_us_dst = false;                 // --live clock: exact US daylight-saving dates instead of the month approximation
+  bool live_eu_dst = false;                 // --live clock: exact European daylight-saving dates (server = GMT + winter offset, +1 h in EU summer)
   std::string files_dir;                    // directory of the files written by the EA (default: current directory)
   long warmup_days = 30; datetime from = 0, to = 0; bool quiet = false; bool visual = false;
   std::string news_file; double quote_usd = 1.0;
@@ -453,11 +456,24 @@ inline bool emu_us_dst(datetime ny) {
   if (d.mon == 3) { int second = first_sunday + 7; return d.day > second || (d.day == second && d.hour >= 2); }
   return d.day < first_sunday || (d.day == first_sunday && d.hour < 2);
 }
+// European daylight saving at this GMT time: last Sunday of March 01:00 GMT -> last Sunday of October 01:00 GMT
+inline bool emu_eu_dst(datetime gmt) {
+  MqlDateTime d; TimeToStruct(gmt, d);
+  if (d.mon < 3 || d.mon > 10) return false;
+  if (d.mon > 3 && d.mon < 10) return true;
+  int last_dow = ((d.day_of_week + (31 - d.day)) % 7 + 7) % 7;   // weekday of the 31st (March and October both have 31 days)
+  int last_sunday = 31 - last_dow;
+  if (d.mon == 3) return d.day > last_sunday || (d.day == last_sunday && d.hour >= 1);
+  return d.day < last_sunday || (d.day == last_sunday && d.hour < 1);
+}
 inline datetime TimeGMT() {
   if (E.cfg.tester) return E.tick.time;  // like MT5's tester
   MqlDateTime d; TimeToStruct(E.tick.time, d);
   long off = E.cfg.gmt_offset_live * 3600L;
-  if (E.cfg.live_us_dst) {
+  if (E.cfg.live_eu_dst) {
+    // broker clock = GMT + winter offset, one hour more during European summer time (EET / EEST servers)
+    if (emu_eu_dst(E.tick.time - off)) off += 3600;
+  } else if (E.cfg.live_us_dst) {
     // broker clock = New York + (winter GMT offset + 5) hours all year (the usual "GMT+2 / GMT+3 on US dates" server)
     if (emu_us_dst(E.tick.time - (E.cfg.gmt_offset_live + 5) * 3600L)) off += 3600;
   } else if (E.cfg.live_dst && d.mon > 3 && d.mon < 11) off += 3600;   // rough approximation (historical default)
@@ -550,6 +566,7 @@ int MQLInfoInteger(ENUM_MQL_INFO_INTEGER p);
 
 // ------------------------------------------------------------------ series & indicators
 int Bars(const string& sym, ENUM_TIMEFRAMES tf);
+long SeriesInfoInteger(const string& sym, ENUM_TIMEFRAMES tf, ENUM_SERIES_INFO_INTEGER p);
 datetime iTime(const string& sym, ENUM_TIMEFRAMES tf, int shift);
 double iOpen(const string& sym, ENUM_TIMEFRAMES tf, int shift);
 double iHigh(const string& sym, ENUM_TIMEFRAMES tf, int shift);
@@ -595,6 +612,7 @@ datetime GlobalVariableSet(const string& name, double value);
 bool GlobalVariableDel(const string& name);
 int GlobalVariablesTotal();
 string GlobalVariableName(int index);
+void GlobalVariablesFlush();
 
 // ------------------------------------------------------------------ calendar
 bool CalendarValueHistory(MqlArray<MqlCalendarValue>& values, datetime from, datetime to = 0,

@@ -17,17 +17,18 @@ import subprocess
 import sys
 import tempfile
 import pandas as pd
-from nasdata import ROOT, HOLDOUT_START
+from nasdata import ROOT, HOLDOUT_START, holdout_opened
 
-DATA = os.path.join(ROOT, "data", "m1", "USTEC_MT5.csv")
+DATA = os.path.join(ROOT, "data", "m1", "USTEC_MT5.csv")                 # s'arrête avant la période de réserve
+DATA_FULL = os.path.join(ROOT, "data", "m1", "USTEC_MT5_complet.csv")    # réserve comprise : test final seulement
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def emu(binary, frm, to, deposit, workdir, tag, extra=(), sets=()):
+def emu(binary, frm, to, deposit, workdir, tag, extra=(), sets=(), data=DATA):
     base = os.path.join(workdir, tag)
     files = base + "_files"
     os.makedirs(files, exist_ok=True)
-    cmd = [binary, "--data", DATA, "--symbol", "USTEC", "--leverage", "100", "--vmin", "0.1", "--vstep", "0.1",
+    cmd = [binary, "--data", data, "--symbol", "USTEC", "--leverage", "100", "--vmin", "0.1", "--vstep", "0.1",
            "--deposit", f"{deposit:.2f}", "--from", frm, "--to", to, "--trades", base + ".csv", "--log", base + ".log",
            "--files-dir", files] + list(extra)
     for kv in sets:
@@ -61,6 +62,9 @@ def main():
     last = pd.Timestamp(rep["periode"][1]) + pd.Timedelta(days=1)
     if not real and last > HOLDOUT_START:
         raise SystemExit("refus : ce rapport n'est pas celui du test final et dépasse la période autorisée")
+    if real and not holdout_opened():
+        raise SystemExit("refus : la période de réserve n'a pas été ouverte par tools/nas100/holdout.py")
+    data = DATA_FULL if real else DATA
     binary = os.path.join(a.emu_dir, "emu")
     work = tempfile.mkdtemp(prefix="iabn_hold_")
     res, capital = [], a.depot
@@ -74,7 +78,7 @@ def main():
         # 1. équivalence avec le moteur (mêmes conventions que compare_emu.py)
         e = emu(binary, frm, to, 1000000, work, f"eq{i}", ["--quiet"],
                 par + ["InpRiskMode=2", "InpFixedLot=1", "InpMaxDailyLossPct=0", "InpMaxDrawdownPct=0", "InpMaxSpreadPctStop=0",
-                       "InpAnticipationSec=0", "InpExecJournal=false"])
+                       "InpAnticipationSec=0", "InpExecJournal=false"], data=data)
         cmd = [sys.executable, os.path.join(HERE, "compare_emu.py"), e["csv"], "--k", str(w["k"]), "--sl", str(w["sl"]),
                "--nlook", str(int(w["nlook"])), "--tp", str(w["tp"]), "--max-tr", str(int(w["max_tr"])), "--start", frm, "--end", to]
         if real:
@@ -91,7 +95,7 @@ def main():
         if not m:
             print(txt[-1500:])
         # 2. compte avec les réglages par défaut et le glissement du modèle de coût
-        r = emu(binary, frm, to, capital, work, f"cpt{i}", ["--slip-market", "25", "--slip-stop", "50"], par)
+        r = emu(binary, frm, to, capital, work, f"cpt{i}", ["--slip-market", "25", "--slip-stop", "50"], par, data=data)
         ex = next((x.split("exécution mesurée - ", 1)[1] for x in reversed(r["log"]) if "exécution mesurée - " in x), "")
         halts = sum(1 for x in r["log"] if ("DRAWDOWN MAXIMAL ATTEINT" in x or "perte journalière maximale atteinte" in x) and "ALERT:" not in x)
         cp = dict(capital_debut=capital, capital_fin=r["final"], rendement_pct=100 * (r["final"] / capital - 1), trades=r["trades"],

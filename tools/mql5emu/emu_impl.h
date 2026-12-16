@@ -284,6 +284,11 @@ int Bars(const string& sym, ENUM_TIMEFRAMES tf) {
   if (EmuAux* a = E.find_aux(sym.s)) return (int)aux_count(*a, tf);
   return (int)S(sym, tf).bars.size();
 }
+long SeriesInfoInteger(const string& sym, ENUM_TIMEFRAMES tf, ENUM_SERIES_INFO_INTEGER p) {
+  if (p == SERIES_SYNCHRONIZED) return 1;            // the emulated history is always complete
+  if (p == SERIES_BARS_COUNT) return Bars(sym, tf);
+  return 0;
+}
 static const EmuBar* bar_at(const string& sym, ENUM_TIMEFRAMES tf, int shift) {
   if (EmuAux* a = E.find_aux(sym.s)) return aux_bar(*a, tf, shift);
   auto& s = S(sym, tf); long n = (long)s.bars.size();
@@ -748,6 +753,7 @@ datetime GlobalVariableSet(const string& n, double v) {
 }
 bool GlobalVariableDel(const string& n) { return E.gv.erase(n.s) > 0; }
 int GlobalVariablesTotal() { return (int)E.gv.size(); }
+void GlobalVariablesFlush() {}   // variables globales tenues en mémoire : rien à écrire
 string GlobalVariableName(int index) {
   if (index < 0 || index >= (int)E.gv.size()) return string();
   auto it = E.gv.begin(); std::advance(it, index); return string(it->first);

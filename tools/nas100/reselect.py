@@ -13,13 +13,10 @@ pas un essai, c'est l'application de la règle de sélection déjà figée.
 usage: reselect.py [--end AAAA-MM-JJ] [--presets]
 """
 import argparse
-import os
 import sys
 import pandas as pd
-from nasdata import ROOT, HOLDOUT_START, load_bars, session_kind
+from nasdata import HOLDOUT_START, holdout_opened, load_bars, session_kind
 from wf import simulate_all, walk
-
-MARK = os.path.join(ROOT, "reports", "nas100", "holdout_ouverture.json")
 
 
 def semester_start(d):
@@ -39,7 +36,7 @@ def main():
     ap.add_argument("--end", default=None, help="fin des données à utiliser (exclue) ; défaut : tout ce qui est disponible")
     ap.add_argument("--presets", action="store_true", help="réécrire les profils MQL5/Presets/IABot_NAS100_*.set")
     a = ap.parse_args()
-    opened = os.path.exists(MARK)
+    opened = holdout_opened()
     if a.end is None:
         if opened:
             last_bar = load_bars("cfd", unlock_holdout=True).index[-1]

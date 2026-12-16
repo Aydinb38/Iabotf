@@ -431,6 +431,136 @@ def main():
               f"{r.ntrades} trades dans les trois cas : {same} ; journal désactivé : {len(r.journal)} ligne ; "
               f"fichier inaccessible : {warn} avertissement(s) (au plus un par jour), {bad.ntrades} trades")
 
+    # ---------------------------------------------------------------- corrections issues de la revue du robot (16/12/2026)
+    def derived(name, lo, hi, shift=None, drop=None):
+        """Extrait du fichier M1 (heure serveur entre lo et hi), éventuellement décalé (shift) ou troué (drop)."""
+        path = os.path.join(B.tmp, name)
+        if not os.path.exists(path):
+            with open(DATA) as f, open(path, "w") as g:
+                g.write(f.readline())
+                for line in f:
+                    i = line.index(",")
+                    t = int(line[:i])
+                    if t < lo or t >= hi or (drop and drop[0] <= t < drop[1]):
+                        continue
+                    g.write(str(t + (shift(t) if shift else 0)) + line[i:])
+        return path
+
+    def ts(s):
+        return int((datetime.strptime(s, "%Y-%m-%d %H:%M") - datetime(1970, 1, 1)).total_seconds())
+
+    def nth_sunday(y, m, n):
+        d = datetime(y, m, 1)
+        d += timedelta(days=(6 - d.weekday()) % 7)
+        return d + timedelta(days=7 * (n - 1))
+
+    def last_sunday(y, m):
+        d = datetime(y, m, 31)
+        return d - timedelta(days=(d.weekday() + 1) % 7)
+
+    eu_cache = {}
+
+    def eu_shift(t):
+        # serveur à l'heure d'Europe de l'Est (GMT+2, GMT+3 l'été européen) au lieu de New York + 7 h
+        day = (t - NY_OFFSET_H * 3600) // 86400
+        if day not in eu_cache:
+            d = datetime(1970, 1, 1) + timedelta(days=day)
+            us = nth_sunday(d.year, 3, 2) <= d < nth_sunday(d.year, 11, 1)
+            eu = last_sunday(d.year, 3) <= d < last_sunday(d.year, 10)
+            eu_cache[day] = (-3600 if us else 0) + (3600 if eu else 0)
+        return eu_cache[day]
+
+    def alerts(r, text):
+        return sum(1 for line in r.log if "ALERT:" in line and text in line)
+
+    def restart_state(name, extra_sets=()):
+        """Arrêt du robot le 08/01/2024 à 17:10 (heure serveur) avec une position ouverte, stop et objectif retirés."""
+        st = B.state(name)
+        B.run("2024-01-02", "2024-03-08", ["--live-us-dst", "--stop-at", "2024-01-08 17:10", "--save-state", st], sets=extra_sets)
+        lines = open(st).read().splitlines()
+        pos = [x for x in lines if x.startswith("pos ")]
+        out = []
+        for x in lines:
+            if x.startswith("pos "):
+                f = x.split(" ")
+                f[6], f[7] = "0", "0"
+                x = " ".join(f)
+            out.append(x)
+        with open(st, "w") as g:
+            g.write("\n".join(out) + "\n")
+        return st, len(pos)
+
+    if want("32"):
+        st, npos = restart_state("s32.state")
+        r1 = B.run("2024-01-08 17:10", "2024-01-10", ["--live-us-dst", "--load-state", st])
+        r2 = B.run("2024-01-08 17:10", "2024-01-10", ["--live-us-dst", "--load-state", st, "--reject-sltp"])
+        check("32", "Redémarrage avec une position sans stop : stop reposé ; pose refusée : position fermée par sécurité",
+              npos == 1 and r1.count("stop manquant reposé") == 1 and r2.count("position sans stop, pose refusée") >= 1
+              and r2.count("raison : stop non posé") == 1,
+              f"{npos} position à l'arrêt ; {r1.first('stop manquant reposé')[:19]} {r1.first('stop manquant reposé')[36:]} ; "
+              f"pose refusée : {r2.first('raison : stop non posé')[36:]}")
+
+    if want("33"):
+        st, npos = restart_state("s33.state")
+        r = B.run("2024-01-08 17:10", "2024-01-10", ["--live-us-dst", "--load-state", st, "--algo-off"])
+        fails = r.count("échec clôture")
+        al = alerts(r, "clôture impossible")
+        check("33", "Clôture refusée pendant 30 heures (trading algorithmique coupé) : journal limité, alertes",
+              npos == 1 and al >= 1 and fails <= 200 and len(r.log) < 400,
+              f"{len(r.log)} lignes de journal dont {fails} échecs de clôture (une ligne toutes les 10 minutes au plus) ; "
+              f"{al} alertes (après une minute, puis toutes les heures)")
+
+    if want("34"):
+        S34 = ["InpMaxDailyLossPct=0.3", "InpRiskPercent=1", "InpMaxTradesPerDay=5"]
+        st = B.state("s34.state")
+        a = B.run("2024-01-02", "2024-03-08", ["--live-us-dst", "--stop-at", "2024-01-17 17:20", "--save-state", st], sets=S34)
+        b = B.run("2024-01-17 17:30", "2024-01-18", ["--live-us-dst", "--load-state", st], sets=S34)
+        after = [t for t in b.trades if t["open_time"] >= "2024.01.17 17:30"]
+        halts = [x.strip() for x in a.log if "perte journalière maximale atteinte" in x and "ALERT:" not in x]
+        h17 = [x for x in halts if x.startswith("2024.01.17")]
+        check("34", "Arrêt « perte journalière » conservé après un redémarrage dans la même journée",
+              len(h17) == 1 and not after and b.count("Signal ignoré - Perte journalière") >= 1,
+              f"arrêt du jour le {h17[0][:19] if h17 else '(aucun le 17/01)'} ({len(halts)} arrêts journaliers avant la coupure) ; "
+              f"après le redémarrage de 17:30 : {len(after)} trade, "
+              f"{b.count('Signal ignoré - Perte journalière')} signal(aux) ignoré(s)")
+
+    if want("35"):
+        # serveur GMT+2 / GMT+3 aux dates européennes : le robot doit apprendre le régime et lire chaque séance
+        # passée avec son propre décalage
+        eu = derived("eu.csv", ts("2023-06-01 00:00"), ts("2024-07-01 00:00"), shift=eu_shift)
+        r0 = B.run("2023-10-02", "2024-07-01")
+        r1 = B.run("2023-10-02", "2024-07-01", ["--live-eu-dst", "--data", eu])
+        r2 = B.run("2024-03-18", "2024-04-12", ["--live-eu-dst", "--data", eu])
+        k4 = lambda t: (t["type"], t["open"], t["close"], t["exit"])
+        same = [k4(t) for t in r0.trades] == [k4(t) for t in r1.trades]
+        check("35", "Serveur à l'heure d'été européenne : régime appris au changement d'heure, mêmes trades que la référence",
+              same and r0.ntrades > 50 and alerts(r1, "ne suit pas l'heure de New York") == 1
+              and r1.count("le serveur suit l'heure d'été européenne") >= 1 and r2.count("ATTENTION - horloge automatique") >= 1,
+              f"{r1.ntrades} trades contre {r0.ntrades}, identiques : {same} ; {r1.first('changement d')[:19]} "
+              f"{r1.first('changement d')[35:]} ; installation entre les deux changements de mars : "
+              f"{r2.count('ATTENTION - horloge automatique')} avertissement(s)")
+
+    if want("36"):
+        # historique troué au démarrage : plus aucune bougie entre le 15/03/2024 et le 18/03/2024 à 17:54 (serveur)
+        trou = derived("trou.csv", ts("2023-09-01 00:00"), ts("2024-04-01 00:00"),
+                       drop=(ts("2024-03-15 00:00"), ts("2024-03-18 17:55")))
+        r = B.run("2024-03-18 17:55", "2024-03-20", ["--live-us-dst", "--data", trou])
+        day = [t for t in r.trades if t["open_time"].startswith("2024.03.18")]
+        check("36", "Démarrage sur un historique troué, sans bougie 09:30 : pas de décision sur un cours périmé",
+              r.count("Pas de cotation récente") == 1 and not day,
+              f"{r.first('Pas de cotation récente')[:19]} {r.first('Pas de cotation récente')[35:]} ; {len(day)} trade ce jour-là")
+
+    if want("37"):
+        # séance du 15/03/2024 absente, journée du 18/03 complète : signalé, mêmes décisions que le moteur
+        sans = derived("sans_veille.csv", ts("2023-09-01 00:00"), ts("2024-04-01 00:00"),
+                       drop=(ts("2024-03-15 00:00"), ts("2024-03-16 00:00")))
+        r0 = B.run("2024-03-18", "2024-03-20", ["--data", sans])
+        r1 = B.run("2024-03-18 16:00", "2024-03-20", ["--live-us-dst", "--data", sans])
+        same = [key(t) for t in r0.trades] == [key(t) for t in r1.trades]
+        check("37", "Séance de la veille absente de l'historique : avertissement, mêmes trades qu'au testeur",
+              r1.count("données inhabituelles") == 1 and same and r0.ntrades >= 1,
+              f"{r1.ntrades} trades, identiques au testeur : {same} ; {r1.first('données inhabituelles')[35:150]}")
+
     ok = sum(1 for r in results if r["ok"])
     print(f"\n{ok}/{len(results)} scénarios conformes")
     out = os.path.join(ROOT, "reports", "nas100", "scenarios_emulateur.json")

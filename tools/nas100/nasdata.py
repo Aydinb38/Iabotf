@@ -7,6 +7,11 @@ Journée de bourse D = de 18:00 (veille) à 16:59 ; indice de minute m = minutes
 
 Le holdout (>= HOLDOUT_START) n'est JAMAIS chargé sauf `unlock_holdout=True`, réservé au test final unique
 (docs/nas100/VALIDATION.md). Toute fonction de recherche passe par `load_bars` / `day_matrix`.
+
+Le drapeau ne suffit pas : `unlock_holdout=True` est refusé tant que le témoin d'ouverture
+reports/nas100/holdout_ouverture.json n'existe pas. Ce témoin n'est écrit que par tools/nas100/holdout.py, après ses
+contrôles (pré-enregistrement publié, empreintes des données). Tous les outils qui lisent les données par ce module
+(wf.py, tick_replay.py, compare_emu.py, reselect.py) héritent donc du même verrou.
 """
 import os
 import numpy as np
@@ -16,6 +21,12 @@ HOLDOUT_START = pd.Timestamp("2025-07-01")     # premier jour de bourse du holdo
 EXPLO_END = pd.Timestamp("2019-01-01")         # fin de la période d'exploration (structure des stratégies)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data", "nas100")
+MARK = os.path.join(ROOT, "reports", "nas100", "holdout_ouverture.json")   # témoin : la réserve a été ouverte par holdout.py
+
+
+def holdout_opened():
+    """Vrai si le test final a déjà eu lieu (le témoin d'ouverture existe)."""
+    return os.path.exists(MARK)
 
 N_MIN = 1380
 M_OPEN = 930       # 09:30
@@ -32,6 +43,9 @@ def load_bars(name="cfd", start=None, end=None, unlock_holdout=False):
     """name: cfd | nq | es | ticks. Renvoie le DataFrame M1 (index = heure NY naïve), holdout exclu par défaut."""
     path = os.path.join(DATA, {"cfd": "cfd_m1.parquet", "nq": "nq_m1.parquet", "es": "es_m1.parquet",
                                "ticks": "ticks_m1.parquet"}[name])
+    if unlock_holdout and not holdout_opened():
+        raise PermissionError("période de réserve verrouillée : elle ne s'ouvre que par tools/nas100/holdout.py --unlock-holdout "
+                              f"(témoin absent : {os.path.relpath(MARK, ROOT)})")
     d = pd.read_parquet(path)
     limit = None if unlock_holdout else HOLDOUT_START - pd.Timedelta(hours=6)    # la séance du 1er juillet ouvre la veille à 18:00
     if end is not None:

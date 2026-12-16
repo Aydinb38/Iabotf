@@ -139,10 +139,14 @@ Tout est sans unité (fractions du prix, minutes) : rien n'est exprimé en point
 
 | Sujet | Moteur | Robot | Mesure |
 |---|---|---|---|
-| Instant de décision | clôture de la bougie, exécution à l'ouverture suivante | 5 secondes **avant** l'heure pile, sur le dernier cours connu (`InpAnticipationSec`) | Rejeu sur ticks réels 2021-2025 : résultat insensible au délai d'exécution avec l'anticipation, sensible sans elle (`reports/nas100/ticks_rejeu_anticipation.json`) |
+| Instant de décision | clôture de la bougie, exécution à l'ouverture suivante | 5 secondes **avant** l'heure pile, sur le dernier cours connu (`InpAnticipationSec`) | Rejeu sur ticks réels 2021-2025 : résultat insensible au délai **tant que l'ordre est exécuté avant l'heure pile** (moins de 5 s), nettement dégradé au-delà et sans anticipation (`reports/nas100/ticks_rejeu_anticipation.json`, `JOURNAL_ESSAIS.md` § 3.5). Le robot note l'instant d'exécution de chaque ordre par rapport à l'heure pile (`ecart_heure_pile_s`) : heure d'exécution du serveur à la milliseconde (`POSITION_TIME_MSC`, `DEAL_TIME_MSC`) ; à défaut, instant de la décision (à la seconde près) plus le délai mesuré. L'émulateur n'a pas de délai et écrit 0,0 partout : seul l'essai en démonstration valide cette mesure |
 | Écart anormal | aucun filtre | entrée refusée si l'écart dépasse 8 % de la distance du stop | 13 trades sur 761 écartés en 2019-2025, résultat inchangé |
 | Bougie d'exécution | l'entrée exige que la bougie tt soit cotée | l'ordre part au premier tick ; plus d'entrée 60 s après l'heure pile | 761 trades sur 761 identiques dans l'émulateur |
 | Taille | résultats en multiples du risque | risque fixe en % des capitaux, arrondi au pas de volume | — |
+| Historique au démarrage (compte réel) | données complètes | aucune décision tant que le terminal n'a pas fini de synchroniser l'historique M1 (`SERIES_SYNCHRONIZED`, après une demande de données qui fait construire la série) ; alerte après 5 minutes d'attente. Pendant l'attente, les contrôles ne sont pas sautés : dès que la journée est prête, le plus récent est rejoué (sortie suiveuse) | Sans effet au testeur |
+| Ouverture de repli (bougie 09:30 absente) | dernière clôture connue avant 09:30, quel que soit son âge | en compte réel : attente d'une minute ; puis repli seulement si le dernier cours a moins de 15 minutes, sinon pas de trade ce jour-là | Au testeur, règle du moteur. Le 16/03/2020, le repli a pris un cours vieux de 15 heures (2 trades perdants). En compte réel simulé 2023-2025 : jamais déclenché |
+| Clôture de veille | dernière séance complète précédente | même règle ; en compte réel, avertissement au journal quand ce n'est pas la dernière séance normale du calendrier (séance incomplète dans l'historique, fermeture exceptionnelle du marché) | Données 2023-2025 : 3 avertissements (deux séances incomplètes dans le flux, fermeture du 09/01/2025), trades inchangés |
+| Horloge du serveur | données alignées sur New York | mode automatique : l'écart serveur - New York est mesuré en continu ; le régime du serveur (suit New York, suit l'heure d'été européenne, reste à GMT fixe) est appris au premier changement d'heure qui distingue ces cas, puis chaque séance passée est lue avec son propre décalage. Une mesure n'est retenue que si le terminal est connecté et si une seconde, une heure plus tard, la confirme. D'ici là, le robot suppose « New York + N h » (cas le plus courant) et écrit un avertissement si un changement d'heure tombe dans la mémoire du bruit ; l'alerte « le serveur ne suit pas New York » ne donne le réglage manuel qu'une fois le régime entièrement mesuré | Serveur européen simulé, octobre 2023 → juin 2024 : 92 trades sur 92 identiques à la référence |
 
 ### 4.5 Ce que la stratégie n'est pas
 
@@ -151,4 +155,7 @@ Tout est sans unité (fractions du prix, minutes) : rien n'est exprimé en point
 - L'« IA » se limite à un modèle statistique adaptatif (bruit σ recalculé chaque jour, paramètres re-sélectionnés par
   marche avant). Le filtre appris C7 (régression logistique, arbres boostés) a été testé et **rejeté** : il dégradait
   le résultat hors échantillon.
-- Ni martingale, ni grille, ni moyenne à la baisse, ni position sans stop.
+- Ni martingale, ni grille, ni moyenne à la baisse, ni position sans stop : le stop part avec l'ordre, il est recalé
+  sur le prix obtenu, et un garde-fou permanent le repose s'il manque. Si le courtier le refuse (après deux nouveaux
+  essais à 0,3 seconde d'intervalle), la position est fermée et le robot ne prend plus de nouvelle entrée ce
+  jour-là.

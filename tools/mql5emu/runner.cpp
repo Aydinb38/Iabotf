@@ -73,6 +73,7 @@ int main(int argc, char** argv) {
     else if (a == "--algo-off") E.cfg.algo_allowed = false;
     else if (a == "--live") E.cfg.tester = false;
     else if (a == "--live-us-dst") { E.cfg.tester = false; E.cfg.live_us_dst = true; }   // live clock on exact US DST dates
+    else if (a == "--live-eu-dst") { E.cfg.tester = false; E.cfg.live_eu_dst = true; }   // live clock on exact European DST dates
     else if (a == "--visual") E.cfg.visual = true;
     else if (a == "--news") E.cfg.news_file = next();
     else if (a == "--aux") {  // SYMBOL=path.csv : extra symbol readable by the EA (iClose, iTime, iBarShift...)
