@@ -1,0 +1,123 @@
+{
+ "mode": "test final",
+ "fenetres": [
+  {
+   "fenetre": [
+    "2025-07-01",
+    "2026-01-01"
+   ],
+   "parametres": {
+    "k": 1.2,
+    "stop": 0.5,
+    "memoire": 60,
+    "objectif": 1.0,
+    "trades_par_jour": 2
+   },
+   "equivalence": {
+    "robot": 58,
+    "apparies": 58,
+    "robot_seul": 0,
+    "moteur_seul": 0,
+    "prix_entree_differents": 0,
+    "prix_sortie_differents": 0,
+    "minute_sortie_differente": 0
+   },
+   "compte": {
+    "capital_debut": 10000.0,
+    "capital_fin": 10266.35,
+    "rendement_pct": 2.6634999999999964,
+    "trades": 58,
+    "facteur_profit": 1.21,
+    "repli_max_pct": 2.78,
+    "sorties": {
+     "EA": 28,
+     "SL": 20,
+     "TP": 10
+    },
+    "arrets_protection": 0,
+    "execution": "écart moyen aux contrôles 1.26 (max 3.74, 1499 relevés) | glissement moyen au marché 0.25 (pire 0.25, 86 ordres) | glissement moyen sur stop 0.50 (pire 0.50, 20 stops)"
+   }
+  },
+  {
+   "fenetre": [
+    "2026-01-01",
+    "2026-07-01"
+   ],
+   "parametres": {
+    "k": 1.5,
+    "stop": 0.5,
+    "memoire": 60,
+    "objectif": 1.0,
+    "trades_par_jour": 1
+   },
+   "equivalence": {
+    "robot": 29,
+    "apparies": 29,
+    "robot_seul": 0,
+    "moteur_seul": 0,
+    "prix_entree_differents": 0,
+    "prix_sortie_differents": 0,
+    "minute_sortie_differente": 0
+   },
+   "compte": {
+    "capital_debut": 10266.35,
+    "capital_fin": 9829.54,
+    "rendement_pct": -4.2547740920580335,
+    "trades": 29,
+    "facteur_profit": 0.36,
+    "repli_max_pct": 4.81,
+    "sorties": {
+     "EA": 14,
+     "SL": 13,
+     "TP": 2
+    },
+    "arrets_protection": 0,
+    "execution": "écart moyen aux contrôles 1.16 (max 3.16, 1475 relevés) | glissement moyen au marché 0.25 (pire 0.25, 43 ordres) | glissement moyen sur stop 0.50 (pire 0.50, 13 stops)"
+   }
+  },
+  {
+   "fenetre": [
+    "2026-07-01",
+    "2026-12-01"
+   ],
+   "parametres": {
+    "k": 1.0,
+    "stop": 0.5,
+    "memoire": 30,
+    "objectif": 1.0,
+    "trades_par_jour": 2
+   },
+   "equivalence": {
+    "robot": 66,
+    "apparies": 66,
+    "robot_seul": 0,
+    "moteur_seul": 0,
+    "prix_entree_differents": 0,
+    "prix_sortie_differents": 1,
+    "minute_sortie_differente": 0
+   },
+   "compte": {
+    "capital_debut": 9829.54,
+    "capital_fin": 10026.21,
+    "rendement_pct": 2.0008057345511476,
+    "trades": 66,
+    "facteur_profit": 1.13,
+    "repli_max_pct": 4.08,
+    "sorties": {
+     "EA": 22,
+     "SL": 27,
+     "TP": 17
+    },
+    "arrets_protection": 0,
+    "execution": "écart moyen aux contrôles 1.15 (max 1.15, 1248 relevés) | glissement moyen au marché 0.25 (pire 0.25, 88 ordres) | glissement moyen sur stop 0.50 (pire 0.50, 27 stops)"
+   }
+  }
+ ],
+ "total": {
+  "capital_debut": 10000.0,
+  "capital_fin": 10026.21,
+  "rendement_pct": 0.26209999999999845,
+  "trades": 153,
+  "trades_identiques_au_moteur": true
+ }
+}
