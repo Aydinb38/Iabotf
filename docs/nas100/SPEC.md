@@ -155,7 +155,8 @@ Tout est sans unité (fractions du prix, minutes) : rien n'est exprimé en point
 - L'« IA » se limite à un modèle statistique adaptatif (bruit σ recalculé chaque jour, paramètres re-sélectionnés par
   marche avant). Le filtre appris C7 (régression logistique, arbres boostés) a été testé et **rejeté** : il dégradait
   le résultat hors échantillon.
-- Ni martingale, ni grille, ni moyenne à la baisse, ni position sans stop : le stop part avec l'ordre, il est recalé
-  sur le prix obtenu, et un garde-fou permanent le repose s'il manque. Si le courtier le refuse (après deux nouveaux
-  essais à 0,3 seconde d'intervalle), la position est fermée et le robot ne prend plus de nouvelle entrée ce
-  jour-là.
+- Ni martingale, ni grille, ni moyenne à la baisse, ni position laissée sans stop : le stop part avec l'ordre, il est
+  recalé sur le prix obtenu, et un garde-fou permanent le repose s'il manque. Si le courtier le refuse (après deux
+  nouveaux essais à 0,3 seconde d'intervalle), le robot demande la fermeture de la position et ne prend plus de
+  nouvelle entrée ce jour-là ; si cette fermeture échoue aussi (trading algorithmique coupé, connexion perdue), elle
+  est redemandée toutes les 2 secondes et la position reste sans stop jusque-là.
