@@ -1,29 +1,138 @@
 {
-  "_note": "Modèle de coûts du compte visé (Fusion Markets, compte Zero, indices : spread seul, aucune commission). Les spreads annoncés viennent du site du broker (décembre 2026, §4 de la demande). Le profil horaire est une hypothèse prudente à remplacer par la mesure sur le compte (outils/mt5/MesureSpread.mq5).",
-  "symboles": {
-    "USTEC":   {"fusion": "NAS100",  "spread_annonce": 0.80, "seance": "US"},
-    "US500":   {"fusion": "US500",   "spread_annonce": 0.32, "seance": "US"},
-    "US30":    {"fusion": "US30",    "spread_annonce": 1.74, "seance": "US"},
-    "DE30":    {"fusion": "GER40",   "spread_annonce": 1.29, "seance": "EU"},
-    "UK100":   {"fusion": "UK100",   "spread_annonce": 1.20, "seance": "EU"},
-    "FR40":    {"fusion": "FRA40",   "spread_annonce": 1.05, "seance": "EU"},
-    "STOXX50": {"fusion": "EUSTX50", "spread_annonce": 1.43, "seance": "EU"},
-    "AUS200":  {"fusion": "AUS200",  "spread_annonce": 1.00, "seance": "AU"},
-    "JP225":   {"fusion": "JP225",   "spread_annonce": 6.00, "seance": "JP"},
-    "HK50":    {"fusion": "HK50",    "spread_annonce": 4.23, "seance": "HK"}
+ "_note": "Modèle de coûts du compte visé (Fusion Markets, compte Zero, indices : spread seul, aucune commission). Les spreads annoncés viennent du site du broker (décembre 2026, §4 de la demande). Le profil horaire est une hypothèse prudente à remplacer par la mesure sur le compte (outils/mt5/MesureSpread.mq5).",
+ "symboles": {
+  "USTEC": {
+   "fusion": "NAS100",
+   "spread_annonce": 0.8,
+   "seance": "US",
+   "source": "exness"
   },
-  "seances_principales": {
-    "US": {"fuseau": "NY", "debut_min": 570, "fin_min": 960},
-    "EU": {"fuseau": "UE", "debut_min": 540, "fin_min": 1050},
-    "JP": {"fuseau": "UTC", "debut_min": 0, "fin_min": 360},
-    "HK": {"fuseau": "UTC", "debut_min": 90, "fin_min": 480},
-    "AU": {"fuseau": "UTC", "debut_min": 0, "fin_min": 360}
+  "US500": {
+   "fusion": "US500",
+   "spread_annonce": 0.32,
+   "seance": "US",
+   "source": "exness"
   },
-  "scenarios": {
-    "annonce": {"facteur_seance": 1.0, "facteur_hors_seance": 1.0, "facteur_bord": 1.0, "multiplicateur": 1.0},
-    "base":    {"facteur_seance": 1.0, "facteur_hors_seance": 1.5, "facteur_bord": 3.0, "multiplicateur": 1.0},
-    "dur":     {"facteur_seance": 1.0, "facteur_hors_seance": 1.5, "facteur_bord": 3.0, "multiplicateur": 1.5},
-    "tres_dur":{"facteur_seance": 1.0, "facteur_hors_seance": 2.0, "facteur_bord": 4.0, "multiplicateur": 2.0}
+  "US30": {
+   "fusion": "US30",
+   "spread_annonce": 1.74,
+   "seance": "US",
+   "source": "exness"
   },
-  "bord_minutes": 5
+  "DE30": {
+   "fusion": "GER40",
+   "spread_annonce": 1.29,
+   "seance": "EU",
+   "source": "exness"
+  },
+  "UK100": {
+   "fusion": "UK100",
+   "spread_annonce": 1.2,
+   "seance": "EU",
+   "source": "exness"
+  },
+  "FR40": {
+   "fusion": "FRA40",
+   "spread_annonce": 1.05,
+   "seance": "EU",
+   "source": "exness"
+  },
+  "STOXX50": {
+   "fusion": "EUSTX50",
+   "spread_annonce": 1.43,
+   "seance": "EU",
+   "source": "exness"
+  },
+  "AUS200": {
+   "fusion": "AUS200",
+   "spread_annonce": 1.0,
+   "seance": "AU",
+   "source": "exness"
+  },
+  "JP225": {
+   "fusion": "JP225",
+   "spread_annonce": 6.0,
+   "seance": "JP",
+   "source": "exness"
+  },
+  "HK50": {
+   "fusion": "HK50",
+   "spread_annonce": 4.23,
+   "seance": "HK",
+   "source": "exness"
+  },
+  "NETH25": {
+   "fusion": "NETH25",
+   "spread_annonce": 0.16,
+   "seance": "EU",
+   "source": "alpari"
+  },
+  "SPN35": {
+   "fusion": "E35",
+   "spread_annonce": 7.74,
+   "seance": "EU",
+   "source": "alpari"
+  },
+  "CHINAH": {
+   "fusion": "CHINAH",
+   "spread_annonce": 2.0,
+   "seance": "HK",
+   "source": "alpari"
+  }
+ },
+ "seances_principales": {
+  "US": {
+   "fuseau": "NY",
+   "debut_min": 570,
+   "fin_min": 960
+  },
+  "EU": {
+   "fuseau": "UE",
+   "debut_min": 540,
+   "fin_min": 1050
+  },
+  "JP": {
+   "fuseau": "UTC",
+   "debut_min": 0,
+   "fin_min": 360
+  },
+  "HK": {
+   "fuseau": "UTC",
+   "debut_min": 90,
+   "fin_min": 480
+  },
+  "AU": {
+   "fuseau": "UTC",
+   "debut_min": 0,
+   "fin_min": 360
+  }
+ },
+ "scenarios": {
+  "annonce": {
+   "facteur_seance": 1.0,
+   "facteur_hors_seance": 1.0,
+   "facteur_bord": 1.0,
+   "multiplicateur": 1.0
+  },
+  "base": {
+   "facteur_seance": 1.0,
+   "facteur_hors_seance": 1.5,
+   "facteur_bord": 3.0,
+   "multiplicateur": 1.0
+  },
+  "dur": {
+   "facteur_seance": 1.0,
+   "facteur_hors_seance": 1.5,
+   "facteur_bord": 3.0,
+   "multiplicateur": 1.5
+  },
+  "tres_dur": {
+   "facteur_seance": 1.0,
+   "facteur_hors_seance": 2.0,
+   "facteur_bord": 4.0,
+   "multiplicateur": 2.0
+  }
+ },
+ "bord_minutes": 5,
+ "_sources": "source = archive publique d'où viennent les ticks de l'indice : exness (ticks.ex2archive.com, depuis 2019-08) ou alpari (ticks.alpari.org, depuis 2024-03). CA60 : aucune archive publique de ticks trouvée."
 }

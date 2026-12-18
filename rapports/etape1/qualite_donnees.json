@@ -1,11 +1,16 @@
 {
- "quand": "2026-12-18T16:59:09Z",
- "source": "archive publique de ticks Exness (ticks.ex2archive.com)",
+ "quand": "2026-12-18T20:55:00Z",
+ "sources": {
+  "exness": "archive publique de ticks Exness (ticks.ex2archive.com)",
+  "alpari": "archive publique de ticks Alpari (ticks.alpari.org)"
+ },
  "debut_scelle": "2026-06-01",
  "symboles": {
   "USTEC": {
    "symbole": "USTEC",
    "fusion": "NAS100",
+   "source": "exness",
+   "fuseau_de_la_bourse": "America/New_York",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -40,100 +45,174 @@
     "2025": 1.32,
     "2026": 1.51
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1440
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 41,
-    "(90, 1380)": 36,
-    "(65, 1440)": 5
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9474,
+    "correlation_moyenne_decale_d_une_heure": 0.7789,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1155,
+       1170
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       180,
+       195
+      ],
+      [
+       1155,
+       1170
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       120,
+       135
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-06",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 39,
+   "journees_ecourtees": 10,
+   "minutes_attendues": 2344665,
+   "minutes_de_trous_inattendus": 28080,
+   "part_de_trous_inattendus": 0.01198,
    "plus_longs_trous": [
     {
-     "debut_utc": "2025-11-28 02:44",
-     "fin_utc": "2025-11-28 13:30",
-     "minutes": 646
+     "debut_utc": "2020-03-18 05:20",
+     "minutes": 490
     },
     {
-     "debut_utc": "2020-03-18 05:17",
-     "fin_utc": "2020-03-18 13:31",
-     "minutes": 493
+     "debut_utc": "2026-04-03 13:15",
+     "minutes": 465
     },
     {
-     "debut_utc": "2020-03-17 02:29",
-     "fin_utc": "2020-03-17 08:26",
-     "minutes": 357
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2020-03-09 09:46",
-     "fin_utc": "2020-03-09 13:25",
-     "minutes": 219
+     "debut_utc": "2025-01-09 14:30",
+     "minutes": 450
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 180
+     "debut_utc": "2021-04-02 13:15",
+     "minutes": 405
     },
     {
-     "debut_utc": "2020-03-09 07:00",
-     "fin_utc": "2020-03-09 09:21",
-     "minutes": 141
+     "debut_utc": "2023-04-07 13:15",
+     "minutes": 405
     },
     {
-     "debut_utc": "2020-03-13 11:10",
-     "fin_utc": "2020-03-13 13:25",
-     "minutes": 135
+     "debut_utc": "2020-03-17 02:30",
+     "minutes": 355
     },
     {
-     "debut_utc": "2020-03-09 03:57",
-     "fin_utc": "2020-03-09 05:56",
-     "minutes": 119
+     "debut_utc": "2023-07-04 17:00",
+     "minutes": 240
     }
    ]
   },
   "US500": {
    "symbole": "US500",
    "fusion": "US500",
+   "source": "exness",
+   "fuseau_de_la_bourse": "America/New_York",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -168,100 +247,174 @@
     "2025": 0.4,
     "2026": 0.47
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1440
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 41,
-    "(90, 1380)": 36,
-    "(65, 1440)": 5
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9381,
+    "correlation_moyenne_decale_d_une_heure": 0.7703,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1155,
+       1170
+      ],
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       180,
+       195
+      ],
+      [
+       1155,
+       1170
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       120,
+       135
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-06",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 31,
+   "journees_ecourtees": 5,
+   "minutes_attendues": 2344855,
+   "minutes_de_trous_inattendus": 28005,
+   "part_de_trous_inattendus": 0.01194,
    "plus_longs_trous": [
     {
-     "debut_utc": "2025-11-28 02:44",
-     "fin_utc": "2025-11-28 13:30",
-     "minutes": 646
+     "debut_utc": "2020-03-18 05:15",
+     "minutes": 495
     },
     {
-     "debut_utc": "2020-03-18 05:14",
-     "fin_utc": "2020-03-18 13:30",
-     "minutes": 497
+     "debut_utc": "2026-04-03 13:15",
+     "minutes": 465
     },
     {
-     "debut_utc": "2020-03-09 09:24",
-     "fin_utc": "2020-03-09 13:25",
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
+    },
+    {
+     "debut_utc": "2025-01-09 14:30",
+     "minutes": 450
+    },
+    {
+     "debut_utc": "2021-04-02 13:15",
+     "minutes": 405
+    },
+    {
+     "debut_utc": "2020-03-09 09:25",
      "minutes": 240
     },
     {
-     "debut_utc": "2020-03-09 03:33",
-     "fin_utc": "2020-03-09 07:00",
-     "minutes": 207
+     "debut_utc": "2023-07-04 17:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 180
-    },
-    {
-     "debut_utc": "2020-03-09 07:00",
-     "fin_utc": "2020-03-09 09:22",
-     "minutes": 142
-    },
-    {
-     "debut_utc": "2020-03-13 11:10",
-     "fin_utc": "2020-03-13 13:25",
-     "minutes": 134
-    },
-    {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2023-09-04 17:00",
+     "minutes": 240
     }
    ]
   },
   "US30": {
    "symbole": "US30",
    "fusion": "US30",
+   "source": "exness",
+   "fuseau_de_la_bourse": "America/New_York",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -296,100 +449,174 @@
     "2025": 1.8,
     "2026": 1.5
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1440
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 41,
-    "(90, 1380)": 36,
-    "(65, 1440)": 5
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9406,
+    "correlation_moyenne_decale_d_une_heure": 0.7691,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1155,
+       1170
+      ],
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       180,
+       195
+      ],
+      [
+       1155,
+       1170
+      ],
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       120,
+       135
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-06",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 30,
+   "journees_ecourtees": 3,
+   "minutes_attendues": 2343605,
+   "minutes_de_trous_inattendus": 28095,
+   "part_de_trous_inattendus": 0.01199,
    "plus_longs_trous": [
     {
-     "debut_utc": "2025-11-28 02:44",
-     "fin_utc": "2025-11-28 13:30",
-     "minutes": 647
+     "debut_utc": "2020-03-18 05:25",
+     "minutes": 485
     },
     {
-     "debut_utc": "2020-03-18 05:23",
-     "fin_utc": "2020-03-18 13:30",
-     "minutes": 488
+     "debut_utc": "2026-04-03 13:15",
+     "minutes": 465
     },
     {
-     "debut_utc": "2020-03-09 09:30",
-     "fin_utc": "2020-03-09 13:25",
-     "minutes": 234
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:33",
-     "minutes": 180
+     "debut_utc": "2025-01-09 14:30",
+     "minutes": 450
     },
     {
-     "debut_utc": "2020-03-09 07:00",
-     "fin_utc": "2020-03-09 09:16",
-     "minutes": 136
+     "debut_utc": "2021-04-02 13:15",
+     "minutes": 405
     },
     {
-     "debut_utc": "2020-03-13 11:16",
-     "fin_utc": "2020-03-13 13:25",
-     "minutes": 128
+     "debut_utc": "2023-04-07 13:15",
+     "minutes": 405
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2023-07-04 17:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2020-03-12 11:43",
-     "fin_utc": "2020-03-12 13:30",
-     "minutes": 107
+     "debut_utc": "2023-09-04 17:00",
+     "minutes": 240
     }
    ]
   },
   "DE30": {
    "symbole": "DE30",
    "fusion": "GER40",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Europe/Berlin",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -424,149 +651,197 @@
     "2025": 5.4,
     "2026": 1.1
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    90,
-    1440
-   ],
-   "horaires_observes": {
-    "(90, 1380)": 35,
-    "(60, 1440)": 31,
-    "(65, 1440)": 6,
-    "(250, 1440)": 3,
-    "(190, 1380)": 3,
-    "(250, 1380)": 2
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9,
+    "correlation_moyenne_decale_d_une_heure": 0.7089,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05",
-    "2023-06",
-    "2023-07",
-    "2023-08",
-    "2023-09",
-    "2023-10",
-    "2023-11",
-    "2023-12",
-    "2024-01",
-    "2024-02",
-    "2024-03",
-    "2024-04",
-    "2024-05",
-    "2024-06",
-    "2024-07",
-    "2024-08",
-    "2024-09",
-    "2024-10",
-    "2024-11",
-    "2024-12",
-    "2025-01",
-    "2025-02",
-    "2025-03",
-    "2025-04",
-    "2025-05",
-    "2025-06",
-    "2025-07",
-    "2025-08",
-    "2025-09",
-    "2025-10",
-    "2025-11",
-    "2025-12",
-    "2026-01",
-    "2026-02",
-    "2026-03",
-    "2026-04",
-    "2026-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 190,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       1335,
+       1350
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       120,
+       195
+      ],
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-03",
+     "debut_min_depuis_17h_NY": 255,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-04",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-06",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-05",
+     "au": "2021-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-06",
+     "au": "2021-08",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-09",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 28,
+   "journees_ecourtees": 0,
+   "minutes_attendues": 2279905,
+   "minutes_de_trous_inattendus": 19900,
+   "part_de_trous_inattendus": 0.00873,
    "plus_longs_trous": [
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 180
+     "debut_utc": "2020-06-07 22:30",
+     "minutes": 520
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2020-06-28 22:30",
+     "minutes": 455
     },
     {
-     "debut_utc": "2022-02-08 23:45",
-     "fin_utc": "2022-02-09 01:09",
-     "minutes": 84
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2022-06-07 08:07",
-     "fin_utc": "2022-06-07 09:23",
-     "minutes": 75
+     "debut_utc": "2021-06-06 22:35",
+     "minutes": 285
     },
     {
-     "debut_utc": "2020-02-16 23:59",
-     "fin_utc": "2020-02-17 01:15",
-     "minutes": 75
+     "debut_utc": "2024-04-05 17:05",
+     "minutes": 235
     },
     {
-     "debut_utc": "2020-02-23 23:59",
-     "fin_utc": "2020-02-24 01:15",
-     "minutes": 75
+     "debut_utc": "2024-12-08 23:35",
+     "minutes": 175
     },
     {
-     "debut_utc": "2020-03-01 23:59",
-     "fin_utc": "2020-03-02 01:15",
-     "minutes": 75
+     "debut_utc": "2024-05-01 22:00",
+     "minutes": 135
     },
     {
-     "debut_utc": "2021-11-29 15:49",
-     "fin_utc": "2021-11-29 16:51",
-     "minutes": 62
+     "debut_utc": "2025-04-21 22:00",
+     "minutes": 135
     }
    ]
   },
   "UK100": {
    "symbole": "UK100",
    "fusion": "UK100",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Europe/London",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -601,111 +876,200 @@
     "2025": 4.61,
     "2026": 0.99
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1440
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 33,
-    "(90, 1380)": 32,
-    "(65, 1440)": 5,
-    "(95, 1380)": 4,
-    "(135, 1380)": 3,
-    "(195, 1440)": 2
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.905,
+    "correlation_moyenne_decale_d_une_heure": 0.6626,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 180,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 195,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 135,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       1335,
+       1350
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-04",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 180,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-06",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-05",
+     "au": "2021-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-06",
+     "au": "2021-08",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-09",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 26,
+   "journees_ecourtees": 0,
+   "minutes_attendues": 2272660,
+   "minutes_de_trous_inattendus": 27635,
+   "part_de_trous_inattendus": 0.01216,
    "plus_longs_trous": [
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:33",
-     "minutes": 180
+     "debut_utc": "2023-12-22 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2023-12-29 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2022-02-08 23:45",
-     "fin_utc": "2022-02-09 01:04",
-     "minutes": 79
+     "debut_utc": "2024-12-24 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2022-06-07 08:08",
-     "fin_utc": "2022-06-07 09:23",
-     "minutes": 76
+     "debut_utc": "2024-12-31 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2024-04-08 22:55",
-     "fin_utc": "2024-04-09 00:00",
-     "minutes": 64
+     "debut_utc": "2025-12-24 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2021-11-29 15:49",
-     "fin_utc": "2021-11-29 16:51",
-     "minutes": 62
+     "debut_utc": "2025-12-31 12:50",
+     "minutes": 550
     },
     {
-     "debut_utc": "2023-07-04 18:39",
-     "fin_utc": "2023-07-04 19:40",
-     "minutes": 61
+     "debut_utc": "2019-12-31 12:30",
+     "minutes": 495
     },
     {
-     "debut_utc": "2024-04-11 23:00",
-     "fin_utc": "2024-04-12 00:00",
-     "minutes": 60
+     "debut_utc": "2020-12-24 12:50",
+     "minutes": 490
     }
    ]
   },
   "FR40": {
    "symbole": "FR40",
    "fusion": "FRA40",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Europe/Paris",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -740,113 +1104,221 @@
     "2025": 2.29,
     "2026": 1.15
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    90,
-    1380
-   ],
-   "horaires_observes": {
-    "(90, 1380)": 32,
-    "(60, 1440)": 31,
-    "(65, 1440)": 5,
-    "(540, 1440)": 4,
-    "(480, 1380)": 4,
-    "(95, 1380)": 4
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.8953,
+    "correlation_moyenne_decale_d_une_heure": 0.6694,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2023-06",
-    "2023-07",
-    "2023-08",
-    "2023-09",
-    "2023-10",
-    "2023-11",
-    "2023-12",
-    "2024-01",
-    "2024-02",
-    "2024-03",
-    "2024-04",
-    "2024-05",
-    "2024-06",
-    "2024-07",
-    "2024-08",
-    "2024-09",
-    "2024-10",
-    "2024-11",
-    "2024-12",
-    "2025-01",
-    "2025-02",
-    "2025-03",
-    "2025-04",
-    "2025-05",
-    "2025-06",
-    "2025-07",
-    "2025-08",
-    "2025-09",
-    "2025-10",
-    "2025-11",
-    "2025-12",
-    "2026-01",
-    "2026-02",
-    "2026-03",
-    "2026-04",
-    "2026-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 480,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-03",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2020-04",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-06",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-05",
+     "au": "2021-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-06",
+     "au": "2021-08",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-09",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-07",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       470,
+       475
+      ]
+     ]
+    },
+    {
+     "du": "2023-08",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2023-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-12",
+     "au": "2023-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       415,
+       420
+      ]
+     ]
+    },
+    {
+     "du": "2024-01",
+     "au": "2024-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-02",
+     "au": "2024-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       410,
+       415
+      ]
+     ]
+    },
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       120,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 55,
+   "journees_ecourtees": 1,
+   "minutes_attendues": 2226820,
+   "minutes_de_trous_inattendus": 34070,
+   "part_de_trous_inattendus": 0.0153,
    "plus_longs_trous": [
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:33",
-     "minutes": 180
+     "debut_utc": "2024-12-24 13:00",
+     "minutes": 540
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2024-12-31 13:05",
+     "minutes": 535
     },
     {
-     "debut_utc": "2022-02-08 23:46",
-     "fin_utc": "2022-02-09 01:05",
-     "minutes": 79
+     "debut_utc": "2025-12-31 13:05",
+     "minutes": 535
     },
     {
-     "debut_utc": "2022-06-07 08:08",
-     "fin_utc": "2022-06-07 09:23",
-     "minutes": 75
+     "debut_utc": "2020-06-07 22:30",
+     "minutes": 520
     },
     {
-     "debut_utc": "2023-01-02 19:06",
-     "fin_utc": "2023-01-02 20:10",
-     "minutes": 64
+     "debut_utc": "2024-07-14 22:00",
+     "minutes": 490
     },
     {
-     "debut_utc": "2021-11-29 15:49",
-     "fin_utc": "2021-11-29 16:51",
-     "minutes": 62
+     "debut_utc": "2021-12-31 12:55",
+     "minutes": 485
     },
     {
-     "debut_utc": "2024-04-25 22:58",
-     "fin_utc": "2024-04-26 00:00",
-     "minutes": 62
+     "debut_utc": "2020-12-24 13:00",
+     "minutes": 480
     },
     {
-     "debut_utc": "2024-04-21 23:00",
-     "fin_utc": "2024-04-22 00:00",
-     "minutes": 60
+     "debut_utc": "2020-12-31 13:00",
+     "minutes": 480
     }
    ]
   },
   "STOXX50": {
    "symbole": "STOXX50",
    "fusion": "EUSTX50",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Europe/Berlin",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -881,149 +1353,1001 @@
     "2025": 3.52,
     "2026": 1.15
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1380
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 29,
-    "(90, 1380)": 22,
-    "(95, 1380)": 10,
-    "(250, 1440)": 4,
-    "(190, 1380)": 4,
-    "(250, 1380)": 2
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.8317,
+    "correlation_moyenne_decale_d_une_heure": 0.6494,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05",
-    "2023-06",
-    "2023-07",
-    "2023-08",
-    "2023-09",
-    "2023-10",
-    "2023-11",
-    "2023-12",
-    "2024-01",
-    "2024-02",
-    "2024-03",
-    "2024-04",
-    "2024-05",
-    "2024-06",
-    "2024-07",
-    "2024-08",
-    "2024-09",
-    "2024-10",
-    "2024-11",
-    "2024-12",
-    "2025-01",
-    "2025-02",
-    "2025-03",
-    "2025-04",
-    "2025-05",
-    "2025-06",
-    "2025-07",
-    "2025-08",
-    "2025-09",
-    "2025-10",
-    "2025-11",
-    "2025-12",
-    "2026-01",
-    "2026-02",
-    "2026-03",
-    "2026-04",
-    "2026-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-09",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       465,
+       470
+      ],
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-10",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       425,
+       430
+      ],
+      [
+       440,
+       450
+      ],
+      [
+       455,
+       475
+      ],
+      [
+       1400,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2019-11",
+     "debut_min_depuis_17h_NY": 190,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       305,
+       310
+      ],
+      [
+       315,
+       320
+      ],
+      [
+       345,
+       350
+      ],
+      [
+       355,
+       365
+      ],
+      [
+       375,
+       380
+      ],
+      [
+       385,
+       390
+      ],
+      [
+       395,
+       400
+      ],
+      [
+       410,
+       415
+      ],
+      [
+       435,
+       445
+      ],
+      [
+       450,
+       455
+      ],
+      [
+       470,
+       475
+      ],
+      [
+       495,
+       520
+      ],
+      [
+       530,
+       535
+      ],
+      [
+       1155,
+       1160
+      ],
+      [
+       1180,
+       1185
+      ],
+      [
+       1200,
+       1205
+      ],
+      [
+       1245,
+       1255
+      ],
+      [
+       1305,
+       1315
+      ],
+      [
+       1320,
+       1325
+      ],
+      [
+       1355,
+       1360
+      ]
+     ]
+    },
+    {
+     "du": "2019-12",
+     "au": "2019-12",
+     "debut_min_depuis_17h_NY": 190,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       290,
+       295
+      ],
+      [
+       370,
+       380
+      ],
+      [
+       385,
+       400
+      ],
+      [
+       1280,
+       1285
+      ]
+     ]
+    },
+    {
+     "du": "2020-01",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 190,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-03",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2020-04",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 250,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-06",
+     "au": "2020-07",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-08",
+     "au": "2020-10",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-11",
+     "au": "2021-02",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-03",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       125,
+       135
+      ],
+      [
+       140,
+       150
+      ],
+      [
+       430,
+       435
+      ],
+      [
+       465,
+       480
+      ]
+     ]
+    },
+    {
+     "du": "2021-05",
+     "au": "2021-05",
+     "debut_min_depuis_17h_NY": 100,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-06",
+     "au": "2021-06",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       105,
+       110
+      ]
+     ]
+    },
+    {
+     "du": "2021-07",
+     "au": "2021-07",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-08",
+     "au": "2021-08",
+     "debut_min_depuis_17h_NY": 105,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       145,
+       150
+      ]
+     ]
+    },
+    {
+     "du": "2021-09",
+     "au": "2022-03",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-04",
+     "au": "2022-04",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-05",
+     "au": "2022-05",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-06",
+     "au": "2022-07",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-08",
+     "au": "2022-08",
+     "debut_min_depuis_17h_NY": 105,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       115,
+       120
+      ],
+      [
+       145,
+       150
+      ]
+     ]
+    },
+    {
+     "du": "2022-09",
+     "au": "2022-09",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-10",
+     "au": "2022-11",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-12",
+     "au": "2022-12",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-01",
+     "au": "2023-01",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       390,
+       395
+      ]
+     ]
+    },
+    {
+     "du": "2023-02",
+     "au": "2023-02",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       385,
+       390
+      ],
+      [
+       410,
+       415
+      ]
+     ]
+    },
+    {
+     "du": "2023-03",
+     "au": "2023-03",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-04",
+     "au": "2023-04",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       115,
+       140
+      ],
+      [
+       145,
+       150
+      ],
+      [
+       155,
+       160
+      ],
+      [
+       340,
+       345
+      ],
+      [
+       360,
+       365
+      ],
+      [
+       370,
+       375
+      ],
+      [
+       425,
+       430
+      ],
+      [
+       460,
+       465
+      ],
+      [
+       470,
+       475
+      ]
+     ]
+    },
+    {
+     "du": "2023-05",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 105,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       115,
+       120
+      ],
+      [
+       130,
+       160
+      ],
+      [
+       450,
+       460
+      ],
+      [
+       470,
+       475
+      ]
+     ]
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 85,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       100,
+       105
+      ],
+      [
+       110,
+       120
+      ],
+      [
+       140,
+       155
+      ],
+      [
+       355,
+       360
+      ],
+      [
+       365,
+       375
+      ],
+      [
+       440,
+       445
+      ]
+     ]
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-07",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       115,
+       125
+      ],
+      [
+       135,
+       140
+      ],
+      [
+       155,
+       170
+      ],
+      [
+       330,
+       335
+      ],
+      [
+       370,
+       375
+      ],
+      [
+       1410,
+       1415
+      ],
+      [
+       1420,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2023-08",
+     "au": "2023-08",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       110,
+       120
+      ],
+      [
+       135,
+       140
+      ],
+      [
+       145,
+       150
+      ],
+      [
+       1415,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2023-09",
+     "au": "2023-09",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1425,
+     "pauses": [
+      [
+       100,
+       125
+      ],
+      [
+       130,
+       160
+      ],
+      [
+       170,
+       175
+      ],
+      [
+       1400,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2023-10",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       130,
+       135
+      ],
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2023-11",
+     "au": "2023-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1410,
+     "pauses": [
+      [
+       95,
+       110
+      ],
+      [
+       405,
+       410
+      ],
+      [
+       415,
+       420
+      ],
+      [
+       465,
+       470
+      ],
+      [
+       1390,
+       1395
+      ],
+      [
+       1400,
+       1405
+      ]
+     ]
+    },
+    {
+     "du": "2023-12",
+     "au": "2023-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       100,
+       120
+      ],
+      [
+       330,
+       340
+      ],
+      [
+       360,
+       365
+      ],
+      [
+       370,
+       375
+      ],
+      [
+       1415,
+       1425
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2024-01",
+     "au": "2024-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       95,
+       100
+      ],
+      [
+       1395,
+       1400
+      ],
+      [
+       1405,
+       1410
+      ],
+      [
+       1420,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-02",
+     "au": "2024-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       115,
+       120
+      ]
+     ]
+    },
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       340,
+       345
+      ],
+      [
+       465,
+       470
+      ],
+      [
+       1400,
+       1415
+      ],
+      [
+       1420,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       85,
+       90
+      ],
+      [
+       120,
+       180
+      ],
+      [
+       1420,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2024-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       105,
+       110
+      ],
+      [
+       115,
+       125
+      ],
+      [
+       130,
+       150
+      ],
+      [
+       155,
+       165
+      ],
+      [
+       1405,
+       1410
+      ],
+      [
+       1415,
+       1420
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2024-06",
+     "au": "2024-06",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1410
+      ],
+      [
+       1420,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-07",
+     "au": "2024-07",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       160,
+       165
+      ],
+      [
+       1415,
+       1425
+      ]
+     ]
+    },
+    {
+     "du": "2024-08",
+     "au": "2024-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1420,
+       1425
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2024-09",
+     "au": "2024-09",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1420,
+     "pauses": []
+    },
+    {
+     "du": "2024-10",
+     "au": "2024-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-11",
+     "au": "2024-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1405,
+       1410
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2024-12",
+     "au": "2024-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1410,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2025-01",
+     "au": "2025-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1410,
+     "pauses": [
+      [
+       1400,
+       1405
+      ]
+     ]
+    },
+    {
+     "du": "2025-02",
+     "au": "2025-07",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2025-08",
+     "au": "2025-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1405,
+       1410
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2025-09",
+     "au": "2025-09",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1410,
+       1415
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2025-10",
+     "au": "2025-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2025-12",
+     "au": "2025-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1415,
+       1420
+      ],
+      [
+       1425,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2026-01",
+     "au": "2026-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2026-02",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 364,
+   "journees_ecourtees": 0,
+   "minutes_attendues": 2021040,
+   "minutes_de_trous_inattendus": 20315,
+   "part_de_trous_inattendus": 0.01005,
    "plus_longs_trous": [
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:33",
+     "debut_utc": "2020-06-07 22:30",
+     "minutes": 520
+    },
+    {
+     "debut_utc": "2021-03-02 13:20",
+     "minutes": 460
+    },
+    {
+     "debut_utc": "2020-06-28 22:30",
+     "minutes": 455
+    },
+    {
+     "debut_utc": "2020-11-26 18:00",
      "minutes": 180
     },
     {
-     "debut_utc": "2023-07-03 17:00",
-     "fin_utc": "2023-07-03 19:58",
-     "minutes": 178
+     "debut_utc": "2024-12-08 23:35",
+     "minutes": 175
     },
     {
-     "debut_utc": "2023-12-06 02:08",
-     "fin_utc": "2023-12-06 05:02",
-     "minutes": 174
+     "debut_utc": "2020-11-27 18:15",
+     "minutes": 165
     },
     {
-     "debut_utc": "2021-06-14 02:54",
-     "fin_utc": "2021-06-14 05:00",
-     "minutes": 126
+     "debut_utc": "2025-04-21 22:00",
+     "minutes": 135
     },
     {
-     "debut_utc": "2024-09-02 17:35",
-     "fin_utc": "2024-09-02 19:39",
-     "minutes": 125
-    },
-    {
-     "debut_utc": "2024-02-19 17:58",
-     "fin_utc": "2024-02-19 19:57",
-     "minutes": 119
-    },
-    {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
-    },
-    {
-     "debut_utc": "2024-02-12 02:27",
-     "fin_utc": "2024-02-12 04:23",
-     "minutes": 115
+     "debut_utc": "2025-05-01 22:00",
+     "minutes": 135
     }
    ]
   },
   "AUS200": {
    "symbole": "AUS200",
    "fusion": "AUS200",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Australia/Sydney",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -1058,115 +2382,786 @@
     "2025": 4.66,
     "2026": 2.06
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    60,
-    1440
-   ],
-   "horaires_observes": {
-    "(60, 1440)": 30,
-    "(90, 1380)": 12,
-    "(110, 1380)": 6,
-    "(95, 1380)": 5,
-    "(50, 1440)": 4,
-    "(50, 1320)": 3
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.7104,
+    "correlation_moyenne_decale_d_une_heure": 0.4976,
+    "decalages_trouves_min": {
+     "0": 80,
+     "60": 1,
+     "-60": 1
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05",
-    "2023-06",
-    "2023-07"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-09",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       180,
+       195
+      ],
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2019-10",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       180,
+       195
+      ],
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2019-11",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": [
+      [
+       120,
+       135
+      ],
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2019-12",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2020-06",
+     "au": "2020-07",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-08",
+     "au": "2020-08",
+     "debut_min_depuis_17h_NY": 100,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-09",
+     "au": "2020-09",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-10",
+     "au": "2020-10",
+     "debut_min_depuis_17h_NY": 100,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-11",
+     "au": "2021-02",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-03",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 105,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-05",
+     "au": "2021-05",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-06",
+     "au": "2021-06",
+     "debut_min_depuis_17h_NY": 100,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-07",
+     "au": "2021-07",
+     "debut_min_depuis_17h_NY": 105,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       110,
+       115
+      ]
+     ]
+    },
+    {
+     "du": "2021-08",
+     "au": "2021-08",
+     "debut_min_depuis_17h_NY": 100,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       105,
+       120
+      ]
+     ]
+    },
+    {
+     "du": "2021-09",
+     "au": "2021-09",
+     "debut_min_depuis_17h_NY": 95,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-10",
+     "au": "2022-02",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-03",
+     "au": "2022-03",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2022-04",
+     "au": "2022-04",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2022-05",
+     "au": "2022-06",
+     "debut_min_depuis_17h_NY": 115,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2022-07",
+     "au": "2022-09",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2022-10",
+     "au": "2022-10",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2022-11",
+     "au": "2022-11",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2022-12",
+     "au": "2023-02",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2023-03",
+     "au": "2023-03",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2023-04",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 75,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       85,
+       90
+      ],
+      [
+       95,
+       110
+      ],
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-07",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1395,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2023-08",
+     "au": "2023-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ],
+      [
+       1400,
+       1405
+      ],
+      [
+       1410,
+       1415
+      ],
+      [
+       1420,
+       1425
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2023-09",
+     "au": "2023-09",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1405,
+     "pauses": [
+      [
+       105,
+       110
+      ],
+      [
+       115,
+       120
+      ],
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2023-10",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2023-11",
+     "au": "2023-11",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ],
+      [
+       510,
+       550
+      ],
+      [
+       1420,
+       1425
+      ]
+     ]
+    },
+    {
+     "du": "2023-12",
+     "au": "2023-12",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ],
+      [
+       520,
+       525
+      ],
+      [
+       1380,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2024-01",
+     "au": "2024-01",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2024-02",
+     "au": "2024-02",
+     "debut_min_depuis_17h_NY": 50,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ],
+      [
+       1420,
+       1425
+      ]
+     ]
+    },
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       510,
+       550
+      ],
+      [
+       1400,
+       1405
+      ],
+      [
+       1415,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       95,
+       100
+      ],
+      [
+       125,
+       180
+      ],
+      [
+       450,
+       490
+      ],
+      [
+       1410,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2024-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ],
+      [
+       570,
+       610
+      ],
+      [
+       1400,
+       1410
+      ],
+      [
+       1425,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-06",
+     "au": "2024-09",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2024-10",
+     "au": "2024-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2024-11",
+     "au": "2025-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2025-03",
+     "au": "2025-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2025-04",
+     "au": "2025-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2025-05",
+     "au": "2025-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ],
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2025-06",
+     "au": "2025-07",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2025-08",
+     "au": "2025-08",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ],
+      [
+       1415,
+       1425
+      ],
+      [
+       1430,
+       1435
+      ]
+     ]
+    },
+    {
+     "du": "2025-09",
+     "au": "2025-09",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ],
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2025-10",
+     "au": "2025-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2025-11",
+     "au": "2026-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       450,
+       490
+      ]
+     ]
+    },
+    {
+     "du": "2026-03",
+     "au": "2026-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       510,
+       550
+      ]
+     ]
+    },
+    {
+     "du": "2026-04",
+     "au": "2026-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ]
+     ]
+    },
+    {
+     "du": "2026-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       570,
+       610
+      ],
+      [
+       1420,
+       1425
+      ]
+     ]
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 1360,
+   "journees_ecourtees": 2,
+   "minutes_attendues": 2204735,
+   "minutes_de_trous_inattendus": 32815,
+   "part_de_trous_inattendus": 0.01488,
    "plus_longs_trous": [
     {
-     "debut_utc": "2022-01-24 23:59",
-     "fin_utc": "2022-01-25 07:13",
-     "minutes": 433
+     "debut_utc": "2020-06-07 22:30",
+     "minutes": 520
     },
     {
-     "debut_utc": "2023-07-04 15:47",
-     "fin_utc": "2023-07-04 19:41",
-     "minutes": 234
+     "debut_utc": "2024-06-09 22:00",
+     "minutes": 510
     },
     {
-     "debut_utc": "2023-09-04 17:08",
-     "fin_utc": "2023-09-04 20:08",
-     "minutes": 181
+     "debut_utc": "2025-04-24 22:00",
+     "minutes": 510
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 180
+     "debut_utc": "2026-04-02 13:00",
+     "minutes": 480
     },
     {
-     "debut_utc": "2021-11-25 18:15",
-     "fin_utc": "2021-11-25 20:43",
-     "minutes": 148
+     "debut_utc": "2020-06-28 22:30",
+     "minutes": 455
     },
     {
-     "debut_utc": "2023-01-16 18:25",
-     "fin_utc": "2023-01-16 20:47",
-     "minutes": 142
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2021-07-05 17:39",
-     "fin_utc": "2021-07-05 19:58",
-     "minutes": 139
+     "debut_utc": "2022-05-01 22:55",
+     "minutes": 455
     },
     {
-     "debut_utc": "2023-07-03 18:45",
-     "fin_utc": "2023-07-03 20:47",
-     "minutes": 123
+     "debut_utc": "2022-05-08 22:55",
+     "minutes": 455
     }
    ]
   },
   "JP225": {
    "symbole": "JP225",
    "fusion": "JP225",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Asia/Tokyo",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -1201,149 +3196,287 @@
     "2025": 10.45,
     "2026": 4.2
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    120,
-    1440
-   ],
-   "horaires_observes": {
-    "(120, 1380)": 36,
-    "(60, 1440)": 33,
-    "(170, 1410)": 3,
-    "(110, 1350)": 3,
-    "(170, 1380)": 2,
-    "(70, 1440)": 2
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.7817,
+    "correlation_moyenne_decale_d_une_heure": 0.4032,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
-    "2023-01",
-    "2023-02",
-    "2023-03",
-    "2023-04",
-    "2023-05",
-    "2023-06",
-    "2023-07",
-    "2023-08",
-    "2023-09",
-    "2023-10",
-    "2023-11",
-    "2023-12",
-    "2024-01",
-    "2024-02",
-    "2024-03",
-    "2024-04",
-    "2024-05",
-    "2024-06",
-    "2024-07",
-    "2024-08",
-    "2024-09",
-    "2024-10",
-    "2024-11",
-    "2024-12",
-    "2025-01",
-    "2025-02",
-    "2025-03",
-    "2025-04",
-    "2025-05",
-    "2025-06",
-    "2025-07",
-    "2025-08",
-    "2025-09",
-    "2025-10",
-    "2025-11",
-    "2025-12",
-    "2026-01",
-    "2026-02",
-    "2026-03",
-    "2026-04",
-    "2026-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-08",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1410,
+     "pauses": []
+    },
+    {
+     "du": "2019-09",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1410,
+     "pauses": [
+      [
+       180,
+       195
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2019-11",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1350,
+     "pauses": [
+      [
+       120,
+       135
+      ]
+     ]
+    },
+    {
+     "du": "2019-12",
+     "au": "2020-01",
+     "debut_min_depuis_17h_NY": 110,
+     "fin_min_depuis_17h_NY": 1350,
+     "pauses": []
+    },
+    {
+     "du": "2020-02",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       1395,
+       1410
+      ],
+      [
+       1415,
+       1425
+      ]
+     ]
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1395,
+       1410
+      ]
+     ]
+    },
+    {
+     "du": "2020-04",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 170,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2020-06",
+     "au": "2022-05",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-06",
+     "au": "2022-06",
+     "debut_min_depuis_17h_NY": 125,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-07",
+     "au": "2023-03",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-04",
+     "au": "2023-04",
+     "debut_min_depuis_17h_NY": 130,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-05",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 125,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 90,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       95,
+       120
+      ]
+     ]
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-07",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       95,
+       100
+      ]
+     ]
+    },
+    {
+     "du": "2023-08",
+     "au": "2023-08",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-09",
+     "au": "2023-09",
+     "debut_min_depuis_17h_NY": 75,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2023-10",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2023-11",
+     "au": "2023-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1405,
+       1410
+      ],
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2023-12",
+     "au": "2023-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       1400,
+       1415
+      ],
+      [
+       1425,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-01",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       85,
+       95
+      ],
+      [
+       110,
+       120
+      ],
+      [
+       125,
+       180
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 28,
+   "journees_ecourtees": 1,
+   "minutes_attendues": 2294920,
+   "minutes_de_trous_inattendus": 25590,
+   "part_de_trous_inattendus": 0.01115,
    "plus_longs_trous": [
     {
-     "debut_utc": "2025-11-28 02:43",
-     "fin_utc": "2025-11-28 12:31",
-     "minutes": 587
+     "debut_utc": "2026-04-03 13:15",
+     "minutes": 465
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 181
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2023-03-29 07:53",
-     "fin_utc": "2023-03-29 10:09",
-     "minutes": 137
+     "debut_utc": "2021-04-02 13:15",
+     "minutes": 405
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2023-07-04 17:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2022-06-07 08:07",
-     "fin_utc": "2022-06-07 09:23",
-     "minutes": 76
+     "debut_utc": "2024-01-15 18:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2021-11-29 15:49",
-     "fin_utc": "2021-11-29 16:50",
-     "minutes": 61
+     "debut_utc": "2024-02-19 18:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2024-04-21 23:00",
-     "fin_utc": "2024-04-22 00:00",
-     "minutes": 60
+     "debut_utc": "2024-05-27 17:00",
+     "minutes": 240
     },
     {
-     "debut_utc": "2019-12-24 10:52",
-     "fin_utc": "2019-12-24 11:51",
-     "minutes": 59
+     "debut_utc": "2024-06-19 17:00",
+     "minutes": 240
     }
    ]
   },
   "HK50": {
    "symbole": "HK50",
    "fusion": "HK50",
+   "source": "exness",
+   "fuseau_de_la_bourse": "Asia/Hong_Kong",
    "premier_mois": "2019-08",
    "dernier_mois": "2026-12",
    "n_mois": 89,
@@ -1378,128 +3511,853 @@
     "2025": 20.25,
     "2026": 10.4
    },
-   "horaire_habituel_minutes_depuis_17h_NY": [
-    120,
-    1380
-   ],
-   "horaires_observes": {
-    "(120, 1380)": 36,
-    "(60, 1440)": 31,
-    "(255, 1200)": 6,
-    "(195, 1140)": 4,
-    "(65, 1440)": 4,
-    "(65, 1430)": 1
+   "heure": {
+    "mois_mesures": 82,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.904,
+    "correlation_moyenne_decale_d_une_heure": 0.3851,
+    "decalages_trouves_min": {
+     "0": 82
+    },
+    "details_des_mois_suspects": {}
    },
-   "mois_a_horaire_decale": [
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2023-06",
-    "2023-07",
-    "2023-08",
-    "2023-09",
-    "2023-10",
-    "2023-11",
-    "2023-12",
-    "2024-01",
-    "2024-02",
-    "2024-03",
-    "2024-04",
-    "2024-05",
-    "2024-06",
-    "2024-07",
-    "2024-08",
-    "2024-09",
-    "2024-10",
-    "2024-11",
-    "2024-12",
-    "2025-01",
-    "2025-02",
-    "2025-03",
-    "2025-04",
-    "2025-05",
-    "2025-06",
-    "2025-07",
-    "2025-08",
-    "2025-09",
-    "2025-10",
-    "2025-11",
-    "2025-12",
-    "2026-01",
-    "2026-02",
-    "2026-03",
-    "2026-04",
-    "2026-05"
+   "horaires_du_courtier_source": [
+    {
+     "du": "2019-08",
+     "au": "2019-10",
+     "debut_min_depuis_17h_NY": 255,
+     "fin_min_depuis_17h_NY": 1200,
+     "pauses": [
+      [
+       420,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2019-11",
+     "au": "2020-02",
+     "debut_min_depuis_17h_NY": 195,
+     "fin_min_depuis_17h_NY": 1140,
+     "pauses": [
+      [
+       360,
+       420
+      ],
+      [
+       630,
+       675
+      ]
+     ]
+    },
+    {
+     "du": "2020-03",
+     "au": "2020-05",
+     "debut_min_depuis_17h_NY": 255,
+     "fin_min_depuis_17h_NY": 1200,
+     "pauses": [
+      [
+       420,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2020-06",
+     "au": "2021-03",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-04",
+     "au": "2021-04",
+     "debut_min_depuis_17h_NY": 125,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2021-05",
+     "au": "2022-10",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": []
+    },
+    {
+     "du": "2022-11",
+     "au": "2022-11",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       165,
+       195
+      ]
+     ]
+    },
+    {
+     "du": "2022-12",
+     "au": "2023-02",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       165,
+       195
+      ],
+      [
+       390,
+       420
+      ]
+     ]
+    },
+    {
+     "du": "2023-03",
+     "au": "2023-05",
+     "debut_min_depuis_17h_NY": 120,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2023-06",
+     "au": "2023-06",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2023-07",
+     "au": "2023-08",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2023-09",
+     "au": "2023-09",
+     "debut_min_depuis_17h_NY": 70,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2023-10",
+     "au": "2023-10",
+     "debut_min_depuis_17h_NY": 65,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2023-11",
+     "au": "2023-11",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1380,
+     "pauses": [
+      [
+       165,
+       195
+      ],
+      [
+       390,
+       420
+      ],
+      [
+       630,
+       675
+      ]
+     ]
+    },
+    {
+     "du": "2023-12",
+     "au": "2024-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       165,
+       195
+      ],
+      [
+       390,
+       420
+      ],
+      [
+       630,
+       675
+      ]
+     ]
+    },
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       125,
+       180
+      ],
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2024-05",
+     "au": "2024-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ],
+      [
+       1400,
+       1405
+      ]
+     ]
+    },
+    {
+     "du": "2024-06",
+     "au": "2024-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2024-11",
+     "au": "2025-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       165,
+       195
+      ],
+      [
+       390,
+       420
+      ],
+      [
+       630,
+       675
+      ]
+     ]
+    },
+    {
+     "du": "2025-03",
+     "au": "2025-10",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    },
+    {
+     "du": "2025-11",
+     "au": "2026-02",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       165,
+       195
+      ],
+      [
+       390,
+       420
+      ],
+      [
+       630,
+       675
+      ]
+     ]
+    },
+    {
+     "du": "2026-03",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       225,
+       255
+      ],
+      [
+       450,
+       480
+      ],
+      [
+       690,
+       735
+      ]
+     ]
+    }
    ],
-   "trous_de_plus_de_30_min_en_seance": 2863,
+   "journees_ecourtees": 21,
+   "minutes_attendues": 2000920,
+   "minutes_de_trous_inattendus": 34570,
+   "part_de_trous_inattendus": 0.01728,
    "plus_longs_trous": [
     {
-     "debut_utc": "2023-06-12 08:28",
-     "fin_utc": "2023-06-12 14:11",
-     "minutes": 343
+     "debut_utc": "2021-03-02 13:25",
+     "minutes": 455
     },
     {
-     "debut_utc": "2021-06-30 09:58",
-     "fin_utc": "2021-06-30 15:29",
-     "minutes": 332
+     "debut_utc": "2023-10-08 22:05",
+     "minutes": 415
     },
     {
-     "debut_utc": "2022-02-07 03:59",
-     "fin_utc": "2022-02-07 07:37",
-     "minutes": 218
+     "debut_utc": "2022-08-24 23:00",
+     "minutes": 360
     },
     {
-     "debut_utc": "2024-12-08 23:32",
-     "fin_utc": "2024-12-09 02:32",
-     "minutes": 180
+     "debut_utc": "2021-06-30 10:00",
+     "minutes": 325
     },
     {
-     "debut_utc": "2021-11-26 12:13",
-     "fin_utc": "2021-11-26 14:10",
-     "minutes": 117
+     "debut_utc": "2023-06-12 09:15",
+     "minutes": 295
     },
     {
-     "debut_utc": "2024-03-10 22:58",
-     "fin_utc": "2024-03-11 00:42",
-     "minutes": 104
+     "debut_utc": "2022-02-07 04:00",
+     "minutes": 215
     },
     {
-     "debut_utc": "2020-08-27 17:09",
-     "fin_utc": "2020-08-27 18:46",
-     "minutes": 97
+     "debut_utc": "2021-12-28 00:00",
+     "minutes": 195
     },
     {
-     "debut_utc": "2020-03-12 15:36",
-     "fin_utc": "2020-03-12 16:54",
-     "minutes": 78
+     "debut_utc": "2021-10-27 23:00",
+     "minutes": 190
+    }
+   ]
+  },
+  "NETH25": {
+   "symbole": "NETH25",
+   "fusion": "NETH25",
+   "source": "alpari",
+   "fuseau_de_la_bourse": "Europe/Amsterdam",
+   "premier_mois": "2024-03",
+   "dernier_mois": "2026-05",
+   "n_mois": 27,
+   "mois_manquants": [],
+   "mois_vides": [],
+   "journees_de_seance_hors_scelle": 568,
+   "ticks_bruts": 12229921,
+   "ticks_gardes": 12229845,
+   "hors_ordre": 0,
+   "doublons_exacts": 0,
+   "spread_invalide": 0,
+   "pics_retires": 76,
+   "lignes_rejetees": 0,
+   "nb_trous_2min": 3164,
+   "ticks_par_seconde_cotee_par_an": {
+    "2024": 1.25,
+    "2025": 1.21,
+    "2026": 1.27
+   },
+   "spread_source_median_par_an": {
+    "2024": 0.6,
+    "2025": 0.6,
+    "2026": 0.6
+   },
+   "heure": {
+    "mois_mesures": 27,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9181,
+    "correlation_moyenne_decale_d_une_heure": 0.69,
+    "decalages_trouves_min": {
+     "0": 27
+    },
+    "details_des_mois_suspects": {}
+   },
+   "horaires_du_courtier_source": [
+    {
+     "du": "2024-03",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
+   ],
+   "journees_ecourtees": 0,
+   "minutes_attendues": 783840,
+   "minutes_de_trous_inattendus": 9775,
+   "part_de_trous_inattendus": 0.01247,
+   "plus_longs_trous": [
+    {
+     "debut_utc": "2024-12-31 13:00",
+     "minutes": 540
+    },
+    {
+     "debut_utc": "2025-12-31 13:05",
+     "minutes": 535
+    },
+    {
+     "debut_utc": "2024-04-01 22:00",
+     "minutes": 480
+    },
+    {
+     "debut_utc": "2024-05-01 22:00",
+     "minutes": 480
+    },
+    {
+     "debut_utc": "2024-07-14 22:00",
+     "minutes": 480
+    },
+    {
+     "debut_utc": "2024-09-08 22:00",
+     "minutes": 480
+    },
+    {
+     "debut_utc": "2024-12-26 23:00",
+     "minutes": 480
+    },
+    {
+     "debut_utc": "2025-01-01 23:00",
+     "minutes": 480
+    }
+   ]
+  },
+  "SPN35": {
+   "symbole": "SPN35",
+   "fusion": "E35",
+   "source": "alpari",
+   "fuseau_de_la_bourse": "Europe/Madrid",
+   "premier_mois": "2024-03",
+   "dernier_mois": "2026-05",
+   "n_mois": 27,
+   "mois_manquants": [],
+   "mois_vides": [],
+   "journees_de_seance_hors_scelle": 565,
+   "ticks_bruts": 8664235,
+   "ticks_gardes": 8664224,
+   "hors_ordre": 0,
+   "doublons_exacts": 0,
+   "spread_invalide": 0,
+   "pics_retires": 11,
+   "lignes_rejetees": 0,
+   "nb_trous_2min": 4446,
+   "ticks_par_seconde_cotee_par_an": {
+    "2024": 1.35,
+    "2025": 1.22,
+    "2026": 1.23
+   },
+   "spread_source_median_par_an": {
+    "2024": 4.4,
+    "2025": 4.85,
+    "2026": 9.1
+   },
+   "heure": {
+    "mois_mesures": 27,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.8975,
+    "correlation_moyenne_decale_d_une_heure": 0.461,
+    "decalages_trouves_min": {
+     "0": 27
+    },
+    "details_des_mois_suspects": {}
+   },
+   "horaires_du_courtier_source": [
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 600,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": []
+    },
+    {
+     "du": "2024-04",
+     "au": "2025-02",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1260,
+     "pauses": []
+    },
+    {
+     "du": "2025-03",
+     "au": "2025-03",
+     "debut_min_depuis_17h_NY": 600,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": []
+    },
+    {
+     "du": "2025-04",
+     "au": "2026-02",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1260,
+     "pauses": []
+    },
+    {
+     "du": "2026-03",
+     "au": "2026-03",
+     "debut_min_depuis_17h_NY": 600,
+     "fin_min_depuis_17h_NY": 1320,
+     "pauses": [
+      [
+       1295,
+       1300
+      ]
+     ]
+    },
+    {
+     "du": "2026-04",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 540,
+     "fin_min_depuis_17h_NY": 1260,
+     "pauses": []
+    }
+   ],
+   "journees_ecourtees": 0,
+   "minutes_attendues": 406690,
+   "minutes_de_trous_inattendus": 1965,
+   "part_de_trous_inattendus": 0.00483,
+   "plus_longs_trous": [
+    {
+     "debut_utc": "2026-03-02 12:40",
+     "minutes": 175
+    },
+    {
+     "debut_utc": "2024-03-01 19:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-03-04 19:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-03-05 19:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-03-06 19:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-03-07 19:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-10-28 06:00",
+     "minutes": 60
+    },
+    {
+     "debut_utc": "2024-10-29 06:00",
+     "minutes": 60
+    }
+   ]
+  },
+  "CHINAH": {
+   "symbole": "CHINAH",
+   "fusion": "CHINAH",
+   "source": "alpari",
+   "fuseau_de_la_bourse": "Asia/Hong_Kong",
+   "premier_mois": "2024-03",
+   "dernier_mois": "2026-05",
+   "n_mois": 27,
+   "mois_manquants": [],
+   "mois_vides": [],
+   "journees_de_seance_hors_scelle": 548,
+   "ticks_bruts": 17266669,
+   "ticks_gardes": 17266658,
+   "hors_ordre": 0,
+   "doublons_exacts": 0,
+   "spread_invalide": 0,
+   "pics_retires": 11,
+   "lignes_rejetees": 0,
+   "nb_trous_2min": 5111,
+   "ticks_par_seconde_cotee_par_an": {
+    "2024": 1.53,
+    "2025": 1.4,
+    "2026": 1.41
+   },
+   "spread_source_median_par_an": {
+    "2024": 9.0,
+    "2025": 9.6,
+    "2026": 9.8
+   },
+   "heure": {
+    "mois_mesures": 27,
+    "mois_suspects": [],
+    "mois_non_mesurables": [],
+    "correlation_moyenne_sans_decalage": 0.9385,
+    "correlation_moyenne_decale_d_une_heure": 0.3825,
+    "decalages_trouves_min": {
+     "0": 27
+    },
+    "details_des_mois_suspects": {}
+   },
+   "horaires_du_courtier_source": [
+    {
+     "du": "2024-03",
+     "au": "2024-03",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       1425,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-04",
+     "au": "2024-04",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": []
+    },
+    {
+     "du": "2024-05",
+     "au": "2024-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       130,
+       135
+      ],
+      [
+       1415,
+       1420
+      ]
+     ]
+    },
+    {
+     "du": "2024-06",
+     "au": "2024-06",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": [
+      [
+       1400,
+       1405
+      ],
+      [
+       1410,
+       1415
+      ],
+      [
+       1425,
+       1430
+      ]
+     ]
+    },
+    {
+     "du": "2024-07",
+     "au": "2024-07",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": [
+      [
+       110,
+       115
+      ]
+     ]
+    },
+    {
+     "du": "2024-08",
+     "au": "2024-12",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    },
+    {
+     "du": "2025-01",
+     "au": "2025-01",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1435,
+     "pauses": []
+    },
+    {
+     "du": "2025-02",
+     "au": "2026-05",
+     "debut_min_depuis_17h_NY": 60,
+     "fin_min_depuis_17h_NY": 1440,
+     "pauses": []
+    }
+   ],
+   "journees_ecourtees": 8,
+   "minutes_attendues": 744030,
+   "minutes_de_trous_inattendus": 10205,
+   "part_de_trous_inattendus": 0.01372,
+   "plus_longs_trous": [
+    {
+     "debut_utc": "2024-09-05 10:35",
+     "minutes": 625
+    },
+    {
+     "debut_utc": "2025-10-29 22:00",
+     "minutes": 255
+    },
+    {
+     "debut_utc": "2024-04-01 22:00",
+     "minutes": 195
+    },
+    {
+     "debut_utc": "2024-04-04 22:00",
+     "minutes": 195
+    },
+    {
+     "debut_utc": "2024-06-10 22:00",
+     "minutes": 195
+    },
+    {
+     "debut_utc": "2024-09-08 22:00",
+     "minutes": 195
+    },
+    {
+     "debut_utc": "2024-09-18 22:00",
+     "minutes": 195
+    },
+    {
+     "debut_utc": "2024-10-01 22:00",
+     "minutes": 195
     }
    ]
   }
  },
+ "methode_erreurs_d_heure": "profil d'agitation par tranche de 5 minutes en heure locale de la bourse, comparé au profil habituel ; mois suspect si un décalage d'au moins 15 minutes améliore la corrélation de plus de 0.05",
  "indices_sans_donnees": {
-  "NETH25": "absent de l'archive publique de ticks utilisée (Exness) ; voir docs/recherche/sources_donnees.md",
-  "CA60": "absent de l'archive publique de ticks utilisée (Exness) ; voir docs/recherche/sources_donnees.md",
-  "E35": "absent de l'archive publique de ticks utilisée (Exness) ; voir docs/recherche/sources_donnees.md",
-  "CHINAH": "absent de l'archive publique de ticks utilisée (Exness) ; voir docs/recherche/sources_donnees.md"
+  "CA60": "aucun historique de ticks public trouvé (voir docs/recherche/sources_donnees.md)"
  },
- "problemes": [
-  "USTEC : 36 mois à l'horaire décalé",
-  "US500 : 36 mois à l'horaire décalé",
-  "US30 : 36 mois à l'horaire décalé",
-  "DE30 : 82 mois à l'horaire décalé",
-  "UK100 : 44 mois à l'horaire décalé",
-  "FR40 : 46 mois à l'horaire décalé",
-  "STOXX50 : 82 mois à l'horaire décalé",
-  "AUS200 : 48 mois à l'horaire décalé",
-  "JP225 : 82 mois à l'horaire décalé",
-  "HK50 : 46 mois à l'horaire décalé"
- ],
- "verdict": "A_REVOIR"
+ "problemes": [],
+ "verdict": "OK"
 }

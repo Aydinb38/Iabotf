@@ -87,6 +87,23 @@ def charger_milieu(sym: str, debut: str, fin: str, motif: str = "") -> dict:
     }
 
 
+def lire_ticks(sym: str, y: int, m: int, motif: str = ""):
+    """Ticks bruts d'un mois UTC, quelle que soit l'archive d'origine : (t_ms, bid, ask, lignes rejetées).
+
+    Passe par le gardien du scellé comme toute autre lecture."""
+    d = _s(f"{y:04d}-{m:02d}-01")
+    f = _s(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01")
+    scelle.verifier(d, f, motif or f"lire_ticks {sym} {y}-{m:02d}")
+    from labo import couts
+    source = couts.config()["symboles"].get(sym, {}).get("source", "exness")
+    if source == "alpari":
+        from labo.donnees import alpari
+        return alpari.lire_mois_utc(sym, y, m)
+    from labo.donnees.exness import lire_zip
+    zone = DOSSIER / "scelle" / "brut" if d >= scelle.debut_scelle() else DOSSIER / "brut"
+    return lire_zip(zone / sym / f"Exness_{sym}_{y}_{m:02d}.zip")
+
+
 def meta_mois(sym: str, y: int, m: int) -> dict | None:
     ch = chemin_mois(sym, y, m).with_suffix(".json")
     if not ch.exists():

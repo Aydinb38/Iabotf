@@ -1,0 +1,23 @@
+{
+ "_note": "Horaires de cotation des indices chez Fusion Markets, recopiés des deux tableaux officiels (docs/recherche/fusion_indices.md, lus le 2026-12-18). Heure du serveur MT5 = heure de New York + 7 heures (GMT+2 pendant l'heure d'hiver américaine, GMT+3 pendant l'heure d'été américaine) : la journée du serveur commence donc à 17:00 à New York. 'hiver' et 'ete' désignent l'heure américaine. Chaque fenêtre est [début, fin[ en heure serveur, du lundi au vendredi. À vérifier sur le compte (MT5 > Spécification du symbole > Sessions) : l'EA, lui, lit les séances réelles du courtier.",
+ "_reserves": [
+  "HK50 et CHINAH : le tableau d'hiver publie une pause 06:00-08:00 alors que le tableau d'été publie 07:00-08:00 ; la version la plus longue est gardée (prudence).",
+  "Pendant les semaines où les États-Unis et le pays de l'indice ne changent pas d'heure en même temps, l'horaire réel peut être décalé d'une heure ; la simulation ne traite de toute façon que lorsque la source de ticks cote."
+ ],
+ "indices": {
+  "NAS100":  {"hiver": [["01:00", "23:59"]], "ete": [["01:00", "23:59"]]},
+  "US500":   {"hiver": [["01:00", "23:59"]], "ete": [["01:00", "23:59"]]},
+  "US30":    {"hiver": [["01:00", "23:59"]], "ete": [["01:00", "23:59"]]},
+  "JP225":   {"hiver": [["01:00", "23:59"]], "ete": [["01:00", "23:59"]]},
+  "GER40":   {"hiver": [["02:15", "23:00"]], "ete": [["03:15", "23:00"]]},
+  "EUSTX50": {"hiver": [["02:15", "23:00"]], "ete": [["03:15", "23:00"]]},
+  "UK100":   {"hiver": [["03:00", "23:00"]], "ete": [["03:00", "23:00"]]},
+  "FRA40":   {"hiver": [["09:00", "23:00"]], "ete": [["09:00", "23:00"]]},
+  "AUS200":  {"hiver": [["00:50", "07:30"], ["08:10", "23:00"]], "ete": [["02:50", "09:30"], ["10:10", "23:59"]]},
+  "HK50":    {"hiver": [["03:15", "06:00"], ["08:00", "10:30"], ["11:15", "21:00"]], "ete": [["04:15", "07:00"], ["08:00", "11:30"], ["12:15", "22:00"]]},
+  "CHINAH":  {"hiver": [["03:15", "06:00"], ["08:00", "10:30"], ["11:15", "21:00"]], "ete": [["04:15", "07:00"], ["08:00", "11:30"], ["12:15", "22:00"]]},
+  "NETH25":  {"hiver": [["09:00", "23:00"]], "ete": [["09:00", "23:00"]]},
+  "CA60":    {"hiver": [["09:00", "16:15"], ["16:30", "23:30"]], "ete": [["09:00", "16:15"], ["16:30", "23:30"]]},
+  "E35":     {"hiver": [["09:00", "21:00"]], "ete": [["10:00", "22:00"]]}
+ }
+}

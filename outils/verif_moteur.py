@@ -24,7 +24,6 @@ sys.path.insert(0, str(RACINE))
 from labo import couts, etiquettes, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
-from labo.donnees.exness import lire_zip  # noqa: E402
 from outils import scelle  # noqa: E402
 
 MULTIPLES = np.array([2.0, 3.0, 5.0, 8.0, 12.0, 20.0, 40.0])
@@ -38,8 +37,7 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False, k_gl
     scelle.verifier(acces._s(debut), acces._s(fin), "verif_moteur")
     spread = couts.spread_annonce(sym)
     demi_v = 0.5 * spread
-    z = RACINE / "donnees" / "brut" / sym / f"Exness_{sym}_{y}_{m:02d}.zip"
-    t, bid, ask, _ = lire_zip(z)
+    t, bid, ask, _ = acces.lire_ticks(sym, y, m, "verif_moteur")
     g, *_ = _filtrer(t, bid, ask, 0.003)
     t, bid, ask = t[g], bid[g], ask[g]
     mid = 0.5 * (bid + ask)

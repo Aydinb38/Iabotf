@@ -508,5 +508,158 @@
    }
   ],
   "ok": true
+ },
+ "NETH25": {
+  "symbole": "NETH25",
+  "spread_annonce": 0.16,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.2056216173311705,
+    "ecart_moyen_en_spreads": 0.006006882719926309,
+    "erreur_type_en_spreads": 0.006994299024969235,
+    "ecart_par_ordre_envoye_en_spreads": 0.006006882719926309,
+    "ecart_stops_serres_en_spreads": 0.006056420113037651,
+    "ecart_0ms_en_spreads": 0.007048549386593213,
+    "ecart_1000ms_en_spreads": 0.0029371502377242083,
+    "meme_issue_part": 0.9944166666666666,
+    "echelle_identique_part": 0.9980833333333333,
+    "echelle_ecart_moyen_points": -0.0002857890686832174,
+    "rapport": "rapports/etape1/verif_moteur_NETH25_2025-10.json"
+   },
+   {
+    "mois": "2024-04",
+    "ticks_par_seconde_active": 1.5006922443369866,
+    "ecart_moyen_en_spreads": 0.00790721138985428,
+    "erreur_type_en_spreads": 0.004303544823783046,
+    "ecart_par_ordre_envoye_en_spreads": 0.007823219122238474,
+    "ecart_stops_serres_en_spreads": -0.0016174657308977223,
+    "ecart_0ms_en_spreads": 0.007922177455571245,
+    "ecart_1000ms_en_spreads": 0.007100677071418501,
+    "meme_issue_part": 0.9981665138761563,
+    "echelle_identique_part": 0.9984166666666666,
+    "echelle_ecart_moyen_points": -0.0002487017841623035,
+    "rapport": "rapports/etape1/verif_moteur_NETH25_2024-04.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.25766594024116,
+    "ecart_moyen_en_spreads": 0.0037359230056110823,
+    "erreur_type_en_spreads": 0.005715310953038527,
+    "ecart_par_ordre_envoye_en_spreads": 0.0037359230056110823,
+    "ecart_stops_serres_en_spreads": 0.011398788385816516,
+    "ecart_0ms_en_spreads": 0.0032411313389436817,
+    "ecart_1000ms_en_spreads": 0.0034888303642421382,
+    "meme_issue_part": 0.99625,
+    "echelle_identique_part": 0.9990833333333333,
+    "echelle_ecart_moyen_points": -0.00020436462537677831,
+    "rapport": "rapports/etape1/verif_moteur_NETH25_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "SPN35": {
+  "symbole": "SPN35",
+  "spread_annonce": 7.74,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.1299099824398668,
+    "ecart_moyen_en_spreads": 0.0008878363891366129,
+    "erreur_type_en_spreads": 0.0018247876600103658,
+    "ecart_par_ordre_envoye_en_spreads": 0.0008878363891366129,
+    "ecart_stops_serres_en_spreads": 0.003166059606277996,
+    "ecart_0ms_en_spreads": 0.0007758876982747672,
+    "ecart_1000ms_en_spreads": 0.0017717221892587884,
+    "meme_issue_part": 0.9996061441512406,
+    "echelle_identique_part": 0.9337337534462387,
+    "echelle_ecart_moyen_points": -0.0009590362118507178,
+    "rapport": "rapports/etape1/verif_moteur_SPN35_2025-10.json"
+   },
+   {
+    "mois": "2024-04",
+    "ticks_par_seconde_active": 1.6443720130511894,
+    "ecart_moyen_en_spreads": 0.004253344804433673,
+    "erreur_type_en_spreads": 0.0019040169365466403,
+    "ecart_par_ordre_envoye_en_spreads": 0.004253344804433673,
+    "ecart_stops_serres_en_spreads": 0.0050402604078861124,
+    "ecart_0ms_en_spreads": 0.00510067469246046,
+    "ecart_1000ms_en_spreads": 0.001986606823563838,
+    "meme_issue_part": 0.9984166666666666,
+    "echelle_identique_part": 0.9430833333333334,
+    "echelle_ecart_moyen_points": -0.001971166844927974,
+    "rapport": "rapports/etape1/verif_moteur_SPN35_2024-04.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.3439122327119624,
+    "ecart_moyen_en_spreads": 0.0044958419300584465,
+    "erreur_type_en_spreads": 0.0031839953656496306,
+    "ecart_par_ordre_envoye_en_spreads": 0.004412133943230944,
+    "ecart_stops_serres_en_spreads": 0.012080265083125765,
+    "ecart_0ms_en_spreads": 0.004467474167175851,
+    "ecart_1000ms_en_spreads": 0.005011310437627535,
+    "meme_issue_part": 0.9989165763813651,
+    "echelle_identique_part": 0.96075,
+    "echelle_ecart_moyen_points": -0.0007038710181241156,
+    "rapport": "rapports/etape1/verif_moteur_SPN35_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "CHINAH": {
+  "symbole": "CHINAH",
+  "spread_annonce": 2.0,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.4414196276469864,
+    "ecart_moyen_en_spreads": 0.005361171466967486,
+    "erreur_type_en_spreads": 0.005033114095159814,
+    "ecart_par_ordre_envoye_en_spreads": 0.005361171466967486,
+    "ecart_stops_serres_en_spreads": 0.01529080136401994,
+    "ecart_0ms_en_spreads": 0.0061590881336342895,
+    "ecart_1000ms_en_spreads": 0.0065822314878156325,
+    "meme_issue_part": 0.9965,
+    "echelle_identique_part": 0.9986666666666667,
+    "echelle_ecart_moyen_points": -0.00033553284130766767,
+    "rapport": "rapports/etape1/verif_moteur_CHINAH_2025-10.json"
+   },
+   {
+    "mois": "2024-04",
+    "ticks_par_seconde_active": 2.1777073221163916,
+    "ecart_moyen_en_spreads": 0.0040351350636331695,
+    "erreur_type_en_spreads": 0.003927575278615058,
+    "ecart_par_ordre_envoye_en_spreads": 0.004138292946533928,
+    "ecart_stops_serres_en_spreads": -0.0018769733133889269,
+    "ecart_0ms_en_spreads": 0.00570495961320133,
+    "ecart_1000ms_en_spreads": 0.002329533446817631,
+    "meme_issue_part": 0.9961657080936901,
+    "echelle_identique_part": 0.99925,
+    "echelle_ecart_moyen_points": 0.00018782591312287877,
+    "rapport": "rapports/etape1/verif_moteur_CHINAH_2024-04.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.2711784234803303,
+    "ecart_moyen_en_spreads": 0.012316652472683244,
+    "erreur_type_en_spreads": 0.004839863352853319,
+    "ecart_par_ordre_envoye_en_spreads": 0.012316652472683244,
+    "ecart_stops_serres_en_spreads": 0.02766824682563961,
+    "ecart_0ms_en_spreads": 0.013441652472683321,
+    "ecart_1000ms_en_spreads": 0.009064154678921603,
+    "meme_issue_part": 0.9965,
+    "echelle_identique_part": 0.9996666666666667,
+    "echelle_ecart_moyen_points": -0.0003333333526917765,
+    "rapport": "rapports/etape1/verif_moteur_CHINAH_2024-08.json"
+   }
+  ],
+  "ok": true
  }
 }

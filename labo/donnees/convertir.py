@@ -128,14 +128,17 @@ def _barres_s1(t, bid, ask, echelle):
     return sec, bo, bh, bl, bc, ao, ah, al, ac, nt, ecart_max
 
 
-def convertir_mois(zip_path: str | Path, sortie_npz: str | Path, seuil_pic: float = 0.003) -> dict:
-    """Convertit un zip mensuel. Écrit sortie_npz et sortie_npz + '.json'. Renvoie le dictionnaire de contrôle."""
+def convertir_mois(zip_path: str | Path, sortie_npz: str | Path, seuil_pic: float = 0.003, lecteur=None, source: str = "exness") -> dict:
+    """Convertit un zip mensuel. Écrit sortie_npz et sortie_npz + '.json'. Renvoie le dictionnaire de contrôle.
+
+    `lecteur` (facultatif) : fonction sans argument qui renvoie (t_ms UTC, bid, ask, lignes rejetées) ; par défaut
+    le zip Exness est lu. Sert à convertir d'autres archives (Alpari) exactement de la même façon."""
     t0 = time.time()
     zip_path = Path(zip_path)
     sortie_npz = Path(sortie_npz)
-    t, bid, ask, rejets = lire_zip(zip_path)
+    t, bid, ask, rejets = lecteur() if lecteur is not None else lire_zip(zip_path)
     n_brut = int(t.shape[0])
-    meta: dict = {"fichier": zip_path.name, "ticks_bruts": n_brut, "lignes_rejetees": int(rejets)}
+    meta: dict = {"fichier": zip_path.name, "source": source, "ticks_bruts": n_brut, "lignes_rejetees": int(rejets)}
     if n_brut == 0:
         meta["vide"] = True
         sortie_npz.with_suffix(".json").write_text(json.dumps(meta))

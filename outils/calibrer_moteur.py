@@ -52,7 +52,8 @@ def controler(sym: str, mois: list[str], n: int) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("symboles", nargs="*")
-    p.add_argument("--mois", nargs="+", default=["2025-10", "2022-03", "2024-08"])
+    p.add_argument("--mois", nargs="+", default=None, help="par défaut : 2025-10 2022-03 2024-08 (archives depuis 2019), "
+                                                             "ou 2025-10 2024-04 2024-08 pour les indices dont l'archive commence en 2024")
     p.add_argument("--n", type=int, default=12000)
     a = p.parse_args()
     syms = a.symboles or list(couts.config()["symboles"])
@@ -61,7 +62,8 @@ def main() -> int:
     res = json.loads(fichier.read_text()) if fichier.exists() else {}
     for s in syms:
         try:
-            res[s] = controler(s, a.mois, a.n)
+            recent = couts.config()["symboles"][s].get("source", "exness") != "exness"
+            res[s] = controler(s, a.mois or (["2025-10", "2024-04", "2024-08"] if recent else ["2025-10", "2022-03", "2024-08"]), a.n)
         except Exception as e:  # noqa: BLE001
             res[s] = {"symbole": s, "ok": False, "erreur": repr(e)}
         fichier.write_text(json.dumps(res, indent=1, ensure_ascii=False))
