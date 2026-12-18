@@ -1,0 +1,14 @@
+{
+ "causal": true,
+ "n_coupes": 12,
+ "n_lignes": 43455,
+ "ecarts": [],
+ "methode": "données modifiées après l'instant de coupe ; les lignes datées avant ou à la coupe doivent rester identiques",
+ "symbole": "USTEC",
+ "periode": [
+  "2024-07-01",
+  "2024-08-15"
+ ],
+ "juge": "outils/causalite.py",
+ "empreinte_juges": "7612265ba5150f2906ae6c370a8b7cf5b4493a85ca9c88c15bfe10c6fbc3c637"
+}
