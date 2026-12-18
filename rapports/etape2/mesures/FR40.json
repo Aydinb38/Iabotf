@@ -1,0 +1,157 @@
+{
+ "symbole": "FR40",
+ "fusion": "FRA40",
+ "source": "exness",
+ "periode": [
+  "2019-08",
+  "2025-11"
+ ],
+ "n_decisions": 1343604,
+ "n_jours": 1620,
+ "minutes_ouvertes_par_jour": 829.3851851851852,
+ "prix_median_recent": 7779.52001953125,
+ "spread_pb_median_recent": 1.404525324331946,
+ "sigma_1min_pb_median_recent": 2.4321465374516755,
+ "cout_sur_sigma_median_recent": 0.6095705330371857,
+ "cout_sur_sigma_median": 0.6596082448959351,
+ "par_heure": [
+  {
+   "heure_serveur": 9,
+   "n": 26376,
+   "spread_pb": 2.0265328391107156,
+   "sigma_1min_pb": 1.836005494203706,
+   "cout_sur_sigma": 1.1063267588615417
+  },
+  {
+   "heure_serveur": 10,
+   "n": 26799,
+   "spread_pb": 1.3639914501529418,
+   "sigma_1min_pb": 3.0372228321607913,
+   "cout_sur_sigma": 0.4481976330280304
+  },
+  {
+   "heure_serveur": 11,
+   "n": 26795,
+   "spread_pb": 1.3488913562454286,
+   "sigma_1min_pb": 3.2092509452089195,
+   "cout_sur_sigma": 0.42250004410743713
+  },
+  {
+   "heure_serveur": 12,
+   "n": 26795,
+   "spread_pb": 1.3488523509942738,
+   "sigma_1min_pb": 2.8742317396748454,
+   "cout_sur_sigma": 0.4701816737651825
+  },
+  {
+   "heure_serveur": 13,
+   "n": 26787,
+   "spread_pb": 1.349334194368732,
+   "sigma_1min_pb": 2.553482611831927,
+   "cout_sur_sigma": 0.530692994594574
+  },
+  {
+   "heure_serveur": 14,
+   "n": 26775,
+   "spread_pb": 1.3500090825178335,
+   "sigma_1min_pb": 2.2893581815481836,
+   "cout_sur_sigma": 0.5901250839233398
+  },
+  {
+   "heure_serveur": 15,
+   "n": 26687,
+   "spread_pb": 1.3498563752147363,
+   "sigma_1min_pb": 2.246434230069156,
+   "cout_sur_sigma": 0.6020997762680054
+  },
+  {
+   "heure_serveur": 16,
+   "n": 26696,
+   "spread_pb": 1.3499427243231277,
+   "sigma_1min_pb": 2.457116298246885,
+   "cout_sur_sigma": 0.5491604804992676
+  },
+  {
+   "heure_serveur": 17,
+   "n": 26647,
+   "spread_pb": 1.3498277358501432,
+   "sigma_1min_pb": 2.849826906474831,
+   "cout_sur_sigma": 0.4784660339355469
+  },
+  {
+   "heure_serveur": 18,
+   "n": 26681,
+   "spread_pb": 1.433575181831027,
+   "sigma_1min_pb": 2.699760295477547,
+   "cout_sur_sigma": 0.5913279056549072
+  },
+  {
+   "heure_serveur": 19,
+   "n": 26455,
+   "spread_pb": 2.023955978994085,
+   "sigma_1min_pb": 2.3505615393567783,
+   "cout_sur_sigma": 0.8560283780097961
+  },
+  {
+   "heure_serveur": 20,
+   "n": 25889,
+   "spread_pb": 2.0245790883859986,
+   "sigma_1min_pb": 1.9646569404621268,
+   "cout_sur_sigma": 1.0348711013793945
+  },
+  {
+   "heure_serveur": 21,
+   "n": 25702,
+   "spread_pb": 2.024520508714545,
+   "sigma_1min_pb": 1.7523434483375593,
+   "cout_sur_sigma": 1.1708375811576843
+  },
+  {
+   "heure_serveur": 22,
+   "n": 25850,
+   "spread_pb": 2.0237875957088085,
+   "sigma_1min_pb": 1.5897335010650728,
+   "cout_sur_sigma": 1.2900094985961914
+  }
+ ],
+ "devin": [
+  {
+   "objectif": 2.0,
+   "stop": 2.0,
+   "duree_s": 600,
+   "hasard_en_unites": -0.7462490853268847,
+   "hasard_en_spreads": -1.0463468994540401,
+   "devin_en_unites": 0.6064780716029623,
+   "devin_en_spreads": 1.5620345596747587,
+   "part_decisions_occasion": 0.3696066033175006,
+   "occasions_par_jour_sans_chevauchement": 71.15436241610739,
+   "duree_moyenne_s": 686.9635200576862
+  },
+  {
+   "objectif": 4.0,
+   "stop": 4.0,
+   "duree_s": 1800,
+   "hasard_en_unites": -0.7347945382273624,
+   "hasard_en_spreads": -1.0528763799950012,
+   "devin_en_unites": 2.3312169925297423,
+   "devin_en_spreads": 4.624345348199286,
+   "part_decisions_occasion": 0.6433686342301216,
+   "occasions_par_jour_sans_chevauchement": 40.27964205816555,
+   "duree_moyenne_s": 2137.5806130383944
+  },
+  {
+   "objectif": 8.0,
+   "stop": 8.0,
+   "duree_s": 7200,
+   "hasard_en_unites": -0.6865477835745496,
+   "hasard_en_spreads": -1.0779149443444842,
+   "devin_en_unites": 5.6613938266574,
+   "devin_en_spreads": 11.002211635537957,
+   "part_decisions_occasion": 0.8182958257827049,
+   "occasions_par_jour_sans_chevauchement": 12.664429530201343,
+   "duree_moyenne_s": 6183.927316449188
+  }
+ ],
+ "empreinte_juges": "7612265ba5150f2906ae6c370a8b7cf5b4493a85ca9c88c15bfe10c6fbc3c637",
+ "temps_calcul_s": 5.8
+}

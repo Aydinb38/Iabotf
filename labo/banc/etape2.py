@@ -6,10 +6,12 @@
                                                                 -> rapports/etape2/ia/<SYM>_<protocole>.json
 
 Marche en avant (jamais de réglage sur la période de test) :
-  protocole « long »  (indices avec l'historique complet) : années de test 2022, 2023, 2024, 2025 ; pour chacune,
+  protocole « long »  (indices avec l'historique complet) : années de test 2021, 2022, 2023, 2024, 2025 ; pour chacune,
                       tout ce qui précède sert à apprendre, les 6 derniers mois de cet apprentissage servent à valider.
-  protocole « court » (les 13 indices, mêmes dates) : apprentissage 2024-03 → 2024-10, validation 2024-11 → 2024-12,
-                      test 2025-01 → 2025-11.
+  protocole « court » (les 13 indices, mêmes dates) : quatre périodes de test en 2025 (trois trimestres, puis octobre
+                      et novembre) ; apprentissage depuis 2024-03, les 2 derniers mois servent à valider.
+Sélection glissante : le réglage utilisé sur une période de test est celui qui a le meilleur score sur la validation
+du pli et sur les périodes de test PRÉCÉDENTES (déjà hors échantillon) ; aucun réglage gagnant -> pas de trade.
 Un jour d'isolement sépare apprentissage, validation et test. Tous les essais sont comptés dans le rapport (`essais`).
 Les chiffres de ce banc servent à CLASSER ; le score officiel du premier vient du moteur et du juge (labo/banc/officiel.py).
 """
@@ -52,13 +54,16 @@ def debut_donnees(sym: str) -> str:
 
 def plis(sym: str, protocole: str) -> list[dict]:
     """Liste des plis : bornes (secondes Unix) de l'apprentissage, de la validation et du test."""
+    res = []
     if protocole == "court":
-        return [{"nom": "2025", "ajust": (_s("2024-03-01"), _s("2024-11-01") - ISOLEMENT_S),
-                 "valid": (_s("2024-11-01"), _s("2025-01-01") - ISOLEMENT_S), "test": (_s("2025-01-01"), _s("2025-12-01"))}]
+        for nom, v0, t0, t1 in (("2025T1", "2024-11-01", "2025-01-01", "2025-04-01"), ("2025T2", "2025-02-01", "2025-04-01", "2025-07-01"),
+                                ("2025T3", "2025-05-01", "2025-07-01", "2025-10-01"), ("2025T4", "2025-08-01", "2025-10-01", "2025-12-01")):
+            res.append({"nom": nom, "ajust": (_s("2024-03-01"), _s(v0) - ISOLEMENT_S), "valid": (_s(v0), _s(t0) - ISOLEMENT_S),
+                        "test": (_s(t0), _s(t1))})
+        return res
     if source(sym) != "exness":
         raise ValueError(f"{sym} : pas d'historique long, utiliser le protocole court")
-    res = []
-    for an in (2022, 2023, 2024, 2025):
+    for an in (2021, 2022, 2023, 2024, 2025):
         res.append({"nom": str(an), "ajust": (_s("2019-08-01"), _s(f"{an - 1}-07-01") - ISOLEMENT_S),
                     "valid": (_s(f"{an - 1}-07-01"), _s(f"{an}-01-01") - ISOLEMENT_S),
                     "test": (_s(f"{an}-01-01"), _s(f"{an + 1}-01-01") if an < 2025 else _s("2025-12-01"))})
@@ -69,7 +74,7 @@ def _masque(t: np.ndarray, bornes: tuple[int, int]) -> np.ndarray:
     return (t >= bornes[0]) & (t < bornes[1])
 
 
-def jours_de(d: dict, masque: np.ndarray, min_decisions: int = 30) -> np.ndarray:
+def jours_de(d: dict, masque: np.ndarray, min_decisions: int = 1) -> np.ndarray:
     u, n = np.unique(d["jour"][masque], return_counts=True)
     return u[n >= min_decisions].astype(np.int64)
 
@@ -212,60 +217,73 @@ def banc_ia(sym: str, protocole: str, fils: int = 2) -> dict:
     col = {n: i for i, n in enumerate(d["noms"])}
     heure = (d["X"][:, col["min_jour"]] // 60).astype(np.int64)
     cib = {tr: modele.cibles(d, *tr) for tr in TRADES}
-    res = {"symbole": sym, "protocole": protocole, "plis": [], "trades_types": [list(x) for x in TRADES]}
+    reglages = [(tr, q) for tr in TRADES for q in modele.QUANTILES]
+    res = {"symbole": sym, "protocole": protocole, "plis": [], "trades_types": [list(x) for x in TRADES], "quantiles": list(modele.QUANTILES)}
+    passe = {rg: [] for rg in reglages}                      # gains du jour des périodes de test précédentes, par réglage
+    cumul = {rg: {"g": [], "r": []} for rg in reglages}     # tout le hors échantillon, par réglage (vue sans sélection)
     hors = {"jours": [], "gains": []}
-    par_trade = {str(tr): {"jours": [], "gains": []} for tr in TRADES}
-    tous_r, toutes_heures, tous_gagnants = [], [], []
+    tous_r, toutes_heures = [], []
     essais = 0
     for pli in plis(sym, protocole):
         m_aj, m_va, m_te = _masque(t, pli["ajust"]), _masque(t, pli["valid"]), _masque(t, pli["test"])
         j_va, j_te = jours_de(d, m_va), jours_de(d, m_te)
         if m_aj.sum() < 20000 or j_va.shape[0] < 15 or j_te.shape[0] < 20:
+            res["plis"].append({"pli": pli["nom"], "ecarte": "pas assez de données", "lignes_apprentissage": int(m_aj.sum()),
+                                "jours_validation": int(j_va.shape[0]), "jours_test": int(j_te.shape[0])})
             continue
         iv, it = np.where(m_va)[0], np.where(m_te)[0]
-        ligne = {"pli": pli["nom"], "jours_validation": int(j_va.shape[0]), "jours_test": int(j_te.shape[0]), "trades": []}
-        meilleur = None
+        ligne = {"pli": pli["nom"], "jours_validation": int(j_va.shape[0]), "jours_test": int(j_te.shape[0]), "modeles": [], "grille": []}
+        g_va, g_te, tr_te, nb_va = {}, {}, {}, {}
         for tr in TRADES:
             c = cib[tr]
             t0 = time.time()
             m, cout = modele.entrainer(d, c, m_aj, m_va, fils=fils)
             sv, av = modele.avantage(d, m, cout, m_va)
             st, at = modele.avantage(d, m, cout, m_te)
-            choix = modele.choisir_seuil(d, c, iv, sv, av, j_va)
-            essais += len(choix["essais"])
-            tt = modele.trades(d, c, it, st, at, choix["seuil"])
-            g_te = calculs.gains_du_jour(tt["jour"], tt["r"], j_te)
-            # diagnostic : résultat en test pour chaque seuil de la grille (seuils fixés sur la validation)
-            grille = []
-            for e in choix["essais"]:
-                x = modele.trades(d, c, it, st, at, e["seuil"])
-                gx = calculs.gains_du_jour(x["jour"], x["r"], j_te)
-                grille.append({"quantile": e["quantile"], "validation_score_pb": e["score_pb"], "validation_gain_jour_pb": e["gain_jour_pb"],
-                               "test": calculs.resume(gx, x["r"]), "test_gain_par_trade_unites": float(np.mean(x["pnl"] / d["unite"][x["k"]])) if x["k"].shape[0] else 0.0})
-            fiche = {"trade": list(tr), "arbres": int(m.best_iteration or 0), "cout_a_b": list(cout), "duree_s": round(time.time() - t0, 1),
-                     "validation": {k: choix[k] for k in ("seuil", "score_pb", "quantile", "n_trades")},
-                     "test": calculs.resume(g_te, tt["r"]), "grille": grille,
-                     "importance": sorted(((float(g), n) for g, n in zip(m.feature_importance("gain"), list(d["noms"]) + ["cote"])), reverse=True)[:12]}
-            ligne["trades"].append(fiche)
-            par_trade[str(tr)]["jours"] += [int(x) for x in j_te]
-            par_trade[str(tr)]["gains"] += [float(x) for x in g_te]
-            if meilleur is None or choix["score_pb"] > meilleur[0]:
-                meilleur = (choix["score_pb"], tr, g_te, tt)
-        _, tr, g_te, tt = meilleur
-        ligne["trade_retenu"] = list(tr)
-        ligne["test_retenu"] = calculs.resume(g_te, tt["r"])
+            for q in modele.QUANTILES:
+                seuil = float(np.quantile(av, q))
+                xv = modele.trades(d, c, iv, sv, av, seuil)
+                xt = modele.trades(d, c, it, st, at, seuil)
+                rg = (tr, q)
+                g_va[rg] = calculs.gains_du_jour(xv["jour"], xv["r"], j_va)
+                g_te[rg] = calculs.gains_du_jour(xt["jour"], xt["r"], j_te)
+                tr_te[rg] = xt
+                nb_va[rg] = int(xv["r"].shape[0])
+            ligne["modeles"].append({"trade": list(tr), "arbres": int(m.best_iteration or 0), "cout_a_b": list(cout), "duree_s": round(time.time() - t0, 1),
+                                     "importance": sorted(((float(g), n) for g, n in zip(m.feature_importance("gain"), list(d["noms"]) + ["cote"])), reverse=True)[:12]})
+        # sélection glissante : meilleur score sur (périodes de test précédentes + validation du pli)
+        choix, score_choix = None, 0.0
+        for rg in reglages:
+            essais += 1
+            echantillon = np.concatenate(passe[rg] + [g_va[rg]])
+            sc = stats.borne_basse(echantillon)
+            ligne["grille"].append({"trade": list(rg[0]), "quantile": rg[1], "selection_score_pb": sc * 1e4, "selection_gain_jour_pb": float(echantillon.mean()) * 1e4,
+                                    "selection_jours": int(echantillon.shape[0]), "validation_trades": nb_va[rg],
+                                    "test": calculs.resume(g_te[rg], tr_te[rg]["r"])})
+            if nb_va[rg] >= modele.MIN_TRADES_VALIDATION and sc > score_choix:
+                choix, score_choix = rg, sc
+        if choix is None:
+            g, r, k = np.zeros(j_te.shape[0]), np.zeros(0), np.zeros(0, np.int64)
+            ligne["choix"] = None
+        else:
+            g, r, k = g_te[choix], tr_te[choix]["r"], tr_te[choix]["k"]
+            ligne["choix"] = {"trade": list(choix[0]), "quantile": choix[1], "selection_score_pb": score_choix * 1e4}
+        ligne["test"] = calculs.resume(g, r)
         res["plis"].append(ligne)
+        for rg in reglages:
+            passe[rg].append(g_te[rg])
+            cumul[rg]["g"].append(g_te[rg])
+            cumul[rg]["r"].append(tr_te[rg]["r"])
         hors["jours"] += [int(x) for x in j_te]
-        hors["gains"] += [float(x) for x in g_te]
-        tous_r.append(tt["r"])
-        toutes_heures.append(heure[tt["k"]])
-        tous_gagnants.append(tt["pnl"] > 0)
+        hors["gains"] += [float(x) for x in g]
+        tous_r.append(r)
+        toutes_heures.append(heure[k])
     g = np.asarray(hors["gains"])
     r = np.concatenate(tous_r) if tous_r else np.zeros(0)
     hh = np.concatenate(toutes_heures) if toutes_heures else np.zeros(0, np.int64)
     res["hors_echantillon"] = {"jours": hors["jours"], "gains": hors["gains"], **calculs.resume(g, r)}
-    res["par_trade_type"] = {k: {**v, "score_pb": stats.borne_basse(np.asarray(v["gains"])) * 1e4 if len(v["gains"]) >= 2 else None,
-                                 "gain_jour_pb": float(np.mean(v["gains"])) * 1e4 if v["gains"] else None} for k, v in par_trade.items()}
+    res["sans_selection"] = [{"trade": list(rg[0]), "quantile": rg[1], **calculs.resume(np.concatenate(v["g"]), np.concatenate(v["r"]))}
+                             for rg, v in cumul.items() if v["g"]]
     res["par_heure"] = [{"heure_serveur": int(h), "trades": int((hh == h).sum()), "gain_total_pb": float(r[hh == h].sum()) * 1e4,
                          "gain_par_trade_pb": float(r[hh == h].mean()) * 1e4} for h in range(24) if (hh == h).sum() > 0]
     res["essais"] = essais
