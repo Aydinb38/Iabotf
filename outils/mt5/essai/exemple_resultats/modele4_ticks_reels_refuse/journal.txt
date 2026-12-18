@@ -1,0 +1,27 @@
+=== terminal (logs) ===
+JD	0	16:57:15.649	Startup	successfully initialized from start config "C:\MT5\scalpia\test_exemple_ticks_reels.ini"
+KG	0	16:57:15.873	Terminal	MetaTrader 5 x64 build 6415 started for MetaQuotes Ltd.
+QP	0	16:57:15.873	Terminal	Windows 11 build 22000 on Wine 12.0-rc2 Linux 6.18.44-fc-v2836, 4 x Intel Xeon @ 2.10GHz, AVX2, 14 / 15 Gb memory, 39 / 251 Gb disk, GMT+0
+HK	0	16:57:15.873	Terminal	C:\MT5
+MF	0	16:57:15.873	Terminal	launched with C:\MT5\scalpia\test_exemple_ticks_reels.ini
+IO	0	16:57:15.921	MCP	started on 127.0.0.1:22346
+PJ	2	16:57:16.121	MQL5.community	authorization failed
+FQ	2	16:57:21.753	Tester	tester not started because the account is not specified
+QF	2	16:57:21.754	Terminal	tester didn't start
+LO	0	16:57:22.635	Terminal	exit with code -1000012353
+FE	0	16:57:22.996	Terminal	stopped with 0
+NM	0	16:57:23.104	Terminal	shutdown with -1000012353 (tester not started because the account is not specified)
+=== testeur (Tester/logs) ===
+EJ	0	16:57:18.320	Tester	Local network farm switched off
+EP	0	16:57:18.320	Tester	Cloud servers switched off
+LG	2	16:57:21.753	Tester	tester not started because the account is not specified
+=== agent Agent-127.0.0.1-3000 ===
+=== agent Agent-127.0.0.1-3001 ===
+=== agent Agent-127.0.0.1-3002 ===
+=== agent Agent-127.0.0.1-3003 ===
+=== agent Agent-127.0.0.1-3004 ===
+=== agent Agent-127.0.0.1-3005 ===
+=== agent Agent-127.0.0.1-3006 ===
+=== agent Agent-127.0.0.1-3007 ===
+=== agent Agent-127.0.0.1-3008 ===
+=== agent Agent-127.0.0.1-3009 ===

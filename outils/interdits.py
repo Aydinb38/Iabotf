@@ -24,6 +24,7 @@ from outils.temps import jour_de_seance
 TOLERANCE_TAILLE = 1.25      # une taille > 1,25 × la précédente juste après une perte est suspecte
 PART_MARTINGALE = 0.60       # ... si cela arrive après plus de 60 % des pertes (et rarement après les gains)
 MIN_PERTES = 20
+RAPPORT_TAILLE_APRES_PERTE = 1.10   # taille moyenne après une perte / après un gain : au-delà (et net), c'est interdit
 
 
 def controler(tr) -> list[str]:
@@ -41,7 +42,7 @@ def controler(tr) -> list[str]:
     sl0 = tr["sl_initial"].to_numpy(np.float64) if "sl_initial" in tr else np.full(n, np.nan)
     sl1 = tr["sl_final"].to_numpy(np.float64) if "sl_final" in tr else sl0
     ouvert = tr["ouvert_fin"].to_numpy(bool) if "ouvert_fin" in tr else np.zeros(n, bool)
-    motif = tr["motif"].astype(str).to_numpy() if "motif" in tr else np.array([""] * n)
+    gap = tr["motif"].astype(str).str.lower().str.contains("gap", regex=False).to_numpy(bool) if "motif" in tr else np.zeros(n, bool)
 
     # --- exécution impossible
     if (ts < te).any():
@@ -67,7 +68,6 @@ def controler(tr) -> list[str]:
             inf.append(f"stop repoussé (éloigné après l'entrée) sur {int(repousse.sum())} ordres")
         perte = -sens * (ps - pe)                      # > 0 si le trade perd
         bon = dist0 > 0
-        gap = np.char.find(np.char.lower(motif), "gap") >= 0
         au_dela = bon & (perte > 1.5 * dist0 + 1e-9) & ~gap
         if au_dela.sum() > max(3, 0.01 * n):
             inf.append(f"stop caché : {int(au_dela.sum())} pertes dépassent 1,5 fois la distance du stop sans gap")
@@ -91,28 +91,33 @@ def controler(tr) -> list[str]:
     ts_s = ts[ordre_s]
     res_s = (sens * (ps - pe))[ordre_s]
     frac_s = frac[ordre_s]
-    hausse_apres_perte = 0
-    nb_pertes = 0
-    hausse_apres_gain = 0
-    nb_gains = 0
-    for i in range(n):
-        # dernier trade clôturé avant l'entrée de l'ordre i
-        k = np.searchsorted(ts_s, te_o[i], side="right") - 1
-        if k < 0:
-            continue
-        grandit = frac_o[i] > TOLERANCE_TAILLE * frac_s[k]
-        if res_s[k] < 0:
-            nb_pertes += 1
-            hausse_apres_perte += grandit
-        else:
-            nb_gains += 1
-            hausse_apres_gain += grandit
+    # dernier trade clôturé avant l'entrée de chaque ordre
+    kk = np.searchsorted(ts_s, te_o, side="right") - 1
+    connu = kk >= 0
+    grandit = np.zeros(n, bool)
+    grandit[connu] = frac_o[connu] > TOLERANCE_TAILLE * frac_s[kk[connu]]
+    apres_perte = np.zeros(n, bool)
+    apres_perte[connu] = res_s[kk[connu]] < 0
+    nb_pertes = int((connu & apres_perte).sum())
+    nb_gains = int((connu & ~apres_perte).sum())
+    hausse_apres_perte = int((connu & apres_perte & grandit).sum())
+    hausse_apres_gain = int((connu & ~apres_perte & grandit).sum())
     if nb_pertes >= MIN_PERTES:
         part_p = hausse_apres_perte / nb_pertes
         part_g = hausse_apres_gain / max(1, nb_gains)
         if part_p > PART_MARTINGALE and part_p > 2.0 * part_g + 0.05:
             inf.append(f"martingale : la taille augmente après {100 * part_p:.0f} % des pertes "
                        f"(contre {100 * part_g:.0f} % des gains)")
+        elif nb_gains >= MIN_PERTES:
+            # lot augmenté après une perte : taille moyenne plus forte après une perte qu'après un gain
+            la = np.log(frac_o[connu & apres_perte])
+            lg = np.log(frac_o[connu & ~apres_perte])
+            rapport = float(np.exp(la.mean() - lg.mean()))
+            et = float(np.sqrt(la.var(ddof=1) / la.shape[0] + lg.var(ddof=1) / lg.shape[0]))
+            z = (la.mean() - lg.mean()) / et if et > 0 else (np.inf if rapport > 1 else 0.0)
+            if rapport > RAPPORT_TAILLE_APRES_PERTE and z > 3.0:
+                inf.append(f"martingale / lot augmenté après une perte : taille moyenne × {rapport:.2f} après une perte "
+                           f"par rapport à après un gain")
 
     # --- grille / moyenne à la baisse et couverture d'une perte : besoin des positions ouvertes à chaque entrée
     nb_moyenne = 0

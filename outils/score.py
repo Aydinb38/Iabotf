@@ -110,10 +110,13 @@ def calculer(tr: pd.DataFrame, jours, capital: float = CAPITAL_REFERENCE, contro
     if nt:
         tri = np.sort(r)[::-1]
         k = max(1, int(round(0.05 * nt)))
+        k1 = max(1, int(round(0.01 * nt)))
         gain_total = r.sum()
         sans_top_trades = float((gain_total - tri[:k].sum()) / nj)
+        sans_top1_trades = float((gain_total - tri[:k1].sum()) / nj)
     else:
         sans_top_trades = 0.0
+        sans_top1_trades = 0.0
     kj = max(1, int(round(0.05 * nj)))
     sans_top_jours = float((gj.sum() - np.sort(gj)[::-1][:kj].sum()) / nj)
     res = {
@@ -144,6 +147,7 @@ def calculer(tr: pd.DataFrame, jours, capital: float = CAPITAL_REFERENCE, contro
         "perte_max": dd,
         "pire_jour_pb": float(gj.min()) * PB,
         "meilleur_jour_pb": float(gj.max()) * PB,
+        "gain_jour_sans_1pct_meilleurs_trades_pb": sans_top1_trades * PB,
         "gain_jour_sans_5pct_meilleurs_trades_pb": sans_top_trades * PB,
         "gain_jour_sans_5pct_meilleurs_jours_pb": sans_top_jours * PB,
         "p_moyenne_nulle": stats.p_moyenne_positive(gj),

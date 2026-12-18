@@ -19,10 +19,13 @@ Règles d'exécution (§6 « exécution réaliste ») — elles imitent ce que f
   MÊME SECONDE  si le stop et l'objectif sont touchés dans la même seconde, le stop est supposé touché d'abord
              (sauf si l'ouverture de la seconde tranche).
   TEMPS      à l'échéance (durée maximale ou fin de séance) : sortie au marché avec le même délai.
-  REFUS      distances de stop/objectif inférieures au minimum du broker, ou prix déjà au-delà de l'objectif /
-             du stop au moment de l'exécution : l'ordre est refusé (pas de trade).
+  REFUS      distances de stop/objectif demandées inférieures au minimum du broker : l'ordre n'est pas envoyé.
+  SAUT       si, au moment de l'exécution, le prix a déjà dépassé l'objectif ou le stop (saut pendant le délai) :
+             la position est fermée aussitôt au marché et perd le spread (jamais un gain gratuit, jamais un refus
+             qui effacerait une perte).
 
-Codes de sortie : 0 non exécuté · 1 objectif · 2 stop · 3 stop sur gap · 4 temps · 5 fin de séance · 6 fin des données (ouvert).
+Codes de sortie : 0 non exécuté · 1 objectif · 2 stop · 3 stop sur gap · 4 temps · 5 fin de séance ·
+                  6 fin des données (ouvert) · 7 fermé aussitôt (niveaux dépassés à l'exécution).
 """
 from __future__ import annotations
 
@@ -30,13 +33,14 @@ import numpy as np
 import pandas as pd
 from numba import njit
 
-NON_EXECUTE, OBJECTIF, STOP, STOP_GAP, TEMPS, FIN_SEANCE, OUVERT = 0, 1, 2, 3, 4, 5, 6
-MOTIFS = {0: "non_execute", 1: "objectif", 2: "stop", 3: "stop_gap", 4: "temps", 5: "fin_seance", 6: "ouvert"}
+NON_EXECUTE, OBJECTIF, STOP, STOP_GAP, TEMPS, FIN_SEANCE, OUVERT, IMMEDIAT = 0, 1, 2, 3, 4, 5, 6, 7
+MOTIFS = {0: "non_execute", 1: "objectif", 2: "stop", 3: "stop_gap", 4: "temps", 5: "fin_seance", 6: "ouvert",
+          7: "ferme_aussitot"}
 
 
 @njit(cache=True)
-def _simuler(sec, mo, mh, ml, mc, demi, t_dec, sens, tp, sl, duree_max, t_limite,
-             attente_max, gliss_stop, gliss_marche, dist_min):
+def _simuler(sec, mo, mh, ml, mc, demi, gliss, t_dec, sens, tp, sl, duree_max, t_limite,
+             attente_max, gliss_marche, dist_min):
     n = t_dec.shape[0]
     m = sec.shape[0]
     etat = np.zeros(n, np.int8)
@@ -90,19 +94,27 @@ def _simuler(sec, mo, mh, ml, mc, demi, t_dec, sens, tp, sl, duree_max, t_limite
             debut_surv = i0 + 1
             d_e = demi[i0]
             meme_ligne = True
-        # refus si le prix est déjà au-delà de l'objectif ou du stop (stops invalides)
-        if s > 0:
-            cote_sortie = px - 2.0 * d_e          # bid au moment de l'entrée
-            if cote_sortie >= niv_tp - dist_min or cote_sortie <= niv_sl + dist_min:
-                continue
-        else:
-            cote_sortie = px + 2.0 * d_e          # ask au moment de l'entrée
-            if cote_sortie <= niv_tp + dist_min or cote_sortie >= niv_sl - dist_min:
-                continue
         p_ref[k] = ref
         t_e[k] = te
         p_e[k] = px
         demi_e[k] = d_e
+        # niveaux déjà dépassés (ou trop proches) au moment de l'exécution : la position est fermée aussitôt au
+        # marché et paie le spread. (Avec un délai réel plus court que la seconde, l'ordre aurait été pris avant le
+        # saut, avec une issue en moyenne égale à « moins le spread » ; le serveur réel, lui, refuserait l'ordre.)
+        if s > 0:
+            cote_sortie = px - 2.0 * d_e          # bid au moment de l'entrée
+            if cote_sortie >= niv_tp - dist_min or cote_sortie <= niv_sl + dist_min:
+                t_s[k] = te
+                p_s[k] = cote_sortie
+                etat[k] = IMMEDIAT
+                continue
+        else:
+            cote_sortie = px + 2.0 * d_e          # ask au moment de l'entrée
+            if cote_sortie <= niv_tp + dist_min or cote_sortie >= niv_sl - dist_min:
+                t_s[k] = te
+                p_s[k] = cote_sortie
+                etat[k] = IMMEDIAT
+                continue
         # échéance
         t_fin = t_limite[k]
         code_fin = FIN_SEANCE
@@ -152,7 +164,7 @@ def _simuler(sec, mo, mh, ml, mc, demi, t_dec, sens, tp, sl, duree_max, t_limite
                     fini = True
                     break
                 if b_l <= niv_sl:
-                    px_s = niv_sl - gliss_stop
+                    px_s = niv_sl - gliss[j]
                     if px_s < b_l:
                         px_s = b_l
                     p_s[k] = px_s
@@ -184,7 +196,7 @@ def _simuler(sec, mo, mh, ml, mc, demi, t_dec, sens, tp, sl, duree_max, t_limite
                     fini = True
                     break
                 if a_h >= niv_sl:
-                    px_s = niv_sl + gliss_stop
+                    px_s = niv_sl + gliss[j]
                     if px_s > a_h:
                         px_s = a_h
                     p_s[k] = px_s
@@ -215,11 +227,46 @@ def _simuler(sec, mo, mh, ml, mc, demi, t_dec, sens, tp, sl, duree_max, t_limite
     return etat, t_e, p_e, t_s, p_s, p_ref, demi_e
 
 
+@njit(cache=True)
+def _gliss_adaptatif(sec, mc, n, k, demi_vie):
+    """Glissement de stop attendu à chaque seconde : k × (écart-type du pas entre deux ticks).
+
+    Le pas entre deux ticks est estimé par l'écart-type récent des variations entre secondes actives, divisé par
+    la racine du nombre moyen récent de ticks par seconde active (moyennes exponentielles, demi-vie en secondes actives).
+    Pour une marche au hasard, le dépassement moyen d'une barrière vaut 0,5826 × l'écart-type du pas."""
+    m = sec.shape[0]
+    g = np.zeros(m, np.float64)
+    a = 1.0 - 0.5 ** (1.0 / demi_vie)
+    var = 0.0
+    nm = 1.0
+    init = False
+    for i in range(m):
+        if i > 0 and sec[i] - sec[i - 1] <= 5:
+            d = mc[i] - mc[i - 1]
+            if not init:
+                var = d * d
+                init = True
+            else:
+                var += a * (d * d - var)
+        ni = n[i] if n[i] > 0 else 1.0
+        nm += a * (ni - nm)
+        g[i] = k * np.sqrt(var / nm)
+    return g
+
+
+def glissement_stop(marche: dict, k: float = 0.5826, demi_vie: float = 120.0) -> np.ndarray:
+    """Glissement de stop à chaque seconde (points), à ranger dans marche["gliss"]."""
+    return _gliss_adaptatif(np.ascontiguousarray(marche["sec"], dtype=np.int64),
+                            np.ascontiguousarray(marche["mc"], dtype=np.float64),
+                            np.ascontiguousarray(marche["n"]).astype(np.float64), float(k), float(demi_vie))
+
+
 def simuler(marche: dict, ordres: dict, attente_max: int = 3, gliss_stop: float = 0.0, gliss_marche: float = 0.0,
             dist_min: float = 0.0) -> dict:
     """Simule des ordres indépendants.
 
-    marche : sec, mo, mh, ml, mc (prix milieu en points), demi (demi-spread du broker visé, en points)
+    marche : sec, mo, mh, ml, mc (prix milieu en points), demi (demi-spread du broker visé, en points),
+             gliss (facultatif : glissement de stop à chaque seconde, en points ; sinon `gliss_stop` partout)
     ordres : t_dec (secondes Unix), sens (+1/-1), tp, sl (points), duree_max (secondes, 0 = sans), t_limite (secondes Unix)
     """
     t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)
@@ -231,14 +278,18 @@ def simuler(marche: dict, ordres: dict, attente_max: int = 3, gliss_stop: float 
             v = np.full(n, defaut)
         return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
 
+    sec = np.ascontiguousarray(marche["sec"], dtype=np.int64)
+    gliss = marche.get("gliss")
+    if gliss is None:
+        gliss = np.full(sec.shape[0], float(gliss_stop))
     etat, t_e, p_e, t_s, p_s, p_ref, demi_e = _simuler(
-        np.ascontiguousarray(marche["sec"], dtype=np.int64),
+        sec,
         np.ascontiguousarray(marche["mo"], dtype=np.float64), np.ascontiguousarray(marche["mh"], dtype=np.float64),
         np.ascontiguousarray(marche["ml"], dtype=np.float64), np.ascontiguousarray(marche["mc"], dtype=np.float64),
-        np.ascontiguousarray(marche["demi"], dtype=np.float64),
+        np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(gliss, dtype=np.float64),
         t_dec, col("sens", np.int64), col("tp", np.float64), col("sl", np.float64),
         col("duree_max", np.int64, 0), col("t_limite", np.int64, np.iinfo(np.int64).max // 2),
-        int(attente_max), float(gliss_stop), float(gliss_marche), float(dist_min))
+        int(attente_max), float(gliss_marche), float(dist_min))
     return {"etat": etat, "t_entree": t_e, "prix_entree": p_e, "t_sortie": t_s, "prix_sortie": p_s,
             "prix_ref": p_ref, "demi_entree": demi_e}
 

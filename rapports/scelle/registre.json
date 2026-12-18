@@ -1,0 +1,32 @@
+{
+ "etat": "VERROUILLE",
+ "ouvertures": [],
+ "refus": [
+  {
+   "quand": "2026-12-18T16:51:15Z",
+   "debut": 1780272000,
+   "fin": 1782864000,
+   "motif": "piège"
+  },
+  {
+   "quand": "2026-12-18T16:51:15Z",
+   "debut": 1778803200,
+   "fin": 1781481600,
+   "motif": "piège"
+  },
+  {
+   "quand": "2026-12-18T16:54:28Z",
+   "debut": 1780272000,
+   "fin": 1782864000,
+   "motif": "piège"
+  },
+  {
+   "quand": "2026-12-18T16:54:28Z",
+   "debut": 1778803200,
+   "fin": 1781481600,
+   "motif": "piège"
+  }
+ ],
+ "regards_controle": [],
+ "nb_refus": 4
+}

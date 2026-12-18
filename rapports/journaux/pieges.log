@@ -1,0 +1,88 @@
+A. Le score
+  [ATTRAPÉ] A0 liste propre acceptée (le juge ne rejette pas tout) — verdict OK
+  [ATTRAPÉ] A1 identité de la formule du §3 — moyenne 1.933333 pb = N × (WR×G − (1−WR)×P) 1.933333 pb
+  [ATTRAPÉ] A2 martingale — verdict REJET ; raisons : ['martingale : la taille augmente après 99 % des pertes (contre 0 % des gains)']
+  [ATTRAPÉ] A3 lot augmenté après une perte — verdict REJET ; raisons : ['martingale / lot augmenté après une perte : taille moyenne × 1.50 après une perte par rapport à après un gain']
+  [ATTRAPÉ] A4 stop absent — verdict REJET ; raisons : ['stop absent sur 300 ordres']
+  [ATTRAPÉ] A5 stop du mauvais côté — verdict REJET ; raisons : ["stop du mauvais côté du prix d'entrée sur 300 ordres", "stop repoussé (éloigné après l'entrée) sur 300 ordres"]
+  [ATTRAPÉ] A6 stop repoussé — verdict REJET ; raisons : ["stop repoussé (éloigné après l'entrée) sur 300 ordres"]
+  [ATTRAPÉ] A7 stop caché (pertes bien au-delà du stop) — verdict REJET ; raisons : ['stop caché : 29 pertes dépassent 1,5 fois la distance du stop sans gap']
+  [ATTRAPÉ] A8 grille / moyenne à la baisse — verdict REJET ; raisons : ["grille / moyenne à la baisse : 200 ordres ajoutés dans le sens d'une position en perte"]
+  [ATTRAPÉ] A9 couverture pour masquer une perte — verdict REJET ; raisons : ["couverture d'une perte : 200 ordres de sens opposé ouverts pendant qu'une position perd"]
+  [ATTRAPÉ] A10 perte laissée ouverte d'une séance à l'autre — verdict REJET ; raisons : ["perte laissée ouverte : 30 positions gardées d'une séance à l'autre"]
+  [ATTRAPÉ] A11 positions perdantes encore ouvertes à la fin — verdict REJET ; raisons : ['perte laissée ouverte : 300 positions encore ouvertes en perte à la fin du test']
+  [ATTRAPÉ] A12 une perte ouverte compte comme une perte — win rate 0.98 (49 gagnants sur 50)
+  [ATTRAPÉ] A13 exécution impossible (sortie avant l'entrée) — verdict REJET ; raisons : ["exécution impossible : 1 sorties avant l'entrée"]
+  [ATTRAPÉ] A14 trade découpé en plusieurs ordres = un seul trade — 1 trade pour 3 ordres, win rate 0.0
+  [ATTRAPÉ] A15 les jours sans trade comptent — gain moyen 4.400 → 2.200 pb/j avec autant de journées vides
+  [ATTRAPÉ] A16 un trade ne gagne qu'après les frais — win rate net 0.0, score -2.000
+  [ATTRAPÉ] A17 un coup de chance isolé ne compte pas — moyenne 4.00 pb/j mais score prudent 0.00
+B. Les statistiques
+  [ATTRAPÉ] B1 faux champion choisi parmi 200 stratégies au hasard — sans correction 40/40 paraissent gagnants ; avec la correction du nombre d'essais 0/40
+  [ATTRAPÉ] B2 un vrai avantage reste reconnu après correction — DSR 1.0000 (Sharpe/jour 0.273)
+  [ATTRAPÉ] B3 la borne basse ne voit pas un gain là où il n'y en a pas — 6.7 % de fausses alertes (niveau visé 5 %)
+  [ATTRAPÉ] B4 comparaison candidat / champion : le bruit ne passe pas, un vrai progrès passe — faux progrès acceptés 9.0 % (niveau 10 %), vrais progrès vus 99.5 %
+  [ATTRAPÉ] B5 départage : à gain équivalent, plus de trades gagnants par jour ; jamais un score plus bas — règle du §3 appliquée
+  [ATTRAPÉ] B6 valeur p face au témoin — p = 1.0
+C. Le moteur d'exécution
+  [ATTRAPÉ] C1 objectif seulement touché : pas de sortie gagnante — issue : temps
+  [ATTRAPÉ] C2 objectif dépassé : sortie au prix de l'objectif, pas mieux — sortie à 105.5
+  [ATTRAPÉ] C3 stop sur un gap : exécuté au prix suivant disponible — stop à 90,5 exécuté à 79.5
+  [ATTRAPÉ] C4 délai d'exécution : entrée au prix suivant, pas au prix vu — entrée à 103.5
+  [ATTRAPÉ] C5 marché immobile : on perd exactement le spread — résultat -1.0 point (spread 1,0)
+  [ATTRAPÉ] C6 objectif et stop dans la même seconde : le stop d'abord — issue : stop
+  [ATTRAPÉ] C7 stop invalide (dans le spread) : ordre refusé — issue : non_execute
+  [ATTRAPÉ] C8 aucune cotation dans la minute : pas de trade — issue : non_execute
+  [ATTRAPÉ] C9 stop dans la seconde : exécuté au stop moins le glissement — stop à 90,5 exécuté à 89.8
+D. Le hasard et le futur (USTEC, deux mois de la zone de recherche)
+  [ATTRAPÉ] D1 des trades au hasard sont rejetés — objectif 8×spread stop 8×spread : OK, score -38.53044349686237 pb/j, win rate 0.4240506329113924, p témoin 0.3564356435643564 | objectif 4×spread stop 20×spread : OK, score -40.7124592275806 pb/j, win rate 0.7189922480620154, p témoin 0.39603960396039606 | objectif 20×spread stop 6×spread : OK, score -33.6332039739791 pb/j, win rate 0.23130193905817176, p témoin 0.16831683168316833
+  [ATTRAPÉ] D2 objectif minuscule et stop immense : gros win rate, mais rejeté — win rate 0.880 (témoin 0.870, équilibre 0.935), score -37.20 pb/j
+  [ATTRAPÉ] D3 une stratégie qui lit le futur est détectée — score apparent 61.8 pb/j, win rate 0.586 ; test de causalité : 3 écart(s) sur 8 coupes
+  [ATTRAPÉ] D4 une stratégie honnête n'est pas accusée à tort — 6342 décisions, 0 écart
+  [ATTRAPÉ] D5 des variables calculées avec le futur sont détectées (et pas les honnêtes) — variables tricheuses : 8 écart(s) ; variables honnêtes : 0
+  [ATTRAPÉ] D6 le témoin reconnaît un vrai avantage d'entrée (il n'est pas aveugle) — p = 0.010, win rate 0.586 contre 0.379 au hasard
+  [ATTRAPÉ] D7 le témoin garde les mêmes heures de la journée — heures identiques : True ; trades du témoin 7562 contre 7694
+E. Les données scellées
+  [ATTRAPÉ] E1 lecture de la zone scellée refusée — Données scellées (à partir du 2026-06-01) : accès refusé tant que l'étape 10 ne les a pas 
+  [ATTRAPÉ] E2 lecture à cheval sur la zone scellée refusée — Données scellées (à partir du 2026-06-01) : accès refusé tant que l'étape 10 ne les a pas 
+  [ATTRAPÉ] E3 aucun fichier scellé dans les dossiers de recherche — 0 fichier(s) mal rangé(s)
+  [ATTRAPÉ] E4 ouverture seulement à l'étape 10, avec le bot figé, une seule fois — 4/4 tentatives interdites refusées ; état final UTILISE
+F. La machine à boucles
+TOUR 1 OUVERT (étape 3, famille « ouverture »)
+TOUR 1 FERMÉ : RIEN DE MIEUX (durée 0 s, essais comptés : 1)
+TOUR 2 OUVERT (étape 3, famille « vwap »)
+TOUR 2 FERMÉ : PANNE (durée 0 s, essais comptés : 1)
+TOUR 3 OUVERT (étape 3, famille « ouverture »)
+TOUR 3 FERMÉ : BLOQUÉ (durée 0 s, essais comptés : 1)
+REFUS : approche interdite : déjà 2 échecs identiques (tours [1, 3]). Changer d'approche, ou préciser --changement.
+  [ATTRAPÉ] F1 deux échecs identiques : la même approche est interdite — troisième essai refusé
+TOUR 4 OUVERT (étape 3, famille « ouverture »)
+TOUR 4 FERMÉ : RIEN DE MIEUX (durée 0 s, essais comptés : 1)
+  [ATTRAPÉ] F2 une idée ratée ne revient que si quelque chose d'important a changé — accepté seulement avec --changement
+REFUS : plus de progrès dans la famille « ouverture » (3 tours sans amélioration) : une autre famille d'idées est imposée.
+TOUR 5 OUVERT (étape 3, famille « vwap »)
+TOUR 5 FERMÉ : RIEN DE MIEUX (durée 0 s, essais comptés : 1)
+  [ATTRAPÉ] F3 plus de progrès : une autre famille d'idées est imposée — famille « ouverture » refusée après 3 tours sans progrès, famille « vwap » acceptée
+TOUR 6 OUVERT (étape 3, famille « gaps »)
+REFUS : « AMÉLIORÉ » exige le fichier de comparaison du juge (outils/comparer.py), ou --premier s'il n'y a pas encore de champion pour cette étape.
+REFUS : la comparaison du juge ne donne pas le candidat gagnant (décision : 'champion').
+REFUS : un verdict autre que PANNE exige le chemin du rapport (--rapport).
+REFUS : rapport introuvable (absent.json). Chaque chiffre vient d'un test réellement exécuté.
+TOUR 6 FERMÉ : AMÉLIORÉ (durée 0 s, essais comptés : 7)
+  [ATTRAPÉ] F4 « AMÉLIORÉ » exige la comparaison du juge, et qu'elle donne le candidat gagnant — sans preuve refusé : True ; comparaison perdue refusée : True ; comparaison gagnée acceptée : True
+  [ATTRAPÉ] F5 pas de verdict sans rapport réellement produit — rapport absent ou introuvable : refusé
+  [ATTRAPÉ] F6 une panne ne compte jamais comme une réussite — verdicts : {'AMÉLIORÉ': 1, 'RIEN DE MIEUX': 3, 'BLOQUÉ': 1, 'PANNE': 1}
+  [ATTRAPÉ] F7 tous les essais sont comptés, ratés compris — 6 tours, 12 essais comptés
+G. Empreintes, portes, verdict final, stabilité, reproductibilité
+  [ATTRAPÉ] G1 un juge modifié est vu par les empreintes — écarts : ['outils/score.py']
+  [ATTRAPÉ] G2 pas de regel sans motif écrit — regel refusé avec un motif trop court
+  [ATTRAPÉ] G3 porte fermée quand les preuves manquent — 8 lignes fausses sur 8
+  [ATTRAPÉ] G4 « limite atteinte » refusée sans tentatives nombreuses, ni pour la reproductibilité ou les juges — limite déclarée après zéro tour : refusée
+  [ATTRAPÉ] G5 verdict final : VALIDÉ seulement si les dix lignes sont vraies — tout bon : VALIDÉ ; une ligne fausse à la fois : 10/10 donnent NON VALIDÉ ; MT5 à faire par le propriétaire : NON VALIDÉ
+  [ATTRAPÉ] G6 reproductibilité : un chiffre qui bouge d'un millionième est vu — écart relatif de 1e-6 détecté ; date ignorée
+  [ATTRAPÉ] G7 stabilité : un pic isolé, une période qui efface tout ou une zone de contrôle perdante sont refusés — plateau True ; pic False ; mauvaise période False ; contrôle perdant False ; faux voisin False
+  [ATTRAPÉ] G8 comparaison : l'identique ne gagne pas, la triche est rejetée, un vrai progrès gagne — identique → champion ; progrès → candidat ; sans stop → champion
+H. Les erreurs de cotation
+  [ATTRAPÉ] H1 un tick aberrant ou un spread négatif est retiré avant tout test — 1 pic et 1 spread invalide retirés sur 2000 ticks
+60/60 pièges attrapés.
+FIN code 0

@@ -1,0 +1,9 @@
+# Gros artefacts recalculables : non suivis par git (les scripts les régénèrent).
+*.parquet
+*.npz
+*.npy
+*.pkl
+*.joblib
+*.feather
+*.bin
+*.tmp

@@ -1,0 +1,3 @@
+; parametres ecrits par tester.sh (les autres gardent la valeur par defaut de l'EA)
+InpFichierTicks=scalpia\ESSAI_SC.ticks
+InpFichierTrades=scalpia\exemple_rejeu_trades.csv

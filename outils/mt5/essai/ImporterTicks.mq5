@@ -30,6 +30,8 @@ input int    InpModeCalcul     = 4;                     // Mode de calcul (4 = S
 input int    InpDecalageSec    = 0;                     // Decalage ajoute aux temps (secondes)
 input bool   InpPurger         = true;                  // Effacer l'historique existant du symbole avant l'import
 input string InpFichierResultat= "scalpia\\import_resultat.txt"; // Compte rendu ecrit dans MQL5\Files
+input string InpFichierBinaire = "";                     // Si non vide : copie binaire des ticks dans Common\Files (pour le mode "calculs mathematiques")
+input bool   InpSupprimer      = false;                  // true = supprimer le symbole (et tout son historique) au lieu d'importer
 
 #define TAILLE_BLOC   (8*1024*1024)   // lecture du fichier par blocs de 8 Mo
 #define MS_PAR_JOUR   86400000
@@ -43,6 +45,17 @@ long   g_premierMs  = 0;
 long   g_dernierMs  = 0;
 int    g_jours      = 0;
 string g_erreur     = "";
+int    g_refus      = 0;   // proprietes du symbole refusees par le terminal
+
+//--- format du fichier binaire optionnel : 24 octets par tick
+struct TickSimple
+  {
+   long   ms;     // temps en millisecondes depuis 1970
+   double bid;
+   double ask;
+  };
+TickSimple g_simples[];    // les memes ticks, au format binaire simple
+int        g_hBinaire=INVALID_HANDLE;
 
 MqlTick g_ticks[];         // ticks de la journee en cours
 int     g_nb = 0;          // nombre de ticks dans g_ticks
@@ -72,9 +85,45 @@ void EcrireResultat(const bool ok,const long barresM1,const double secondes)
    FileWriteString(h,"premier="+TimeToString((datetime)(g_premierMs/1000),TIME_DATE|TIME_SECONDS)+"\r\n");
    FileWriteString(h,"dernier="+TimeToString((datetime)(g_dernierMs/1000),TIME_DATE|TIME_SECONDS)+"\r\n");
    FileWriteString(h,"barres_M1="+IntegerToString(barresM1)+"\r\n");
+   FileWriteString(h,"proprietes_refusees="+IntegerToString(g_refus)+"\r\n");
+   FileWriteString(h,"fichier_binaire="+InpFichierBinaire+"\r\n");
+   //--- relecture de ce que le terminal a vraiment enregistre pour le symbole
+   FileWriteString(h,"lu_digits="+IntegerToString(SymbolInfoInteger(InpSymbole,SYMBOL_DIGITS))+"\r\n");
+   FileWriteString(h,"lu_point="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_POINT),8)+"\r\n");
+   FileWriteString(h,"lu_taille_contrat="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_TRADE_CONTRACT_SIZE),4)+"\r\n");
+   FileWriteString(h,"lu_tick_size="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_TRADE_TICK_SIZE),8)+"\r\n");
+   FileWriteString(h,"lu_tick_value="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_TRADE_TICK_VALUE),8)+"\r\n");
+   FileWriteString(h,"lu_volume_min="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_VOLUME_MIN),4)+"\r\n");
+   FileWriteString(h,"lu_volume_pas="+DoubleToString(SymbolInfoDouble(InpSymbole,SYMBOL_VOLUME_STEP),4)+"\r\n");
+   FileWriteString(h,"lu_devise_profit="+SymbolInfoString(InpSymbole,SYMBOL_CURRENCY_PROFIT)+"\r\n");
+   FileWriteString(h,"lu_mode_calcul="+IntegerToString(SymbolInfoInteger(InpSymbole,SYMBOL_TRADE_CALC_MODE))+"\r\n");
+   FileWriteString(h,"lu_chemin="+SymbolInfoString(InpSymbole,SYMBOL_PATH)+"\r\n");
    FileWriteString(h,"duree_s="+DoubleToString(secondes,1)+"\r\n");
    FileWriteString(h,"erreur="+g_erreur+"\r\n");
    FileClose(h);
+  }
+
+//+------------------------------------------------------------------+
+//| Reglage d'une propriete du symbole ; ecrit dans le journal en cas  |
+//| de refus (le nom de la propriete et le code d'erreur)             |
+//+------------------------------------------------------------------+
+void RegleI(const string nom,const ENUM_SYMBOL_INFO_INTEGER prop,const long valeur)
+  {
+   ResetLastError();
+   if(!CustomSymbolSetInteger(InpSymbole,prop,valeur))
+     { g_refus++; PrintFormat("Propriete refusee : %s=%I64d (erreur %d)",nom,valeur,GetLastError()); }
+  }
+void RegleD(const string nom,const ENUM_SYMBOL_INFO_DOUBLE prop,const double valeur)
+  {
+   ResetLastError();
+   if(!CustomSymbolSetDouble(InpSymbole,prop,valeur))
+     { g_refus++; PrintFormat("Propriete refusee : %s=%g (erreur %d)",nom,valeur,GetLastError()); }
+  }
+void RegleS(const string nom,const ENUM_SYMBOL_INFO_STRING prop,const string valeur)
+  {
+   ResetLastError();
+   if(!CustomSymbolSetString(InpSymbole,prop,valeur))
+     { g_refus++; PrintFormat("Propriete refusee : %s=%s (erreur %d)",nom,valeur,GetLastError()); }
   }
 
 //+------------------------------------------------------------------+
@@ -100,28 +149,27 @@ bool PreparerSymbole()
      }
 
    double point=MathPow(10.0,-InpDigits);
-   bool ok=true;
-   ok&=CustomSymbolSetString (InpSymbole,SYMBOL_DESCRIPTION,"ScalpIA - ticks importes de "+InpFichier);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_DIGITS,InpDigits);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_POINT,point);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_TRADE_TICK_SIZE,point);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_TRADE_CONTRACT_SIZE,InpTailleContrat);
-   ok&=CustomSymbolSetString (InpSymbole,SYMBOL_CURRENCY_BASE,InpDevise);
-   ok&=CustomSymbolSetString (InpSymbole,SYMBOL_CURRENCY_PROFIT,InpDevise);
-   ok&=CustomSymbolSetString (InpSymbole,SYMBOL_CURRENCY_MARGIN,InpDevise);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_TRADE_CALC_MODE,InpModeCalcul);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_CHART_MODE,SYMBOL_CHART_MODE_BID);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_TRADE_MODE,SYMBOL_TRADE_MODE_FULL);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_TRADE_EXEMODE,SYMBOL_TRADE_EXECUTION_MARKET);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_SPREAD_FLOAT,true);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_TRADE_STOPS_LEVEL,0);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_TRADE_FREEZE_LEVEL,0);
-   ok&=CustomSymbolSetInteger(InpSymbole,SYMBOL_SWAP_MODE,SYMBOL_SWAP_MODE_DISABLED);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_VOLUME_MIN,InpVolumeMin);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_VOLUME_STEP,InpVolumePas);
-   ok&=CustomSymbolSetDouble (InpSymbole,SYMBOL_VOLUME_MAX,InpVolumeMax);
-   if(!ok)
-      PrintFormat("Attention : au moins une propriete du symbole a ete refusee (derniere erreur %d)",GetLastError());
+   RegleS("SYMBOL_DESCRIPTION",SYMBOL_DESCRIPTION,"ScalpIA - ticks importes de "+InpFichier);
+   RegleI("SYMBOL_DIGITS",SYMBOL_DIGITS,InpDigits);
+   RegleD("SYMBOL_POINT",SYMBOL_POINT,point);
+   RegleD("SYMBOL_TRADE_TICK_SIZE",SYMBOL_TRADE_TICK_SIZE,point);
+   RegleD("SYMBOL_TRADE_CONTRACT_SIZE",SYMBOL_TRADE_CONTRACT_SIZE,InpTailleContrat);
+   RegleS("SYMBOL_CURRENCY_BASE",SYMBOL_CURRENCY_BASE,InpDevise);
+   RegleS("SYMBOL_CURRENCY_PROFIT",SYMBOL_CURRENCY_PROFIT,InpDevise);
+   RegleS("SYMBOL_CURRENCY_MARGIN",SYMBOL_CURRENCY_MARGIN,InpDevise);
+   RegleI("SYMBOL_TRADE_CALC_MODE",SYMBOL_TRADE_CALC_MODE,InpModeCalcul);
+   RegleI("SYMBOL_CHART_MODE",SYMBOL_CHART_MODE,SYMBOL_CHART_MODE_BID);
+   RegleI("SYMBOL_TRADE_MODE",SYMBOL_TRADE_MODE,SYMBOL_TRADE_MODE_FULL);
+   RegleI("SYMBOL_TRADE_EXEMODE",SYMBOL_TRADE_EXEMODE,SYMBOL_TRADE_EXECUTION_MARKET);
+   RegleI("SYMBOL_SPREAD_FLOAT",SYMBOL_SPREAD_FLOAT,true);
+   RegleI("SYMBOL_TRADE_STOPS_LEVEL",SYMBOL_TRADE_STOPS_LEVEL,0);
+   RegleI("SYMBOL_TRADE_FREEZE_LEVEL",SYMBOL_TRADE_FREEZE_LEVEL,0);
+   RegleI("SYMBOL_SWAP_MODE",SYMBOL_SWAP_MODE,SYMBOL_SWAP_MODE_DISABLED);
+   //--- l'ordre compte : sur un symbole tout neuf le volume maximal vaut 0, et le
+   //    terminal refuse alors un volume minimal plus grand (erreur 5308)
+   RegleD("SYMBOL_VOLUME_MAX",SYMBOL_VOLUME_MAX,InpVolumeMax);
+   RegleD("SYMBOL_VOLUME_STEP",SYMBOL_VOLUME_STEP,InpVolumePas);
+   RegleD("SYMBOL_VOLUME_MIN",SYMBOL_VOLUME_MIN,InpVolumeMin);
 
    //--- seances de cotation et de negociation : 24 h sur 24, 7 jours sur 7
    //    (les heures reelles viennent des ticks eux-memes)
@@ -153,6 +201,14 @@ bool ViderJournee()
                             TimeToString((datetime)(debut/1000),TIME_DATE),GetLastError());
       return(false);
      }
+   if(g_hBinaire!=INVALID_HANDLE)
+     {
+      if(FileWriteArray(g_hBinaire,g_simples,0,g_nb)!=(uint)g_nb)
+        {
+         g_erreur=StringFormat("Ecriture du fichier binaire impossible, erreur %d",GetLastError());
+         return(false);
+        }
+     }
    g_ecrits+=n;
    g_jours++;
    g_nb=0;
@@ -183,7 +239,13 @@ bool AjouterTick(const long ms,const double bid,const double ask)
       g_jourCourant=jour;
      }
    if(g_nb>=ArraySize(g_ticks))
+     {
       ArrayResize(g_ticks,g_nb+262144,262144);
+      ArrayResize(g_simples,g_nb+262144,262144);
+     }
+   g_simples[g_nb].ms =t;
+   g_simples[g_nb].bid=bid;
+   g_simples[g_nb].ask=ask;
    g_ticks[g_nb].time       =(datetime)(t/1000);
    g_ticks[g_nb].time_msc   =t;
    g_ticks[g_nb].bid        =bid;
@@ -285,9 +347,55 @@ bool LireFichier()
   }
 
 //+------------------------------------------------------------------+
+//| Supprime le symbole personnalise et tout son historique           |
+//+------------------------------------------------------------------+
+bool SupprimerSymbole()
+  {
+   bool personnalise=false;
+   if(!SymbolExist(InpSymbole,personnalise))
+     {
+      Print("Symbole deja absent : ",InpSymbole);
+      return(true);
+     }
+   if(!personnalise)
+     {
+      g_erreur="Le symbole "+InpSymbole+" n'est PAS un symbole personnalise : on n'y touche pas";
+      return(false);
+     }
+   datetime finTemps=D'3000.01.01 00:00:00';
+   int nb=CustomRatesDelete(InpSymbole,0,finTemps);
+   int nt=CustomTicksDelete(InpSymbole,0,(long)finTemps*1000);
+   PrintFormat("Purge : %d barres et %d ticks effaces",nb,nt);
+   SymbolSelect(InpSymbole,false);      // il faut le retirer de la liste "Market Watch" avant
+   ResetLastError();
+   if(!CustomSymbolDelete(InpSymbole))
+     {
+      g_erreur=StringFormat("CustomSymbolDelete(%s) a echoue, erreur %d",InpSymbole,GetLastError());
+      return(false);
+     }
+   Print("Symbole personnalise supprime : ",InpSymbole);
+   return(true);
+  }
+
+//+------------------------------------------------------------------+
 void OnStart()
   {
    ulong t0=GetMicrosecondCount();
+   if(InpSupprimer)
+     {
+      bool fait=SupprimerSymbole();
+      int hs=FileOpen(InpFichierResultat,FILE_WRITE|FILE_TXT|FILE_ANSI);
+      if(hs!=INVALID_HANDLE)
+        {
+         FileWriteString(hs,"statut="+(fait?"OK":"ERREUR")+"\r\n");
+         FileWriteString(hs,"action=suppression\r\n");
+         FileWriteString(hs,"symbole="+InpSymbole+"\r\n");
+         FileWriteString(hs,"erreur="+g_erreur+"\r\n");
+         FileClose(hs);
+        }
+      if(!fait) Print("ImporterTicks ERREUR : ",g_erreur);
+      return;
+     }
    PrintFormat("ImporterTicks : fichier=%s symbole=%s digits=%d contrat=%.4f devise=%s purge=%s",
                InpFichier,InpSymbole,InpDigits,InpTailleContrat,InpDevise,(InpPurger?"oui":"non"));
 
@@ -300,7 +408,18 @@ void OnStart()
       int nt=CustomTicksDelete(InpSymbole,0,(long)finTemps*1000);
       PrintFormat("Purge : %d barres et %d ticks effaces",nb,nt);
      }
+   if(ok && InpFichierBinaire!="")
+     {
+      ResetLastError();
+      g_hBinaire=FileOpen(InpFichierBinaire,FILE_WRITE|FILE_BIN|FILE_COMMON);
+      if(g_hBinaire==INVALID_HANDLE)
+        {
+         ok=false;
+         g_erreur=StringFormat("Creation de Common\\Files\\%s impossible, erreur %d",InpFichierBinaire,GetLastError());
+        }
+     }
    if(ok) ok=LireFichier();
+   if(g_hBinaire!=INVALID_HANDLE) { FileClose(g_hBinaire); g_hBinaire=INVALID_HANDLE; }
    if(ok && g_ecrits<=0)
      {
       ok=false;

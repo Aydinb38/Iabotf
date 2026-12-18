@@ -9,7 +9,7 @@ import datetime as _dt
 
 import numpy as np
 
-from outils.temps import JOUR, decalage_ny, jour_de_seance, secondes_ny
+from outils.temps import JOUR, debut_journee, decalage_ny, fin_journee, jour_de_seance, secondes_ny
 
 
 def _paques(annee: int) -> _dt.date:
@@ -122,3 +122,15 @@ def horaire_modal(sec: np.ndarray, pas_min: int = 5) -> dict:
     if idx.shape[0] == 0:
         return {"debut_min": 0, "fin_min": 0, "actif": actif, "pas_min": pas_min}
     return {"debut_min": int(idx[0] * pas_min), "fin_min": int((idx[-1] + 1) * pas_min), "actif": actif, "pas_min": pas_min}
+
+
+def fin_de_seance_us(t_utc: np.ndarray) -> np.ndarray:
+    """Instant UTC où la journée de séance en cours s'arrête pour un contrat sur indice américain :
+    17:00 à New York, ou l'arrêt anticipé connu d'avance (13:00 les jours fériés, 13:15 les demi-séances)."""
+    t = np.asarray(t_utc, dtype=np.int64)
+    j = jour_de_seance(t)
+    fin = fin_journee(j)
+    u, inv = np.unique(j, return_inverse=True)
+    tot = fermeture_anticipee_us(u)[inv]
+    minuit_ny = j * JOUR - decalage_ny(j * JOUR + 12 * 3600)
+    return np.where(tot >= 0, minuit_ny + tot, fin)

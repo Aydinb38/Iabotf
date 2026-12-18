@@ -17,7 +17,7 @@ Famille étudiée : la sortie de « zone de bruit » (Zarattini, Aziz, Barbon), 
 
 1. La sortie de zone de bruit se reproduit bien sur le passé : plusieurs équipes indépendantes retrouvent les chiffres du papier presque à l'identique (S6, S8, S19, S3 ; S7 donne les mêmes chiffres que S8). Ce n'est pas une erreur de calcul.
 2. Mais c'est l'inverse d'un scalping à win rate élevé : 1 à 2 trades par jour, tenus environ 2 heures, avec 37 à 44 % de trades gagnants le plus souvent (24 à 45 % selon la variante). Le gain vient de quelques grandes journées de tendance.
-3. Le gain brut par trade est minuscule : 2,5 pb sur le CFD US500, 4,5 pb sur le CFD US100 (S3), 3 à 4 pb sur le future Nasdaq (S22). Les frais décident donc de tout.
+3. Le gain brut par trade est minuscule : 2,5 pb sur le CFD US500, 4,5 pb sur le CFD US100 (S3), 3,3 pb pour l'achat sur le future Nasdaq (S22). Les frais décident donc de tout.
 4. Sur le S&P 500, la règle ne gagne plus depuis 2025 dans tous les tests hors échantillon lus (S19, S8, S6, S3, S23).
 5. Sur le Nasdaq-100, elle tient mieux, mais les sources ne sont pas d'accord : positif pour S3, S5, S17, S18, S4 ; insuffisant ou négatif pour S22 et S23.
 6. Elle ne marche que pendant la séance de New York. Dans les séances d'Asie et de Londres, elle perd sur les futures S&P et Nasdaq, parfois même avant frais (S5). Aucun test sérieux n'a été trouvé sur GER40, UK100, JP225, HK50 ou AUS200.
@@ -520,7 +520,7 @@ Règle : sur QQQ en barres 1 minute, être acheteur quand le prix clôture au-de
 
 1. **Frais sous-estimés.** Le papier compte 0,18 pb par côté ; les praticiens 0,5 à 1 pb. À 1 pb par côté l'US500 ne fait plus que +1,9 % par an ; à 3 pb par côté QQQ perd ; à 2 pb par côté l'achat sur NQ perd (S3, S4, S22).
 2. **Panne hors échantillon sur le S&P 500 depuis 2025**, vue par cinq tests indépendants (S19, S8, S6, S3, S23) et par E1.
-3. **Un backtest parfait peut échouer.** S23 : 108 réglages gagnants sur 108, contrôles de direction propres, p de sélection multiple à 0,005, puis perte sur 20 mois de données neuves.
+3. **Un backtest parfait peut échouer.** S23 : 108 réglages gagnants sur 108 (54 sur le micro Nasdaq, 54 sur le micro S&P), contrôles de direction propres, p de sélection multiple à 0,005, puis perte sur 20 mois de données neuves.
 4. **Dépendance à la période.** Futures S&P et Nasdaq à plat de 2010 à 2017 (S18, S22, E1) ; ventes rentables seulement grâce à deux années (S22) ; années 2016 et 2017 négatives dans le papier lui-même (S2).
 5. **Win rate bas par construction.** 37 % par trade (S2), 37,0 et 38,9 % (S3), 24,2 % sans confirmation VWAP et avec gros frais (S26), 17 % pour le suivi du VWAP (S21). Le gain vient de quelques grands jours : E3 affirme que sans les 5 meilleurs trades de chaque année, chaque période testée est négative.
 6. **Win rate haut ne veut pas dire gain.** Repli après cassure : 72 % de gagnants pour presque rien (S16). Gao : 77 % de réussite sur 1993-2013, perdant avant frais en 2020-2026 (S9, S5).

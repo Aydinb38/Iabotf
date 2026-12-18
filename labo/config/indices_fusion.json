@@ -1,0 +1,2856 @@
+{
+  "_meta": {
+    "titre": "Indices CFD de Fusion Markets : faits officiels releves le 2026-12-18",
+    "date_lecture": "2026-12-18",
+    "auteur": "agent fiche-broker (session ScalpIA)",
+    "fiche_detaillee": "docs/recherche/fusion_indices.md",
+    "regle": "Une valeur null n'a ete trouvee sur aucune page officielle lue : a verifier sur le compte (MT5 > Market Watch > clic droit sur le symbole > Specification).",
+    "legende": {
+      "officiel": "page ou document du broker (sites international, /au, /eu) ou donnees du calculateur officiel",
+      "calcul": "deduit par l'agent a partir de valeurs officielles",
+      "comparatif": "site tiers, jamais utilise pour remplir une valeur officielle"
+    },
+    "ecart_spreads_avec_la_demande": {
+      "indices_en_ecart": [],
+      "conclusion": "aucun ecart : les 14 spreads moyens de la demande sont ceux du tableau officiel",
+      "periode_de_la_moyenne": "Average Spreads from 12th to 16th of October 2026 (note de la page Trading conditions)"
+    },
+    "symboles": {
+      "liste_du_tableau_des_spreads": [
+        "AUS200",
+        "CA60",
+        "CHINAH",
+        "E35",
+        "EUSTX50",
+        "FRA40",
+        "GER40",
+        "HK50",
+        "JP225",
+        "NAS100",
+        "NETH25",
+        "UK100",
+        "US30",
+        "US500",
+        "USDX (indice dollar, hors demande)"
+      ],
+      "autres_indices_dans_le_calculateur": [
+        "US2000",
+        "USDX"
+      ],
+      "variantes_r": "le calculateur officiel liste chaque indice deux fois : SYMBOLE (marge 1 %, levier 100) et SYMBOLE.r (marge 5 % ou 10 %, comme le tableau 'Australian Retail'). L'usage de la variante .r par l'entite europeenne n'est pas confirme : a verifier sur le compte.",
+      "JP225_ou_JPN225": "tableau des spreads : JP225 ; calculateur, horaires, dividendes, levier ASIC, fetes, site /eu : JPN225"
+    },
+    "structure": "indices[NOM] porte les 20 champs demandes, puis 'nom' et 'details' (valeurs propres a l'indice) ; tout ce qui est commun aux 14 indices est ici, dans _meta",
+    "statut_des_champs": {
+      "officiel": [
+        "symbole_fusion",
+        "devise",
+        "taille_contrat",
+        "lot_max",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "triple_swap",
+        "spread_moyen_annonce",
+        "spread_min_annonce",
+        "commission"
+      ],
+      "calcul": [
+        "point",
+        "valeur_tick"
+      ],
+      "null": [
+        "lot_min",
+        "pas_lot",
+        "stops_level"
+      ]
+    },
+    "unites": {
+      "taille_contrat": "nombre d'indices pour 1 lot",
+      "point": "plus petit pas de prix suppose (10 puissance moins le nombre de decimales)",
+      "valeur_tick": "devise de cotation, par lot, pour un mouvement d'un point",
+      "swap_long_swap_court": "devise de cotation, par lot et par nuit ; montant negatif = debite du compte, montant positif = credite (PDS VFSC : 'Finance Charge Adjustment (if negative) / Finance Credit Adjustment (if positive)')",
+      "spread": "points d'indice, c'est-a-dire devise de cotation",
+      "commission": "0 = aucune commission sur les indices (compte Zero)",
+      "dividendes_semaine": "points d'indice ; pour 1 lot, multiplier par taille_contrat (montant en devise de cotation)",
+      "heures_et_pause": "texte recopie tel que publie, en heure serveur sauf 'tableau_gmt_site_international' (GMT)",
+      "fetes": "texte recopie du tableau officiel ; chaine vide = aucun changement annonce ce jour-la"
+    },
+    "calculs": {
+      "point": "10 puissance (moins le nombre de decimales donne par le calculateur officiel)",
+      "valeur_tick": "point x taille_contrat",
+      "details.cout_du_spread_moyen_par_lot": "spread moyen annonce x taille_contrat (aller-retour complet)",
+      "details.cout_du_spread_moyen_par_lot_usd": "cout en devise de cotation / taux du calculateur du 2026-12-18",
+      "details.spread_moyen_relatif": "spread moyen annonce / prix de reference du calculateur x 10000 (points de base du prix) ; sert a comparer les indices entre eux",
+      "details.spread_en_points_mt5": "spread / point",
+      "details.swap_reference.taux_annuel_implicite_pct": "swap x 360 / (prix x taille_contrat) x 100 ; ordre de grandeur seulement",
+      "details.seances_structurees": "lecture mecanique des textes officiels 'heures' et 'pause' en heure serveur : ouverture et fermeture de chaque jour du lundi au vendredi, fermeture quotidienne (la pause qui passe minuit), pauses en seance ; a confirmer dans MT5",
+      "details.pip_calculateur.valeur_1_lot_en_usd": "valeur renvoyee par le calculateur officiel, arrondie par lui a 2 decimales"
+    },
+    "a_verifier_raisons": {
+      "symbole_fusion": "nom exact et suffixe eventuel a lire dans le Market Watch du compte ; le calculateur officiel liste aussi une variante 'SYMBOLE.r' a levier reduit ; pour le Japon, 'JP225' dans le tableau des spreads et 'JPN225' partout ailleurs",
+      "taille_contrat": "publiee par le calculateur officiel seulement (absente du tableau 'Contract specification')",
+      "point": "deduit de 'digits: 2' du calculateur officiel ; la taille du tick MT5 n'est pas publiee",
+      "valeur_tick": "calculee = point x taille_contrat ; a confirmer dans la specification MT5",
+      "lot_min": "non publie de facon ferme pour les indices (FAQ : 'may be as low as 0.01 lots, though this can vary')",
+      "pas_lot": "non publie pour les indices",
+      "levier_par_entite": "depend de l'entite qui tient le compte (contrat accepte, societe affichee dans MT5)",
+      "heures": "le tableau 'Server time' du site international donne l'horaire d'ete pour 6 indices ; lire les seances reelles dans la specification MT5",
+      "pause": "meme raison que 'heures'",
+      "swap_long": "montant du calculateur officiel releve le 2026-12-18 ; il change avec le prix et les taux",
+      "swap_court": "meme raison que 'swap_long'",
+      "stops_level": "non publie",
+      "spread_moyen_annonce": "moyenne annoncee (12 au 16 octobre 2026), non garantie : a mesurer sur le compte"
+    },
+    "regles_communes": {
+      "lot_min_indications": {
+        "officiel_faq": "For indices and other products, the minimum trade size may be as low as 0.01 lots, though this can vary.",
+        "officiel_page_compte_zero": "Micro lot trading : Yes (sans preciser les produits concernes)",
+        "comparatif_investingoal": 0.1,
+        "note": "aucune de ces indications n'est ferme : a verifier sur le compte"
+      },
+      "triple_swap": "FAQ : triple swap des CFD sur indices au rollover du vendredi, 17:00 New York (00:00 heure serveur)",
+      "financement_meme_jour": "PDS VFSC : aucun ajustement de financement si la position est ouverte et fermee le meme jour",
+      "dividendes": "ajustement en especes sur le compte ; le long recoit, le court paie ; montants publies chaque semaine en points d'indice (tableau en image : https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png)",
+      "execution": "Market Execution (FAQ internationale) ; le broker est contrepartie (documents legaux)",
+      "stops_level_indications": "FAQ : aucune restriction annoncee sur la distance des stops ; PDS VFSC et contrat UE : une distance minimale peut exister selon le symbole"
+    },
+    "valeurs_non_publiees_pour_les_indices": {
+      "champs": [
+        "lot_min",
+        "pas_lot",
+        "stops_level",
+        "taille et valeur du tick MT5"
+      ],
+      "constat": [
+        "l'onglet 'Contract specification' du site international ne decrit que 10 produits (XAUUSD, XAGUSD, XTIUSD et 7 paires de devises), aucun indice",
+        "la feuille de donnees du site europeen a des colonnes digits, stopLevel, contractSize, minVolumeClick et maxVolumeClick, remplies pour les actions americaines et vides pour les indices",
+        "aucun tableau de swaps n'est publie : la FAQ renvoie a la specification du symbole dans MT5"
+      ],
+      "sources": [
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions"
+      ]
+    },
+    "compte_zero": {
+      "commission_indices": 0,
+      "citation": "Indices, Energy & Soft Commodities, Cryptocurrency, US Shares : Free",
+      "source": "https://fusionmarkets.com/Trading/Trading-conditions",
+      "spreads_affiches": "les spreads du tableau sont ceux du compte ZERO (FAQ trading)",
+      "entite_europeenne": "aucune phrase explicite '0 commission sur les indices' dans les pages /eu lues ; le tableau des commissions du site /eu ne vise que 'Forex & Precious Metals' ; le KID ecrit 'Commission: Applicable in certain types of accounts.' : a verifier sur le compte si le compte est europeen"
+    },
+    "serveur_mt5": {
+      "noms": [
+        "FusionMarkets-Live",
+        "FusionMarkets-Demo"
+      ],
+      "lieu_annonce": "New York",
+      "heure_serveur": "GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine (New York Close)",
+      "sources": [
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/Trading/Zero-Trading-Account"
+      ],
+      "paris": "calcul : heure de Paris = heure serveur moins 1 h, sauf pendant les semaines ou seuls les Etats-Unis sont a l'heure d'ete (mi-mars a fin mars, fin octobre a debut novembre) : moins 2 h"
+    },
+    "limites": {
+      "lot_max_par_ordre": 100,
+      "positions_et_ordres_en_attente_max": 200,
+      "nombre_de_trades_par_jour": "pas de plafond annonce (FAQ) sauf exploitation de defauts de la plateforme",
+      "exposition_nette_max": "50,000,000 USD par compte (phrase de la FAQ ecrite pour MT4)",
+      "source": "https://fusionmarkets.com/faq/trading-questions"
+    },
+    "scalping_et_robots": {
+      "FAQ_internationale": {
+        "conclusion": "autorise selon la FAQ",
+        "citation": "Yes, you can enter trades and exit them as quickly as you would like with no restrictions on hold time or where you set your stop loss or take profit.",
+        "source": "https://fusionmarkets.com/faq/general-information"
+      },
+      "contrat_VFSC": {
+        "conclusion": "le contrat classe le scalping parmi les fautes possibles (Default Event), a la seule appreciation du broker",
+        "citation": "wilful misconduct including: 1. commission churning; 2. sniping; ... 5. scalping; 6. arbitraging off-market pricing",
+        "source": "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Terms_and_Conditions_December_2026_88561ef071.pdf"
+      },
+      "contrat_FSA_Seychelles": {
+        "conclusion": "le mot scalping n'apparait pas ; strategies jugees abusives et ordres excessifs sanctionnables ; robots aux risques du client (clause 12.6)",
+        "citation": "placing excessive or unusually large orders within a short timeframe",
+        "source": "https://d3rd6d4xrqp354.cloudfront.net/FSA_Client_Services_Agreement_December_2026_e7da42e2ac.pdf"
+      },
+      "contrat_ASIC": {
+        "conclusion": "meme definition que le contrat VFSC (5. scalping)",
+        "source": "https://d3rd6d4xrqp354.cloudfront.net/ASIC_Terms_and_Conditions_December_2026_232ec92090.pdf"
+      },
+      "contrat_UE_CySEC": {
+        "conclusion": "scalping interdit (Abusive Trading) et robots interdits sans accord ecrit prealable",
+        "citations": [
+          "\"Scalping\" shall mean the situation where the Client opens too many positions in CFDs at the same time and closes them for less than five minutes or buying at Bid price and selling at Ask price, so as to gain the Bid/Ask difference.",
+          "15.14. Use of any robots, spiders or other automated data entry system with the Trading Platform is expressly prohibited, unless you receive express written consent by the Company prior to activating the robot. All Transactions must be completed manually by you."
+        ],
+        "source": "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Fusion_Client_Agreement_July_2026.pdf"
+      },
+      "entite_pour_un_resident_francais": "non etablie par les pages lues : a verifier sur le compte (contrat accepte, societe et serveur affiches dans MT5)"
+    },
+    "protection_solde_negatif": {
+      "VFSC_FSA": "FAQ : appliquee automatiquement aux clients eligibles ; politique ecrite : ni garantie ni automatique",
+      "ASIC_retail": "solde negatif ramene a zero (PDS ASIC)",
+      "UE_CySEC": "oui (KID et contrat 23.4) ; resident francais : perte limitee a la marge initiale de chaque position (contrat 18.7)",
+      "sources": [
+        "https://fusionmarkets.com/faq/negative-balance-protection",
+        "https://d3rd6d4xrqp354.cloudfront.net/FM_NBP_Policy_SEY_VFSC_23_7_26_677577c94c_a3c37b27df.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/ASIC_Product_Disclosure_Statement_December_2026_7c31c68704.pdf",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Fusion_Client_Agreement_July_2026.pdf",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf"
+      ]
+    },
+    "ecarts_et_incoherences": [
+      "JP225 (tableau des spreads) contre JPN225 (partout ailleurs)",
+      "horaires : pour GER40, EUSTX50, AUS200, HK50, E35, CHINAH, le tableau 'Server time' du site international est celui de la colonne d'ete (GMT+3) du site europeen ; en hiver (GMT+2) les heures serveur de ces indices sont differentes (lire 'serveur_hiver_gmt_plus_2' ; controle fait pour les 14 indices : tableau GMT international + 2 h = colonne GMT+2 du site europeen)",
+      "horaires HK50 et CHINAH : la pause de mi-journee dure 2 h dans le tableau d'hiver (06:00 - 08:00) et 1 h dans le tableau d'ete (07:00 - 08:00)",
+      "stop out 20 % sur le site (FSA et VFSC) contre 50 % dans le contrat FSA (clause 9.1)",
+      "FAQ : scalping autorise ; contrats VFSC et ASIC : scalping liste dans les fautes (Default Event)",
+      "FAQ : protection contre solde negatif 'applied automatically' ; politique : 'NOT GUARANTEED, IS NOT AUTOMATIC'",
+      "site /eu : 'Full EA functionality with MQL5' ; contrat UE : robots interdits sans accord ecrit",
+      "registre CySEC : services transfrontaliers vers Italie, Pologne, Portugal seulement ; le contrat UE contient pourtant une clause pour les residents francais",
+      "un 15e indice US2000 et l'indice dollar USDX existent mais ne font pas partie des 14 demandes"
+    ],
+    "a_verifier_sur_le_compte": [
+      "entite du compte (societe du contrat accepte, societe et serveur affiches dans MT5)",
+      "accord ecrit du broker pour un robot de scalping avant le reel",
+      "nom exact des symboles (suffixe eventuel, JPN225 ou JP225)",
+      "lot minimum et pas de lot de chaque indice",
+      "taille de contrat, decimales, taille et valeur du tick",
+      "niveau de stops et niveau de gel",
+      "swaps long et court, type de calcul, jour du triple swap",
+      "seances de cotation et de trading en heure serveur, hiver et ete",
+      "levier reel, marge, appel de marge et stop out",
+      "spread reel par heure de la journee",
+      "commission reellement prelevee sur un ordre d'indice",
+      "mode d'execution et glissement",
+      "protection contre le solde negatif appliquee au compte"
+    ],
+    "journal_des_lectures": "liste complete des URL avec l'heure et le code HTTP dans docs/recherche/fusion_indices.md"
+  },
+  "indices": {
+    "NAS100": {
+      "symbole_fusion": "NAS100",
+      "devise": "USD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
+        "serveur_ete_gmt_plus_3": "Monday 01:00 - Friday 23:59",
+        "tableau_serveur_site_international": "Monday 01:00 - Friday 23:59",
+        "tableau_gmt_site_international": "Sunday 23:00 - Friday 21:59",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:59 - 01:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:59 - 01:00",
+        "tableau_serveur_site_international": "Daily 23:59 - 01:00",
+        "tableau_gmt_site_international": "Daily 21:59 - 23:00"
+      },
+      "swap_long": -4.53,
+      "swap_court": 1.19,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 0.8,
+      "spread_min_annonce": 0.8,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=NAS100&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=NAS100&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "US Tech 100",
+        "calculateur": "NAS100 (Nasdaq 100)",
+        "horaires": "Nasdaq100"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 0.8,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.8
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 0.29,
+          "prix_de_reference": 27597.57
+        },
+        "spread_en_points_mt5": {
+          "moyen": 80.0,
+          "min": 80.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 1.0
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.1
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 27597.57,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -5.91,
+            "court": 1.55
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 27601.69,
+          "ask": 27602.49,
+          "ecart": 0.8
+        },
+        "marge_calculateur_pct": {
+          "NAS100": 1.0,
+          "NAS100.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.721,
+            "2026-12-15": 1.297,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 1.209
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 20:15",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "US500": {
+      "symbole_fusion": "US500",
+      "devise": "USD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
+        "serveur_ete_gmt_plus_3": "Monday 01:00 - Friday 23:59",
+        "tableau_serveur_site_international": "Monday 01:00 - Friday 23:59",
+        "tableau_gmt_site_international": "Sunday 23:00 - Friday 21:59",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:59 - 01:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:59 - 01:00",
+        "tableau_serveur_site_international": "Daily 23:59 - 01:00",
+        "tableau_gmt_site_international": "Daily 21:59 - 23:00"
+      },
+      "swap_long": -1.2,
+      "swap_court": 0.31,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 0.32,
+      "spread_min_annonce": 0.3,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=US500&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=US500&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "US 500",
+        "calculateur": "US500 (S&P 500)",
+        "horaires": "S&P500"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 0.32,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.32
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 0.44,
+          "prix_de_reference": 7279.74
+        },
+        "spread_en_points_mt5": {
+          "moyen": 32.0,
+          "min": 30.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 1.0
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.1
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 7279.74,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -5.93,
+            "court": 1.53
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 7276.49,
+          "ask": 7276.79,
+          "ecart": 0.3
+        },
+        "marge_calculateur_pct": {
+          "US500": 1.0,
+          "US500.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.239,
+            "2026-12-15": 0.794,
+            "2026-12-16": 0.486,
+            "2026-12-17": 0.093,
+            "2026-12-18": 0.213
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 20:15",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "US30": {
+      "symbole_fusion": "US30",
+      "devise": "USD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
+        "serveur_ete_gmt_plus_3": "Monday 01:00 - Friday 23:59",
+        "tableau_serveur_site_international": "Monday 01:00 - Friday 23:59",
+        "tableau_gmt_site_international": "Sunday 23:00 - Friday 21:59",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:59 - 01:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:59 - 01:00",
+        "tableau_serveur_site_international": "Daily 23:59 - 01:00",
+        "tableau_gmt_site_international": "Daily 21:59 - 23:00"
+      },
+      "swap_long": -8.15,
+      "swap_court": 2.14,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.74,
+      "spread_min_annonce": 1.2,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=US30&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=US30&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Wall Street 30",
+        "calculateur": "US30 (Dow Jones)",
+        "horaires": "Dow Jones 30 / DJIA / U30USD"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.74,
+          "devise": "USD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 1.74
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 0.35,
+          "prix_de_reference": 49645.19
+        },
+        "spread_en_points_mt5": {
+          "moyen": 174.0,
+          "min": 120.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 1.0
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.1
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 49645.19,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -5.91,
+            "court": 1.55
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 49609.19,
+          "ask": 49610.39,
+          "ecart": 1.2
+        },
+        "marge_calculateur_pct": {
+          "US30": 1.0,
+          "US30.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 5.23,
+            "2026-12-16": 5.944,
+            "2026-12-17": 2.615,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 20:15",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "GER40": {
+      "symbole_fusion": "GER40",
+      "devise": "EUR",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 02:15 - Friday 23:00",
+        "serveur_ete_gmt_plus_3": "Monday 03:15 - Friday 23:00",
+        "tableau_serveur_site_international": "Monday 03:15 - Friday 23:00",
+        "tableau_gmt_site_international": "Monday 00:15 - Friday 21:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:00 - 02:15",
+        "serveur_ete_gmt_plus_3": "Daily 23:00 - 03:15",
+        "tableau_serveur_site_international": "Daily 23:00 - 03:15",
+        "tableau_gmt_site_international": "Daily 21:00 - 00:15"
+      },
+      "swap_long": -2.92,
+      "swap_court": -0.05,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.29,
+      "spread_min_annonce": 0.8,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=GER40&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=GER40&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Germany 40",
+        "calculateur": "GER40 (DAX 40)",
+        "horaires": "DAX40 / German 40"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.29,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 1.3775
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 0.51,
+          "prix_de_reference": 25465.65
+        },
+        "spread_en_points_mt5": {
+          "moyen": 129.0,
+          "min": 80.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.93649
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.11
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 25465.65,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.13,
+            "court": -0.07
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 25461.65,
+          "ask": 25462.45,
+          "ecart": 0.8
+        },
+        "marge_calculateur_pct": {
+          "GER40": 1.0,
+          "GER40.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": null,
+            "2026-12-15": null,
+            "2026-12-16": null,
+            "2026-12-17": null,
+            "2026-12-18": null
+          },
+          "affichage_du_tableau": "N/A sur les cinq jours (aucun montant publie pour cet indice)"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Closed",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Closed",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "02:15",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "02:15"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "03:15",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "03:15"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "UK100": {
+      "symbole_fusion": "UK100",
+      "devise": "GBP",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 03:00 - Friday 23:00",
+        "serveur_ete_gmt_plus_3": "Monday 03:00 - Friday 23:00",
+        "tableau_serveur_site_international": "Monday 03:00 - Friday 23:00",
+        "tableau_gmt_site_international": "Monday 01:00 - Friday 21:00",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:00 - 03:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:00 - 03:00",
+        "tableau_serveur_site_international": "Daily 23:00 - 03:00",
+        "tableau_gmt_site_international": "Daily 21:00 - 01:00"
+      },
+      "swap_long": -1.79,
+      "swap_court": 0.49,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.2,
+      "spread_min_annonce": 0.3,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=UK100&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=UK100&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "UK 100",
+        "calculateur": "UK100 (FTSE 100)",
+        "horaires": "FTSE100"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "GBP"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.2,
+          "devise": "GBP"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 1.5333
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 1.12,
+          "prix_de_reference": 10696.02
+        },
+        "spread_en_points_mt5": {
+          "moyen": 120.0,
+          "min": 30.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.78265
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.13
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 10696.02,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -6.02,
+            "court": 1.65
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 10692.02,
+          "ask": 10693.32,
+          "ecart": 1.3
+        },
+        "marge_calculateur_pct": {
+          "UK100": 1.0,
+          "UK100.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.957,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 15:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "Closed",
+          "2026-12-31": "Early Close 15:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "03:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "03:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "03:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "03:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "FRA40": {
+      "symbole_fusion": "FRA40",
+      "devise": "EUR",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 23:00",
+        "serveur_ete_gmt_plus_3": "Monday 09:00 - Friday 23:00",
+        "tableau_serveur_site_international": "Monday 09:00 - Friday 23:00",
+        "tableau_gmt_site_international": "Monday 07:00 - Friday 21:00",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:00 - 09:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:00 - 09:00",
+        "tableau_serveur_site_international": "Daily 23:00 - 09:00",
+        "tableau_gmt_site_international": "Daily 21:00 - 07:00"
+      },
+      "swap_long": -0.93,
+      "swap_court": -0.02,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.05,
+      "spread_min_annonce": 0.2,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=FRA40&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=FRA40&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "France 40",
+        "calculateur": "FRA40 (CAC 40)",
+        "horaires": "CAC40 / French 40"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.05,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 1.1212
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 1.29,
+          "prix_de_reference": 8140.19
+        },
+        "spread_en_points_mt5": {
+          "moyen": 105.0,
+          "min": 20.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.93649
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.11
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 8140.19,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.11,
+            "court": -0.09
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 8137.69,
+          "ask": 8138.89,
+          "ecart": 1.2
+        },
+        "marge_calculateur_pct": {
+          "FRA40": 1.0,
+          "FRA40.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.24,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 15:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Early Close 15:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "09:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "09:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "09:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "09:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "EUSTX50": {
+      "symbole_fusion": "EUSTX50",
+      "devise": "EUR",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 02:15 - Friday 23:00",
+        "serveur_ete_gmt_plus_3": "Monday 03:15 - Friday 23:00",
+        "tableau_serveur_site_international": "Monday 03:15 - Friday 23:00",
+        "tableau_gmt_site_international": "Monday 00:15 - Friday 21:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:00 - 02:15",
+        "serveur_ete_gmt_plus_3": "Daily 23:00 - 03:15",
+        "tableau_serveur_site_international": "Daily 23:00 - 03:15",
+        "tableau_gmt_site_international": "Daily 21:00 - 00:15"
+      },
+      "swap_long": -0.7,
+      "swap_court": -0.01,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.43,
+      "spread_min_annonce": 0.4,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=EUSTX50&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=EUSTX50&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Euro Stoxx 50",
+        "calculateur": "EUSTX50 (Euro Stoxx 50)",
+        "horaires": "EuroStoxx50 / EU50"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.43,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 1.527
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 2.34,
+          "prix_de_reference": 6119.22
+        },
+        "spread_en_points_mt5": {
+          "moyen": 143.0,
+          "min": 40.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.93649
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.11
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 6119.22,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.12,
+            "court": -0.06
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 6116.22,
+          "ask": 6117.62,
+          "ecart": 1.4
+        },
+        "marge_calculateur_pct": {
+          "EUSTX50": 1.0,
+          "EUSTX50.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Closed",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Closed",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "02:15",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "02:15"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "03:15",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "03:15"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "AUS200": {
+      "symbole_fusion": "AUS200",
+      "devise": "AUD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 00:50 - Friday 23:00",
+        "serveur_ete_gmt_plus_3": "Monday 02:50 - Friday 23:59",
+        "tableau_serveur_site_international": "Monday 02:50 - Friday 23:59",
+        "tableau_gmt_site_international": "Sunday 22:50 - Friday 21:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:00 - 00:50 and 07:30 - 08:10",
+        "serveur_ete_gmt_plus_3": "Daily 23:59 - 02:50 and 09:30 - 10:10",
+        "tableau_serveur_site_international": "Daily 23:59 - 02:50 and 09:30 - 10:10",
+        "tableau_gmt_site_international": "Daily 21:00 - 22:50 and 05:30 - 06:10"
+      },
+      "swap_long": -1.63,
+      "swap_court": 0.54,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 1.0,
+      "spread_min_annonce": 1.0,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=AUS200&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=AUS200&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Australia 200",
+        "calculateur": "AUS200 (ASX 200)",
+        "horaires": "ASX200 / SPI200"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "AUD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 1.0,
+          "devise": "AUD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.6466
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 1.13,
+          "prix_de_reference": 8852.4
+        },
+        "spread_en_points_mt5": {
+          "moyen": 100.0,
+          "min": 100.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 1.54645
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.06
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 8852.4,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -6.63,
+            "court": 2.2
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 8847.5,
+          "ask": 8848.5,
+          "ecart": 1.0
+        },
+        "marge_calculateur_pct": {
+          "AUS200": 1.0,
+          "AUS200.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.415145,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 05:30",
+          "2026-12-25": "Closed",
+          "2026-12-28": "Closed",
+          "2026-12-31": "Early Close 05:30",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "00:50",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "00:50"
+            ],
+            "pauses_en_seance": [
+              [
+                "07:30",
+                "08:10"
+              ]
+            ]
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "02:50",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "02:50"
+            ],
+            "pauses_en_seance": [
+              [
+                "09:30",
+                "10:10"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "JP225": {
+      "symbole_fusion": "JPN225",
+      "devise": "JPY",
+      "taille_contrat": 10,
+      "point": 0.01,
+      "valeur_tick": 0.1,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:20",
+          "marge_pct": 5.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
+        "serveur_ete_gmt_plus_3": "Monday 01:00 - Friday 23:59",
+        "tableau_serveur_site_international": "Monday 01:00 - Friday 23:59",
+        "tableau_gmt_site_international": "Sunday 23:00 - Friday 21:59",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 23:59 - 01:00",
+        "serveur_ete_gmt_plus_3": "Daily 23:59 - 01:00",
+        "tableau_serveur_site_international": "Daily 23:59 - 01:00",
+        "tableau_gmt_site_international": "Daily 21:59 - 23:00"
+      },
+      "swap_long": -48.62,
+      "swap_court": -22.78,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 6.0,
+      "spread_min_annonce": 6.0,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=JPN225&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=JPN225&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Japan 225",
+        "calculateur": "JPN225 (Nikkei 225)",
+        "horaires": "Nikkei225 / Japanese 225"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 10,
+          "devise": "JPY"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 60.0,
+          "devise": "JPY"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.3711
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 0.98,
+          "prix_de_reference": 61195.18
+        },
+        "spread_en_points_mt5": {
+          "moyen": 600.0,
+          "min": 600.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 161.689
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 1.0,
+          "valeur_1_lot_en_usd": 0.01
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 61195.18,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -2.86,
+            "court": -1.34
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 61170.18,
+          "ask": 61176.18,
+          "ecart": 6.0
+        },
+        "marge_calculateur_pct": {
+          "JPN225": 1.0,
+          "JPN225.r": 5.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 20:15",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "01:00",
+            "fermeture": "23:59",
+            "fermeture_quotidienne": [
+              "23:59",
+              "01:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "HK50": {
+      "symbole_fusion": "HK50",
+      "devise": "HKD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:10",
+          "marge_pct": 10.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 03:15 - 21:00 Friday",
+        "serveur_ete_gmt_plus_3": "Monday 04:15 - 22:00 Friday",
+        "tableau_serveur_site_international": "Monday 04:15 - Friday 22:00",
+        "tableau_gmt_site_international": "Monday 01:15 - Friday 19:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 06:00 - 08:00, 10:30 - 11:15, 21:00 - 03:15",
+        "serveur_ete_gmt_plus_3": "Daily 07:00 - 08:00, 11:30 - 12:15, 22:00 - 04:15",
+        "tableau_serveur_site_international": "Daily 07:00 - 08:00, 11:30 - 12:15, 22:00 - 04:15",
+        "tableau_gmt_site_international": "Daily 04:00 - 06:00, 08:30 - 09:15, 19:00 - 01:15"
+      },
+      "swap_long": -3.05,
+      "swap_court": 0.39,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 4.23,
+      "spread_min_annonce": 4.2,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=HK50&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=HK50&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Hong Kong 50",
+        "calculateur": "HK50 (Hang Seng)",
+        "horaires": "Hang Seng"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "HKD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 4.23,
+          "devise": "HKD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.54
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 1.92,
+          "prix_de_reference": 22086.1
+        },
+        "spread_en_points_mt5": {
+          "moyen": 423.0,
+          "min": 420.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 7.8336
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.01
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 22086.1,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.97,
+            "court": 0.64
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 22073.1,
+          "ask": 22077.3,
+          "ecart": 4.2
+        },
+        "marge_calculateur_pct": {
+          "HK50": 1.0,
+          "HK50.r": 10.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.987,
+            "2026-12-17": 6.814,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 06:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Early Close 06:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "03:15",
+            "fermeture": "21:00",
+            "fermeture_quotidienne": [
+              "21:00",
+              "03:15"
+            ],
+            "pauses_en_seance": [
+              [
+                "06:00",
+                "08:00"
+              ],
+              [
+                "10:30",
+                "11:15"
+              ]
+            ]
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "04:15",
+            "fermeture": "22:00",
+            "fermeture_quotidienne": [
+              "22:00",
+              "04:15"
+            ],
+            "pauses_en_seance": [
+              [
+                "07:00",
+                "08:00"
+              ],
+              [
+                "11:30",
+                "12:15"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "NETH25": {
+      "symbole_fusion": "NETH25",
+      "devise": "EUR",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:10",
+          "marge_pct": 10.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "09:00 - 23:00",
+        "serveur_ete_gmt_plus_3": "09:00 - 23:00",
+        "tableau_serveur_site_international": "09:00 - 23:00",
+        "tableau_gmt_site_international": "07:00 - 21:00",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "23:00 - 09:00",
+        "serveur_ete_gmt_plus_3": "23:00 - 09:00",
+        "tableau_serveur_site_international": "23:00 - 09:00",
+        "tableau_gmt_site_international": "21:00 - 07:00"
+      },
+      "swap_long": -0.13,
+      "swap_court": 0.0,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 0.16,
+      "spread_min_annonce": 0.02,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=NETH25&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=NETH25&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Netherlands 25",
+        "calculateur": "NETH25 (AEX)",
+        "horaires": "Netherlands 25"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 0.16,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.1709
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 1.41,
+          "prix_de_reference": 1134.71
+        },
+        "spread_en_points_mt5": {
+          "moyen": 16.0,
+          "min": 2.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.93649
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.11
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 1134.71,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.12,
+            "court": 0.0
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 1134.26,
+          "ask": 1134.43,
+          "ecart": 0.17
+        },
+        "marge_calculateur_pct": {
+          "NETH25": 1.0,
+          "NETH25.r": 10.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 15:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Early Close 15:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "09:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "09:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "09:00",
+            "fermeture": "23:00",
+            "fermeture_quotidienne": [
+              "23:00",
+              "09:00"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "CA60": {
+      "symbole_fusion": "CA60",
+      "devise": "CAD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:10",
+          "marge_pct": 10.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 23:30",
+        "serveur_ete_gmt_plus_3": "Monday 09:00 - Friday 23:30",
+        "tableau_serveur_site_international": "Monday 09:00 - Friday 23:30",
+        "tableau_gmt_site_international": "Monday 07:00 - Friday 21:30",
+        "saison_du_tableau_serveur_international": "identique en hiver et en ete"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 16:15 - 16:30 and 23:30 - 09:00",
+        "serveur_ete_gmt_plus_3": "Daily 16:15 - 16:30 and 23:30 - 09:00",
+        "tableau_serveur_site_international": "Daily 16:15 - 16:30 and 23:30 - 09:00",
+        "tableau_gmt_site_international": "Daily 14:15 - 14:30 and 21:30 - 07:00"
+      },
+      "swap_long": -0.26,
+      "swap_court": 0.01,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 0.52,
+      "spread_min_annonce": 0.2,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=CA60&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=CA60&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Canada 60",
+        "calculateur": "CA60 (TSX 60)",
+        "horaires": "Canada 60"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "CAD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 0.52,
+          "devise": "CAD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.3604
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 2.52,
+          "prix_de_reference": 2065.01
+        },
+        "spread_en_points_mt5": {
+          "moyen": 52.0,
+          "min": 20.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 1.44294
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.07
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 2065.01,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.53,
+            "court": 0.17
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 2062.41,
+          "ask": 2062.81,
+          "ecart": 0.4
+        },
+        "marge_calculateur_pct": {
+          "CA60": 1.0,
+          "CA60.r": 10.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 1.443,
+            "2026-12-16": 0.138,
+            "2026-12-17": 0.133,
+            "2026-12-18": 0.016
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 20:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "Closed",
+          "2026-12-31": "",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "09:00",
+            "fermeture": "23:30",
+            "fermeture_quotidienne": [
+              "23:30",
+              "09:00"
+            ],
+            "pauses_en_seance": [
+              [
+                "16:15",
+                "16:30"
+              ]
+            ]
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "09:00",
+            "fermeture": "23:30",
+            "fermeture_quotidienne": [
+              "23:30",
+              "09:00"
+            ],
+            "pauses_en_seance": [
+              [
+                "16:15",
+                "16:30"
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "E35": {
+      "symbole_fusion": "E35",
+      "devise": "EUR",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:10",
+          "marge_pct": 10.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 21:00",
+        "serveur_ete_gmt_plus_3": "Monday 10:00 - Friday 22:00",
+        "tableau_serveur_site_international": "Monday 10:00 - Friday 22:00",
+        "tableau_gmt_site_international": "Monday 07:00 - Friday 19:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 21:01 - 09:00",
+        "serveur_ete_gmt_plus_3": "Daily 22:01 - 09:59",
+        "tableau_serveur_site_international": "Daily 22:01 - 09:59",
+        "tableau_gmt_site_international": "Daily 19:01 - 07:00"
+      },
+      "swap_long": -2.18,
+      "swap_court": -0.04,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 7.74,
+      "spread_min_annonce": 4.0,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=E35&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=E35&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "Spain 35",
+        "calculateur": "E35 (IBEX 35)",
+        "horaires": "IBEX 35"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 7.74,
+          "devise": "EUR"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 8.2649
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 4.06,
+          "prix_de_reference": 19041.4
+        },
+        "spread_en_points_mt5": {
+          "moyen": 774.0,
+          "min": 400.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 0.93649
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.11
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 19041.4,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.12,
+            "court": -0.08
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 19034.4,
+          "ask": 19041.4,
+          "ecart": 7.0
+        },
+        "marge_calculateur_pct": {
+          "E35": 1.0,
+          "E35.r": 10.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 2.064,
+            "2026-12-15": 2.601,
+            "2026-12-16": 0.0,
+            "2026-12-17": 0.0,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 15:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Early Close 15:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "09:00",
+            "fermeture": "21:00",
+            "fermeture_quotidienne": [
+              "21:01",
+              "09:00"
+            ],
+            "pauses_en_seance": []
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "10:00",
+            "fermeture": "22:00",
+            "fermeture_quotidienne": [
+              "22:01",
+              "09:59"
+            ],
+            "pauses_en_seance": []
+          }
+        }
+      }
+    },
+    "CHINAH": {
+      "symbole_fusion": "CHINAH",
+      "devise": "HKD",
+      "taille_contrat": 1,
+      "point": 0.01,
+      "valeur_tick": 0.01,
+      "lot_min": null,
+      "pas_lot": null,
+      "lot_max": 100,
+      "levier_par_entite": {
+        "VFSC_FSA_international": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "ASIC_retail": {
+          "levier": "1:10",
+          "marge_pct": 10.0,
+          "appel_de_marge_pct": 100,
+          "stop_out_pct": 50
+        },
+        "ASIC_pro": {
+          "levier": "1:100",
+          "marge_pct": 1.0,
+          "appel_de_marge_pct": 90,
+          "stop_out_pct": 20
+        },
+        "UE_CySEC_retail": {
+          "levier": "1:20 maximum",
+          "marge_pct": 5.0,
+          "stop_out_pct": 50,
+          "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
+        }
+      },
+      "heures": {
+        "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
+        "serveur_hiver_gmt_plus_2": "Monday 03:15 - 21:00 Friday",
+        "serveur_ete_gmt_plus_3": "Monday 04:15 - 22:00 Friday",
+        "tableau_serveur_site_international": "Monday 04:15 - Friday 22:00",
+        "tableau_gmt_site_international": "Monday 01:15 - Friday 19:00",
+        "saison_du_tableau_serveur_international": "horaire d'ete (GMT+3) : en hiver (GMT+2) lire 'serveur_hiver_gmt_plus_2'"
+      },
+      "pause": {
+        "serveur_hiver_gmt_plus_2": "Daily 06:00 - 08:00, 10:30 - 11:15, 21:00 - 03:15",
+        "serveur_ete_gmt_plus_3": "Daily 07:00 - 08:00, 11:30 - 12:15, 22:00 - 04:15",
+        "tableau_serveur_site_international": "Daily 07:00 - 08:00, 11:30 - 12:15, 22:00 - 04:15",
+        "tableau_gmt_site_international": "Daily 04:00 - 06:00, 08:30 - 09:15, 19:00 - 01:15"
+      },
+      "swap_long": -1.04,
+      "swap_court": 0.13,
+      "triple_swap": "vendredi",
+      "stops_level": null,
+      "spread_moyen_annonce": 2.0,
+      "spread_min_annonce": 0.8,
+      "commission": 0,
+      "sources": [
+        "https://fusionmarkets.com/Trading/Equity-Indices-CFD",
+        "https://fusionmarkets.com/Trading/Trading-conditions",
+        "https://fusionmarkets.com/Trading/Trading-calculators",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/symbol",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/swaps?symbol=CHINAH&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/api/fm-api/trading-calculators/pip-value?symbol=CHINAH&baseCurrency=usd&volumeInLots=1",
+        "https://fusionmarkets.com/faq/trading-questions",
+        "https://fusionmarkets.com/faq/mt4-mt5-questions",
+        "https://fusionmarkets.com/faq/general-information",
+        "https://fusionmarkets.com/posts/weekly-index-dividends",
+        "https://dtokjwo2y5tee.cloudfront.net/Dec_14_FM_Divi_2ed488cca6.png",
+        "https://fusionmarkets.com/au/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/Trading/Trading-conditions",
+        "https://fusionmarkets.com/eu/samples/_production_cysec/assets/Key_Information_Document-Indices_CFD_July_2026.pdf",
+        "https://d3rd6d4xrqp354.cloudfront.net/VFSC_Product_Disclosure_Statement_December_2026_ac874ba729.pdf",
+        "https://dtokjwo2y5tee.cloudfront.net/December_2026_FM_HH_1caa98ab04.png"
+      ],
+      "a_verifier": [
+        "symbole_fusion",
+        "taille_contrat",
+        "point",
+        "valeur_tick",
+        "lot_min",
+        "pas_lot",
+        "levier_par_entite",
+        "heures",
+        "pause",
+        "swap_long",
+        "swap_court",
+        "stops_level",
+        "spread_moyen_annonce"
+      ],
+      "nom": {
+        "page_indices": "China H Shares",
+        "calculateur": "CHINAH (HSCEI)",
+        "horaires": "China H-Shares"
+      },
+      "details": {
+        "decimales": 2,
+        "valeur_d_un_point_d_indice_par_lot": {
+          "valeur": 1,
+          "devise": "HKD"
+        },
+        "cout_du_spread_moyen_par_lot": {
+          "valeur": 2.0,
+          "devise": "HKD"
+        },
+        "cout_du_spread_moyen_par_lot_usd": {
+          "valeur": 0.2553
+        },
+        "spread_moyen_relatif": {
+          "points_de_base_du_prix": 2.65,
+          "prix_de_reference": 7535.72
+        },
+        "spread_en_points_mt5": {
+          "moyen": 200.0,
+          "min": 80.0
+        },
+        "ecart_spread_moyen_avec_la_demande": 0.0,
+        "taux_de_change_calculateur": {
+          "date": "2026-12-18",
+          "unites_de_devise_pour_1_usd": 7.8336
+        },
+        "pip_calculateur": {
+          "taille_du_pip": 0.1,
+          "valeur_1_lot_devise_de_cotation": 0.1,
+          "valeur_1_lot_en_usd": 0.01
+        },
+        "swap_reference": {
+          "date": "2026-12-18",
+          "prix_de_reference": 7535.72,
+          "type_indique": "Interest",
+          "taux_annuel_implicite_pct": {
+            "long": -4.97,
+            "court": 0.62
+          }
+        },
+        "instantane_calculateur": {
+          "releve_utc": "2026-12-18T15:58:33Z",
+          "bid": 7529.72,
+          "ask": 7531.52,
+          "ecart": 1.8
+        },
+        "marge_calculateur_pct": {
+          "CHINAH": 1.0,
+          "CHINAH.r": 10.0
+        },
+        "dividendes_semaine_du_2026-12-14": {
+          "par_jour": {
+            "2026-12-14": 0.0,
+            "2026-12-15": 0.0,
+            "2026-12-16": 0.0,
+            "2026-12-17": 3.583,
+            "2026-12-18": 0.0
+          },
+          "affichage_du_tableau": "montants indicatifs, susceptibles de changer"
+        },
+        "fetes_decembre_2026_heure_serveur_gmt_plus_2": {
+          "2026-12-24": "Early Close 06:00",
+          "2026-12-25": "Closed",
+          "2026-12-28": "",
+          "2026-12-31": "Early Close 06:00",
+          "2027-01-01": "Closed"
+        },
+        "seances_structurees": {
+          "hiver_gmt_plus_2": {
+            "ouverture": "03:15",
+            "fermeture": "21:00",
+            "fermeture_quotidienne": [
+              "21:00",
+              "03:15"
+            ],
+            "pauses_en_seance": [
+              [
+                "06:00",
+                "08:00"
+              ],
+              [
+                "10:30",
+                "11:15"
+              ]
+            ]
+          },
+          "ete_gmt_plus_3": {
+            "ouverture": "04:15",
+            "fermeture": "22:00",
+            "fermeture_quotidienne": [
+              "22:00",
+              "04:15"
+            ],
+            "pauses_en_seance": [
+              [
+                "07:00",
+                "08:00"
+              ],
+              [
+                "11:30",
+                "12:15"
+              ]
+            ]
+          }
+        }
+      }
+    }
+  }
+}

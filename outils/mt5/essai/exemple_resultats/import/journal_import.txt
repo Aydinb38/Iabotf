@@ -1,0 +1,19 @@
+=== journal du terminal (logs) ===
+DN	0	16:56:23.317	Startup	successfully initialized from start config "C:\MT5\scalpia\import_ESSAI_SC.ini"
+HL	0	16:56:23.566	Terminal	MetaTrader 5 x64 build 6415 started for MetaQuotes Ltd.
+EE	0	16:56:23.567	Terminal	Windows 11 build 22000 on Wine 12.0-rc2 Linux 6.18.44-fc-v2836, 4 x Intel Xeon @ 2.10GHz, AVX2, 14 / 15 Gb memory, 39 / 251 Gb disk, GMT+0
+LP	0	16:56:23.567	Terminal	C:\MT5
+KS	0	16:56:23.567	Terminal	launched with C:\MT5\scalpia\import_ESSAI_SC.ini
+JQ	0	16:56:23.584	MCP	started on 127.0.0.1:22346
+LP	2	16:56:23.807	MQL5.community	authorization failed
+HF	0	16:56:29.226	MQL5	15 inputs read from script 'ScalpIA\essai\ImporterTicks' set file "C:\MT5\MQL5\Presets\scalpia_import_ESSAI_SC.set"
+DH	0	16:56:29.555	Scripts	script ImporterTicks (EURUSD,M1) loaded successfully
+HG	0	16:56:30.458	Scripts	script ImporterTicks (EURUSD,M1) closes terminal with code 0
+LO	0	16:56:30.458	Scripts	script ImporterTicks (EURUSD,M1) removed
+PG	0	16:56:30.772	Terminal	exit with code 0
+JL	0	16:56:31.711	Terminal	stopped with 0
+GH	0	16:56:31.825	Terminal	shutdown with 0
+=== journal des programmes MQL5 (MQL5/logs) ===
+IE	0	16:56:29.621	ImporterTicks (EURUSD,M1)	ImporterTicks : fichier=scalpia\ESSAI_SC.csv symbole=ESSAI_SC digits=2 contrat=1.0000 devise=USD purge=oui
+EM	0	16:56:29.646	ImporterTicks (EURUSD,M1)	Purge : 6600 barres et 495218 ticks effaces
+MJ	0	16:56:30.457	ImporterTicks (EURUSD,M1)	ImporterTicks OK : 495218 ticks lus, 495218 importes, 0 rejetes, 0 hors ordre, 5 jours, 6600 barres M1, 0.8 s

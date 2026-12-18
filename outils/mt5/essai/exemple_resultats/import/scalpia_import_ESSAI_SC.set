@@ -1,0 +1,15 @@
+InpFichier=scalpia\ESSAI_SC.csv
+InpSymbole=ESSAI_SC
+InpGroupe=ScalpIA
+InpDigits=2
+InpTailleContrat=1
+InpDevise=USD
+InpVolumeMin=0.01
+InpVolumePas=0.01
+InpVolumeMax=100
+InpModeCalcul=4
+InpDecalageSec=0
+InpPurger=true
+InpFichierResultat=scalpia\ESSAI_SC_import.txt
+InpFichierBinaire=scalpia\ESSAI_SC.ticks
+InpSupprimer=false

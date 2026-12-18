@@ -94,6 +94,18 @@ def jour_de_seance(t_utc):
     return np.floor_divide(t + decalage_ny(t) + 7 * 3600, JOUR)
 
 
+def debut_journee(jour_ids):
+    """Instant UTC (secondes) du début de chaque journée de séance : 17:00 à New York, la veille de la date `jour`."""
+    j = np.asarray(jour_ids, dtype=np.int64)
+    approx = j * JOUR - 2 * 3600                      # proche de 17:00 NY la veille (22:00 UTC en hiver)
+    return j * JOUR - decalage_ny(approx) - 7 * 3600
+
+
+def fin_journee(jour_ids):
+    """Instant UTC de la fin de chaque journée de séance : 17:00 à New York, le jour `jour`."""
+    return debut_journee(np.asarray(jour_ids, dtype=np.int64) + 1)
+
+
 def date_iso(jour_unix) -> str:
     import datetime as _dt
     return (_dt.date(1970, 1, 1) + _dt.timedelta(days=int(jour_unix))).isoformat()

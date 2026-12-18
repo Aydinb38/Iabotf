@@ -1,0 +1,8 @@
+{
+ "_note": "Paramètres d'exécution du moteur de recherche, figés à l'étape 1. k_gliss : le glissement de stop attendu vaut k × l'écart-type du pas entre deux ticks (0,5826 = dépassement moyen d'une barrière par une marche au hasard, valeur théorique, non ajustée). demi_vie_gliss : mémoire de l'estimation de volatilité, en secondes cotées. attente_max : secondes d'attente d'une nouvelle cotation avant d'exécuter à la dernière connue. Vérifié contre le moteur exact au tick par outils/calibrer_moteur.py (rapports/etape1/calibrage_moteur.json).",
+ "k_gliss": 0.5826,
+ "demi_vie_gliss": 120,
+ "attente_max": 3,
+ "latence_reference_ms": 250,
+ "tolerance_en_spreads": 0.05
+}

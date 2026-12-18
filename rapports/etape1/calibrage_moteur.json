@@ -1,0 +1,512 @@
+{
+ "USTEC": {
+  "symbole": "USTEC",
+  "spread_annonce": 0.8,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 8.008084375141317,
+    "ecart_moyen_en_spreads": -0.02588755631387168,
+    "erreur_type_en_spreads": 0.009938729648618042,
+    "ecart_par_ordre_envoye_en_spreads": -0.043449682984731904,
+    "ecart_stops_serres_en_spreads": -0.05519920732174952,
+    "ecart_0ms_en_spreads": -0.033785099651329725,
+    "ecart_1000ms_en_spreads": -0.0032807768543924557,
+    "meme_issue_part": 0.980038907214751,
+    "echelle_identique_part": 0.9996666666666667,
+    "echelle_ecart_moyen_points": 1.0201133846718872e-05,
+    "rapport": "rapports/etape1/verif_moteur_USTEC_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.2440113354048572,
+    "ecart_moyen_en_spreads": 0.03589269912145836,
+    "erreur_type_en_spreads": 0.013294700295488886,
+    "ecart_par_ordre_envoye_en_spreads": 0.021651541280132847,
+    "ecart_stops_serres_en_spreads": 0.05611801788316846,
+    "ecart_0ms_en_spreads": 0.029839041280118484,
+    "ecart_1000ms_en_spreads": 0.05167614576301719,
+    "meme_issue_part": 0.963590391908976,
+    "echelle_identique_part": 0.9994166666666666,
+    "echelle_ecart_moyen_points": -0.00013325118238135907,
+    "rapport": "rapports/etape1/verif_moteur_USTEC_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.5868666488889784,
+    "ecart_moyen_en_spreads": 0.005653610867514492,
+    "erreur_type_en_spreads": 0.013427280588665848,
+    "ecart_par_ordre_envoye_en_spreads": -0.02288175049332873,
+    "ecart_stops_serres_en_spreads": -0.03319671498793451,
+    "ecart_0ms_en_spreads": 0.005639082840090926,
+    "ecart_1000ms_en_spreads": 0.026793728979597548,
+    "meme_issue_part": 0.9686913495990446,
+    "echelle_identique_part": 0.9995833333333334,
+    "echelle_ecart_moyen_points": -0.00017666748825113042,
+    "rapport": "rapports/etape1/verif_moteur_USTEC_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "US500": {
+  "symbole": "US500",
+  "spread_annonce": 0.32,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 5.1111696738710926,
+    "ecart_moyen_en_spreads": 0.025329568652174592,
+    "erreur_type_en_spreads": 0.007640875711735283,
+    "ecart_par_ordre_envoye_en_spreads": 0.019430250622594514,
+    "ecart_stops_serres_en_spreads": 0.013006308383675254,
+    "ecart_0ms_en_spreads": 0.021733636039244192,
+    "ecart_1000ms_en_spreads": 0.02725646588662589,
+    "meme_issue_part": 0.9894534192684356,
+    "echelle_identique_part": 0.99875,
+    "echelle_ecart_moyen_points": 1.5879217799974533e-05,
+    "rapport": "rapports/etape1/verif_moteur_US500_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.165565962215818,
+    "ecart_moyen_en_spreads": 0.034748025773828586,
+    "erreur_type_en_spreads": 0.009491639667881994,
+    "ecart_par_ordre_envoye_en_spreads": 0.03224738197767559,
+    "ecart_stops_serres_en_spreads": 0.017117752187253067,
+    "ecart_0ms_en_spreads": 0.04287238197766877,
+    "ecart_1000ms_en_spreads": 0.023950815832945,
+    "meme_issue_part": 0.9796635701732362,
+    "echelle_identique_part": 0.9986666666666667,
+    "echelle_ecart_moyen_points": 8.986067900425054e-06,
+    "rapport": "rapports/etape1/verif_moteur_US500_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.342443007250017,
+    "ecart_moyen_en_spreads": 0.03221471700170678,
+    "erreur_type_en_spreads": 0.009508616612400959,
+    "ecart_par_ordre_envoye_en_spreads": 0.023979410093004104,
+    "ecart_stops_serres_en_spreads": 0.054970012964671085,
+    "ecart_0ms_en_spreads": 0.02911743092632785,
+    "ecart_1000ms_en_spreads": 0.026849338090914658,
+    "meme_issue_part": 0.9821293732695696,
+    "echelle_identique_part": 0.99975,
+    "echelle_ecart_moyen_points": 1.8750143472289288e-05,
+    "rapport": "rapports/etape1/verif_moteur_US500_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "US30": {
+  "symbole": "US30",
+  "spread_annonce": 1.74,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 6.800991535130714,
+    "ecart_moyen_en_spreads": 0.0050482904876659185,
+    "erreur_type_en_spreads": 0.008450256694463868,
+    "ecart_par_ordre_envoye_en_spreads": -0.01137905873527109,
+    "ecart_stops_serres_en_spreads": -0.005540337493303902,
+    "ecart_0ms_en_spreads": 0.015447116673303557,
+    "ecart_1000ms_en_spreads": 0.005810584038284613,
+    "meme_issue_part": 0.9870766112002703,
+    "echelle_identique_part": 0.996,
+    "echelle_ecart_moyen_points": -3.333404221705568e-05,
+    "rapport": "rapports/etape1/verif_moteur_US30_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.3244792622758323,
+    "ecart_moyen_en_spreads": 0.0472839173428708,
+    "erreur_type_en_spreads": 0.011446289128661045,
+    "ecart_par_ordre_envoye_en_spreads": 0.04180471652198286,
+    "ecart_stops_serres_en_spreads": 0.04419955633930242,
+    "ecart_0ms_en_spreads": 0.045601651387896604,
+    "ecart_1000ms_en_spreads": 0.05380048097215111,
+    "meme_issue_part": 0.9762603808405335,
+    "echelle_identique_part": 0.9936666666666667,
+    "echelle_ecart_moyen_points": -0.00042007573316403264,
+    "rapport": "rapports/etape1/verif_moteur_US30_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.723633610706564,
+    "ecart_moyen_en_spreads": 0.018874013330839507,
+    "erreur_type_en_spreads": 0.009585643171683313,
+    "ecart_par_ordre_envoye_en_spreads": 0.011655783087783908,
+    "ecart_stops_serres_en_spreads": 0.023471468561067122,
+    "ecart_0ms_en_spreads": 0.019675898030345706,
+    "ecart_1000ms_en_spreads": 0.028384423731348554,
+    "meme_issue_part": 0.9821818793074466,
+    "echelle_identique_part": 0.9949166666666667,
+    "echelle_ecart_moyen_points": -0.0005101465013067902,
+    "rapport": "rapports/etape1/verif_moteur_US30_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "DE30": {
+  "symbole": "DE30",
+  "spread_annonce": 1.29,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 2.6528446648998156,
+    "ecart_moyen_en_spreads": 0.013125808055941253,
+    "erreur_type_en_spreads": 0.006561267255949311,
+    "ecart_par_ordre_envoye_en_spreads": 0.005108274582096887,
+    "ecart_stops_serres_en_spreads": 0.022326453027040675,
+    "ecart_0ms_en_spreads": 0.006209321994270966,
+    "ecart_1000ms_en_spreads": 0.015870369250441364,
+    "meme_issue_part": 0.9904282115869018,
+    "echelle_identique_part": 0.9965,
+    "echelle_ecart_moyen_points": -0.00025550106285683854,
+    "rapport": "rapports/etape1/verif_moteur_DE30_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.2766173473624103,
+    "ecart_moyen_en_spreads": 0.036779663996385645,
+    "erreur_type_en_spreads": 0.012110893868304978,
+    "ecart_par_ordre_envoye_en_spreads": 0.027508197697420363,
+    "ecart_stops_serres_en_spreads": 0.04432346205838698,
+    "ecart_0ms_en_spreads": 0.03285897289122056,
+    "ecart_1000ms_en_spreads": 0.02767416739733586,
+    "meme_issue_part": 0.9719979818365287,
+    "echelle_identique_part": 0.9955833333333334,
+    "echelle_ecart_moyen_points": 0.0016413473604378664,
+    "rapport": "rapports/etape1/verif_moteur_DE30_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.4322495020879613,
+    "ecart_moyen_en_spreads": 0.02145688831465719,
+    "erreur_type_en_spreads": 0.007889397198505671,
+    "ecart_par_ordre_envoye_en_spreads": 0.01653397347254354,
+    "ecart_stops_serres_en_spreads": 0.005794375137177844,
+    "ecart_0ms_en_spreads": 0.028959038072042028,
+    "ecart_1000ms_en_spreads": 0.03514212508512022,
+    "meme_issue_part": 0.9885076755305763,
+    "echelle_identique_part": 0.9964166666666666,
+    "echelle_ecart_moyen_points": 0.001209886899629445,
+    "rapport": "rapports/etape1/verif_moteur_DE30_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "UK100": {
+  "symbole": "UK100",
+  "spread_annonce": 1.2,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.8670243008544771,
+    "ecart_moyen_en_spreads": 0.006145704523594426,
+    "erreur_type_en_spreads": 0.003380790114343232,
+    "ecart_par_ordre_envoye_en_spreads": 0.005786711510975238,
+    "ecart_stops_serres_en_spreads": 0.015315975537826645,
+    "ecart_0ms_en_spreads": 0.005653849331752626,
+    "ecart_1000ms_en_spreads": 0.00448761755709133,
+    "meme_issue_part": 0.999083027675892,
+    "echelle_identique_part": 0.9985833333333334,
+    "echelle_ecart_moyen_points": 0.0005722835421456635,
+    "rapport": "rapports/etape1/verif_moteur_UK100_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.0274261287310171,
+    "ecart_moyen_en_spreads": 0.007126107909117105,
+    "erreur_type_en_spreads": 0.005007712813908953,
+    "ecart_par_ordre_envoye_en_spreads": 0.006706472030821703,
+    "ecart_stops_serres_en_spreads": 0.009601528138557705,
+    "ecart_0ms_en_spreads": 0.004366194253043874,
+    "ecart_1000ms_en_spreads": 0.005818725961774593,
+    "meme_issue_part": 0.9955814922884535,
+    "echelle_identique_part": 0.9975,
+    "echelle_ecart_moyen_points": 1.4958573555444351e-05,
+    "rapport": "rapports/etape1/verif_moteur_UK100_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.0205293099183774,
+    "ecart_moyen_en_spreads": 0.007610921011132992,
+    "erreur_type_en_spreads": 0.005294227948545585,
+    "ecart_par_ordre_envoye_en_spreads": 0.0062058419183895494,
+    "ecart_stops_serres_en_spreads": 0.005675746397804866,
+    "ecart_0ms_en_spreads": 0.004645772473946358,
+    "ecart_1000ms_en_spreads": 0.009210223971528401,
+    "meme_issue_part": 0.9974142964384018,
+    "echelle_identique_part": 0.9975,
+    "echelle_ecart_moyen_points": -0.0022354161679571617,
+    "rapport": "rapports/etape1/verif_moteur_UK100_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "FR40": {
+  "symbole": "FR40",
+  "spread_annonce": 1.05,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 2.2112597404028786,
+    "ecart_moyen_en_spreads": 0.015976567318508845,
+    "erreur_type_en_spreads": 0.004082004910803966,
+    "ecart_par_ordre_envoye_en_spreads": 0.014913027580217075,
+    "ecart_stops_serres_en_spreads": 0.040036595854622985,
+    "ecart_0ms_en_spreads": 0.01555275983038748,
+    "ecart_1000ms_en_spreads": 0.013365696555928806,
+    "meme_issue_part": 0.9977477477477478,
+    "echelle_identique_part": 0.9986666666666667,
+    "echelle_ecart_moyen_points": 3.7821298762385975e-05,
+    "rapport": "rapports/etape1/verif_moteur_FR40_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.1659185460915262,
+    "ecart_moyen_en_spreads": 0.014954165012731014,
+    "erreur_type_en_spreads": 0.006994867659862716,
+    "ecart_par_ordre_envoye_en_spreads": 0.013192543621932297,
+    "ecart_stops_serres_en_spreads": 0.021621509654148992,
+    "ecart_0ms_en_spreads": 0.01847587695526496,
+    "ecart_1000ms_en_spreads": 0.023438571341981455,
+    "meme_issue_part": 0.992653810835629,
+    "echelle_identique_part": 0.9965,
+    "echelle_ecart_moyen_points": 0.0002558954300105893,
+    "rapport": "rapports/etape1/verif_moteur_FR40_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.261133175197687,
+    "ecart_moyen_en_spreads": 0.020807240920078553,
+    "erreur_type_en_spreads": 0.004969113370229224,
+    "ecart_par_ordre_envoye_en_spreads": 0.020068283265989393,
+    "ecart_stops_serres_en_spreads": 0.03787846688300907,
+    "ecart_0ms_en_spreads": 0.02494487056757804,
+    "ecart_1000ms_en_spreads": 0.021469088312246,
+    "meme_issue_part": 0.9967462039045553,
+    "echelle_identique_part": 0.9973333333333333,
+    "echelle_ecart_moyen_points": -7.279606610331916e-05,
+    "rapport": "rapports/etape1/verif_moteur_FR40_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "STOXX50": {
+  "symbole": "STOXX50",
+  "spread_annonce": 1.43,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.8129384288747346,
+    "ecart_moyen_en_spreads": 0.009967274206674188,
+    "erreur_type_en_spreads": 0.00451925138621943,
+    "ecart_par_ordre_envoye_en_spreads": 0.009786186959528948,
+    "ecart_stops_serres_en_spreads": 0.011632012749130767,
+    "ecart_0ms_en_spreads": 0.010703203729022212,
+    "ecart_1000ms_en_spreads": 0.007184180393810644,
+    "meme_issue_part": 0.9992447944762111,
+    "echelle_identique_part": 0.9987059204141054,
+    "echelle_ecart_moyen_points": 0.00014933747611199392,
+    "rapport": "rapports/etape1/verif_moteur_STOXX50_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.4956213243694112,
+    "ecart_moyen_en_spreads": 0.004169281106847889,
+    "erreur_type_en_spreads": 0.003434836386272683,
+    "ecart_par_ordre_envoye_en_spreads": 0.003918238786571207,
+    "ecart_stops_serres_en_spreads": -0.003207408417221477,
+    "ecart_0ms_en_spreads": 0.007011478879808963,
+    "ecart_1000ms_en_spreads": 0.0020556363686751035,
+    "meme_issue_part": 0.9984996249062266,
+    "echelle_identique_part": 0.9928333333333333,
+    "echelle_ecart_moyen_points": 3.519568757698277e-05,
+    "rapport": "rapports/etape1/verif_moteur_STOXX50_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.5363117188514015,
+    "ecart_moyen_en_spreads": 0.006097868644435748,
+    "erreur_type_en_spreads": 0.0057629557497077,
+    "ecart_par_ordre_envoye_en_spreads": 0.005338346982909408,
+    "ecart_stops_serres_en_spreads": 0.02088339749480769,
+    "ecart_0ms_en_spreads": 0.007341332396568897,
+    "ecart_1000ms_en_spreads": 0.007137256838965783,
+    "meme_issue_part": 0.9984908288832134,
+    "echelle_identique_part": 0.9943155452436195,
+    "echelle_ecart_moyen_points": 0.00046244913782165245,
+    "rapport": "rapports/etape1/verif_moteur_STOXX50_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "AUS200": {
+  "symbole": "AUS200",
+  "spread_annonce": 1.0,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 1.5703409590105768,
+    "ecart_moyen_en_spreads": 0.015522564179428018,
+    "erreur_type_en_spreads": 0.0076599153529832735,
+    "ecart_par_ordre_envoye_en_spreads": 0.013387439478432347,
+    "ecart_stops_serres_en_spreads": 0.021446776520763468,
+    "ecart_0ms_en_spreads": 0.019597822630312227,
+    "ecart_1000ms_en_spreads": 0.021638930833984743,
+    "meme_issue_part": 0.9949073301051928,
+    "echelle_identique_part": 0.9975833333333334,
+    "echelle_ecart_moyen_points": 0.0005065606670982561,
+    "rapport": "rapports/etape1/verif_moteur_AUS200_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.258052029148077,
+    "ecart_moyen_en_spreads": 0.022402286275198,
+    "erreur_type_en_spreads": 0.007851288624691867,
+    "ecart_par_ordre_envoye_en_spreads": 0.021576518084347907,
+    "ecart_stops_serres_en_spreads": 0.019443543422822358,
+    "ecart_0ms_en_spreads": 0.019697768084347294,
+    "ecart_1000ms_en_spreads": 0.022127631629583106,
+    "meme_issue_part": 0.992494996664443,
+    "echelle_identique_part": 0.9901666666666666,
+    "echelle_ecart_moyen_points": -0.0005342218502699628,
+    "rapport": "rapports/etape1/verif_moteur_AUS200_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.2245188671316918,
+    "ecart_moyen_en_spreads": 0.00731385735932423,
+    "erreur_type_en_spreads": 0.007864356542972762,
+    "ecart_par_ordre_envoye_en_spreads": 0.007139488336747577,
+    "ecart_stops_serres_en_spreads": 0.009514162819186892,
+    "ecart_0ms_en_spreads": 0.005544894112512457,
+    "ecart_1000ms_en_spreads": 0.007264904897481371,
+    "meme_issue_part": 0.9927597955706985,
+    "echelle_identique_part": 0.9931943853679286,
+    "echelle_ecart_moyen_points": -0.0003955204872250035,
+    "rapport": "rapports/etape1/verif_moteur_AUS200_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "JP225": {
+  "symbole": "JP225",
+  "spread_annonce": 6.0,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 2.6143499443333416,
+    "ecart_moyen_en_spreads": 0.018936237538652517,
+    "erreur_type_en_spreads": 0.00549156116313726,
+    "ecart_par_ordre_envoye_en_spreads": 0.01629299734064706,
+    "ecart_stops_serres_en_spreads": 0.044798256530742236,
+    "ecart_0ms_en_spreads": 0.01837855666481816,
+    "ecart_1000ms_en_spreads": 0.015787815577926564,
+    "meme_issue_part": 0.9951565762004175,
+    "echelle_identique_part": 0.9464166666666667,
+    "echelle_ecart_moyen_points": -0.004620728874520258,
+    "rapport": "rapports/etape1/verif_moteur_JP225_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.7910590274004559,
+    "ecart_moyen_en_spreads": 0.0022803259733178175,
+    "erreur_type_en_spreads": 0.004355500979285849,
+    "ecart_par_ordre_envoye_en_spreads": 0.0021384692794866977,
+    "ecart_stops_serres_en_spreads": 0.0025599901594656454,
+    "ecart_0ms_en_spreads": 0.002625969279486172,
+    "ecart_1000ms_en_spreads": 0.008169423357986004,
+    "meme_issue_part": 0.9972497708142345,
+    "echelle_identique_part": 0.9383333333333334,
+    "echelle_ecart_moyen_points": 0.0010208332551659017,
+    "rapport": "rapports/etape1/verif_moteur_JP225_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 2.764320572571995,
+    "ecart_moyen_en_spreads": 0.01962562894408923,
+    "erreur_type_en_spreads": 0.008423184431286436,
+    "ecart_par_ordre_envoye_en_spreads": 0.016691913085416014,
+    "ecart_stops_serres_en_spreads": 0.03692488248276435,
+    "ecart_0ms_en_spreads": 0.026661634468943218,
+    "ecart_1000ms_en_spreads": 0.014865907490453597,
+    "meme_issue_part": 0.9881939211253454,
+    "echelle_identique_part": 0.94675,
+    "echelle_ecart_moyen_points": 0.005148888776692729,
+    "rapport": "rapports/etape1/verif_moteur_JP225_2024-08.json"
+   }
+  ],
+  "ok": true
+ },
+ "HK50": {
+  "symbole": "HK50",
+  "spread_annonce": 4.23,
+  "k_gliss": 0.5826,
+  "tolerance_en_spreads": 0.05,
+  "verifications": [
+   {
+    "mois": "2025-10",
+    "ticks_par_seconde_active": 2.0883820221572442,
+    "ecart_moyen_en_spreads": 0.0017806434108601648,
+    "erreur_type_en_spreads": 0.003882998137052237,
+    "ecart_par_ordre_envoye_en_spreads": 0.0009230890364738046,
+    "ecart_stops_serres_en_spreads": 0.007391972563770402,
+    "ecart_0ms_en_spreads": 0.001939046483278941,
+    "ecart_1000ms_en_spreads": 0.0035981831047254566,
+    "meme_issue_part": 0.9972479359519639,
+    "echelle_identique_part": 0.9653333333333334,
+    "echelle_ecart_moyen_points": -0.000891661893068832,
+    "rapport": "rapports/etape1/verif_moteur_HK50_2025-10.json"
+   },
+   {
+    "mois": "2022-03",
+    "ticks_par_seconde_active": 1.016491380030514,
+    "ecart_moyen_en_spreads": 0.02103487585459728,
+    "erreur_type_en_spreads": 0.006329067156139624,
+    "ecart_par_ordre_envoye_en_spreads": 0.020362440025715228,
+    "ecart_stops_serres_en_spreads": 0.027808195590894477,
+    "ecart_0ms_en_spreads": 0.021059445541870343,
+    "ecart_1000ms_en_spreads": 0.018934372766172797,
+    "meme_issue_part": 0.9934962061202368,
+    "echelle_identique_part": 0.9534166666666667,
+    "echelle_ecart_moyen_points": -0.0006181915339853728,
+    "rapport": "rapports/etape1/verif_moteur_HK50_2022-03.json"
+   },
+   {
+    "mois": "2024-08",
+    "ticks_par_seconde_active": 1.013624001287841,
+    "ecart_moyen_en_spreads": 0.004210092927387439,
+    "erreur_type_en_spreads": 0.003458469916426958,
+    "ecart_par_ordre_envoye_en_spreads": 0.004042724578566224,
+    "ecart_stops_serres_en_spreads": 0.006748168844640667,
+    "ecart_0ms_en_spreads": 0.0038165622460209214,
+    "ecart_1000ms_en_spreads": 0.0023082414937601013,
+    "meme_issue_part": 0.9990831805300884,
+    "echelle_identique_part": 0.9705,
+    "echelle_ecart_moyen_points": 0.0001433445155844592,
+    "rapport": "rapports/etape1/verif_moteur_HK50_2024-08.json"
+   }
+  ],
+  "ok": true
+ }
+}
