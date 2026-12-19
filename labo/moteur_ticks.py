@@ -145,13 +145,22 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
                     break
             j += 1
         if not fini:
+            # fin des données : position valorisée à la dernière cotation (jamais une sortie datée avant l'entrée)
             p_s[k] = mid[m - 1] - s * demi[m - 1]
-            t_s[k] = t[m - 1]
+            t_s[k] = t[m - 1] if t[m - 1] > t_e[k] else t_e[k]
             etat[k] = 6
     return etat, t_e, p_e, t_s, p_s, p_ref
 
 
+SANS_LIMITE = np.iinfo(np.int64).max // 4000      # plus grande heure limite (secondes) représentable en millisecondes
+
+
 def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min: float = 0.0) -> dict:
+    """Rejoue des ordres tick par tick. Les ticks doivent être dans l'ordre du temps (labo.donnees.acces.lire_ticks
+    les rend triés) : un temps qui recule est refusé, car la recherche du tick de décision serait fausse."""
+    t_ms = np.ascontiguousarray(t_ms, dtype=np.int64)
+    if t_ms.shape[0] > 1 and (np.diff(t_ms) < 0).any():
+        raise ValueError("ticks hors de l'ordre du temps : les trier avant de les donner au moteur au tick")
     t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)
     n = t_dec.shape[0]
 
@@ -161,9 +170,10 @@ def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min
             v = np.full(n, defaut)
         return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
 
+    t_limite = np.minimum(col("t_limite", np.int64, SANS_LIMITE), SANS_LIMITE)      # pas de débordement en millisecondes
     etat, t_e, p_e, t_s, p_s, p_ref = _simuler_ticks(
-        np.ascontiguousarray(t_ms, dtype=np.int64), np.ascontiguousarray(mid, dtype=np.float64),
+        t_ms, np.ascontiguousarray(mid, dtype=np.float64),
         np.ascontiguousarray(demi, dtype=np.float64), t_dec, col("sens", np.int64), col("tp", np.float64),
-        col("sl", np.float64), col("duree_max", np.int64, 0), col("t_limite", np.int64, np.iinfo(np.int64).max // 4000),
+        col("sl", np.float64), col("duree_max", np.int64, 0), np.ascontiguousarray(t_limite),
         int(latence_ms), float(dist_min))
     return {"etat": etat, "t_entree_ms": t_e, "prix_entree": p_e, "t_sortie_ms": t_s, "prix_sortie": p_s, "prix_ref": p_ref}

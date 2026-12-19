@@ -123,7 +123,8 @@ def charger_milieu(sym: str, debut: str, fin: str, motif: str = "", regard_contr
 
 
 def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple | None = None):
-    """Ticks bruts d'un mois UTC, quelle que soit l'archive d'origine : (t_ms, bid, ask, lignes rejetées).
+    """Ticks bruts d'un mois UTC, dans l'ordre du temps, quelle que soit l'archive d'origine :
+    (t_ms, bid, ask, lignes rejetées).
 
     Passe par le gardien (scellé, zone de contrôle) comme toute autre lecture."""
     d = _s(f"{y:04d}-{m:02d}-01")
@@ -133,10 +134,17 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
     source = couts.config()["symboles"].get(sym, {}).get("source", "exness")
     if source == "alpari":
         from labo.donnees import alpari
-        return alpari.lire_mois_utc(sym, y, m)
-    from labo.donnees.exness import lire_zip
-    zone = DOSSIER / "scelle" / "brut" if d >= scelle.debut_scelle() else DOSSIER / "brut"
-    return lire_zip(zone / sym / f"Exness_{sym}_{y}_{m:02d}.zip")
+        t, bid, ask, rejets = alpari.lire_mois_utc(sym, y, m)
+    else:
+        from labo.donnees.exness import lire_zip
+        zone = DOSSIER / "scelle" / "brut" if d >= scelle.debut_scelle() else DOSSIER / "brut"
+        t, bid, ask, rejets = lire_zip(zone / sym / f"Exness_{sym}_{y}_{m:02d}.zip")
+    # quelques archives contiennent des ticks hors de l'ordre du temps : on les remet en ordre (tri stable, comme
+    # labo/donnees/convertir.py), sinon le moteur au tick et la couche d'une seconde ne verraient pas le même marché
+    if t.shape[0] > 1 and (np.diff(t) < 0).any():
+        ordre = np.argsort(t, kind="stable")
+        t, bid, ask = t[ordre], bid[ordre], ask[ordre]
+    return t, bid, ask, rejets
 
 
 def meta_mois(sym: str, y: int, m: int) -> dict | None:

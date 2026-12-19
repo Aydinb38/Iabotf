@@ -34,7 +34,7 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from labo import barres, calendrier, marche, moteur  # noqa: E402
+from labo import barres, calendrier, etiquettes, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
 from outils import (boucle, causalite, comparer, empreintes, interdits, porte, reproduire, scelle, score,  # noqa: E402,F401
@@ -226,7 +226,10 @@ def pieges_stats() -> None:
 
 
 # ------------------------------------------------------------------ C. le moteur
-def _marche_synth(prix: list[float], demi: float = 0.5, debut: int = 1_700_000_040) -> dict:
+T0 = 1_700_000_040          # début d'une minute
+
+
+def _marche_synth(prix: list, demi: float = 0.5, debut: int = T0, gliss: float = 0.0, ticks: int = 1) -> dict:
     """Une cotation par seconde ; chaque élément est (ouverture, plus haut, plus bas, clôture) ou un prix seul."""
     o, h, l, c = [], [], [], []
     for x in prix:
@@ -236,63 +239,155 @@ def _marche_synth(prix: list[float], demi: float = 0.5, debut: int = 1_700_000_0
             o.append(x); h.append(x); l.append(x); c.append(x)
     n = len(prix)
     return {"sec": debut + np.arange(n, dtype=np.int64), "mo": np.array(o, float), "mh": np.array(h, float),
-            "ml": np.array(l, float), "mc": np.array(c, float), "demi": np.full(n, demi), "n": np.ones(n, np.int64)}
+            "ml": np.array(l, float), "mc": np.array(c, float), "demi": np.full(n, demi),
+            "n": np.full(n, ticks, np.int64), "gliss": np.full(n, gliss)}
+
+
+def _sim(m: dict, sens: int, tp: float, sl: float, duree: int, t: int = T0, **pm) -> dict:
+    """Un seul ordre, sans heure limite de séance."""
+    r = moteur.simuler(m, {"t_dec": np.array([t]), "sens": np.array([sens]), "tp": np.array([tp]), "sl": np.array([sl]),
+                           "duree_max": np.array([duree])}, sans_limite=True, **pm)
+    return {k: v[0] for k, v in r.items()}
 
 
 def pieges_moteur() -> None:
     print("C. Le moteur d'exécution")
-    t0 = 1_700_000_040
     # objectif à +5 depuis l'ask de décision (100,5) = 105,5 en bid, soit milieu 106,0 : touché mais pas dépassé
-    m = _marche_synth([100.0, 100.0, (100.0, 106.0, 100.0, 100.0)] + [100.0] * 200)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([50.0]),
-                           "duree_max": np.array([120])})
-    piege("C1 objectif seulement touché : pas de sortie gagnante", r["etat"][0] == moteur.TEMPS, f"issue : {moteur.MOTIFS[int(r['etat'][0])]}")
-    m = _marche_synth([100.0, 100.0, (100.0, 106.01, 100.0, 100.0)] + [100.0] * 200)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([50.0]),
-                           "duree_max": np.array([120])})
-    piege("C2 objectif dépassé : sortie au prix de l'objectif, pas mieux", r["etat"][0] == moteur.OBJECTIF and abs(r["prix_sortie"][0] - 105.5) < 1e-9,
-          f"sortie à {r['prix_sortie'][0]}")
+    r = _sim(_marche_synth([100.0, 100.0, (100.0, 106.0, 100.0, 100.0)] + [100.0] * 200), 1, 5.0, 50.0, 120)
+    piege("C1 objectif seulement touché : pas de sortie gagnante", r["etat"] == moteur.TEMPS, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
+    r = _sim(_marche_synth([100.0, 100.0, (100.0, 106.01, 100.0, 100.0)] + [100.0] * 200), 1, 5.0, 50.0, 120)
+    piege("C2 objectif dépassé : sortie au prix de l'objectif, pas mieux", r["etat"] == moteur.OBJECTIF and abs(r["prix_sortie"] - 105.5) < 1e-9,
+          f"sortie à {r['prix_sortie']}")
     # stop à 10 sous l'ask de décision = 90,5 ; le marché saute de 100 à 80 : exécution au prix suivant (79,5), pas à 90,5
-    m = _marche_synth([100.0, 100.0, 100.0, 80.0] + [80.0] * 100)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([50.0]), "sl": np.array([10.0]),
-                           "duree_max": np.array([0])})
-    piege("C3 stop sur un gap : exécuté au prix suivant disponible", r["etat"][0] == moteur.STOP_GAP and abs(r["prix_sortie"][0] - 79.5) < 1e-9,
-          f"stop à 90,5 exécuté à {r['prix_sortie'][0]}")
-    # délai : décision à 100, la cotation suivante est à 103 : l'achat se fait à 103,5 et non à 100,5
-    m = _marche_synth([100.0, 103.0] + [103.0] * 100)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([50.0]), "sl": np.array([50.0]),
-                           "duree_max": np.array([30])})
-    piege("C4 délai d'exécution : entrée au prix suivant, pas au prix vu", abs(r["prix_entree"][0] - 103.5) < 1e-9 and r["t_entree"][0] == t0 + 1,
-          f"entrée à {r['prix_entree'][0]}")
-    m = _marche_synth([100.0] * 300)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([-1]), "tp": np.array([50.0]), "sl": np.array([50.0]),
-                           "duree_max": np.array([60])})
-    perte = -1 * (r["prix_sortie"][0] - r["prix_entree"][0])
+    r = _sim(_marche_synth([100.0, 100.0, 100.0, 80.0] + [80.0] * 100), 1, 50.0, 10.0, 0)
+    piege("C3 stop sur un gap : exécuté au prix suivant disponible", r["etat"] == moteur.STOP_GAP and abs(r["prix_sortie"] - 79.5) < 1e-9,
+          f"stop à 90,5 exécuté à {r['prix_sortie']}")
+    # délai : le tick de décision cote 100, la dernière cotation de la seconde cote 103 : l'achat se fait à 103,5
+    r = _sim(_marche_synth([(100.0, 103.0, 100.0, 103.0)] + [103.0] * 100), 1, 50.0, 50.0, 30)
+    piege("C4 délai d'exécution : entrée à la dernière cotation de la seconde de décision, pas au prix vu",
+          abs(r["prix_entree"] - 103.5) < 1e-9 and r["t_entree"] == T0 and abs(r["prix_ref"] - 100.5) < 1e-9,
+          f"prix vu {r['prix_ref']}, entrée à {r['prix_entree']}")
+    r = _sim(_marche_synth([100.0] * 300), -1, 50.0, 50.0, 60)
+    perte = -1 * (r["prix_sortie"] - r["prix_entree"])
     piege("C5 marché immobile : on perd exactement le spread", abs(perte + 1.0) < 1e-9, f"résultat {perte} point (spread 1,0)")
     # même seconde : plus haut au-dessus de l'objectif ET plus bas sous le stop -> le stop d'abord
-    m = _marche_synth([100.0, 100.0, (100.0, 120.0, 80.0, 100.0)] + [100.0] * 50)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([5.0]),
-                           "duree_max": np.array([0])})
-    piege("C6 objectif et stop dans la même seconde : le stop d'abord", r["etat"][0] in (moteur.STOP, moteur.STOP_GAP), f"issue : {moteur.MOTIFS[int(r['etat'][0])]}")
-    # stop à l'intérieur du spread : ordre refusé
-    r = moteur.simuler(_marche_synth([100.0] * 50), {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]),
-                                                      "sl": np.array([0.5]), "duree_max": np.array([0])})
-    res7 = r["prix_sortie"][0] - r["prix_entree"][0]
-    piege("C7 niveau déjà dépassé à l'exécution : fermé aussitôt, le spread est perdu, jamais un gain", r["etat"][0] == moteur.IMMEDIAT
-          and abs(res7 + 1.0) < 1e-9, f"issue : {moteur.MOTIFS[int(r['etat'][0])]}, résultat {res7} point")
-    r = moteur.simuler(_marche_synth([100.0] * 50), {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]),
-                                                      "sl": np.array([0.5]), "duree_max": np.array([0])}, dist_min=2.0)
-    piege("C7b distance demandée sous le minimum du broker : ordre non envoyé", r["etat"][0] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'][0])]}")
+    r = _sim(_marche_synth([100.0, 100.0, (100.0, 120.0, 80.0, 100.0)] + [100.0] * 50), 1, 5.0, 5.0, 0)
+    piege("C6 objectif et stop dans la même seconde : le stop d'abord", r["etat"] in (moteur.STOP, moteur.STOP_GAP), f"issue : {moteur.MOTIFS[int(r['etat'])]}")
+    # stop à l'intérieur du spread : la position est fermée aussitôt et perd le spread
+    r = _sim(_marche_synth([100.0] * 50), 1, 5.0, 0.5, 0)
+    res7 = r["prix_sortie"] - r["prix_entree"]
+    piege("C7 niveau déjà dépassé à l'exécution : fermé aussitôt, le spread est perdu, jamais un gain", r["etat"] == moteur.IMMEDIAT
+          and abs(res7 + 1.0) < 1e-9, f"issue : {moteur.MOTIFS[int(r['etat'])]}, résultat {res7} point")
+    r = _sim(_marche_synth([100.0] * 50), 1, 5.0, 0.5, 0, dist_min=2.0)
+    piege("C7b distance demandée sous le minimum du broker : ordre non envoyé", r["etat"] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
     m = _marche_synth([100.0] * 50)
     m["sec"] = m["sec"] + 3600                               # aucune cotation dans la minute de décision
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([5.0]), "duree_max": np.array([0])})
-    piege("C8 aucune cotation dans la minute : pas de trade", r["etat"][0] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'][0])]}")
-    # glissement de stop : jamais mieux que le stop, jamais pire que le plus bas de la seconde
-    m = _marche_synth([100.0, 100.0, 100.0, (100.0, 100.0, 88.0, 95.0)] + [95.0] * 50)
-    m["gliss"] = np.full(m["sec"].shape[0], 0.7)
-    r = moteur.simuler(m, {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([50.0]), "sl": np.array([10.0]), "duree_max": np.array([0])})
-    piege("C9 stop dans la seconde : exécuté au stop moins le glissement", r["etat"][0] == moteur.STOP and abs(r["prix_sortie"][0] - (90.5 - 0.7)) < 1e-9,
-          f"stop à 90,5 exécuté à {r['prix_sortie'][0]}")
+    r = _sim(m, 1, 5.0, 5.0, 0)
+    piege("C8 aucune cotation dans la minute : pas de trade", r["etat"] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
+    # stop touché dans une seconde de 20 ticks : exécuté au stop moins le glissement attendu
+    prix9 = [100.0, 100.0, 100.0, (100.0, 100.0, 88.0, 95.0)] + [95.0] * 50
+    m = _marche_synth(prix9, gliss=0.7)
+    m["n"][3] = 20
+    r = _sim(m, 1, 50.0, 10.0, 0)
+    piege("C9 stop dans une seconde dense : exécuté au stop moins le glissement", r["etat"] == moteur.STOP and abs(r["prix_sortie"] - (90.5 - 0.7)) < 1e-9,
+          f"stop à 90,5 exécuté à {r['prix_sortie']}")
+    # la même seconde avec 1 ou 2 ticks : le tick qui touche le stop EST l'extrême de la seconde (87,5)
+    sorties = []
+    for ticks in (1, 2):
+        m = _marche_synth(prix9, gliss=0.7)
+        m["n"][3] = ticks
+        sorties.append(float(_sim(m, 1, 50.0, 10.0, 0)["prix_sortie"]))
+    piege("C10 stop touché dans une seconde à 1 ou 2 ticks : payé à l'extrême de la seconde", all(abs(x - 87.5) < 1e-9 for x in sorties),
+          f"stop à 90,5, plus bas 87,5 : exécuté à {sorties}")
+    # échéance au moment où le prix a sauté au-delà de l'objectif : jamais mieux que l'objectif
+    r = _sim(_marche_synth([100.0] * 10 + [130.0] * 50), 1, 5.0, 50.0, 10)
+    r2 = _sim(_marche_synth([100.0] * 10 + [(100.0, 100.0, 100.0, 130.0)] + [130.0] * 50), 1, 5.0, 50.0, 10)   # barre incohérente
+    piege("C11 sortie au temps au-delà de l'objectif : plafonnée à l'objectif", abs(r["prix_sortie"] - 105.5) < 1e-9 and abs(r2["prix_sortie"] - 105.5) < 1e-9,
+          f"objectif 105,5, cotation 129,5 à l'échéance : sortie à {r['prix_sortie']} ({moteur.MOTIFS[int(r['etat'])]}) et {r2['prix_sortie']} ({moteur.MOTIFS[int(r2['etat'])]})")
+    # marché incomplet ou ordres sans heure limite : erreur, pas de valeur par défaut silencieuse
+    refus = []
+    for retire in ("gliss", "n", "demi"):
+        m = _marche_synth([100.0] * 50)
+        del m[retire]
+        try:
+            _sim(m, 1, 5.0, 5.0, 0)
+            refus.append(False)
+        except KeyError:
+            refus.append(True)
+    try:
+        moteur.simuler(_marche_synth([100.0] * 50), {"t_dec": np.array([T0]), "sens": np.array([1]), "tp": np.array([5.0]),
+                                                     "sl": np.array([5.0]), "duree_max": np.array([0])})
+        refus.append(False)
+    except KeyError:
+        refus.append(True)
+    try:
+        etiquettes.echelle({k: v for k, v in _marche_synth([100.0] * 50).items() if k != "gliss"}, np.array([T0]), 1.0,
+                           np.array([1.0]), np.array([1.0]), np.array([10]))
+        refus.append(False)
+    except KeyError:
+        refus.append(True)
+    piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, ordres sans heure limite : erreur", all(refus),
+          f"refus : {refus} (gliss, n, demi, t_limite, échelle sans gliss)")
+    # un ordre décidé dans la seconde où la position précédente se ferme : au tick de décision elle est encore ouverte
+    m = _marche_synth([100.0] * 60 + [(100.0, 100.0, 80.0, 80.0)] + [80.0] * 120)
+    o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([1, 1]), "tp": np.array([50.0, 50.0]), "sl": np.array([10.0, 10.0]),
+         "duree_max": np.array([0, 0])}
+    res = moteur.simuler(m, o, sans_limite=True)
+    pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=1)
+    piege("C13 ordre décidé dans la seconde où la position précédente se ferme : non pris", res["t_sortie"][0] == T0 + 60
+          and pris.tolist() == [True, False], f"première position fermée à la seconde de la 2e décision ; ordres pris : {pris.tolist()}")
+    # touches exactes avec des prix non représentables en binaire (spread 0,8 ; multiples 2 à 40)
+    rng = np.random.default_rng(GRAINE + 31)
+    faux_tp, stops_vus, faux_tp_t, stops_vus_t, n_cas = 0, 0, 0, 0, 2000
+    for _ in range(n_cas):
+        c = int(rng.integers(2_000_000, 2_600_000))          # prix milieu en demi-centièmes (≈ 10000 à 13000 points)
+        k = int(rng.integers(2, 41))
+        mid, haut, bas = c / 200.0, (c + 160 + 160 * k) / 200.0, (c + 160 - 160 * k) / 200.0
+        dist = k * 0.8
+        for cas, extreme in (("tp", haut), ("sl", bas)):
+            barre = (mid, max(mid, extreme), min(mid, extreme), mid)
+            m = _marche_synth([mid, barre] + [mid] * 70, demi=0.4)
+            r = _sim(m, 1, dist if cas == "tp" else 50 * 0.8, dist if cas == "sl" else 50 * 0.8, 60)
+            tms = (T0 + np.arange(72, dtype=np.int64)) * 1000
+            mt = np.full(72, mid)
+            mt[1] = extreme
+            rt = moteur_ticks.simuler_ticks(tms, mt, np.full(72, 0.4), {"t_dec": np.array([T0]), "sens": np.array([1]),
+                                            "tp": np.array([dist if cas == "tp" else 40.0]), "sl": np.array([dist if cas == "sl" else 40.0]),
+                                            "duree_max": np.array([60])}, latence_ms=250)
+            if cas == "tp":
+                faux_tp += r["etat"] == moteur.OBJECTIF
+                faux_tp_t += rt["etat"][0] == 1
+            else:
+                stops_vus += r["etat"] in (moteur.STOP, moteur.STOP_GAP)
+                stops_vus_t += rt["etat"][0] == 2
+    piege("C14 objectif et stop touchés exactement (prix non représentables) : objectif non exécuté, stop déclenché",
+          faux_tp == 0 and stops_vus == n_cas and faux_tp_t == 0 and stops_vus_t == n_cas,
+          f"moteur rapide : {faux_tp} objectif(s) à tort, {stops_vus}/{n_cas} stops ; moteur au tick : {faux_tp_t} objectif(s) à tort, {stops_vus_t}/{n_cas} stops")
+    # silence de la source juste après la décision : l'échelle de passages et le moteur donnent le même trade
+    egal, details = True, []
+    for silence in (10, 900):
+        m = _marche_synth([100.0] * 3 + [80.0] * 4000)
+        m["sec"][3:] += silence
+        r = _sim(m, 1, 50.0, 10.0, 600)
+        ech = etiquettes.echelle(m, np.array([T0]), 1.0, np.array([5.0, 50.0]), np.array([10.0, 30.0]), np.array([120, 600]), trou_s=600, marge_s=180)
+        pnl, code, _ = etiquettes.issue(ech, 1, 0, 1, 1)
+        pm_ = float(r["prix_sortie"] - r["prix_entree"])
+        fin = int(marche.fin_cotation(m["sec"], np.array([T0]), 600)[0])
+        trou_ok = (int(ech["t_trou"][0]) == 2 and fin == T0 + 2) if silence > 600 else (int(ech["t_trou"][0]) == etiquettes.JAMAIS and fin == int(m["sec"][-1]))
+        egal &= abs(pm_ + 21.0) < 1e-9 and abs(float(pnl[0]) - pm_) < 1e-4 and int(code[0]) == 2 and trou_ok
+        details.append(f"silence {silence} s : moteur {pm_:+.1f}, échelle {float(pnl[0]):+.1f}, fin de cotation {fin - T0} s après la décision")
+    piege("C15 arrêt de cotation juste après la décision : échelle = moteur, stop payé au prix de reprise", egal, " | ".join(details))
+    # ajout à une position : « en gain » se juge à la cotation du tick de décision, pas au prix d'exécution
+    res_pris = []
+    for barre in ((99.0, 102.0, 99.0, 102.0), (102.0, 102.0, 99.0, 99.0)):
+        m = _marche_synth([100.0] * 60 + [barre] + [barre[3]] * 120)
+        o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([1, 1]), "tp": np.array([50.0, 50.0]), "sl": np.array([50.0, 50.0]),
+             "duree_max": np.array([0, 0])}
+        res = moteur.simuler(m, o, sans_limite=True)
+        res_pris.append(moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=2, ajout_si_gain=True).tolist())
+    piege("C16 ajout à une position en perte au tick de décision : refusé même si le prix remonte pendant le délai",
+          res_pris == [[True, False], [True, True]],
+          f"position en perte au tick puis hausse : {res_pris[0]} ; position en gain au tick puis baisse : {res_pris[1]}")
 
 
 # ------------------------------------------------------------------ D. le hasard et le futur (vraies données)

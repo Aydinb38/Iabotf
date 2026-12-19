@@ -7,9 +7,10 @@ théorique du dépassement moyen d'une barrière par une marche au hasard).
 Critère À UN SEUL CÔTÉ, au délai de référence (250 ms), en spreads par ordre envoyé (moteur rapide − moteur au tick) :
   1. chaque mois : écart moyen <= +tolérance (un moteur prudent ne gêne pas ; trop prudent = simple alerte) ;
   2. chaque mois, chaque profil jugé (stop serré, stop large, objectif serré, objectif large, minutes calmes,
-     minutes agitées, trades courts, trades longs) : écart − 2 erreurs types <= +tolérance ;
+     minutes agitées, trades courts, trades longs, stop serré en minutes agitées) : écart − 2 erreurs types <= +tolérance ;
   3. chaque mois : dépassement moyen du stop du moteur rapide >= celui du moteur au tick − tolérance ;
-  4. chaque mois : l'échelle de passages redonne les trades du moteur rapide (aucun code différent, même admission) ;
+  4. chaque mois : l'échelle de passages redonne les trades du moteur rapide rejoué sans heure limite (aucun code
+     différent, même admission), et l'heure limite ne change aucun ordre admis ;
   5. ensemble des mois de tous les indices : écart moyen de chaque profil jugé <= +tolérance, et écart moyen général
      <= +tolérance / 5.
 Le profil « fermé aussitôt » est écrit mais non jugé : il est défini par l'issue du moteur rapide lui-même (la
@@ -37,8 +38,9 @@ from outils import empreintes, verif_moteur  # noqa: E402
 
 RAPPORTS = RACINE / "rapports" / "etape1"
 PROFILS_JUGES = ("stop_serre", "stop_large", "objectif_serre", "objectif_large", "minutes_calmes", "minutes_agitees",
-                 "court_120s", "long_3600s")
+                 "court_120s", "long_3600s", "serre_et_agite")
 LATENCE = "latence_250ms"
+VERSION = 3          # format du rapport (3 : profil « stop serré en minutes agitées », échelle comparée sans heure limite)
 
 
 def juger_mois(v: dict, tol: float) -> dict:
@@ -57,6 +59,8 @@ def juger_mois(v: dict, tol: float) -> dict:
     if e["codes_differents"] or e["executes_moteur_seul"] or e["executes_echelle_seule"] or (e["admission_differente"] or 0) \
             or (e["ecart_abs_max_points"] or 0.0) > 1e-4:
         motifs.append(f"échelle différente du moteur : {e}")
+    if e.get("ordres_admis_changes_par_l_heure_limite"):
+        motifs.append(f"l'heure limite change {e['ordres_admis_changes_par_l_heure_limite']} ordre(s) admis")
     alertes = []
     if l["ecart_par_ordre_envoye_en_spreads"] < -3.0 * tol:
         alertes.append(f"moteur rapide très prudent ce mois-ci : {l['ecart_par_ordre_envoye_en_spreads']:+.4f}")
@@ -105,7 +109,7 @@ def ensemble(res: dict, tol: float) -> dict:
         motifs.append(f"écart moyen général {general:+.4f} > +{tol / 5.0}")
     profils = {}
     for nom in (*PROFILS_JUGES, "ferme_aussitot_s1"):
-        ps = [x["profils"][nom] for x in lignes if x["profils"][nom]["n"]]
+        ps = [x["profils"][nom] for x in lignes if x["profils"].get(nom, {}).get("n")]
         if not ps:
             continue
         wn = np.array([p["n"] for p in ps], dtype=float)
@@ -131,8 +135,8 @@ def main() -> int:
     RAPPORTS.mkdir(parents=True, exist_ok=True)
     fichier = RAPPORTS / ("calibrage_moteur_trous.json" if a.avec_trous else "calibrage_moteur.json")
     res = json.loads(fichier.read_text()) if fichier.exists() else {}
-    if res.get("_version") != 2:
-        res = {"_version": 2}
+    if res.get("_version") != VERSION:
+        res = {"_version": VERSION}
     tol = float(marche.config()["tolerance_en_spreads"])
     for s in syms:
         try:

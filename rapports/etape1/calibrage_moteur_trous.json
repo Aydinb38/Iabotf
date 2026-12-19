@@ -1,5 +1,5 @@
 {
- "_version": 2,
+ "_version": 3,
  "USTEC": {
   "symbole": "USTEC",
   "spread_annonce": 0.8,
@@ -56,6 +56,11 @@
       "ecart": -0.03678444262742635,
       "erreur_type": 0.013930708722456152
      },
+     "serre_et_agite": {
+      "n": 332,
+      "ecart": -0.03417729736844066,
+      "erreur_type": 0.1498461413518875
+     },
      "ferme_aussitot_s1": {
       "n": 260,
       "ecart": 0.2151884806380072,
@@ -66,12 +71,10 @@
     "depassement_stop_ticks_en_spreads": 0.20930722424059062,
     "meme_issue_part": 0.9840026942830681,
     "resultat_identique_part": 0.3132104066683506,
-    "echelle_identique_part": 0.993,
-    "echelle_codes_differents": 17,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.993, 'codes_differents': 17, 'ecart_moyen_points': 0.0022238914086407514, 'ecart_abs_max_points': 60.01000274658509, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_USTEC_2025-10_trous.json"
    },
@@ -123,6 +126,11 @@
       "n": 3021,
       "ecart": -0.01654924191627567,
       "erreur_type": 0.01573571441743351
+     },
+     "serre_et_agite": {
+      "n": 339,
+      "ecart": 0.02641599316291474,
+      "erreur_type": 0.1093972482719587
      },
      "ferme_aussitot_s1": {
       "n": 243,
@@ -190,6 +198,11 @@
       "ecart": -0.022644030033046287,
       "erreur_type": 0.025251129144544048
      },
+     "serre_et_agite": {
+      "n": 346,
+      "ecart": -0.24152728602606624,
+      "erreur_type": 0.0964596410139616
+     },
      "ferme_aussitot_s1": {
       "n": 322,
       "ecart": 0.11605233799107378,
@@ -200,72 +213,76 @@
     "depassement_stop_ticks_en_spreads": 0.41999867870343865,
     "meme_issue_part": 0.9841619378334886,
     "resultat_identique_part": 0.6985686457186415,
-    "echelle_identique_part": 0.9953333333333333,
-    "echelle_codes_differents": 15,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9953333333333333, 'codes_differents': 15, 'ecart_moyen_points': -0.018952422118351117, 'ecart_abs_max_points': 120.4996150015227, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_USTEC_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "_ensemble": {
   "ok": true,
   "motifs": [],
   "mois_verifies": 39,
   "mois_ecart_positif": 11,
-  "ecart_general_en_spreads": -0.003227152715458028,
-  "erreur_type_generale": 0.0006582502196584197,
+  "ecart_general_en_spreads": -0.003004498708725362,
+  "erreur_type_generale": 0.000643971339870416,
   "profils": {
    "stop_serre": {
     "n": 131235,
-    "ecart": -0.0092267335099482,
-    "erreur_type": 0.0012138887020561732,
+    "ecart": -0.008847057417855889,
+    "erreur_type": 0.0011945609502381433,
     "juge": true
    },
    "stop_large": {
     "n": 203619,
-    "ecart": -0.0009116149569547723,
-    "erreur_type": 0.001038726660785509,
+    "ecart": -0.0008143966848378794,
+    "erreur_type": 0.0010094588884955059,
     "juge": true
    },
    "objectif_serre": {
     "n": 130923,
-    "ecart": -0.002385116697911124,
-    "erreur_type": 0.001111079680690783,
+    "ecart": -0.002269058986589725,
+    "erreur_type": 0.001103866510278383,
     "juge": true
    },
    "objectif_large": {
     "n": 204828,
-    "ecart": -0.003874477886751318,
-    "erreur_type": 0.001071401028898706,
+    "ecart": -0.003660015285458131,
+    "erreur_type": 0.0010363810864403714,
     "juge": true
    },
    "minutes_calmes": {
     "n": 234000,
-    "ecart": -0.0017574972931727057,
-    "erreur_type": 0.000562283341710306,
+    "ecart": -0.0016230088037991457,
+    "erreur_type": 0.0005137213992131382,
     "juge": true
    },
    "minutes_agitees": {
     "n": 46800,
-    "ecart": -0.005661364056713325,
-    "erreur_type": 0.003733132503175076,
+    "ecart": -0.005568406191131137,
+    "erreur_type": 0.0037308576992601938,
     "juge": true
    },
    "court_120s": {
     "n": 116337,
-    "ecart": -0.0014186482966823029,
-    "erreur_type": 0.0013094636453220706,
+    "ecart": -0.001295383256216059,
+    "erreur_type": 0.0013026506923687804,
     "juge": true
    },
    "long_3600s": {
     "n": 117819,
-    "ecart": -0.003735051744010217,
-    "erreur_type": 0.0013769492065046675,
+    "ecart": -0.0035921874319442986,
+    "erreur_type": 0.0013141051726676548,
+    "juge": true
+   },
+   "serre_et_agite": {
+    "n": 13145,
+    "ecart": -0.023450722922477293,
+    "erreur_type": 0.007372776000147748,
     "juge": true
    },
    "ferme_aussitot_s1": {
@@ -275,9 +292,9 @@
     "juge": false
    }
   },
-  "resultat_identique_part_moyenne": 0.7242830729197635
+  "resultat_identique_part_moyenne": 0.724321745599136
  },
- "_empreinte_juges": "19c769e9cc039108da5e6216bff7d8a7356a374835bd168b8a28c01f2be50d45",
+ "_empreinte_juges": "389acff96bf333d44e8d9bc1422d059dc61e0ab58af8d692e96206596552a29b",
  "US500": {
   "symbole": "US500",
   "spread_annonce": 0.32,
@@ -334,6 +351,11 @@
       "ecart": 0.011381921933908471,
       "erreur_type": 0.010057978074328285
      },
+     "serre_et_agite": {
+      "n": 348,
+      "ecart": 0.05103228695880377,
+      "erreur_type": 0.05894488493894555
+     },
      "ferme_aussitot_s1": {
       "n": 68,
       "ecart": 0.3425807197424904,
@@ -344,12 +366,10 @@
     "depassement_stop_ticks_en_spreads": 0.31037618030658565,
     "meme_issue_part": 0.9959054065346369,
     "resultat_identique_part": 0.5731595220188853,
-    "echelle_identique_part": 0.9905,
-    "echelle_codes_differents": 11,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9905, 'codes_differents': 11, 'ecart_moyen_points': -0.0004141670085253611, 'ecart_abs_max_points': 9.595000190735846, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_US500_2025-10_trous.json"
    },
@@ -401,6 +421,11 @@
       "n": 3021,
       "ecart": 0.004353938438692786,
       "erreur_type": 0.009135161158088507
+     },
+     "serre_et_agite": {
+      "n": 319,
+      "ecart": -0.04583434933781222,
+      "erreur_type": 0.06002882518829602
      },
      "ferme_aussitot_s1": {
       "n": 77,
@@ -468,6 +493,11 @@
       "ecart": -0.0009292576350897565,
       "erreur_type": 0.009501362511017452
      },
+     "serre_et_agite": {
+      "n": 356,
+      "ecart": -0.07070233992413416,
+      "erreur_type": 0.055832037438495526
+     },
      "ferme_aussitot_s1": {
       "n": 117,
       "ecart": 0.13037128230378955,
@@ -478,17 +508,15 @@
     "depassement_stop_ticks_en_spreads": 0.34921125186820495,
     "meme_issue_part": 0.9942191689008043,
     "resultat_identique_part": 0.8057138069705094,
-    "echelle_identique_part": 0.992,
-    "echelle_codes_differents": 24,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.992, 'codes_differents': 24, 'ecart_moyen_points': -0.006433970291045008, 'ecart_abs_max_points': 16.526599864907197, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_US500_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "US30": {
   "symbole": "US30",
@@ -501,50 +529,55 @@
     "mois": "2025-10",
     "n_ordres": 12000,
     "ticks_par_seconde_active": 6.800991535130714,
-    "ecart_par_ordre_envoye_en_spreads": -0.012891055028380526,
-    "erreur_type_en_spreads": 0.00840426345912219,
-    "ecart_0ms_en_spreads": -0.009786089864579482,
-    "ecart_1000ms_en_spreads": -0.019430605890795444,
+    "ecart_par_ordre_envoye_en_spreads": -0.004207548765806553,
+    "erreur_type_en_spreads": 0.006507669864423433,
+    "ecart_0ms_en_spreads": 0.0008182719722344688,
+    "ecart_1000ms_en_spreads": -0.010747807543209415,
     "profils": {
      "stop_serre": {
       "n": 3365,
-      "ecart": -0.024800962254759733,
-      "erreur_type": 0.015566595236311771
+      "ecart": -0.009993594663159576,
+      "erreur_type": 0.013096429409287678
      },
      "stop_large": {
       "n": 5221,
-      "ecart": -0.006710050630674621,
-      "erreur_type": 0.014035031249735192
+      "ecart": -0.002918538018115802,
+      "erreur_type": 0.010286131313154185
      },
      "objectif_serre": {
       "n": 3357,
-      "ecart": -0.002693369029505064,
-      "erreur_type": 0.014159279695846145
+      "ecart": 0.0018328817120294974,
+      "erreur_type": 0.013273451417760195
      },
      "objectif_large": {
       "n": 5252,
-      "ecart": -0.010834104734362983,
-      "erreur_type": 0.01450810481248469
+      "ecart": -0.0024700632839286816,
+      "erreur_type": 0.009910266902709965
      },
      "minutes_calmes": {
       "n": 6000,
-      "ecart": -0.009687981514026627,
-      "erreur_type": 0.009447712355245885
+      "ecart": -0.004442930428457789,
+      "erreur_type": 0.0031277208518178026
      },
      "minutes_agitees": {
       "n": 1200,
-      "ecart": -0.05365317905547798,
-      "erreur_type": 0.0344441135908297
+      "ecart": -0.05002782229777267,
+      "erreur_type": 0.03406716496072827
      },
      "court_120s": {
       "n": 2983,
-      "ecart": -0.019632211523717323,
-      "erreur_type": 0.013667019927723196
+      "ecart": -0.014824874945533813,
+      "erreur_type": 0.012638013891190047
      },
      "long_3600s": {
       "n": 3021,
-      "ecart": 0.0046384724279134254,
-      "erreur_type": 0.021264939135115044
+      "ecart": 0.010210180598484235,
+      "erreur_type": 0.013963205819779594
+     },
+     "serre_et_agite": {
+      "n": 332,
+      "ecart": -0.15364324990097408,
+      "erreur_type": 0.058601363850059394
      },
      "ferme_aussitot_s1": {
       "n": 139,
@@ -553,15 +586,13 @@
      }
     },
     "depassement_stop_s1_en_spreads": 0.22615305566711,
-    "depassement_stop_ticks_en_spreads": 0.2357987559254448,
-    "meme_issue_part": 0.9925612848689772,
-    "resultat_identique_part": 0.4400676246830093,
-    "echelle_identique_part": 0.9924166666666666,
-    "echelle_codes_differents": 18,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9924166666666666, 'codes_differents': 18, 'ecart_moyen_points': -0.00842827530084098, 'ecart_abs_max_points': 58.00000366210588, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "depassement_stop_ticks_en_spreads": 0.24267269627521149,
+    "meme_issue_part": 0.9926236378876782,
+    "resultat_identique_part": 0.4415758591785415,
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_US30_2025-10_trous.json"
    },
@@ -613,6 +644,11 @@
       "n": 3021,
       "ecart": 0.008317838813485781,
       "erreur_type": 0.010928550372788937
+     },
+     "serre_et_agite": {
+      "n": 337,
+      "ecart": -0.02447444702929479,
+      "erreur_type": 0.06131409094643264
      },
      "ferme_aussitot_s1": {
       "n": 151,
@@ -680,6 +716,11 @@
       "ecart": -0.02011557658977983,
       "erreur_type": 0.011727905239141105
      },
+     "serre_et_agite": {
+      "n": 341,
+      "ecart": -0.10781495211410089,
+      "erreur_type": 0.07195986467020779
+     },
      "ferme_aussitot_s1": {
       "n": 139,
       "ecart": 0.19194146694806785,
@@ -690,17 +731,15 @@
     "depassement_stop_ticks_en_spreads": 0.31794699769484625,
     "meme_issue_part": 0.9917050691244239,
     "resultat_identique_part": 0.714201927105153,
-    "echelle_identique_part": 0.9925,
-    "echelle_codes_differents": 30,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9925, 'codes_differents': 30, 'ecart_moyen_points': -0.002651161980771723, 'ecart_abs_max_points': 88.92202118652494, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_US30_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "DE30": {
   "symbole": "DE30",
@@ -758,6 +797,11 @@
       "ecart": -0.018266711383285224,
       "erreur_type": 0.007087849870218189
      },
+     "serre_et_agite": {
+      "n": 325,
+      "ecart": -0.0486238248794963,
+      "erreur_type": 0.03288446842051591
+     },
      "ferme_aussitot_s1": {
       "n": 105,
       "ecart": -0.13455968521698053,
@@ -768,12 +812,10 @@
     "depassement_stop_ticks_en_spreads": 0.2485948003741577,
     "meme_issue_part": 0.9950586264656617,
     "resultat_identique_part": 0.5675879396984924,
-    "echelle_identique_part": 0.9898333333333333,
-    "echelle_codes_differents": 46,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9898333333333333, 'codes_differents': 46, 'ecart_moyen_points': -0.06371361971444815, 'ecart_abs_max_points': 175.31435668945298, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_DE30_2025-10_trous.json"
    },
@@ -825,6 +867,11 @@
       "n": 3021,
       "ecart": -0.016764142726338267,
       "erreur_type": 0.01011256838508783
+     },
+     "serre_et_agite": {
+      "n": 318,
+      "ecart": -0.05097486590239389,
+      "erreur_type": 0.052024871932665646
      },
      "ferme_aussitot_s1": {
       "n": 124,
@@ -892,6 +939,11 @@
       "ecart": -0.015553405424492725,
       "erreur_type": 0.009402591197736588
      },
+     "serre_et_agite": {
+      "n": 320,
+      "ecart": -0.07007288285653346,
+      "erreur_type": 0.038605436156450124
+     },
      "ferme_aussitot_s1": {
       "n": 68,
       "ecart": 0.146609797632225,
@@ -902,17 +954,15 @@
     "depassement_stop_ticks_en_spreads": 0.3390007719187283,
     "meme_issue_part": 0.9971562395449983,
     "resultat_identique_part": 0.7943292070926732,
-    "echelle_identique_part": 0.9891666666666666,
-    "echelle_codes_differents": 40,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9891666666666666, 'codes_differents': 40, 'ecart_moyen_points': -0.008939028571152129, 'ecart_abs_max_points': 128.80000030517317, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_DE30_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "UK100": {
   "symbole": "UK100",
@@ -970,6 +1020,11 @@
       "ecart": 0.0002513245343404158,
       "erreur_type": 0.003198835911967561
      },
+     "serre_et_agite": {
+      "n": 308,
+      "ecart": -0.010628304918565163,
+      "erreur_type": 0.016229463508171855
+     },
      "ferme_aussitot_s1": {
       "n": 3,
       "ecart": -0.7243835506035902,
@@ -980,12 +1035,10 @@
     "depassement_stop_ticks_en_spreads": 0.15361918023249774,
     "meme_issue_part": 0.9997499791649304,
     "resultat_identique_part": 0.7005583798649887,
-    "echelle_identique_part": 0.9845,
-    "echelle_codes_differents": 28,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9845, 'codes_differents': 28, 'ecart_moyen_points': -0.0180723840775281, 'ecart_abs_max_points': 73.58515047064725, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_UK100_2025-10_trous.json"
    },
@@ -1037,6 +1090,11 @@
       "n": 3021,
       "ecart": -0.001648805788850152,
       "erreur_type": 0.003731851952176768
+     },
+     "serre_et_agite": {
+      "n": 325,
+      "ecart": -0.009510802302563043,
+      "erreur_type": 0.015501327448830132
      },
      "ferme_aussitot_s1": {
       "n": 8,
@@ -1104,6 +1162,11 @@
       "ecart": 0.0006319540829026805,
       "erreur_type": 0.0028269307092355007
      },
+     "serre_et_agite": {
+      "n": 328,
+      "ecart": -0.02834317955537528,
+      "erreur_type": 0.016882448718038318
+     },
      "ferme_aussitot_s1": {
       "n": 17,
       "ecart": 0.3674150789586741,
@@ -1114,17 +1177,15 @@
     "depassement_stop_ticks_en_spreads": 0.22942172392500254,
     "meme_issue_part": 0.9990825688073395,
     "resultat_identique_part": 0.9717264386989157,
-    "echelle_identique_part": 0.9855,
-    "echelle_codes_differents": 38,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9855, 'codes_differents': 38, 'ecart_moyen_points': -0.003974657328243707, 'ecart_abs_max_points': 41.06597610473909, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_UK100_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "FR40": {
   "symbole": "FR40",
@@ -1182,6 +1243,11 @@
       "ecart": -0.002904381823219549,
       "erreur_type": 0.004734217350509569
      },
+     "serre_et_agite": {
+      "n": 347,
+      "ecart": 0.005905196443266733,
+      "erreur_type": 0.02004025969048498
+     },
      "ferme_aussitot_s1": {
       "n": 11,
       "ecart": 0.11551750249897162,
@@ -1192,12 +1258,10 @@
     "depassement_stop_ticks_en_spreads": 0.17251376489050418,
     "meme_issue_part": 0.9984161387129044,
     "resultat_identique_part": 0.6063687895965322,
-    "echelle_identique_part": 0.9795,
-    "echelle_codes_differents": 78,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9795, 'codes_differents': 78, 'ecart_moyen_points': -0.07963789774352288, 'ecart_abs_max_points': 66.10219604491976, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_FR40_2025-10_trous.json"
    },
@@ -1249,6 +1313,11 @@
       "n": 3021,
       "ecart": -0.00432473795577289,
       "erreur_type": 0.006734786673334807
+     },
+     "serre_et_agite": {
+      "n": 391,
+      "ecart": 0.0008636920343731446,
+      "erreur_type": 0.030920064632475503
      },
      "ferme_aussitot_s1": {
       "n": 45,
@@ -1316,6 +1385,11 @@
       "ecart": -0.005439200836173944,
       "erreur_type": 0.005705120197775938
      },
+     "serre_et_agite": {
+      "n": 327,
+      "ecart": -0.045759233097620526,
+      "erreur_type": 0.023038868358989776
+     },
      "ferme_aussitot_s1": {
       "n": 21,
       "ecart": -0.32505345147138487,
@@ -1326,17 +1400,15 @@
     "depassement_stop_ticks_en_spreads": 0.23860089215640062,
     "meme_issue_part": 0.9985820335307365,
     "resultat_identique_part": 0.8114104595879557,
-    "echelle_identique_part": 0.9805,
-    "echelle_codes_differents": 68,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9805, 'codes_differents': 68, 'ecart_moyen_points': -0.0197982768800565, 'ecart_abs_max_points': 53.64000183105509, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_FR40_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "STOXX50": {
   "symbole": "STOXX50",
@@ -1394,6 +1466,11 @@
       "ecart": 0.0014026767129322075,
       "erreur_type": 0.003193954366560069
      },
+     "serre_et_agite": {
+      "n": 312,
+      "ecart": 0.011910845195626513,
+      "erreur_type": 0.011926310683069093
+     },
      "ferme_aussitot_s1": {
       "n": 4,
       "ecart": -1.0000000000002252,
@@ -1404,12 +1481,10 @@
     "depassement_stop_ticks_en_spreads": 0.20916118676725073,
     "meme_issue_part": 1.0,
     "resultat_identique_part": 0.8097699233077692,
-    "echelle_identique_part": 0.9849166666666667,
-    "echelle_codes_differents": 32,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9849166666666667, 'codes_differents': 32, 'ecart_moyen_points': -0.0021873930628236783, 'ecart_abs_max_points': 49.370001678467816, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_STOXX50_2025-10_trous.json"
    },
@@ -1461,6 +1536,11 @@
       "n": 3021,
       "ecart": -0.001053987325471071,
       "erreur_type": 0.0033544079719392355
+     },
+     "serre_et_agite": {
+      "n": 340,
+      "ecart": 0.01772937230523749,
+      "erreur_type": 0.013146088874055818
      },
      "ferme_aussitot_s1": {
       "n": 2,
@@ -1528,6 +1608,11 @@
       "ecart": 0.0030103452047854813,
       "erreur_type": 0.004035139489532642
      },
+     "serre_et_agite": {
+      "n": 340,
+      "ecart": -0.0013523337996187526,
+      "erreur_type": 0.012921999161394516
+     },
      "ferme_aussitot_s1": {
       "n": 5,
       "ecart": -0.317204347590028,
@@ -1538,17 +1623,15 @@
     "depassement_stop_ticks_en_spreads": 0.2510624738105597,
     "meme_issue_part": 0.9995832291406185,
     "resultat_identique_part": 0.8378761357005918,
-    "echelle_identique_part": 0.9820833333333333,
-    "echelle_codes_differents": 35,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9820833333333333, 'codes_differents': 35, 'ecart_moyen_points': -0.010733488149806332, 'ecart_abs_max_points': 34.06526115417419, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_STOXX50_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "AUS200": {
   "symbole": "AUS200",
@@ -1606,6 +1689,11 @@
       "ecart": 0.006108892246399518,
       "erreur_type": 0.005801599285937226
      },
+     "serre_et_agite": {
+      "n": 321,
+      "ecart": -0.025478147762287334,
+      "erreur_type": 0.017872286613314744
+     },
      "ferme_aussitot_s1": {
       "n": 17,
       "ecart": 0.1995422606644619,
@@ -1616,12 +1704,10 @@
     "depassement_stop_ticks_en_spreads": 0.43981481411050033,
     "meme_issue_part": 0.9989989154917828,
     "resultat_identique_part": 0.7888545924751814,
-    "echelle_identique_part": 0.98325,
-    "echelle_codes_differents": 31,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.98325, 'codes_differents': 31, 'ecart_moyen_points': -0.009998863206570728, 'ecart_abs_max_points': 18.250000228881618, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_AUS200_2025-10_trous.json"
    },
@@ -1674,6 +1760,11 @@
       "ecart": -0.003443083434093753,
       "erreur_type": 0.00418384148094021
      },
+     "serre_et_agite": {
+      "n": 311,
+      "ecart": 0.018050218112082843,
+      "erreur_type": 0.018045168911984353
+     },
      "ferme_aussitot_s1": {
       "n": 15,
       "ecart": 0.25954077499070743,
@@ -1684,12 +1775,10 @@
     "depassement_stop_ticks_en_spreads": 0.4430878850955882,
     "meme_issue_part": 0.9989994163261903,
     "resultat_identique_part": 0.8877678645876761,
-    "echelle_identique_part": 0.9900833333333333,
-    "echelle_codes_differents": 28,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9900833333333333, 'codes_differents': 28, 'ecart_moyen_points': 0.0045153214036517935, 'ecart_abs_max_points': 30.605000076294345, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_AUS200_2022-03_trous.json"
    },
@@ -1742,6 +1831,11 @@
       "ecart": -0.0062095575112572545,
       "erreur_type": 0.0034891507160697364
      },
+     "serre_et_agite": {
+      "n": 322,
+      "ecart": 0.005201313610844179,
+      "erreur_type": 0.01712906368390861
+     },
      "ferme_aussitot_s1": {
       "n": 16,
       "ecart": 0.15407077374835654,
@@ -1752,17 +1846,15 @@
     "depassement_stop_ticks_en_spreads": 0.3908872965812066,
     "meme_issue_part": 0.9991659716430359,
     "resultat_identique_part": 0.9332777314428691,
-    "echelle_identique_part": 0.9778333333333333,
-    "echelle_codes_differents": 59,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9778333333333333, 'codes_differents': 59, 'ecart_moyen_points': -0.006203637020653566, 'ecart_abs_max_points': 34.445000533424114, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_AUS200_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "JP225": {
   "symbole": "JP225",
@@ -1820,6 +1912,11 @@
       "ecart": 0.006190703925167637,
       "erreur_type": 0.005327483602451627
      },
+     "serre_et_agite": {
+      "n": 332,
+      "ecart": -0.009444600463958973,
+      "erreur_type": 0.026270880682842602
+     },
      "ferme_aussitot_s1": {
       "n": 28,
       "ecart": -0.043164483903709375,
@@ -1830,12 +1927,10 @@
     "depassement_stop_ticks_en_spreads": 0.26392648570256055,
     "meme_issue_part": 0.9985812051410449,
     "resultat_identique_part": 0.5776998831580704,
-    "echelle_identique_part": 0.99075,
-    "echelle_codes_differents": 13,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.99075, 'codes_differents': 13, 'ecart_moyen_points': -0.02388992126558119, 'ecart_abs_max_points': 81.899998474124, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_JP225_2025-10_trous.json"
    },
@@ -1887,6 +1982,11 @@
       "n": 3021,
       "ecart": -0.00021715762471349927,
       "erreur_type": 0.0038354639193313583
+     },
+     "serre_et_agite": {
+      "n": 349,
+      "ecart": 0.016453608938609716,
+      "erreur_type": 0.014740486634682014
      },
      "ferme_aussitot_s1": {
       "n": 3,
@@ -1954,6 +2054,11 @@
       "ecart": 0.00914096319333931,
       "erreur_type": 0.009581471554369394
      },
+     "serre_et_agite": {
+      "n": 340,
+      "ecart": -0.048233115882292746,
+      "erreur_type": 0.03964089759513581
+     },
      "ferme_aussitot_s1": {
       "n": 89,
       "ecart": -0.11022166486229575,
@@ -1964,17 +2069,15 @@
     "depassement_stop_ticks_en_spreads": 0.28881771409134743,
     "meme_issue_part": 0.9951472556894244,
     "resultat_identique_part": 0.6453313253012049,
-    "echelle_identique_part": 0.991,
-    "echelle_codes_differents": 12,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.991, 'codes_differents': 12, 'ecart_moyen_points': -0.007308454878383433, 'ecart_abs_max_points': 97.70754083399174, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_JP225_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "HK50": {
   "symbole": "HK50",
@@ -2032,6 +2135,11 @@
       "ecart": -0.000606419859267409,
       "erreur_type": 0.0048486157945428635
      },
+     "serre_et_agite": {
+      "n": 349,
+      "ecart": -0.023224528161489878,
+      "erreur_type": 0.025235646739791076
+     },
      "ferme_aussitot_s1": {
       "n": 12,
       "ecart": 0.6845397555479464,
@@ -2042,12 +2150,10 @@
     "depassement_stop_ticks_en_spreads": 0.10672555797446562,
     "meme_issue_part": 0.998749895824652,
     "resultat_identique_part": 0.5104592049337445,
-    "echelle_identique_part": 0.9531666666666667,
-    "echelle_codes_differents": 78,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9531666666666667, 'codes_differents': 78, 'ecart_moyen_points': -0.19476579768304664, 'ecart_abs_max_points': 224.50000732421904, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_HK50_2025-10_trous.json"
    },
@@ -2100,6 +2206,11 @@
       "ecart": 0.0003247604738256791,
       "erreur_type": 0.003516469901491411
      },
+     "serre_et_agite": {
+      "n": 338,
+      "ecart": -0.0019125061311489233,
+      "erreur_type": 0.018129793605711375
+     },
      "ferme_aussitot_s1": {
       "n": 11,
       "ecart": 0.8459041188792191,
@@ -2110,12 +2221,10 @@
     "depassement_stop_ticks_en_spreads": 0.265001357866502,
     "meme_issue_part": 0.9992498124531133,
     "resultat_identique_part": 0.9695757272651496,
-    "echelle_identique_part": 0.9631666666666666,
-    "echelle_codes_differents": 123,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9631666666666666, 'codes_differents': 123, 'ecart_moyen_points': 0.16305469723940216, 'ecart_abs_max_points': 161.49999755859608, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_HK50_2022-03_trous.json"
    },
@@ -2168,6 +2277,11 @@
       "ecart": -0.0019404695240156525,
       "erreur_type": 0.002042832780269382
      },
+     "serre_et_agite": {
+      "n": 337,
+      "ecart": 0.0017274519850170996,
+      "erreur_type": 0.015171271093419382
+     },
      "ferme_aussitot_s1": {
       "n": 2,
       "ecart": -0.9999999999998155,
@@ -2178,17 +2292,15 @@
     "depassement_stop_ticks_en_spreads": 0.1590835019991681,
     "meme_issue_part": 1.0,
     "resultat_identique_part": 0.9707402467489163,
-    "echelle_identique_part": 0.942,
-    "echelle_codes_differents": 92,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.942, 'codes_differents': 92, 'ecart_moyen_points': 0.002787903639824284, 'ecart_abs_max_points': 67.35000122070778, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_HK50_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "NETH25": {
   "symbole": "NETH25",
@@ -2246,6 +2358,11 @@
       "ecart": -0.0027406584402911703,
       "erreur_type": 0.0057061581874682625
      },
+     "serre_et_agite": {
+      "n": 353,
+      "ecart": 0.010099719184919993,
+      "erreur_type": 0.014531672017004857
+     },
      "ferme_aussitot_s1": {
       "n": 4,
       "ecart": 1.6107179709395396,
@@ -2256,12 +2373,10 @@
     "depassement_stop_ticks_en_spreads": 0.2557365584788439,
     "meme_issue_part": 0.9981666666666666,
     "resultat_identique_part": 0.759,
-    "echelle_identique_part": 0.97775,
-    "echelle_codes_differents": 106,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.97775, 'codes_differents': 106, 'ecart_moyen_points': -0.009105884220787319, 'ecart_abs_max_points': 7.710856812440511, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_NETH25_2025-10_trous.json"
    },
@@ -2314,6 +2429,11 @@
       "ecart": -0.006091087431345428,
       "erreur_type": 0.0034256478734039767
      },
+     "serre_et_agite": {
+      "n": 363,
+      "ecart": -0.002095537681644002,
+      "erreur_type": 0.012972583771894398
+     },
      "ferme_aussitot_s1": {
       "n": 2,
       "ecart": 0.9215569339108574,
@@ -2324,12 +2444,10 @@
     "depassement_stop_ticks_en_spreads": 0.19056510989644565,
     "meme_issue_part": 0.9995833333333334,
     "resultat_identique_part": 0.6913333333333334,
-    "echelle_identique_part": 0.9790833333333333,
-    "echelle_codes_differents": 51,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9790833333333333, 'codes_differents': 51, 'ecart_moyen_points': 5.516483005188829e-05, 'ecart_abs_max_points': 4.243749377650829, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_NETH25_2024-04_trous.json"
    },
@@ -2382,6 +2500,11 @@
       "ecart": -0.01205771295895741,
       "erreur_type": 0.006436187194307594
      },
+     "serre_et_agite": {
+      "n": 338,
+      "ecart": -0.021100797447302515,
+      "erreur_type": 0.018338436170953588
+     },
      "ferme_aussitot_s1": {
       "n": 8,
       "ecart": -0.2566185335983001,
@@ -2392,17 +2515,15 @@
     "depassement_stop_ticks_en_spreads": 0.27946256807057657,
     "meme_issue_part": 0.9985,
     "resultat_identique_part": 0.7150833333333333,
-    "echelle_identique_part": 0.9788333333333333,
-    "echelle_codes_differents": 58,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9788333333333333, 'codes_differents': 58, 'ecart_moyen_points': -0.0020425201002697863, 'ecart_abs_max_points': 4.643757750467686, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_NETH25_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  },
  "SPN35": {
   "symbole": "SPN35",
@@ -2459,6 +2580,11 @@
       "n": 3021,
       "ecart": -0.005695056040575372,
       "erreur_type": 0.0033988603671695045
+     },
+     "serre_et_agite": {
+      "n": 338,
+      "ecart": -0.001124561531378426,
+      "erreur_type": 0.005046647220182488
      },
      "ferme_aussitot_s1": {
       "n": 0,
@@ -2526,6 +2652,11 @@
       "ecart": 0.0008041950948822383,
       "erreur_type": 0.0021109572233799744
      },
+     "serre_et_agite": {
+      "n": 338,
+      "ecart": -0.00022766444995676698,
+      "erreur_type": 0.011500388026843484
+     },
      "ferme_aussitot_s1": {
       "n": 2,
       "ecart": -0.9999999999999927,
@@ -2591,6 +2722,11 @@
       "n": 3021,
       "ecart": 0.004166482206516331,
       "erreur_type": 0.0035201971691555356
+     },
+     "serre_et_agite": {
+      "n": 327,
+      "ecart": -0.019058891910434233,
+      "erreur_type": 0.02434586154542209
      },
      "ferme_aussitot_s1": {
       "n": 3,
@@ -2668,6 +2804,11 @@
       "ecart": -0.001303615040067466,
       "erreur_type": 0.005094205121653393
      },
+     "serre_et_agite": {
+      "n": 361,
+      "ecart": 0.020313329545488888,
+      "erreur_type": 0.03001249610074302
+     },
      "ferme_aussitot_s1": {
       "n": 9,
       "ecart": 0.5860421894473933,
@@ -2678,12 +2819,10 @@
     "depassement_stop_ticks_en_spreads": 0.13513901160708514,
     "meme_issue_part": 0.998416402733789,
     "resultat_identique_part": 0.5991831971995333,
-    "echelle_identique_part": 0.94825,
-    "echelle_codes_differents": 91,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.94825, 'codes_differents': 91, 'ecart_moyen_points': -0.05988923402501386, 'ecart_abs_max_points': 97.60000038146973, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_CHINAH_2025-10_trous.json"
    },
@@ -2736,6 +2875,11 @@
       "ecart": 0.002863776452831226,
       "erreur_type": 0.003557450408929992
      },
+     "serre_et_agite": {
+      "n": 350,
+      "ecart": 0.01688219378725263,
+      "erreur_type": 0.0206724859478576
+     },
      "ferme_aussitot_s1": {
       "n": 8,
       "ecart": 0.7120099919028873,
@@ -2746,12 +2890,10 @@
     "depassement_stop_ticks_en_spreads": 0.11286010538020365,
     "meme_issue_part": 0.9992499374947912,
     "resultat_identique_part": 0.6638886573881156,
-    "echelle_identique_part": 0.9414166666666667,
-    "echelle_codes_differents": 56,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9414166666666667, 'codes_differents': 56, 'ecart_moyen_points': -0.012652316980081096, 'ecart_abs_max_points': 20.577675056457338, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_CHINAH_2024-04_trous.json"
    },
@@ -2804,6 +2946,11 @@
       "ecart": -0.005972523828515488,
       "erreur_type": 0.0042794385247112
      },
+     "serre_et_agite": {
+      "n": 347,
+      "ecart": -0.029477529441552117,
+      "erreur_type": 0.021161352013091203
+     },
      "ferme_aussitot_s1": {
       "n": 5,
       "ecart": 0.45851511002295436,
@@ -2814,16 +2961,14 @@
     "depassement_stop_ticks_en_spreads": 0.11729438698914384,
     "meme_issue_part": 0.99925,
     "resultat_identique_part": 0.7204166666666667,
-    "echelle_identique_part": 0.9423333333333334,
-    "echelle_codes_differents": 76,
-    "ok": false,
-    "motifs": [
-     "échelle différente du moteur : {'n': 12000, 'identiques_part': 0.9423333333333334, 'codes_differents': 76, 'ecart_moyen_points': 0.002777324988492842, 'ecart_abs_max_points': 25.0, 'executes_moteur_seul': 0, 'executes_echelle_seule': 0, 'admission_differente': None}"
-    ],
+    "echelle_identique_part": 1.0,
+    "echelle_codes_differents": 0,
+    "ok": true,
+    "motifs": [],
     "alertes": [],
     "rapport": "rapports/etape1/verif_moteur_CHINAH_2024-08_trous.json"
    }
   ],
-  "ok": false
+  "ok": true
  }
 }

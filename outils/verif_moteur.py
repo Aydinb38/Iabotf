@@ -10,11 +10,12 @@ gardées et les deux moteurs traversent les silences. Le moteur exact rejoue cha
   * l'écart moyen par ordre ENVOYÉ (moteur rapide − moteur au tick ; un ordre refusé compte 0) : positif = le
     moteur rapide est trop favorable ;
   * le même écart sur des profils fixes (stop serré, stop large, objectif serré, minutes calmes, minutes agitées,
-    trades courts, trades longs, ordres fermés aussitôt) ;
+    trades courts, trades longs, stop serré en minutes agitées, ordres fermés aussitôt) ;
   * le dépassement moyen du stop dans chaque moteur ;
   * la part des ordres au résultat identique à un centième de spread près.
 
-On vérifie aussi que l'échelle de passages (labo/etiquettes.py) redonne exactement les trades du moteur rapide.
+On vérifie aussi que l'échelle de passages (labo/etiquettes.py) redonne exactement les trades du moteur rapide
+rejoué sans heure limite (l'échelle ne connaît pas la fin de séance), et que l'heure limite ne change aucun ordre admis.
 Le jugement (critère à un seul côté) est rendu par outils/calibrer_moteur.py.
 
 Usage : python outils/verif_moteur.py USTEC 2025-10 [--n 12000] [--avec-trous]
@@ -106,7 +107,9 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
         "tous": np.ones(n, bool), "stop_serre": MULTIPLES[ksl] <= 3.0, "stop_large": MULTIPLES[ksl] >= 12.0,
         "objectif_serre": MULTIPLES[ktp] <= 3.0, "objectif_large": MULTIPLES[ktp] >= 12.0,
         "minutes_calmes": agit <= q_calme, "minutes_agitees": agit >= q_agite,
-        "court_120s": DUREES[kh] == 120, "long_3600s": DUREES[kh] == 3600, "ferme_aussitot_s1": r1["etat"] == moteur.IMMEDIAT,
+        "court_120s": DUREES[kh] == 120, "long_3600s": DUREES[kh] == 3600,
+        "serre_et_agite": (MULTIPLES[ksl] <= 3.0) & (agit >= q_agite),
+        "ferme_aussitot_s1": r1["etat"] == moteur.IMMEDIAT,
     }
     for lat in LATENCES:
         r0 = moteur_ticks.simuler_ticks(t, mid, demi_t, ordres, latence_ms=lat, dist_min=pm["dist_min"])
@@ -149,16 +152,23 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
                         pp, cc, _ = etiquettes.issue(ech, i, j, h, sens_)
                         pnl_e[msk] = pp[msk]
                         code_e[msk] = cc[msk]
-    ok = (r1["etat"] > 0) & np.isfinite(pnl_e)
-    p1 = s * (r1["prix_sortie"] - r1["prix_entree"])
+    # l'échelle ne connaît pas l'heure limite de séance : on la compare au moteur rapide rejoué SANS heure limite,
+    # sur toutes les décisions tirées (les deux doivent donner exactement les mêmes trades)
+    r2 = moteur.simuler(M, {k: v for k, v in ordres.items() if k != "t_limite"}, sans_limite=True, **pm)
+    ok = (r2["etat"] > 0) & np.isfinite(pnl_e)
+    p1 = s * (r2["prix_sortie"] - r2["prix_entree"])
     de = (pnl_e - p1)[ok]
-    e1 = np.where(r1["etat"] == 3, 2, np.where(r1["etat"] == 5, 4, r1["etat"]))
+    e1 = np.where(r2["etat"] == 3, 2, np.where((r2["etat"] == 5) | (r2["etat"] == 6), 4, r2["etat"]))
+    # sur les décisions admises, l'heure limite ne joue jamais : le moteur avec et sans heure limite est le même
+    adm = L["admis"](DUREES[kh])[garde] if avec_trous else np.ones(n, bool)
+    limite_joue = int((adm & ((r1["etat"] != r2["etat"]) | (np.abs(r1["prix_sortie"] - r2["prix_sortie"]) > 1e-9))).sum())
     res["echelle_vs_moteur_s1"] = {
         "n": int(ok.sum()), "identiques_part": float((np.abs(de) < 1e-4).mean()) if ok.any() else None,
         "codes_differents": int((e1[ok] != code_e[ok]).sum()),
         "ecart_moyen_points": float(de.mean()) if ok.any() else None, "ecart_abs_max_points": float(np.abs(de).max()) if ok.any() else None,
-        "executes_moteur_seul": int(((r1["etat"] > 0) & ~np.isfinite(pnl_e)).sum()),
-        "executes_echelle_seule": int(((r1["etat"] == 0) & np.isfinite(pnl_e)).sum()),
+        "executes_moteur_seul": int(((r2["etat"] > 0) & ~np.isfinite(pnl_e)).sum()),
+        "executes_echelle_seule": int(((r2["etat"] == 0) & np.isfinite(pnl_e)).sum()),
+        "ordres_admis_changes_par_l_heure_limite": limite_joue,
         "admission_differente": int((ech["valide"] & (ech["t_trou"].astype(np.int64) >= DUREES[kh] + int(cm["marge_admission_s"]))
                                      != (ech["valide"] & L["admis"](DUREES[kh])[garde] if avec_trous else ech["valide"])).sum()) if not avec_trous else None,
     }

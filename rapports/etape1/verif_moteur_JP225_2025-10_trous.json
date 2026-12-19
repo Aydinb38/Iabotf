@@ -87,6 +87,11 @@
     "ecart": 0.008367224760188292,
     "erreur_type": 0.008093427063880597
    },
+   "serre_et_agite": {
+    "n": 332,
+    "ecart": 0.06255278671244205,
+    "erreur_type": 0.039497369649708604
+   },
    "ferme_aussitot_s1": {
     "n": 28,
     "ecart": 1.2543383989065953,
@@ -161,6 +166,11 @@
     "n": 3021,
     "ecart": 0.006190703925167637,
     "erreur_type": 0.005327483602451627
+   },
+   "serre_et_agite": {
+    "n": 332,
+    "ecart": -0.009444600463958973,
+    "erreur_type": 0.026270880682842602
    },
    "ferme_aussitot_s1": {
     "n": 28,
@@ -237,6 +247,11 @@
     "ecart": 0.0035152637506838825,
     "erreur_type": 0.0052495689851414454
    },
+   "serre_et_agite": {
+    "n": 332,
+    "ecart": -0.061587473982723434,
+    "erreur_type": 0.025811592591890798
+   },
    "ferme_aussitot_s1": {
     "n": 28,
     "ecart": -0.5592059727265722,
@@ -246,12 +261,13 @@
  },
  "echelle_vs_moteur_s1": {
   "n": 12000,
-  "identiques_part": 0.99075,
-  "codes_differents": 13,
-  "ecart_moyen_points": -0.02388992126558119,
-  "ecart_abs_max_points": 81.899998474124,
+  "identiques_part": 1.0,
+  "codes_differents": 0,
+  "ecart_moyen_points": -4.938249104672702e-09,
+  "ecart_abs_max_points": 1.2207034160383046e-05,
   "executes_moteur_seul": 0,
   "executes_echelle_seule": 0,
+  "ordres_admis_changes_par_l_heure_limite": 0,
   "admission_differente": null
  }
 }
