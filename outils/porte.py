@@ -9,8 +9,12 @@ seulement si tout est vrai, ou si la « limite atteinte » du §2 est prouvée.
                       chaque erreur signalée est corrigée ou réfutée avec sa preuve.
   4. Stabilité        stabilite.json (juge outils/stabilite.py) : périodes, zone de contrôle, réglages voisins.
   5. Reproductibilité reproductibilite.json (juge outils/reproduire.py) : la relance donne les mêmes chiffres.
-  6. Juges intacts    empreintes inchangées, et le score du champion a été calculé avec ces juges-là.
+  6. Juges intacts    empreintes inchangées, et la porte recalcule elle-même le score du champion avec ces juges-là.
   + les pièces propres à l'étape (classement des indices, IA contre bot sans IA, témoin au hasard, causalité, ...).
+
+Le champion d'une étape est celui que la machine à boucles a couronné (rapports/boucles/etat.json) : sa liste
+d'ordres, son empreinte, sa période. Les rapports de stabilité, de reproductibilité, du témoin et de causalité
+doivent porter l'empreinte de CETTE liste d'ordres et celle des juges actuels.
 
 LIMITE ATTEINTE (§2) : si des lignes 1 à 4 ou des pièces restent fausses après des tentatives nombreuses et variées
 (au moins LIMITE_TOURS tours fermés dans LIMITE_FAMILLES familles), rapports/etape<N>/limite_atteinte.json
@@ -40,6 +44,7 @@ from outils import boucle, empreintes  # noqa: E402
 MIN_TOURS, MIN_FAMILLES = 5, 3
 PLATEAU_TOURS, PLATEAU_FAMILLES = 5, 3
 LIMITE_TOURS, LIMITE_FAMILLES = 12, 4
+N_PIEGES_MIN = 60
 ETAPES_OPTIMISATION = (2, 3, 4, 5, 6, 7, 8)
 INDICES_FUSION = ["NAS100", "US500", "US30", "GER40", "UK100", "FRA40", "EUSTX50", "AUS200", "JP225", "HK50",
                   "NETH25", "CA60", "E35", "CHINAH"]
@@ -72,7 +77,7 @@ def _ligne(nom: str, ok: bool, detail: str, negociable: bool = True, mention: st
 
 
 def _existe(rel: str, racine: Path) -> bool:
-    return bool(rel) and (racine / rel).exists()
+    return bool(rel) and isinstance(rel, str) and (racine / rel).exists()
 
 
 def _norme(x: str) -> str:
@@ -84,12 +89,40 @@ def _tours(etape: int) -> list[dict]:
     return [t for t in boucle.lire_journal() if t["etape"] == etape]
 
 
-def _pieces_etape(n: int, d: Path, racine: Path, sha_champion: str | None) -> list[dict]:
+def champion_de(n: int, racine: Path = RACINE) -> dict:
+    """Le champion couronné par la machine à boucles, relu et recalculé par la porte.
+
+    Renvoie {"present", "sha256" (None si la liste d'ordres a changé ou manque), "score_recalcule", "verdict",
+    "score_enregistre", "meme_score", "table", "periode"}."""
+    c = (boucle.lire_etat().get("champions") or {}).get(str(n))
+    if not c or not c.get("table"):
+        return {"present": False, "sha256": None, "detail": "aucun champion couronné par la machine à boucles"}
+    chemin = racine / c["table"]
+    sha = _sha(chemin)
+    if sha is None or sha != c.get("sha256"):
+        return {"present": True, "sha256": None, "table": c.get("table"),
+                "detail": "la liste d'ordres du champion est absente ou a changé depuis son couronnement"}
+    from outils import score
+    try:
+        sc = score.calculer(score.lire_table(chemin), boucle._vers_periode(c["periode"]))
+    except Exception as e:  # noqa: BLE001 — une pièce illisible rend la ligne fausse
+        return {"present": True, "sha256": sha, "table": c.get("table"), "verdict": "ILLISIBLE", "meme_score": False,
+                "detail": f"score du champion non recalculable : {type(e).__name__} : {e}"}
+    enregistre = c.get("score")
+    meme = sc.get("score") is not None and enregistre is not None and abs(sc["score"] - enregistre) <= 1e-9 * max(1.0, abs(enregistre))
+    return {"present": True, "sha256": sha, "table": c.get("table"), "periode": c.get("periode"), "verdict": sc.get("verdict"),
+            "score_recalcule": sc.get("score"), "score_enregistre": enregistre, "meme_score": bool(meme),
+            "detail": f"score recalculé {sc.get('score')} (enregistré {enregistre}), verdict {sc.get('verdict')}"}
+
+
+def _pieces_etape(n: int, d: Path, racine: Path, sha_champion: str | None, globale: str) -> list[dict]:
     """Pièces exigées en plus des six lignes."""
     L = []
 
-    def lie_au_champion(j) -> bool:
-        return bool(j) and sha_champion is not None and j.get("sha256_champion") == sha_champion
+    def du_juge(j, juge: str) -> bool:
+        """Rapport produit par le bon juge, avec les juges actuels, sur la liste d'ordres du champion."""
+        return bool(j) and j.get("juge") == juge and j.get("empreinte_juges") == globale \
+            and sha_champion is not None and j.get("sha256_champion") == sha_champion
 
     if n == 2:
         j = _json(d / "classement.json") or {}
@@ -108,16 +141,20 @@ def _pieces_etape(n: int, d: Path, racine: Path, sha_champion: str | None) -> li
                         f"{len(j.get('familles') or [])} familles de signaux, {j.get('occasions_par_jour')} occasions par jour"))
     if n >= 4:
         j = _json(d / "temoin.json")
-        L.append(_ligne("Pièce : le champion bat le témoin au hasard", lie_au_champion(j) and j.get("bat_le_hasard") is True,
-                        f"valeur p = {(j or {}).get('p_valeur')}"))
+        L.append(_ligne("Pièce : le champion bat les deux témoins au hasard", du_juge(j, "outils/temoin.py") and j.get("bat_le_hasard") is True,
+                        f"valeur p = {(j or {}).get('p_valeur')} ; rapport du juge sur le champion actuel : {du_juge(j, 'outils/temoin.py')}"))
         j = _json(d / "causalite.json")
-        L.append(_ligne("Pièce : le champion ne lit pas le futur", lie_au_champion(j) and j.get("causal") is True,
-                        f"{(j or {}).get('n_coupes')} coupes, {len((j or {}).get('ecarts') or [])} écart(s)"))
+        L.append(_ligne("Pièce : le champion ne lit pas le futur", du_juge(j, "outils/causalite.py") and j.get("causal") is True,
+                        f"{(j or {}).get('n_coupes')} coupes, {len((j or {}).get('ecarts') or [])} écart(s) ; rapport du juge sur le champion "
+                        f"actuel : {du_juge(j, 'outils/causalite.py')}"))
     if n == 4:
         j = _json(d / "ia_contre_sans_ia.json") or {}
-        ok = j.get("juge") == "outils/comparer.py" and j.get("decision") == "candidat" and (j.get("comparaison") or {}).get("au_dela_du_bruit") is True
+        cmp_ = j.get("comparaison") or {}
+        ok = j.get("juge") == "outils/comparer.py" and j.get("decision") == "candidat" and cmp_.get("au_dela_du_bruit") is True \
+            and j.get("empreinte_juges") == globale and sha_champion is not None \
+            and (j.get("entrees") or {}).get("sha256_candidat") == sha_champion
         L.append(_ligne("Pièce : l'IA bat nettement le même bot sans IA", ok,
-                        f"décision {j.get('decision')} ; écart {(j.get('comparaison') or {}).get('ecart_moyen_pb')} pb/j"))
+                        f"décision {j.get('decision')} ; écart {cmp_.get('ecart_croissance_pb')} pb/j ; au-delà du bruit : {cmp_.get('au_dela_du_bruit')}"))
         L.append(_ligne("Pièce : probabilités de l'IA vérifiées (calibration)", _existe(f"rapports/etape{n}/calibration.json", racine), "calibration.json"))
         L.append(_ligne("Pièce : étude des trades et des journées perdants", _existe(f"rapports/etape{n}/erreurs.md", racine), "erreurs.md"))
     if n == 5:
@@ -131,7 +168,8 @@ def _pieces_etape(n: int, d: Path, racine: Path, sha_champion: str | None) -> li
     if n == 8:
         L.append(_ligne("Pièce : journal des tours globaux", _existe("docs/TOURS.md", racine), "docs/TOURS.md"))
         j = _json(d / "challenger.json") or {}
-        L.append(_ligne("Pièce : le challenger de l'étape 2 a repassé l'épreuve", j.get("juge") == "outils/comparer.py" and j.get("decision") in ("candidat", "champion"),
+        L.append(_ligne("Pièce : le challenger de l'étape 2 a repassé l'épreuve",
+                        j.get("juge") == "outils/comparer.py" and j.get("decision") in ("candidat", "champion") and j.get("empreinte_juges") == globale,
                         f"décision : {j.get('decision')}"))
         L.append(_ligne("Pièce : fréquence de réentraînement mesurée", _existe(f"rapports/etape{n}/reentrainement.json", racine), "reentrainement.json"))
     return L
@@ -178,30 +216,31 @@ def criteres_optimisation(n: int, racine: Path = RACINE) -> list[dict]:
         detail = (f"défi du {defi.get('quand')} (dernier progrès : {dernier_progres or 'aucun'}) ; {len(props)} propositions, "
                   f"{len(errs)} erreurs signalées ; non traitées : {manques or 'aucune'}")
     L.append(_ligne("3. Défi", ok_defi, detail))
-    # champion
-    fiche = d / "champion.json"
-    champion = _json(fiche) or {}
-    sha_c = _sha(fiche)
-    resultat = _json(racine / champion["sortie"]) if champion.get("sortie") else None
+    # champion couronné par la machine à boucles, recalculé ici
+    ch = champion_de(n, racine)
+    sha_c = ch.get("sha256")
+    globale = empreintes.empreinte_globale(racine)
     # 4. stabilité
     st = _json(d / "stabilite.json") or {}
     L.append(_ligne("4. Stabilité", st.get("juge") == "outils/stabilite.py" and st.get("stable") is True and sha_c is not None
-                    and st.get("sha256_champion") == sha_c,
-                    f"périodes {(st.get('periodes') or {}).get('ok')}, contrôle {(st.get('controle') or {}).get('ok')}, voisins {(st.get('voisins') or {}).get('ok')}"))
+                    and st.get("sha256_champion") == sha_c and st.get("empreinte_juges") == globale,
+                    f"périodes {(st.get('periodes') or {}).get('ok')}, contrôle {(st.get('controle') or {}).get('ok')}, "
+                    f"voisins {(st.get('voisins') or {}).get('ok')} ; sur le champion actuel : {sha_c is not None and st.get('sha256_champion') == sha_c}"))
     # 5. reproductibilité
     rp = _json(d / "reproductibilite.json") or {}
+    fichiers = rp.get("fichiers") or []
+    intacts = bool(fichiers) and all(_sha(racine / str(x.get("enregistre"))) == x.get("sha256") for x in fichiers)
     ok_rp = rp.get("juge") == "outils/reproduire.py" and rp.get("identique") is True and sha_c is not None \
-        and rp.get("sha256_champion") == sha_c and champion.get("sortie") is not None \
-        and rp.get("sha256_resultat") == _sha(racine / champion["sortie"])
-    L.append(_ligne("5. Reproductibilité", ok_rp, f"relance identique : {rp.get('identique')} ({rp.get('n_ecarts', '?')} écart(s))", negociable=False))
+        and rp.get("sha256_champion") == sha_c and intacts and rp.get("empreinte_juges") == globale
+    L.append(_ligne("5. Reproductibilité", ok_rp, f"relance identique : {rp.get('identique')} ({rp.get('n_ecarts', '?')} écart(s)) ; "
+                    f"{len(fichiers)} fichier(s) relancé(s), inchangés depuis : {intacts}", negociable=False))
     # 6. juges intacts
     v = empreintes.verifier(racine)
-    globale = empreintes.empreinte_globale(racine)
-    ok_j = v["intacts"] and bool(resultat) and resultat.get("empreinte_juges") == globale and resultat.get("verdict", "OK") == "OK"
+    ok_j = v["intacts"] and ch.get("present") and sha_c is not None and ch.get("verdict") == "OK" and ch.get("meme_score") is True
     L.append(_ligne("6. Juges intacts", ok_j,
-                    f"empreintes intactes : {v['intacts']} {v['ecarts'] or ''} ; score du champion calculé avec ces juges : "
-                    f"{bool(resultat) and resultat.get('empreinte_juges') == globale} ; regels notés : {v.get('regels', 0)}", negociable=False))
-    return L + _pieces_etape(n, d, racine, sha_c)
+                    f"empreintes intactes : {v['intacts']} {v['ecarts'] or ''} ; champion : {ch.get('detail')} ; regels notés : {v.get('regels', 0)}",
+                    negociable=False))
+    return L + _pieces_etape(n, d, racine, sha_c, globale)
 
 
 def limite_atteinte(n: int, lignes: list[dict], racine: Path = RACINE) -> dict | None:
@@ -226,7 +265,18 @@ def limite_atteinte(n: int, lignes: list[dict], racine: Path = RACINE) -> dict |
 
 
 # ------------------------------------------------------------------ étape 1 : le laboratoire
+def _calibrage(chemin: Path, racine: Path) -> tuple[bool, str]:
+    """Un rapport de calibrage est bon si l'ensemble et chaque indice sont dans la tolérance, avec le moteur actuel."""
+    c = _json(chemin) or {}
+    syms = {k: v for k, v in c.items() if not k.startswith("_") and isinstance(v, dict)}
+    bons = sum(1 for v in syms.values() if v.get("ok") is True)
+    actuel = c.get("_empreinte_moteur") == empreintes.empreinte_groupe("moteur", racine)
+    ok = len(syms) >= 10 and bons == len(syms) and (c.get("_ensemble") or {}).get("ok") is True and actuel
+    return ok, f"{bons}/{len(syms)} indices dans la tolérance, ensemble {(c.get('_ensemble') or {}).get('ok')}, moteur actuel : {actuel}"
+
+
 def criteres_etape1(racine: Path = RACINE) -> list[dict]:
+    from outils import scelle, stats
     d = racine / "rapports" / "etape1"
     L = []
     # fiche des indices
@@ -243,42 +293,50 @@ def criteres_etape1(racine: Path = RACINE) -> list[dict]:
     L.append(_ligne("Historique de ticks le plus long possible, trous / doublons / heures contrôlés",
                     q.get("verdict") == "OK" and len(syms) >= 10,
                     f"{len(syms)} indices contrôlés ; verdict {q.get('verdict')} ; sans données : {sorted((q.get('indices_sans_donnees') or {}).keys())}"))
-    # moteur contre le moteur exact au tick
-    c = _json(d / "calibrage_moteur.json") or {}
-    L.append(_ligne("Moteur rapide vérifié ordre par ordre contre le moteur exact au tick",
-                    len(c) >= 10 and all(v.get("ok") for v in c.values()),
-                    f"{sum(1 for v in c.values() if v.get('ok'))}/{len(c)} indices dans la tolérance (5 % du spread)"))
+    # moteur rapide contre le moteur exact au tick : ordres admis, puis toutes les décisions (silences traversés)
+    ok1, d1 = _calibrage(d / "calibrage_moteur.json", racine)
+    ok2, d2 = _calibrage(d / "calibrage_moteur_trous.json", racine)
+    L.append(_ligne("Moteur rapide vérifié ordre par ordre contre le moteur exact au tick", ok1 and ok2,
+                    f"ordres admis : {d1} ; avec les silences de la source : {d2}"))
     # moteur contre le testeur MT5
     m = _json(d / "verif_mt5.json") or {}
     statut = m.get("statut")
+    rejeu = m.get("rejeu_mql5") or {}
+    rejeu_ok = rejeu.get("ok") is True and rejeu.get("empreinte_moteur_ticks") == empreintes.empreinte_groupe("moteur_ticks", racine)
     ok_mt5 = statut == "IDENTIQUE" or (statut == "NON_VERIFIE_DANS_MT5" and len(str(m.get("raison") or "")) >= 40
-                                        and len(m.get("tentatives") or []) >= 3)
-    L.append(_ligne("Moteur comparé trade par trade au testeur MT5", ok_mt5, f"statut : {statut} {m.get('resume', '')}",
+                                        and len(m.get("tentatives") or []) >= 3 and rejeu_ok)
+    L.append(_ligne("Moteur comparé trade par trade au testeur MT5", ok_mt5,
+                    f"statut : {statut} ; rejeu des règles du moteur en MQL5 dans le testeur MT5 : {rejeu.get('identiques')}/{rejeu.get('ordres')} "
+                    f"ordres identiques, moteur au tick actuel : {rejeu_ok}",
                     mention=("NON VÉRIFIÉ DANS MT5 : " + str(m.get("raison"))) if statut == "NON_VERIFIE_DANS_MT5" else None))
     # pièges
     p = _json(d / "pieges.json") or {}
     pieges = p.get("pieges") or []
     rates = [x.get("nom") for x in pieges if not x.get("attrape")]
     L.append(_ligne("Pièges : témoin au hasard, lecture du futur, interdits, scellé, boucles, portes",
-                    len(pieges) >= 25 and not rates and p.get("empreinte_juges") == empreintes.empreinte_globale(racine),
-                    f"{len(pieges) - len(rates)}/{len(pieges)} pièges attrapés ; ratés : {rates or 'aucun'} ; faits avec les juges actuels : "
-                    f"{p.get('empreinte_juges') == empreintes.empreinte_globale(racine)}", negociable=False))
-    # relecture des méthodes statistiques et des juges
+                    len(pieges) >= N_PIEGES_MIN and not rates and p.get("empreinte_juges") == empreintes.empreinte_globale(racine),
+                    f"{len(pieges) - len(rates)}/{len(pieges)} pièges attrapés (minimum {N_PIEGES_MIN}) ; ratés : {rates or 'aucun'} ; "
+                    f"faits avec les juges actuels : {p.get('empreinte_juges') == empreintes.empreinte_globale(racine)}", negociable=False))
+    # méthodes statistiques : niveau de prudence mesuré, puis relecture
+    np_ = _json(d / "niveau_prudent.json") or {}
+    L.append(_ligne("Niveau de prudence de la borne basse choisi par la mesure",
+                    np_.get("conforme") is True and np_.get("niveau_du_juge") == stats.NIVEAU_PRUDENT,
+                    f"niveau du juge {stats.NIVEAU_PRUDENT} ; niveau retenu par la mesure {np_.get('niveau_retenu')} ; conforme : {np_.get('conforme')}"))
     r = _json(d / "relecture_juges.json") or {}
     rem = r.get("remarques") or []
     ouvertes = [x.get("id") for x in rem if x.get("statut") not in ("corrigee", "ecartee")]
+    sans_preuve = [x.get("id") for x in rem if not str(x.get("preuve") or "").strip()]
     L.append(_ligne("Méthodes statistiques et juges relus par des sous-agents",
-                    bool(r.get("rapports")) and all(_existe(x, racine) for x in r.get("rapports", [])) and not ouvertes,
-                    f"{len(r.get('rapports') or [])} rapports de relecture, {len(rem)} remarques, non traitées : {ouvertes or 'aucune'}"))
+                    bool(r.get("rapports")) and all(_existe(x, racine) for x in r.get("rapports", [])) and bool(rem)
+                    and not ouvertes and not sans_preuve,
+                    f"{len(r.get('rapports') or [])} rapports de relecture, {len(rem)} remarques, non traitées : {ouvertes or 'aucune'}, "
+                    f"sans preuve écrite : {sans_preuve or 'aucune'}"))
     # découpage et scellé
-    from outils import scelle
     reg = scelle.lire_registre()
-    ds = scelle.debut_scelle()
+    d0 = scelle.date_debut("scelle")
     fuite = []
     base = racine / "donnees" / "s1"
     if base.exists():
-        import datetime as dt
-        d0 = dt.date(1970, 1, 1) + dt.timedelta(days=ds // 86400)
         for f in base.glob("*/*.npz"):
             try:
                 if (int(f.name[:4]), int(f.name[5:7])) >= (d0.year, d0.month):
@@ -332,24 +390,30 @@ def criteres_etape9(racine: Path = RACINE) -> list[dict]:
 def criteres_etape10(racine: Path = RACINE) -> list[dict]:
     from outils import scelle, verdict_final
     d = racine / "rapports" / "etape10"
+    dossier = d / "epreuve"
     L = []
-    e = _json(d / "epreuve_finale.json")
+    vj = _json(d / "verdict.json") or {}
     reg = scelle.lire_registre()
-    L.append(_ligne("Épreuve finale exécutée sur les données scellées", bool(e) and bool((e or {}).get("score")),
-                    "epreuve_finale.json " + ("présent" if e else "absent"), negociable=False))
+    L.append(_ligne("Épreuve finale exécutée sur les données scellées", (dossier / "epreuve.json").exists() and bool(vj.get("lignes")),
+                    "dossier de l'épreuve " + ("présent" if (dossier / "epreuve.json").exists() else "absent")
+                    + ", verdict " + ("présent" if vj else "absent"), negociable=False))
     ouv = reg.get("ouvertures") or []
     ex5 = racine / "mt5" / "ScalpIA.ex5"
     L.append(_ligne("Données scellées utilisées une seule fois, avec le bot figé",
                     reg.get("etat") == "UTILISE" and len(ouv) == 1 and ouv[0].get("empreinte_bot") == _sha(ex5),
                     f"état {reg.get('etat')}, {len(ouv)} ouverture(s), bot figé = .ex5 livré : {bool(ouv) and ouv[0].get('empreinte_bot') == _sha(ex5)}",
                     negociable=False))
-    vj = _json(d / "verdict.json") or {}
-    recalc = verdict_final.calculer_verdict(e) if e else {}
-    L.append(_ligne("Le verdict vient du calcul", bool(e) and vj.get("verdict") == recalc.get("verdict")
-                    and vj.get("verdict") in (verdict_final.VALIDE, verdict_final.NON_VALIDE),
-                    f"verdict enregistré : {vj.get('verdict')} ; recalculé : {recalc.get('verdict')}", negociable=False))
+    relu = verdict_final.relire(dossier, vj) if (dossier / "epreuve.json").exists() and vj else {"ok": False, "ecarts": ["pièces absentes"]}
+    gardees = reg.get("pieces_epreuve") or {}
+    pieces_intactes = bool(gardees) and all(_sha(dossier / nom) == h for nom, h in gardees.items() if nom != "temoins.json" or (dossier / nom).exists())
+    L.append(_ligne("Le verdict vient du calcul", relu.get("ok") is True and vj.get("juge") == "outils/verdict_final.py"
+                    and vj.get("verdict") in (verdict_final.VALIDE, verdict_final.NON_VALIDE) and pieces_intactes,
+                    f"verdict enregistré : {vj.get('verdict')} ; recalculé par la porte : {relu.get('verdict')} ; écarts : {relu.get('ecarts') or 'aucun'} ; "
+                    f"pièces inchangées depuis la fermeture du scellé : {pieces_intactes}", negociable=False))
     v = empreintes.verifier(racine)
-    L.append(_ligne("Juges intacts", v["intacts"], f"écarts : {v['ecarts'] or 'aucun'}", negociable=False))
+    L.append(_ligne("Juges intacts", v["intacts"] and vj.get("empreinte_juges") == empreintes.empreinte_globale(racine),
+                    f"écarts : {v['ecarts'] or 'aucun'} ; verdict rendu avec les juges actuels : "
+                    f"{vj.get('empreinte_juges') == empreintes.empreinte_globale(racine)}", negociable=False))
     return L
 
 

@@ -294,7 +294,8 @@
   },
   "resultat_identique_part_moyenne": 0.7248264771940094
  },
- "_empreinte_juges": "389acff96bf333d44e8d9bc1422d059dc61e0ab58af8d692e96206596552a29b",
+ "_empreinte_juges": "9aee70cc8b7d356540b90d8535e32d4bea3869eb12a146ebf42936daa843f014",
+ "_empreinte_moteur": "d4d16108428b54f765ebf51f2f2dc062dd589c8c4aba63e724d064eb580bfd64",
  "US500": {
   "symbole": "US500",
   "spread_annonce": 0.32,

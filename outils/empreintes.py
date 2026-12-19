@@ -25,7 +25,7 @@ REGISTRE = RACINE / "docs" / "EMPREINTES.json"
 
 JUGES = [
     # le score et les méthodes statistiques
-    "outils/score.py", "outils/stats.py", "outils/interdits.py", "outils/temps.py",
+    "outils/score.py", "outils/stats.py", "outils/interdits.py", "outils/temps.py", "outils/essais.py",
     # la vérité des tests
     "outils/scelle.py", "outils/temoin.py", "outils/causalite.py", "outils/tests_pieges.py",
     # les boucles et les portes
@@ -33,10 +33,23 @@ JUGES = [
     "outils/empreintes.py",
     # la vérification finale
     "outils/verdict_final.py", "outils/verifier_livraison.py",
-    # l'exécution simulée, les coûts, l'accès aux données, le découpage
-    "labo/moteur.py", "labo/moteur_ticks.py", "labo/couts.py", "labo/donnees/acces.py",
-    "labo/config/decoupage.json", "labo/config/couts.json",
+    # l'exécution simulée, les coûts, les horaires, l'accès aux données, le découpage
+    "labo/moteur.py", "labo/moteur_ticks.py", "labo/etiquettes.py", "labo/couts.py", "labo/marche.py", "labo/horaires.py",
+    "labo/calendrier.py", "labo/donnees/acces.py", "labo/donnees/convertir.py",
+    "labo/config/decoupage.json", "labo/config/couts.json", "labo/config/moteur.json", "labo/config/horaires_fusion.json",
+    # la vérification du moteur rapide contre le moteur exact au tick
+    "outils/verif_moteur.py", "outils/calibrer_moteur.py",
 ]
+
+# Sous-ensembles : un rapport long à refaire (calibrage du moteur, rejeu MQL5) reste valable tant que les fichiers
+# dont il dépend n'ont pas changé, même si un autre juge a été corrigé.
+GROUPES = {
+    "moteur": ["labo/moteur.py", "labo/moteur_ticks.py", "labo/etiquettes.py", "labo/couts.py", "labo/marche.py",
+               "labo/horaires.py", "labo/calendrier.py", "labo/donnees/acces.py", "labo/donnees/convertir.py",
+               "labo/config/couts.json", "labo/config/moteur.json", "labo/config/horaires_fusion.json",
+               "outils/temps.py", "outils/verif_moteur.py", "outils/calibrer_moteur.py"],
+    "moteur_ticks": ["labo/moteur_ticks.py", "labo/donnees/convertir.py", "labo/config/moteur.json"],
+}
 
 
 def sha256(chemin: Path) -> str:
@@ -53,6 +66,14 @@ def actuelles(racine: Path = RACINE) -> dict[str, str | None]:
 
 def empreinte_globale(racine: Path = RACINE) -> str:
     a = actuelles(racine)
+    return hashlib.sha256("\n".join(f"{k}:{a[k]}" for k in sorted(a)).encode()).hexdigest()
+
+
+def empreinte_groupe(nom: str, racine: Path = RACINE) -> str:
+    """Empreinte unique d'un sous-ensemble de juges (GROUPES)."""
+    fichiers = GROUPES[nom]
+    assert all(f in JUGES for f in fichiers), "un groupe ne contient que des juges"
+    a = {f: (sha256(racine / f) if (racine / f).exists() else None) for f in fichiers}
     return hashlib.sha256("\n".join(f"{k}:{a[k]}" for k in sorted(a)).encode()).hexdigest()
 
 

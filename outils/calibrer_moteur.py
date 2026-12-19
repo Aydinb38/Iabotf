@@ -135,8 +135,8 @@ def main() -> int:
     RAPPORTS.mkdir(parents=True, exist_ok=True)
     fichier = RAPPORTS / ("calibrage_moteur_trous.json" if a.avec_trous else "calibrage_moteur.json")
     res = json.loads(fichier.read_text()) if fichier.exists() else {}
-    if res.get("_version") != VERSION:
-        res = {"_version": VERSION}
+    if res.get("_version") != VERSION or res.get("_empreinte_moteur") != empreintes.empreinte_groupe("moteur", RACINE):
+        res = {"_version": VERSION}                           # moteur ou format changé : tout est à refaire
     tol = float(marche.config()["tolerance_en_spreads"])
     for s in syms:
         try:
@@ -147,6 +147,7 @@ def main() -> int:
             res[s] = {"symbole": s, "ok": False, "erreur": repr(e)}
         res["_ensemble"] = ensemble(res, tol)
         res["_empreinte_juges"] = empreintes.empreinte_globale(RACINE)
+        res["_empreinte_moteur"] = empreintes.empreinte_groupe("moteur", RACINE)
         fichier.write_text(json.dumps(res, indent=1, ensure_ascii=False))
         v = res[s]
         print(s, "OK" if v.get("ok") else "HORS TOLÉRANCE",

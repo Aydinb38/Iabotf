@@ -11,12 +11,14 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
       et la tentative est consignée ;
     - si l'intervalle touche la zone de contrôle, la lecture est REFUSÉE sans `regard_controle=(étape, motif)` ;
       avec, le regard est inscrit au registre et entre dans la correction du nombre d'essais.
-* La zone scellée ne s'ouvre qu'une fois, à l'étape 10, en donnant l'empreinte du bot figé.
+* La zone scellée ne s'ouvre qu'une fois, à l'étape 10, en donnant l'empreinte du bot figé ET la période qui sera
+  jugée (elle part de la première journée scellée) : la période n'est donc jamais choisie après avoir vu le résultat.
   Après usage elle passe à l'état UTILISE et ne se rouvre plus.
 
 Commandes :
     python outils/scelle.py etat
-    python outils/scelle.py ouvrir --etape 10 --empreinte <sha256 du .ex5 / de la configuration figée> --motif "..."
+    python outils/scelle.py ouvrir --etape 10 --empreinte <sha256 du .ex5 / de la configuration figée> --motif "..." \
+           --periode 2026-06-01 2026-12-18
     python outils/scelle.py refermer
 """
 from __future__ import annotations
@@ -168,7 +170,9 @@ def noter_regard_controle(etape: int, motif: str) -> int:
     return len(reg["regards_controle"])
 
 
-def ouvrir(etape: int, empreinte: str, motif: str) -> None:
+def ouvrir(etape: int, empreinte: str, motif: str, periode=None) -> None:
+    """Ouvre la zone scellée, une seule fois. `periode` = (début, fin) ISO, fin exclue : la période qui sera jugée,
+    annoncée avant de voir le moindre résultat ; elle commence à la première journée de la zone scellée."""
     reg = lire_registre()
     if reg["etat"] != "VERROUILLE":
         raise AccesScelleRefuse(f"Ouverture refusée : état {reg['etat']} (les données scellées ne servent qu'une fois).")
@@ -176,16 +180,29 @@ def ouvrir(etape: int, empreinte: str, motif: str) -> None:
         raise AccesScelleRefuse("Ouverture refusée : seule l'étape 10 peut ouvrir les données scellées.")
     if not empreinte or len(empreinte) < 32:
         raise AccesScelleRefuse("Ouverture refusée : empreinte du bot figé absente.")
+    try:
+        d0, d1 = _date(str(periode[0])), _date(str(periode[1]))
+        if len(periode) != 2:
+            raise ValueError
+    except (TypeError, ValueError, IndexError):
+        raise AccesScelleRefuse("Ouverture refusée : annoncer la période jugée (début et fin, AAAA-MM-JJ).") from None
+    if d0 != date_debut("scelle") or d1 <= d0:
+        raise AccesScelleRefuse(f"Ouverture refusée : la période jugée doit partir du {date_debut('scelle')} "
+                                f"(première journée scellée) et finir après.")
     reg["etat"] = "OUVERT"
-    reg["ouvertures"].append({"quand": _maintenant(), "etape": 10, "empreinte_bot": empreinte, "motif": motif})
+    reg["ouvertures"].append({"quand": _maintenant(), "etape": 10, "empreinte_bot": empreinte, "motif": motif,
+                              "periode": [d0.isoformat(), d1.isoformat()]})
     _ecrire(reg)
 
 
-def refermer() -> None:
+def refermer(pieces: dict | None = None) -> None:
+    """Referme pour toujours. `pieces` : {nom de fichier: sha256} des pièces de l'épreuve, gardées au registre."""
     reg = lire_registre()
     if reg["etat"] == "OUVERT":
         reg["etat"] = "UTILISE"
         reg["ferme_le"] = _maintenant()
+        if pieces:
+            reg["pieces_epreuve"] = {str(k): str(v) for k, v in pieces.items()}
         _ecrire(reg)
 
 
@@ -197,7 +214,9 @@ def main() -> int:
     o.add_argument("--etape", type=int, required=True)
     o.add_argument("--empreinte", required=True)
     o.add_argument("--motif", required=True)
-    sp.add_parser("refermer")
+    o.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), required=True, help="période jugée, annoncée avant l'ouverture")
+    r = sp.add_parser("refermer")
+    r.add_argument("--dossier", default=None, help="dossier de l'épreuve : l'empreinte de ses fichiers est gardée au registre")
     a = p.parse_args()
     if a.cmd == "etat":
         reg = lire_registre()
@@ -210,10 +229,14 @@ def main() -> int:
         return 0
     try:
         if a.cmd == "ouvrir":
-            ouvrir(a.etape, a.empreinte, a.motif)
+            ouvrir(a.etape, a.empreinte, a.motif, a.periode)
             print("Données scellées OUVERTES (usage unique).")
         else:
-            refermer()
+            pieces = None
+            if a.dossier:
+                import hashlib
+                pieces = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(Path(a.dossier).iterdir()) if f.is_file()}
+            refermer(pieces)
             print("Données scellées refermées : état UTILISE.")
     except AccesScelleRefuse as e:
         print(str(e))

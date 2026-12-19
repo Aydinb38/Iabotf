@@ -105,27 +105,15 @@ def verifier(racine: Path = RACINE) -> dict:
     ouv = reg.get("ouvertures") or []
     ligne("Données scellées utilisées une seule fois", reg.get("etat") == "UTILISE" and len(ouv) == 1
           and ouv[0].get("empreinte_bot") == _sha(ex5), f"état {reg.get('etat')}, {len(ouv)} ouverture(s)")
-    # 4. verdict
-    ep10 = _json(racine / "rapports" / "etape10" / "epreuve_finale.json")
+    # 4. verdict : relancé sans le marché à partir des pièces de l'épreuve (listes d'ordres, tirages des témoins gardés)
+    dossier = racine / "rapports" / "etape10" / "epreuve"
     vj = _json(racine / "rapports" / "etape10" / "verdict.json") or {}
-    recalc = verdict_final.calculer_verdict(ep10) if ep10 else {}
-    ok_v = bool(ep10) and vj.get("verdict") == recalc.get("verdict") and recalc.get("verdict") is not None
-    # le score de l'épreuve doit se recalculer à partir des trades conservés
-    if ok_v and ep10.get("trades") and ep10.get("jours"):
-        try:
-            import numpy as np
-            from outils import score
-            tr = score.lire_table(racine / ep10["trades"])
-            jours = np.array(json.loads((racine / ep10["jours"]).read_text()))
-            sc = score.calculer(tr, jours)
-            a, b = sc.get("score"), (ep10.get("score") or {}).get("score")
-            ok_v = sc.get("verdict") == (ep10.get("score") or {}).get("verdict") and (
-                (a is None and b is None) or (a is not None and b is not None and abs(a - b) <= 1e-9 * max(1.0, abs(a))))
-        except Exception:  # noqa: BLE001
-            ok_v = False
-    else:
-        ok_v = False
-    ligne("Le verdict vient du calcul", ok_v, f"enregistré : {vj.get('verdict')} ; recalculé : {recalc.get('verdict')}")
+    relu = verdict_final.relire(dossier, vj) if (dossier / "epreuve.json").exists() and vj \
+        else {"ok": False, "verdict": None, "ecarts": ["pièces de l'épreuve absentes"]}
+    recalc = {"verdict": relu.get("verdict"), "en_attente_du_proprietaire": relu.get("en_attente_du_proprietaire")}
+    ligne("Le verdict vient du calcul", relu.get("ok") is True and vj.get("juge") == "outils/verdict_final.py"
+          and vj.get("empreinte_juges") == globale,
+          f"enregistré : {vj.get('verdict')} ; recalculé : {recalc.get('verdict')} ; écarts : {relu.get('ecarts') or 'aucun'}")
     if recalc.get("en_attente_du_proprietaire"):
         a_faire.append("refaire l'épreuve finale dans le testeur MT5, connecté au compte démo Fusion (voir docs/A_FAIRE_PAR_MOI.md)")
     # 5. zip

@@ -17,9 +17,16 @@ rapporté), et l'heure limite de sortie est celle du jour tiré.
 
 Une stratégie n'a de mérite que si elle bat nettement les DEUX témoins : un objectif minuscule avec un stop immense
 donne un win rate énorme au témoin aussi.
+
+    python outils/temoin.py --symbole USTEC --periode 2021-01-01 2025-12-01 --decisions d.npz --table t.parquet \
+           --etape 4 --sortie rapports/etape4/temoin.json
+    (d.npz : t_dec, sens, tp, sl, duree_max, fraction — les décisions réellement prises ; t.parquet : leurs ordres exécutés)
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -181,3 +188,56 @@ def juger(score_strategie: dict, temoin_sens: dict, temoin_jour: dict) -> dict:
         "n_tirages": int(min(a["n_tirages"], b["n_tirages"])),
         "jour_et_sens": a, "jour_seul": b,
     }
+
+
+def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirages: int = N_TIRAGES_MIN,
+                   regard_controle: tuple | None = None, scenario: str = "base") -> dict:
+    """Charge le marché, note la stratégie avec le juge du score, tire les deux témoins (graines figées) et juge."""
+    from labo import marche as _marche
+    periodes = [tuple(periode)] if isinstance(periode[0], str) else [tuple(x) for x in periode]
+    debut, fin = min(a for a, _ in periodes), max(b for _, b in periodes)
+    m = _marche.charger(symbole, debut, fin, scenario=scenario, motif="témoin au hasard", regard_controle=regard_controle)
+    jours = _marche.journees(m)
+    jours = jours[np.isin(jours, score.journees(periodes))]
+    z = np.load(decisions)
+    ordres = {k: z[k] for k in ("t_dec", "sens", "tp", "sl", "duree_max") if k in z.files}
+    tab = score.lire_table(table)
+    sc = score.calculer(tab, periodes if len(periodes) > 1 else periodes[0])
+    commun = dict(fraction=z["fraction"], parametres_moteur=_marche.parametres_moteur(),
+                  periode=periodes if len(periodes) > 1 else periodes[0], n_tirages=int(n_tirages), table=tab)
+    a = tirer(m, ordres, jours, mode="jour_et_sens", graine=stats.GRAINE, **commun)
+    b = tirer(m, ordres, jours, mode="jour_seul", graine=stats.GRAINE + 1, **commun)
+    res = juger(sc, a, b)
+    res.update({"juge": "outils/temoin.py", "symbole": symbole, "periode": [list(x) for x in periodes], "scenario": scenario,
+                "score_strategie": sc.get("score"), "verdict_du_score": sc.get("verdict"), "raisons_du_score": sc.get("raisons", []),
+                "sha256_decisions": hashlib.sha256(Path(decisions).read_bytes()).hexdigest(),
+                "sha256_champion": hashlib.sha256(Path(table).read_bytes()).hexdigest()})
+    return res
+
+
+def main() -> int:
+    from outils import empreintes
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--symbole", required=True)
+    p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), default=(None, None))
+    p.add_argument("--periodes", default=None, help="fichier JSON de plusieurs périodes")
+    p.add_argument("--decisions", required=True, help="fichier .npz des décisions prises (t_dec, sens, tp, sl, duree_max, fraction)")
+    p.add_argument("--table", required=True, help="liste des ordres exécutés de la stratégie")
+    p.add_argument("--etape", type=int, required=True)
+    p.add_argument("--tirages", type=int, default=N_TIRAGES_MIN)
+    p.add_argument("--regard-controle", default=None, help="motif du regard si la période touche la zone de contrôle")
+    p.add_argument("--sortie", required=True)
+    a = p.parse_args()
+    periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
+    res = juger_fichiers(a.symbole, periode, Path(a.decisions), Path(a.table), a.tirages,
+                         (a.etape, a.regard_controle) if a.regard_controle else None)
+    res["etape"] = a.etape
+    res["empreinte_juges"] = empreintes.empreinte_globale()
+    Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
+    print("BAT LE HASARD" if res["bat_le_hasard"] else "NE BAT PAS LE HASARD", json.dumps({"p_valeur": res["p_valeur"]}))
+    return 0 if res["bat_le_hasard"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -28,6 +28,10 @@ avec 50 coupes, 0,5 % pour p = 10 %, 8 % pour p = 5 % ; augmenter `n_coupes` pou
 
     from outils import causalite
     rapport = causalite.verifier(generateur, marche)       # rapport["causal"] doit être True
+
+    python outils/causalite.py --generateur labo.strategie.champion:decisions --symbole USTEC \
+           --periode 2024-03-01 2024-05-01 --sortie rapports/etape4/causalite.json [--champion table.parquet] [--coupes 50]
+    (le générateur est une fonction `f(marche) -> colonnes` avec la colonne de temps « t_dec »)
 """
 from __future__ import annotations
 
@@ -331,3 +335,45 @@ def verifier(generateur, marche: dict, cle_temps: str = "t_dec", n_coupes: int =
         "detail_coupes": {k: len(v) for k, v in coupes.items()}, "n_lignes": int(t.shape[0]),
         "colonnes_comparees": sorted(cols), "valeurs_seules_comparees": sorted(seules),
         "n_ecarts": len(ecarts), "ecarts": ecarts[:50]}
+
+
+def main() -> int:
+    import argparse
+    import hashlib
+    import importlib
+    import inspect
+    import json
+    import sys
+    from pathlib import Path
+    racine = Path(__file__).resolve().parents[1]
+    if str(racine) not in sys.path:
+        sys.path.insert(0, str(racine))
+    from labo import marche as _marche
+    from outils import empreintes
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--generateur", required=True, help="module:fonction, la fonction qui transforme le marché en décisions")
+    p.add_argument("--symbole", required=True)
+    p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), required=True)
+    p.add_argument("--cle-temps", default="t_dec")
+    p.add_argument("--coupes", type=int, default=50)
+    p.add_argument("--champion", default=None, help="liste d'ordres du champion (son empreinte est notée dans le rapport)")
+    p.add_argument("--sortie", required=True)
+    a = p.parse_args()
+    nom_module, _, nom_fonction = a.generateur.partition(":")
+    module = importlib.import_module(nom_module)
+    generateur = getattr(module, nom_fonction)
+    m = _marche.charger(a.symbole, a.periode[0], a.periode[1], motif="test de causalité")
+    r = verifier(generateur, m, cle_temps=a.cle_temps, n_coupes=a.coupes)
+    r.update({"juge": "outils/causalite.py", "generateur": a.generateur, "symbole": a.symbole, "periode": list(a.periode),
+              "sha256_module": hashlib.sha256(Path(inspect.getsourcefile(module)).read_bytes()).hexdigest(),
+              "sha256_champion": hashlib.sha256(Path(a.champion).read_bytes()).hexdigest() if a.champion else None,
+              "empreinte_juges": empreintes.empreinte_globale()})
+    Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.sortie).write_text(json.dumps(r, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
+    print("CAUSAL" if r["causal"] else "LIT LE FUTUR", json.dumps({k: r[k] for k in ("n_coupes", "n_lignes")}), r["ecarts"][:3])
+    return 0 if r["causal"] else 1
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
