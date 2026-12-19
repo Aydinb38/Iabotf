@@ -7,7 +7,8 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
   alors qu'elle est verrouillée, la lecture est REFUSÉE (exception) et la tentative est consignée.
 * La zone scellée ne s'ouvre qu'une fois, à l'étape 10, en donnant l'empreinte du bot figé.
   Après usage elle passe à l'état UTILISE et ne se rouvre plus.
-* Chaque regard sur la zone de contrôle est compté (il entre dans la correction du nombre d'essais).
+* Chaque regard sur la zone de contrôle est compté (il entre dans la correction du nombre d'essais) :
+  labo/donnees/acces.py refuse toute lecture de cette zone sans `regard_controle=(étape, motif)` et inscrit le regard ici.
 
 Commandes :
     python outils/scelle.py etat
@@ -33,6 +34,10 @@ JOUR = 86400
 
 class AccesScelleRefuse(PermissionError):
     pass
+
+
+class AccesControleRefuse(PermissionError):
+    """Lecture de la zone de contrôle sans regard déclaré (voir labo/donnees/acces.py)."""
 
 
 def _s(iso: str | None) -> int | None:

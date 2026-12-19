@@ -1,0 +1,1470 @@
+{
+ "note": "Spread réel de la source (rapporté à sa médiane de la même heure) selon l'agitation du modèle de coûts ; pente = régression par l'origine de (spread relatif − 1) sur (agitation − 1) pour agitation >= 1,25.",
+ "mesures": [
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "secondes": 1134874,
+   "spread_source_median": 3.2,
+   "variation_spread_source": 0.21738248215325728,
+   "agitation_mediane": 0.9186667074021135,
+   "agitation_p99": 2.3252721729809283,
+   "facteur_moyen_base": 1.0341446708199444,
+   "pente_mesuree": 0.3102671015199839,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.08405955198550676,
+     "agitation_moyenne": 0.41561620614358463,
+     "spread_relatif_moyen": 0.8792838537624099
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.22312961615122032,
+     "agitation_moyenne": 0.6337910684380466,
+     "spread_relatif_moyen": 0.983238775687614
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.2819158778860032,
+     "agitation_moyenne": 0.875164835644526,
+     "spread_relatif_moyen": 1.0208817528469993
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.22005350373697874,
+     "agitation_moyenne": 1.1122610400599795,
+     "spread_relatif_moyen": 1.0671621843895998
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.10463364214882004,
+     "agitation_moyenne": 1.3571654853396296,
+     "spread_relatif_moyen": 1.1291886073200428
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.06301844962524474,
+     "agitation_moyenne": 1.6877803043535653,
+     "spread_relatif_moyen": 1.2242415393441495
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.02238662618052753,
+     "agitation_moyenne": 2.3102694086573368,
+     "spread_relatif_moyen": 1.3624198956177223
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0007754164779526186,
+     "agitation_moyenne": 3.248941965367222,
+     "spread_relatif_moyen": 1.9031550181746986
+    }
+   ]
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2021-06-01",
+   "fin": "2021-07-01",
+   "secondes": 807934,
+   "spread_source_median": 2.74,
+   "variation_spread_source": 0.06477842379508177,
+   "agitation_mediane": 0.8523939382670772,
+   "agitation_p99": 3.5000971866251036,
+   "facteur_moyen_base": 1.0556060239571479,
+   "pente_mesuree": 0.0583176951381423,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.12833969111338303,
+     "agitation_moyenne": 0.38091288481853885,
+     "spread_relatif_moyen": 0.994218311055268
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.2406545584169004,
+     "agitation_moyenne": 0.6397790161186843,
+     "spread_relatif_moyen": 0.9879984922590157
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.27709565385291374,
+     "agitation_moyenne": 0.8641858080312168,
+     "spread_relatif_moyen": 0.9964470133144222
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.13992355811242008,
+     "agitation_moyenne": 1.1109571854095877,
+     "spread_relatif_moyen": 1.012094134401548
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.06984233860686641,
+     "agitation_moyenne": 1.362451398695711,
+     "spread_relatif_moyen": 1.0199694384477316
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.06887072458888968,
+     "agitation_moyenne": 1.7135532051642015,
+     "spread_relatif_moyen": 1.0399765131746594
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.05409476516646162,
+     "agitation_moyenne": 2.3967465052915395,
+     "spread_relatif_moyen": 1.0615290438377398
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.01700138872729703,
+     "agitation_moyenne": 3.393538637759254,
+     "spread_relatif_moyen": 1.104287572243075
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0036141566019006503,
+     "agitation_moyenne": 4.5338232214198,
+     "spread_relatif_moyen": 1.2886335164748595
+    },
+    {
+     "de": 6.0,
+     "a": null,
+     "part": 0.0005631648129673959,
+     "agitation_moyenne": 7.0714846520482375,
+     "spread_relatif_moyen": 1.8930464681887422
+    }
+   ]
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "secondes": 1236127,
+   "spread_source_median": 3.17,
+   "variation_spread_source": 0.09690632637267675,
+   "agitation_mediane": 0.8763583531670845,
+   "agitation_p99": 2.772322139205845,
+   "facteur_moyen_base": 1.042702279431093,
+   "pente_mesuree": 0.11957863865068813,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.17275490301562865,
+     "agitation_moyenne": 0.37560180153767087,
+     "spread_relatif_moyen": 0.9822133689318274
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.19623145518219406,
+     "agitation_moyenne": 0.6324356674936474,
+     "spread_relatif_moyen": 0.9942198980519232
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.2464091472801743,
+     "agitation_moyenne": 0.8707771379294792,
+     "spread_relatif_moyen": 0.9941360179729738
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.18131065820906753,
+     "agitation_moyenne": 1.1143987349475055,
+     "spread_relatif_moyen": 1.0224406474271097
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.08593777176616965,
+     "agitation_moyenne": 1.3574533657663475,
+     "spread_relatif_moyen": 1.0556765100883032
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.07092475125937707,
+     "agitation_moyenne": 1.7056338453908562,
+     "spread_relatif_moyen": 1.0910957546228166
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.04103866350302194,
+     "agitation_moyenne": 2.386731842093091,
+     "spread_relatif_moyen": 1.1556076332353276
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0053813240872499345,
+     "agitation_moyenne": 3.2963775195732996,
+     "spread_relatif_moyen": 1.2655174696935028
+    }
+   ]
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2023-06-01",
+   "fin": "2023-07-01",
+   "secondes": 883723,
+   "spread_source_median": 2.74,
+   "variation_spread_source": 0.0809393104741099,
+   "agitation_mediane": 0.8797727530524256,
+   "agitation_p99": 3.4219009325250047,
+   "facteur_moyen_base": 1.0597704181815222,
+   "pente_mesuree": 0.05314423373998901,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.20381386475173782,
+     "agitation_moyenne": 0.3418349917027432,
+     "spread_relatif_moyen": 0.9922796290009932
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.16893642012259497,
+     "agitation_moyenne": 0.6396591094069031,
+     "spread_relatif_moyen": 0.9843941374722323
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.24281590498380148,
+     "agitation_moyenne": 0.8738797852381051,
+     "spread_relatif_moyen": 0.9886603613400733
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.14992141202616657,
+     "agitation_moyenne": 1.11046461215487,
+     "spread_relatif_moyen": 1.0045872393276398
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.07734550305921652,
+     "agitation_moyenne": 1.3675563606951626,
+     "spread_relatif_moyen": 1.0195068728421859
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.07514119243247036,
+     "agitation_moyenne": 1.7180242359410918,
+     "spread_relatif_moyen": 1.0311396033481213
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.06122167240187253,
+     "agitation_moyenne": 2.3966000855513223,
+     "spread_relatif_moyen": 1.0566763157637133
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.016605882159907572,
+     "agitation_moyenne": 3.3599637461375282,
+     "spread_relatif_moyen": 1.1083629283230536
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.00393675393760262,
+     "agitation_moyenne": 4.469416751654969,
+     "spread_relatif_moyen": 1.2636006907706006
+    },
+    {
+     "de": 6.0,
+     "a": null,
+     "part": 0.0002613941246295502,
+     "agitation_moyenne": 8.032796490535784,
+     "spread_relatif_moyen": 1.9748100955648127
+    }
+   ]
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2024-03-01",
+   "fin": "2024-04-01",
+   "secondes": 988385,
+   "spread_source_median": 3.37,
+   "variation_spread_source": 0.03816597585821143,
+   "agitation_mediane": 0.8998170976934947,
+   "agitation_p99": 3.189231599218332,
+   "facteur_moyen_base": 1.0500300872557147,
+   "pente_mesuree": 0.02727258140086836,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.2208562452890321,
+     "agitation_moyenne": 0.33993872978087036,
+     "spread_relatif_moyen": 0.9980057879605285
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.1305594479883851,
+     "agitation_moyenne": 0.6393109892396183,
+     "spread_relatif_moyen": 1.00313408095976
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.2628510145338102,
+     "agitation_moyenne": 0.8815083123428752,
+     "spread_relatif_moyen": 1.0017229572677346
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.1735750744902037,
+     "agitation_moyenne": 1.1091537657089776,
+     "spread_relatif_moyen": 1.0043853330715269
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.0795206321423332,
+     "agitation_moyenne": 1.3589021506832253,
+     "spread_relatif_moyen": 1.0121091430244082
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.07489996307107048,
+     "agitation_moyenne": 1.7216372567267224,
+     "spread_relatif_moyen": 1.0159486764894683
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.04376432260708125,
+     "agitation_moyenne": 2.4081288338231,
+     "spread_relatif_moyen": 1.0225759910273764
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.011681682745084153,
+     "agitation_moyenne": 3.355860622382245,
+     "spread_relatif_moyen": 1.0411221359855571
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0019020928079645078,
+     "agitation_moyenne": 4.7195638309232875,
+     "spread_relatif_moyen": 1.1992749272583552
+    },
+    {
+     "de": 6.0,
+     "a": null,
+     "part": 0.00038952432503528485,
+     "agitation_moyenne": 7.063985041427942,
+     "spread_relatif_moyen": 1.5691897022289476
+    }
+   ]
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-03-01",
+   "fin": "2025-04-01",
+   "secondes": 1377349,
+   "spread_source_median": 1.24,
+   "variation_spread_source": 0.047175491449533896,
+   "agitation_mediane": 0.8553388144883975,
+   "agitation_p99": 2.880361365512342,
+   "facteur_moyen_base": 1.0406807812335293,
+   "pente_mesuree": 0.0324452460535505,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.21861779403767673,
+     "agitation_moyenne": 0.3697431325663816,
+     "spread_relatif_moyen": 1.0017257966188244
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.18798067882577327,
+     "agitation_moyenne": 0.6245259626980812,
+     "spread_relatif_moyen": 1.0135778768119277
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.2352548264818866,
+     "agitation_moyenne": 0.878195176809264,
+     "spread_relatif_moyen": 1.0061509861686266
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.1773167149357207,
+     "agitation_moyenne": 1.1057597328857085,
+     "spread_relatif_moyen": 1.0119344401368338
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.07164197309469132,
+     "agitation_moyenne": 1.3579698024066482,
+     "spread_relatif_moyen": 1.0180564910191443
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.06340658758237745,
+     "agitation_moyenne": 1.7116816671764414,
+     "spread_relatif_moyen": 1.0284861945162889
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.038057166339105046,
+     "agitation_moyenne": 2.404825305419555,
+     "spread_relatif_moyen": 1.0384132484297486
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0065139626920990975,
+     "agitation_moyenne": 3.2965821003147213,
+     "spread_relatif_moyen": 1.048366719109887
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0010454866558875055,
+     "agitation_moyenne": 4.62962965863608,
+     "spread_relatif_moyen": 1.1688634824495707
+    },
+    {
+     "de": 6.0,
+     "a": null,
+     "part": 0.00016480935478226653,
+     "agitation_moyenne": 6.951954571203863,
+     "spread_relatif_moyen": 1.4121440954952391
+    }
+   ]
+  },
+  {
+   "symbole": "US30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "secondes": 975107,
+   "spread_source_median": 5.0,
+   "variation_spread_source": 0.08366986764363142,
+   "agitation_mediane": 0.9254373575487783,
+   "agitation_p99": 2.5727130239900813,
+   "facteur_moyen_base": 1.044520785861679,
+   "pente_mesuree": 0.11254477093039604,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.1117364555889764,
+     "agitation_moyenne": 0.39916102721621133,
+     "spread_relatif_moyen": 0.9841722383652388
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.1951570443038559,
+     "agitation_moyenne": 0.6371186926693506,
+     "spread_relatif_moyen": 0.9963498901594191
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.26971706694752473,
+     "agitation_moyenne": 0.8739108453098696,
+     "spread_relatif_moyen": 1.0003690176149913
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.19370079386159672,
+     "agitation_moyenne": 1.1134491151676187,
+     "spread_relatif_moyen": 1.020743468506731
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.10329840725171699,
+     "agitation_moyenne": 1.3609344901379183,
+     "spread_relatif_moyen": 1.0477661619137846
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.08495067720773207,
+     "agitation_moyenne": 1.7005598134344393,
+     "spread_relatif_moyen": 1.0835315060318138
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.036983633590980274,
+     "agitation_moyenne": 2.2979738943549397,
+     "spread_relatif_moyen": 1.1311185658998089
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.003608834722753503,
+     "agitation_moyenne": 3.3200150164320577,
+     "spread_relatif_moyen": 1.2687300575245726
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0008470865248634252,
+     "agitation_moyenne": 4.464379956934998,
+     "spread_relatif_moyen": 1.4655932203389832
+    }
+   ]
+  },
+  {
+   "symbole": "US500",
+   "debut": "2023-06-01",
+   "fin": "2023-07-01",
+   "secondes": 377886,
+   "spread_source_median": 0.9,
+   "variation_spread_source": 0.06914563771536011,
+   "agitation_mediane": 0.9673891538146012,
+   "agitation_p99": 2.942813273009837,
+   "facteur_moyen_base": 1.0698405109438247,
+   "pente_mesuree": 0.04255077510935956,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.15278946560602932,
+     "agitation_moyenne": 0.3939503717210119,
+     "spread_relatif_moyen": 0.9952575317010341
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.17417951445674093,
+     "agitation_moyenne": 0.6253186497156032,
+     "spread_relatif_moyen": 0.9965119545913727
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.1979406487670885,
+     "agitation_moyenne": 0.8750299598570245,
+     "spread_relatif_moyen": 0.9927264905747505
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.1640415363363554,
+     "agitation_moyenne": 1.115552424863007,
+     "spread_relatif_moyen": 0.9970868179573152
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.10076848573379273,
+     "agitation_moyenne": 1.3694018689681993,
+     "spread_relatif_moyen": 1.0128965545769397
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.11518553214461505,
+     "agitation_moyenne": 1.7337874654844254,
+     "spread_relatif_moyen": 1.0195512819994463
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.08599948132505571,
+     "agitation_moyenne": 2.304147151956714,
+     "spread_relatif_moyen": 1.0368555059032578
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.006507253510317927,
+     "agitation_moyenne": 3.3367104000609458,
+     "spread_relatif_moyen": 1.1321335063582072
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.00211174798748829,
+     "agitation_moyenne": 4.878690389480024,
+     "spread_relatif_moyen": 1.3139173173704723
+    }
+   ]
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "secondes": 686479,
+   "spread_source_median": 4.1,
+   "variation_spread_source": 0.19919058003031223,
+   "agitation_mediane": 0.9620970111689925,
+   "agitation_p99": 2.6792560112410606,
+   "facteur_moyen_base": 1.0476011292365022,
+   "pente_mesuree": 0.22202391890474565,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.04540415657288861,
+     "agitation_moyenne": 0.41330824907745867,
+     "spread_relatif_moyen": 0.9575253305204927
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.2067011518196478,
+     "agitation_moyenne": 0.6435640168079084,
+     "spread_relatif_moyen": 0.9768486913217261
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.2890401600048945,
+     "agitation_moyenne": 0.8718908041310243,
+     "spread_relatif_moyen": 1.0147377276631375
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.21050753191284802,
+     "agitation_moyenne": 1.1146220583189193,
+     "spread_relatif_moyen": 1.0501820522049763
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.11904369980727743,
+     "agitation_moyenne": 1.3606646465580823,
+     "spread_relatif_moyen": 1.0792970971911966
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.08750741100601767,
+     "agitation_moyenne": 1.6978361047938102,
+     "spread_relatif_moyen": 1.1330875538312908
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.03594865975506898,
+     "agitation_moyenne": 2.3158095326922368,
+     "spread_relatif_moyen": 1.2731672953702176
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.00475615423050086,
+     "agitation_moyenne": 3.348153545010854,
+     "spread_relatif_moyen": 1.5781122882030618
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0010910748908560931,
+     "agitation_moyenne": 4.4876212579222665,
+     "spread_relatif_moyen": 2.1919413374128838
+    }
+   ]
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2024-03-01",
+   "fin": "2024-04-01",
+   "secondes": 403710,
+   "spread_source_median": 3.6,
+   "variation_spread_source": 0.05941953892326731,
+   "agitation_mediane": 1.0404262509929958,
+   "agitation_p99": 2.456499638221515,
+   "facteur_moyen_base": 1.0484077798142133,
+   "pente_mesuree": 0.03669765763784673,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.0377250997002799,
+     "agitation_moyenne": 0.4286221371911456,
+     "spread_relatif_moyen": 0.9892520830795232
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.1545688736964653,
+     "agitation_moyenne": 0.6376384901530764,
+     "spread_relatif_moyen": 0.999678453515899
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.25624086596814544,
+     "agitation_moyenne": 0.887242693810908,
+     "spread_relatif_moyen": 0.9987241546193332
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.28152386614153724,
+     "agitation_moyenne": 1.1181948135907442,
+     "spread_relatif_moyen": 0.9954209195642864
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.14875281761660597,
+     "agitation_moyenne": 1.360334181227709,
+     "spread_relatif_moyen": 0.9991656119519463
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.08851898640112953,
+     "agitation_moyenne": 1.6766255192162796,
+     "spread_relatif_moyen": 1.0148527333435937
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.029939808278219515,
+     "agitation_moyenne": 2.317445713110453,
+     "spread_relatif_moyen": 1.0564661804915234
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0018627232419310893,
+     "agitation_moyenne": 3.3751774903312035,
+     "spread_relatif_moyen": 1.1722175227251121
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0008669589556860122,
+     "agitation_moyenne": 4.452479612189296,
+     "spread_relatif_moyen": 1.313974688974689
+    }
+   ]
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2023-06-01",
+   "fin": "2023-07-01",
+   "secondes": 368991,
+   "spread_source_median": 10.3,
+   "variation_spread_source": 0.08709068748046371,
+   "agitation_mediane": 1.0051595391347241,
+   "agitation_p99": 2.32659623971885,
+   "facteur_moyen_base": 1.0455950397224083,
+   "pente_mesuree": 0.09105028797837589,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.009265808651159514,
+     "agitation_moyenne": 0.4504457888875119,
+     "spread_relatif_moyen": 0.9916908389240157
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.16438070305237798,
+     "agitation_moyenne": 0.657051602928264,
+     "spread_relatif_moyen": 0.9949960253137154
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.32014601982162166,
+     "agitation_moyenne": 0.875544107851068,
+     "spread_relatif_moyen": 0.9964528770255334
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.2550875224598974,
+     "agitation_moyenne": 1.1157082731538535,
+     "spread_relatif_moyen": 1.0096526144050548
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.11974817813984623,
+     "agitation_moyenne": 1.3597375619535161,
+     "spread_relatif_moyen": 1.0188286854628101
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.09955527370586274,
+     "agitation_moyenne": 1.6929814020472205,
+     "spread_relatif_moyen": 1.0486078152932945
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.030762267914393578,
+     "agitation_moyenne": 2.2495095255266637,
+     "spread_relatif_moyen": 1.1318574573511853
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.001054226254840904,
+     "agitation_moyenne": 3.2374746974357085,
+     "spread_relatif_moyen": 1.4783926256369107
+    }
+   ]
+  },
+  {
+   "symbole": "UK100",
+   "debut": "2023-06-01",
+   "fin": "2023-07-01",
+   "secondes": 275518,
+   "spread_source_median": 3.84,
+   "variation_spread_source": 0.07737464849721783,
+   "agitation_mediane": 0.9903846521404289,
+   "agitation_p99": 2.943531834331427,
+   "facteur_moyen_base": 1.0567887190105298,
+   "pente_mesuree": 0.04494282484444985,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.10039634434047866,
+     "agitation_moyenne": 0.40260379511045763,
+     "spread_relatif_moyen": 0.9871723538292082
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.17184721143446163,
+     "agitation_moyenne": 0.6324621707796262,
+     "spread_relatif_moyen": 0.9963612900042519
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.23791186056809355,
+     "agitation_moyenne": 0.8810773375564193,
+     "spread_relatif_moyen": 0.9959364614622237
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.219597267692129,
+     "agitation_moyenne": 1.1163323101499003,
+     "spread_relatif_moyen": 1.0046452219102842
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.11377115106816978,
+     "agitation_moyenne": 1.3610425636128045,
+     "spread_relatif_moyen": 1.007381042355907
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.09773953062957774,
+     "agitation_moyenne": 1.703229271992755,
+     "spread_relatif_moyen": 1.0215439444742513
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.05023991172990513,
+     "agitation_moyenne": 2.4146043695925408,
+     "spread_relatif_moyen": 1.042624233842078
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.007324385339614835,
+     "agitation_moyenne": 3.2325545897530397,
+     "spread_relatif_moyen": 1.1315521984709342
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0011287828744401456,
+     "agitation_moyenne": 4.682486780174964,
+     "spread_relatif_moyen": 1.5861458397817898
+    }
+   ]
+  },
+  {
+   "symbole": "FR40",
+   "debut": "2024-03-01",
+   "fin": "2024-04-01",
+   "secondes": 315767,
+   "spread_source_median": 2.15,
+   "variation_spread_source": 0.09278960880809385,
+   "agitation_mediane": 0.9812390278144679,
+   "agitation_p99": 2.629797903196439,
+   "facteur_moyen_base": 1.040884526923323,
+   "pente_mesuree": 0.07363386583612014,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.020543628688241646,
+     "agitation_moyenne": 0.4432169421616385,
+     "spread_relatif_moyen": 1.0697231868300585
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.16783577764617583,
+     "agitation_moyenne": 0.6478479542073102,
+     "spread_relatif_moyen": 1.0009473588887352
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.3387909439555115,
+     "agitation_moyenne": 0.8834996248249402,
+     "spread_relatif_moyen": 1.0040839428603985
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.26759287702641504,
+     "agitation_moyenne": 1.1106299464815936,
+     "spread_relatif_moyen": 1.003550475010382
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.1083742126314656,
+     "agitation_moyenne": 1.353050124656935,
+     "spread_relatif_moyen": 1.0157046465313744
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.06391421522831708,
+     "agitation_moyenne": 1.696388899419147,
+     "spread_relatif_moyen": 1.0336074824073314
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.02779264457653903,
+     "agitation_moyenne": 2.3528593575653196,
+     "spread_relatif_moyen": 1.08618647303204
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.00394594748659613,
+     "agitation_moyenne": 3.3387122207524214,
+     "spread_relatif_moyen": 1.1943602531914588
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0010925777551169058,
+     "agitation_moyenne": 4.274210250913802,
+     "spread_relatif_moyen": 1.3400787229801236
+    }
+   ]
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2023-06-01",
+   "fin": "2023-07-01",
+   "secondes": 482985,
+   "spread_source_median": 16.6,
+   "variation_spread_source": 0.09584583543767518,
+   "agitation_mediane": 0.9984019265798213,
+   "agitation_p99": 3.1711146975059292,
+   "facteur_moyen_base": 1.0718804262435773,
+   "pente_mesuree": 0.035169306937602646,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.14259034959677835,
+     "agitation_moyenne": 0.39474751995324875,
+     "spread_relatif_moyen": 0.984091827743424
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.16239634771266187,
+     "agitation_moyenne": 0.6210189965614971,
+     "spread_relatif_moyen": 0.9899657159201543
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.19639326273072663,
+     "agitation_moyenne": 0.8775711896297614,
+     "spread_relatif_moyen": 0.9942297474654546
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.1918423967618042,
+     "agitation_moyenne": 1.118403761501737,
+     "spread_relatif_moyen": 1.0082557885662253
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.11336583951882563,
+     "agitation_moyenne": 1.3605515918545328,
+     "spread_relatif_moyen": 1.0215294598583526
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.09608579976603829,
+     "agitation_moyenne": 1.715062477952459,
+     "spread_relatif_moyen": 1.040170089884707
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.07826330010248765,
+     "agitation_moyenne": 2.4249835804525595,
+     "spread_relatif_moyen": 1.0391161343273312
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.018302845844073833,
+     "agitation_moyenne": 3.254099490236397,
+     "spread_relatif_moyen": 1.0660991874770807
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0007598579666035177,
+     "agitation_moyenne": 4.21758358455819,
+     "spread_relatif_moyen": 1.3246318702263131
+    }
+   ]
+  },
+  {
+   "symbole": "AUS200",
+   "debut": "2024-03-01",
+   "fin": "2024-04-01",
+   "secondes": 153499,
+   "spread_source_median": 3.73,
+   "variation_spread_source": 0.16459025375355021,
+   "agitation_mediane": 0.986056060702436,
+   "agitation_p99": 2.15013753460127,
+   "facteur_moyen_base": 1.0294854537722447,
+   "pente_mesuree": 0.12612967095768593,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.004169408269760715,
+     "agitation_moyenne": 0.4634011021971614,
+     "spread_relatif_moyen": 1.0158641967416981
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.13504973973771817,
+     "agitation_moyenne": 0.6652851425777743,
+     "spread_relatif_moyen": 1.0117689883992886
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.38399598694454035,
+     "agitation_moyenne": 0.8833767134711715,
+     "spread_relatif_moyen": 1.0062044334069615
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.3206861282483925,
+     "agitation_moyenne": 1.1089346606434212,
+     "spread_relatif_moyen": 0.9990274018751466
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.1055902644316901,
+     "agitation_moyenne": 1.3503445750360241,
+     "spread_relatif_moyen": 1.0151813892254946
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.03718591000592838,
+     "agitation_moyenne": 1.639790744764362,
+     "spread_relatif_moyen": 1.0506863018106567
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.010351858969765275,
+     "agitation_moyenne": 2.320258530609129,
+     "spread_relatif_moyen": 1.1996357297234777
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0020912188353018587,
+     "agitation_moyenne": 3.486448586935681,
+     "spread_relatif_moyen": 1.4006755684550332
+    }
+   ]
+  },
+  {
+   "symbole": "STOXX50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "secondes": 639006,
+   "spread_source_median": 1.04,
+   "variation_spread_source": 0.17455792390788513,
+   "agitation_mediane": 0.9596356711941425,
+   "agitation_p99": 2.4986183419767762,
+   "facteur_moyen_base": 1.0429849882976436,
+   "pente_mesuree": 0.19919542076582059,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.02727986904661302,
+     "agitation_moyenne": 0.4372715763568045,
+     "spread_relatif_moyen": 0.9225788104077753
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.20498399076065013,
+     "agitation_moyenne": 0.6501079505300522,
+     "spread_relatif_moyen": 0.9805044655871862
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.31593287073986787,
+     "agitation_moyenne": 0.8734582831842154,
+     "spread_relatif_moyen": 1.019844907409132
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.2196411301302335,
+     "agitation_moyenne": 1.1138212484819705,
+     "spread_relatif_moyen": 1.0489465880851372
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.11711314134765557,
+     "agitation_moyenne": 1.3590341015269467,
+     "spread_relatif_moyen": 1.0832489555498621
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.0831666682315972,
+     "agitation_moyenne": 1.6967529313563323,
+     "spread_relatif_moyen": 1.105904523635611
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.02782446487200433,
+     "agitation_moyenne": 2.2974551739954907,
+     "spread_relatif_moyen": 1.2326845752389333
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0030422249556342194,
+     "agitation_moyenne": 3.3144924448779514,
+     "spread_relatif_moyen": 1.5589917777959201
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0009765166524257988,
+     "agitation_moyenne": 4.690592291330376,
+     "spread_relatif_moyen": 2.098194464542572
+    }
+   ]
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "secondes": 402886,
+   "spread_source_median": 0.6,
+   "variation_spread_source": 0.26942340395933817,
+   "agitation_mediane": 0.9767945253322876,
+   "agitation_p99": 2.5343644469301383,
+   "facteur_moyen_base": 1.0459367594828635,
+   "pente_mesuree": -0.02212016923560901,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.019208907730722834,
+     "agitation_moyenne": 0.44483542775442625,
+     "spread_relatif_moyen": 1.0405874595175537
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.19089022701210764,
+     "agitation_moyenne": 0.6517094366346182,
+     "spread_relatif_moyen": 1.0092386372243862
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.31552846214561936,
+     "agitation_moyenne": 0.8733442837556884,
+     "spread_relatif_moyen": 0.9712531244201608
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.21149158819120048,
+     "agitation_moyenne": 1.113086876937774,
+     "spread_relatif_moyen": 0.9544265403338015
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.13442264064772666,
+     "agitation_moyenne": 1.3695242619007464,
+     "spread_relatif_moyen": 0.9443648698038712
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.10239869342692474,
+     "agitation_moyenne": 1.6676595427239254,
+     "spread_relatif_moyen": 0.9526592447668679
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.0213484707832985,
+     "agitation_moyenne": 2.330842223194365,
+     "spread_relatif_moyen": 1.003736922432423
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.003189487845196904,
+     "agitation_moyenne": 3.4162473197803376,
+     "spread_relatif_moyen": 1.114995985424001
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0015041475752446101,
+     "agitation_moyenne": 4.712817289972334,
+     "spread_relatif_moyen": 1.2450756980459952
+    }
+   ]
+  },
+  {
+   "symbole": "SPN35",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "secondes": 307814,
+   "spread_source_median": 4.3,
+   "variation_spread_source": 0.5565889176534847,
+   "agitation_mediane": 0.8808786416842778,
+   "agitation_p99": 2.3815672250788706,
+   "facteur_moyen_base": 1.040400956217434,
+   "pente_mesuree": 0.3867731298124901,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.09068138551202999,
+     "agitation_moyenne": 0.4265004303391703,
+     "spread_relatif_moyen": 1.0456013648959253
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.26314267707121836,
+     "agitation_moyenne": 0.6369801295957122,
+     "spread_relatif_moyen": 1.0763760113837522
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.26262288264991196,
+     "agitation_moyenne": 0.868860634105234,
+     "spread_relatif_moyen": 1.1274310136526278
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.16636670196937112,
+     "agitation_moyenne": 1.1129650887685927,
+     "spread_relatif_moyen": 1.209427025346245
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.08830657474968649,
+     "agitation_moyenne": 1.3613298600938235,
+     "spread_relatif_moyen": 1.2682119537795222
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.09790327925305542,
+     "agitation_moyenne": 1.7107595870990484,
+     "spread_relatif_moyen": 1.3475843384257482
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.02934564379787794,
+     "agitation_moyenne": 2.2838558502072734,
+     "spread_relatif_moyen": 1.3254010353610939
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.0016308549968487463,
+     "agitation_moyenne": 3.232646382078882,
+     "spread_relatif_moyen": 1.4505914327187373
+    }
+   ]
+  },
+  {
+   "symbole": "CHINAH",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "secondes": 340370,
+   "spread_source_median": 8.8,
+   "variation_spread_source": 0.3009325331325601,
+   "agitation_mediane": 0.9940921390795874,
+   "agitation_p99": 2.916576373823341,
+   "facteur_moyen_base": 1.065976635281459,
+   "pente_mesuree": 0.00418928679506107,
+   "tranches": [
+    {
+     "de": 0,
+     "a": 0.5,
+     "part": 0.04339101565942945,
+     "agitation_moyenne": 0.42386631614574105,
+     "spread_relatif_moyen": 1.001770083597929
+    },
+    {
+     "de": 0.5,
+     "a": 0.75,
+     "part": 0.18487822075976143,
+     "agitation_moyenne": 0.6407072674597427,
+     "spread_relatif_moyen": 1.0291208340004134
+    },
+    {
+     "de": 0.75,
+     "a": 1.0,
+     "part": 0.27799747333783825,
+     "agitation_moyenne": 0.8752174264434982,
+     "spread_relatif_moyen": 1.041639270595723
+    },
+    {
+     "de": 1.0,
+     "a": 1.25,
+     "part": 0.19589858095601845,
+     "agitation_moyenne": 1.1113337419729938,
+     "spread_relatif_moyen": 1.0150682172590415
+    },
+    {
+     "de": 1.25,
+     "a": 1.5,
+     "part": 0.10478596821106442,
+     "agitation_moyenne": 1.364294527784353,
+     "spread_relatif_moyen": 1.0057760236886235
+    },
+    {
+     "de": 1.5,
+     "a": 2.0,
+     "part": 0.10869641860328466,
+     "agitation_moyenne": 1.7204465055685683,
+     "spread_relatif_moyen": 1.0052843709852188
+    },
+    {
+     "de": 2.0,
+     "a": 3.0,
+     "part": 0.07706025795457884,
+     "agitation_moyenne": 2.396132113897091,
+     "spread_relatif_moyen": 1.0016290088347735
+    },
+    {
+     "de": 3.0,
+     "a": 4.0,
+     "part": 0.006199136234098187,
+     "agitation_moyenne": 3.253804157823691,
+     "spread_relatif_moyen": 1.0132276019150985
+    },
+    {
+     "de": 4.0,
+     "a": 6.0,
+     "part": 0.0010723624291212504,
+     "agitation_moyenne": 4.682708280209102,
+     "spread_relatif_moyen": 1.033779576587796
+    }
+   ]
+  }
+ ],
+ "resume": {
+  "mesures": 19,
+  "pente_min": -0.02212016923560901,
+  "pente_quartile_bas": 0.03593348228772469,
+  "pente_mediane": 0.0583176951381423,
+  "pente_quartile_haut": 0.12285415480418703,
+  "pente_max": 0.3867731298124901,
+  "choix": "scénarios base et dur : pente 0,15 (au-dessus du quartile haut mesuré) ; très dur : 0,40 (le maximum mesuré)"
+ }
+}

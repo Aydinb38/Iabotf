@@ -3,6 +3,9 @@
 Pour chaque trade de la stratégie, on garde l'heure de la journée (à la minute près), l'objectif, le stop,
 la durée maximale et la taille ; on tire au sort le JOUR (parmi les journées testées) et le SENS (pile ou face).
 On rejoue ces ordres dans le même moteur, avec les mêmes coûts, et on calcule le même score.
+Le témoin obéit aux mêmes règles d'admission que la stratégie (labo.marche.limites) : un ordre tiré à une heure où,
+ce jour-là, le courtier est fermé ou la source cesse de coter avant la fin du trade n'est pas envoyé, et l'heure
+limite de sortie est celle du jour tiré.
 Répété `n_tirages` fois, cela donne la distribution du score « sans aucun talent d'entrée ».
 
     valeur p = part des témoins qui font au moins aussi bien que la stratégie.
@@ -58,11 +61,20 @@ def tirer(marche: dict, ordres: dict, jours: np.ndarray, n_tirages: int = 200, g
              "sl": np.broadcast_to(np.asarray(ordres["sl"], dtype=np.float64), (n,))[ordre]}
         if "duree_max" in ordres:
             o["duree_max"] = np.broadcast_to(np.asarray(ordres["duree_max"]), (n,))[ordre]
-        if "t_limite" in ordres:
+        frac_b = frac[ordre]
+        if "symbole" in marche:
+            # marché du laboratoire : mêmes règles d'admission et même heure limite que pour la stratégie
+            from labo import marche as _marche
+            lim = _marche.limites(marche, o["t_dec"], marche["symbole"])
+            admis = lim["admis"](o["duree_max"] if "duree_max" in o else 0)
+            o = {k: v[admis] for k, v in o.items()}
+            o["t_limite"] = lim["t_limite"][admis]
+            frac_b = frac_b[admis]
+        elif "t_limite" in ordres:
             ecart_lim = np.broadcast_to(np.asarray(ordres["t_limite"], dtype=np.int64), (n,)) - t_dec
             o["t_limite"] = (t_new + ecart_lim)[ordre]
-        res = moteur.simuler(marche, o, **pm)
-        table = moteur.vers_table(res, o, fraction=frac[ordre])
+        res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, **pm)
+        table = moteur.vers_table(res, o, fraction=frac_b)
         sc = score.calculer(table, jours, controle_interdits=False)
         scores[b] = sc["score"] if sc.get("score") is not None else np.nan
         wr[b] = sc.get("win_rate", np.nan)

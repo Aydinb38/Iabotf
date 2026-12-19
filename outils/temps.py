@@ -76,6 +76,16 @@ def heure_ete_ue(t_utc):
     return (t >= debut) & (t < fin)
 
 
+def heure_ete_sydney(t_utc):
+    """Vrai si l'heure d'été de Sydney est en vigueur (1ᵉʳ dimanche d'octobre -> 1ᵉʳ dimanche d'avril ;
+    les deux bascules tombent le samedi à 16:00 UTC)."""
+    t = np.asarray(t_utc, dtype=np.int64)
+    annee = _annee_de(np.floor_divide(t, JOUR))
+    debut = _nieme_dimanche(annee, 10, 1) * JOUR - 8 * 3600
+    fin = _nieme_dimanche(annee, 4, 1) * JOUR - 8 * 3600
+    return (t >= debut) | (t < fin)
+
+
 def secondes_ny(t_utc):
     """Secondes écoulées depuis minuit, heure de New York."""
     t = np.asarray(t_utc, dtype=np.int64)

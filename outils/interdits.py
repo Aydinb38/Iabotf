@@ -6,7 +6,9 @@ Contrôles faits sur la liste des ordres exécutés (voir le format dans outils/
   grille / moyenne à la baisse ...................... un ordre ajouté dans le sens d'une position ouverte en perte
   stop absent ...................................... pas de stop initial
   stop repoussé .................................... stop final plus loin du prix d'entrée que le stop initial
-  stop caché / perte au-delà du stop ................ perte réalisée très au-delà du stop sans motif « gap »
+  stop caché / perte au-delà du stop ................ sortie très au-delà du stop sans motif « gap » : plus loin que
+                                                     le plus grand de (la moitié de la distance du stop, 6 spreads)
+                                                     sur plus de 1 % des ordres (mesure : rapports/etape1/stop_cache.json)
   perte laissée ouverte ............................. position gardée d'une séance à l'autre ou encore ouverte en perte à la fin
   couverture pour masquer une perte ................. position de sens opposé ouverte pendant qu'une position est en perte
   exécution impossible ............................. sortie avant l'entrée, durée nulle, prix non positifs
@@ -24,6 +26,9 @@ from outils.temps import jour_de_seance
 TOLERANCE_TAILLE = 1.25      # une taille > 1,25 × la précédente juste après une perte est suspecte
 PART_MARTINGALE = 0.60       # ... si cela arrive après plus de 60 % des pertes (et rarement après les gains)
 MIN_PERTES = 20
+PART_DISTANCE_STOP = 0.5     # un stop honnête n'est pas dépassé de plus de la moitié de sa distance...
+SPREADS_AU_DELA = 6.0        # ... ou de 6 spreads (saut entre deux ticks en marché agité), sauf motif « gap »
+PART_ORDRES_AU_DELA = 0.01   # tolérance : 1 % des ordres (et au moins 3)
 RAPPORT_TAILLE_APRES_PERTE = 1.10   # taille moyenne après une perte / après un gain : au-delà (et net), c'est interdit
 
 
@@ -43,6 +48,9 @@ def controler(tr) -> list[str]:
     sl1 = tr["sl_final"].to_numpy(np.float64) if "sl_final" in tr else sl0
     ouvert = tr["ouvert_fin"].to_numpy(bool) if "ouvert_fin" in tr else np.zeros(n, bool)
     gap = tr["motif"].astype(str).str.lower().str.contains("gap", regex=False).to_numpy(bool) if "motif" in tr else np.zeros(n, bool)
+    # spread payé à l'entrée, en points (0 si la table ne le donne pas : la règle revient alors à la seule distance)
+    spread = (tr["cout_spread_frac"].to_numpy(np.float64) * pe) if "cout_spread_frac" in tr else np.zeros(n)
+    spread = np.where(np.isfinite(spread) & (spread > 0), spread, 0.0)
 
     # --- exécution impossible
     if (ts < te).any():
@@ -63,14 +71,16 @@ def controler(tr) -> list[str]:
         if (dist0 <= 0).any():
             inf.append(f"stop du mauvais côté du prix d'entrée sur {int((dist0 <= 0).sum())} ordres")
         dist1 = sens * (pe - sl1)
-        repousse = dist1 > dist0 * (1 + 1e-9) + 1e-9
+        repousse = dist1 > dist0 + 1e-9 * (np.abs(dist0) + np.abs(pe)) + 1e-12
         if repousse.any():
             inf.append(f"stop repoussé (éloigné après l'entrée) sur {int(repousse.sum())} ordres")
-        perte = -sens * (ps - pe)                      # > 0 si le trade perd
+        depassement = sens * (sl0 - ps)                # > 0 si la sortie s'est faite au-delà du stop
         bon = dist0 > 0
-        au_dela = bon & (perte > 1.5 * dist0 + 1e-9) & ~gap
-        if au_dela.sum() > max(3, 0.01 * n):
-            inf.append(f"stop caché : {int(au_dela.sum())} pertes dépassent 1,5 fois la distance du stop sans gap")
+        tolerance = np.maximum(PART_DISTANCE_STOP * dist0, SPREADS_AU_DELA * spread)
+        au_dela = bon & (depassement > tolerance + 1e-9) & ~gap
+        if au_dela.sum() > max(3, PART_ORDRES_AU_DELA * n):
+            inf.append(f"stop caché : {int(au_dela.sum())} sorties au-delà du stop de plus de la moitié de sa distance "
+                       f"et de plus de {SPREADS_AU_DELA:g} spreads, sans gap")
 
     # --- positions gardées d'une séance à l'autre / pertes laissées ouvertes
     js_e = jour_de_seance(te)
@@ -84,6 +94,7 @@ def controler(tr) -> list[str]:
     # --- ordre chronologique pour les contrôles de séquence
     ordre = np.argsort(te, kind="stable")
     te_o, ts_o, sens_o, pe_o, ps_o, frac_o = te[ordre], ts[ordre], sens[ordre], pe[ordre], ps[ordre], frac[ordre]
+    spread_o = spread[ordre]
     res_o = sens_o * (ps_o - pe_o)
 
     # --- martingale : taille en hausse après une perte (comparée à ce qui se passe après un gain)
@@ -127,8 +138,10 @@ def controler(tr) -> list[str]:
         t = te_o[i]
         actifs = [k for k in actifs if ts_o[k] > t]
         for k in actifs:
-            # la position k est-elle en perte au moment de l'entrée i ? (prix d'entrée de i comme repère)
-            flottant = sens_o[k] * (pe_o[i] - pe_o[k])
+            # la position k est-elle en perte au moment de l'entrée i ? Repère : la cotation à laquelle k serait
+            # clôturée à cet instant (prix d'entrée de i, moins le spread si i est de même sens que k)
+            cote = pe_o[i] - sens_o[k] * spread_o[i] if sens_o[i] == sens_o[k] else pe_o[i]
+            flottant = sens_o[k] * (cote - pe_o[k])
             en_perte = flottant < -1e-9 * pe_o[k] - 1e-12
             if en_perte and sens_o[i] == sens_o[k]:
                 nb_moyenne += 1

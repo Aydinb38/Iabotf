@@ -7,25 +7,35 @@ Règles d'exécution (§6 « exécution réaliste ») — elles imitent ce que f
              Prix de référence = cotation de ce tick (ask pour un achat, bid pour une vente).
              L'objectif (TP) et le stop (SL) sont des distances en points comptées depuis ce prix de référence
              et envoyées avec l'ordre.
-  DÉLAI      L'ordre au marché est exécuté à la première cotation NOUVELLE qui suit la seconde de décision
-             (ouverture de la première seconde strictement postérieure : délai effectif ≥ au ping + marge).
-             Si aucune nouvelle cotation n'arrive dans `attente_max` secondes, l'ordre est exécuté à la dernière
-             cotation connue (clôture de la seconde de décision) : un ordre au marché n'attend pas un tick.
+  DÉLAI      L'ordre au marché est exécuté à la DERNIÈRE cotation de la seconde de décision (délai effectif entre
+             0 et 1 seconde, au moins égal au ping mesuré + marge dans la grande majorité des cas). Si la seconde
+             ne contient qu'un tick, c'est la cotation de décision elle-même : c'est bien celle qui est encore en
+             vigueur 250 ms plus tard.
   ACHAT      exécuté à l'ask, clôturé au bid ; VENTE : exécutée au bid, clôturée à l'ask (spread payé en entier).
-  STOP       déclenché dès que le bid (achat) passe au niveau du stop ou au-delà ; exécuté au prix suivant
-             disponible : ouverture de la seconde si elle est déjà au-delà (gap), sinon stop − glissement,
-             jamais mieux que le stop, jamais pire que l'extrême de la seconde.
+  STOP       surveillé à partir de la seconde qui suit l'entrée. Déclenché dès que le bid (achat) touche le stop ou
+             passe au-delà. Exécuté au prix suivant disponible : à l'ouverture de la seconde si elle est déjà
+             au-delà (saut) ; sinon à « stop − dépassement », où le dépassement est le plus grand de
+             (a) le glissement attendu k × écart-type du pas entre deux ticks et
+             (b) 2/n de la distance entre le stop et l'extrême de la seconde (n = nombre de ticks de la seconde ;
+                 avec 2 ticks c'est exactement le prix du tick qui a touché le stop).
+             Jamais mieux que le stop, jamais pire que l'extrême de la seconde.
   OBJECTIF   ordre limite : exécuté seulement si le prix l'a DÉPASSÉ (strictement), au prix de l'objectif.
   MÊME SECONDE  si le stop et l'objectif sont touchés dans la même seconde, le stop est supposé touché d'abord
              (sauf si l'ouverture de la seconde tranche).
-  TEMPS      à l'échéance (durée maximale ou fin de séance) : sortie au marché avec le même délai.
+  TEMPS      à l'échéance (durée maximale ou fin de séance) : décision de sortie au premier tick à partir de
+             l'échéance ; le stop et l'objectif restent actifs pendant cette seconde ; sortie au marché à la
+             dernière cotation de cette seconde, jamais mieux que l'objectif.
   REFUS      distances de stop/objectif demandées inférieures au minimum du broker : l'ordre n'est pas envoyé.
   SAUT       si, au moment de l'exécution, le prix a déjà dépassé l'objectif ou le stop (saut pendant le délai) :
              la position est fermée aussitôt au marché et perd le spread (jamais un gain gratuit, jamais un refus
              qui effacerait une perte).
+  TOUCHE EXACTE  les comparaisons ont une marge de 1e-9 point du côté prudent : un objectif touché exactement
+             n'est pas exécuté, un stop touché exactement est déclenché.
 
-Codes de sortie : 0 non exécuté · 1 objectif · 2 stop · 3 stop sur gap · 4 temps · 5 fin de séance ·
+Codes de sortie : 0 non exécuté · 1 objectif · 2 stop · 3 stop sur saut · 4 temps · 5 fin de séance ·
                   6 fin des données (ouvert) · 7 fermé aussitôt (niveaux dépassés à l'exécution).
+
+Fidélité mesurée contre le moteur exact au tick (délai 250 ms) : outils/verif_moteur.py, outils/calibrer_moteur.py.
 """
 from __future__ import annotations
 
@@ -36,11 +46,29 @@ from numba import njit
 NON_EXECUTE, OBJECTIF, STOP, STOP_GAP, TEMPS, FIN_SEANCE, OUVERT, IMMEDIAT = 0, 1, 2, 3, 4, 5, 6, 7
 MOTIFS = {0: "non_execute", 1: "objectif", 2: "stop", 3: "stop_gap", 4: "temps", 5: "fin_seance", 6: "ouvert",
           7: "ferme_aussitot"}
+EPS = 1e-9          # marge des comparaisons de prix (points), toujours du côté prudent
+SANS_LIMITE = np.iinfo(np.int64).max // 2
 
 
 @njit(cache=True)
-def _simuler(sec, mo, mh, ml, mc, demi, gliss, t_dec, sens, tp, sl, duree_max, t_limite,
-             attente_max, gliss_marche, dist_min):
+def depassement_stop(distance_extreme, glissement, n_ticks):
+    """Dépassement du stop touché à l'intérieur d'une seconde (points, >= 0).
+
+    distance_extreme : distance entre le stop et l'extrême de la seconde (>= 0) ; glissement : k × écart-type du pas ;
+    n_ticks : nombre de ticks de la seconde. Avec 2 ticks le résultat est exact (le 2e tick est celui qui touche)."""
+    nn = n_ticks if n_ticks > 2 else 2
+    d = 2.0 * distance_extreme / nn
+    if glissement > d:
+        d = glissement
+    if d > distance_extreme:
+        d = distance_extreme
+    if d < 0.0:
+        d = 0.0
+    return d
+
+
+@njit(cache=True)
+def _simuler(sec, mo, mh, ml, mc, nt, demi, gliss, t_dec, sens, tp, sl, duree_max, t_limite, gliss_marche, dist_min):
     n = t_dec.shape[0]
     m = sec.shape[0]
     etat = np.zeros(n, np.int8)
@@ -74,43 +102,29 @@ def _simuler(sec, mo, mh, ml, mc, demi, gliss, t_dec, sens, tp, sl, duree_max, t
             ref = mo[i0] - demi[i0]
         niv_tp = ref + s * tp[k]
         niv_sl = ref - s * sl[k]
-        # exécution de l'entrée
-        i1 = i0 + 1
-        if i1 < m and sec[i1] - sec[i0] <= attente_max:
-            if s > 0:
-                px = mo[i1] + demi[i1] + gliss_marche
-            else:
-                px = mo[i1] - demi[i1] - gliss_marche
-            te = sec[i1]
-            debut_surv = i1          # la surveillance commence dans la seconde d'exécution (après le tick d'ouverture)
-            d_e = demi[i1]
-            meme_ligne = False
+        # exécution de l'entrée : dernière cotation de la seconde de décision
+        d_e = demi[i0]
+        if s > 0:
+            px = mc[i0] + d_e + gliss_marche
         else:
-            if s > 0:
-                px = mc[i0] + demi[i0] + gliss_marche
-            else:
-                px = mc[i0] - demi[i0] - gliss_marche
-            te = sec[i0]
-            debut_surv = i0 + 1
-            d_e = demi[i0]
-            meme_ligne = True
+            px = mc[i0] - d_e - gliss_marche
+        te = sec[i0]
         p_ref[k] = ref
         t_e[k] = te
         p_e[k] = px
         demi_e[k] = d_e
         # niveaux déjà dépassés (ou trop proches) au moment de l'exécution : la position est fermée aussitôt au
-        # marché et paie le spread. (Avec un délai réel plus court que la seconde, l'ordre aurait été pris avant le
-        # saut, avec une issue en moyenne égale à « moins le spread » ; le serveur réel, lui, refuserait l'ordre.)
+        # marché et paie le spread
         if s > 0:
             cote_sortie = px - 2.0 * d_e          # bid au moment de l'entrée
-            if cote_sortie >= niv_tp - dist_min or cote_sortie <= niv_sl + dist_min:
+            if cote_sortie >= niv_tp - dist_min - EPS or cote_sortie <= niv_sl + dist_min + EPS:
                 t_s[k] = te
                 p_s[k] = cote_sortie
                 etat[k] = IMMEDIAT
                 continue
         else:
             cote_sortie = px + 2.0 * d_e          # ask au moment de l'entrée
-            if cote_sortie <= niv_tp + dist_min or cote_sortie >= niv_sl - dist_min:
+            if cote_sortie <= niv_tp + dist_min + EPS or cote_sortie >= niv_sl - dist_min - EPS:
                 t_s[k] = te
                 p_s[k] = cote_sortie
                 etat[k] = IMMEDIAT
@@ -121,104 +135,72 @@ def _simuler(sec, mo, mh, ml, mc, demi, gliss, t_dec, sens, tp, sl, duree_max, t
         if duree_max[k] > 0 and td + duree_max[k] < t_fin:
             t_fin = td + duree_max[k]
             code_fin = TEMPS
-        j = debut_surv
+        j = i0 + 1
         fini = False
-        i_dec_sortie = -1
         while j < m:
-            # échéance atteinte : décision de sortie au premier tick à partir de t_fin, exécution à la cotation suivante
-            if i_dec_sortie < 0 and sec[j] >= t_fin:
-                i_dec_sortie = j
-            if i_dec_sortie >= 0 and j > i_dec_sortie:
-                # exécution de la sortie au marché à l'ouverture de cette seconde (si elle arrive vite)
-                if sec[j] - sec[i_dec_sortie] <= attente_max:
-                    if s > 0:
-                        p_s[k] = mo[j] - demi[j] - gliss_marche
-                    else:
-                        p_s[k] = mo[j] + demi[j] + gliss_marche
-                    t_s[k] = sec[j]
-                else:
-                    ii = i_dec_sortie
-                    if s > 0:
-                        p_s[k] = mc[ii] - demi[ii] - gliss_marche
-                    else:
-                        p_s[k] = mc[ii] + demi[ii] + gliss_marche
-                    t_s[k] = sec[ii]
-                etat[k] = code_fin
-                fini = True
-                break
             if s > 0:
                 b_o = mo[j] - demi[j]
                 b_h = mh[j] - demi[j]
                 b_l = ml[j] - demi[j]
-                premiere = (j == debut_surv) and (not meme_ligne)
-                if (not premiere) and b_o <= niv_sl:
+                if b_o <= niv_sl + EPS:
                     p_s[k] = b_o
-                    t_s[k] = sec[j]
                     etat[k] = STOP_GAP
                     fini = True
-                    break
-                if (not premiere) and b_o > niv_tp:
+                elif b_o > niv_tp + EPS:
                     p_s[k] = niv_tp
-                    t_s[k] = sec[j]
                     etat[k] = OBJECTIF
                     fini = True
-                    break
-                if b_l <= niv_sl:
-                    px_s = niv_sl - gliss[j]
-                    if px_s < b_l:
-                        px_s = b_l
-                    p_s[k] = px_s
-                    t_s[k] = sec[j]
+                elif b_l <= niv_sl + EPS:
+                    p_s[k] = niv_sl - depassement_stop(niv_sl - b_l, gliss[j], nt[j])
                     etat[k] = STOP
                     fini = True
-                    break
-                if b_h > niv_tp:
+                elif b_h > niv_tp + EPS:
                     p_s[k] = niv_tp
-                    t_s[k] = sec[j]
                     etat[k] = OBJECTIF
                     fini = True
-                    break
             else:
                 a_o = mo[j] + demi[j]
                 a_h = mh[j] + demi[j]
                 a_l = ml[j] + demi[j]
-                premiere = (j == debut_surv) and (not meme_ligne)
-                if (not premiere) and a_o >= niv_sl:
+                if a_o >= niv_sl - EPS:
                     p_s[k] = a_o
-                    t_s[k] = sec[j]
                     etat[k] = STOP_GAP
                     fini = True
-                    break
-                if (not premiere) and a_o < niv_tp:
+                elif a_o < niv_tp - EPS:
                     p_s[k] = niv_tp
-                    t_s[k] = sec[j]
                     etat[k] = OBJECTIF
                     fini = True
-                    break
-                if a_h >= niv_sl:
-                    px_s = niv_sl + gliss[j]
-                    if px_s > a_h:
-                        px_s = a_h
-                    p_s[k] = px_s
-                    t_s[k] = sec[j]
+                elif a_h >= niv_sl - EPS:
+                    p_s[k] = niv_sl + depassement_stop(a_h - niv_sl, gliss[j], nt[j])
                     etat[k] = STOP
                     fini = True
-                    break
-                if a_l < niv_tp:
+                elif a_l < niv_tp - EPS:
                     p_s[k] = niv_tp
-                    t_s[k] = sec[j]
                     etat[k] = OBJECTIF
                     fini = True
-                    break
+            if fini:
+                t_s[k] = sec[j]
+                break
+            if sec[j] >= t_fin:
+                # échéance : sortie au marché à la dernière cotation de cette seconde, jamais mieux que l'objectif
+                if s > 0:
+                    ps = mc[j] - demi[j] - gliss_marche
+                    if ps > niv_tp:
+                        ps = niv_tp
+                else:
+                    ps = mc[j] + demi[j] + gliss_marche
+                    if ps < niv_tp:
+                        ps = niv_tp
+                p_s[k] = ps
+                t_s[k] = sec[j]
+                etat[k] = code_fin
+                fini = True
+                break
             j += 1
         if not fini:
             # fin des données : position valorisée à la dernière cotation
             ii = m - 1
-            if i_dec_sortie >= 0:
-                ii = i_dec_sortie
-                etat[k] = code_fin
-            else:
-                etat[k] = OUVERT
+            etat[k] = OUVERT
             if s > 0:
                 p_s[k] = mc[ii] - demi[ii]
             else:
@@ -261,46 +243,54 @@ def glissement_stop(marche: dict, k: float = 0.5826, demi_vie: float = 120.0) ->
                             np.ascontiguousarray(marche["n"]).astype(np.float64), float(k), float(demi_vie))
 
 
-def simuler(marche: dict, ordres: dict, attente_max: int = 3, gliss_stop: float = 0.0, gliss_marche: float = 0.0,
-            dist_min: float = 0.0) -> dict:
+def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: float = 0.0, sans_limite: bool = False) -> dict:
     """Simule des ordres indépendants.
 
-    marche : sec, mo, mh, ml, mc (prix milieu en points), demi (demi-spread du broker visé, en points),
-             gliss (facultatif : glissement de stop à chaque seconde, en points ; sinon `gliss_stop` partout)
-    ordres : t_dec (secondes Unix), sens (+1/-1), tp, sl (points), duree_max (secondes, 0 = sans), t_limite (secondes Unix)
+    marche : sec, mo, mh, ml, mc (prix milieu en points), n (ticks par seconde), demi (demi-spread du broker visé,
+             en points), gliss (glissement de stop attendu à chaque seconde, en points). Un marché sans `demi`, `gliss`
+             ou `n` est refusé : voir labo/marche.py (`charger`, `habiller`).
+    ordres : t_dec (secondes Unix), sens (+1/-1), tp, sl (points), duree_max (secondes, 0 = sans),
+             t_limite (secondes Unix : fin de séance, obligatoire sauf `sans_limite=True`).
     """
+    for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss"):
+        if cle not in marche:
+            raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
+    if "t_limite" not in ordres and not sans_limite:
+        raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
     t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)
     n = t_dec.shape[0]
 
     def col(nom, typ, defaut=None):
         v = ordres.get(nom)
         if v is None:
+            if defaut is None:
+                raise KeyError(f"ordres sans colonne « {nom} »")
             v = np.full(n, defaut)
         return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
 
     sec = np.ascontiguousarray(marche["sec"], dtype=np.int64)
-    gliss = marche.get("gliss")
-    if gliss is None:
-        gliss = np.full(sec.shape[0], float(gliss_stop))
     etat, t_e, p_e, t_s, p_s, p_ref, demi_e = _simuler(
         sec,
         np.ascontiguousarray(marche["mo"], dtype=np.float64), np.ascontiguousarray(marche["mh"], dtype=np.float64),
         np.ascontiguousarray(marche["ml"], dtype=np.float64), np.ascontiguousarray(marche["mc"], dtype=np.float64),
-        np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(gliss, dtype=np.float64),
+        np.ascontiguousarray(marche["n"], dtype=np.int64),
+        np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(marche["gliss"], dtype=np.float64),
         t_dec, col("sens", np.int64), col("tp", np.float64), col("sl", np.float64),
-        col("duree_max", np.int64, 0), col("t_limite", np.int64, np.iinfo(np.int64).max // 2),
-        int(attente_max), float(gliss_marche), float(dist_min))
+        col("duree_max", np.int64, 0), col("t_limite", np.int64, SANS_LIMITE),
+        float(gliss_marche), float(dist_min))
     return {"etat": etat, "t_entree": t_e, "prix_entree": p_e, "t_sortie": t_s, "prix_sortie": p_s,
             "prix_ref": p_ref, "demi_entree": demi_e}
 
 
 @njit(cache=True)
-def _portefeuille(t_dec, sens, t_e, p_e, t_s, p_s, etat, fraction, jour, max_positions, sens_unique,
+def _portefeuille(t_dec, sens, t_e, p_e, t_s, p_s, etat, fraction, jour, cote_dec, max_positions, sens_unique,
                   ajout_si_gain, pause_s, perte_jour_max, trades_jour_max, pertes_suite_max, pause_apres_pertes_s):
     """Applique les règles de portefeuille dans l'ordre du temps. Renvoie le masque des ordres pris.
 
     Les ordres doivent être triés par t_dec. Chaque ordre garde son issue simulée (les positions n'interagissent
-    que par ces règles)."""
+    que par ces règles). Tout se décide avec ce qui est connu au tick de décision : une position qui se ferme plus
+    tard dans la même seconde est encore ouverte, et « en gain » se juge à la cotation de ce tick (`cote_dec` :
+    prix auquel une position de même sens serait clôturée à cet instant), pas au prix d'exécution du nouvel ordre."""
     n = t_dec.shape[0]
     pris = np.zeros(n, np.bool_)
     actifs = np.empty(max(1, max_positions), np.int64)
@@ -328,7 +318,7 @@ def _portefeuille(t_dec, sens, t_e, p_e, t_s, p_s, etat, fraction, jour, max_pos
         i = 0
         while i < na:
             a = actifs[i]
-            if t_s[a] <= td:
+            if t_s[a] < td:        # fermée strictement avant la seconde de décision
                 r = fraction[a] * sens[a] * (p_s[a] - p_e[a]) / p_e[a]
                 if jour[a] == jour_cour:
                     perte_jour += r
@@ -361,8 +351,8 @@ def _portefeuille(t_dec, sens, t_e, p_e, t_s, p_s, etat, fraction, jour, max_pos
                 ok = False
                 break
             if ajout_si_gain and sens[a] == sens[k]:
-                # la position existante doit être en gain au prix d'entrée du nouvel ordre
-                if sens[a] * (p_e[k] - p_e[a]) <= 0:
+                # la position existante doit être en gain à la cotation du tick de décision (côté clôture)
+                if sens[a] * (cote_dec[k] - p_e[a]) <= 0:
                     ok = False
                     break
         if not ok:
@@ -388,6 +378,12 @@ def vers_table(res: dict, ordres: dict, fraction=1.0, selection=None, groupe=Non
     sl = np.broadcast_to(np.asarray(ordres["sl"], dtype=np.float64), etat.shape)[idx]
     frac = np.broadcast_to(np.asarray(fraction, dtype=np.float64), etat.shape)[idx]
     pe = res["prix_entree"][idx]
+    ps = res["prix_sortie"][idx]
+    aussitot = etat[idx] == IMMEDIAT
+    # ordre fermé aussitôt : la position a été ouverte et fermée au même instant, au prix de clôture ; ce prix tient
+    # lieu de stop (le stop demandé était déjà dépassé) et il n'y a plus d'objectif
+    stop = np.where(aussitot, ps, ref - sens * sl)
+    objectif = np.where(aussitot, np.nan, ref + sens * tp)
     df = pd.DataFrame({
         "groupe": idx if groupe is None else np.asarray(groupe)[idx],
         "t_dec": np.asarray(ordres["t_dec"], dtype=np.int64)[idx],
@@ -395,12 +391,12 @@ def vers_table(res: dict, ordres: dict, fraction=1.0, selection=None, groupe=Non
         "t_sortie": res["t_sortie"][idx],
         "sens": sens,
         "prix_entree": pe,
-        "prix_sortie": res["prix_sortie"][idx],
+        "prix_sortie": ps,
         "fraction": frac,
         "frais_frac": 0.0,
-        "sl_initial": ref - sens * sl,
-        "sl_final": ref - sens * sl,
-        "tp": ref + sens * tp,
+        "sl_initial": stop,
+        "sl_final": stop,
+        "tp": objectif,
         "ouvert_fin": etat[idx] == OUVERT,
         "motif": [MOTIFS[int(e)] for e in etat[idx]],
         "cout_spread_frac": 2.0 * res["demi_entree"][idx] / pe,
@@ -416,9 +412,12 @@ def portefeuille(res: dict, ordres: dict, jour, fraction=1.0, max_positions: int
     n = t_dec.shape[0]
     if n and (np.diff(t_dec) < 0).any():
         raise ValueError("les ordres doivent être triés par instant de décision")
+    sens = np.ascontiguousarray(np.broadcast_to(np.asarray(ordres["sens"]), (n,)), dtype=np.int64)
+    # cotation de clôture au tick de décision : bid pour un achat (ask de référence − spread), ask pour une vente
+    cote_dec = np.ascontiguousarray(res["prix_ref"] - sens * 2.0 * res["demi_entree"], dtype=np.float64)
     return _portefeuille(
-        t_dec, np.ascontiguousarray(np.broadcast_to(np.asarray(ordres["sens"]), (n,)), dtype=np.int64),
+        t_dec, sens,
         res["t_entree"], res["prix_entree"], res["t_sortie"], res["prix_sortie"], res["etat"].astype(np.int8),
         np.ascontiguousarray(np.broadcast_to(np.asarray(fraction, dtype=np.float64), (n,))),
-        np.ascontiguousarray(jour, dtype=np.int64), int(max_positions), bool(sens_unique), bool(ajout_si_gain),
+        np.ascontiguousarray(jour, dtype=np.int64), cote_dec, int(max_positions), bool(sens_unique), bool(ajout_si_gain),
         int(pause_s), float(perte_jour_max), int(trades_jour_max), int(pertes_suite_max), int(pause_apres_pertes_s))

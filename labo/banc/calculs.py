@@ -11,11 +11,11 @@ from __future__ import annotations
 import numpy as np
 from numba import njit
 
-from labo import etiquettes
+from labo import etiquettes, marche
 
 RISQUE = 0.005          # part du capital risquée par trade (convention de comparaison, voir docs/DECISIONS.md)
 LEVIER_MAX = 20.0       # levier le plus bas annoncé pour les grands indices (entité européenne) : plafond prudent
-MARGE_FERMETURE_S = 120
+MARGE_FERMETURE_S = int(marche.config()["marge_admission_s"])
 
 
 def indice_mult(d: dict, valeur: float) -> int:
@@ -38,8 +38,10 @@ def issue(d: dict, tp: float, sl: float, duree_s: int, sens: int):
 
 
 def eligibles(d: dict, duree_s: int) -> np.ndarray:
-    """Décisions où un trade de durée maximale `duree_s` tient avant la fermeture de la fenêtre du courtier."""
-    return d["valide"] & (d["sec_avant_ferm"] >= duree_s + MARGE_FERMETURE_S)
+    """Décisions admises pour un trade de durée maximale `duree_s` : il tient, avec la marge d'admission, avant la
+    fermeture de la fenêtre du courtier ET avant le prochain silence de la source (même règle que labo.marche.limites)."""
+    besoin = duree_s + MARGE_FERMETURE_S
+    return d["valide"] & (d["sec_avant_ferm"] >= besoin) & (d["t_trou"].astype(np.int64) >= besoin)
 
 
 @njit(cache=True)

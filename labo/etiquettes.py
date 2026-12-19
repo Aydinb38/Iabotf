@@ -1,42 +1,52 @@
-"""Échelle de premiers passages : pour chaque instant de décision, à quel moment le prix franchit pour la
+"""JUGE — échelle de premiers passages : pour chaque instant de décision, à quel moment le prix franchit pour la
 première fois chaque niveau d'objectif et chaque niveau de stop, à l'achat et à la vente.
 
-Une seule passe sur les données donne l'issue de TOUTES les combinaisons objectif × stop × durée :
-    objectif k, stop m, durée h  ->  objectif si t_tp[k] < t_sl[m] et t_tp[k] <= h ; stop si t_sl[m] <= h ;
-                                     sinon sortie au marché à l'échéance h (prix réel, spread compris).
-Mêmes règles d'exécution que labo/moteur.py (délai, ask/bid, objectif dépassé strictement, stop prioritaire dans
-la même seconde, stop exécuté à l'ouverture de la seconde en cas de gap). Seule simplification : si la cotation
-s'interrompt plus de `trou_s` secondes pendant la vie du trade (arrêt imprévu), le trade est clos à la première
-cotation qui suit, alors que le moteur complet le laisse vivre avec son stop. Les scores officiels viennent du moteur.
+Une seule passe sur les données donne l'issue de TOUTES les combinaisons objectif × stop × durée, avec exactement
+les règles de labo/moteur.py (entrée à la dernière cotation de la seconde de décision, ask/bid, objectif dépassé
+strictement, stop prioritaire dans la même seconde sauf si l'ouverture tranche, stop exécuté à l'ouverture de la
+seconde en cas de saut, dépassement du stop dans la seconde, sortie au temps à la dernière cotation de la seconde
+d'échéance, jamais mieux que l'objectif, ordre fermé aussitôt si les niveaux sont déjà dépassés à l'exécution).
+outils/verif_moteur.py vérifie que l'échelle redonne les trades du moteur.
+
+Les instants sont rangés en demi-secondes depuis la décision (entier non signé sur 16 bits) : 2 × secondes pour un
+événement à l'intérieur d'une seconde, 2 × secondes − 1 pour un événement à l'ouverture de la seconde (saut), ce qui
+garde l'ordre des événements d'une même seconde. `t_trou` : secondes entre la décision et la dernière cotation
+avant le premier silence de plus de `trou_s` secondes (ou la fin des données) rencontré pendant la vie la plus longue
+du trade + `marge_s` (JAMAIS s'il n'y en a pas) : un trade dont la durée maximale dépasse ce moment ne peut pas être
+évalué honnêtement. C'est la même « fin de cotation » que labo.marche.fin_cotation.
 """
 from __future__ import annotations
 
 import numpy as np
 from numba import njit, prange
 
+from labo.moteur import EPS, depassement_stop
+
 JAMAIS = 65535
+PLAFOND_T = 32766          # plus grand nombre de secondes représentable (demi-secondes sur 16 bits)
 
 
 @njit(parallel=True, cache=True)
-def _echelle(sec, mo, mh, ml, mc, demi, gliss, t_dec, unite, mult_tp, mult_sl, horizons, attente_max, trou_s):
+def _echelle(sec, mo, mh, ml, mc, nt, demi, gliss, t_dec, unite, mult_tp, mult_sl, horizons, trou_s, marge_s):
     n = t_dec.shape[0]
     m = sec.shape[0]
     K = mult_tp.shape[0]
     M = mult_sl.shape[0]
     H = horizons.shape[0]
     valide = np.zeros(n, np.bool_)
-    ecart_a = np.zeros(n, np.float32)      # glissement d'entrée à l'achat (ask exécuté − ask de référence)
-    ecart_v = np.zeros(n, np.float32)      # glissement d'entrée à la vente (bid de référence − bid exécuté)
-    demi_dec = np.zeros(n, np.float32)
+    ecart_a = np.zeros(n, np.float64)      # glissement d'entrée à l'achat (ask exécuté − ask de référence)
+    ecart_v = np.zeros(n, np.float64)      # glissement d'entrée à la vente (bid de référence − bid exécuté)
+    demi_dec = np.zeros(n, np.float64)
     tp_a = np.full((n, K), JAMAIS, np.uint16)
     sl_a = np.full((n, M), JAMAIS, np.uint16)
     tp_v = np.full((n, K), JAMAIS, np.uint16)
     sl_v = np.full((n, M), JAMAIS, np.uint16)
     ret_a = np.full((n, H), np.nan, np.float32)   # résultat en points d'une sortie au marché à l'échéance (achat)
     ret_v = np.full((n, H), np.nan, np.float32)
-    t_ech = np.full((n, H), JAMAIS - 1, np.uint16)  # durée réelle jusqu'à la décision de sortie au temps
+    t_ech = np.full((n, H), JAMAIS - 1, np.uint16)  # instant (demi-secondes) de la sortie au temps
     dep_a = np.zeros((n, M), np.float32)            # dépassement du stop à l'exécution (points, >= 0), achat
     dep_v = np.zeros((n, M), np.float32)
+    t_trou = np.full(n, JAMAIS, np.uint16)
     for k in prange(n):
         td = t_dec[k]
         lo = 0
@@ -55,126 +65,128 @@ def _echelle(sec, mo, mh, ml, mc, demi, gliss, t_dec, unite, mult_tp, mult_sl, h
             continue
         ref_a = mo[i0] + demi[i0]
         ref_v = mo[i0] - demi[i0]
-        i1 = i0 + 1
-        if i1 < m and sec[i1] - sec[i0] <= attente_max:
-            px_a = mo[i1] + demi[i1]
-            px_v = mo[i1] - demi[i1]
-            j = i1
-        else:
-            px_a = mc[i0] + demi[i0]
-            px_v = mc[i0] - demi[i0]
-            j = i0 + 1
-        j_debut = j
+        px_a = mc[i0] + demi[i0]
+        px_v = mc[i0] - demi[i0]
         valide[k] = True
         ecart_a[k] = px_a - ref_a
         ecart_v[k] = ref_v - px_v
-        demi_dec[k] = 0.5 * (px_a - px_v)
+        demi_dec[k] = demi[i0]
         ka = 0      # prochain niveau d'objectif non atteint (achat)
         ma = 0
         kv = 0
         mv = 0
         hh = 0
-        i_dec = -1
+        j = i0 + 1
         while j < m:
+            if t_trou[k] == JAMAIS and sec[j] - sec[j - 1] > trou_s:
+                dtt = sec[j - 1] - td
+                if dtt < 0:
+                    dtt = 0
+                t_trou[k] = np.uint16(dtt if dtt < JAMAIS - 1 else JAMAIS - 1)
             dt = sec[j] - td
-            if i_dec >= 0:
-                # la seconde précédente était celle de la décision de sortie : exécution à la cotation suivante
-                if sec[j] - sec[i_dec] <= attente_max:
-                    b = mo[j] - demi[j]
-                    a = mo[j] + demi[j]
-                else:
-                    b = mc[i_dec] - demi[i_dec]
-                    a = mc[i_dec] + demi[i_dec]
-                dtd = sec[i_dec] - td
-                while hh < H and dtd >= horizons[hh]:
-                    ret_a[k, hh] = b - px_a
-                    ret_v[k, hh] = px_v - a
-                    t_ech[k, hh] = np.uint16(dtd if dtd < JAMAIS - 1 else JAMAIS - 1)
-                    hh += 1
-                i_dec = -1
-            if hh >= H:
-                break
-            if j > j_debut and sec[j] - sec[j - 1] > trou_s:
-                # trou de cotation (arrêt imprévu) pendant la vie du trade : on le clôt à la première cotation
-                # qui suit le trou (les niveaux non atteints avant le trou restent « jamais »)
-                b = mo[j] - demi[j]
-                a = mo[j] + demi[j]
-                while hh < H:
-                    ret_a[k, hh] = b - px_a
-                    ret_v[k, hh] = px_v - a
-                    hh += 1
-                break
-            if dt >= horizons[hh]:
-                i_dec = j
+            if dt > PLAFOND_T:
+                dt = PLAFOND_T
+            dans = np.uint16(2 * dt)          # événement à l'intérieur de la seconde
+            ouv = np.uint16(2 * dt - 1)       # événement à l'ouverture de la seconde (saut)
+            b_o = mo[j] - demi[j]
             b_h = mh[j] - demi[j]
             b_l = ml[j] - demi[j]
+            a_o = mo[j] + demi[j]
             a_h = mh[j] + demi[j]
             a_l = ml[j] + demi[j]
-            d16 = np.uint16(dt if dt < JAMAIS - 1 else JAMAIS - 1)
-            if dt < 0:
-                d16 = np.uint16(0)
-            while ka < K and b_h > ref_a + mult_tp[ka] * u:
-                tp_a[k, ka] = d16
+            # achat : objectifs (au bid, strictement dépassés)
+            while ka < K and b_h > ref_a + mult_tp[ka] * u + EPS:
+                tp_a[k, ka] = ouv if b_o > ref_a + mult_tp[ka] * u + EPS else dans
                 ka += 1
-            b_o = mo[j] - demi[j]
-            a_o = mo[j] + demi[j]
-            while ma < M and b_l <= ref_a - mult_sl[ma] * u:
-                sl_a[k, ma] = d16
+            # achat : stops
+            while ma < M and b_l <= ref_a - mult_sl[ma] * u + EPS:
                 niv = ref_a - mult_sl[ma] * u
-                if j > j_debut and b_o <= niv:
-                    dep_a[k, ma] = niv - b_o                 # gap : exécuté à l'ouverture de la seconde
+                if b_o <= niv + EPS:
+                    sl_a[k, ma] = ouv
+                    dep_a[k, ma] = niv - b_o
                 else:
-                    dd = niv - b_l
-                    dep_a[k, ma] = gliss[j] if gliss[j] < dd else dd
+                    sl_a[k, ma] = dans
+                    dep_a[k, ma] = depassement_stop(niv - b_l, gliss[j], nt[j])
                 ma += 1
-            while kv < K and a_l < ref_v - mult_tp[kv] * u:
-                tp_v[k, kv] = d16
+            # vente : objectifs (à l'ask)
+            while kv < K and a_l < ref_v - mult_tp[kv] * u - EPS:
+                tp_v[k, kv] = ouv if a_o < ref_v - mult_tp[kv] * u - EPS else dans
                 kv += 1
-            while mv < M and a_h >= ref_v + mult_sl[mv] * u:
-                sl_v[k, mv] = d16
+            while mv < M and a_h >= ref_v + mult_sl[mv] * u - EPS:
                 niv = ref_v + mult_sl[mv] * u
-                if j > j_debut and a_o >= niv:
+                if a_o >= niv - EPS:
+                    sl_v[k, mv] = ouv
                     dep_v[k, mv] = a_o - niv
                 else:
-                    dd = a_h - niv
-                    dep_v[k, mv] = gliss[j] if gliss[j] < dd else dd
+                    sl_v[k, mv] = dans
+                    dep_v[k, mv] = depassement_stop(a_h - niv, gliss[j], nt[j])
                 mv += 1
+            # échéances atteintes : sortie au marché à la dernière cotation de cette seconde
+            while hh < H and sec[j] - td >= horizons[hh]:
+                ret_a[k, hh] = (mc[j] - demi[j]) - px_a
+                ret_v[k, hh] = px_v - (mc[j] + demi[j])
+                t_ech[k, hh] = dans
+                hh += 1
+            if hh >= H:
+                break
             j += 1
         # fin des données : les échéances restantes sont valorisées à la dernière cotation
         if hh < H:
             b = mc[m - 1] - demi[m - 1]
             a = mc[m - 1] + demi[m - 1]
-            dtd = sec[m - 1] - td
             while hh < H:
                 ret_a[k, hh] = b - px_a
                 ret_v[k, hh] = px_v - a
-                t_ech[k, hh] = np.uint16(dtd if (dtd < JAMAIS - 1 and dtd > 0) else JAMAIS - 1)
                 hh += 1
-    return valide, ecart_a, ecart_v, demi_dec, tp_a, sl_a, tp_v, sl_v, ret_a, ret_v, t_ech, dep_a, dep_v
+        # silence ou fin des données juste après la dernière échéance (jusqu'à `marge_s` secondes plus tard)
+        if t_trou[k] == JAMAIS:
+            jj = j + 1
+            limite = td + horizons[H - 1] + marge_s
+            while True:
+                if jj >= m:                          # fin des données : compte comme un silence
+                    if sec[m - 1] <= limite:
+                        dtt = sec[m - 1] - td
+                        if dtt < 0:
+                            dtt = 0
+                        t_trou[k] = np.uint16(dtt if dtt < JAMAIS - 1 else JAMAIS - 1)
+                    break
+                if sec[jj - 1] > limite:
+                    break
+                if sec[jj] - sec[jj - 1] > trou_s:
+                    dtt = sec[jj - 1] - td
+                    if dtt < 0:
+                        dtt = 0
+                    t_trou[k] = np.uint16(dtt if dtt < JAMAIS - 1 else JAMAIS - 1)
+                    break
+                jj += 1
+    return valide, ecart_a, ecart_v, demi_dec, tp_a, sl_a, tp_v, sl_v, ret_a, ret_v, t_ech, dep_a, dep_v, t_trou
 
 
-def echelle(marche: dict, t_dec, unite, mult_tp, mult_sl, horizons, attente_max: int = 3, trou_s: int = 120,
-            gliss_stop: float = 0.0) -> dict:
+def echelle(marche: dict, t_dec, unite, mult_tp, mult_sl, horizons, trou_s: int = 600, marge_s: int = 180) -> dict:
     """Calcule l'échelle. `unite` : taille d'une unité de distance (points) à chaque décision.
-    `mult_tp`, `mult_sl` : multiples croissants ; `horizons` : durées maximales croissantes (secondes)."""
+    `mult_tp`, `mult_sl` : multiples croissants ; `horizons` : durées maximales croissantes (secondes, <= 8 heures).
+    `trou_s` : silence de la source qui arrête l'évaluation ; `marge_s` : le silence (ou la fin des données) est
+    cherché jusqu'à la plus longue durée + cette marge (elle doit couvrir la marge d'admission des ordres)."""
+    for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss"):
+        if cle not in marche:
+            raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
     mult_tp = np.ascontiguousarray(mult_tp, dtype=np.float64)
     mult_sl = np.ascontiguousarray(mult_sl, dtype=np.float64)
     horizons = np.ascontiguousarray(horizons, dtype=np.int64)
     assert (np.diff(mult_tp) > 0).all() and (np.diff(mult_sl) > 0).all() and (np.diff(horizons) > 0).all()
+    assert horizons[-1] <= PLAFOND_T - 3600, "durée maximale trop longue pour l'échelle"
     t_dec = np.ascontiguousarray(t_dec, dtype=np.int64)
     unite = np.ascontiguousarray(np.broadcast_to(np.asarray(unite, dtype=np.float64), t_dec.shape))
     sec = np.ascontiguousarray(marche["sec"], dtype=np.int64)
-    gliss = marche.get("gliss")
-    if gliss is None:
-        gliss = np.full(sec.shape[0], float(gliss_stop))
-    v, ea, ev, dd, tpa, sla, tpv, slv, ra, rv, tech, depa, depv = _echelle(
-        sec, np.ascontiguousarray(marche["mo"]),
-        np.ascontiguousarray(marche["mh"]), np.ascontiguousarray(marche["ml"]), np.ascontiguousarray(marche["mc"]),
-        np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(gliss, dtype=np.float64),
-        t_dec, unite, mult_tp, mult_sl, horizons, int(attente_max), int(trou_s))
+    v, ea, ev, dd, tpa, sla, tpv, slv, ra, rv, tech, depa, depv, ttrou = _echelle(
+        sec, np.ascontiguousarray(marche["mo"], dtype=np.float64),
+        np.ascontiguousarray(marche["mh"], dtype=np.float64), np.ascontiguousarray(marche["ml"], dtype=np.float64),
+        np.ascontiguousarray(marche["mc"], dtype=np.float64), np.ascontiguousarray(marche["n"], dtype=np.int64),
+        np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(marche["gliss"], dtype=np.float64),
+        t_dec, unite, mult_tp, mult_sl, horizons, int(trou_s), int(marge_s))
     return {"valide": v, "ecart_achat": ea, "ecart_vente": ev, "demi": dd, "tp_achat": tpa, "sl_achat": sla,
-            "tp_vente": tpv, "sl_vente": slv, "ret_achat": ra, "ret_vente": rv, "t_ech": tech, "dep_achat": depa, "dep_vente": depv, "unite": unite,
-            "mult_tp": mult_tp, "mult_sl": mult_sl, "horizons": horizons, "t_dec": t_dec}
+            "tp_vente": tpv, "sl_vente": slv, "ret_achat": ra, "ret_vente": rv, "t_ech": tech, "dep_achat": depa, "dep_vente": depv,
+            "t_trou": ttrou, "unite": unite, "mult_tp": mult_tp, "mult_sl": mult_sl, "horizons": horizons, "t_dec": t_dec}
 
 
 def issue(ech: dict, k: int, m: int, h: int, sens: int):
@@ -184,7 +196,7 @@ def issue(ech: dict, k: int, m: int, h: int, sens: int):
     cote = "achat" if sens > 0 else "vente"
     ttp = ech["tp_" + cote][:, k].astype(np.int64)
     tsl = ech["sl_" + cote][:, m].astype(np.int64)
-    hor = ech["t_ech"][:, h].astype(np.int64)     # instant réel de la décision de sortie au temps
+    hor = ech["t_ech"][:, h].astype(np.int64)     # instant de la sortie au temps (demi-secondes)
     u = ech["unite"]
     ecart = ech["ecart_" + cote].astype(np.float64)
     stop = (tsl <= hor) & (tsl <= ttp)
@@ -195,8 +207,8 @@ def issue(ech: dict, k: int, m: int, h: int, sens: int):
     code[obj] = 1
     pnl[stop] = -ech["mult_sl"][m] * u[stop] - ecart[stop] - ech["dep_" + cote][:, m].astype(np.float64)[stop]
     code[stop] = 2
-    duree = np.where(obj, ttp, np.where(stop, tsl, hor))
-    # sortie au temps (ou après un trou) : jamais mieux que l'objectif
+    duree = (np.where(obj, ttp, np.where(stop, tsl, hor)) + 1) // 2
+    # sortie au temps : jamais mieux que l'objectif
     temps = code == 4
     plafond = ech["mult_tp"][k] * u - ecart
     pnl[temps] = np.minimum(pnl[temps], plafond[temps])
@@ -204,7 +216,7 @@ def issue(ech: dict, k: int, m: int, h: int, sens: int):
     # fermée aussitôt au marché et perd le spread (même règle que labo/moteur.py, code 7)
     spread = 2.0 * ech["demi"].astype(np.float64)
     marge = ecart - spread
-    saut = (marge >= ech["mult_tp"][k] * u) | (marge <= -ech["mult_sl"][m] * u)
+    saut = (marge >= ech["mult_tp"][k] * u - EPS) | (marge <= -ech["mult_sl"][m] * u + EPS)
     pnl[saut] = -spread[saut]
     code[saut] = 7
     duree = np.where(saut, 0, duree)

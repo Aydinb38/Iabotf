@@ -1,6 +1,7 @@
 """Heures où un indice est ouvert chez le courtier visé (Fusion Markets), d'après ses tableaux officiels.
 
     ouvert(sym, sec)              -> True aux secondes où le courtier accepte les ordres
+    bornes(sym, sec)              -> (ouvert, début de fenêtre UTC, fin de fenêtre UTC) à chaque instant
     fin_de_fenetre(sym, sec)      -> instant UTC où la fenêtre de cotation en cours se ferme (-1 si fermé)
     debut_de_fenetre(sym, sec)    -> instant UTC où la fenêtre en cours a ouvert (-1 si fermé)
     minutes_ouvertes_par_jour(sym, ete)
@@ -62,7 +63,7 @@ def _contexte(sec: np.ndarray):
     return sec, depuis17, j, jsem, heure_ete_us(sec)
 
 
-def _bornes(sym: str, sec: np.ndarray):
+def bornes(sym: str, sec: np.ndarray):
     """Pour chaque instant : (ouvert, début de fenêtre UTC, fin de fenêtre UTC)."""
     sec, depuis17, j, jsem, ete = _contexte(sec)
     ouvert = np.zeros(sec.shape[0], dtype=bool)
@@ -90,12 +91,12 @@ def _bornes(sym: str, sec: np.ndarray):
 
 
 def ouvert(sym: str, sec: np.ndarray) -> np.ndarray:
-    return _bornes(sym, sec)[0]
+    return bornes(sym, sec)[0]
 
 
 def debut_de_fenetre(sym: str, sec: np.ndarray) -> np.ndarray:
-    return _bornes(sym, sec)[1]
+    return bornes(sym, sec)[1]
 
 
 def fin_de_fenetre(sym: str, sec: np.ndarray) -> np.ndarray:
-    return _bornes(sym, sec)[2]
+    return bornes(sym, sec)[2]

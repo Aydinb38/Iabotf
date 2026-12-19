@@ -1,0 +1,65 @@
+{"sym": "NETH25", "mois": "2024-03", "etat": "ok", "decisions": 14852, "valides": 14852, "mois_absents": ["2024-01", "2024-02"], "duree_s": 1.0}
+{"sym": "NETH25", "mois": "2024-04", "etat": "ok", "decisions": 17505, "valides": 17505, "mois_absents": ["2024-02"], "duree_s": 1.6}
+{"sym": "NETH25", "mois": "2024-05", "etat": "ok", "decisions": 18123, "valides": 18123, "mois_absents": [], "duree_s": 1.1}
+{"sym": "NETH25", "mois": "2024-06", "etat": "ok", "decisions": 16590, "valides": 16590, "mois_absents": [], "duree_s": 1.2}
+{"sym": "NETH25", "mois": "2024-07", "etat": "ok", "decisions": 18874, "valides": 18874, "mois_absents": [], "duree_s": 1.4}
+{"sym": "NETH25", "mois": "2024-08", "etat": "ok", "decisions": 18390, "valides": 18390, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2024-09", "etat": "ok", "decisions": 17245, "valides": 17245, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2024-10", "etat": "ok", "decisions": 19158, "valides": 19158, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2024-11", "etat": "ok", "decisions": 17391, "valides": 17391, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2024-12", "etat": "ok", "decisions": 15705, "valides": 15705, "mois_absents": [], "duree_s": 1.2}
+{"sym": "NETH25", "mois": "2025-01", "etat": "ok", "decisions": 18222, "valides": 18222, "mois_absents": [], "duree_s": 1.2}
+{"sym": "NETH25", "mois": "2025-02", "etat": "ok", "decisions": 16652, "valides": 16652, "mois_absents": [], "duree_s": 1.2}
+{"sym": "NETH25", "mois": "2025-03", "etat": "ok", "decisions": 17579, "valides": 17579, "mois_absents": [], "duree_s": 1.5}
+{"sym": "NETH25", "mois": "2025-04", "etat": "ok", "decisions": 16756, "valides": 16756, "mois_absents": [], "duree_s": 1.5}
+{"sym": "NETH25", "mois": "2025-05", "etat": "ok", "decisions": 17441, "valides": 17441, "mois_absents": [], "duree_s": 1.5}
+{"sym": "NETH25", "mois": "2025-06", "etat": "ok", "decisions": 17512, "valides": 17512, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2025-07", "etat": "ok", "decisions": 19015, "valides": 19015, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2025-08", "etat": "ok", "decisions": 17437, "valides": 17437, "mois_absents": [], "duree_s": 1.2}
+{"sym": "NETH25", "mois": "2025-09", "etat": "ok", "decisions": 18185, "valides": 18185, "mois_absents": [], "duree_s": 1.3}
+{"sym": "NETH25", "mois": "2025-10", "etat": "ok", "decisions": 19171, "valides": 19171, "mois_absents": [], "duree_s": 1.3}
+{"sym": "SPN35", "mois": "2024-03", "etat": "ok", "decisions": 13486, "valides": 13486, "mois_absents": ["2024-01", "2024-02"], "duree_s": 0.6}
+{"sym": "NETH25", "mois": "2025-11", "etat": "ok", "decisions": 16513, "valides": 16513, "mois_absents": [], "duree_s": 1.2}
+{"sym": "SPN35", "mois": "2024-04", "etat": "ok", "decisions": 13824, "valides": 13824, "mois_absents": ["2024-02"], "duree_s": 0.9}
+{"sym": "SPN35", "mois": "2024-05", "etat": "ok", "decisions": 14321, "valides": 14321, "mois_absents": [], "duree_s": 0.9}
+{"sym": "SPN35", "mois": "2024-06", "etat": "ok", "decisions": 13061, "valides": 13061, "mois_absents": [], "duree_s": 0.9}
+{"sym": "SPN35", "mois": "2024-07", "etat": "ok", "decisions": 14977, "valides": 14977, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2024-08", "etat": "ok", "decisions": 14445, "valides": 14445, "mois_absents": [], "duree_s": 1.1}
+{"sym": "SPN35", "mois": "2024-09", "etat": "ok", "decisions": 13731, "valides": 13731, "mois_absents": [], "duree_s": 1.1}
+{"sym": "SPN35", "mois": "2024-10", "etat": "ok", "decisions": 15234, "valides": 15234, "mois_absents": [], "duree_s": 1.1}
+{"sym": "SPN35", "mois": "2024-11", "etat": "ok", "decisions": 14875, "valides": 14875, "mois_absents": [], "duree_s": 1.1}
+{"sym": "SPN35", "mois": "2024-12", "etat": "ok", "decisions": 13379, "valides": 13379, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2025-01", "etat": "ok", "decisions": 15529, "valides": 15529, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2025-02", "etat": "ok", "decisions": 14201, "valides": 14201, "mois_absents": [], "duree_s": 0.9}
+{"sym": "SPN35", "mois": "2025-03", "etat": "ok", "decisions": 14884, "valides": 14884, "mois_absents": [], "duree_s": 1.3}
+{"sym": "SPN35", "mois": "2025-04", "etat": "ok", "decisions": 13058, "valides": 13058, "mois_absents": [], "duree_s": 1.2}
+{"sym": "SPN35", "mois": "2025-05", "etat": "ok", "decisions": 13464, "valides": 13464, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2025-06", "etat": "ok", "decisions": 13532, "valides": 13532, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2025-07", "etat": "ok", "decisions": 14792, "valides": 14792, "mois_absents": [], "duree_s": 1.0}
+{"sym": "SPN35", "mois": "2025-08", "etat": "ok", "decisions": 13070, "valides": 13070, "mois_absents": [], "duree_s": 0.8}
+{"sym": "SPN35", "mois": "2025-09", "etat": "ok", "decisions": 13662, "valides": 13662, "mois_absents": [], "duree_s": 0.8}
+{"sym": "SPN35", "mois": "2025-10", "etat": "ok", "decisions": 14547, "valides": 14547, "mois_absents": [], "duree_s": 0.8}
+{"sym": "SPN35", "mois": "2025-11", "etat": "ok", "decisions": 13440, "valides": 13440, "mois_absents": [], "duree_s": 0.8}
+{"sym": "CHINAH", "mois": "2024-03", "etat": "ok", "decisions": 17014, "valides": 17014, "mois_absents": ["2024-01", "2024-02"], "duree_s": 0.8}
+{"sym": "CHINAH", "mois": "2024-04", "etat": "ok", "decisions": 19119, "valides": 19119, "mois_absents": ["2024-02"], "duree_s": 1.3}
+{"sym": "CHINAH", "mois": "2024-05", "etat": "ok", "decisions": 19561, "valides": 19561, "mois_absents": [], "duree_s": 1.4}
+{"sym": "CHINAH", "mois": "2024-06", "etat": "ok", "decisions": 18201, "valides": 18201, "mois_absents": [], "duree_s": 1.3}
+{"sym": "CHINAH", "mois": "2024-07", "etat": "ok", "decisions": 21072, "valides": 21072, "mois_absents": [], "duree_s": 1.3}
+{"sym": "CHINAH", "mois": "2024-08", "etat": "ok", "decisions": 21098, "valides": 21098, "mois_absents": [], "duree_s": 1.3}
+{"sym": "CHINAH", "mois": "2024-09", "etat": "ok", "decisions": 17699, "valides": 17699, "mois_absents": [], "duree_s": 1.4}
+{"sym": "CHINAH", "mois": "2024-10", "etat": "ok", "decisions": 20158, "valides": 20158, "mois_absents": [], "duree_s": 1.7}
+{"sym": "CHINAH", "mois": "2024-11", "etat": "ok", "decisions": 18954, "valides": 18954, "mois_absents": [], "duree_s": 1.7}
+{"sym": "CHINAH", "mois": "2024-12", "etat": "ok", "decisions": 16523, "valides": 16523, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-01", "etat": "ok", "decisions": 16357, "valides": 16357, "mois_absents": [], "duree_s": 1.2}
+{"sym": "CHINAH", "mois": "2025-02", "etat": "ok", "decisions": 17996, "valides": 17996, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-03", "etat": "ok", "decisions": 19860, "valides": 19860, "mois_absents": [], "duree_s": 2.0}
+{"sym": "CHINAH", "mois": "2025-04", "etat": "ok", "decisions": 18236, "valides": 18236, "mois_absents": [], "duree_s": 2.0}
+{"sym": "CHINAH", "mois": "2025-05", "etat": "ok", "decisions": 18614, "valides": 18614, "mois_absents": [], "duree_s": 1.6}
+{"sym": "CHINAH", "mois": "2025-06", "etat": "ok", "decisions": 20149, "valides": 20149, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-07", "etat": "ok", "decisions": 21110, "valides": 21110, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-08", "etat": "ok", "decisions": 20158, "valides": 20158, "mois_absents": [], "duree_s": 1.4}
+{"sym": "CHINAH", "mois": "2025-09", "etat": "ok", "decisions": 21096, "valides": 21096, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-10", "etat": "ok", "decisions": 19131, "valides": 19131, "mois_absents": [], "duree_s": 1.5}
+{"sym": "CHINAH", "mois": "2025-11", "etat": "ok", "decisions": 17975, "valides": 17975, "mois_absents": [], "duree_s": 1.5}
+FIN : 63 mois, 0 panne(s)
+FIN code 0

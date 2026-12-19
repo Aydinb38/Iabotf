@@ -294,7 +294,7 @@ def calculer(sym: str, b: dict, demi_ouv: np.ndarray) -> dict:
         X[:, col["cout_sigma"]] = np.where(s45 > 0, 2.0 * demi_ouv / (s45 * o), np.nan)
     # heure
     depuis17 = (t + decalage_ny(t) + 7 * 3600) % JOUR
-    ouvert, debut, fin = horaires._bornes(sym, t)
+    ouvert, debut, fin = horaires.bornes(sym, t)
     X[:, col["min_jour"]] = depuis17 // 60
     X[:, col["min_depuis_ouv"]] = np.where(ouvert, (t - debut) // 60, -1)
     X[:, col["min_avant_ferm"]] = np.where(ouvert, (fin - t) // 60, -1)

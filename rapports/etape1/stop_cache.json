@@ -1,0 +1,1473 @@
+{
+ "note": "Part des ordres honnêtes dont la sortie dépasse le stop de plus de max(moitié de la distance, K spreads), sans motif gap. Seuil du juge : 1 % des ordres. K retenu : 6.",
+ "K_retenu": 6.0,
+ "seuil_part_ordres": 0.01,
+ "pire_part_selon_K": {
+  "1": 0.06178320384757677,
+  "2": 0.03551609322974473,
+  "3": 0.014058453570107288,
+  "4": 0.0059193488716241215,
+  "6": 0.0015088645794039985,
+  "8": 0.0007544322897019992
+ },
+ "mesures": [
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 24314,
+   "stops": 4250,
+   "stops_sur_saut": 11332,
+   "fermes_aussitot": 2570,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.04355515340955828,
+   "part_au_dela_selon_K": {
+    "1": 0.04195113926133092,
+    "2": 0.011310356173398043,
+    "3": 0.0033314140001645142,
+    "4": 0.0009048284938718434,
+    "6": 0.0001233857037097968,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7942686174475405,
+    "p90": 1.6583520493165211,
+    "p99": 3.4232797976082496,
+    "max": 7.162422338523271
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 21380,
+   "stops": 4803,
+   "stops_sur_saut": 9559,
+   "fermes_aussitot": 959,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.03241347053320861,
+   "part_au_dela_selon_K": {
+    "1": 0.0313376987839102,
+    "2": 0.014499532273152479,
+    "3": 0.004536950420954163,
+    "4": 0.0012628624883068288,
+    "6": 0.00018709073900841907,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8310441459475452,
+    "p90": 1.7083333333334847,
+    "p99": 3.4415220585137702,
+    "max": 6.820833333333666
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 16499,
+   "stops": 4203,
+   "stops_sur_saut": 6777,
+   "fermes_aussitot": 209,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.013637190132735318,
+   "part_au_dela_selon_K": {
+    "1": 0.013394751197042245,
+    "2": 0.010424874234802109,
+    "3": 0.004363900842475302,
+    "4": 0.0017576822837747743,
+    "6": 0.00018182920176980423,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8602510828293757,
+    "p90": 1.7765963962129399,
+    "p99": 3.568733243592164,
+    "max": 6.686111111111282
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2656,
+   "stops": 416,
+   "stops_sur_saut": 934,
+   "fermes_aussitot": 600,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.045180722891566265,
+   "part_au_dela_selon_K": {
+    "1": 0.04292168674698795,
+    "2": 0.011671686746987951,
+    "3": 0.004518072289156626,
+    "4": 0.0018825301204819277,
+    "6": 0.00037650602409638556,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.9849895263056501,
+    "p90": 1.927656137757098,
+    "p99": 4.2568685121194685,
+    "max": 7.162422338523271
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2634,
+   "stops": 613,
+   "stops_sur_saut": 915,
+   "fermes_aussitot": 312,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.04783599088838269,
+   "part_au_dela_selon_K": {
+    "1": 0.04555808656036447,
+    "2": 0.023917995444191344,
+    "3": 0.00683371298405467,
+    "4": 0.0026575550493545936,
+    "6": 0.0007593014426727411,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 1.0152936303517113,
+    "p90": 2.0995168590611257,
+    "p99": 4.028386776154876,
+    "max": 6.162422338523486
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 2530,
+   "stops": 716,
+   "stops_sur_saut": 874,
+   "fermes_aussitot": 92,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.02608695652173913,
+   "part_au_dela_selon_K": {
+    "1": 0.02450592885375494,
+    "2": 0.01818181818181818,
+    "3": 0.009881422924901186,
+    "4": 0.004347826086956522,
+    "6": 0.0003952569169960474,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 1.0619500413388308,
+    "p90": 2.093889939628393,
+    "p99": 4.4671690542751366,
+    "max": 6.518553044559165
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 22710,
+   "stops": 4022,
+   "stops_sur_saut": 11110,
+   "fermes_aussitot": 2272,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.029766622633201234,
+   "part_au_dela_selon_K": {
+    "1": 0.028533685601056805,
+    "2": 0.005063848524878908,
+    "3": 0.000968736239542052,
+    "4": 0.00035226772346983706,
+    "6": 4.403346543372963e-05,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6490966889925138,
+    "p90": 1.3333333333336364,
+    "p99": 2.586833816922142,
+    "max": 6.219444444444282
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 18553,
+   "stops": 4218,
+   "stops_sur_saut": 8295,
+   "fermes_aussitot": 777,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.02517113135341993,
+   "part_au_dela_selon_K": {
+    "1": 0.023392443270630087,
+    "2": 0.008731741497331968,
+    "3": 0.0017786880827898453,
+    "4": 0.0005389963887241955,
+    "6": 5.389963887241955e-05,
+    "8": 5.389963887241955e-05
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7186532589500632,
+    "p90": 1.512916666667176,
+    "p99": 2.780240509771027,
+    "max": 9.850000000001272
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 13548,
+   "stops": 3408,
+   "stops_sur_saut": 5103,
+   "fermes_aussitot": 170,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.009595512252731031,
+   "part_au_dela_selon_K": {
+    "1": 0.0094478889873044,
+    "2": 0.006126365515205196,
+    "3": 0.002952465308532625,
+    "4": 0.0011071744906997344,
+    "6": 7.381163271331562e-05,
+    "8": 7.381163271331562e-05
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7720521436615578,
+    "p90": 1.5749622291984209,
+    "p99": 3.115979166665459,
+    "max": 8.920833333334787
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2939,
+   "stops": 580,
+   "stops_sur_saut": 930,
+   "fermes_aussitot": 718,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.05205852330724736,
+   "part_au_dela_selon_K": {
+    "1": 0.04933650901667234,
+    "2": 0.01497107859816264,
+    "3": 0.0023817625042531474,
+    "4": 0.0006805035726437564,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8967744243731792,
+    "p90": 1.8189544844542467,
+    "p99": 3.038729944228011,
+    "max": 4.897367664538517
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2877,
+   "stops": 820,
+   "stops_sur_saut": 972,
+   "fermes_aussitot": 323,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.043795620437956206,
+   "part_au_dela_selon_K": {
+    "1": 0.04275286757038582,
+    "2": 0.015293708724365659,
+    "3": 0.002780674313521029,
+    "4": 0.0010427528675703858,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8722266748087301,
+    "p90": 1.7193389498529266,
+    "p99": 2.906601569491789,
+    "max": 4.230700997872269
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 2654,
+   "stops": 914,
+   "stops_sur_saut": 897,
+   "fermes_aussitot": 81,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.02260738507912585,
+   "part_au_dela_selon_K": {
+    "1": 0.02185380557648832,
+    "2": 0.013564431047475508,
+    "3": 0.005651846269781462,
+    "4": 0.0011303692539562924,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.9177146007953262,
+    "p90": 1.756587876721995,
+    "p99": 3.254021334813569,
+    "max": 4.892452500693568
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 25879,
+   "stops": 12022,
+   "stops_sur_saut": 2968,
+   "fermes_aussitot": 5298,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0031299509254607985,
+   "part_au_dela_selon_K": {
+    "1": 0.0015456547780053325,
+    "2": 0.00015456547780053325,
+    "3": 3.864136945013331e-05,
+    "4": 3.864136945013331e-05,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.27696757087250745,
+    "p90": 0.4518518518519461,
+    "p99": 0.8106274010239534,
+    "max": 5.932575757575856
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 22832,
+   "stops": 12227,
+   "stops_sur_saut": 2016,
+   "fermes_aussitot": 2711,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0015767344078486335,
+   "part_au_dela_selon_K": {
+    "1": 0.000700770847932726,
+    "2": 0.0002627890679747723,
+    "3": 8.759635599159075e-05,
+    "4": 8.759635599159075e-05,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.28758249020441806,
+    "p90": 0.46354808586483953,
+    "p99": 0.823399292516186,
+    "max": 5.890277777780284
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 18267,
+   "stops": 10419,
+   "stops_sur_saut": 1199,
+   "fermes_aussitot": 1014,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0009853834784036787,
+   "part_au_dela_selon_K": {
+    "1": 0.0005474352657798215,
+    "2": 0.00010948705315596431,
+    "3": 0.00010948705315596431,
+    "4": 0.00010948705315596431,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.31496910423425967,
+    "p90": 0.4830303422477557,
+    "p99": 0.8673667938811688,
+    "max": 5.387121212121807
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2855,
+   "stops": 964,
+   "stops_sur_saut": 120,
+   "fermes_aussitot": 1201,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0028021015761821367,
+   "part_au_dela_selon_K": {
+    "1": 0.0014010507880910684,
+    "2": 0.0007005253940455342,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.34783288558893444,
+    "p90": 0.5213901142153189,
+    "p99": 0.8170541960223555,
+    "max": 2.35193574366351
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2835,
+   "stops": 1274,
+   "stops_sur_saut": 114,
+   "fermes_aussitot": 775,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.001763668430335097,
+   "part_au_dela_selon_K": {
+    "1": 0.0003527336860670194,
+    "2": 0.0003527336860670194,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.3439014882916525,
+    "p90": 0.517883951099986,
+    "p99": 0.862696840850325,
+    "max": 2.2931122142499785
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "USTEC",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 2757,
+   "stops": 1538,
+   "stops_sur_saut": 77,
+   "fermes_aussitot": 388,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0014508523757707653,
+   "part_au_dela_selon_K": {
+    "1": 0.0003627130939426913,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.35970601636934263,
+    "p90": 0.5484171124945391,
+    "p99": 0.861127858440981,
+    "max": 2.175465155429313
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 25734,
+   "stops": 4780,
+   "stops_sur_saut": 10504,
+   "fermes_aussitot": 3879,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.048845884821636744,
+   "part_au_dela_selon_K": {
+    "1": 0.046164607134530196,
+    "2": 0.015699075153493433,
+    "3": 0.005634569052615218,
+    "4": 0.002486982202533613,
+    "6": 0.00034973187223128935,
+    "8": 0.00019429548457293853
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8879069171853006,
+    "p90": 1.8620689655175342,
+    "p99": 4.467984682039174,
+    "max": 11.114772531523895
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 23715,
+   "stops": 5929,
+   "stops_sur_saut": 9153,
+   "fermes_aussitot": 1735,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.043685431161711995,
+   "part_au_dela_selon_K": {
+    "1": 0.04174573055028463,
+    "2": 0.021294539321104786,
+    "3": 0.008686485346826903,
+    "4": 0.003879401222854733,
+    "6": 0.0007168458781362007,
+    "8": 0.0002951718321737297
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.9279413533498203,
+    "p90": 1.9229463782155352,
+    "p99": 4.450574712644151,
+    "max": 13.630855339160508
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 19600,
+   "stops": 5767,
+   "stops_sur_saut": 7065,
+   "fermes_aussitot": 484,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.023775510204081633,
+   "part_au_dela_selon_K": {
+    "1": 0.023316326530612243,
+    "2": 0.018418367346938774,
+    "3": 0.009744897959183674,
+    "4": 0.004081632653061225,
+    "6": 0.0007653061224489796,
+    "8": 0.00035714285714285714
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.9714257142650619,
+    "p90": 2.0345823545081276,
+    "p99": 4.409961685823616,
+    "max": 12.297522005826712
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2710,
+   "stops": 442,
+   "stops_sur_saut": 774,
+   "fermes_aussitot": 822,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.056457564575645755,
+   "part_au_dela_selon_K": {
+    "1": 0.05350553505535055,
+    "2": 0.024723247232472326,
+    "3": 0.00959409594095941,
+    "4": 0.0051660516605166054,
+    "6": 0.00036900369003690036,
+    "8": 0.00036900369003690036
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 1.2200816569677984,
+    "p90": 2.4680284316822583,
+    "p99": 4.940281428874933,
+    "max": 9.758730192470363
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2703,
+   "stops": 692,
+   "stops_sur_saut": 785,
+   "fermes_aussitot": 468,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.06659267480577137,
+   "part_au_dela_selon_K": {
+    "1": 0.06178320384757677,
+    "2": 0.03551609322974473,
+    "3": 0.014058453570107288,
+    "4": 0.0059193488716241215,
+    "6": 0.0007399186089530152,
+    "8": 0.0007399186089530152
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 1.1633660666170769,
+    "p90": 2.295162625642438,
+    "p99": 4.730656100589965,
+    "max": 13.630855339160508
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US30",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 2651,
+   "stops": 874,
+   "stops_sur_saut": 757,
+   "fermes_aussitot": 191,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.03847604677480196,
+   "part_au_dela_selon_K": {
+    "1": 0.03809883062995096,
+    "2": 0.027536778574122973,
+    "3": 0.012448132780082987,
+    "4": 0.005281026027913994,
+    "6": 0.0015088645794039985,
+    "8": 0.0007544322897019992
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 1.1792273580230237,
+    "p90": 2.2464519917915604,
+    "p99": 4.966073209289884,
+    "max": 12.297522005826712
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 19802,
+   "stops": 3521,
+   "stops_sur_saut": 10187,
+   "fermes_aussitot": 1298,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.03317846682153318,
+   "part_au_dela_selon_K": {
+    "1": 0.031713968286031714,
+    "2": 0.004999495000504999,
+    "3": 0.0009594990405009595,
+    "4": 0.000302999697000303,
+    "6": 5.04999495000505e-05,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6670171243227415,
+    "p90": 1.3330445672179216,
+    "p99": 2.6382428940568143,
+    "max": 7.0878552971586375
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 15754,
+   "stops": 3418,
+   "stops_sur_saut": 7439,
+   "fermes_aussitot": 347,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.016249841310143457,
+   "part_au_dela_selon_K": {
+    "1": 0.015297702170877238,
+    "2": 0.005776310778215056,
+    "3": 0.0013964707375904533,
+    "4": 0.0003173797130887394,
+    "6": 6.347594261774788e-05,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6313153804616902,
+    "p90": 1.3273306845042914,
+    "p99": 2.5942118863052106,
+    "max": 6.087855297158901
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 10700,
+   "stops": 2286,
+   "stops_sur_saut": 4290,
+   "fermes_aussitot": 39,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.004766355140186916,
+   "part_au_dela_selon_K": {
+    "1": 0.004672897196261682,
+    "2": 0.0034579439252336447,
+    "3": 0.001588785046728972,
+    "4": 0.0005607476635514019,
+    "6": 0.00028037383177570094,
+    "8": 9.345794392523364e-05
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6605167815546906,
+    "p90": 1.3267307937079171,
+    "p99": 2.7211261233304733,
+    "max": 11.968992248061
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2656,
+   "stops": 504,
+   "stops_sur_saut": 1197,
+   "fermes_aussitot": 353,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.04103915662650602,
+   "part_au_dela_selon_K": {
+    "1": 0.03802710843373494,
+    "2": 0.005271084337349397,
+    "3": 0.0011295180722891566,
+    "4": 0.00037650602409638556,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7057128705266194,
+    "p90": 1.4097102088338849,
+    "p99": 2.24947534989157,
+    "max": 4.4363458599991
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2470,
+   "stops": 605,
+   "stops_sur_saut": 1082,
+   "fermes_aussitot": 132,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.025506072874493926,
+   "part_au_dela_selon_K": {
+    "1": 0.025101214574898785,
+    "2": 0.008097165991902834,
+    "3": 0.0012145748987854252,
+    "4": 0.0004048582995951417,
+    "6": 0.0004048582995951417,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7047193919562482,
+    "p90": 1.44604394102662,
+    "p99": 2.4704636584475184,
+    "max": 6.299484768331268
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "DE30",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 1985,
+   "stops": 553,
+   "stops_sur_saut": 852,
+   "fermes_aussitot": 22,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.010075566750629723,
+   "part_au_dela_selon_K": {
+    "1": 0.00906801007556675,
+    "2": 0.006045340050377834,
+    "3": 0.0025188916876574307,
+    "4": 0.0015113350125944584,
+    "6": 0.0005037783375314861,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.7235734750594053,
+    "p90": 1.4677151262936654,
+    "p99": 2.9227840584092415,
+    "max": 7.285681047333131
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 23726,
+   "stops": 5135,
+   "stops_sur_saut": 10472,
+   "fermes_aussitot": 2213,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.032074517407063984,
+   "part_au_dela_selon_K": {
+    "1": 0.029039871870521792,
+    "2": 0.005732108235690803,
+    "3": 0.0014330270589227008,
+    "4": 0.00042147854674197085,
+    "6": 8.429570934839417e-05,
+    "8": 8.429570934839417e-05
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.617529554015541,
+    "p90": 1.2708333333322723,
+    "p99": 2.709097666850819,
+    "max": 9.35071680865383
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 20306,
+   "stops": 5448,
+   "stops_sur_saut": 8281,
+   "fermes_aussitot": 779,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.020092583472865164,
+   "part_au_dela_selon_K": {
+    "1": 0.01831970846055353,
+    "2": 0.006993006993006993,
+    "3": 0.0020191076529104696,
+    "4": 0.0008371909780360484,
+    "6": 9.849305623953512e-05,
+    "8": 4.924652811976756e-05
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.610970312094421,
+    "p90": 1.2510632529943881,
+    "p99": 2.8101181594317137,
+    "max": 8.684050141987184
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 15269,
+   "stops": 4429,
+   "stops_sur_saut": 5692,
+   "fermes_aussitot": 131,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.007924553015914599,
+   "part_au_dela_selon_K": {
+    "1": 0.00766258432117362,
+    "2": 0.005435850415875303,
+    "3": 0.002226733905298317,
+    "4": 0.0010478747789639138,
+    "6": 0.00013098434737048923,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6905101867023316,
+    "p90": 1.3854166666656436,
+    "p99": 2.8408333333328177,
+    "max": 7.41866325160229
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2688,
+   "stops": 531,
+   "stops_sur_saut": 892,
+   "fermes_aussitot": 559,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.044642857142857144,
+   "part_au_dela_selon_K": {
+    "1": 0.04055059523809524,
+    "2": 0.011532738095238096,
+    "3": 0.002976190476190476,
+    "4": 0.0011160714285714285,
+    "6": 0.000744047619047619,
+    "8": 0.0003720238095238095
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8328992795768428,
+    "p90": 1.5741698569693248,
+    "p99": 3.4785866807333714,
+    "max": 9.35071680865383
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2649,
+   "stops": 754,
+   "stops_sur_saut": 875,
+   "fermes_aussitot": 252,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.038127595318988294,
+   "part_au_dela_selon_K": {
+    "1": 0.03548508871272178,
+    "2": 0.014345035862589657,
+    "3": 0.004152510381275953,
+    "4": 0.0026425066062665155,
+    "6": 0.00037750094375235937,
+    "8": 0.00037750094375235937
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.8024108844032078,
+    "p90": 1.6202531096280566,
+    "p99": 3.530697505557402,
+    "max": 8.684050141987184
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "US500",
+   "debut": "2020-03-01",
+   "fin": "2020-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 2479,
+   "stops": 825,
+   "stops_sur_saut": 830,
+   "fermes_aussitot": 65,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.014925373134328358,
+   "part_au_dela_selon_K": {
+    "1": 0.014118596208148447,
+    "2": 0.008067769261799113,
+    "3": 0.003630496167809601,
+    "4": 0.0012101653892698668,
+    "6": 0.0008067769261799112,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.794742752485219,
+    "p90": 1.586319563644631,
+    "p99": 3.1346689362538926,
+    "max": 7.41866325160229
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 15981,
+   "stops": 3921,
+   "stops_sur_saut": 7585,
+   "fermes_aussitot": 741,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0030035667354984044,
+   "part_au_dela_selon_K": {
+    "1": 0.001376634753770102,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.2629365876107845,
+    "p90": 0.5433268016707951,
+    "p99": 0.967222222222256,
+    "max": 1.5977777777774866
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 11454,
+   "stops": 3248,
+   "stops_sur_saut": 3952,
+   "fermes_aussitot": 177,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0006984459577440195,
+   "part_au_dela_selon_K": {
+    "1": 0.0006111402130260171,
+    "2": 8.730574471800244e-05,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.28458745020043535,
+    "p90": 0.4828545489359561,
+    "p99": 0.9110730177402315,
+    "max": 2.207407407407623
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 7695,
+   "stops": 1702,
+   "stops_sur_saut": 1668,
+   "fermes_aussitot": 27,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0001299545159194282,
+   "part_au_dela_selon_K": {
+    "1": 0.0001299545159194282,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.2981639337304131,
+    "p90": 0.5207989474006777,
+    "p99": 0.9519011876650555,
+    "max": 2.1666666666666665
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 2515,
+   "stops": 835,
+   "stops_sur_saut": 925,
+   "fermes_aussitot": 229,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0019880715705765406,
+   "part_au_dela_selon_K": {
+    "1": 0.0007952286282306163,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.30663064470389134,
+    "p90": 0.5210452150872351,
+    "p99": 0.937308447822577,
+    "max": 1.4629591654398408
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 2033,
+   "stops": 812,
+   "stops_sur_saut": 599,
+   "fermes_aussitot": 98,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0004918839153959665,
+   "part_au_dela_selon_K": {
+    "1": 0.0004918839153959665,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.27618467507501915,
+    "p90": 0.5030674219901553,
+    "p99": 0.9301785071049425,
+    "max": 1.7518597620856207
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "JP225",
+   "debut": "2024-08-01",
+   "fin": "2024-09-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 1434,
+   "stops": 518,
+   "stops_sur_saut": 346,
+   "fermes_aussitot": 18,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0,
+   "part_au_dela_selon_K": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.34344196863230636,
+    "p90": 0.5593006257290414,
+    "p99": 0.9519172558692963,
+    "max": 1.3033956848379338
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 11343,
+   "stops": 547,
+   "stops_sur_saut": 7904,
+   "fermes_aussitot": 135,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.006876487701666226,
+   "part_au_dela_selon_K": {
+    "1": 0.006788327602926915,
+    "2": 0.00017632019747862118,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.5574150266815168,
+    "p90": 1.1227821610492512,
+    "p99": 1.5975569616668446,
+    "max": 2.995271867612453
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 7917,
+   "stops": 408,
+   "stops_sur_saut": 4662,
+   "fermes_aussitot": 6,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0020209675382089174,
+   "part_au_dela_selon_K": {
+    "1": 0.0018946570670708603,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.5604132916194916,
+    "p90": 1.142434041329891,
+    "p99": 1.7487056130474745,
+    "max": 1.9952718676122698
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 5178,
+   "stops": 196,
+   "stops_sur_saut": 2019,
+   "fermes_aussitot": 0,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0,
+   "part_au_dela_selon_K": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.5237841075556732,
+    "p90": 0.9986622675098633,
+    "p99": 1.545117228035965,
+    "max": 1.6168179881711937
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 1767,
+   "stops": 176,
+   "stops_sur_saut": 1157,
+   "fermes_aussitot": 54,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.016411997736276173,
+   "part_au_dela_selon_K": {
+    "1": 0.01584606677985286,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6261112703391164,
+    "p90": 1.191844287416439,
+    "p99": 1.6498072716651238,
+    "max": 1.7623268949066149
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 1419,
+   "stops": 145,
+   "stops_sur_saut": 871,
+   "fermes_aussitot": 4,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.004933051444679351,
+   "part_au_dela_selon_K": {
+    "1": 0.0035236081747709656,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.5972406652661815,
+    "p90": 1.202658895377363,
+    "p99": 1.7143978054924707,
+    "max": 1.8478644450554076
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "HK50",
+   "debut": "2022-03-01",
+   "fin": "2022-04-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 936,
+   "stops": 75,
+   "stops_sur_saut": 494,
+   "fermes_aussitot": 0,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.0,
+   "part_au_dela_selon_K": {
+    "1": 0.0,
+    "2": 0.0,
+    "3": 0.0,
+    "4": 0.0,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.579905890894333,
+    "p90": 1.0559809347575344,
+    "p99": 1.727262494332678,
+    "max": 1.8132033490591342
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 2,
+   "ordres": 8037,
+   "stops": 1636,
+   "stops_sur_saut": 4104,
+   "fermes_aussitot": 143,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.015801916137862387,
+   "part_au_dela_selon_K": {
+    "1": 0.014059972626601965,
+    "2": 0.0029861888764464353,
+    "3": 0.0014930944382232176,
+    "4": 0.0004976981460744059,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.408910129010016,
+    "p90": 0.8734143468988343,
+    "p99": 2.54662315725271,
+    "max": 4.946084082948458
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 3,
+   "ordres": 5713,
+   "stops": 1114,
+   "stops_sur_saut": 2332,
+   "fermes_aussitot": 28,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.008401890425345704,
+   "part_au_dela_selon_K": {
+    "1": 0.008226851041484334,
+    "2": 0.003675827061088745,
+    "3": 0.0012252756870295817,
+    "4": 0.00017503938386136881,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.4053652426840143,
+    "p90": 0.8355570777630642,
+    "p99": 2.5764455869914853,
+    "max": 5.888240351203397
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "tous",
+   "stop_en_spreads": 5,
+   "ordres": 3932,
+   "stops": 540,
+   "stops_sur_saut": 1015,
+   "fermes_aussitot": 3,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.001780264496439471,
+   "part_au_dela_selon_K": {
+    "1": 0.001780264496439471,
+    "2": 0.001780264496439471,
+    "3": 0.001017293997965412,
+    "4": 0.000254323499491353,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.4272410225064723,
+    "p90": 1.0000000000000853,
+    "p99": 2.838920284233954,
+    "max": 4.8882403512035415
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 2,
+   "ordres": 1151,
+   "stops": 273,
+   "stops_sur_saut": 549,
+   "fermes_aussitot": 33,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.02780191138140747,
+   "part_au_dela_selon_K": {
+    "1": 0.026064291920069503,
+    "2": 0.010425716768027803,
+    "3": 0.0034752389226759338,
+    "4": 0.0008688097306689834,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.45565354874450253,
+    "p90": 1.1258786474628935,
+    "p99": 3.3422183863768207,
+    "max": 4.164644147403676
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 3,
+   "ordres": 878,
+   "stops": 195,
+   "stops_sur_saut": 352,
+   "fermes_aussitot": 10,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.022779043280182234,
+   "part_au_dela_selon_K": {
+    "1": 0.02164009111617312,
+    "2": 0.009111617312072893,
+    "3": 0.004555808656036446,
+    "4": 0.0011389521640091116,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.5899276399472173,
+    "p90": 1.3647566034594747,
+    "p99": 3.3771536868825773,
+    "max": 5.444550688699749
+   },
+   "infractions_du_juge": []
+  },
+  {
+   "symbole": "NETH25",
+   "debut": "2025-04-01",
+   "fin": "2025-05-01",
+   "selection": "agite",
+   "stop_en_spreads": 5,
+   "ordres": 643,
+   "stops": 112,
+   "stops_sur_saut": 184,
+   "fermes_aussitot": 5,
+   "part_ancienne_regle_1_5_fois_la_distance": 0.007776049766718507,
+   "part_au_dela_selon_K": {
+    "1": 0.007776049766718507,
+    "2": 0.007776049766718507,
+    "3": 0.004665629860031105,
+    "4": 0.0015552099533437014,
+    "6": 0.0,
+    "8": 0.0
+   },
+   "depassement_des_stops_en_spreads": {
+    "moyenne": 0.6566353856160606,
+    "p90": 1.6531872791822053,
+    "p99": 3.6188082820555634,
+    "max": 4.133418755852219
+   },
+   "infractions_du_juge": []
+  }
+ ]
+}

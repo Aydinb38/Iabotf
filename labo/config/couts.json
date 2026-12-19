@@ -1,5 +1,5 @@
 {
- "_note": "Modèle de coûts du compte visé (Fusion Markets, compte Zero, indices : spread seul, aucune commission). Les spreads annoncés viennent du site du broker (décembre 2026, §4 de la demande). Le profil horaire est une hypothèse prudente à remplacer par la mesure sur le compte (outils/mt5/MesureSpread.mq5).",
+ "_note": "Modèle de coûts du compte visé (Fusion Markets, compte Zero, indices : spread seul, aucune commission). Les spreads annoncés viennent du site du broker (décembre 2026, §4 de la demande). Spread simulé = spread annoncé × facteur horaire × facteur d'agitation × multiplicateur du scénario. Facteur horaire : hypothèse prudente (séance principale ×1, hors séance ×1,5, cinq premières et cinq dernières minutes de chaque fenêtre de cotation de Fusion ×3). Facteur d'agitation : 1 + pente × max(0, agitation − 1), plafonné ; l'agitation est le rapport entre la volatilité des deux dernières minutes cotées et la volatilité lente (six heures cotées), connue avant la seconde en cours. Pente mesurée sur le spread réel des sources (19 couples indice × mois, rapports/etape1/spread_agitation.json) : médiane 0.06, quartile haut 0.12, maximum 0.39 ; retenu 0,15 (base, dur) et 0,40 (très dur). Tout ce profil est à remplacer par la mesure sur le compte (outils/mt5/MesureSpread.mq5).",
  "symboles": {
   "USTEC": {
    "fusion": "NAS100",
@@ -102,9 +102,9 @@
    "fin_min": 480
   },
   "AU": {
-   "fuseau": "UTC",
-   "debut_min": 0,
-   "fin_min": 360
+   "fuseau": "SYD",
+   "debut_min": 600,
+   "fin_min": 960
   }
  },
  "scenarios": {
@@ -112,27 +112,37 @@
    "facteur_seance": 1.0,
    "facteur_hors_seance": 1.0,
    "facteur_bord": 1.0,
-   "multiplicateur": 1.0
+   "multiplicateur": 1.0,
+   "pente_agitation": 0.0
   },
   "base": {
    "facteur_seance": 1.0,
    "facteur_hors_seance": 1.5,
    "facteur_bord": 3.0,
-   "multiplicateur": 1.0
+   "multiplicateur": 1.0,
+   "pente_agitation": 0.15
   },
   "dur": {
    "facteur_seance": 1.0,
    "facteur_hors_seance": 1.5,
    "facteur_bord": 3.0,
-   "multiplicateur": 1.5
+   "multiplicateur": 1.5,
+   "pente_agitation": 0.15
   },
   "tres_dur": {
    "facteur_seance": 1.0,
    "facteur_hors_seance": 2.0,
    "facteur_bord": 4.0,
-   "multiplicateur": 2.0
+   "multiplicateur": 2.0,
+   "pente_agitation": 0.4
   }
  },
  "bord_minutes": 5,
- "_sources": "source = archive publique d'où viennent les ticks de l'indice : exness (ticks.ex2archive.com, depuis 2019-08) ou alpari (ticks.alpari.org, depuis 2024-03). CA60 : aucune archive publique de ticks trouvée."
+ "_sources": "source = archive publique d'où viennent les ticks de l'indice : exness (ticks.ex2archive.com, depuis 2019-08) ou alpari (ticks.alpari.org, depuis 2024-03). CA60 : aucune archive publique de ticks trouvée.",
+ "agitation": {
+  "demi_vie_rapide": 120,
+  "demi_vie_lente": 21600,
+  "silence_max": 60,
+  "plafond": 3.0
+ }
 }

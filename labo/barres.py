@@ -61,7 +61,15 @@ def bougies_m1(marche: dict) -> dict:
 
 
 def agreger(b: dict, minutes: int) -> dict:
-    """Agrège des bougies M1 en bougies de `minutes` minutes (alignées sur l'heure UTC)."""
+    """Agrège des bougies M1 en bougies de `minutes` minutes (alignées sur l'heure UTC).
+
+    Durées permises : les diviseurs de 60 (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60). Au-delà, les bougies du
+    serveur MT5 (UTC+2 ou +3) ne commencent pas aux mêmes heures que des bougies alignées sur UTC : refusé."""
+    minutes = int(minutes)
+    if minutes < 1 or 60 % minutes != 0:
+        raise ValueError(f"durée de bougie refusée : {minutes} minutes (diviseurs de 60 seulement)")
+    if np.asarray(b["t"]).shape[0] == 0:
+        return {c: np.asarray(b[c])[:0].copy() for c in ("t", "o", "h", "l", "c", "ns", "nt")}
     k = b["t"] // (60 * minutes)
     chg = np.concatenate([[True], k[1:] != k[:-1]])
     deb = np.where(chg)[0]

@@ -1,4 +1,5 @@
-"""Moteur de référence, exact au tick (plus lent) : sert à vérifier le moteur S1 et à comparer avec le testeur MT5.
+"""JUGE — moteur de référence, exact au tick (plus lent) : sert à vérifier le moteur S1, à rejouer les champions et
+à comparer avec le testeur MT5.
 
 Règles (identiques à celles du testeur MT5 en mode « chaque tick basé sur des ticks réels » avec délai d'exécution) :
   * décision au premier tick de la minute ; prix de référence = cotation de ce tick ;
@@ -6,12 +7,17 @@ Règles (identiques à celles du testeur MT5 en mode « chaque tick basé sur de
     (dernier tick dont l'heure est <= instant de décision + latence) ;
   * stop : premier tick où le bid (achat) est au niveau du stop ou au-delà, exécuté au prix de ce tick ;
   * objectif : premier tick où le bid (achat) dépasse strictement l'objectif, exécuté au prix de l'objectif ;
-  * échéance : décision de sortie au premier tick à partir de l'échéance, exécution `latence_ms` plus tard.
+  * échéance : décision de sortie au premier tick à partir de l'échéance, exécution `latence_ms` plus tard ;
+  * un ordre dont l'objectif ou le stop est déjà atteint à l'exécution est refusé (comme le fait le serveur) ;
+  * touche exacte : marge de 1e-9 point du côté prudent (stop touché exactement = déclenché ; objectif touché
+    exactement = non exécuté), comme dans labo/moteur.py.
 """
 from __future__ import annotations
 
 import numpy as np
 from numba import njit
+
+EPS = 1e-9          # même marge que labo/moteur.py
 
 
 @njit(cache=True)
@@ -51,10 +57,10 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
         px = mid[ie] + s * demi[ie]
         cote = mid[ie] - s * demi[ie]
         if s > 0:
-            if cote >= niv_tp - dist_min or cote <= niv_sl + dist_min:
+            if cote >= niv_tp - dist_min - EPS or cote <= niv_sl + dist_min + EPS:
                 continue
         else:
-            if cote <= niv_tp + dist_min or cote >= niv_sl - dist_min:
+            if cote <= niv_tp + dist_min + EPS or cote >= niv_sl - dist_min - EPS:
                 continue
         p_ref[k] = ref
         p_e[k] = px
@@ -75,26 +81,26 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
                 while True:
                     c2 = mid[jj] - s * demi[jj]
                     if s > 0:
-                        if c2 <= niv_sl:
+                        if c2 <= niv_sl + EPS:
                             p_s[k] = c2
                             t_s[k] = t[jj]
                             etat[k] = 2
                             fini = True
                             break
-                        if c2 > niv_tp:
+                        if c2 > niv_tp + EPS:
                             p_s[k] = niv_tp
                             t_s[k] = t[jj]
                             etat[k] = 1
                             fini = True
                             break
                     else:
-                        if c2 >= niv_sl:
+                        if c2 >= niv_sl - EPS:
                             p_s[k] = c2
                             t_s[k] = t[jj]
                             etat[k] = 2
                             fini = True
                             break
-                        if c2 < niv_tp:
+                        if c2 < niv_tp - EPS:
                             p_s[k] = niv_tp
                             t_s[k] = t[jj]
                             etat[k] = 1
@@ -112,26 +118,26 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
                 break
             c2 = mid[j] - s * demi[j]
             if s > 0:
-                if c2 <= niv_sl:
+                if c2 <= niv_sl + EPS:
                     p_s[k] = c2
                     t_s[k] = t[j]
                     etat[k] = 2
                     fini = True
                     break
-                if c2 > niv_tp:
+                if c2 > niv_tp + EPS:
                     p_s[k] = niv_tp
                     t_s[k] = t[j]
                     etat[k] = 1
                     fini = True
                     break
             else:
-                if c2 >= niv_sl:
+                if c2 >= niv_sl - EPS:
                     p_s[k] = c2
                     t_s[k] = t[j]
                     etat[k] = 2
                     fini = True
                     break
-                if c2 < niv_tp:
+                if c2 < niv_tp - EPS:
                     p_s[k] = niv_tp
                     t_s[k] = t[j]
                     etat[k] = 1

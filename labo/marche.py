@@ -1,25 +1,41 @@
-"""Construit le « marché » complet donné au moteur : prix milieu par seconde + coûts du compte visé.
+"""JUGE — construit le « marché » complet donné au moteur : prix milieu par seconde + coûts du compte visé.
 
     marche = charger("USTEC", "2024-01-01", "2024-07-01")            # scénario de coûts « base »
-    marche["sec"], ["mo"], ["mh"], ["ml"], ["mc"]   prix milieu (points)
+    marche["sec"]                                    secondes cotées (UTC)
+    marche["mo"], ["mh"], ["ml"], ["mc"]             prix milieu de la seconde : ouverture, haut, bas, clôture (points)
     marche["n"]                                      nombre de ticks de la seconde
-    marche["demi"]                                   demi-spread du compte visé (points), selon l'heure et le scénario
+    marche["agitation"]                              agitation du marché (1 = normale), connue AVANT la seconde
+    marche["demi"]                                   demi-spread du compte visé (points) : heure, agitation, scénario
     marche["gliss"]                                  glissement de stop attendu (points), selon la volatilité du moment
+    marche["spread_source"]                          spread de la source à la clôture de la seconde (information seule)
 
-Toute lecture passe par labo/donnees/acces.py, donc par le gardien des données scellées.
+CE QU'UN GÉNÉRATEUR D'ORDRES A LE DROIT DE LIRE pour décider à la seconde i (premier tick de la seconde) :
+toutes les colonnes des secondes strictement antérieures, et pour la seconde i elle-même seulement `sec`, `mo`,
+`agitation` et `demi`. Les colonnes `mh`, `ml`, `mc`, `n`, `gliss` et `spread_source` de la seconde i contiennent déjà
+toute la seconde : les lire est une lecture du futur (détectée par outils/causalite.py).
+
+Fin de cotation : la source de ticks s'arrête parfois avant la fermeture officielle du courtier visé (pause quotidienne
+plus longue, jours spéciaux, pannes). On ne simule pas un trade à travers un silence de la source : `limites` donne,
+pour chaque décision, la fin utilisable (la plus proche de la fin de la fenêtre du courtier et du prochain silence de
+plus de `trou_s` secondes), l'heure limite à donner au moteur et le masque des décisions admises pour une durée.
+
+Toute lecture passe par labo/donnees/acces.py, donc par le gardien des données scellées et de la zone de contrôle.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import json
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from labo import couts, moteur
+from labo import couts, horaires, moteur
 from labo.donnees import acces
 
 CONFIG = Path(__file__).resolve().parent / "config" / "moteur.json"
+COLONNES = ("sec", "mo", "mh", "ml", "mc", "n", "spread_source", "agitation", "demi", "gliss")
+COLONNES_LISIBLES_A_LA_DECISION = ("sec", "mo", "agitation", "demi")
 
 
 @lru_cache(maxsize=1)
@@ -28,23 +44,86 @@ def config() -> dict:
 
 
 def parametres_moteur() -> dict:
-    """Paramètres d'exécution figés (les mêmes pour toutes les expériences)."""
+    """Paramètres d'exécution figés (les mêmes pour toutes les expériences), à passer à moteur.simuler.
+
+    dist_min : distance minimale stop/objectif imposée par le courtier ; aucune valeur officielle publiée pour les
+    indices de Fusion (labo/config/indices_fusion.json) : 0 en attendant la lecture sur le compte.
+    gliss_marche : glissement supplémentaire des ordres au marché (0 : le délai d'exécution est déjà dans le moteur)."""
     c = config()
-    return {"attente_max": int(c["attente_max"])}
+    return {"gliss_marche": float(c["gliss_marche"]), "dist_min": float(c["dist_min"])}
 
 
 def habiller(m: dict, sym: str, scenario: str = "base", multiplicateur_gliss: float = 1.0) -> dict:
-    """Ajoute les coûts (demi-spread, glissement de stop) à un marché brut."""
+    """Ajoute les coûts (agitation, demi-spread, glissement de stop) à un marché brut."""
     c = config()
-    m["demi"] = couts.demi_spread(sym, m["sec"], scenario)
+    m["agitation"] = couts.agitation(m)
+    m["demi"] = couts.demi_spread(sym, m["sec"], scenario, m["agitation"])
     m["gliss"] = moteur.glissement_stop(m, c["k_gliss"], c["demi_vie_gliss"]) * float(multiplicateur_gliss)
     m["symbole"] = sym
     m["scenario"] = scenario
+    m["multiplicateur_gliss"] = float(multiplicateur_gliss)
     return m
 
 
-def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str = "", multiplicateur_gliss: float = 1.0) -> dict:
-    return habiller(acces.charger_milieu(sym, debut, fin, motif or f"marche {sym} {debut} {fin}"), sym, scenario, multiplicateur_gliss)
+def _iso_moins(iso: str, jours: int) -> str:
+    return (_dt.date.fromisoformat(iso) - _dt.timedelta(days=jours)).isoformat()
+
+
+def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str = "", multiplicateur_gliss: float = 1.0,
+            regard_controle: tuple | None = None, mois_absents: str = "erreur") -> dict:
+    """Marché de [debut, fin) (dates ISO, UTC, fin exclue), coûts compris.
+
+    Les moyennes des coûts (agitation, glissement) sont amorcées sur les `elan_jours` jours qui précèdent, puis
+    retirées : le marché d'un instant ne dépend pas du début de la période demandée.
+    regard_controle=(étape, motif) est exigé si la période touche la zone de contrôle (le regard est compté).
+    mois_absents : "erreur" (défaut) refuse une période dont un mois manque ; "tolerer" l'accepte et la liste
+    des mois manquants est rendue dans marche["mois_absents"]."""
+    elan = int(config()["elan_jours"])
+    brut = acces.charger_milieu(sym, debut, fin, motif or f"marche {sym} {debut} {fin}", regard_controle=regard_controle,
+                                mois_absents=mois_absents, elan_jours=elan)
+    m = habiller(brut, sym, scenario, multiplicateur_gliss)
+    a = int(np.searchsorted(m["sec"], acces._s(debut), side="left"))
+    for k in COLONNES:
+        m[k] = m[k][a:]
+    m["debut"], m["fin"] = debut, fin
+    return m
+
+
+def fin_cotation(sec: np.ndarray, t: np.ndarray, trou_s: int | None = None) -> np.ndarray:
+    """Pour chaque instant de `t` : instant de la dernière cotation avant le prochain silence de plus de `trou_s`
+    secondes (la dernière cotation des données s'il n'y en a pas ; -1 si `t` est après la dernière cotation)."""
+    sec = np.asarray(sec, dtype=np.int64)
+    t = np.asarray(t, dtype=np.int64)
+    if trou_s is None:
+        trou_s = int(config()["trou_s"])
+    if sec.shape[0] == 0:
+        return np.full(t.shape[0], -1, np.int64)
+    fins = np.concatenate([sec[:-1][np.diff(sec) > trou_s], sec[-1:]])
+    k = np.searchsorted(fins, t, side="left")
+    res = np.full(t.shape[0], -1, np.int64)
+    ok = k < fins.shape[0]
+    res[ok] = fins[k[ok]]
+    return res
+
+
+def limites(m: dict, t_dec: np.ndarray, sym: str | None = None) -> dict:
+    """Fin utilisable de chaque décision et heure limite à donner au moteur.
+
+    fin        : min(fin de la fenêtre du courtier visé, fin de cotation de la source) ; -1 si le courtier est fermé
+    t_limite   : fin − marge_limite_s (colonne « t_limite » des ordres : sortie forcée avant la fin)
+    admis(d)   : décisions admises pour une durée maximale d : t_dec + d + marge_admission_s <= fin"""
+    c = config()
+    sym = sym or m["symbole"]
+    t_dec = np.asarray(t_dec, dtype=np.int64)
+    ouvert, _debut, fin_f = horaires.bornes(sym, t_dec)
+    fin_c = fin_cotation(m["sec"], t_dec, int(c["trou_s"]))
+    fin = np.where(ouvert & (fin_c >= 0), np.minimum(fin_f, fin_c), -1).astype(np.int64)
+    marge_adm = int(c["marge_admission_s"])
+
+    def admis(duree) -> np.ndarray:
+        return (fin >= 0) & (t_dec + np.asarray(duree, dtype=np.int64) + marge_adm <= fin)
+
+    return {"fin": fin, "t_limite": np.where(fin >= 0, fin - int(c["marge_limite_s"]), -1).astype(np.int64), "admis": admis}
 
 
 def journees(m: dict, min_secondes: int = 3600) -> np.ndarray:
