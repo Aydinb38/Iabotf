@@ -28,3 +28,19 @@
 {"commande": "ia", "symbole": "JP225", "protocole": "long", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 108.0}
 {"commande": "ia", "symbole": "UK100", "protocole": "long", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 78.9}
 {"commande": "ia", "symbole": "STOXX50", "protocole": "long", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 72.3}
+{"commande": "ia", "symbole": "AUS200", "protocole": "long", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 83.5}
+{"commande": "ia", "symbole": "HK50", "protocole": "long", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 72.8}
+{"commande": "ia", "symbole": "USTEC", "protocole": "court", "score_pb": -21.62131130659966, "gain_jour_pb": -8.07410218705055, "trades_par_jour": 11.301255230125523, "win_rate": 0.5005553498704184, "temps_s": 42.8}
+{"commande": "ia", "symbole": "US500", "protocole": "court", "score_pb": -2.6124387075127067, "gain_jour_pb": 1.013381773067904, "trades_par_jour": 0.38493723849372385, "win_rate": 0.4891304347826087, "temps_s": 34.8}
+{"commande": "ia", "symbole": "US30", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 33.3}
+{"commande": "ia", "symbole": "DE30", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 28.9}
+{"commande": "ia", "symbole": "UK100", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 31.0}
+{"commande": "ia", "symbole": "FR40", "protocole": "court", "score_pb": 0.5462854326011845, "gain_jour_pb": 2.8024505761257017, "trades_par_jour": 0.49145299145299143, "win_rate": 0.5652173913043478, "temps_s": 23.2}
+{"commande": "ia", "symbole": "STOXX50", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 28.2}
+{"commande": "ia", "symbole": "AUS200", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 27.9}
+{"commande": "ia", "symbole": "JP225", "protocole": "court", "score_pb": -21.146876286770542, "gain_jour_pb": -11.282599134046325, "trades_par_jour": 1.4142259414225942, "win_rate": 0.4230769230769231, "temps_s": 34.4}
+{"commande": "ia", "symbole": "HK50", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 25.8}
+{"commande": "ia", "symbole": "NETH25", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 24.1}
+{"commande": "ia", "symbole": "SPN35", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 21.2}
+{"commande": "ia", "symbole": "CHINAH", "protocole": "court", "score_pb": 0.0, "gain_jour_pb": 0.0, "trades_par_jour": 0.0, "win_rate": NaN, "temps_s": 36.3}
+FIN code 0

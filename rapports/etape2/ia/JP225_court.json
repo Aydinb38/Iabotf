@@ -1,0 +1,4248 @@
+{
+ "symbole": "JP225",
+ "protocole": "court",
+ "plis": [
+  {
+   "pli": "2025T1",
+   "jours_validation": 42,
+   "jours_test": 64,
+   "modeles": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "arbres": 56,
+     "cout_a_b": [
+      0.004640574346064808,
+      1.1039935182230287
+     ],
+     "duree_s": 2.4,
+     "importance": [
+      [
+       1985.7039985656738,
+       "cout_sigma"
+      ],
+      [
+       1799.773006439209,
+       "lv_45_360"
+      ],
+      [
+       1687.9096975326538,
+       "lv_10_45"
+      ],
+      [
+       1581.1437997817993,
+       "l_sigma_pb"
+      ],
+      [
+       1499.1379880905151,
+       "d_ouv_jour"
+      ],
+      [
+       1473.1107091903687,
+       "larg60"
+      ],
+      [
+       1459.4713678359985,
+       "pos240"
+      ],
+      [
+       1360.282000541687,
+       "pos60"
+      ],
+      [
+       1358.646695137024,
+       "d_haut_veille"
+      ],
+      [
+       1236.999002456665,
+       "z_bruit"
+      ],
+      [
+       1236.3593978881836,
+       "d_moy_jour"
+      ],
+      [
+       1214.4241924285889,
+       "z120"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "arbres": 21,
+     "cout_a_b": [
+      0.032581161178601784,
+      1.0613012667155468
+     ],
+     "duree_s": 1.7,
+     "importance": [
+      [
+       8930.309257507324,
+       "d_haut_veille"
+      ],
+      [
+       7854.466033935547,
+       "min_avant_ferm"
+      ],
+      [
+       7723.582084655762,
+       "d_bas_veille"
+      ],
+      [
+       7640.554039001465,
+       "d_ouv_jour"
+      ],
+      [
+       7494.354957580566,
+       "d_bas_jour"
+      ],
+      [
+       6686.511100769043,
+       "cout_sigma"
+      ],
+      [
+       6617.315948486328,
+       "lv_45_360"
+      ],
+      [
+       6232.940956115723,
+       "z_bruit"
+      ],
+      [
+       6014.125015258789,
+       "d_clot_veille"
+      ],
+      [
+       5808.664001464844,
+       "pos240"
+      ],
+      [
+       5352.362983703613,
+       "d_moy_jour"
+      ],
+      [
+       4706.954032897949,
+       "larg240"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "arbres": 33,
+     "cout_a_b": [
+      0.07237608401096546,
+      0.9813247519115682
+     ],
+     "duree_s": 1.6,
+     "importance": [
+      [
+       240847.38482666016,
+       "d_haut_veille"
+      ],
+      [
+       193900.8638305664,
+       "d_bas_veille"
+      ],
+      [
+       147993.82037353516,
+       "d_clot_veille"
+      ],
+      [
+       140594.4428100586,
+       "d_ouv_jour"
+      ],
+      [
+       113602.86444091797,
+       "lv_45_360"
+      ],
+      [
+       98983.64483642578,
+       "d_moy_jour"
+      ],
+      [
+       91234.52722167969,
+       "min_depuis_ouv"
+      ],
+      [
+       88196.64965820312,
+       "cout_sigma"
+      ],
+      [
+       85636.4008178711,
+       "jour_sem"
+      ],
+      [
+       81022.62622070312,
+       "larg240"
+      ],
+      [
+       79373.11596679688,
+       "l_sigma_pb"
+      ],
+      [
+       77716.78515625,
+       "d_haut_jour"
+      ]
+     ]
+    }
+   ],
+   "grille": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -1587.930427927467,
+     "selection_gain_jour_pb": -1326.4846208944741,
+     "selection_jours": 42,
+     "validation_trades": 4230,
+     "test": {
+      "score_pb": -1647.6274281467292,
+      "gain_jour_pb": -1371.0858013604277,
+      "trades_par_jour": 97.1875,
+      "win_rate": 0.37090032154340835,
+      "gagnants_par_jour": 36.046875,
+      "gain_par_trade_pb": -14.107635255155525,
+      "n_trades": 6220,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.0,
+      "sharpe_jour": -1.3672418358706924
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -904.2998696293124,
+     "selection_gain_jour_pb": -736.1269827874535,
+     "selection_jours": 42,
+     "validation_trades": 2808,
+     "test": {
+      "score_pb": -1126.5121926139345,
+      "gain_jour_pb": -901.8462527756404,
+      "trades_par_jour": 70.5625,
+      "win_rate": 0.38197519929140833,
+      "gagnants_par_jour": 26.953125,
+      "gain_par_trade_pb": -12.780814919761072,
+      "n_trades": 4516,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.015625,
+      "sharpe_jour": -1.2348638762622912
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -622.8649074653767,
+     "selection_gain_jour_pb": -490.58022688404327,
+     "selection_jours": 42,
+     "validation_trades": 1958,
+     "test": {
+      "score_pb": -799.4981333594857,
+      "gain_jour_pb": -584.6153850711561,
+      "trades_par_jour": 51.28125,
+      "win_rate": 0.396709323583181,
+      "gagnants_par_jour": 20.34375,
+      "gain_par_trade_pb": -11.400178136670931,
+      "n_trades": 3282,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.078125,
+      "sharpe_jour": -0.9589263821973187
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -369.29588623110044,
+     "selection_gain_jour_pb": -267.85341461073597,
+     "selection_jours": 42,
+     "validation_trades": 1115,
+     "test": {
+      "score_pb": -359.7507599168883,
+      "gain_jour_pb": -254.34769455542687,
+      "trades_par_jour": 25.078125,
+      "win_rate": 0.405607476635514,
+      "gagnants_par_jour": 10.171875,
+      "gain_par_trade_pb": -10.142213365450042,
+      "n_trades": 1605,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.15625,
+      "sharpe_jour": -0.6808729871929279
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -166.02070613312432,
+     "selection_gain_jour_pb": -89.28324176758505,
+     "selection_jours": 42,
+     "validation_trades": 622,
+     "test": {
+      "score_pb": -194.40301167798924,
+      "gain_jour_pb": -131.32952385618358,
+      "trades_par_jour": 13.53125,
+      "win_rate": 0.407621247113164,
+      "gagnants_par_jour": 5.515625,
+      "gain_par_trade_pb": -9.705646104844977,
+      "n_trades": 866,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.21875,
+      "sharpe_jour": -0.5087065320965041
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -68.75469646867856,
+     "selection_gain_jour_pb": -31.79215121150706,
+     "selection_jours": 42,
+     "validation_trades": 275,
+     "test": {
+      "score_pb": -112.84428442827226,
+      "gain_jour_pb": -68.80003812938249,
+      "trades_par_jour": 5.796875,
+      "win_rate": 0.3935309973045822,
+      "gagnants_par_jour": 2.28125,
+      "gain_par_trade_pb": -11.868470189435252,
+      "n_trades": 371,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.140625,
+      "sharpe_jour": -0.4489839191329201
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -46.11435543767873,
+     "selection_gain_jour_pb": -18.29680143091365,
+     "selection_jours": 42,
+     "validation_trades": 158,
+     "test": {
+      "score_pb": -57.881321330217546,
+      "gain_jour_pb": -33.43033222230863,
+      "trades_par_jour": 2.984375,
+      "win_rate": 0.39790575916230364,
+      "gagnants_par_jour": 1.1875,
+      "gain_par_trade_pb": -11.201786713234304,
+      "n_trades": 191,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.15625,
+      "sharpe_jour": -0.3352409686724914
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -45.17002054953737,
+     "selection_gain_jour_pb": -19.068501396413364,
+     "selection_jours": 42,
+     "validation_trades": 99,
+     "test": {
+      "score_pb": -32.06606908221,
+      "gain_jour_pb": -16.730780200811257,
+      "trades_par_jour": 1.734375,
+      "win_rate": 0.4144144144144144,
+      "gagnants_par_jour": 0.71875,
+      "gain_par_trade_pb": -9.64657597163892,
+      "n_trades": 111,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.078125,
+      "sharpe_jour": -0.2873380395127744
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -339.55646329702523,
+     "selection_gain_jour_pb": -274.4985543274946,
+     "selection_jours": 42,
+     "validation_trades": 1497,
+     "test": {
+      "score_pb": -378.8528901858476,
+      "gain_jour_pb": -284.0649061204429,
+      "trades_par_jour": 35.734375,
+      "win_rate": 0.42894621775251424,
+      "gagnants_par_jour": 15.328125,
+      "gain_par_trade_pb": -7.94934586432372,
+      "n_trades": 2287,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.265625,
+      "sharpe_jour": -0.8822628413076556
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -256.0844422572144,
+     "selection_gain_jour_pb": -182.64885938196977,
+     "selection_jours": 42,
+     "validation_trades": 1051,
+     "test": {
+      "score_pb": -294.3148373601258,
+      "gain_jour_pb": -204.08298326562038,
+      "trades_par_jour": 25.90625,
+      "win_rate": 0.4312424607961399,
+      "gagnants_par_jour": 11.171875,
+      "gain_par_trade_pb": -7.877750861881608,
+      "n_trades": 1658,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.203125,
+      "sharpe_jour": -0.6795478165462597
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -135.57315152956153,
+     "selection_gain_jour_pb": -87.7462482400674,
+     "selection_jours": 42,
+     "validation_trades": 773,
+     "test": {
+      "score_pb": -198.72594935434736,
+      "gain_jour_pb": -134.9777563401319,
+      "trades_par_jour": 19.890625,
+      "win_rate": 0.44069128043990574,
+      "gagnants_par_jour": 8.765625,
+      "gain_par_trade_pb": -6.785998747657849,
+      "n_trades": 1273,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.265625,
+      "sharpe_jour": -0.6070059036180313
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -70.15119853597277,
+     "selection_gain_jour_pb": -30.350256105930804,
+     "selection_jours": 42,
+     "validation_trades": 459,
+     "test": {
+      "score_pb": -92.44349559110789,
+      "gain_jour_pb": -54.77310816209274,
+      "trades_par_jour": 10.78125,
+      "win_rate": 0.45217391304347826,
+      "gagnants_par_jour": 4.875,
+      "gain_par_trade_pb": -5.080404235324543,
+      "n_trades": 690,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.375,
+      "sharpe_jour": -0.3309164340654505
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -37.635202133505054,
+     "selection_gain_jour_pb": -4.147569285860422,
+     "selection_jours": 42,
+     "validation_trades": 280,
+     "test": {
+      "score_pb": -46.450412419390965,
+      "gain_jour_pb": -27.04351075538086,
+      "trades_par_jour": 5.953125,
+      "win_rate": 0.45144356955380577,
+      "gagnants_par_jour": 2.6875,
+      "gain_par_trade_pb": -4.542741964158464,
+      "n_trades": 381,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.25,
+      "sharpe_jour": -0.27565730437691327
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -26.126482679212117,
+     "selection_gain_jour_pb": -2.139694077323427,
+     "selection_jours": 42,
+     "validation_trades": 137,
+     "test": {
+      "score_pb": -29.14126988650095,
+      "gain_jour_pb": -12.870634236366412,
+      "trades_par_jour": 2.65625,
+      "win_rate": 0.4411764705882353,
+      "gagnants_par_jour": 1.171875,
+      "gain_par_trade_pb": -4.845415241926178,
+      "n_trades": 170,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.21875,
+      "sharpe_jour": -0.18672261040712523
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -20.610479206883753,
+     "selection_gain_jour_pb": -2.3067573895207736,
+     "selection_jours": 42,
+     "validation_trades": 84,
+     "test": {
+      "score_pb": -9.428483691113444,
+      "gain_jour_pb": -2.443087741189171,
+      "trades_par_jour": 1.390625,
+      "win_rate": 0.47191011235955055,
+      "gagnants_par_jour": 0.65625,
+      "gain_par_trade_pb": -1.7568271397315387,
+      "n_trades": 89,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.1875,
+      "sharpe_jour": -0.053439025718152816
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -11.847322298642597,
+     "selection_gain_jour_pb": 1.1567067171924608,
+     "selection_jours": 42,
+     "validation_trades": 53,
+     "test": {
+      "score_pb": -7.406758595500739,
+      "gain_jour_pb": 0.7699100510636414,
+      "trades_par_jour": 0.859375,
+      "win_rate": 0.4909090909090909,
+      "gagnants_par_jour": 0.421875,
+      "gain_par_trade_pb": 0.8958953321467822,
+      "n_trades": 55,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.15625,
+      "sharpe_jour": 0.019305057760830323
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -45.24976673404853,
+     "selection_gain_jour_pb": -15.07640227863614,
+     "selection_jours": 42,
+     "validation_trades": 400,
+     "test": {
+      "score_pb": -79.57127629403246,
+      "gain_jour_pb": -42.026389314276884,
+      "trades_par_jour": 10.453125,
+      "win_rate": 0.45590433482810166,
+      "gagnants_par_jour": 4.765625,
+      "gain_par_trade_pb": -4.020461758017519,
+      "n_trades": 669,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.4375,
+      "sharpe_jour": -0.2492661178763042
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -32.10639415711828,
+     "selection_gain_jour_pb": -4.003539276214024,
+     "selection_jours": 42,
+     "validation_trades": 357,
+     "test": {
+      "score_pb": -68.85160201741574,
+      "gain_jour_pb": -37.9764754021602,
+      "trades_par_jour": 9.015625,
+      "win_rate": 0.44714038128249567,
+      "gagnants_par_jour": 4.03125,
+      "gain_par_trade_pb": -4.21229536523094,
+      "n_trades": 577,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.4375,
+      "sharpe_jour": -0.2904069153882612
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -9.509369159218792,
+     "selection_gain_jour_pb": 22.620124770645642,
+     "selection_jours": 42,
+     "validation_trades": 323,
+     "test": {
+      "score_pb": -69.15466795907246,
+      "gain_jour_pb": -33.91401653610177,
+      "trades_par_jour": 7.546875,
+      "win_rate": 0.4554865424430642,
+      "gagnants_par_jour": 3.4375,
+      "gain_par_trade_pb": -4.493782729421353,
+      "n_trades": 483,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.484375,
+      "sharpe_jour": -0.25941913908709996
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": 0.06570732931289172,
+     "selection_gain_jour_pb": 20.83335825807409,
+     "selection_jours": 42,
+     "validation_trades": 204,
+     "test": {
+      "score_pb": -68.19818821035791,
+      "gain_jour_pb": -42.13345614120424,
+      "trades_par_jour": 5.28125,
+      "win_rate": 0.4230769230769231,
+      "gagnants_par_jour": 2.234375,
+      "gain_par_trade_pb": -7.977932523778316,
+      "n_trades": 338,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.40625,
+      "sharpe_jour": -0.38723769121941476
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -5.5768226459781705,
+     "selection_gain_jour_pb": 14.002055218962788,
+     "selection_jours": 42,
+     "validation_trades": 149,
+     "test": {
+      "score_pb": -39.51545445919606,
+      "gain_jour_pb": -18.9022228005751,
+      "trades_par_jour": 3.484375,
+      "win_rate": 0.4484304932735426,
+      "gagnants_par_jour": 1.5625,
+      "gain_par_trade_pb": -5.424853180434109,
+      "n_trades": 223,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.390625,
+      "sharpe_jour": -0.21336321909722505
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -13.771049130436912,
+     "selection_gain_jour_pb": -1.1473673535996514,
+     "selection_jours": 42,
+     "validation_trades": 65,
+     "test": {
+      "score_pb": -29.84601111408379,
+      "gain_jour_pb": -14.722792442329725,
+      "trades_par_jour": 1.625,
+      "win_rate": 0.3942307692307692,
+      "gagnants_par_jour": 0.640625,
+      "gain_par_trade_pb": -9.0601799645106,
+      "n_trades": 104,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.234375,
+      "sharpe_jour": -0.23403074872781818
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -5.084383135934613,
+     "selection_gain_jour_pb": 3.969129596879225,
+     "selection_jours": 42,
+     "validation_trades": 31,
+     "test": {
+      "score_pb": -10.59176867379207,
+      "gain_jour_pb": -5.0102949765516,
+      "trades_par_jour": 0.703125,
+      "win_rate": 0.4444444444444444,
+      "gagnants_par_jour": 0.3125,
+      "gain_par_trade_pb": -7.125752855540052,
+      "n_trades": 45,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.109375,
+      "sharpe_jour": -0.15858462341368884
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -7.504737314570648,
+     "selection_gain_jour_pb": -1.987812592499912,
+     "selection_jours": 42,
+     "validation_trades": 14,
+     "test": {
+      "score_pb": -8.349891434155007,
+      "gain_jour_pb": -3.0359264668811843,
+      "trades_par_jour": 0.328125,
+      "win_rate": 0.38095238095238093,
+      "gagnants_par_jour": 0.125,
+      "gain_par_trade_pb": -9.252347327637894,
+      "n_trades": 21,
+      "n_jours": 64,
+      "part_jours_gagnants": 0.078125,
+      "sharpe_jour": -0.12763860947477962
+     }
+    }
+   ],
+   "choix": {
+    "trade": [
+     8.0,
+     8.0,
+     7200
+    ],
+    "quantile": 0.9,
+    "selection_score_pb": 0.06570732931289172
+   },
+   "test": {
+    "score_pb": -68.19818821035791,
+    "gain_jour_pb": -42.13345614120424,
+    "trades_par_jour": 5.28125,
+    "win_rate": 0.4230769230769231,
+    "gagnants_par_jour": 2.234375,
+    "gain_par_trade_pb": -7.977932523778316,
+    "n_trades": 338,
+    "n_jours": 64,
+    "part_jours_gagnants": 0.40625,
+    "sharpe_jour": -0.38723769121941476
+   }
+  },
+  {
+   "pli": "2025T2",
+   "jours_validation": 41,
+   "jours_test": 65,
+   "modeles": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.01012403012477972,
+      1.1012072756692668
+     ],
+     "duree_s": 1.7,
+     "importance": [
+      [
+       175.78139877319336,
+       "d_ouv_jour"
+      ],
+      [
+       137.1863021850586,
+       "d_ouv_seance"
+      ],
+      [
+       124.14380264282227,
+       "larg60"
+      ],
+      [
+       115.62779998779297,
+       "l_sigma_pb"
+      ],
+      [
+       88.60040092468262,
+       "min_heure"
+      ],
+      [
+       66.81229972839355,
+       "min_jour"
+      ],
+      [
+       63.43560028076172,
+       "z10"
+      ],
+      [
+       52.102298736572266,
+       "pos60"
+      ],
+      [
+       44.24769973754883,
+       "z5"
+      ],
+      [
+       43.95859909057617,
+       "pos240"
+      ],
+      [
+       42.444000244140625,
+       "lv_10_45"
+      ],
+      [
+       40.1422004699707,
+       "z0"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.027379994521678698,
+      1.073218264153587
+     ],
+     "duree_s": 1.7,
+     "importance": [
+      [
+       1937.3570098876953,
+       "d_ouv_jour"
+      ],
+      [
+       1360.7499694824219,
+       "z_bruit"
+      ],
+      [
+       1009.2929992675781,
+       "pos240"
+      ],
+      [
+       941.9010009765625,
+       "lv_45_360"
+      ],
+      [
+       909.5299987792969,
+       "min_jour"
+      ],
+      [
+       750.239013671875,
+       "min_avant_ferm"
+      ],
+      [
+       590.5469970703125,
+       "d_haut_veille"
+      ],
+      [
+       470.38002014160156,
+       "z60"
+      ],
+      [
+       332.5190124511719,
+       "eff30"
+      ],
+      [
+       272.4010009765625,
+       "larg60"
+      ],
+      [
+       259.7510070800781,
+       "min_heure"
+      ],
+      [
+       242.9080047607422,
+       "pos60"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.07096125112371907,
+      1.0044977681236158
+     ],
+     "duree_s": 1.5,
+     "importance": [
+      [
+       31796.330322265625,
+       "d_ouv_jour"
+      ],
+      [
+       18672.73046875,
+       "d_bas_veille"
+      ],
+      [
+       17179.39990234375,
+       "min_jour"
+      ],
+      [
+       10191.260009765625,
+       "lv_45_360"
+      ],
+      [
+       9404.429931640625,
+       "l_sigma_pb"
+      ],
+      [
+       7544.349853515625,
+       "d_haut_veille"
+      ],
+      [
+       5189.18994140625,
+       "d_ouv_seance"
+      ],
+      [
+       2395.22998046875,
+       "pos240"
+      ],
+      [
+       2145.64990234375,
+       "z60"
+      ],
+      [
+       2074.550048828125,
+       "cout_sigma"
+      ],
+      [
+       0.0,
+       "z_bruit"
+      ],
+      [
+       0.0,
+       "z5"
+      ]
+     ]
+    }
+   ],
+   "grille": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -1695.4287291990624,
+     "selection_gain_jour_pb": -1430.0840135827937,
+     "selection_jours": 105,
+     "validation_trades": 4115,
+     "test": {
+      "score_pb": -1318.8045334686976,
+      "gain_jour_pb": -1108.5374910486034,
+      "trades_par_jour": 82.95384615384616,
+      "win_rate": 0.383160237388724,
+      "gagnants_par_jour": 31.784615384615385,
+      "gain_par_trade_pb": -13.36330432458443,
+      "n_trades": 5392,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.046153846153846156,
+      "sharpe_jour": -1.291667267892339
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -1068.1466812808205,
+     "selection_gain_jour_pb": -882.2592642452913,
+     "selection_jours": 105,
+     "validation_trades": 2755,
+     "test": {
+      "score_pb": -709.1331364184169,
+      "gain_jour_pb": -561.1449030747898,
+      "trades_par_jour": 57.53846153846154,
+      "win_rate": 0.4109625668449198,
+      "gagnants_par_jour": 23.646153846153847,
+      "gain_par_trade_pb": -9.75251836894688,
+      "n_trades": 3740,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.046153846153846156,
+      "sharpe_jour": -1.1343520437950443
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -731.1092646088726,
+     "selection_gain_jour_pb": -567.2724074499569,
+     "selection_jours": 105,
+     "validation_trades": 1923,
+     "test": {
+      "score_pb": -552.9579674763592,
+      "gain_jour_pb": -398.10856063277123,
+      "trades_par_jour": 46.44615384615385,
+      "win_rate": 0.42166280225240144,
+      "gagnants_par_jour": 19.584615384615386,
+      "gain_par_trade_pb": -8.57139994737666,
+      "n_trades": 3019,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.1076923076923077,
+      "sharpe_jour": -0.8952406958235044
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -329.83486107470645,
+     "selection_gain_jour_pb": -240.79725958760682,
+     "selection_jours": 105,
+     "validation_trades": 944,
+     "test": {
+      "score_pb": -356.0822430533314,
+      "gain_jour_pb": -219.4425987884818,
+      "trades_par_jour": 30.861538461538462,
+      "win_rate": 0.43270189431704886,
+      "gagnants_par_jour": 13.353846153846154,
+      "gain_par_trade_pb": -7.110552802219002,
+      "n_trades": 2006,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.09230769230769231,
+      "sharpe_jour": -0.5262035594427004
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -176.8624977350159,
+     "selection_gain_jour_pb": -126.33530673930942,
+     "selection_jours": 105,
+     "validation_trades": 490,
+     "test": {
+      "score_pb": -220.11974851111725,
+      "gain_jour_pb": -111.59304536903973,
+      "trades_par_jour": 22.523076923076925,
+      "win_rate": 0.4542349726775956,
+      "gagnants_par_jour": 10.23076923076923,
+      "gain_par_trade_pb": -4.954609254772939,
+      "n_trades": 1464,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.06153846153846154,
+      "sharpe_jour": -0.31538463404063094
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -106.89554310913259,
+     "selection_gain_jour_pb": -70.14143387980909,
+     "selection_jours": 105,
+     "validation_trades": 191,
+     "test": {
+      "score_pb": -170.65751245296062,
+      "gain_jour_pb": -79.29973345317367,
+      "trades_par_jour": 16.307692307692307,
+      "win_rate": 0.45660377358490567,
+      "gagnants_par_jour": 7.446153846153846,
+      "gain_par_trade_pb": -4.862719504204046,
+      "n_trades": 1060,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.09230769230769231,
+      "sharpe_jour": -0.25817665990511085
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -50.0101432694388,
+     "selection_gain_jour_pb": -30.800013177451426,
+     "selection_jours": 105,
+     "validation_trades": 106,
+     "test": {
+      "score_pb": -167.6864401139895,
+      "gain_jour_pb": -74.34450773293608,
+      "trades_par_jour": 13.646153846153846,
+      "win_rate": 0.4509582863585118,
+      "gagnants_par_jour": 6.153846153846154,
+      "gain_par_trade_pb": -5.448019168704449,
+      "n_trades": 887,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.046153846153846156,
+      "sharpe_jour": -0.2654129758100257
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -33.204050702164295,
+     "selection_gain_jour_pb": -18.19745785797454,
+     "selection_jours": 105,
+     "validation_trades": 55,
+     "test": {
+      "score_pb": -116.2152136525536,
+      "gain_jour_pb": -44.51155558130445,
+      "trades_par_jour": 11.123076923076923,
+      "win_rate": 0.46887966804979253,
+      "gagnants_par_jour": 5.2153846153846155,
+      "gain_par_trade_pb": -4.001730446451992,
+      "n_trades": 723,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.07692307692307693,
+      "sharpe_jour": -0.179607988667902
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -342.7786418261714,
+     "selection_gain_jour_pb": -272.8049580247635,
+     "selection_jours": 105,
+     "validation_trades": 1476,
+     "test": {
+      "score_pb": -234.8241526408329,
+      "gain_jour_pb": -191.27187298277647,
+      "trades_par_jour": 30.23076923076923,
+      "win_rate": 0.44681933842239185,
+      "gagnants_par_jour": 13.507692307692308,
+      "gain_par_trade_pb": -6.327059411644005,
+      "n_trades": 1965,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.2153846153846154,
+      "sharpe_jour": -0.8105077789700804
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -242.40553405330238,
+     "selection_gain_jour_pb": -176.53461016681248,
+     "selection_jours": 105,
+     "validation_trades": 1006,
+     "test": {
+      "score_pb": -137.16188298125078,
+      "gain_jour_pb": -96.63596630766287,
+      "trades_par_jour": 20.83076923076923,
+      "win_rate": 0.4638109305760709,
+      "gagnants_par_jour": 9.661538461538461,
+      "gain_par_trade_pb": -4.639097348595337,
+      "n_trades": 1354,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.26153846153846155,
+      "sharpe_jour": -0.5276486231028273
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -161.42390190434247,
+     "selection_gain_jour_pb": -118.10469676015248,
+     "selection_jours": 105,
+     "validation_trades": 717,
+     "test": {
+      "score_pb": -113.4813861187716,
+      "gain_jour_pb": -69.36438968754294,
+      "trades_par_jour": 17.276923076923076,
+      "win_rate": 0.4666073018699911,
+      "gagnants_par_jour": 8.061538461538461,
+      "gain_par_trade_pb": -4.014857818067935,
+      "n_trades": 1123,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.3230769230769231,
+      "sharpe_jour": -0.39078841128641506
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -69.14839613037756,
+     "selection_gain_jour_pb": -44.69474656854429,
+     "selection_jours": 105,
+     "validation_trades": 362,
+     "test": {
+      "score_pb": -51.56514719036768,
+      "gain_jour_pb": -23.65142756981612,
+      "trades_par_jour": 11.538461538461538,
+      "win_rate": 0.488,
+      "gagnants_par_jour": 5.630769230769231,
+      "gain_par_trade_pb": -2.0497903893840643,
+      "n_trades": 750,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.2923076923076923,
+      "sharpe_jour": -0.1769823578910703
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -33.96205028183541,
+     "selection_gain_jour_pb": -20.66686034098987,
+     "selection_jours": 105,
+     "validation_trades": 192,
+     "test": {
+      "score_pb": -64.86597878106299,
+      "gain_jour_pb": -30.31461960019425,
+      "trades_par_jour": 8.307692307692308,
+      "win_rate": 0.4740740740740741,
+      "gagnants_par_jour": 3.9384615384615387,
+      "gain_par_trade_pb": -3.648981988912271,
+      "n_trades": 540,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.09230769230769231,
+      "sharpe_jour": -0.24912952983779785
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -28.68946184645959,
+     "selection_gain_jour_pb": -16.139934423942016,
+     "selection_jours": 105,
+     "validation_trades": 72,
+     "test": {
+      "score_pb": -61.14859426226941,
+      "gain_jour_pb": -24.042002898382844,
+      "trades_par_jour": 6.123076923076923,
+      "win_rate": 0.4723618090452261,
+      "gagnants_par_jour": 2.8923076923076922,
+      "gain_par_trade_pb": -3.926457759786144,
+      "n_trades": 398,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.1076923076923077,
+      "sharpe_jour": -0.20154150001832066
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -7.816777185814106,
+     "selection_gain_jour_pb": -2.461343182706744,
+     "selection_jours": 105,
+     "validation_trades": 45,
+     "test": {
+      "score_pb": -53.34031666034485,
+      "gain_jour_pb": -23.304768902701472,
+      "trades_par_jour": 5.076923076923077,
+      "win_rate": 0.4666666666666667,
+      "gagnants_par_jour": 2.3692307692307693,
+      "gain_par_trade_pb": -4.590333268713927,
+      "n_trades": 330,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.06153846153846154,
+      "sharpe_jour": -0.23717803184349265
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -10.405683722404403,
+     "selection_gain_jour_pb": -3.603599003828308,
+     "selection_jours": 105,
+     "validation_trades": 23,
+     "test": {
+      "score_pb": -45.20642528750794,
+      "gain_jour_pb": -18.129156586107317,
+      "trades_par_jour": 4.2,
+      "win_rate": 0.45787545787545786,
+      "gagnants_par_jour": 1.9230769230769231,
+      "gain_par_trade_pb": -4.316465853835076,
+      "n_trades": 273,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.046153846153846156,
+      "sharpe_jour": -0.19986999467774494
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -64.70735278295203,
+     "selection_gain_jour_pb": -39.36287439701704,
+     "selection_jours": 105,
+     "validation_trades": 418,
+     "test": {
+      "score_pb": -64.34593817372337,
+      "gain_jour_pb": -30.79622161910179,
+      "trades_par_jour": 8.492307692307692,
+      "win_rate": 0.4601449275362319,
+      "gagnants_par_jour": 3.9076923076923076,
+      "gain_par_trade_pb": -3.6263666761623488,
+      "n_trades": 552,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.38461538461538464,
+      "sharpe_jour": -0.24710346191406526
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -46.73295483546906,
+     "selection_gain_jour_pb": -22.54514479459185,
+     "selection_jours": 105,
+     "validation_trades": 289,
+     "test": {
+      "score_pb": -63.55271700795161,
+      "gain_jour_pb": -31.045055564387315,
+      "trades_par_jour": 6.1692307692307695,
+      "win_rate": 0.4513715710723192,
+      "gagnants_par_jour": 2.7846153846153845,
+      "gain_par_trade_pb": -5.0322409268957005,
+      "n_trades": 401,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.46153846153846156,
+      "sharpe_jour": -0.23828985238658296
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -45.566059679699926,
+     "selection_gain_jour_pb": -21.63711493042436,
+     "selection_jours": 105,
+     "validation_trades": 224,
+     "test": {
+      "score_pb": -61.84985683716452,
+      "gain_jour_pb": -35.215074288919205,
+      "trades_par_jour": 5.2615384615384615,
+      "win_rate": 0.4415204678362573,
+      "gagnants_par_jour": 2.3230769230769233,
+      "gain_par_trade_pb": -6.692923475964179,
+      "n_trades": 342,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.3230769230769231,
+      "sharpe_jour": -0.3195821278343036
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -44.67465952847801,
+     "selection_gain_jour_pb": -25.968279002021305,
+     "selection_jours": 105,
+     "validation_trades": 120,
+     "test": {
+      "score_pb": -47.30462843158527,
+      "gain_jour_pb": -20.35919026127066,
+      "trades_par_jour": 3.646153846153846,
+      "win_rate": 0.45147679324894513,
+      "gagnants_par_jour": 1.646153846153846,
+      "gain_par_trade_pb": -5.583744164483514,
+      "n_trades": 237,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.35384615384615387,
+      "sharpe_jour": -0.20469822110664054
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -26.72886410133922,
+     "selection_gain_jour_pb": -13.766855964503803,
+     "selection_jours": 105,
+     "validation_trades": 64,
+     "test": {
+      "score_pb": -28.433825810576288,
+      "gain_jour_pb": -11.385348381067221,
+      "trades_par_jour": 2.4923076923076923,
+      "win_rate": 0.46296296296296297,
+      "gagnants_par_jour": 1.1538461538461537,
+      "gain_par_trade_pb": -4.568195338082527,
+      "n_trades": 162,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.12307692307692308,
+      "sharpe_jour": -0.17515728376233947
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -21.632290952565334,
+     "selection_gain_jour_pb": -11.451893300341853,
+     "selection_jours": 105,
+     "validation_trades": 31,
+     "test": {
+      "score_pb": -17.88642943650098,
+      "gain_jour_pb": -7.076269755560678,
+      "trades_par_jour": 1.8153846153846154,
+      "win_rate": 0.4661016949152542,
+      "gagnants_par_jour": 0.8461538461538461,
+      "gain_par_trade_pb": -3.8979452043342735,
+      "n_trades": 118,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.07692307692307693,
+      "sharpe_jour": -0.14456179177218736
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -8.662178526773687,
+     "selection_gain_jour_pb": -4.814832107778032,
+     "selection_jours": 105,
+     "validation_trades": 19,
+     "test": {
+      "score_pb": -11.631560492627008,
+      "gain_jour_pb": -3.086869696473787,
+      "trades_par_jour": 1.6,
+      "win_rate": 0.5,
+      "gagnants_par_jour": 0.8,
+      "gain_par_trade_pb": -1.9292935602961172,
+      "n_trades": 104,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.1076923076923077,
+      "sharpe_jour": -0.05474582155932706
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -6.9296577347478845,
+     "selection_gain_jour_pb": -3.2580205894015237,
+     "selection_jours": 105,
+     "validation_trades": 9,
+     "test": {
+      "score_pb": -3.725241595104903,
+      "gain_jour_pb": 4.272343312730003,
+      "trades_par_jour": 1.3384615384615384,
+      "win_rate": 0.5517241379310345,
+      "gagnants_par_jour": 0.7384615384615385,
+      "gain_par_trade_pb": 3.1919806359477048,
+      "n_trades": 87,
+      "n_jours": 65,
+      "part_jours_gagnants": 0.12307692307692308,
+      "sharpe_jour": 0.07040530308547094
+     }
+    }
+   ],
+   "choix": null,
+   "test": {
+    "score_pb": 0.0,
+    "gain_jour_pb": 0.0,
+    "trades_par_jour": 0.0,
+    "win_rate": NaN,
+    "gagnants_par_jour": 0.0,
+    "gain_par_trade_pb": 0.0,
+    "n_trades": 0,
+    "n_jours": 65,
+    "part_jours_gagnants": 0.0,
+    "sharpe_jour": NaN
+   }
+  },
+  {
+   "pli": "2025T3",
+   "jours_validation": 43,
+   "jours_test": 67,
+   "modeles": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.013505174810829922,
+      1.099794473324571
+     ],
+     "duree_s": 1.9,
+     "importance": [
+      [
+       218.16699981689453,
+       "d_ouv_jour"
+      ],
+      [
+       150.1526985168457,
+       "pos60"
+      ],
+      [
+       121.76309967041016,
+       "larg60"
+      ],
+      [
+       76.56920051574707,
+       "z_bruit"
+      ],
+      [
+       74.66129875183105,
+       "pos240"
+      ],
+      [
+       70.60000038146973,
+       "z1"
+      ],
+      [
+       65.7632999420166,
+       "d_bas_veille"
+      ],
+      [
+       58.072898864746094,
+       "l_sigma_pb"
+      ],
+      [
+       46.317298889160156,
+       "cout_sigma"
+      ],
+      [
+       42.00600051879883,
+       "d_ouv_seance"
+      ],
+      [
+       36.275699615478516,
+       "z3"
+      ],
+      [
+       32.731201171875,
+       "hausses10"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "arbres": 36,
+     "cout_a_b": [
+      0.030079667172089458,
+      1.0723346249631878
+     ],
+     "duree_s": 2.5,
+     "importance": [
+      [
+       17415.837173461914,
+       "d_haut_veille"
+      ],
+      [
+       15563.451988220215,
+       "d_ouv_jour"
+      ],
+      [
+       13995.003959655762,
+       "d_clot_veille"
+      ],
+      [
+       13684.956985473633,
+       "lv_45_360"
+      ],
+      [
+       12680.17505645752,
+       "min_avant_ferm"
+      ],
+      [
+       11286.632949829102,
+       "d_bas_veille"
+      ],
+      [
+       10914.160820007324,
+       "min_jour"
+      ],
+      [
+       8654.7886428833,
+       "z_bruit"
+      ],
+      [
+       7897.636047363281,
+       "cout_sigma"
+      ],
+      [
+       7830.549041748047,
+       "pos240"
+      ],
+      [
+       7823.000991821289,
+       "larg240"
+      ],
+      [
+       7749.490020751953,
+       "d_bas_jour"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.08334583285203541,
+      0.9989933104436493
+     ],
+     "duree_s": 1.7,
+     "importance": [
+      [
+       27374.449951171875,
+       "d_ouv_jour"
+      ],
+      [
+       13812.039672851562,
+       "d_haut_veille"
+      ],
+      [
+       13643.35009765625,
+       "lv_45_360"
+      ],
+      [
+       9689.549926757812,
+       "d_bas_veille"
+      ],
+      [
+       6648.309814453125,
+       "min_avant_ferm"
+      ],
+      [
+       5047.830078125,
+       "cout_sigma"
+      ],
+      [
+       3749.929931640625,
+       "z_bruit"
+      ],
+      [
+       2858.72998046875,
+       "l_sigma_pb"
+      ],
+      [
+       2356.199951171875,
+       "min_jour"
+      ],
+      [
+       2045.2900390625,
+       "z60"
+      ],
+      [
+       0.0,
+       "z5"
+      ],
+      [
+       0.0,
+       "z30"
+      ]
+     ]
+    }
+   ],
+   "grille": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -1384.1814056853111,
+     "selection_gain_jour_pb": -1234.2366675821402,
+     "selection_jours": 172,
+     "validation_trades": 2980,
+     "test": {
+      "score_pb": -1223.802636419227,
+      "gain_jour_pb": -1025.2046554645285,
+      "trades_par_jour": 69.80597014925372,
+      "win_rate": 0.3677571092580714,
+      "gagnants_par_jour": 25.671641791044777,
+      "gain_par_trade_pb": -14.686489612170925,
+      "n_trades": 4677,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.04477611940298507,
+      "sharpe_jour": -1.26977554886963
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -844.3248049834486,
+     "selection_gain_jour_pb": -722.7056511596518,
+     "selection_jours": 172,
+     "validation_trades": 2161,
+     "test": {
+      "score_pb": -732.1701181738796,
+      "gain_jour_pb": -640.059401603632,
+      "trades_par_jour": 54.53731343283582,
+      "win_rate": 0.39080459770114945,
+      "gagnants_par_jour": 21.313432835820894,
+      "gain_par_trade_pb": -11.736174030498999,
+      "n_trades": 3654,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.04477611940298507,
+      "sharpe_jour": -1.274551036776939
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -598.2177207579072,
+     "selection_gain_jour_pb": -488.650102915118,
+     "selection_jours": 172,
+     "validation_trades": 1756,
+     "test": {
+      "score_pb": -566.0192085621873,
+      "gain_jour_pb": -490.0387372812944,
+      "trades_par_jour": 45.11940298507463,
+      "win_rate": 0.39861065167052595,
+      "gagnants_par_jour": 17.98507462686567,
+      "gain_par_trade_pb": -10.860931325784561,
+      "n_trades": 3023,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.05970149253731343,
+      "sharpe_jour": -1.1663340360341692
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -309.3479502874381,
+     "selection_gain_jour_pb": -242.96521497222275,
+     "selection_jours": 172,
+     "validation_trades": 950,
+     "test": {
+      "score_pb": -318.8742954489169,
+      "gain_jour_pb": -273.4757522511716,
+      "trades_par_jour": 31.70149253731343,
+      "win_rate": 0.423728813559322,
+      "gagnants_par_jour": 13.432835820895523,
+      "gain_par_trade_pb": -8.626589171764829,
+      "n_trades": 2124,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.13432835820895522,
+      "sharpe_jour": -0.9364870778677695
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -177.71800009311548,
+     "selection_gain_jour_pb": -127.44579738243681,
+     "selection_jours": 172,
+     "validation_trades": 480,
+     "test": {
+      "score_pb": -247.33394432136365,
+      "gain_jour_pb": -195.87836611871964,
+      "trades_par_jour": 24.29850746268657,
+      "win_rate": 0.4250614250614251,
+      "gagnants_par_jour": 10.328358208955224,
+      "gain_par_trade_pb": -8.061333249357627,
+      "n_trades": 1628,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.1791044776119403,
+      "sharpe_jour": -0.7275188286064884
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -106.90613856759926,
+     "selection_gain_jour_pb": -67.07234545079372,
+     "selection_jours": 172,
+     "validation_trades": 205,
+     "test": {
+      "score_pb": -181.07896796321344,
+      "gain_jour_pb": -130.91532200249372,
+      "trades_par_jour": 16.074626865671643,
+      "win_rate": 0.43175487465181056,
+      "gagnants_par_jour": 6.940298507462686,
+      "gain_par_trade_pb": -8.144221517332479,
+      "n_trades": 1077,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.13432835820895522,
+      "sharpe_jour": -0.5840419650298184
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -85.37199436802517,
+     "selection_gain_jour_pb": -45.83161341163876,
+     "selection_jours": 172,
+     "validation_trades": 97,
+     "test": {
+      "score_pb": -153.45159402092844,
+      "gain_jour_pb": -116.04761830359384,
+      "trades_par_jour": 12.074626865671641,
+      "win_rate": 0.415327564894932,
+      "gagnants_par_jour": 5.014925373134329,
+      "gain_par_trade_pb": -9.610865792757462,
+      "n_trades": 809,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.1044776119402985,
+      "sharpe_jour": -0.637716208196028
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -54.0968098944648,
+     "selection_gain_jour_pb": -25.141485003429345,
+     "selection_jours": 172,
+     "validation_trades": 48,
+     "test": {
+      "score_pb": -52.27013689826962,
+      "gain_jour_pb": -32.74553088881827,
+      "trades_par_jour": 6.776119402985074,
+      "win_rate": 0.46916299559471364,
+      "gagnants_par_jour": 3.1791044776119404,
+      "gain_par_trade_pb": -4.832490241301375,
+      "n_trades": 454,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.16417910447761194,
+      "sharpe_jour": -0.27570139485704354
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -282.76737623557693,
+     "selection_gain_jour_pb": -237.2209410557137,
+     "selection_jours": 172,
+     "validation_trades": 967,
+     "test": {
+      "score_pb": -266.5037350013817,
+      "gain_jour_pb": -202.69839590375042,
+      "trades_par_jour": 22.313432835820894,
+      "win_rate": 0.4100334448160535,
+      "gagnants_par_jour": 9.149253731343284,
+      "gain_par_trade_pb": -9.084142157559382,
+      "n_trades": 1495,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.19402985074626866,
+      "sharpe_jour": -0.700805004287527
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -202.47975708206016,
+     "selection_gain_jour_pb": -160.0007610098298,
+     "selection_jours": 172,
+     "validation_trades": 856,
+     "test": {
+      "score_pb": -193.7874888762612,
+      "gain_jour_pb": -137.0003143771839,
+      "trades_par_jour": 19.417910447761194,
+      "win_rate": 0.4250576479631053,
+      "gagnants_par_jour": 8.253731343283581,
+      "gain_par_trade_pb": -7.055358234643601,
+      "n_trades": 1301,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.26865671641791045,
+      "sharpe_jour": -0.5874704155608069
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -129.92654415084732,
+     "selection_gain_jour_pb": -99.67143931170644,
+     "selection_jours": 172,
+     "validation_trades": 638,
+     "test": {
+      "score_pb": -155.88634348003185,
+      "gain_jour_pb": -106.13004122811229,
+      "trades_par_jour": 17.925373134328357,
+      "win_rate": 0.43047460449625313,
+      "gagnants_par_jour": 7.7164179104477615,
+      "gain_par_trade_pb": -5.9206600851652995,
+      "n_trades": 1201,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.26865671641791045,
+      "sharpe_jour": -0.50968493742661
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -57.565987517098634,
+     "selection_gain_jour_pb": -38.57881292875752,
+     "selection_jours": 172,
+     "validation_trades": 393,
+     "test": {
+      "score_pb": -114.92366867031052,
+      "gain_jour_pb": -70.08258706910304,
+      "trades_par_jour": 13.970149253731343,
+      "win_rate": 0.4423076923076923,
+      "gagnants_par_jour": 6.17910447761194,
+      "gain_par_trade_pb": -5.01659544191229,
+      "n_trades": 936,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.3880597014925373,
+      "sharpe_jour": -0.38421177333345946
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -40.03894406106176,
+     "selection_gain_jour_pb": -23.40885975814466,
+     "selection_jours": 172,
+     "validation_trades": 253,
+     "test": {
+      "score_pb": -94.98929413000896,
+      "gain_jour_pb": -51.80367828020847,
+      "trades_par_jour": 10.656716417910447,
+      "win_rate": 0.44677871148459386,
+      "gagnants_par_jour": 4.7611940298507465,
+      "gain_par_trade_pb": -4.861129474473342,
+      "n_trades": 714,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.34328358208955223,
+      "sharpe_jour": -0.3085045233676848
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -29.04105525722371,
+     "selection_gain_jour_pb": -11.678092617386367,
+     "selection_jours": 172,
+     "validation_trades": 137,
+     "test": {
+      "score_pb": -62.16783153773232,
+      "gain_jour_pb": -27.789938475744957,
+      "trades_par_jour": 7.298507462686567,
+      "win_rate": 0.45807770961145194,
+      "gagnants_par_jour": 3.343283582089552,
+      "gain_par_trade_pb": -3.8076193821572857,
+      "n_trades": 489,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.40298507462686567,
+      "sharpe_jour": -0.1812025400378897
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -24.227021675100058,
+     "selection_gain_jour_pb": -10.682218056807946,
+     "selection_jours": 172,
+     "validation_trades": 81,
+     "test": {
+      "score_pb": -41.72724482892709,
+      "gain_jour_pb": -18.527328019057585,
+      "trades_par_jour": 5.388059701492537,
+      "win_rate": 0.4626038781163435,
+      "gagnants_par_jour": 2.4925373134328357,
+      "gain_par_trade_pb": -3.438589964755839,
+      "n_trades": 361,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.40298507462686567,
+      "sharpe_jour": -0.14756324585616162
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -18.066642272569425,
+     "selection_gain_jour_pb": -6.433124719487994,
+     "selection_jours": 172,
+     "validation_trades": 45,
+     "test": {
+      "score_pb": -24.416171942123416,
+      "gain_jour_pb": -8.6355934353424,
+      "trades_par_jour": 3.791044776119403,
+      "win_rate": 0.4881889763779528,
+      "gagnants_par_jour": 1.8507462686567164,
+      "gain_par_trade_pb": -2.2778927565666964,
+      "n_trades": 254,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.3880597014925373,
+      "sharpe_jour": -0.1062725975399518
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -55.15938151223637,
+     "selection_gain_jour_pb": -36.13984594494946,
+     "selection_jours": 172,
+     "validation_trades": 284,
+     "test": {
+      "score_pb": -44.49321161060325,
+      "gain_jour_pb": -16.370220031488362,
+      "trades_par_jour": 7.686567164179104,
+      "win_rate": 0.5029126213592233,
+      "gagnants_par_jour": 3.8656716417910446,
+      "gain_par_trade_pb": -2.1297179458441167,
+      "n_trades": 515,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.47761194029850745,
+      "sharpe_jour": -0.10667348271907025
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -51.57853505902542,
+     "selection_gain_jour_pb": -34.12255523863131,
+     "selection_jours": 172,
+     "validation_trades": 244,
+     "test": {
+      "score_pb": -39.87425003909613,
+      "gain_jour_pb": -10.718337793219389,
+      "trades_par_jour": 6.373134328358209,
+      "win_rate": 0.4964871194379391,
+      "gagnants_par_jour": 3.1641791044776117,
+      "gain_par_trade_pb": -1.6818000752826683,
+      "n_trades": 427,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.44776119402985076,
+      "sharpe_jour": -0.07873568468728025
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -49.00553611349117,
+     "selection_gain_jour_pb": -32.354885257073974,
+     "selection_jours": 172,
+     "validation_trades": 196,
+     "test": {
+      "score_pb": -23.22164466081424,
+      "gain_jour_pb": 2.823667163827545,
+      "trades_par_jour": 5.641791044776119,
+      "win_rate": 0.5211640211640212,
+      "gagnants_par_jour": 2.9402985074626864,
+      "gain_par_trade_pb": 0.5004912697789563,
+      "n_trades": 378,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.4925373134328358,
+      "sharpe_jour": 0.025339798333564232
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -38.71043323796041,
+     "selection_gain_jour_pb": -23.15309559194275,
+     "selection_jours": 172,
+     "validation_trades": 117,
+     "test": {
+      "score_pb": -27.24140445434975,
+      "gain_jour_pb": -6.549278397680047,
+      "trades_par_jour": 4.253731343283582,
+      "win_rate": 0.49473684210526314,
+      "gagnants_par_jour": 2.1044776119402986,
+      "gain_par_trade_pb": -1.5396549215598714,
+      "n_trades": 285,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.4925373134328358,
+      "sharpe_jour": -0.0648790351702382
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -21.864809887457582,
+     "selection_gain_jour_pb": -12.162114096669903,
+     "selection_jours": 172,
+     "validation_trades": 75,
+     "test": {
+      "score_pb": -10.13861686298749,
+      "gain_jour_pb": 5.874922936217479,
+      "trades_par_jour": 2.955223880597015,
+      "win_rate": 0.5555555555555556,
+      "gagnants_par_jour": 1.6417910447761195,
+      "gain_par_trade_pb": 1.9879789733665194,
+      "n_trades": 198,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.44776119402985076,
+      "sharpe_jour": 0.07355851356212947
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -17.477397567085493,
+     "selection_gain_jour_pb": -9.929701559646924,
+     "selection_jours": 172,
+     "validation_trades": 29,
+     "test": {
+      "score_pb": -11.272966750802313,
+      "gain_jour_pb": 1.1594198224923966,
+      "trades_par_jour": 2.2388059701492535,
+      "win_rate": 0.5133333333333333,
+      "gagnants_par_jour": 1.1492537313432836,
+      "gain_par_trade_pb": 0.5178741873799366,
+      "n_trades": 150,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.31343283582089554,
+      "sharpe_jour": 0.016866154334969307
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -7.210562137656581,
+     "selection_gain_jour_pb": -3.643199975813149,
+     "selection_jours": 172,
+     "validation_trades": 16,
+     "test": {
+      "score_pb": -4.0223307389404725,
+      "gain_jour_pb": 5.313014389347078,
+      "trades_par_jour": 1.626865671641791,
+      "win_rate": 0.5504587155963303,
+      "gagnants_par_jour": 0.8955223880597015,
+      "gain_par_trade_pb": 3.2657978356537085,
+      "n_trades": 109,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.34328358208955223,
+      "sharpe_jour": 0.09762011258718963
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -2.3119241492734983,
+     "selection_gain_jour_pb": 1.4919780012322275,
+     "selection_jours": 172,
+     "validation_trades": 6,
+     "test": {
+      "score_pb": -6.2805375853611665,
+      "gain_jour_pb": 1.074985194535823,
+      "trades_par_jour": 1.1044776119402986,
+      "win_rate": 0.47297297297297297,
+      "gagnants_par_jour": 0.5223880597014925,
+      "gain_par_trade_pb": 0.9732974058635159,
+      "n_trades": 74,
+      "n_jours": 67,
+      "part_jours_gagnants": 0.22388059701492538,
+      "sharpe_jour": 0.02492180764129982
+     }
+    }
+   ],
+   "choix": null,
+   "test": {
+    "score_pb": 0.0,
+    "gain_jour_pb": 0.0,
+    "trades_par_jour": 0.0,
+    "win_rate": NaN,
+    "gagnants_par_jour": 0.0,
+    "gain_par_trade_pb": 0.0,
+    "n_trades": 0,
+    "n_jours": 67,
+    "part_jours_gagnants": 0.0,
+    "sharpe_jour": NaN
+   }
+  },
+  {
+   "pli": "2025T4",
+   "jours_validation": 43,
+   "jours_test": 43,
+   "modeles": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "arbres": 4,
+     "cout_a_b": [
+      0.01869459603468433,
+      1.0956902150435057
+     ],
+     "duree_s": 2.2,
+     "importance": [
+      [
+       393.0767059326172,
+       "d_ouv_jour"
+      ],
+      [
+       309.27699851989746,
+       "cout_sigma"
+      ],
+      [
+       229.23450469970703,
+       "lv_45_360"
+      ],
+      [
+       207.93089866638184,
+       "larg60"
+      ],
+      [
+       205.6680030822754,
+       "d_moy_jour"
+      ],
+      [
+       184.7607021331787,
+       "z_bruit"
+      ],
+      [
+       178.54560089111328,
+       "min_avant_ferm"
+      ],
+      [
+       170.2992000579834,
+       "l_sigma_pb"
+      ],
+      [
+       159.8134994506836,
+       "pos60"
+      ],
+      [
+       141.50299835205078,
+       "eff30"
+      ],
+      [
+       138.45470237731934,
+       "d_bas_veille"
+      ],
+      [
+       133.87689781188965,
+       "d_haut_jour"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "arbres": 3,
+     "cout_a_b": [
+      0.03109662833787801,
+      1.0751345443765965
+     ],
+     "duree_s": 2.1,
+     "importance": [
+      [
+       2647.927963256836,
+       "d_clot_veille"
+      ],
+      [
+       1888.83203125,
+       "cout_sigma"
+      ],
+      [
+       1723.854995727539,
+       "lv_45_360"
+      ],
+      [
+       1682.4860229492188,
+       "d_haut_veille"
+      ],
+      [
+       1330.7500305175781,
+       "min_avant_ferm"
+      ],
+      [
+       1278.031021118164,
+       "eff30"
+      ],
+      [
+       1144.8179779052734,
+       "lv_10_45"
+      ],
+      [
+       1142.4519958496094,
+       "d_bas_veille"
+      ],
+      [
+       990.2000122070312,
+       "l_sigma_pb"
+      ],
+      [
+       891.2279968261719,
+       "z240"
+      ],
+      [
+       888.0650177001953,
+       "z60"
+      ],
+      [
+       843.2259826660156,
+       "d_haut_jour"
+      ]
+     ]
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "arbres": 1,
+     "cout_a_b": [
+      0.08702990979665544,
+      1.0000841504586295
+     ],
+     "duree_s": 2.2,
+     "importance": [
+      [
+       11714.489990234375,
+       "d_ouv_jour"
+      ],
+      [
+       10613.77001953125,
+       "d_haut_veille"
+      ],
+      [
+       10096.999877929688,
+       "d_bas_veille"
+      ],
+      [
+       9810.159912109375,
+       "lv_45_360"
+      ],
+      [
+       6494.699951171875,
+       "min_jour"
+      ],
+      [
+       5579.8798828125,
+       "min_avant_ferm"
+      ],
+      [
+       4463.10009765625,
+       "lv_10_45"
+      ],
+      [
+       3884.6300048828125,
+       "l_sigma_pb"
+      ],
+      [
+       3667.6199951171875,
+       "d_ouv_seance"
+      ],
+      [
+       2241.72998046875,
+       "cout_sigma"
+      ],
+      [
+       2126.9599609375,
+       "z_bruit"
+      ],
+      [
+       2112.929931640625,
+       "cote"
+      ]
+     ]
+    }
+   ],
+   "grille": [
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -1271.6460311630137,
+     "selection_gain_jour_pb": -1140.6790210581194,
+     "selection_jours": 239,
+     "validation_trades": 3174,
+     "test": {
+      "score_pb": -2278.438846289807,
+      "gain_jour_pb": -1906.7580050648642,
+      "trades_par_jour": 153.41860465116278,
+      "win_rate": 0.387752008488707,
+      "gagnants_par_jour": 59.48837209302326,
+      "gain_par_trade_pb": -12.428466608729599,
+      "n_trades": 6597,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.0,
+      "sharpe_jour": -1.582561788692151
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -769.6934477191636,
+     "selection_gain_jour_pb": -668.4540550315156,
+     "selection_jours": 239,
+     "validation_trades": 2209,
+     "test": {
+      "score_pb": -1686.1375521384523,
+      "gain_jour_pb": -1391.7781967335115,
+      "trades_par_jour": 132.7906976744186,
+      "win_rate": 0.4038528896672504,
+      "gagnants_par_jour": 53.627906976744185,
+      "gain_par_trade_pb": -10.480991674175305,
+      "n_trades": 5710,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.0,
+      "sharpe_jour": -1.6219643317765298
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -551.1677138228736,
+     "selection_gain_jour_pb": -461.68364686789226,
+     "selection_jours": 239,
+     "validation_trades": 1636,
+     "test": {
+      "score_pb": -1303.7985205251985,
+      "gain_jour_pb": -1015.2904407342602,
+      "trades_par_jour": 113.25581395348837,
+      "win_rate": 0.4188911704312115,
+      "gagnants_par_jour": 47.44186046511628,
+      "gain_par_trade_pb": -8.964576786770676,
+      "n_trades": 4870,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.046511627906976744,
+      "sharpe_jour": -1.383771045998465
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -286.2776963448817,
+     "selection_gain_jour_pb": -234.5953841344544,
+     "selection_jours": 239,
+     "validation_trades": 942,
+     "test": {
+      "score_pb": -604.3611207098338,
+      "gain_jour_pb": -485.16454504993146,
+      "trades_par_jour": 71.62790697674419,
+      "win_rate": 0.4383116883116883,
+      "gagnants_par_jour": 31.3953488372093,
+      "gain_par_trade_pb": -6.773401115956834,
+      "n_trades": 3080,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.09302325581395349,
+      "sharpe_jour": -1.240533991158608
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -172.7356603403906,
+     "selection_gain_jour_pb": -133.5809942938122,
+     "selection_jours": 239,
+     "validation_trades": 503,
+     "test": {
+      "score_pb": -423.38796885531195,
+      "gain_jour_pb": -353.9071444779913,
+      "trades_par_jour": 50.46511627906977,
+      "win_rate": 0.4345622119815668,
+      "gagnants_par_jour": 21.930232558139537,
+      "gain_par_trade_pb": -7.012906549563884,
+      "n_trades": 2170,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.023255813953488372,
+      "sharpe_jour": -1.4044099016720368
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -112.96814444083803,
+     "selection_gain_jour_pb": -80.49427917372915,
+     "selection_jours": 239,
+     "validation_trades": 213,
+     "test": {
+      "score_pb": -289.6778126676588,
+      "gain_jour_pb": -238.31245560591915,
+      "trades_par_jour": 34.348837209302324,
+      "win_rate": 0.43601895734597157,
+      "gagnants_par_jour": 14.976744186046512,
+      "gain_par_trade_pb": -6.938006493604957,
+      "n_trades": 1477,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.06976744186046512,
+      "sharpe_jour": -1.2729912156875134
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -96.93285119104588,
+     "selection_gain_jour_pb": -66.14933137006466,
+     "selection_jours": 239,
+     "validation_trades": 105,
+     "test": {
+      "score_pb": -223.83683020373041,
+      "gain_jour_pb": -175.955649735662,
+      "trades_par_jour": 28.6046511627907,
+      "win_rate": 0.44227642276422763,
+      "gagnants_par_jour": 12.651162790697674,
+      "gain_par_trade_pb": -6.151295072059729,
+      "n_trades": 1230,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.09302325581395349,
+      "sharpe_jour": -0.9336015329932255
+     }
+    },
+    {
+     "trade": [
+      2.0,
+      2.0,
+      600
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -48.236097863751574,
+     "selection_gain_jour_pb": -27.512191179188658,
+     "selection_jours": 239,
+     "validation_trades": 53,
+     "test": {
+      "score_pb": -161.41988804647897,
+      "gain_jour_pb": -115.33136446616922,
+      "trades_par_jour": 19.488372093023255,
+      "win_rate": 0.4486873508353222,
+      "gagnants_par_jour": 8.744186046511627,
+      "gain_par_trade_pb": -5.91795784253613,
+      "n_trades": 838,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.11627906976744186,
+      "sharpe_jour": -0.6749462860760891
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -260.17020649376906,
+     "selection_gain_jour_pb": -221.91321586543225,
+     "selection_jours": 239,
+     "validation_trades": 1129,
+     "test": {
+      "score_pb": -426.28270367189305,
+      "gain_jour_pb": -344.11146916556254,
+      "trades_par_jour": 50.30232558139535,
+      "win_rate": 0.43828016643550627,
+      "gagnants_par_jour": 22.046511627906977,
+      "gain_par_trade_pb": -6.840866007452236,
+      "n_trades": 2163,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.11627906976744186,
+      "sharpe_jour": -1.021337636107218
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -177.62386040504356,
+     "selection_gain_jour_pb": -142.54806284063,
+     "selection_jours": 239,
+     "validation_trades": 844,
+     "test": {
+      "score_pb": -343.01135331150084,
+      "gain_jour_pb": -266.97071482958876,
+      "trades_par_jour": 48.883720930232556,
+      "win_rate": 0.45290199809705045,
+      "gagnants_par_jour": 22.13953488372093,
+      "gain_par_trade_pb": -5.46134193038645,
+      "n_trades": 2102,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.23255813953488372,
+      "sharpe_jour": -0.8239186804302929
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -125.68340178666489,
+     "selection_gain_jour_pb": -98.20053684541945,
+     "selection_jours": 239,
+     "validation_trades": 644,
+     "test": {
+      "score_pb": -257.1741775211225,
+      "gain_jour_pb": -202.95036733323786,
+      "trades_par_jour": 41.116279069767444,
+      "win_rate": 0.457579185520362,
+      "gagnants_par_jour": 18.813953488372093,
+      "gain_par_trade_pb": -4.936010065231463,
+      "n_trades": 1768,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.27906976744186046,
+      "sharpe_jour": -0.6598826073206537
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -64.92229251077899,
+     "selection_gain_jour_pb": -45.93384156439583,
+     "selection_jours": 239,
+     "validation_trades": 368,
+     "test": {
+      "score_pb": -113.58362480787686,
+      "gain_jour_pb": -72.97245163645798,
+      "trades_par_jour": 26.25581395348837,
+      "win_rate": 0.48361381753764393,
+      "gagnants_par_jour": 12.69767441860465,
+      "gain_par_trade_pb": -2.7792873519642987,
+      "n_trades": 1129,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.3953488372093023,
+      "sharpe_jour": -0.3161865581156875
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -52.86192698920554,
+     "selection_gain_jour_pb": -35.81951596215506,
+     "selection_jours": 239,
+     "validation_trades": 202,
+     "test": {
+      "score_pb": -79.16529152506233,
+      "gain_jour_pb": -33.96932754866934,
+      "trades_par_jour": 18.488372093023255,
+      "win_rate": 0.49433962264150944,
+      "gagnants_par_jour": 9.13953488372093,
+      "gain_par_trade_pb": -1.8373346976009832,
+      "n_trades": 795,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.46511627906976744,
+      "sharpe_jour": -0.1574667940751248
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -31.645313209381317,
+     "selection_gain_jour_pb": -16.470721128689387,
+     "selection_jours": 239,
+     "validation_trades": 101,
+     "test": {
+      "score_pb": -30.745498149750173,
+      "gain_jour_pb": 6.383125971998789,
+      "trades_par_jour": 12.930232558139535,
+      "win_rate": 0.5017985611510791,
+      "gagnants_par_jour": 6.488372093023256,
+      "gain_par_trade_pb": 0.4936590230142954,
+      "n_trades": 556,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4883720930232558,
+      "sharpe_jour": 0.038171098182844636
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -23.748930542692754,
+     "selection_gain_jour_pb": -12.614522041236155,
+     "selection_jours": 239,
+     "validation_trades": 52,
+     "test": {
+      "score_pb": -11.091845022124689,
+      "gain_jour_pb": 14.708884789849602,
+      "trades_par_jour": 10.651162790697674,
+      "win_rate": 0.5283842794759825,
+      "gagnants_par_jour": 5.627906976744186,
+      "gain_par_trade_pb": 1.380965165859243,
+      "n_trades": 458,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4418604651162791,
+      "sharpe_jour": 0.10415685776388596
+     }
+    },
+    {
+     "trade": [
+      4.0,
+      4.0,
+      1800
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -16.451421347772673,
+     "selection_gain_jour_pb": -7.044394059155785,
+     "selection_jours": 239,
+     "validation_trades": 23,
+     "test": {
+      "score_pb": -25.68883875279712,
+      "gain_jour_pb": -6.996706831165523,
+      "trades_par_jour": 7.465116279069767,
+      "win_rate": 0.5077881619937694,
+      "gagnants_par_jour": 3.7906976744186047,
+      "gain_par_trade_pb": -0.9372535630533252,
+      "n_trades": 321,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.2558139534883721,
+      "sharpe_jour": -0.06055102224208466
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.5,
+     "selection_score_pb": -47.465603862145116,
+     "selection_gain_jour_pb": -30.408153597043498,
+     "selection_jours": 239,
+     "validation_trades": 337,
+     "test": {
+      "score_pb": -88.80170447266548,
+      "gain_jour_pb": -50.147410557179384,
+      "trades_par_jour": 15.023255813953488,
+      "win_rate": 0.46904024767801855,
+      "gagnants_par_jour": 7.046511627906977,
+      "gain_par_trade_pb": -3.3379855324438292,
+      "n_trades": 646,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.37209302325581395,
+      "sharpe_jour": -0.2972947811340725
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.7,
+     "selection_score_pb": -41.48268738928896,
+     "selection_gain_jour_pb": -25.204916866479692,
+     "selection_jours": 239,
+     "validation_trades": 287,
+     "test": {
+      "score_pb": -110.94264432031167,
+      "gain_jour_pb": -81.21381938143834,
+      "trades_par_jour": 14.046511627906977,
+      "win_rate": 0.45364238410596025,
+      "gagnants_par_jour": 6.372093023255814,
+      "gain_par_trade_pb": -5.781778532122267,
+      "n_trades": 604,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.3023255813953488,
+      "sharpe_jour": -0.5261423669285917
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.8,
+     "selection_score_pb": -35.12439107343617,
+     "selection_gain_jour_pb": -18.588171790156295,
+     "selection_jours": 239,
+     "validation_trades": 224,
+     "test": {
+      "score_pb": -60.80662232813738,
+      "gain_jour_pb": -27.70905583383742,
+      "trades_par_jour": 12.511627906976743,
+      "win_rate": 0.483271375464684,
+      "gagnants_par_jour": 6.046511627906977,
+      "gain_par_trade_pb": -2.214664313856894,
+      "n_trades": 538,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4186046511627907,
+      "sharpe_jour": -0.17997432212999045
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.9,
+     "selection_score_pb": -29.65359920955731,
+     "selection_gain_jour_pb": -16.481392361993528,
+     "selection_jours": 239,
+     "validation_trades": 128,
+     "test": {
+      "score_pb": -31.733154191553083,
+      "gain_jour_pb": -7.9707254047332095,
+      "trades_par_jour": 8.093023255813954,
+      "win_rate": 0.4942528735632184,
+      "gagnants_par_jour": 4.0,
+      "gain_par_trade_pb": -0.9848884839181842,
+      "n_trades": 348,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4418604651162791,
+      "sharpe_jour": -0.06604456991404767
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.95,
+     "selection_score_pb": -13.266166863477036,
+     "selection_gain_jour_pb": -4.0981728478181205,
+     "selection_jours": 239,
+     "validation_trades": 76,
+     "test": {
+      "score_pb": -25.416125767036498,
+      "gain_jour_pb": 5.4383579410442895,
+      "trades_par_jour": 6.0,
+      "win_rate": 0.5232558139534884,
+      "gagnants_par_jour": 3.13953488372093,
+      "gain_par_trade_pb": 0.9063929901740483,
+      "n_trades": 258,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4418604651162791,
+      "sharpe_jour": 0.04778708163092872
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.98,
+     "selection_score_pb": -13.425639108229579,
+     "selection_gain_jour_pb": -6.614056036696083,
+     "selection_jours": 239,
+     "validation_trades": 40,
+     "test": {
+      "score_pb": -37.99325926264503,
+      "gain_jour_pb": -7.552978196730973,
+      "trades_par_jour": 4.27906976744186,
+      "win_rate": 0.47282608695652173,
+      "gagnants_par_jour": 2.0232558139534884,
+      "gain_par_trade_pb": -1.7650981655403895,
+      "n_trades": 184,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4883720930232558,
+      "sharpe_jour": -0.06371667135351085
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.99,
+     "selection_score_pb": -5.507296634970609,
+     "selection_gain_jour_pb": -1.6557195693032096,
+     "selection_jours": 239,
+     "validation_trades": 22,
+     "test": {
+      "score_pb": -20.68307916878587,
+      "gain_jour_pb": 3.0404881529794707,
+      "trades_par_jour": 3.13953488372093,
+      "win_rate": 0.5333333333333333,
+      "gagnants_par_jour": 1.6744186046511629,
+      "gain_par_trade_pb": 0.9684517820601276,
+      "n_trades": 135,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.4418604651162791,
+      "sharpe_jour": 0.035042413255017224
+     }
+    },
+    {
+     "trade": [
+      8.0,
+      8.0,
+      7200
+     ],
+     "quantile": 0.995,
+     "selection_score_pb": -2.8838300157542927,
+     "selection_gain_jour_pb": 0.5440557803015337,
+     "selection_jours": 239,
+     "validation_trades": 10,
+     "test": {
+      "score_pb": -12.389759101560182,
+      "gain_jour_pb": -0.33977603416941654,
+      "trades_par_jour": 1.7209302325581395,
+      "win_rate": 0.5405405405405406,
+      "gagnants_par_jour": 0.9302325581395349,
+      "gain_par_trade_pb": -0.19743742526060606,
+      "n_trades": 74,
+      "n_jours": 43,
+      "part_jours_gagnants": 0.2558139534883721,
+      "sharpe_jour": -0.006642906963692566
+     }
+    }
+   ],
+   "choix": null,
+   "test": {
+    "score_pb": 0.0,
+    "gain_jour_pb": 0.0,
+    "trades_par_jour": 0.0,
+    "win_rate": NaN,
+    "gagnants_par_jour": 0.0,
+    "gain_par_trade_pb": 0.0,
+    "n_trades": 0,
+    "n_jours": 43,
+    "part_jours_gagnants": 0.0,
+    "sharpe_jour": NaN
+   }
+  }
+ ],
+ "trades_types": [
+  [
+   2.0,
+   2.0,
+   600
+  ],
+  [
+   4.0,
+   4.0,
+   1800
+  ],
+  [
+   8.0,
+   8.0,
+   7200
+  ]
+ ],
+ "quantiles": [
+  0.5,
+  0.7,
+  0.8,
+  0.9,
+  0.95,
+  0.98,
+  0.99,
+  0.995
+ ],
+ "hors_echantillon": {
+  "jours": [
+   20090,
+   20091,
+   20094,
+   20095,
+   20096,
+   20097,
+   20098,
+   20101,
+   20102,
+   20103,
+   20104,
+   20105,
+   20108,
+   20109,
+   20110,
+   20111,
+   20112,
+   20115,
+   20116,
+   20117,
+   20118,
+   20119,
+   20122,
+   20123,
+   20124,
+   20125,
+   20126,
+   20129,
+   20130,
+   20131,
+   20132,
+   20133,
+   20136,
+   20137,
+   20138,
+   20139,
+   20140,
+   20143,
+   20144,
+   20145,
+   20146,
+   20147,
+   20150,
+   20151,
+   20152,
+   20153,
+   20154,
+   20157,
+   20158,
+   20159,
+   20160,
+   20161,
+   20164,
+   20165,
+   20166,
+   20167,
+   20168,
+   20171,
+   20172,
+   20173,
+   20174,
+   20175,
+   20178,
+   20179,
+   20179,
+   20180,
+   20181,
+   20182,
+   20185,
+   20186,
+   20187,
+   20188,
+   20189,
+   20192,
+   20193,
+   20194,
+   20195,
+   20199,
+   20200,
+   20201,
+   20202,
+   20203,
+   20206,
+   20207,
+   20208,
+   20209,
+   20210,
+   20213,
+   20214,
+   20215,
+   20216,
+   20217,
+   20220,
+   20221,
+   20222,
+   20223,
+   20224,
+   20227,
+   20228,
+   20229,
+   20230,
+   20231,
+   20234,
+   20235,
+   20236,
+   20237,
+   20238,
+   20241,
+   20242,
+   20243,
+   20244,
+   20245,
+   20248,
+   20249,
+   20250,
+   20251,
+   20252,
+   20255,
+   20256,
+   20257,
+   20258,
+   20259,
+   20262,
+   20263,
+   20264,
+   20265,
+   20266,
+   20269,
+   20270,
+   20270,
+   20271,
+   20272,
+   20273,
+   20276,
+   20277,
+   20278,
+   20279,
+   20280,
+   20283,
+   20284,
+   20285,
+   20286,
+   20287,
+   20290,
+   20291,
+   20292,
+   20293,
+   20294,
+   20297,
+   20298,
+   20299,
+   20300,
+   20301,
+   20304,
+   20305,
+   20306,
+   20307,
+   20308,
+   20311,
+   20312,
+   20313,
+   20314,
+   20315,
+   20318,
+   20319,
+   20320,
+   20321,
+   20322,
+   20325,
+   20326,
+   20327,
+   20328,
+   20329,
+   20332,
+   20333,
+   20334,
+   20335,
+   20336,
+   20339,
+   20340,
+   20341,
+   20342,
+   20343,
+   20346,
+   20347,
+   20348,
+   20349,
+   20350,
+   20353,
+   20354,
+   20355,
+   20356,
+   20357,
+   20360,
+   20361,
+   20362,
+   20362,
+   20363,
+   20364,
+   20367,
+   20368,
+   20369,
+   20370,
+   20371,
+   20374,
+   20375,
+   20376,
+   20377,
+   20378,
+   20381,
+   20382,
+   20383,
+   20384,
+   20385,
+   20388,
+   20389,
+   20390,
+   20391,
+   20392,
+   20395,
+   20396,
+   20397,
+   20398,
+   20399,
+   20402,
+   20403,
+   20404,
+   20405,
+   20406,
+   20409,
+   20410,
+   20411,
+   20412,
+   20413,
+   20416,
+   20417,
+   20418,
+   20419,
+   20420
+  ],
+  "gains": [
+   -0.01825394208982042,
+   0.005380458872840136,
+   -0.012758347257201267,
+   -0.020575310319652002,
+   0.0005156929477965198,
+   -0.01552664608062564,
+   -0.006819763501917046,
+   -0.00688714235163025,
+   -0.0019392002239402239,
+   -0.0011020761963495425,
+   0.0008655821147619995,
+   -0.009563792593458433,
+   -0.012076255113221234,
+   0.0036265805640964474,
+   0.006453067755066878,
+   -0.007869733864578695,
+   -0.005414399494020162,
+   -0.01125862671745357,
+   -0.005402342782807226,
+   0.003308173263176146,
+   -0.0022132410571424877,
+   0.004040127933519014,
+   0.0031048782950336413,
+   0.0021836029871232887,
+   0.009738587348945603,
+   -0.01508063020034665,
+   0.005319778916333179,
+   -0.0006547218387010669,
+   0.0,
+   0.0035922041878508858,
+   -0.014532468511445525,
+   0.007213970935770672,
+   0.0007681118634891363,
+   -0.004974941321582058,
+   -0.00905960387016463,
+   -0.018324940179120106,
+   0.0029450801082648204,
+   0.0010492136732187215,
+   0.010004861005999737,
+   -0.010816226955013466,
+   -0.017536695713416206,
+   -0.008704283495486444,
+   -0.018977256068581035,
+   -0.04874980483387088,
+   -0.0014535016625324762,
+   -0.005802723957858087,
+   -0.019687797172092774,
+   0.014068579225632155,
+   -0.02783614919019373,
+   -0.0016759400216648738,
+   0.007871818051616637,
+   0.009173185591451945,
+   0.00776685330746394,
+   -0.006019145733602249,
+   0.0035208132803482904,
+   0.0,
+   0.006215601729343932,
+   0.0,
+   0.00672437335120135,
+   0.004212724537311868,
+   -0.013399701900297857,
+   0.0007687745443684679,
+   -0.01913946342594422,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "score_pb": -21.146876286770542,
+  "gain_jour_pb": -11.282599134046325,
+  "trades_par_jour": 1.4142259414225942,
+  "win_rate": 0.4230769230769231,
+  "gagnants_par_jour": 0.5983263598326359,
+  "gain_par_trade_pb": -7.977932523778316,
+  "n_trades": 338,
+  "n_jours": 239,
+  "part_jours_gagnants": 0.1087866108786611,
+  "sharpe_jour": -0.19116797573764183
+ },
+ "sans_selection": [
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.5,
+   "score_pb": -1474.7436254226657,
+   "gain_jour_pb": -1299.0951227579046,
+   "trades_par_jour": 95.75732217573221,
+   "win_rate": 0.3780040199248449,
+   "gagnants_par_jour": 36.19665271966527,
+   "gain_par_trade_pb": -13.566535626109374,
+   "n_trades": 22886,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.02510460251046025,
+   "sharpe_jour": -1.2988657359015314
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.7,
+   "score_pb": -969.5748745562789,
+   "gain_jour_pb": -823.9456955836262,
+   "trades_par_jour": 73.72384937238493,
+   "win_rate": 0.3970488081725312,
+   "gagnants_par_jour": 29.271966527196653,
+   "gain_par_trade_pb": -11.17610790263829,
+   "n_trades": 17620,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.029288702928870293,
+   "sharpe_jour": -1.1709526998995474
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.8,
+   "score_pb": -703.8763603144732,
+   "gain_jour_pb": -584.8641231594312,
+   "trades_par_jour": 59.38912133891213,
+   "win_rate": 0.41003240805974356,
+   "gagnants_par_jour": 24.351464435146443,
+   "gain_par_trade_pb": -9.84800094653403,
+   "n_trades": 14194,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.07531380753138076,
+   "sharpe_jour": -1.0014941031377376
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.9,
+   "score_pb": -353.3433775074015,
+   "gain_jour_pb": -291.74465360156563,
+   "trades_par_jour": 36.88284518828452,
+   "win_rate": 0.4275666477595009,
+   "gagnants_par_jour": 15.769874476987448,
+   "gain_par_trade_pb": -7.910036552555211,
+   "n_trades": 8815,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.12133891213389121,
+   "sharpe_jour": -0.771489857545602
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.95,
+   "score_pb": -234.2525065505842,
+   "gain_jour_pb": -184.10249045310113,
+   "trades_par_jour": 25.640167364016737,
+   "win_rate": 0.4329308093994778,
+   "gagnants_par_jour": 11.100418410041842,
+   "gain_par_trade_pb": -7.180237470347777,
+   "n_trades": 6128,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.1297071129707113,
+   "sharpe_jour": -0.6135019372945966
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.98,
+   "score_pb": -158.54282846687593,
+   "gain_jour_pb": -119.56672502074632,
+   "trades_par_jour": 16.673640167364017,
+   "win_rate": 0.43638644918444164,
+   "gagnants_par_jour": 7.2761506276150625,
+   "gain_par_trade_pb": -7.171003081545388,
+   "n_trades": 3985,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.11297071129707113,
+   "sharpe_jour": -0.5078852683310058
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.99,
+   "score_pb": -127.54217137086299,
+   "gain_jour_pb": -93.3607432210998,
+   "trades_par_jour": 13.0418410041841,
+   "win_rate": 0.43503368623676614,
+   "gagnants_par_jour": 5.673640167364017,
+   "gain_par_trade_pb": -7.158555543741691,
+   "n_trades": 3117,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.100418410041841,
+   "sharpe_jour": -0.457604504399441
+  },
+  {
+   "trade": [
+    2.0,
+    2.0,
+    600
+   ],
+   "quantile": 0.995,
+   "score_pb": -71.31312475641579,
+   "gain_jour_pb": -46.51556605536741,
+   "trades_par_jour": 8.895397489539748,
+   "win_rate": 0.458137347130762,
+   "gagnants_par_jour": 4.075313807531381,
+   "gain_par_trade_pb": -5.229172289385142,
+   "n_trades": 2126,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.1087866108786611,
+   "sharpe_jour": -0.2798571837922489
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.5,
+   "score_pb": -288.7904522136205,
+   "gain_jour_pb": -246.8218051684489,
+   "trades_par_jour": 33.09623430962343,
+   "win_rate": 0.43236409608091025,
+   "gagnants_par_jour": 14.309623430962343,
+   "gain_par_trade_pb": -7.457700560715459,
+   "n_trades": 7910,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.20502092050209206,
+   "sharpe_jour": -0.8267797626480705
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.7,
+   "score_pb": -206.45789409904987,
+   "gain_jour_pb": -167.36991857716083,
+   "trades_par_jour": 26.84100418410042,
+   "win_rate": 0.44395946999220576,
+   "gagnants_par_jour": 11.916317991631798,
+   "gain_par_trade_pb": -6.235605696015812,
+   "n_trades": 6415,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.24267782426778242,
+   "sharpe_jour": -0.6313168834959805
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.8,
+   "score_pb": -151.96528258505452,
+   "gain_jour_pb": -121.27548239778864,
+   "trades_par_jour": 22.447698744769873,
+   "win_rate": 0.4493942218080149,
+   "gagnants_par_jour": 10.087866108786612,
+   "gain_par_trade_pb": -5.402579737757966,
+   "n_trades": 5365,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.28451882845188287,
+   "sharpe_jour": -0.5301313810677559
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.9,
+   "score_pb": -74.40044264541623,
+   "gain_jour_pb": -53.87519024439156,
+   "trades_par_jour": 14.665271966527197,
+   "win_rate": 0.4673323823109843,
+   "gagnants_par_jour": 6.853556485355648,
+   "gain_par_trade_pb": -3.673657765594745,
+   "n_trades": 3505,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.3598326359832636,
+   "sharpe_jour": -0.3056448705845587
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.95,
+   "score_pb": -54.36661037773101,
+   "gain_jour_pb": -36.120345153655855,
+   "trades_par_jour": 10.167364016736402,
+   "win_rate": 0.4691358024691358,
+   "gagnants_par_jour": 4.7698744769874475,
+   "gain_par_trade_pb": -3.552577157087964,
+   "n_trades": 2430,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.2719665271966527,
+   "sharpe_jour": -0.23993815069790705
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.98,
+   "score_pb": -32.57100039634522,
+   "gain_jour_pb": -16.6272060276205,
+   "trades_par_jour": 6.7489539748953975,
+   "win_rate": 0.47489150650960943,
+   "gagnants_par_jour": 3.205020920502092,
+   "gain_par_trade_pb": -2.4636715688786723,
+   "n_trades": 1613,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.28870292887029286,
+   "sharpe_jour": -0.12869931077390964
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.99,
+   "score_pb": -21.885679178614232,
+   "gain_jour_pb": -9.539818098012667,
+   "trades_par_jour": 5.179916317991632,
+   "win_rate": 0.4886914378029079,
+   "gagnants_par_jour": 2.5313807531380754,
+   "gain_par_trade_pb": -1.8416934777261942,
+   "n_trades": 1238,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.2594142259414226,
+   "sharpe_jour": -0.09000386119640753
+  },
+  {
+   "trade": [
+    4.0,
+    4.0,
+    1800
+   ],
+   "quantile": 0.995,
+   "score_pb": -17.996466089995824,
+   "gain_jour_pb": -8.404033844087703,
+   "trades_par_jour": 3.778242677824268,
+   "win_rate": 0.48615725359911405,
+   "gagnants_par_jour": 1.8368200836820083,
+   "gain_par_trade_pb": -2.224323464824985,
+   "n_trades": 903,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.20920502092050208,
+   "sharpe_jour": -0.10139657843054543
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.5,
+   "score_pb": -50.4055089894088,
+   "gain_jour_pb": -33.24094860846766,
+   "trades_par_jour": 9.96652719665272,
+   "win_rate": 0.4706129303106633,
+   "gagnants_par_jour": 4.690376569037657,
+   "gain_par_trade_pb": -3.3352589073987273,
+   "n_trades": 2382,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.4225941422594142,
+   "sharpe_jour": -0.21726905832799423
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.7,
+   "score_pb": -53.84483960723022,
+   "gain_jour_pb": -36.2290623555271,
+   "trades_par_jour": 8.405857740585773,
+   "win_rate": 0.4604280736684918,
+   "gagnants_par_jour": 3.8702928870292888,
+   "gain_par_trade_pb": -4.309978050259321,
+   "n_trades": 2009,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.4225941422594142,
+   "sharpe_jour": -0.26289142726479964
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.8,
+   "score_pb": -38.955868005634684,
+   "gain_jour_pb": -22.852638443384212,
+   "trades_par_jour": 7.2845188284518825,
+   "win_rate": 0.4755887421022401,
+   "gagnants_par_jour": 3.4644351464435146,
+   "gain_par_trade_pb": -3.137151400326723,
+   "n_trades": 1741,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.4309623430962343,
+   "sharpe_jour": -0.1825001520421533
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.9,
+   "score_pb": -33.26521165652983,
+   "gain_jour_pb": -20.089671150911112,
+   "trades_par_jour": 5.054393305439331,
+   "win_rate": 0.46605960264900664,
+   "gagnants_par_jour": 2.3556485355648538,
+   "gain_par_trade_pb": -3.9746948717448305,
+   "n_trades": 1208,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.4225941422594142,
+   "sharpe_jour": -0.18816654093734927
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.95,
+   "score_pb": -15.142922951060244,
+   "gain_jour_pb": -5.532722492948537,
+   "trades_par_jour": 3.518828451882845,
+   "win_rate": 0.4994054696789536,
+   "gagnants_par_jour": 1.7573221757322175,
+   "gain_par_trade_pb": -1.572319471836742,
+   "n_trades": 841,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.34309623430962344,
+   "sharpe_jour": -0.06438648372120723
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.98,
+   "score_pb": -15.079838246715656,
+   "gain_jour_pb": -6.900891986497858,
+   "trades_par_jour": 2.3263598326359833,
+   "win_rate": 0.4676258992805755,
+   "gagnants_par_jour": 1.0878661087866108,
+   "gain_par_trade_pb": -2.9663906200953023,
+   "n_trades": 556,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.2594142259414226,
+   "sharpe_jour": -0.09290884643431986
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.99,
+   "score_pb": -5.411533959836835,
+   "gain_jour_pb": -0.14473830169760254,
+   "trades_par_jour": 1.6443514644351465,
+   "win_rate": 0.5190839694656488,
+   "gagnants_par_jour": 0.8535564853556485,
+   "gain_par_trade_pb": -0.0880215117194078,
+   "n_trades": 393,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.23430962343096234,
+   "sharpe_jour": -0.002524136242036746
+  },
+  {
+   "trade": [
+    8.0,
+    8.0,
+    7200
+   ],
+   "quantile": 0.995,
+   "score_pb": -3.373956145261675,
+   "gain_jour_pb": 0.5891910460739315,
+   "trades_par_jour": 1.0711297071129706,
+   "win_rate": 0.51171875,
+   "gagnants_par_jour": 0.5481171548117155,
+   "gain_par_trade_pb": 0.5500650781705851,
+   "n_trades": 256,
+   "n_jours": 239,
+   "part_jours_gagnants": 0.16317991631799164,
+   "sharpe_jour": 0.012781177761951664
+  }
+ ],
+ "par_heure": [
+  {
+   "heure_serveur": 1,
+   "trades": 12,
+   "gain_total_pb": -56.77155813477929,
+   "gain_par_trade_pb": -4.730963177898274
+  },
+  {
+   "heure_serveur": 2,
+   "trades": 71,
+   "gain_total_pb": -471.7787701594027,
+   "gain_par_trade_pb": -6.644771410695813
+  },
+  {
+   "heure_serveur": 3,
+   "trades": 46,
+   "gain_total_pb": -181.37271455018728,
+   "gain_par_trade_pb": -3.9428850989171145
+  },
+  {
+   "heure_serveur": 4,
+   "trades": 27,
+   "gain_total_pb": 41.59496436715414,
+   "gain_par_trade_pb": 1.5405542358205238
+  },
+  {
+   "heure_serveur": 5,
+   "trades": 11,
+   "gain_total_pb": -87.11376735076144,
+   "gain_par_trade_pb": -7.919433395523767
+  },
+  {
+   "heure_serveur": 6,
+   "trades": 22,
+   "gain_total_pb": -408.2336036480532,
+   "gain_par_trade_pb": -18.55607289309333
+  },
+  {
+   "heure_serveur": 7,
+   "trades": 12,
+   "gain_total_pb": 22.557248680932766,
+   "gain_par_trade_pb": 1.8797707234110639
+  },
+  {
+   "heure_serveur": 8,
+   "trades": 6,
+   "gain_total_pb": 159.36930111441777,
+   "gain_par_trade_pb": 26.561550185736294
+  },
+  {
+   "heure_serveur": 9,
+   "trades": 4,
+   "gain_total_pb": -51.18321377337771,
+   "gain_par_trade_pb": -12.795803443344427
+  },
+  {
+   "heure_serveur": 10,
+   "trades": 7,
+   "gain_total_pb": -280.6845391285768,
+   "gain_par_trade_pb": -40.09779130408239
+  },
+  {
+   "heure_serveur": 11,
+   "trades": 3,
+   "gain_total_pb": -18.246082289274753,
+   "gain_par_trade_pb": -6.08202742975825
+  },
+  {
+   "heure_serveur": 12,
+   "trades": 3,
+   "gain_total_pb": -148.02192901525302,
+   "gain_par_trade_pb": -49.340643005084345
+  },
+  {
+   "heure_serveur": 13,
+   "trades": 1,
+   "gain_total_pb": 52.26060089569964,
+   "gain_par_trade_pb": 52.26060089569964
+  },
+  {
+   "heure_serveur": 14,
+   "trades": 1,
+   "gain_total_pb": -25.735848118584133,
+   "gain_par_trade_pb": -25.735848118584133
+  },
+  {
+   "heure_serveur": 15,
+   "trades": 6,
+   "gain_total_pb": -111.25118419240077,
+   "gain_par_trade_pb": -18.541864032066794
+  },
+  {
+   "heure_serveur": 16,
+   "trades": 21,
+   "gain_total_pb": -65.8437379670125,
+   "gain_par_trade_pb": -3.135416093667262
+  },
+  {
+   "heure_serveur": 17,
+   "trades": 24,
+   "gain_total_pb": -67.90165516836205,
+   "gain_par_trade_pb": -2.8292356320150853
+  },
+  {
+   "heure_serveur": 18,
+   "trades": 18,
+   "gain_total_pb": -88.53498786069969,
+   "gain_par_trade_pb": -4.9186104367055385
+  },
+  {
+   "heure_serveur": 19,
+   "trades": 10,
+   "gain_total_pb": -267.4853962325354,
+   "gain_par_trade_pb": -26.748539623253535
+  },
+  {
+   "heure_serveur": 20,
+   "trades": 15,
+   "gain_total_pb": -524.1729178589227,
+   "gain_par_trade_pb": -34.94486119059485
+  },
+  {
+   "heure_serveur": 21,
+   "trades": 18,
+   "gain_total_pb": -117.99140264709222,
+   "gain_par_trade_pb": -6.555077924838456
+  }
+ ],
+ "essais": 96,
+ "empreinte_juges": "7612265ba5150f2906ae6c370a8b7cf5b4493a85ca9c88c15bfe10c6fbc3c637",
+ "temps_calcul_s": 34.4
+}
