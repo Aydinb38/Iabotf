@@ -34,8 +34,10 @@
 //|            prix de sortie, prix de reference, puis les 64 bits de|
 //|            ces trois prix en hexadecimal. Derniere ligne "FIN" : |
 //|            nombres d'ordres et de ticks, latence, distance       |
-//|            minimale et total, pour prouver que le fichier est    |
-//|            complet et que les bons parametres ont ete lus.       |
+//|            minimale, total, marge EPS et borne de l'instant      |
+//|            limite, pour prouver que le fichier est complet et que|
+//|            les bons parametres et les bonnes constantes ont      |
+//|            servi.                                                |
 //|                                                                  |
 //|  Regles (chaque ordre est seul au monde, sans lien avec les      |
 //|  autres) :                                                       |
@@ -55,8 +57,8 @@
 //|      notee est : heure du tick de decision + latence.            |
 //|   4. REFUS. Si, a cette cotation, le prix de fermeture (bid pour |
 //|      un achat, ask pour une vente) est deja au niveau de         |
-//|      l'objectif ou du stop (a la distance minimale pres), l'ordre|
-//|      n'est pas execute.                                          |
+//|      l'objectif ou du stop (a la distance minimale pres, plus la |
+//|      marge EPS de la regle 8), l'ordre n'est pas execute.        |
 //|   5. STOP ET OBJECTIF, a chaque tick qui suit la cotation        |
 //|      d'execution. D'abord le stop : il se declenche au premier   |
 //|      tick ou le prix de fermeture est au niveau du stop ou       |
@@ -66,24 +68,35 @@
 //|      l'objectif.                                                 |
 //|   6. ECHEANCE = le plus tot de (debut de la minute + duree       |
 //|      maximale) et de l'instant limite ; a egalite c'est l'instant|
-//|      limite qui compte. Au premier tick dont l'heure est >=      |
-//|      echeance, la sortie est decidee ; l'ordre de sortie arrive  |
-//|      "latence" millisecondes plus tard. Entre-temps le stop et   |
-//|      l'objectif restent actifs a chaque tick (y compris le tick  |
-//|      de la decision). Si aucun ne se declenche, la position est  |
-//|      fermee a la cotation en vigueur a l'arrivee de l'ordre ;    |
-//|      heure de sortie notee : heure du tick de decision + latence.|
+//|      limite qui compte. L'instant limite est borne a             |
+//|      2305843009213693 secondes, pour ne pas deborder une fois    |
+//|      compte en millisecondes. Au premier tick dont l'heure est   |
+//|      >= echeance, la sortie est decidee ; l'ordre de sortie      |
+//|      arrive "latence" millisecondes plus tard. Entre-temps le    |
+//|      stop et l'objectif restent actifs a chaque tick (y compris  |
+//|      le tick de la decision). Si aucun ne se declenche, la       |
+//|      position est fermee a la cotation en vigueur a l'arrivee de |
+//|      l'ordre ; heure de sortie notee : heure du tick de decision |
+//|      + latence.                                                  |
 //|   7. FIN DES DONNEES. Une position encore ouverte au dernier tick|
-//|      est fermee a la cotation de ce tick, a l'heure de ce tick   |
-//|      (etat 6). Un ordre encore en route (entree ou sortie) est   |
-//|      execute a la cotation du dernier tick.                      |
+//|      est fermee a la cotation de ce tick (etat 6), a l'heure de  |
+//|      ce tick, ou a l'heure d'entree si elle est plus tardive (un |
+//|      ordre d'entree encore en route est execute a la cotation du |
+//|      dernier tick : la sortie n'est jamais datee avant l'entree).|
+//|      Un ordre de sortie encore en route est execute a la cotation|
+//|      du dernier tick, a son heure d'arrivee.                     |
+//|   8. TOUCHE EXACTE. Marge EPS = 1e-9 point, du cote prudent : un |
+//|      stop touche a EPS pres est declenche ; un objectif n'est    |
+//|      execute que s'il est depasse de plus de EPS ; le refus de la|
+//|      regle 4 est elargi de EPS. Les arrondis des nombres a       |
+//|      virgule ne decident donc jamais d'un trade.                 |
 //|                                                                  |
 //|  Etats ecrits (les memes codes que le moteur Python) :           |
 //|   0 non execute, 1 objectif, 2 stop, 4 duree maximale,           |
 //|   5 instant limite, 6 fin des donnees.                           |
 //+------------------------------------------------------------------+
 #property copyright "ScalpIA - verification du moteur"
-#property version   "1.00"
+#property version   "1.10"
 #property description "Rejoue des ordres independants sur un fichier de ticks avec les regles de labo/moteur_ticks.py."
 #property description "Mode calculs mathematiques du testeur (Model=3), hors ligne, sans compte."
 
@@ -97,6 +110,8 @@ input double InpDistMin       = 0.0;                                 // Distance
 #define OCTETS_PAR_TICK   24
 #define OCTETS_PAR_ORDRE  48
 #define MS_PAR_MINUTE     60000
+#define EPS               1e-9                 // marge des touches exactes (regle 8), la meme que labo/moteur_ticks.py
+#define SANS_LIMITE       2305843009213693     // plus grand instant limite (secondes) qui tient en millisecondes
 
 //--- etat final d'un ordre (codes du moteur Python)
 #define ETAT_NON_EXECUTE  0
@@ -226,7 +241,10 @@ void Decider(const int k,const long ms,const double bid,const double ask)
       g_suivi[k].nivStop     = bid + g_ordres[k].stop;
      }
    //--- regle 6 : l'echeance est connue des la decision
-   g_suivi[k].echeance     = g_ordres[k].limite * 1000;
+   long limite = g_ordres[k].limite;
+   if(limite > SANS_LIMITE)
+      limite = SANS_LIMITE;                   // "pas d'instant limite" : ne deborde pas une fois en millisecondes
+   g_suivi[k].echeance     = limite * 1000;
    g_suivi[k].etatEcheance = ETAT_LIMITE;
    if(g_ordres[k].dureeMax > 0 && debut + g_ordres[k].dureeMax * 1000 < g_suivi[k].echeance)
      {
@@ -250,12 +268,12 @@ bool ExecuterEntree(const int k,const double bid,const double ask)
   {
    bool refuse;
    // Les comparaisons sont ecrites sous la meme forme que dans le moteur Python
-   // (niveau - distance minimale, niveau + distance minimale) pour que les arrondis
-   // des nombres a virgule soient exactement les memes.
+   // (niveau - distance minimale - marge, niveau + distance minimale + marge) pour que
+   // les arrondis des nombres a virgule soient exactement les memes.
    if(g_ordres[k].sens > 0)
-      refuse = (bid >= g_suivi[k].nivObjectif - InpDistMin || bid <= g_suivi[k].nivStop + InpDistMin);
+      refuse = (bid >= g_suivi[k].nivObjectif - InpDistMin - EPS || bid <= g_suivi[k].nivStop + InpDistMin + EPS);
    else
-      refuse = (ask <= g_suivi[k].nivObjectif + InpDistMin || ask >= g_suivi[k].nivStop - InpDistMin);
+      refuse = (ask <= g_suivi[k].nivObjectif + InpDistMin + EPS || ask >= g_suivi[k].nivStop - InpDistMin - EPS);
    if(refuse)
      {
       g_suivi[k].phase = PHASE_TERMINE;
@@ -280,20 +298,20 @@ void Fermer(const int k,const int etat,const long ms,const double prix)
   }
 
 //+------------------------------------------------------------------+
-//| Regle 5 : stop puis objectif de la position k sur le tick en     |
-//| cours. Rend true si la position a ete fermee.                    |
+//| Regles 5 et 8 : stop puis objectif de la position k sur le tick  |
+//| en cours. Rend true si la position a ete fermee.                 |
 //+------------------------------------------------------------------+
 bool StopOuObjectif(const int k,const long ms,const double bid,const double ask)
   {
    if(g_ordres[k].sens > 0)
      {
-      if(bid <= g_suivi[k].nivStop)     { Fermer(k,ETAT_STOP,ms,bid);                        return(true); }
-      if(bid >  g_suivi[k].nivObjectif) { Fermer(k,ETAT_OBJECTIF,ms,g_suivi[k].nivObjectif); return(true); }
+      if(bid <= g_suivi[k].nivStop + EPS)     { Fermer(k,ETAT_STOP,ms,bid);                        return(true); }
+      if(bid >  g_suivi[k].nivObjectif + EPS) { Fermer(k,ETAT_OBJECTIF,ms,g_suivi[k].nivObjectif); return(true); }
      }
    else
      {
-      if(ask >= g_suivi[k].nivStop)     { Fermer(k,ETAT_STOP,ms,ask);                        return(true); }
-      if(ask <  g_suivi[k].nivObjectif) { Fermer(k,ETAT_OBJECTIF,ms,g_suivi[k].nivObjectif); return(true); }
+      if(ask >= g_suivi[k].nivStop - EPS)     { Fermer(k,ETAT_STOP,ms,ask);                        return(true); }
+      if(ask <  g_suivi[k].nivObjectif - EPS) { Fermer(k,ETAT_OBJECTIF,ms,g_suivi[k].nivObjectif); return(true); }
      }
    return(false);
   }
@@ -369,7 +387,12 @@ void FinDesDonnees()
          continue;
       double fermeture = (g_ordres[k].sens > 0 ? g_bidAvant : g_askAvant);
       if(g_suivi[k].phase == PHASE_POSITION_OUVERTE)
-         Fermer(k,ETAT_FIN_DONNEES,g_msAvant,fermeture);
+        {
+         // heure du dernier tick, ou heure d'entree si l'ordre d'entree est arrive apres lui :
+         // la sortie n'est jamais datee avant l'entree
+         long msFin = (g_msAvant > g_suivi[k].msEntree ? g_msAvant : g_suivi[k].msEntree);
+         Fermer(k,ETAT_FIN_DONNEES,msFin,fermeture);
+        }
       else   // un ordre de sortie encore en route est execute a la derniere cotation connue
          Fermer(k,g_suivi[k].etatEcheance,g_suivi[k].arrivee,fermeture);
      }
@@ -549,8 +572,11 @@ bool EcrireResultats(const double total)
                                      Bits(prixEntree),Bits(prixSortie),Bits(prixRef)));
      }
    // derniere ligne : preuve que le fichier est complet
-   FileWriteString(h,StringFormat("FIN;%d;%I64d;%d;%.17g;%016I64X;%.17g;%016I64X\r\n",
-                                  g_nbOrdres,g_nbTicks,InpLatenceMs,InpDistMin,Bits(InpDistMin),total,Bits(total)));
+   double marge  = EPS;
+   long   borne  = SANS_LIMITE;
+   FileWriteString(h,StringFormat("FIN;%d;%I64d;%d;%.17g;%016I64X;%.17g;%016I64X;%.17g;%016I64X;%I64d\r\n",
+                                  g_nbOrdres,g_nbTicks,InpLatenceMs,InpDistMin,Bits(InpDistMin),total,Bits(total),
+                                  marge,Bits(marge),borne));
    FileClose(h);
    return(true);
   }

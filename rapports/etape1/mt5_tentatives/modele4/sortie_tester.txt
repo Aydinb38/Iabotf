@@ -1,0 +1,17 @@
+[mt5] compilation de EssaiMinimal.mq5
+  Result: 0 errors, 0 warnings, 1061 ms elapsed, cpu='X64 Regular'
+  [mt5] RESULTAT : 0 erreur(s), 0 avertissement(s), 7.2 s
+[mt5] test de ScalpIA\essai\EssaiMinimal : modele 4, symbole ESSAI_SC, periode 2026.11.02 -> 2026.11.07, optimisation 0
+[mt5] code de retour du terminal : 191 ; duree : 16.0 s
+----- journal (lignes utiles) -----
+  05:21:04.185	Tester	tester not started because the account is not specified
+  05:21:05.144	Terminal	exit with code -1000012353
+  05:21:06.209	Terminal	shutdown with -1000012353 (tester not started because the account is not specified)
+  === testeur (Tester/logs) ===
+  05:21:01.576	Tester	Local network farm switched off
+  05:21:01.576	Tester	Cloud servers switched off
+  05:21:04.185	Tester	tester not started because the account is not specified
+-----------------------------------
+[mt5] journal : /opt/mt5_scalpia/rapports/verif_mt5/officiel_modele4/journal.txt
+[mt5] ERREUR : le testeur a refuse de demarrer : "tester not started because the account is not specified"
+[mt5] ERREUR : sans compte connu du terminal, seul le modele 3 (calculs mathematiques) fonctionne

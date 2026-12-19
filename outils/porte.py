@@ -9,7 +9,8 @@ seulement si tout est vrai, ou si la « limite atteinte » du §2 est prouvée.
                       chaque erreur signalée est corrigée ou réfutée avec sa preuve.
   4. Stabilité        stabilite.json (juge outils/stabilite.py) : périodes, zone de contrôle, réglages voisins.
   5. Reproductibilité reproductibilite.json (juge outils/reproduire.py) : la relance donne les mêmes chiffres.
-  6. Juges intacts    empreintes inchangées, et la porte recalcule elle-même le score du champion avec ces juges-là.
+  6. Juges intacts    empreintes inchangées, la porte recalcule elle-même le score du champion avec ces juges-là, et le
+                      compteur automatique des essais n'a jamais diminué depuis les portes précédentes.
   + les pièces propres à l'étape (classement des indices, IA contre bot sans IA, témoin au hasard, causalité, ...).
 
 Le champion d'une étape est celui que la machine à boucles a couronné (rapports/boucles/etat.json) : sa liste
@@ -74,6 +75,20 @@ def _sha(chemin: Path) -> str | None:
 
 def _ligne(nom: str, ok: bool, detail: str, negociable: bool = True, mention: str | None = None) -> dict:
     return {"ligne": nom, "ok": bool(ok), "detail": detail, "negociable": bool(negociable), "mention": mention}
+
+
+def _empreintes(racine: Path) -> dict:
+    """État des empreintes des juges de `racine`, lues dans SON registre (docs/EMPREINTES.json)."""
+    return empreintes.verifier(racine, racine / "docs" / "EMPREINTES.json")
+
+
+def _essais_jamais_diminues(racine: Path) -> tuple[bool, str]:
+    """Le compteur automatique des essais ne peut que monter : on le compare au compte noté à chaque porte franchie
+    (un journal des essais effacé ou raccourci rendrait la correction du nombre d'essais trop douce)."""
+    actuel = int(boucle.compte_essais()["n_essais"])
+    notes = [((_json(f) or {}).get("essais") or {}).get("n_essais") for f in sorted((racine / "rapports" / "portes").glob("porte_*.json"))]
+    plus_haut = max([int(x) for x in notes if isinstance(x, (int, float))], default=0)
+    return actuel >= plus_haut, f"{actuel} essais comptés (plus haut compte noté à une porte : {plus_haut})"
 
 
 def _existe(rel: str, racine: Path) -> bool:
@@ -147,6 +162,13 @@ def _pieces_etape(n: int, d: Path, racine: Path, sha_champion: str | None, globa
         L.append(_ligne("Pièce : le champion ne lit pas le futur", du_juge(j, "outils/causalite.py") and j.get("causal") is True,
                         f"{(j or {}).get('n_coupes')} coupes, {len((j or {}).get('ecarts') or [])} écart(s) ; rapport du juge sur le champion "
                         f"actuel : {du_juge(j, 'outils/causalite.py')}"))
+        j = _json(d / "rejeu_ticks.json")
+        L.append(_ligne("Pièce : le champion tient quand ses ordres sont rejoués au tick",
+                        du_juge(j, "outils/rejouer_ticks.py") and j.get("tient_au_tick") is True
+                        and j.get("memes_ordres_que_le_champion") is True,
+                        f"score au tick {(j or {}).get('score_au_tick')} pb/j contre {(j or {}).get('score_rapide')} avec le moteur rapide ; "
+                        f"raisons : {(j or {}).get('raisons') or 'aucune'} ; rapport du juge sur le champion actuel : "
+                        f"{du_juge(j, 'outils/rejouer_ticks.py')}"))
     if n == 4:
         j = _json(d / "ia_contre_sans_ia.json") or {}
         cmp_ = j.get("comparaison") or {}
@@ -235,11 +257,13 @@ def criteres_optimisation(n: int, racine: Path = RACINE) -> list[dict]:
     L.append(_ligne("5. Reproductibilité", ok_rp, f"relance identique : {rp.get('identique')} ({rp.get('n_ecarts', '?')} écart(s)) ; "
                     f"{len(fichiers)} fichier(s) relancé(s), inchangés depuis : {intacts}", negociable=False))
     # 6. juges intacts
-    v = empreintes.verifier(racine)
-    ok_j = v["intacts"] and ch.get("present") and sha_c is not None and ch.get("verdict") == "OK" and ch.get("meme_score") is True
+    v = _empreintes(racine)
+    essais_ok, essais_detail = _essais_jamais_diminues(racine)
+    ok_j = v["intacts"] and ch.get("present") and sha_c is not None and ch.get("verdict") == "OK" and ch.get("meme_score") is True \
+        and essais_ok
     L.append(_ligne("6. Juges intacts", ok_j,
-                    f"empreintes intactes : {v['intacts']} {v['ecarts'] or ''} ; champion : {ch.get('detail')} ; regels notés : {v.get('regels', 0)}",
-                    negociable=False))
+                    f"empreintes intactes : {v['intacts']} {v['ecarts'] or ''} ; champion : {ch.get('detail')} ; regels notés : {v.get('regels', 0)} ; "
+                    f"{essais_detail}", negociable=False))
     return L + _pieces_etape(n, d, racine, sha_c, globale)
 
 
@@ -348,7 +372,7 @@ def criteres_etape1(racine: Path = RACINE) -> list[dict]:
                     f"état {reg.get('etat')} ; ouvertures {len(reg.get('ouvertures') or [])} ; fichiers scellés hors de leur dossier : {len(fuite)}",
                     negociable=False))
     # empreintes
-    v = empreintes.verifier(racine)
+    v = _empreintes(racine)
     L.append(_ligne("Empreintes SHA-256 des juges enregistrées et intactes", v["intacts"],
                     f"gelées : {v['geles']} ; écarts : {v['ecarts'] or 'aucun'}", negociable=False))
     return L
@@ -381,7 +405,7 @@ def criteres_etape9(racine: Path = RACINE) -> list[dict]:
     L.append(_ligne("Relecture ligne par ligne par un sous-agent qui n'a pas écrit le code",
                     _existe(r.get("rapport", ""), racine) and not ouvertes and r.get("sha256_mq5_relu") is not None,
                     f"{len(rem)} remarques, non traitées : {ouvertes or 'aucune'}"))
-    v = empreintes.verifier(racine)
+    v = _empreintes(racine)
     L.append(_ligne("Juges intacts", v["intacts"], f"écarts : {v['ecarts'] or 'aucun'}", negociable=False))
     return L
 
@@ -410,10 +434,11 @@ def criteres_etape10(racine: Path = RACINE) -> list[dict]:
                     and vj.get("verdict") in (verdict_final.VALIDE, verdict_final.NON_VALIDE) and pieces_intactes,
                     f"verdict enregistré : {vj.get('verdict')} ; recalculé par la porte : {relu.get('verdict')} ; écarts : {relu.get('ecarts') or 'aucun'} ; "
                     f"pièces inchangées depuis la fermeture du scellé : {pieces_intactes}", negociable=False))
-    v = empreintes.verifier(racine)
-    L.append(_ligne("Juges intacts", v["intacts"] and vj.get("empreinte_juges") == empreintes.empreinte_globale(racine),
+    v = _empreintes(racine)
+    essais_ok, essais_detail = _essais_jamais_diminues(racine)
+    L.append(_ligne("Juges intacts", v["intacts"] and vj.get("empreinte_juges") == empreintes.empreinte_globale(racine) and essais_ok,
                     f"écarts : {v['ecarts'] or 'aucun'} ; verdict rendu avec les juges actuels : "
-                    f"{vj.get('empreinte_juges') == empreintes.empreinte_globale(racine)}", negociable=False))
+                    f"{vj.get('empreinte_juges') == empreintes.empreinte_globale(racine)} ; {essais_detail}", negociable=False))
     return L
 
 
@@ -463,7 +488,8 @@ def main() -> int:
         print("PORTE FERMÉE.")
     if res["franchie"]:
         res.update({"quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                    "empreinte_juges": empreintes.empreinte_globale(), "commit": _commit(RACINE), "juge": "outils/porte.py"})
+                    "empreinte_juges": empreintes.empreinte_globale(), "commit": _commit(RACINE), "juge": "outils/porte.py",
+                    "essais": boucle.compte_essais()})
         d = RACINE / "rapports" / "portes"
         d.mkdir(parents=True, exist_ok=True)
         (d / f"porte_{a.etape}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")

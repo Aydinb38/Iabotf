@@ -1,0 +1,79 @@
+{
+ "statut": "NON_VERIFIE_DANS_MT5",
+ "raison": "Le testeur d'ordres officiel de MetaTrader 5 refuse de démarrer sans compte de trading connu du terminal : les 4 modes avec ordres (0, 1, 2, 4) répondent « tester not started because the account is not specified ». Créer ou connecter un compte m'est interdit (aucune création de compte, aucun mot de passe) : la comparaison avec le testeur officiel est à faire par le propriétaire, une fois connecté (docs/A_FAIRE_PAR_MOI.md). À la place, les règles du moteur ont été écrites une seconde fois en MQL5, compilées par MetaEditor et exécutées par le testeur MT5 en mode calculs mathématiques, puis comparées ordre par ordre au moteur (rejeu_mql5).",
+ "tentatives": [
+  {
+   "modele": 0,
+   "mode": "chaque tick",
+   "commande": "outils/mt5/tester.sh --expert outils/mt5/essai/EssaiMinimal.mq5 --modele 0 --symbole ESSAI_SC --du 2026.11.02 --au 2026.11.07 --nom officiel_modele0",
+   "symbole": "ESSAI_SC (symbole personnalisé, ticks artificiels)",
+   "code_retour": 3,
+   "refus_sans_compte": true,
+   "ligne_du_journal": "KS\t2\t05:19:53.339\tTester\ttester not started because the account is not specified",
+   "journal": "rapports/etape1/mt5_tentatives/modele0/journal.txt",
+   "configuration": "rapports/etape1/mt5_tentatives/modele0/config.ini",
+   "sortie": "rapports/etape1/mt5_tentatives/modele0/sortie_tester.txt",
+   "date_utc": "2026-12-19T05:19:59Z",
+   "duree_s": 24.3
+  },
+  {
+   "modele": 1,
+   "mode": "OHLC 1 minute",
+   "commande": "outils/mt5/tester.sh --expert outils/mt5/essai/EssaiMinimal.mq5 --modele 1 --symbole ESSAI_SC --du 2026.11.02 --au 2026.11.07 --nom officiel_modele1",
+   "symbole": "ESSAI_SC (symbole personnalisé, ticks artificiels)",
+   "code_retour": 3,
+   "refus_sans_compte": true,
+   "ligne_du_journal": "KG\t2\t05:20:16.972\tTester\ttester not started because the account is not specified",
+   "journal": "rapports/etape1/mt5_tentatives/modele1/journal.txt",
+   "configuration": "rapports/etape1/mt5_tentatives/modele1/config.ini",
+   "sortie": "rapports/etape1/mt5_tentatives/modele1/sortie_tester.txt",
+   "date_utc": "2026-12-19T05:20:24Z",
+   "duree_s": 24.1
+  },
+  {
+   "modele": 2,
+   "mode": "prix d'ouverture",
+   "commande": "outils/mt5/tester.sh --expert outils/mt5/essai/EssaiMinimal.mq5 --modele 2 --symbole ESSAI_SC --du 2026.11.02 --au 2026.11.07 --nom officiel_modele2",
+   "symbole": "ESSAI_SC (symbole personnalisé, ticks artificiels)",
+   "code_retour": 3,
+   "refus_sans_compte": true,
+   "ligne_du_journal": "QK\t2\t05:20:40.579\tTester\ttester not started because the account is not specified",
+   "journal": "rapports/etape1/mt5_tentatives/modele2/journal.txt",
+   "configuration": "rapports/etape1/mt5_tentatives/modele2/config.ini",
+   "sortie": "rapports/etape1/mt5_tentatives/modele2/sortie_tester.txt",
+   "date_utc": "2026-12-19T05:20:47Z",
+   "duree_s": 23.8
+  },
+  {
+   "modele": 4,
+   "mode": "chaque tick sur ticks réels",
+   "commande": "outils/mt5/tester.sh --expert outils/mt5/essai/EssaiMinimal.mq5 --modele 4 --symbole ESSAI_SC --du 2026.11.02 --au 2026.11.07 --nom officiel_modele4",
+   "symbole": "ESSAI_SC (symbole personnalisé, ticks artificiels)",
+   "code_retour": 3,
+   "refus_sans_compte": true,
+   "ligne_du_journal": "QO\t2\t05:21:04.185\tTester\ttester not started because the account is not specified",
+   "journal": "rapports/etape1/mt5_tentatives/modele4/journal.txt",
+   "configuration": "rapports/etape1/mt5_tentatives/modele4/config.ini",
+   "sortie": "rapports/etape1/mt5_tentatives/modele4/sortie_tester.txt",
+   "date_utc": "2026-12-19T05:21:11Z",
+   "duree_s": 23.6
+  }
+ ],
+ "rejeu_mql5": {
+  "ok": true,
+  "identiques": 300000,
+  "ordres": 300000,
+  "identiques_au_bit": 300000,
+  "essais": 25,
+  "contre_epreuves": 26,
+  "contre_epreuves_vues": 26,
+  "empreinte_moteur_ticks": "fcbf4a00c85530b80b1d6a8a644634ae4b639afa7c01be97494cf66d1f84fdf7",
+  "source_mql5": "outils/mt5/VerifMoteur.mq5",
+  "source_mql5_sha256": "f12fb93131e3e7fb89bd8ece6f9c86f974e100d9622df450924e39b433783052",
+  "mt5_build": 6415,
+  "rapport": "rapports/etape1/verif_mt5_rejeu.json",
+  "rapport_sha256": "3c361ea9b8ff1281ccfaed78e03d20b15d0245f4da5a601f1d8ebbd2c6fe0e84"
+ },
+ "a_faire_par_le_proprietaire": "docs/A_FAIRE_PAR_MOI.md : comparaison avec le testeur d'ordres officiel sur le compte de démonstration",
+ "date_utc": "2026-12-19T05:21:11Z"
+}

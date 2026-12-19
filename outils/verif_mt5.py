@@ -8,31 +8,41 @@ Ce que fait ce script :
      écrit les mêmes ticks et les mêmes ordres dans deux fichiers binaires, lance le testeur de MetaTrader 5
      en mode « calculs mathématiques » (outils/mt5/tester.sh --modele 3) et relit le CSV écrit par l'EA ;
   3. il compare les deux résultats ordre par ordre : état identique, instants identiques, prix identiques
-     à 1e-9 près (il compte aussi les ordres identiques au bit près) ;
+     à 1e-9 près (il compte aussi les ordres identiques au bit près) ; il vérifie que l'EA a servi les mêmes
+     constantes que le moteur (marge EPS des touches exactes, borne de l'instant limite) ;
   4. contre-épreuve : il change une règle à la fois dans une copie en mémoire du moteur Python (jamais dans le
      fichier) et vérifie que la comparaison avec le résultat de MT5 voit alors des différences ; une règle
      changée que personne ne voit serait une règle que les essais ne vérifient pas ;
   5. il écrit rapports/etape1/verif_mt5_rejeu.json. Code retour 0 seulement si TOUS les ordres de TOUS les
-     essais sont identiques (1 = écarts, 2 = un essai n'a pas pu tourner).
+     essais sont identiques ET si toutes les règles changées sont vues (1 = écarts ou règle non vue,
+     2 = un essai n'a pas pu tourner) ;
+  6. essai COMPLET seulement (sans argument) : il tente de lancer la simulation d'ordres OFFICIELLE du testeur
+     (modes 0, 1, 2 et 4) avec un EA d'essai sur un symbole personnalisé à ticks artificiels, garde le journal
+     de chaque tentative dans rapports/etape1/mt5_tentatives/, et écrit la pièce lue par la porte 1 :
+     rapports/etape1/verif_mt5.json (statut, raison, tentatives, rejeu MQL5).
 
-Trois familles d'essais :
+Quatre familles d'essais :
   verif_moteur  ticks réels et ordres préparés comme outils/verif_moteur.py : demi-spread annoncé du courtier,
                 objectifs et stops de 2 à 40 spreads, durées de 2 minutes à 1 heure, pas d'instant limite
                 (seule différence : des ticks qui ne seraient pas dans l'ordre du temps sont d'abord triés) ;
-  couverture    mêmes ticks réels mais avec le demi-spread horaire du modèle de coûts (scénario « base ») et des
-                ordres choisis pour passer par toutes les règles : distance minimale, instant limite, minutes
-                sans tick, ordres avant le premier tick et jusqu'au dernier, ordres en double, fichier non trié ;
-  artificiel    ticks fabriqués sur une grille (heures multiples de 250 ms, prix multiples de 0,125 point) pour
-                que les cas d'égalité exacte arrivent souvent : tick à l'heure exacte d'une échéance, stop touché
-                exactement, objectif touché sans être dépassé.
+  couverture    mêmes ticks réels mais avec le demi-spread du modèle de coûts (heure et agitation, scénario « base ») et des
+                ordres choisis pour passer par toutes les règles : distance minimale, instant limite (y compris
+                la plus grande valeur possible, que le moteur borne), minutes sans tick, ordres avant le premier
+                tick et jusqu'au dernier, ordres en double, fichier non trié ;
+  artificiel    ticks fabriqués sur une grille BINAIRE (heures multiples de 250 ms, prix multiples de 0,125 point)
+                pour que les cas d'égalité exacte arrivent souvent : tick à l'heure exacte d'une échéance, stop
+                touché exactement, objectif touché sans être dépassé ;
+  decimal       ticks fabriqués sur une grille DÉCIMALE (bid et ask à 0,05 point près, des nombres qui ne tombent
+                pas juste en binaire) : les touches exactes sont fréquentes et les arrondis des nombres à virgule
+                tombent tantôt d'un côté du niveau, tantôt de l'autre. C'est l'essai de la marge EPS.
 
 ATTENTION : ce n'est PAS la simulation d'ordres officielle de MT5 qui est vérifiée (elle refuse de démarrer
 sans compte). C'est une seconde écriture des règles, en MQL5, exécutée par le testeur MT5.
 
 Usage :
-  python outils/verif_mt5.py                    # USTEC 2025-04, puis US500 2024-08, puis DE30 2025-10, puis l'artificiel
+  python outils/verif_mt5.py                    # essai complet : USTEC 2025-04, US500 2024-08, DE30 2025-10, artificiel, decimal
   python outils/verif_mt5.py USTEC 2025-04      # un seul symbole et un seul mois (zone de recherche : avant 2025-12)
-Options : --n 12000  --latences 250,0,1000  --familles verif_moteur,couverture,artificiel
+Options : --n 12000  --latences 250,0,1000  --familles verif_moteur,couverture,artificiel,decimal
           --sortie fichier.json  --travail dossier  --garder-fichiers  --sans-contre-epreuves
 """
 from __future__ import annotations
@@ -55,7 +65,7 @@ import numpy as np
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-from labo import couts, moteur_ticks  # noqa: E402
+from labo import couts, marche, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
 from outils import scelle  # noqa: E402
@@ -64,7 +74,14 @@ from outils.verif_moteur import DUREES, MULTIPLES  # noqa: E402  (mêmes famille
 ESSAIS_PAR_DEFAUT = [("USTEC", "2025-04"), ("US500", "2024-08"), ("DE30", "2025-10")]
 GRAINE = 20261218                                   # la même que outils/verif_moteur.py
 TOLERANCE_PRIX = 1e-9
-SANS_LIMITE = int(np.iinfo(np.int64).max // 4000)   # « pas d'instant limite » : la valeur par défaut de simuler_ticks
+SANS_LIMITE = int(moteur_ticks.SANS_LIMITE)         # « pas d'instant limite » : la valeur par défaut de simuler_ticks
+LIMITE_MAX = int(np.iinfo(np.int64).max)            # la plus grande valeur qu'un ordre peut porter : le moteur la borne
+LATENCES_PAR_DEFAUT = "250,0,1000"
+FAMILLES_PAR_DEFAUT = "verif_moteur,couverture,artificiel,decimal"
+N_PAR_DEFAUT = 12000
+SORTIE_PAR_DEFAUT = RACINE / "rapports" / "etape1" / "verif_mt5_rejeu.json"
+PIECE_DE_LA_PORTE = RACINE / "rapports" / "etape1" / "verif_mt5.json"
+DOSSIER_TENTATIVES = RACINE / "rapports" / "etape1" / "mt5_tentatives"
 CHAMPS = ("etat", "t_entree_ms", "prix_entree", "t_sortie_ms", "prix_sortie", "prix_ref")
 
 # formats des deux fichiers binaires lus par l'EA (entiers et doubles de 64 bits, petit-boutistes)
@@ -91,18 +108,33 @@ DUREES_ARTIFICIEL = np.array([0, 1, 2, 5, 30, 60, 120, 600])
 ESSAIS_ARTIFICIELS_EN_PLUS = [(250, 0.0)]
 DIST_MIN_ARTIFICIEL = 0.25
 
+# famille « decimal » : prix sur une grille décimale, qui ne tombent pas juste en binaire
+T0_DECIMAL = 1_100_000_040_000           # 9 novembre 2004 à 11:34:00 UTC : une minute ronde, loin des données du projet
+DISTANCES_DECIMALES = np.array([0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0])
+ESSAIS_DECIMAUX = [(250, 0.3), (0, 0.3), (1000, 0.0)]         # (latence en ms, distance minimale)
+
+# simulation d'ordres officielle du testeur : les modes que le testeur refuse de lancer sans compte
+MODELES_OFFICIELS = {0: "chaque tick", 1: "OHLC 1 minute", 2: "prix d'ouverture", 4: "chaque tick sur ticks réels"}
+REFUS_SANS_COMPTE = "tester not started because the account is not specified"
+EA_D_ESSAI = OUTILS_MT5 / "essai" / "EssaiMinimal.mq5"
+SYMBOLE_D_ESSAI = "ESSAI_SC"             # symbole personnalisé à ticks ARTIFICIELS (outils/mt5/essai/exemple_complet.sh)
+
 
 # Contre-épreuves : (nom, ce qui change, [(texte de labo/moteur_ticks.py, texte mis à la place, nombre d'endroits)]).
 _DANS_LE_DELAI = "\n" + " " * 24        # les tests de stop et d'objectif faits pendant le délai de la sortie au temps
+_REFUS_ACHAT = "if cote >= niv_tp - dist_min - EPS or cote <= niv_sl + dist_min + EPS:"
+_REFUS_VENTE = "if cote <= niv_tp + dist_min + EPS or cote >= niv_sl - dist_min - EPS:"
 REGLES_CHANGEES = [
     ("objectif_des_qu_il_est_touche", "l'objectif sort dès qu'il est touché, sans être dépassé",
-     [("if c2 > niv_tp:", "if c2 >= niv_tp:", 2), ("if c2 < niv_tp:", "if c2 <= niv_tp:", 2)]),
+     [("if c2 > niv_tp + EPS:", "if c2 >= niv_tp - EPS:", 2), ("if c2 < niv_tp - EPS:", "if c2 <= niv_tp + EPS:", 2)]),
     ("objectif_execute_au_prix_du_tick", "l'objectif est exécuté au prix du tick au lieu de son propre prix",
      [("p_s[k] = niv_tp", "p_s[k] = c2", 4)]),
     ("stop_seulement_s_il_est_depasse", "le stop ne sort que s'il est dépassé, pas s'il est seulement touché",
-     [("if c2 <= niv_sl:", "if c2 < niv_sl:", 2), ("if c2 >= niv_sl:", "if c2 > niv_sl:", 2)]),
+     [("if c2 <= niv_sl + EPS:", "if c2 < niv_sl - EPS:", 2), ("if c2 >= niv_sl - EPS:", "if c2 > niv_sl + EPS:", 2)]),
     ("stop_execute_au_prix_du_stop", "le stop est exécuté à son propre prix au lieu du prix du tick",
      [("p_s[k] = c2", "p_s[k] = niv_sl", 4)]),
+    ("marge_de_touche_supprimee", "la marge de 1e-9 point des touches exactes est supprimée : les arrondis décident",
+     [("EPS = 1e-9 ", "EPS = 0.0  ", 1)]),
     ("decision_tick_a_l_heure_pile_ignore", "un tick à l'heure exacte du début de la minute ne compte pas",
      [("if t[c] < td:", "if t[c] <= td:", 1)]),
     ("minute_de_60_secondes_incluses", "un premier tick exactement 60 secondes après le début est accepté",
@@ -117,20 +149,21 @@ REGLES_CHANGEES = [
     ("heure_d_entree_celle_du_tick", "l'heure d'entrée notée est celle du tick et non l'heure d'arrivée de l'ordre",
      [("t_e[k] = cible", "t_e[k] = t[ie]", 1)]),
     ("jamais_de_refus_a_l_execution", "l'ordre est exécuté même si l'objectif ou le stop est déjà atteint",
-     [("if cote >= niv_tp - dist_min or cote <= niv_sl + dist_min:", "if False:", 1),
-      ("if cote <= niv_tp + dist_min or cote >= niv_sl - dist_min:", "if False:", 1)]),
+     [(_REFUS_ACHAT, "if False:", 1), (_REFUS_VENTE, "if False:", 1)]),
     ("refus_seulement_si_depasse", "le refus à l'exécution demande un niveau dépassé, pas seulement touché",
-     [("if cote >= niv_tp - dist_min or cote <= niv_sl + dist_min:", "if cote > niv_tp - dist_min or cote < niv_sl + dist_min:", 1),
-      ("if cote <= niv_tp + dist_min or cote >= niv_sl - dist_min:", "if cote < niv_tp + dist_min or cote > niv_sl - dist_min:", 1)]),
+     [(_REFUS_ACHAT, "if cote > niv_tp - dist_min + EPS or cote < niv_sl + dist_min - EPS:", 1),
+      (_REFUS_VENTE, "if cote < niv_tp + dist_min - EPS or cote > niv_sl - dist_min + EPS:", 1)]),
     ("refus_sans_distance_minimale", "le refus à l'exécution oublie la distance minimale",
-     [("if cote >= niv_tp - dist_min or cote <= niv_sl + dist_min:", "if cote >= niv_tp or cote <= niv_sl:", 1),
-      ("if cote <= niv_tp + dist_min or cote >= niv_sl - dist_min:", "if cote <= niv_tp or cote >= niv_sl:", 1)]),
+     [(_REFUS_ACHAT, "if cote >= niv_tp - EPS or cote <= niv_sl + EPS:", 1),
+      (_REFUS_VENTE, "if cote <= niv_tp + EPS or cote >= niv_sl - EPS:", 1)]),
     ("distance_egale_au_minimum_refusee", "une distance égale à la distance minimale est refusée",
      [("tp[k] < dist_min or sl[k] < dist_min", "tp[k] <= dist_min or sl[k] <= dist_min", 1)]),
     ("duree_depuis_le_tick_de_decision", "la durée maximale est comptée depuis le tick de décision, pas depuis le début de la minute",
      [("td + duree_max[k] * 1000", "t[i0] + duree_max[k] * 1000", 2)]),
     ("egalite_duree_et_limite", "si la durée maximale et l'instant limite tombent au même instant, c'est la durée qui est notée",
      [("td + duree_max[k] * 1000 < t_fin", "td + duree_max[k] * 1000 <= t_fin", 1)]),
+    ("instant_limite_sans_borne", "l'instant limite n'est plus borné : la plus grande valeur déborde une fois en millisecondes",
+     [('np.minimum(col("t_limite", np.int64, SANS_LIMITE), SANS_LIMITE)', 'col("t_limite", np.int64, SANS_LIMITE)', 1)]),
     ("sortie_tick_a_l_heure_de_l_echeance_ignore", "un tick à l'heure exacte de l'échéance ne décide pas la sortie",
      [("if t[j] >= t_fin:", "if t[j] > t_fin:", 1)]),
     ("sortie_sans_latence", "la sortie au temps est exécutée à la cotation du tick où elle est décidée",
@@ -140,13 +173,15 @@ REGLES_CHANGEES = [
     ("heure_de_sortie_celle_du_tick", "l'heure de sortie au temps notée est celle du tick et non l'heure d'arrivée de l'ordre",
      [("t_s[k] = cible_s", "t_s[k] = t[jj]", 1)]),
     ("stop_inactif_pendant_le_delai_de_sortie", "le stop n'est plus surveillé entre la décision de sortie et son exécution",
-     [(_DANS_LE_DELAI + "if c2 <= niv_sl:", _DANS_LE_DELAI + "if False:", 1),
-      (_DANS_LE_DELAI + "if c2 >= niv_sl:", _DANS_LE_DELAI + "if False:", 1)]),
+     [(_DANS_LE_DELAI + "if c2 <= niv_sl + EPS:", _DANS_LE_DELAI + "if False:", 1),
+      (_DANS_LE_DELAI + "if c2 >= niv_sl - EPS:", _DANS_LE_DELAI + "if False:", 1)]),
     ("objectif_inactif_pendant_le_delai_de_sortie", "l'objectif n'est plus surveillé entre la décision de sortie et son exécution",
-     [(_DANS_LE_DELAI + "if c2 > niv_tp:", _DANS_LE_DELAI + "if False:", 1),
-      (_DANS_LE_DELAI + "if c2 < niv_tp:", _DANS_LE_DELAI + "if False:", 1)]),
+     [(_DANS_LE_DELAI + "if c2 > niv_tp + EPS:", _DANS_LE_DELAI + "if False:", 1),
+      (_DANS_LE_DELAI + "if c2 < niv_tp - EPS:", _DANS_LE_DELAI + "if False:", 1)]),
     ("fin_des_donnees_au_prix_milieu", "la position encore ouverte au dernier tick est fermée au prix milieu",
      [("p_s[k] = mid[m - 1] - s * demi[m - 1]", "p_s[k] = mid[m - 1]", 1)]),
+    ("fin_des_donnees_sortie_datee_avant_l_entree", "à la fin des données la sortie est datée du dernier tick, même s'il précède l'entrée",
+     [("t_s[k] = t[m - 1] if t[m - 1] > t_e[k] else t_e[k]", "t_s[k] = t[m - 1]", 1)]),
 ]
 
 
@@ -219,6 +254,18 @@ def memes_secondes_que_s1(sym: str, mois: str, sec: np.ndarray):
     return bool(s1.shape[0] == sec.shape[0] and (s1 == sec).all())
 
 
+def demi_spread_du_laboratoire(sym: str, mois: str, t: np.ndarray) -> np.ndarray:
+    """Demi-spread du compte visé à chaque tick : celui de sa seconde dans le marché du laboratoire (scénario « base » :
+    heure de la journée et agitation du moment), comme le fait outils/verif_moteur.py."""
+    _, _, debut, fin = _bornes_du_mois(mois)
+    m = marche.charger(sym, debut, fin, scenario="base", motif="verif_mt5")
+    sec_t = t // 1000
+    idx = np.minimum(np.searchsorted(m["sec"], sec_t), m["sec"].shape[0] - 1)
+    exact = m["sec"][idx] == sec_t
+    idx[~exact] = np.maximum(idx[~exact] - 1, 0)
+    return np.ascontiguousarray(m["demi"][idx], dtype=np.float64)
+
+
 def ticks_artificiels(rng, n: int):
     """Ticks fabriqués : heures sur une grille de 250 ms (un tick sur vingt décalé de quelques ms), beaucoup de
     ticks à la même milliseconde, des trous de 30 s à 3 minutes, prix milieu sur une grille de 0,25 point."""
@@ -232,6 +279,27 @@ def ticks_artificiels(rng, n: int):
     bloc = (t // 600_000) % 5                      # le demi-spread change toutes les 10 minutes
     demi = np.select([bloc == 0, bloc == 1], [0.5, 0.125], 0.25)
     return t.astype(np.int64), mid, demi
+
+
+def ticks_decimaux(rng, n: int):
+    """Ticks fabriqués sur une grille DÉCIMALE : bid et ask à 0,05 point près (spread de 0,10, 0,20 ou 0,30 point),
+    des nombres qui ne tombent pas juste en binaire. Mêmes heures que les ticks artificiels (grille de 250 ms, ticks
+    à la même milliseconde, trous). Les touches exactes d'un stop ou d'un objectif sont fréquentes, et les arrondis
+    des nombres à virgule (milieu ± demi-spread, niveau = référence ± distance) tombent tantôt d'un côté du niveau,
+    tantôt de l'autre : avec la marge EPS du moteur les deux écritures décident pareil ; sans elle, ce sont les
+    arrondis qui décident (contre-épreuve « marge_de_touche_supprimee »)."""
+    pas = rng.choice(PAS_MS, p=PROBA_PAS, size=n)
+    pas[0] = 0
+    t = T0_DECIMAL + np.cumsum(pas)
+    decale = rng.random(n) < 0.05
+    t = np.sort(t + np.where(decale, rng.integers(1, 10, size=n), 0), kind="stable")
+    t[-1] = (t[-1] // 1000 + 1) * 1000             # le dernier tick tombe sur une seconde ronde (ordres en route à la fin)
+    dixiemes = 200_000 + np.cumsum(rng.choice(SAUTS, p=PROBA_SAUTS, size=n))       # prix milieu en dixièmes de point
+    bloc = (t // 600_000) % 5                      # le spread change toutes les 10 minutes
+    spread = np.select([bloc == 0, bloc == 1], [30, 10], 20)                       # en centièmes de point
+    bid = (10 * dixiemes - spread // 2) / 100.0    # le nombre à virgule le plus proche du prix décimal
+    ask = (10 * dixiemes + spread // 2) / 100.0
+    return t.astype(np.int64), 0.5 * (bid + ask), 0.5 * (ask - bid)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -260,11 +328,13 @@ def ordres_verif_moteur(sec: np.ndarray, n: int, spread: float) -> dict:
 
 
 def _limites(rng, t_dec: np.ndarray, duree: np.ndarray) -> np.ndarray:
-    """Instant limite : 35 % sans limite, 25 % égal à la fin de la durée maximale, 40 % au hasard autour."""
+    """Instant limite : 35 % sans limite (dont 10 % avec la plus grande valeur possible, que le moteur doit borner
+    pour ne pas déborder en millisecondes), 25 % égal à la fin de la durée maximale, 40 % au hasard autour."""
     n = t_dec.shape[0]
     u = rng.random(n)
     autour = t_dec + rng.integers(-300, 5400, size=n)
-    return np.where(u < 0.35, SANS_LIMITE, np.where(u < 0.60, t_dec + duree, autour)).astype(np.int64)
+    sans = np.where(u < 0.10, LIMITE_MAX, SANS_LIMITE)
+    return np.where(u < 0.35, sans, np.where(u < 0.60, t_dec + duree, autour)).astype(np.int64)
 
 
 def ordres_aux_bords(rng, t: np.ndarray, distances: np.ndarray, nb_max: int) -> dict:
@@ -329,9 +399,9 @@ def ordres_couverture(rng, t: np.ndarray, sec: np.ndarray, n: int, spread: float
     return _melanger(rng, hasard, bords)
 
 
-def ordres_artificiels(rng, t: np.ndarray, n: int) -> dict:
+def ordres_artificiels(rng, t: np.ndarray, n: int, distances: np.ndarray = DISTANCES_ARTIFICIEL) -> dict:
     """Ordres sur ticks artificiels : minutes rondes ou secondes quelconques, distances sur la grille des prix."""
-    bords = ordres_aux_bords(rng, t, DISTANCES_ARTIFICIEL, n // 4)
+    bords = ordres_aux_bords(rng, t, distances, n // 4)
     n -= bords["t_dec"].shape[0]
     debut, fin = int(t[0] // 1000), int(t[-1] // 1000)
     n1 = int(0.6 * n)
@@ -340,7 +410,7 @@ def ordres_artificiels(rng, t: np.ndarray, n: int) -> dict:
     t_dec = np.concatenate([a, b]).astype(np.int64)
     duree = rng.choice(DUREES_ARTIFICIEL, size=n).astype(np.int64)
     hasard = {"t_dec": t_dec, "sens": rng.choice([-1, 1], size=n).astype(np.int64),
-              "tp": rng.choice(DISTANCES_ARTIFICIEL, size=n), "sl": rng.choice(DISTANCES_ARTIFICIEL, size=n),
+              "tp": rng.choice(distances, size=n), "sl": rng.choice(distances, size=n),
               "duree_max": duree, "t_limite": _limites(rng, t_dec, duree)}
     return _melanger(rng, hasard, bords)
 
@@ -430,6 +500,8 @@ def lire_resultats(csv: Path, n: int) -> dict:
     if any(len(x) != 11 for x in c) or [int(x[0]) for x in c] != list(range(n)):
         raise Echec(f"{csv} : ligne mal formée ou numéros d'ordre qui ne se suivent pas")
     fin = lignes[-1].split(";")
+    if len(fin) != 11:
+        raise Echec(f"{csv} : ligne FIN de {len(fin)} champs au lieu de 11 (EA d'une autre version ?)")
     bits = lambda j: np.array([int(x[j], 16) for x in c], dtype=np.uint64).view(np.float64)  # noqa: E731
     return {"etat": np.array([int(x[1]) for x in c], np.int64), "motif": np.array([int(x[2]) for x in c], np.int64),
             "t_entree_ms": np.array([int(x[3]) for x in c], np.int64), "prix_entree": np.array([float(x[4]) for x in c]),
@@ -438,7 +510,9 @@ def lire_resultats(csv: Path, n: int) -> dict:
             "bits_prix_entree": bits(8), "bits_prix_sortie": bits(9), "bits_prix_ref": bits(10),
             "fin": {"ordres": int(fin[1]), "ticks": int(fin[2]), "latence_ms": int(fin[3]),
                     "dist_min": float(np.array([int(fin[5], 16)], np.uint64).view(np.float64)[0]),
-                    "total": float(np.array([int(fin[7], 16)], np.uint64).view(np.float64)[0])}}
+                    "total": float(np.array([int(fin[7], 16)], np.uint64).view(np.float64)[0]),
+                    "eps": float(np.array([int(fin[9], 16)], np.uint64).view(np.float64)[0]),
+                    "sans_limite": int(fin[10])}}
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -494,8 +568,9 @@ def regles_rencontrees(t: np.ndarray, o: dict, r: dict, latence: int, dist_min: 
     distance = ~sans_tick & ((o["tp"] < dist_min) | (o["sl"] < dist_min))
     e = r["etat"]
     execute = e > 0
-    echeance = o["t_limite"] * 1000
+    echeance = np.minimum(o["t_limite"], SANS_LIMITE) * 1000           # la borne du moteur : pas de débordement
     par_duree = (o["duree_max"] > 0) & (td + o["duree_max"] * 1000 < echeance)
+    echeance_limite = echeance
     echeance = np.where(par_duree, td + o["duree_max"] * 1000, echeance)
     arrivee = t[i0b] + latence
     ie = np.searchsorted(t, arrivee, side="right") - 1
@@ -515,11 +590,16 @@ def regles_rencontrees(t: np.ndarray, o: dict, r: dict, latence: int, dist_min: 
         "executes_avec_un_tick_a_l_heure_exacte_d_arrivee_de_l_ordre": c(execute & (t[ie] == arrivee) & (ie != i0b)),
         "sortie_objectif": c(e == 1), "sortie_stop": c(e == 2),
         "stop_touche_exactement_au_niveau": c((e == 2) & (r["prix_sortie"] == niv_sl)),
+        "stop_touche_a_la_marge_pres_sans_egalite_exacte": c((e == 2) & (r["prix_sortie"] != niv_sl)
+                                                             & (np.abs(r["prix_sortie"] - niv_sl) <= moteur_ticks.EPS)),
         "sortie_duree_maximale": c(e == 4), "sortie_instant_limite": c(e == 5),
-        "dont_instant_limite_egal_a_la_fin_de_la_duree": c((e == 5) & (o["duree_max"] > 0) & (td + o["duree_max"] * 1000 == o["t_limite"] * 1000)),
+        "dont_instant_limite_egal_a_la_fin_de_la_duree": c((e == 5) & (o["duree_max"] > 0) & (td + o["duree_max"] * 1000 == echeance_limite)),
+        "ordres_dont_l_instant_limite_depasse_la_borne": c(o["t_limite"] > SANS_LIMITE),
+        "dont_executes": c(execute & (o["t_limite"] > SANS_LIMITE)),
         "sorties_decidees_sur_un_tick_a_l_heure_exacte_de_l_echeance": c(au_temps & (t[j] == echeance)),
         "stop_ou_objectif_pendant_le_delai_de_la_sortie": c(((e == 1) | (e == 2)) & (r["t_sortie_ms"] >= echeance)),
         "position_ouverte_a_la_fin_des_donnees": c(e == 6),
+        "dont_sortie_datee_a_l_heure_d_entree_plus_tardive_que_le_dernier_tick": c((e == 6) & (r["t_sortie_ms"] > t[-1])),
         "ordre_d_entree_en_route_a_la_fin_des_donnees": c(execute & (r["t_entree_ms"] >= t[-1])),
         "ordre_de_sortie_en_route_a_la_fin_des_donnees": c(au_temps & (r["t_sortie_ms"] >= t[-1])),
         "motif_python": np.where(execute, 0, np.where(sans_tick, 1, np.where(distance, 2, 3))),
@@ -531,7 +611,7 @@ def regles_rencontrees(t: np.ndarray, o: dict, r: dict, latence: int, dist_min: 
 # ----------------------------------------------------------------------------------------------------------------
 def essai(expert: str, travail: Path, modifies: list, symbole: str, mois: str, famille: str, nom_fichiers: str,
           t, mid, demi, o: dict, latence: int, dist_min: float) -> dict:
-    nom = f"{nom_fichiers}_{latence}ms" + (f"_dm{round(dist_min * 1000)}" if famille == "artificiel" else "")
+    nom = f"{nom_fichiers}_{latence}ms" + (f"_dm{round(dist_min * 1000)}" if famille in ("artificiel", "decimal") else "")
     res = {"symbole": symbole, "mois": mois, "famille": famille, "latence_ms": int(latence), "dist_min": float(dist_min),
            "ticks": int(t.shape[0]), "ordres": int(o["t_dec"].shape[0]), "identiques": 0}
     try:
@@ -542,6 +622,9 @@ def essai(expert: str, travail: Path, modifies: list, symbole: str, mois: str, f
         r = lire_resultats(mt["csv"], res["ordres"])
         if (r["fin"]["ticks"], r["fin"]["latence_ms"], r["fin"]["dist_min"]) != (res["ticks"], latence, dist_min):
             raise Echec(f"l'EA n'a pas lu les mêmes données : {r['fin']} (attendu {res['ticks']} ticks, {latence} ms, {dist_min})")
+        if not _memes_bits(np.array([r["fin"]["eps"]]), np.array([moteur_ticks.EPS]))[0] or r["fin"]["sans_limite"] != SANS_LIMITE:
+            raise Echec(f"l'EA n'a pas les constantes du moteur : marge {r['fin']['eps']!r} (moteur {moteur_ticks.EPS!r}), "
+                        f"borne de l'instant limite {r['fin']['sans_limite']} (moteur {SANS_LIMITE})")
         res.update(comparer(o, py, r))
         regles = regles_rencontrees(t, o, py, latence, dist_min)
         res["motifs_de_non_execution_identiques"] = int((regles.pop("motif_python") == r["motif"]).sum())
@@ -597,14 +680,94 @@ def recoupement_verif_moteur(sym: str, mois: str, essais: list, reculs: int) -> 
     return res if res["latences"] else None
 
 
+def _rel(chemin: Path) -> str:
+    return str(Path(chemin).relative_to(RACINE))
+
+
+def tentatives_testeur_officiel(travail: Path) -> list:
+    """Tente de lancer la simulation d'ordres OFFICIELLE du testeur MT5 (modes 0, 1, 2 et 4) avec l'EA d'essai
+    outils/mt5/essai/EssaiMinimal.mq5 sur le symbole personnalisé ESSAI_SC (ticks ARTIFICIELS : aucune donnée de
+    marché, aucune donnée scellée). Sans compte connu du terminal, le testeur refuse de démarrer (code 3 de
+    outils/mt5/tester.sh). Le journal, la configuration et la sortie de chaque tentative sont copiés dans
+    rapports/etape1/mt5_tentatives/ : ce sont les preuves."""
+    res = []
+    for modele, mode in MODELES_OFFICIELS.items():
+        nom = f"officiel_modele{modele}"
+        dossier = travail / nom
+        if dossier.exists():
+            shutil.rmtree(dossier)
+        arguments = ["--expert", str(EA_D_ESSAI), "--modele", str(modele), "--symbole", SYMBOLE_D_ESSAI,
+                     "--du", "2026.11.02", "--au", "2026.11.07", "--nom", nom, "--sortie", str(dossier), "--delai", "600"]
+        t0 = time.time()
+        r = subprocess.run([str(OUTILS_MT5 / "tester.sh")] + arguments, capture_output=True, text=True)
+        journal = (dossier / "journal.txt").read_text(encoding="utf-8", errors="replace") if (dossier / "journal.txt").exists() else ""
+        ligne = next((x.strip() for x in journal.splitlines() if REFUS_SANS_COMPTE in x), None)
+        garde = DOSSIER_TENTATIVES / f"modele{modele}"
+        garde.mkdir(parents=True, exist_ok=True)
+        for f in ("journal.txt", "config.ini"):
+            if (dossier / f).exists():
+                shutil.copyfile(dossier / f, garde / f)
+            else:
+                (garde / f).unlink(missing_ok=True)
+        (garde / "sortie_tester.txt").write_text(r.stdout + r.stderr, encoding="utf-8")
+        res.append({"modele": modele, "mode": mode,
+                    "commande": "outils/mt5/tester.sh --expert outils/mt5/essai/EssaiMinimal.mq5 " + " ".join(arguments[2:-4]),
+                    "symbole": f"{SYMBOLE_D_ESSAI} (symbole personnalisé, ticks artificiels)",
+                    "code_retour": r.returncode, "refus_sans_compte": bool(r.returncode == 3 and ligne),
+                    "ligne_du_journal": ligne, "journal": _rel(garde / "journal.txt") if (garde / "journal.txt").exists() else None,
+                    "configuration": _rel(garde / "config.ini") if (garde / "config.ini").exists() else None,
+                    "sortie": _rel(garde / "sortie_tester.txt"),
+                    "date_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "duree_s": round(time.time() - t0, 1)})
+        print(f"  testeur officiel, mode {modele} ({mode}) : code {r.returncode}"
+              + (" — refus : aucun compte connu du terminal" if res[-1]["refus_sans_compte"] else ""), flush=True)
+    return res
+
+
+def piece_de_la_porte(rapport: dict, tentatives: list, sortie: Path) -> dict:
+    """La pièce lue par la porte 1 (rapports/etape1/verif_mt5.json), écrite seulement après un essai complet."""
+    from outils import empreintes
+    resume = rapport["resume"]
+    rejeu_ok = bool(rapport["statut"] == "IDENTIQUE" and resume["ordres"] > 0 and resume["identiques"] == resume["ordres"]
+                    and resume.get("contre_epreuves", 0) == len(REGLES_CHANGEES)
+                    and resume.get("contre_epreuves_vues") == resume.get("contre_epreuves"))
+    refus = [x for x in tentatives if x["refus_sans_compte"]]
+    lances = [x for x in tentatives if x["code_retour"] == 0]
+    if lances:
+        statut = "TESTEUR_OFFICIEL_DISPONIBLE"
+        raison = ("Le testeur d'ordres officiel a démarré (modes " + ", ".join(str(x["modele"]) for x in lances) + ") : un compte est "
+                  "connu du terminal. La comparaison trade par trade avec le testeur officiel est donc possible et reste à faire.")
+    elif len(refus) == len(tentatives) and len(refus) >= 3:
+        statut = "NON_VERIFIE_DANS_MT5"
+        raison = ("Le testeur d'ordres officiel de MetaTrader 5 refuse de démarrer sans compte de trading connu du terminal : les "
+                  f"{len(refus)} modes avec ordres (" + ", ".join(str(x["modele"]) for x in refus) + ") répondent « " + REFUS_SANS_COMPTE
+                  + " ». Créer ou connecter un compte m'est interdit (aucune création de compte, aucun mot de passe) : la comparaison "
+                  "avec le testeur officiel est à faire par le propriétaire, une fois connecté (docs/A_FAIRE_PAR_MOI.md). À la place, "
+                  "les règles du moteur ont été écrites une seconde fois en MQL5, compilées par MetaEditor et exécutées par le testeur "
+                  "MT5 en mode calculs mathématiques, puis comparées ordre par ordre au moteur (rejeu_mql5).")
+    else:
+        statut = "TENTATIVES_EN_ECHEC"
+        raison = ("Les tentatives de lancement du testeur officiel n'ont ni démarré ni été refusées pour absence de compte : codes "
+                  + ", ".join(f"mode {x['modele']} = {x['code_retour']}" for x in tentatives) + ". Voir les journaux gardés.")
+    return {"statut": statut, "raison": raison, "tentatives": tentatives,
+            "rejeu_mql5": {"ok": rejeu_ok, "identiques": resume["identiques"], "ordres": resume["ordres"],
+                           "identiques_au_bit": resume["identiques_au_bit"], "essais": resume["essais"],
+                           "contre_epreuves": resume.get("contre_epreuves"), "contre_epreuves_vues": resume.get("contre_epreuves_vues"),
+                           "empreinte_moteur_ticks": empreintes.empreinte_groupe("moteur_ticks"),
+                           "source_mql5": _rel(SOURCE_EA), "source_mql5_sha256": hashlib.sha256(SOURCE_EA.read_bytes()).hexdigest(),
+                           "mt5_build": rapport.get("mt5_build"), "rapport": _rel(sortie),
+                           "rapport_sha256": hashlib.sha256(sortie.read_bytes()).hexdigest()},
+            "a_faire_par_le_proprietaire": "docs/A_FAIRE_PAR_MOI.md : comparaison avec le testeur d'ordres officiel sur le compte de démonstration",
+            "date_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Vérifie le moteur exact au tick contre MetaTrader 5 (mode calculs mathématiques).")
     p.add_argument("sym", nargs="?")
     p.add_argument("mois", nargs="?", help="AAAA-MM, avant 2025-12")
-    p.add_argument("--n", type=int, default=12000, help="nombre d'ordres par essai")
-    p.add_argument("--latences", default="250,0,1000", help="latences en millisecondes")
-    p.add_argument("--familles", default="verif_moteur,couverture,artificiel")
-    p.add_argument("--sortie", default=str(RACINE / "rapports" / "etape1" / "verif_mt5_rejeu.json"))
+    p.add_argument("--n", type=int, default=N_PAR_DEFAUT, help="nombre d'ordres par essai")
+    p.add_argument("--latences", default=LATENCES_PAR_DEFAUT, help="latences en millisecondes")
+    p.add_argument("--familles", default=FAMILLES_PAR_DEFAUT)
+    p.add_argument("--sortie", default=str(SORTIE_PAR_DEFAUT))
     p.add_argument("--travail", default=str(MT5_RACINE / "rapports" / "verif_mt5"), help="dossier des résultats de chaque essai")
     p.add_argument("--garder-fichiers", action="store_true", help="ne pas effacer les fichiers de ticks et d'ordres")
     p.add_argument("--sans-contre-epreuves", action="store_true", help="ne pas essayer les règles changées (plus rapide)")
@@ -619,7 +782,13 @@ def main() -> int:
             p.error(f"{sym} {mois} refusé : ce script ne lit que la zone de recherche (mois avant 2025-12).")
     latences = [int(x) for x in a.latences.split(",")]
     familles = a.familles.split(",")
+    inconnues = sorted(set(familles) - set(FAMILLES_PAR_DEFAUT.split(",")))
+    if inconnues:
+        p.error(f"familles inconnues : {inconnues}")
     travail = Path(a.travail)
+    # essai complet : tout par défaut. Lui seul écrit la pièce de la porte 1 et tente le testeur officiel.
+    complet = (a.sym is None and a.n == N_PAR_DEFAUT and a.latences == LATENCES_PAR_DEFAUT and a.familles == FAMILLES_PAR_DEFAUT
+               and Path(a.sortie).resolve() == SORTIE_PAR_DEFAUT.resolve() and not a.sans_contre_epreuves)
     debut = time.time()
     rapport = {"statut": "ECHEC", "date_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                "commande": ("python outils/verif_mt5.py " + " ".join(sys.argv[1:])).strip(),
@@ -667,7 +836,7 @@ def main() -> int:
                 if x:
                     rapport.setdefault("recoupement_avec_verif_moteur", {})[f"{sym}_{mois}"] = x
             if "couverture" in familles:
-                demi = couts.demi_spread(sym, t // 1000, "base")         # demi-spread horaire du modèle de coûts
+                demi = demi_spread_du_laboratoire(sym, mois, t)          # demi-spread du modèle de coûts (heure, agitation)
                 dist_min = round(0.75 * spread * 8) / 8                  # proche de 0,75 spread, exact en binaire
                 rng = np.random.default_rng([GRAINE, 1])
                 o = ordres_couverture(rng, t, sec, a.n, spread)
@@ -689,6 +858,17 @@ def main() -> int:
             fichiers += [MT5_COMMUN / f"{base}.ticks", MT5_COMMUN / f"{base}.ordres"]
             for lat, dm in [(x, DIST_MIN_ARTIFICIEL) for x in latences] + ESSAIS_ARTIFICIELS_EN_PLUS:
                 rapport["essais"].append(essai(expert, travail, modifies, "ARTIFICIEL", "aucun", "artificiel", base, t, mid, demi, o, lat, dm))
+        if "decimal" in familles:
+            rng = np.random.default_rng([GRAINE, 3])
+            t, mid, demi = ticks_decimaux(rng, 300_000)
+            o = ordres_artificiels(rng, t, a.n, DISTANCES_DECIMALES)
+            base = "verif_mt5_decimal"
+            print(f"ticks décimaux : {t.shape[0]} ticks", flush=True)
+            ecrire_ticks(MT5_COMMUN / f"{base}.ticks", t, mid, demi)
+            ecrire_ordres(MT5_COMMUN / f"{base}.ordres", o)
+            fichiers += [MT5_COMMUN / f"{base}.ticks", MT5_COMMUN / f"{base}.ordres"]
+            for lat, dm in ESSAIS_DECIMAUX:
+                rapport["essais"].append(essai(expert, travail, modifies, "DECIMAL", "aucun", "decimal", base, t, mid, demi, o, lat, dm))
     except (Echec, OSError) as x:
         rapport["erreur"] = str(x)
         print(f"ÉCHEC : {x}", flush=True)
@@ -713,6 +893,7 @@ def main() -> int:
         rapport["statut"] = "IDENTIQUE"
     else:
         rapport["statut"] = "ECARTS"
+    rapport["essai_complet"] = bool(complet)
     rapport["resume"] = {"essais": len(essais), "essais_en_echec": len(en_echec), "ordres": nb_ordres, "identiques": nb_identiques,
                          "identiques_au_bit": sum(e.get("identiques_au_bit", 0) for e in essais),
                          "totaux_identiques_au_bit": sum(bool(e.get("total_identique_au_bit")) for e in essais),
@@ -731,13 +912,25 @@ def main() -> int:
     sortie = Path(a.sortie)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps(rapport, indent=1, ensure_ascii=False), encoding="utf-8")
+    toutes_vues = True
     if "contre_epreuves" in rapport:
+        toutes_vues = rapport["resume"]["contre_epreuves_vues"] == rapport["resume"]["contre_epreuves"]
         print(f"contre-épreuves : {rapport['resume']['contre_epreuves_vues']} règles changées sur "
               f"{rapport['resume']['contre_epreuves']} sont vues par la comparaison"
               + "".join(f"\n  PAS VUE : {b['regle_changee']} ({b['ce_qui_change']})" for b in rapport["contre_epreuves"]
                         if not b["ordres_differents"]), flush=True)
     print(f"STATUT : {rapport['statut']} — {nb_identiques}/{nb_ordres} ordres identiques sur {len(essais)} essais, "
           f"MT5 build {rapport['mt5_build']}, {rapport['resume']['duree_totale_s']} s ; rapport : {sortie}", flush=True)
+    if complet and rapport["statut"] != "ECHEC":
+        print("simulation d'ordres officielle du testeur MT5 : tentatives de lancement...", flush=True)
+        piece = piece_de_la_porte(rapport, tentatives_testeur_officiel(travail), sortie)
+        PIECE_DE_LA_PORTE.write_text(json.dumps(piece, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"PIÈCE DE LA PORTE 1 : {piece['statut']} ; rejeu MQL5 valable : {piece['rejeu_mql5']['ok']} ; {_rel(PIECE_DE_LA_PORTE)}",
+              flush=True)
+    elif not complet:
+        print(f"essai partiel : {_rel(PIECE_DE_LA_PORTE)} n'est pas écrit (il faut l'essai complet, sans argument)", flush=True)
+    if rapport["statut"] == "IDENTIQUE" and not toutes_vues:
+        return 1
     return {"IDENTIQUE": 0, "ECARTS": 1}.get(rapport["statut"], 2)
 
 

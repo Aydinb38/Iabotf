@@ -7,8 +7,15 @@ Toutes les fonctions sont déterministes (graine fixe) : relancer donne les mêm
    Ce niveau a été choisi par mesure (rapports/etape1/niveau_prudent.json) : sur 140 journées sans aucun gain
    vrai (gains rares et pertes lourdes, journées liées entre elles, queues épaisses), un quantile à 5 % laisse
    passer plus de 5 % de faux gains ; à 2,5 % le taux mesuré reste sous 5 %.
-2. Comparaison appariée candidat / champion sur les mêmes journées : valeur p du bootstrap sur les différences,
-   corrigée DEUX fois de l'effet de sélection :
+2. Comparaison appariée candidat / champion sur les mêmes journées : valeur p sur les différences journalières,
+   la PLUS GRANDE de deux tests (il faut passer les deux) :
+     - le bootstrap stationnaire (part des moyennes rééchantillonnées ≤ 0) ;
+     - un test de Student sur les moyennes de blocs de journées consécutives (`p_student_par_blocs`). Mesuré avec
+       les pièges (outils/tests_pieges.py, B7) : aux seuils très petits qu'impose la correction ci-dessous, le
+       bootstrap seul a des queues trop légères sur une série courte (150 journées : 17 % des étapes de bruit pur
+       acceptaient un faux progrès, pour 10 % annoncés) ; le test de Student par blocs est exact pour des
+       différences normales indépendantes et tient compte du petit nombre de blocs.
+   Cette valeur p est corrigée DEUX fois de l'effet de sélection :
      - Šidák sur le nombre de variantes parmi lesquelles le candidat a été choisi (`variantes`) ;
      - dépense du risque d'erreur au fil des comparaisons d'une étape : la k-ième comparaison n'est acceptée que
        sous le seuil NIVEAU_BRUIT / (k × (k + 1)). La somme de ces seuils vaut NIVEAU_BRUIT : la probabilité
@@ -27,6 +34,7 @@ import math
 
 import numpy as np
 from numba import njit
+from scipy import special
 
 GRAINE = 20261218
 NIVEAU_PRUDENT = 0.025     # borne basse : bas de l'intervalle de confiance à 95 %
@@ -128,13 +136,38 @@ def seuil_comparaison(rang: int, niveau: float = NIVEAU_BRUIT) -> float:
     return float(niveau) / (k * (k + 1.0))
 
 
+def p_student_par_blocs(d, bloc: int | None = None) -> float:
+    """Valeur p unilatérale de « moyenne ≤ 0 » par un test de Student sur des moyennes de blocs de journées
+    consécutives (méthode des « batch means »).
+
+    La série est coupée en m = n // bloc morceaux consécutifs de taille presque égale ; chaque morceau donne
+    z = √taille × moyenne (même variance pour tous les morceaux quand la moyenne vraie est nulle), et l'on fait un
+    test de Student à m − 1 degrés de liberté sur ces z. Les liens entre journées voisines restent à l'intérieur des
+    blocs ; pour des différences normales indépendantes de moyenne nulle, le test est exact. Moins de 3 blocs : 1."""
+    d = np.asarray(d, dtype=np.float64)
+    n = d.shape[0]
+    if n == 0 or not np.isfinite(d).all():
+        return 1.0
+    m = n // max(1, int(bloc or longueur_bloc(n)))
+    if m < 3:
+        return 1.0
+    z = np.array([math.sqrt(x.shape[0]) * x.mean() for x in np.array_split(d, m)])
+    s = float(z.std(ddof=1))
+    if not s > 0.0:
+        return 0.0 if z.mean() > 0.0 else 1.0
+    return float(special.stdtr(m - 1, -math.sqrt(m) * float(z.mean()) / s))
+
+
 def comparaison_appariee(candidat, champion, rang: int = 1, variantes: int = 1, niveau: float = NIVEAU_BRUIT,
                          graine: int = GRAINE, bloc: int | None = None, n_tirages_max: int = N_TIRAGES_MAX) -> dict:
     """Compare deux séries journalières alignées sur les mêmes journées (ex. croissances du candidat et du champion).
 
     rang      : numéro de cette comparaison dans l'étape (compté par outils/essais.py), 1 pour la première ;
     variantes : nombre de variantes parmi lesquelles le candidat a été choisi avant d'être présenté.
-    « Au-delà du bruit » : écart moyen > 0 et valeur p corrigée (Šidák) sous le seuil du rang."""
+    Valeur p : la plus grande de celle du bootstrap et de celle du test de Student par blocs.
+    « Au-delà du bruit » : écart moyen > 0 et valeur p corrigée (Šidák) sous le seuil du rang.
+    Le grand tirage du bootstrap (jusqu'à `n_tirages_max`) n'est fait que si le test par blocs passe déjà : sinon
+    la décision est acquise, et le tirage ordinaire suffit à chiffrer la valeur p."""
     c = np.asarray(candidat, dtype=np.float64)
     h = np.asarray(champion, dtype=np.float64)
     if c.shape != h.shape:
@@ -148,16 +181,25 @@ def comparaison_appariee(candidat, champion, rang: int = 1, variantes: int = 1, 
     n_diff = int((d != 0).sum())
     if d.shape[0] < 2 or n_diff == 0:
         return {"ecart_moyen": float(d.mean()) if d.shape[0] else 0.0, "borne_basse": 0.0, "p_valeur": 1.0,
+                "p_bootstrap": 1.0, "p_student_blocs": 1.0,
                 "p_ajustee": 1.0, "seuil": seuil, "seuil_brut": seuil_brut, "rang": int(rang), "variantes": variantes,
                 "au_dela_du_bruit": False, "niveau": niveau, "n_tirages": 0, "n_jours_differents": n_diff,
                 "hors_de_portee": hors_de_portee}
+    if not np.isfinite(d).all():
+        raise ValueError("comparaison : les séries contiennent des valeurs non finies")
+    p_blocs = p_student_par_blocs(d, bloc)
+    if not p_blocs < seuil_brut:
+        n_tir = min(n_tir, N_TIRAGES)                       # décision acquise : inutile de tirer des millions de fois
     dist = moyennes_bootstrap(d, n_tirages=n_tir, bloc=bloc, graine=graine)
-    p = float((1 + (dist <= 0).sum()) / (1 + dist.shape[0]))
+    p_boot = float((1 + (dist <= 0).sum()) / (1 + dist.shape[0]))
+    p = max(p_boot, p_blocs)
     p_aj = p_sidak(p, variantes)
     return {
         "ecart_moyen": float(d.mean()),
         "borne_basse": float(np.quantile(dist, min(0.5, seuil_brut))),
         "p_valeur": p,
+        "p_bootstrap": p_boot,
+        "p_student_blocs": p_blocs,
         "p_ajustee": p_aj,
         "seuil": seuil,
         "seuil_brut": seuil_brut,

@@ -29,7 +29,7 @@ MIN_PERTES = 20
 PART_DISTANCE_STOP = 0.5     # un stop honnête n'est pas dépassé de plus de la moitié de sa distance...
 SPREADS_AU_DELA = 6.0        # ... ou de 6 spreads (saut entre deux ticks en marché agité), sauf motif « gap »
 PART_ORDRES_AU_DELA = 0.01   # tolérance : 1 % des ordres (et au moins 3)
-RAPPORT_TAILLE_APRES_PERTE = 1.10   # taille moyenne après une perte / après un gain : au-delà (et net), c'est interdit
+RAPPORT_TAILLE_APRES_PERTE = 1.10   # hausse de taille (par rapport au trade précédent) après une perte / après un gain
 
 
 def controler(tr) -> list[str]:
@@ -125,14 +125,18 @@ def controler(tr) -> list[str]:
             inf.append(f"martingale : la taille augmente après {100 * part_p:.0f} % des pertes "
                        f"(contre {100 * part_g:.0f} % des gains)")
         elif nb_gains >= MIN_PERTES:
-            # lot augmenté après une perte : taille moyenne plus forte après une perte qu'après un gain
-            la = np.log(frac_o[connu & apres_perte])
-            lg = np.log(frac_o[connu & ~apres_perte])
+            # lot augmenté après une perte : la taille, rapportée à celle du trade qui vient de se clôturer, monte plus
+            # après une perte qu'après un gain. (Comparer les tailles elles-mêmes accuserait à tort une stratégie qui a
+            # deux sortes de trades, des gros et des petits, dont les uns gagnent plus souvent que les autres.)
+            variation = np.zeros(n)
+            variation[connu] = np.log(frac_o[connu] / frac_s[kk[connu]])
+            la = variation[connu & apres_perte]
+            lg = variation[connu & ~apres_perte]
             rapport = float(np.exp(la.mean() - lg.mean()))
             et = float(np.sqrt(la.var(ddof=1) / la.shape[0] + lg.var(ddof=1) / lg.shape[0]))
             z = (la.mean() - lg.mean()) / et if et > 0 else (np.inf if rapport > 1 else 0.0)
             if rapport > RAPPORT_TAILLE_APRES_PERTE and z > 3.0:
-                inf.append(f"martingale / lot augmenté après une perte : taille moyenne × {rapport:.2f} après une perte "
+                inf.append(f"martingale / lot augmenté après une perte : la taille monte de × {rapport:.2f} après une perte "
                            f"par rapport à après un gain")
 
     # --- grille / moyenne à la baisse et couverture d'une perte : besoin des positions ouvertes à chaque entrée

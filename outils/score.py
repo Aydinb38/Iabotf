@@ -24,7 +24,8 @@ Définition exacte utilisée ici (tous les montants sont en fraction du capital 
   SCORE = borne basse à 2,5 % (bootstrap stationnaire) du gain du jour à capital réinvesti :
           exp( borne basse de la moyenne de log(1 + gain du jour) ) − 1, en points de base (pb) du capital par jour.
   À score équivalent, la version qui fait le plus de trades gagnants (de taille normale) par jour l'emporte
-  (départage appliqué par outils/comparer.py).
+  (départage appliqué par outils/comparer.py). « Taille normale » : au moins 10 % de la taille de référence, qui est
+  la médiane des tailles pondérée par la taille — une poussière de trades minuscules ne compte pas, même nombreuse.
 
 Refus (verdict « REJET », score absent) :
   * colonne manquante, valeur absente ou non finie, frais négatifs, sens autre que +1 / −1, prix ou taille ≤ 0 ;
@@ -70,7 +71,7 @@ CAPITAL_REFERENCE = 2000.0
 PB = 1e4
 JOURS_MIN = 60              # en dessous, le score ne permet pas de conclure
 LEVIER_MAX = 20.0           # levier du compte visé sur les grands indices (entité européenne) : exposition / capital
-TAILLE_NORMALE = 0.10       # un trade « de taille normale » pèse au moins 10 % de la taille médiane des trades
+TAILLE_NORMALE = 0.10       # un trade « de taille normale » pèse au moins 10 % de la taille de référence des trades
 
 
 # ------------------------------------------------------------------ outils communs
@@ -192,6 +193,17 @@ def reconstruire_trades(te: np.ndarray, ts: np.ndarray, sens: np.ndarray) -> np.
         ident[o] = suivant + np.cumsum(nouveau) - 1
         suivant += int(nouveau.sum())
     return ident
+
+
+def taille_de_reference(tailles: np.ndarray) -> float:
+    """Taille « typique » des trades : médiane des tailles pondérée par la taille (la moitié du volume traité l'est
+    par des trades au moins aussi gros). Une poussière de trades minuscules, même plus nombreux que les vrais trades,
+    ne la déplace pas — alors qu'elle déplacerait la médiane simple."""
+    t = np.sort(np.asarray(tailles, dtype=np.float64))
+    if t.shape[0] == 0:
+        return 0.0
+    c = np.cumsum(t)
+    return float(t[min(t.shape[0] - 1, int(np.searchsorted(c, 0.5 * c[-1], side="left")))])
 
 
 def exposition_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray) -> float:
@@ -326,7 +338,7 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
     # trades de taille normale : les seuls comptés pour « le plus de trades gagnants par jour »
     if nt:
         taille = tg["taille"].to_numpy(np.float64)
-        normal = taille >= TAILLE_NORMALE * float(np.median(taille))
+        normal = taille >= TAILLE_NORMALE * taille_de_reference(taille)
         gagnants_jour = np.zeros(nj)
         np.add.at(gagnants_jour, np.searchsorted(tous, tg["jour"].to_numpy(np.int64)[gagnants & normal]), 1.0)
     else:

@@ -1,0 +1,17 @@
+=== terminal (logs) ===
+IO	0	05:20:11.349	Startup	successfully initialized from start config "C:\MT5\scalpia\test_officiel_modele1.ini"
+RH	0	05:20:11.571	Terminal	MetaTrader 5 x64 build 6415 started for MetaQuotes Ltd.
+PJ	0	05:20:11.572	Terminal	Windows 11 build 22000 on Wine 12.0-rc2 Linux 6.18.44-fc-v3140, 4 x Intel Xeon @ 2.10GHz, AVX2, 14 / 15 Gb memory, 26 / 251 Gb disk, GMT+0
+HE	0	05:20:11.572	Terminal	C:\MT5
+CP	0	05:20:11.572	Terminal	launched with C:\MT5\scalpia\test_officiel_modele1.ini
+NE	0	05:20:11.625	MCP	started on 127.0.0.1:22346
+PL	2	05:20:11.887	MQL5.community	authorization failed
+KG	2	05:20:16.972	Tester	tester not started because the account is not specified
+EL	2	05:20:16.972	Terminal	tester didn't start
+EI	0	05:20:17.843	Terminal	exit with code -1000012353
+RO	0	05:20:18.706	Terminal	stopped with 0
+QS	0	05:20:18.820	Terminal	shutdown with -1000012353 (tester not started because the account is not specified)
+=== testeur (Tester/logs) ===
+KQ	0	05:20:13.994	Tester	Local network farm switched off
+CJ	0	05:20:13.994	Tester	Cloud servers switched off
+KP	2	05:20:16.972	Tester	tester not started because the account is not specified

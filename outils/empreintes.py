@@ -37,8 +37,8 @@ JUGES = [
     "labo/moteur.py", "labo/moteur_ticks.py", "labo/etiquettes.py", "labo/couts.py", "labo/marche.py", "labo/horaires.py",
     "labo/calendrier.py", "labo/donnees/acces.py", "labo/donnees/convertir.py",
     "labo/config/decoupage.json", "labo/config/couts.json", "labo/config/moteur.json", "labo/config/horaires_fusion.json",
-    # la vérification du moteur rapide contre le moteur exact au tick
-    "outils/verif_moteur.py", "outils/calibrer_moteur.py",
+    # la vérification du moteur rapide contre le moteur exact au tick, et le rejeu au tick des champions
+    "outils/verif_moteur.py", "outils/calibrer_moteur.py", "outils/rejouer_ticks.py",
 ]
 
 # Sous-ensembles : un rapport long à refaire (calibrage du moteur, rejeu MQL5) reste valable tant que les fichiers

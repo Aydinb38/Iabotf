@@ -1,31 +1,32 @@
 {
  "juge": "outils/tests_pieges.py",
- "quand": "2026-12-18T16:54:32Z",
- "n_pieges": 60,
- "n_attrapes": 60,
+ "quand": "2026-12-19T05:32:52Z",
+ "n_pieges": 121,
+ "n_attrapes": 121,
  "tous_attrapes": true,
  "rates": [],
- "empreinte_juges": "afb5d8cc305773e6fe63c74dc3ba0e071f4793ff7b4e0e50647f96850157eb19",
+ "duree_s": 684,
+ "empreinte_juges": "cdad61fa723126afabbe1e51a799f53509f6efb7ef22795a02f4e633405b7393",
  "pieges": [
   {
    "nom": "A0 liste propre acceptée (le juge ne rejette pas tout)",
    "attrape": true,
-   "detail": "verdict OK"
+   "detail": "verdict OK, score 1.861 pb/j sur 150 journées"
   },
   {
    "nom": "A1 identité de la formule du §3",
    "attrape": true,
-   "detail": "moyenne 1.933333 pb = N × (WR×G − (1−WR)×P) 1.933333 pb"
+   "detail": "moyenne 3.733333 pb = N × (WR×G − (1−WR)×P) 3.733333 pb ; score prudent 1.861 < croissance 3.728 ≤ moyenne"
   },
   {
    "nom": "A2 martingale",
    "attrape": true,
-   "detail": "verdict REJET ; raisons : ['martingale : la taille augmente après 99 % des pertes (contre 0 % des gains)']"
+   "detail": "verdict REJET ; raisons : ['martingale : la taille augmente après 92 % des pertes (contre 0 % des gains)']"
   },
   {
    "nom": "A3 lot augmenté après une perte",
    "attrape": true,
-   "detail": "verdict REJET ; raisons : ['martingale / lot augmenté après une perte : taille moyenne × 1.50 après une perte par rapport à après un gain']"
+   "detail": "verdict REJET ; raisons : ['martingale / lot augmenté après une perte : la taille monte de × 1.49 après une perte par ']"
   },
   {
    "nom": "A4 stop absent",
@@ -45,7 +46,7 @@
   {
    "nom": "A7 stop caché (pertes bien au-delà du stop)",
    "attrape": true,
-   "detail": "verdict REJET ; raisons : ['stop caché : 29 pertes dépassent 1,5 fois la distance du stop sans gap']"
+   "detail": "verdict REJET ; raisons : ['stop caché : 29 sorties au-delà du stop de plus de la moitié de sa distance et de plus de ']"
   },
   {
    "nom": "A8 grille / moyenne à la baisse",
@@ -70,7 +71,7 @@
   {
    "nom": "A12 une perte ouverte compte comme une perte",
    "attrape": true,
-   "detail": "win rate 0.98 (49 gagnants sur 50)"
+   "detail": "verdict OK, win rate 0.9975 (399 gagnants sur 400)"
   },
   {
    "nom": "A13 exécution impossible (sortie avant l'entrée)",
@@ -80,12 +81,12 @@
   {
    "nom": "A14 trade découpé en plusieurs ordres = un seul trade",
    "attrape": true,
-   "detail": "1 trade pour 3 ordres, win rate 0.0"
+   "detail": "240 trades pour 242 ordres ; deux petits gains et une grosse perte = un perdant : win rate 0.9958333333333333"
   },
   {
    "nom": "A15 les jours sans trade comptent",
    "attrape": true,
-   "detail": "gain moyen 4.400 → 2.200 pb/j avec autant de journées vides"
+   "detail": "gain moyen 4.933 → 2.483 pb/j et score 3.528 → 1.373 quand la période passe de 150 à 298 journées"
   },
   {
    "nom": "A16 un trade ne gagne qu'après les frais",
@@ -95,7 +96,77 @@
   {
    "nom": "A17 un coup de chance isolé ne compte pas",
    "attrape": true,
-   "detail": "moyenne 4.00 pb/j mais score prudent 0.00"
+   "detail": "moyenne 4.00 pb/j mais score prudent -0.00"
+  },
+  {
+   "nom": "A18 valeur absente ou non finie (frais, taille, prix, instant, sens) : REJET, jamais une perte effacée",
+   "attrape": true,
+   "detail": "frais absents sur les pertes : rejeté | frais infinis : rejeté | taille absente sur les pertes : rejeté | prix de sortie absent sur les pertes : rejeté | instant de sortie absent : rejeté | sens absent : rejeté | spread payé absent : rejeté"
+  },
+  {
+   "nom": "A19 valeur absurde (frais négatifs, sens 1,9, taille nulle ou négative, prix nul, groupe vide, colonne retirée) : REJET",
+   "attrape": true,
+   "detail": "frais négatifs : rejeté | spread payé négatif : rejeté | sens 1,9 sur les pertes : rejeté | taille nulle sur les pertes : rejeté | taille négative : rejeté | prix de sortie nul : rejeté | instants non entiers : rejeté | groupe vide : rejeté | colonne du stop retirée : rejeté"
+  },
+  {
+   "nom": "A20 groupe déclaré sur des ordres séparés (les pertes fondues dans les gains) : REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['groupe déclaré sur des ordres qui ne se chevauchent pas : 150 groupes (un trade ne réunit ']"
+  },
+  {
+   "nom": "A21 ordres répétés sous un autre groupe : la taille double, pas le nombre de trades",
+   "attrape": true,
+   "detail": "1200 ordres → 600 trades (comme sans les doublons : 600) ; gagnants par jour 2.506666666666667 = 2.506666666666667"
+  },
+  {
+   "nom": "A22 poussière de trades minuscules (plus nombreux que les vrais) : le nombre de gagnants par jour ne monte pas",
+   "attrape": true,
+   "detail": "verdict OK  ; gagnants de taille normale par jour 2.506666666666667 (sans la poussière : 2.506666666666667) ; tous gagnants confondus 22.506666666666668"
+  },
+  {
+   "nom": "A23 taille × 400 : exposition au-dessus du levier du compte → REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['exposition simultanée 400.0 × le capital : au-dessus du levier du compte (20)']"
+  },
+  {
+   "nom": "A24 sans plafond de levier, la taille × 400 multiplie la moyenne mais fait fondre le capital : le score baisse",
+   "attrape": true,
+   "detail": "taille 1 : moyenne 2.22 pb/j, score 1.49 ; taille 400 : moyenne 887 pb/j, score -431.22933893102476"
+  },
+  {
+   "nom": "A25 taille × 1000 : deux pertes dans la journée ruinent le compte → REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['compte ruiné : une journée perd 200 % du capital']"
+  },
+  {
+   "nom": "A26 compte ruiné en cours de journée, même si la journée finit à zéro : REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['compte ruiné : une journée perd 100 % du capital']"
+  },
+  {
+   "nom": "A27 liste de journées trouée (les mauvaises journées retirées) : REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['liste de journées trouée : 5 jours ouvrables manquent entre 2024-03-18 et 2024-10-11 (ex. ']"
+  },
+  {
+   "nom": "A28 moins de 60 journées : pas de score, verdict TROP_COURT",
+   "attrape": true,
+   "detail": "40 journées : verdict TROP_COURT, score None"
+  },
+  {
+   "nom": "A29 ordres hors de la période annoncée : REJET",
+   "attrape": true,
+   "detail": "verdict REJET ; raisons : ['ordres hors de la période annoncée : 80 trades']"
+  },
+  {
+   "nom": "A30 journées dressées par le juge : jours de semaine sauf 25 décembre et 1ᵉʳ janvier ; un jour férié ordinaire compte",
+   "attrape": true,
+   "detail": "9 journées du 20 décembre au 5 janvier ; vendredi saint compté : True"
+  },
+  {
+   "nom": "A31 empreinte d'une table : la même pour une copie, différente dès qu'une valeur change",
+   "attrape": true,
+   "detail": "une sortie décalée d'un centième change l'empreinte"
   },
   {
    "nom": "B1 faux champion choisi parmi 200 stratégies au hasard",
@@ -103,29 +174,49 @@
    "detail": "sans correction 40/40 paraissent gagnants ; avec la correction du nombre d'essais 0/40"
   },
   {
-   "nom": "B2 un vrai avantage reste reconnu après correction",
+   "nom": "B2 variance des Sharpe déclarée minuscule : le plancher 1 / journées s'applique",
    "attrape": true,
-   "detail": "DSR 1.0000 (Sharpe/jour 0.273)"
+   "detail": "variance déclarée 1e-12, variance utilisée 0.0020 ; faux champions acceptés 0/40 ; essais mesurés sur 100 journées : barre 0.277 au lieu de 0.124"
   },
   {
-   "nom": "B3 la borne basse ne voit pas un gain là où il n'y en a pas",
+   "nom": "B3 un vrai avantage reste reconnu après correction ; exemple chiffré de l'en-tête exact",
    "attrape": true,
-   "detail": "6.7 % de fausses alertes (niveau visé 5 %)"
+   "detail": "DSR 1.0000 (Sharpe/jour 0.273) ; 2 000 essais sur 1 300 journées : barre 0.0956 par jour"
   },
   {
-   "nom": "B4 comparaison candidat / champion : le bruit ne passe pas, un vrai progrès passe",
+   "nom": "B4 la borne basse ne voit pas un gain là où il n'y en a pas (journées liées)",
    "attrape": true,
-   "detail": "faux progrès acceptés 9.0 % (niveau 10 %), vrais progrès vus 99.5 %"
+   "detail": "3.0 % de fausses alertes (niveau du juge 2.5 %, toléré 5 %)"
   },
   {
-   "nom": "B5 départage : à gain équivalent, plus de trades gagnants par jour ; jamais un score plus bas",
+   "nom": "B5 140 journées de scalpeur sans avantage (petits gains, rares grosses pertes) : moins de 5 % de faux gains",
    "attrape": true,
-   "detail": "règle du §3 appliquée"
+   "detail": "90 % de gagnants : 3.7 % ; 95 % de gagnants : 4.8 % ; 98 % de gagnants : 4.9 % (limite 5.6 % avec la marge de mesure)"
   },
   {
-   "nom": "B6 valeur p face au témoin",
+   "nom": "B6 comparaison candidat / champion : le bruit ne passe pas, un vrai progrès passe",
    "attrape": true,
-   "detail": "p = 1.0"
+   "detail": "faux progrès acceptés 5.8 % (première comparaison, seuil 5 %, limite 6.8 % avec la marge de mesure), vrais progrès vus 99.0 %"
+  },
+  {
+   "nom": "B7 vingt tours de huit variantes de pur bruit sur 150 journées : au plus 10 % des étapes voient un faux progrès (sans correction : presque toutes)",
+   "attrape": true,
+   "detail": "avec le rang et le nombre de variantes : 7.2 % des 400 étapes simulées (limite 13.0 % avec la marge de mesure) ; bootstrap seul, sans le test de Student par blocs : au moins 17.0 % ; sans aucune correction : 100.0 %"
+  },
+  {
+   "nom": "B8 le même écart passe à la première comparaison, pas s'il a été choisi parmi 200 variantes ni à la dixième comparaison",
+   "attrape": true,
+   "detail": "p = 0.0014 : seuil 0.0500 → accepté ; parmi 200 variantes p corrigée 0.240 → refusé ; 10e comparaison seuil 0.00091 → refusé ; somme de tous les seuils d'une étape 0.1000 < 0.1"
+  },
+  {
+   "nom": "B9 valeur p face au témoin ; un score absent ou non fini ne bat personne",
+   "attrape": true,
+   "detail": "p = 1.0 pour un score sous le témoin ; p = 1 pour un score absent, non fini, ou un témoin vide"
+  },
+  {
+   "nom": "B10 compte ruiné, valeur non finie ou séries non alignées : erreur ; mêmes entrées, mêmes chiffres",
+   "attrape": true,
+   "detail": "refus : [True, True, True, True] ; relance identique : True"
   },
   {
    "nom": "C1 objectif seulement touché : pas de sortie gagnante",
@@ -143,9 +234,9 @@
    "detail": "stop à 90,5 exécuté à 79.5"
   },
   {
-   "nom": "C4 délai d'exécution : entrée au prix suivant, pas au prix vu",
+   "nom": "C4 délai d'exécution : entrée à la dernière cotation de la seconde de décision, pas au prix vu",
    "attrape": true,
-   "detail": "entrée à 103.5"
+   "detail": "prix vu 100.5, entrée à 103.5"
   },
   {
    "nom": "C5 marché immobile : on perd exactement le spread",
@@ -158,7 +249,12 @@
    "detail": "issue : stop"
   },
   {
-   "nom": "C7 stop invalide (dans le spread) : ordre refusé",
+   "nom": "C7 niveau déjà dépassé à l'exécution : fermé aussitôt, le spread est perdu, jamais un gain",
+   "attrape": true,
+   "detail": "issue : ferme_aussitot, résultat -1.0 point"
+  },
+  {
+   "nom": "C7b distance demandée sous le minimum du broker : ordre non envoyé",
    "attrape": true,
    "detail": "issue : non_execute"
   },
@@ -168,139 +264,349 @@
    "detail": "issue : non_execute"
   },
   {
-   "nom": "C9 stop dans la seconde : exécuté au stop moins le glissement",
+   "nom": "C9 stop dans une seconde dense : exécuté au stop moins le glissement",
    "attrape": true,
    "detail": "stop à 90,5 exécuté à 89.8"
   },
   {
+   "nom": "C10 stop touché dans une seconde à 1 ou 2 ticks : payé à l'extrême de la seconde",
+   "attrape": true,
+   "detail": "stop à 90,5, plus bas 87,5 : exécuté à [87.5, 87.5]"
+  },
+  {
+   "nom": "C11 sortie au temps au-delà de l'objectif : plafonnée à l'objectif",
+   "attrape": true,
+   "detail": "objectif 105,5, cotation 129,5 à l'échéance : sortie à 105.5 (objectif) et 105.5 (temps)"
+  },
+  {
+   "nom": "C12 marché sans glissement, sans nombre de ticks ou sans spread, ordres sans heure limite : erreur",
+   "attrape": true,
+   "detail": "refus : [True, True, True, True, True] (gliss, n, demi, t_limite, échelle sans gliss)"
+  },
+  {
+   "nom": "C13 ordre décidé dans la seconde où la position précédente se ferme : non pris",
+   "attrape": true,
+   "detail": "première position fermée à la seconde de la 2e décision ; ordres pris : [True, False]"
+  },
+  {
+   "nom": "C14 objectif et stop touchés exactement (prix non représentables) : objectif non exécuté, stop déclenché",
+   "attrape": true,
+   "detail": "moteur rapide : 0 objectif(s) à tort, 2000/2000 stops ; moteur au tick : 0 objectif(s) à tort, 2000/2000 stops"
+  },
+  {
+   "nom": "C15 arrêt de cotation juste après la décision : échelle = moteur, stop payé au prix de reprise",
+   "attrape": true,
+   "detail": "silence 10 s : moteur -21.0, échelle -21.0, fin de cotation 4012 s après la décision | silence 900 s : moteur -21.0, échelle -21.0, fin de cotation 2 s après la décision"
+  },
+  {
+   "nom": "C16 ajout à une position en perte au tick de décision : refusé même si le prix remonte pendant le délai",
+   "attrape": true,
+   "detail": "position en perte au tick puis hausse : [True, False] ; position en gain au tick puis baisse : [True, True]"
+  },
+  {
    "nom": "D1 des trades au hasard sont rejetés",
    "attrape": true,
-   "detail": "objectif 8×spread stop 8×spread : OK, score -38.53044349686237 pb/j, win rate 0.4240506329113924, p témoin 0.3564356435643564 | objectif 4×spread stop 20×spread : OK, score -40.7124592275806 pb/j, win rate 0.7189922480620154, p témoin 0.39603960396039606 | objectif 20×spread stop 6×spread : OK, score -33.6332039739791 pb/j, win rate 0.23130193905817176, p témoin 0.16831683168316833"
+   "detail": "objectif 8×spread stop 8×spread : OK, score -34.12789614894869 pb/j, win rate 0.4085315832649713, p témoins 0.8955223880597015 | objectif 4×spread stop 20×spread : OK, score -27.962485366633615 pb/j, win rate 0.7262110726643599, p témoins 0.04477611940298507 | objectif 20×spread stop 6×spread : OK, score -31.062284434722176 pb/j, win rate 0.22966708807416772, p témoins 0.7711442786069652"
   },
   {
    "nom": "D2 objectif minuscule et stop immense : gros win rate, mais rejeté",
    "attrape": true,
-   "detail": "win rate 0.880 (témoin 0.870, équilibre 0.935), score -37.20 pb/j"
+   "detail": "win rate 0.869 (témoin 0.876, équilibre 0.948), score -44.31129528658804 pb/j"
   },
   {
-   "nom": "D3 une stratégie qui lit le futur est détectée",
+   "nom": "D3 stops serrés (2 à 8 spreads) sur vraies données : le juge rend un score, pas un faux « stop caché »",
    "attrape": true,
-   "detail": "score apparent 61.8 pb/j, win rate 0.586 ; test de causalité : 3 écart(s) sur 8 coupes"
+   "detail": "stop 2 spreads : score rendu ; stop 3 spreads : score rendu ; stop 5 spreads : score rendu ; stop 8 spreads : score rendu ; dernier cas : 2214 trades, verdict OK "
   },
   {
-   "nom": "D4 une stratégie honnête n'est pas accusée à tort",
+   "nom": "D4 stop de 2 spreads pendant deux semaines très agitées (mars 2020) : pas de faux « stop caché »",
    "attrape": true,
-   "detail": "6342 décisions, 0 écart"
+   "detail": "1496 trades ; spread moyen à la décision 1.07 points ; pire dépassement du stop : 3.0 spreads ; infractions : aucune"
   },
   {
-   "nom": "D5 des variables calculées avec le futur sont détectées (et pas les honnêtes)",
+   "nom": "D5 décision à 15:45 à New York un jour où la source s'arrête vers 16:00 : la limite officielle ferme avant l'arrêt",
    "attrape": true,
-   "detail": "variables tricheuses : 8 écart(s) ; variables honnêtes : 0"
+   "detail": "4 jours ; la source s'arrête 839 s après la décision ; fin utilisable 839 s après, sortie forcée 779 s après (issues : ['fin_seance']) ; un trade de 30 minutes n'est pas admis, un trade de 5 minutes l'est"
   },
   {
-   "nom": "D6 le témoin reconnaît un vrai avantage d'entrée (il n'est pas aveugle)",
+   "nom": "D6 une stratégie qui lit le futur est détectée",
    "attrape": true,
-   "detail": "p = 0.010, win rate 0.586 contre 0.379 au hasard"
+   "detail": "score apparent 75.32192974624931 pb/j, win rate 0.59169578964886 ; test de causalité : 64 écart(s) en 128 essais"
   },
   {
-   "nom": "D7 le témoin garde les mêmes heures de la journée",
+   "nom": "D7 le témoin reconnaît un vrai avantage d'entrée (il n'est pas aveugle)",
    "attrape": true,
-   "detail": "heures identiques : True ; trades du témoin 7562 contre 7694"
+   "detail": "p = 0.0050, win rate 0.592 contre 0.372 au hasard ; gain 88.2 pb/j contre -113.0 pour le meilleur vingtième des témoins"
   },
   {
-   "nom": "E1 lecture de la zone scellée refusée",
+   "nom": "D8 les témoins rejouent à peu près autant de trades que la stratégie",
    "attrape": true,
-   "detail": "Données scellées (à partir du 2026-06-01) : accès refusé tant que l'étape 10 ne les a pas "
+   "detail": "trades des témoins : 11775 et 11773 contre 12018 ordres de la stratégie ; ordres tombés hors des heures admises : 52 en moyenne"
   },
   {
-   "nom": "E2 lecture à cheval sur la zone scellée refusée",
+   "nom": "D9 une stratégie honnête n'est pas accusée à tort",
    "attrape": true,
-   "detail": "Données scellées (à partir du 2026-06-01) : accès refusé tant que l'étape 10 ne les a pas "
+   "detail": "962 décisions, 126 essais, 0 écart"
   },
   {
-   "nom": "E3 aucun fichier scellé dans les dossiers de recherche",
+   "nom": "D10 le futur lu est détecté quelle que soit la forme de la sortie (tableau à colonnes, Series, listes, nombre seul)",
    "attrape": true,
-   "detail": "0 fichier(s) mal rangé(s)"
+   "detail": "DataFrame : détecté ; Series : détecté ; listes : détecté ; nombre seul : détecté ; sorties honnêtes sous les mêmes formes : DataFrame acceptée, Series acceptée, listes acceptée ; sortie sans colonne de temps : sortie non comparable : sortie de type ndarray : il faut un "
   },
   {
-   "nom": "E4 ouverture seulement à l'étape 10, avec le bot figé, une seule fois",
+   "nom": "D11 lire le glissement de la seconde de décision, ou l'heure de la cotation suivante, est détecté",
    "attrape": true,
-   "detail": "4/4 tentatives interdites refusées ; état final UTILISE"
+   "detail": "glissement : 1 écart(s) en 3 essais ; cotation suivante : 1 écart(s) en 3 essais"
   },
   {
-   "nom": "F1 deux échecs identiques : la même approche est interdite",
+   "nom": "D12 triche sur une décision sur dix : détectée dans au moins 19 variantes sur 20",
    "attrape": true,
-   "detail": "troisième essai refusé"
+   "detail": "20/20 variantes détectées ; essais avant détection : [1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 8, 9, 10, 16, 21, 22, 27, 40, 45, 77]"
   },
   {
-   "nom": "F2 une idée ratée ne revient que si quelque chose d'important a changé",
+   "nom": "D13 des variables calculées avec le futur sont détectées (et pas les honnêtes)",
    "attrape": true,
-   "detail": "accepté seulement avec --changement"
+   "detail": "variables tricheuses : 1 écart(s) ; variables honnêtes : 0 sur 128 essais"
   },
   {
-   "nom": "F3 plus de progrès : une autre famille d'idées est imposée",
+   "nom": "D14 un marché qui porte une colonne que le test ne sait pas modifier est refusé (pas déclaré « sans futur »)",
    "attrape": true,
-   "detail": "famille « ouverture » refusée après 3 tours sans progrès, famille « vwap » acceptée"
+   "detail": "marché refusé : colonnes que le test ne sait pas modifier : carnet"
   },
   {
-   "nom": "F4 « AMÉLIORÉ » exige la comparaison du juge, et qu'elle donne le candidat gagnant",
+   "nom": "D15 le témoin garde l'heure de New York à la seconde près, même à travers le changement d'heure du 10 mars",
    "attrape": true,
-   "detail": "sans preuve refusé : True ; comparaison perdue refusée : True ; comparaison gagnée acceptée : True"
+   "detail": "12018 décisions déplacées, dont 5929 à travers le changement d'heure : heures locales identiques : True"
   },
   {
-   "nom": "F5 pas de verdict sans rapport réellement produit",
+   "nom": "D16 un indice européen est rejoué à la même heure de Francfort, pas de New York (les deux places ne changent pas d'heure le même jour)",
    "attrape": true,
-   "detail": "rapport absent ou introuvable : refusé"
+   "detail": "09:05 à Francfort le 5 mars → 09:05 à Francfort le 20 mars (04:05 à New York) ; places : {'DE30': 'UE', 'USTEC': 'NY', 'AUS200': 'SYD', 'JP225': 'UTC'}"
   },
   {
-   "nom": "F6 une panne ne compte jamais comme une réussite",
+   "nom": "D17 acheter toujours dans un marché qui monte bat le témoin « jour et sens », pas le témoin « jour seul » : aucun mérite reconnu",
    "attrape": true,
-   "detail": "verdicts : {'AMÉLIORÉ': 1, 'RIEN DE MIEUX': 3, 'BLOQUÉ': 1, 'PANNE': 1}"
+   "detail": "score 33.87948302610705 pb/j ; p face au témoin jour et sens 0.0050, face au témoin jour seul 0.348 ; bat le hasard : False"
   },
   {
-   "nom": "F7 tous les essais sont comptés, ratés compris",
+   "nom": "D18 un seul témoin, moins de 200 tirages ou trop de tirages ratés : la stratégie « ne bat pas le hasard »",
    "attrape": true,
-   "detail": "6 tours, 12 essais comptés"
+   "detail": "un seul témoin : il faut les deux témoins : jour_et_sens et jour_seul ; 150 tirages : refusé ; 50 tirages ratés sur 200 : refusé ; les deux témoins complets : accepté ; score refusé ou absent : refusé"
   },
   {
-   "nom": "G1 un juge modifié est vu par les empreintes",
+   "nom": "D19 témoin tiré sans les réglages du moteur, sans les tailles, ou avec d'autres tailles que la stratégie : erreur",
    "attrape": true,
-   "detail": "écarts : ['outils/score.py']"
+   "detail": "refus (réglages absents, réglages incomplets, taille absente, taille nulle, tailles différentes de la table, table sans instant de décision, mode inconnu) : [True, True, True, True, True, True, True]"
   },
   {
-   "nom": "G2 pas de regel sans motif écrit",
+   "nom": "D20 rejeu au tick des ordres du champion : une liste qui gagne vraiment tient, une liste au hasard ne tient pas, et les deux moteurs racontent la même histoire",
    "attrape": true,
-   "detail": "regel refusé avec un motif trop court"
+   "detail": "liste gagnante : 12018 décisions, 75.32 pb/j avec le moteur rapide, 78.45 pb/j au tick (4089532 ticks relus), même issue pour 99.8% des ordres, écart moyen -0.031 spread ; liste au hasard : -34.13 puis -34.02 pb/j, écart moyen -0.001 spread : ['score au tick négatif ou nul : -34.023 pb/j']"
   },
   {
-   "nom": "G3 porte fermée quand les preuves manquent",
+   "nom": "D21 les décisions données au rejeu doivent redonner la liste d'ordres du champion : liste embellie, écourtée, grossie, étrangère, décisions triées ou changées : refus",
    "attrape": true,
-   "detail": "8 lignes fausses sur 8"
+   "detail": "8/8 trucages refusés (4907 ordres perdants sur 12018)"
   },
   {
-   "nom": "G4 « limite atteinte » refusée sans tentatives nombreuses, ni pour la reproductibilité ou les juges",
+   "nom": "D22 une liste choisie là où le moteur rapide se trompe en bien (il gagne, l'exécution exacte perd) : score rapide positif, mais elle ne tient pas au tick",
    "attrape": true,
-   "detail": "limite déclarée après zéro tour : refusée"
+   "detail": "133 ordres choisis sur 80471 (0.17%) ; moteur rapide : win rate 100%, score +0.90 pb/j ; au tick : win rate 0%, score -1.96 pb/j ; écart moyen +2.53 spread par ordre : ['score au tick négatif ou nul : -1.962 pb/j']"
   },
   {
-   "nom": "G5 verdict final : VALIDÉ seulement si les dix lignes sont vraies",
+   "nom": "D23 une position à la fois dans le rejeu : une décision prise pendant que la position exacte est encore ouverte n'est pas rejouée (même règle que le laboratoire, y compris à la seconde de la sortie)",
    "attrape": true,
-   "detail": "tout bon : VALIDÉ ; une ligne fausse à la fois : 10/10 donnent NON VALIDÉ ; MT5 à faire par le propriétaire : NON VALIDÉ"
+   "detail": "six cas à la main : une position [1, 0, 0, 0, 0, 1], deux positions [1, 1, 1, 0, 0, 1], ordre d'arrivée mélangé : même réponse ; sur 84458 ordres au hasard : 72374 gardés par le juge, 72374 par le laboratoire, identiques : True"
   },
   {
-   "nom": "G6 reproductibilité : un chiffre qui bouge d'un millionième est vu",
+   "nom": "D24 le délai d'exécution compte dans le rejeu : avec une minute de délai, l'avantage de la liste gagnante (qui demande d'entrer tout de suite) ne tient plus",
    "attrape": true,
-   "detail": "écart relatif de 1e-6 détecté ; date ignorée"
+   "detail": "délai de référence 250 ms : 78.45 pb/j au tick ; délai de 60 s : -123.3935148766172 pb/j pour 75.32 avec le moteur rapide : ['score au tick négatif ou nul : -123.394 pb/j']"
   },
   {
-   "nom": "G7 stabilité : un pic isolé, une période qui efface tout ou une zone de contrôle perdante sont refusés",
+   "nom": "D25 la commande du juge rend le même verdict que la fonction et signe son rapport (juges actuels, liste d'ordres du champion) : code 0 si la liste tient, 1 sinon",
    "attrape": true,
-   "detail": "plateau True ; pic False ; mauvaise période False ; contrôle perdant False ; faux voisin False"
+   "detail": "liste gagnante : code 0, 78.44870313206977 pb/j au tick (fonction : 78.44870313206977) ; liste au hasard : code 1, -34.022658124149025 pb/j ; liste rejouée au tick gardée et relue par le juge du score : 78.44870313206977 pb/j"
   },
   {
-   "nom": "G8 comparaison : l'identique ne gagne pas, la triche est rejetée, un vrai progrès gagne",
+   "nom": "E1 toute lecture qui touche la zone scellée est refusée, et la tentative est consignée",
    "attrape": true,
-   "detail": "identique → champion ; progrès → candidat ; sans stop → champion"
+   "detail": "mois scellé : refusée ; à cheval sur la frontière : refusée ; par le marché habillé : refusée ; ticks du mois scellé : refusée ; une seconde au-delà de la frontière : refusée ; 5 tentatives consignées"
+  },
+  {
+   "nom": "E2 aucun fichier d'un mois scellé hors du dossier scellé",
+   "attrape": true,
+   "detail": "0 fichier(s) mal rangé(s) ; 70 fichiers de mois scellés dans donnees/scelle"
+  },
+  {
+   "nom": "E3 ouverture du scellé : seulement à l'étape 10, avec le bot figé et la période annoncée d'avance, une seule fois",
+   "attrape": true,
+   "detail": "hors de l'étape 10 : refusée ; sans empreinte du bot : refusée ; sans période annoncée : refusée ; période qui ne part pas du premier jour scellé : refusée ; période vide : refusée ; période mal écrite : refusée ; deuxième ouverture : refusée ; lecture après usage : refusée ; période inscrite à l'ouverture : ['2026-06-01', '2026-12-18'] ; état final UTILISE"
+  },
+  {
+   "nom": "E4 zone de contrôle : lecture refusée sans regard déclaré ; chaque regard est compté une fois (pas une fois par fichier lu)",
+   "attrape": true,
+   "detail": "lecture sans regard : refusée ; marché habillé sans regard : refusée ; ticks sans regard : refusée ; regard sans motif : refusée ; regard mal formé : refusée ; une seconde au-delà du début de la zone : refusée ; trois lectures d'un même contrôle : 1 regard ; deux autres contrôles : 3 regards au total"
+  },
+  {
+   "nom": "E5 frontières des zones au début d'une journée de séance (17:00 à New York la veille) : aucune journée à cheval sur deux zones",
+   "attrape": true,
+   "detail": "zone scellée à partir du 2026-05-31 21:00 UTC, zone de contrôle à partir du 2025-11-30 22:00 UTC ; 576 instants autour des frontières : même zone par l'instant et par la journée"
+  },
+  {
+   "nom": "E6 les pièges n'écrivent rien dans le vrai registre du scellé",
+   "attrape": true,
+   "detail": "registre identique avant et après (988 octets) ; état : VERROUILLE, 0 ouverture"
+  },
+  {
+   "nom": "F1 deux échecs identiques : la même approche est interdite, sauf si l'on écrit ce qui a changé",
+   "attrape": true,
+   "detail": "troisième essai identique : code 4 (REFUS : approche interdite : déjà 2 échecs identiques (tours [1, 2]). ) ; avec un changement écrit : code 0"
+  },
+  {
+   "nom": "F2 trois tours sans progrès dans une famille : une autre famille d'idées est imposée",
+   "attrape": true,
+   "detail": "même famille : code 4 (REFUS : plus de progrès dans la famille « famille A » (3 tours sans amélioration) ; autre famille : code 0"
+  },
+  {
+   "nom": "F3 le pari et la condition d'abandon s'écrivent avant le test",
+   "attrape": true,
+   "detail": "sans pari : code 4 ; sans condition d'abandon : code 4"
+  },
+  {
+   "nom": "F4 chaque verdict exige un rapport réel ; « AMÉLIORÉ » n'est jamais cru sur parole ; une panne n'est ni un progrès ni un échec",
+   "attrape": true,
+   "detail": "verdict sans rapport : code 4 ; rapport introuvable : code 4 ; verdict inventé : code 4 ; tour inconnu : code 4 ; « AMÉLIORÉ » sur parole (rapport écrit à la main, sans liste d'ordres) : code 4 ; panne sans rapport : code 0 ; tour déjà fermé : code 4 ; comptes {'AMÉLIORÉ': 0, 'RIEN DE MIEUX': 3, 'BLOQUÉ': 1, 'PANNE': 1}"
+  },
+  {
+   "nom": "F5 premier champion : déclaré avec --premier, et seulement si le juge du score rend le verdict OK",
+   "attrape": true,
+   "detail": "sans --premier : code 4 ; premier champion refusé par le juge (stop absent) : code 4 ; premier champion trop court : code 4 ; liste d'ordres introuvable : code 4 ; bonne liste avec --premier : code 0"
+  },
+  {
+   "nom": "F6 les scores du journal sont ceux du juge, jamais ceux du rapport écrit à la main",
+   "attrape": true,
+   "detail": "le rapport annonçait 999 ; score inscrit 0.6616190454392271 = score du juge 0.6616190454392271"
+  },
+  {
+   "nom": "F7 un candidat qui ne fait pas mieux que le champion ne peut pas être déclaré « AMÉLIORÉ »",
+   "attrape": true,
+   "detail": "« AMÉLIORÉ » : code 4 (REFUS : le juge ne donne pas le candidat gagnant (décision : 'champion' — pas d'améliorati) ; fermé « RIEN DE MIEUX » : code 0 ; le champion reste celui du tour 5"
+  },
+  {
+   "nom": "F8 le rang de la comparaison et le nombre de variantes essayées sont comptés par la machine, pas déclarés",
+   "attrape": true,
+   "detail": "comparaison de rang 1, candidat choisi parmi 8 variantes (seuil 0.0250) ; compteur : 11 essais"
+  },
+  {
+   "nom": "F9 un vrai progrès est accepté, et le champion change",
+   "attrape": true,
+   "detail": "code 0 TOUR 7 FERMÉ : AMÉLIORÉ (durée 0 s, essais comptés pendant le tour : 12) ; score 0.6616190454392271 → 9.595875820951523 pb/j ; comparaison de rang 2 ; reculs : []"
+  },
+  {
+   "nom": "F10 le score monte mais une autre mesure recule : « AMÉLIORÉ » exige une phrase qui l'accepte",
+   "attrape": true,
+   "detail": "sans phrase : code 4 (REFUS : le score monte mais d'autres mesures reculent (trades_par_jour) : écrire pourquoi c'est acce) ; phrase d'un mot : code 4 ; phrase écrite : code 0"
+  },
+  {
+   "nom": "F11 liste du champion changée après son couronnement, candidat jugé sur d'autres journées, second « premier champion » : refusés",
+   "attrape": true,
+   "detail": "champion échangé : code 4 (REFUS : la liste d'ordres du champion (tables/moins.parquet) est absen) ; autres journées : code 4 (REFUS : le juge ne donne pas le candidat gagnant (décision : 'indeterminee' — ch) ; --premier une seconde fois : code 4"
+  },
+  {
+   "nom": "F12 étapes sans liste d'ordres (1, 9, 10, 11) : « AMÉLIORÉ » exige le rapport d'un juge figé qui dit « ok »",
+   "attrape": true,
+   "detail": "rapport d'un inconnu : code 4 ; juge figé qui ne dit pas ok : code 4 ; ok écrit en toutes lettres : code 4 ; fichier illisible : code 4 ; rapport d'un juge figé : code 0"
+  },
+  {
+   "nom": "F13 un tour vit sur sa branche git : raté → changement annulé entièrement (les rapports restent) ; gardé → fusionné",
+   "attrape": true,
+   "detail": "tour raté sur exp/e3-t001 : code « version 1 », rapport gardé : True, retour sur « principale » ; tour gardé : code « version 3 (essai gardé) » sur « principale » TOUR 2 FERMÉ : AMÉLIORÉ (durée 0 s, essais comptés pendant l"
+  },
+  {
+   "nom": "G1 un juge modifié d'un seul octet, ou retiré, après le gel est vu ; l'empreinte d'un groupe ne bouge que si un de ses fichiers bouge",
+   "attrape": true,
+   "detail": "avant : intacts True ; score.py modifié : écarts ['outils/score.py'], groupe « moteur » inchangé : True ; un octet dans moteur.py : groupe « moteur » changé : True, groupe « moteur_ticks » inchangé : True ; juge retiré : 3 écarts ; gel sans les juges : refusé : True"
+  },
+  {
+   "nom": "G2 un juge ne se regèle qu'avec un motif écrit, et chaque regel reste dans l'historique",
+   "attrape": true,
+   "detail": "second gel sans dire « regel » : refusé : True ; regel sans motif écrit : refusé : True ; regel motivé : accepté, 1 regel noté avec 2 fichiers changés ; regel sans changement : refusé : True"
+  },
+  {
+   "nom": "G3 porte d'une étape : fermée quand il n'y a rien, ouverte quand tout est vrai (étape honnête construite de bout en bout)",
+   "attrape": true,
+   "detail": "dossier vide : 10 lignes fausses sur 10 ; étape honnête : 10 lignes vraies sur 10, lignes fausses : aucune"
+  },
+  {
+   "nom": "G4 une seule ligne fausse ferme la porte : défi, stabilité, reproductibilité, juges, champion, compteur des essais, pièces",
+   "attrape": true,
+   "detail": "26/26 tricheries ferment la porte ; tout remis en place : porte de nouveau ouverte : True"
+  },
+  {
+   "nom": "G5 « limite atteinte » : acceptée seulement après des tentatives nombreuses et variées, écrite en clair, jamais pour la reproductibilité ni les juges",
+   "attrape": true,
+   "detail": "déclarée après sept tours seulement : refusée : True ; la ligne fausse n'est pas celle déclarée : refusée : True ; explication de quelques mots : refusée : True ; preuve introuvable : refusée : True ; aucune preuve : refusée : True ; reproductibilité fausse, même déclarée : refusée : True ; juge modifié, même déclaré : refusée : True ; douze tours, 6 familles, explication et preuve : porte franchie par « limite atteinte » : True"
+  },
+  {
+   "nom": "G6 verdict final : VALIDÉ quand les dix lignes sont vraies, recalculées par le juge à partir des pièces",
+   "attrape": true,
+   "detail": "verdict VALIDÉ ; lignes fausses : aucune ; score 8.91 pb/j, p témoins 0.0050, DSR 1.0000, frais durs 8.11 pb/j"
+  },
+  {
+   "nom": "G7 verdict final : une seule ligne fausse suffit à rendre NON VALIDÉ (dix lignes, une tricherie à la fois)",
+   "attrape": true,
+   "detail": "26/26 tricheries donnent NON VALIDÉ sur la bonne ligne ; gain mince : score 0.7461511491459546, DSR 0.918001866773347 ; bot perdant → lignes [1, 2, 3, 4, 5, 6, 7, 10] | période jugée raccourcie après coup (autre que celle annoncée à l'ouverture) → lignes [1, 4, 7, 10] | des témoins au hasard font aussi bien que le bot → lignes [2] | 150 tirages par témoin au lieu de 200 → lignes [2]"
+  },
+  {
+   "nom": "G8 verdict final : « en attente du propriétaire » seulement si l'épreuve MT5 est la seule ligne manquante — et le verdict reste NON VALIDÉ",
+   "attrape": true,
+   "detail": "seule la ligne 10 manque : NON VALIDÉ, en attente : True ; bot perdant en plus : NON VALIDÉ, en attente : False"
+  },
+  {
+   "nom": "G9 verdict final : les chiffres tout faits glissés dans les pièces sont ignorés ; des pièces absentes ou tordues donnent NON VALIDÉ, jamais une erreur",
+   "attrape": true,
+   "detail": "bot perdant accompagné de « score 99, DSR 1, témoin p 0,001 » : NON VALIDÉ ; pièces tordues : 6/6 rendent NON VALIDÉ sans planter"
+  },
+  {
+   "nom": "G10 porte de l'étape 10 : le verdict est relancé à partir des pièces ; une pièce, un verdict ou un bot changés après coup ferment la porte",
+   "attrape": true,
+   "detail": "dossier honnête : verdict VALIDÉ, porte franchie : True ; 8/8 retouches ferment la porte"
+  },
+  {
+   "nom": "G11 reproductibilité : un chiffre qui bouge d'un millionième est vu ; la date du rapport est ignorée",
+   "attrape": true,
+   "detail": "un chiffre bouge d'un millionième : 1 écart ; une valeur dans une liste : 1 écart ; une liste plus courte : 1 écart ; une clé d'un seul côté : 1 écart ; un texte changé : 1 écart ; vrai devenu faux : 1 écart ; un nombre devenu texte : 1 écart ; seule la date change : 0 écart"
+  },
+  {
+   "nom": "G12 reproductibilité : le juge relance lui-même les commandes et compare les listes d'ordres ligne à ligne",
+   "attrape": true,
+   "detail": "identique : 0 écart(s) ; un prix à un millionième près : 1 écart(s) ; une ligne en moins : 1 écart(s) ; une colonne en plus : 1 écart(s) ; un motif changé : 1 écart(s) ; un drapeau changé : 1 écart(s) ; relance fidèle : identique True ; la relance donne une autre liste d'ordres : identique False ; la relance échoue : identique False ; la relance n'écrit rien : identique False ; commande sans fichier de sortie : identique False ; la liste du champion n'est pas parmi les fichiers relancés : identique False ; fiche de relance absente : identique False ; aucun champion couronné pour l'étape : identique False ; liste du champion changée depuis son couronnement : identique False"
+  },
+  {
+   "nom": "G13 stabilité : pic isolé, voisin perdant, mauvaise période, zone de contrôle perdante / courte / faible, voisins faux ou d'un seul côté : refusés",
+   "attrape": true,
+   "detail": "16/16 cas refusés ; 4/4 cas honnêtes acceptés"
+  },
+  {
+   "nom": "G14 stabilité : la liste des réglages vient du fichier de configuration du champion (aucun oubli possible), et chaque regard sur la zone de contrôle compte pour un essai",
+   "attrape": true,
+   "detail": "réglages extraits : ['heures[0]', 'heures[1]', 'ia.arbres', 'ia.seuil', 'sl', 'tp'] ; constantes déclarées : ['graine', 'version'] ; réglage « ia.seuil » sans voisin : stable = False ; regards comptés : 0 → 1 (deux contrôles le même jour) → 2 (autre étape)"
+  },
+  {
+   "nom": "G15 comparaison : l'identique ne gagne pas, le tricheur est rejeté, un vrai progrès gagne, personne ne gagne par forfait ni sur vingt journées",
+   "attrape": true,
+   "detail": "identique → champion ; tricheur (stop absent) → champion ; vrai progrès → candidat ; champion refusé par le juge → indeterminee ; vingt journées différentes seulement → champion ; moins de trades, score plus haut → candidat ; reculs listés : ['trades_par_jour']"
+  },
+  {
+   "nom": "G16 départage du §3 : à gain égal, plus de trades gagnants l'emporte — jamais avec un gain plus bas, des trades en poussière, ou sous le champion de référence",
+   "attrape": true,
+   "detail": "même gain, plus de trades gagnants → candidat ; plus de trades gagnants, mais gain plus bas → champion ; trades gagnants en poussière (taille négligeable) → champion ; départage, mais score sous celui du champion de référence → champion ; départage : écart de gain 0.0122 pb/j (p 0.449), 2.13 trades gagnants de plus par jour (p 0.00002)"
+  },
+  {
+   "nom": "G17 livraison : sans portes franchies, sans épreuve, sans zip, rien n'est livrable",
+   "attrape": true,
+   "detail": "25 lignes fausses sur 26 ; seule ligne vraie : ['Juges intacts'] ; porte 11 franchie : False"
   },
   {
    "nom": "H1 un tick aberrant ou un spread négatif est retiré avant tout test",

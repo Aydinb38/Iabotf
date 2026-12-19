@@ -139,7 +139,7 @@ def verifier(racine: Path = RACINE) -> dict:
     ligne("Outils de suivi présents", (racine / "outils" / "analyser_demo.py").exists() and (racine / "reentrainer").is_dir()
           and (racine / "docs" / "A_FAIRE_PAR_MOI.md").exists(), "outils/analyser_demo.py, reentrainer/, docs/A_FAIRE_PAR_MOI.md")
     # 7. juges
-    v = empreintes.verifier(racine)
+    v = empreintes.verifier(racine, racine / "docs" / "EMPREINTES.json")
     ligne("Juges intacts", v["intacts"], f"écarts : {v['ecarts'] or 'aucun'} ; regels notés : {v.get('regels', 0)}")
     tout = all(x["ok"] for x in L)
     partielle = tout and bool(a_faire)

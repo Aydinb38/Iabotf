@@ -224,9 +224,10 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
 
     d = essayer(dsr, {"dsr": float("nan")}) if ok_juge else {"dsr": float("nan")}
     v_dsr = d.get("dsr")
+    n_comptes = int((d.get("compte") or {}).get("n_essais") or 0)     # un journal des essais vide ne vaut jamais « vrai »
     ligne(3, "Résiste à la correction du nombre d'essais",
-          isinstance(v_dsr, float) and math.isfinite(v_dsr) and v_dsr >= SEUIL_DSR and int(d.get("n_essais") or 0) >= 1,
-          f"Deflated Sharpe Ratio = {v_dsr} avec {d.get('n_essais')} essais comptés automatiquement "
+          isinstance(v_dsr, float) and math.isfinite(v_dsr) and v_dsr >= SEUIL_DSR and n_comptes >= 1,
+          f"Deflated Sharpe Ratio = {v_dsr} avec {n_comptes} essais comptés automatiquement "
           f"(Sharpe {d.get('sharpe')}, meilleur essai sans avantage {d.get('sharpe_hasard')}) {d.get('erreur', '')}")
     # --- frais durs
     fd = essayer(lambda: frais_durs(table, p["table_frais_durs"], periode, sc), {"ok": False}) if ok_juge else {"ok": False}
