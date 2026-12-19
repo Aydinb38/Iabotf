@@ -14,8 +14,7 @@ DOSSIER = RACINE / "donnees"
 
 
 def main() -> None:
-    ds = scelle.debut_scelle()
-    d0 = _dt.date(1970, 1, 1) + _dt.timedelta(days=ds // 86400)
+    d0 = scelle.date_debut("scelle")
     n = 0
     for couche, motif in (("s1", "{y}_{m:02d}"), ("brut", "Exness_{sym}_{y}_{m:02d}")):
         base = DOSSIER / couche

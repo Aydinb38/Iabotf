@@ -1,8 +1,11 @@
-"""JUGE — accès unique aux données de marché. Toute lecture passe ici et donc par le gardien du scellé.
+"""JUGE — accès unique aux données de marché. Toute lecture passe ici et donc par le gardien (outils/scelle.py).
 
-* Zone scellée : refusée tant qu'elle est verrouillée (outils/scelle.py).
+* Zone scellée : refusée tant qu'elle est verrouillée.
 * Zone de contrôle : refusée sauf si l'appelant donne `regard_controle=(étape, motif)` ; le regard est alors inscrit
   au registre et entre dans la correction du nombre d'essais.
+* Dates : « AAAA-MM-JJ » désigne minuit UTC, SAUF les deux dates qui bornent les zones (labo/config/decoupage.json) :
+  elles désignent le début de la journée de séance de cette date (17:00 à New York la veille), parce qu'une journée
+  appartient à la zone où elle commence. Demander « jusqu'au 2025-12-01 » s'arrête donc exactement à la frontière.
 * Mois absent : erreur par défaut (`mois_absents="erreur"`), pour qu'un score ne soit jamais annoncé sur une période
   plus longue que celle réellement lue ; `mois_absents="tolerer"` l'accepte et rend la liste des mois manquants.
 
@@ -26,9 +29,19 @@ JOUR = 86400
 CHAMPS = ("sec", "bo", "bh", "bl", "bc", "ao", "ah", "al", "ac", "n")
 
 
-def _s(iso: str) -> int:
+def _minuit(iso: str) -> int:
     d = _dt.date.fromisoformat(iso)
     return (d - _dt.date(1970, 1, 1)).days * JOUR
+
+
+def _s(iso: str) -> int:
+    """Date ISO → secondes UTC : minuit UTC, ou le début de la journée de séance pour les dates qui bornent les zones."""
+    d = _dt.date.fromisoformat(iso)
+    if d == scelle.date_debut("scelle"):
+        return scelle.debut_scelle()
+    if d == scelle.date_debut("controle"):
+        return scelle.debut_controle()
+    return _minuit(iso)
 
 
 def _mois_entre(debut_s: int, fin_s: int):
@@ -43,7 +56,7 @@ def _mois_entre(debut_s: int, fin_s: int):
 
 
 def chemin_mois(sym: str, y: int, m: int) -> Path:
-    debut_mois = _s(f"{y:04d}-{m:02d}-01")
+    debut_mois = _minuit(f"{y:04d}-{m:02d}-01")
     if debut_mois >= scelle.debut_scelle():
         return DOSSIER / "scelle" / "s1" / sym / f"{y}_{m:02d}.npz"
     return DOSSIER / "s1" / sym / f"{y}_{m:02d}.npz"
@@ -51,13 +64,7 @@ def chemin_mois(sym: str, y: int, m: int) -> Path:
 
 def _garde(d: int, f: int, motif: str, regard_controle: tuple | None) -> None:
     """Gardien commun : scellé refusé s'il est verrouillé ; zone de contrôle refusée sans regard déclaré."""
-    scelle.verifier(d, f, motif)
-    if f > scelle.debut_controle() and d < scelle.debut_scelle():
-        if not regard_controle or len(regard_controle) != 2 or not str(regard_controle[1]).strip():
-            raise scelle.AccesControleRefuse(
-                "Zone de contrôle : lecture refusée sans regard déclaré (donner regard_controle=(étape, motif)) ; "
-                "chaque regard est compté dans la correction du nombre d'essais.")
-        scelle.noter_regard_controle(int(regard_controle[0]), f"{regard_controle[1]} [{motif}]")
+    scelle.verifier(d, f, motif, regard_controle)
 
 
 def charger_s1(sym: str, debut: str, fin: str, motif: str = "", regard_controle: tuple | None = None,
@@ -78,7 +85,7 @@ def charger_s1(sym: str, debut: str, fin: str, motif: str = "", regard_controle:
     for (y, m) in _mois_entre(d_lu, f):
         ch = chemin_mois(sym, y, m)
         if not ch.exists():
-            if _s(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01") > d:        # le mois touche [debut, fin)
+            if _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01") > d:   # le mois touche [debut, fin)
                 absents.append(f"{y:04d}-{m:02d}")
             continue
         z = np.load(ch)
@@ -126,9 +133,16 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
     """Ticks bruts d'un mois UTC, dans l'ordre du temps, quelle que soit l'archive d'origine :
     (t_ms, bid, ask, lignes rejetées).
 
-    Passe par le gardien (scellé, zone de contrôle) comme toute autre lecture."""
-    d = _s(f"{y:04d}-{m:02d}-01")
-    f = _s(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01")
+    Passe par le gardien (scellé, zone de contrôle) comme toute autre lecture. Un mois à cheval sur une frontière de
+    zone (ses dernières heures appartiennent à la première journée de séance de la zone suivante) est coupé à la
+    frontière quand la zone suivante n'est pas accessible."""
+    d = _minuit(f"{y:04d}-{m:02d}-01")
+    f = _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01")
+    ds, dc = scelle.debut_scelle(), scelle.debut_controle()
+    if d < ds < f and scelle.lire_registre()["etat"] != "OUVERT":
+        f = ds
+    if d < dc < f and not regard_controle:
+        f = dc
     _garde(d, f, motif or f"lire_ticks {sym} {y}-{m:02d}", regard_controle)
     from labo import couts
     source = couts.config()["symboles"].get(sym, {}).get("source", "exness")
@@ -137,13 +151,16 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
         t, bid, ask, rejets = alpari.lire_mois_utc(sym, y, m)
     else:
         from labo.donnees.exness import lire_zip
-        zone = DOSSIER / "scelle" / "brut" if d >= scelle.debut_scelle() else DOSSIER / "brut"
+        zone = DOSSIER / "scelle" / "brut" if d >= ds else DOSSIER / "brut"
         t, bid, ask, rejets = lire_zip(zone / sym / f"Exness_{sym}_{y}_{m:02d}.zip")
     # quelques archives contiennent des ticks hors de l'ordre du temps : on les remet en ordre (tri stable, comme
     # labo/donnees/convertir.py), sinon le moteur au tick et la couche d'une seconde ne verraient pas le même marché
     if t.shape[0] > 1 and (np.diff(t) < 0).any():
         ordre = np.argsort(t, kind="stable")
         t, bid, ask = t[ordre], bid[ordre], ask[ordre]
+    garde = t < f * 1000
+    if not garde.all():
+        t, bid, ask = t[garde], bid[garde], ask[garde]
     return t, bid, ask, rejets
 
 
@@ -151,7 +168,7 @@ def meta_mois(sym: str, y: int, m: int) -> dict | None:
     ch = chemin_mois(sym, y, m).with_suffix(".json")
     if not ch.exists():
         return None
-    debut_mois = _s(f"{y:04d}-{m:02d}-01")
+    debut_mois = _minuit(f"{y:04d}-{m:02d}-01")
     if debut_mois >= scelle.debut_scelle():
         # les contrôles de qualité (trous, doublons, densité) restent consultables : ils ne contiennent aucun prix exploitable
         pass

@@ -2,23 +2,37 @@
 
 Toutes les fonctions sont déterministes (graine fixe) : relancer donne les mêmes chiffres.
 
-1. Estimation prudente d'une moyenne journalière : bootstrap stationnaire (Politis & Romano, 1994)
-   sur les rendements journaliers, borne basse unilatérale à 5 %.
-2. Comparaison appariée candidat / champion sur les mêmes journées (même bootstrap, sur les différences).
-3. Correction du nombre d'essais : Deflated Sharpe Ratio (Bailey & López de Prado, 2014).
-4. Valeur p face au témoin au hasard (rang empirique, correction +1).
-5. Valeur p ajustée par la méthode de Šidák quand plusieurs comparaisons finales sont faites.
+1. Estimation prudente d'une moyenne journalière : bootstrap stationnaire (Politis & Romano, 1994) sur la série
+   des journées ; borne basse = quantile `NIVEAU_PRUDENT` (2,5 % : le bas de l'intervalle de confiance à 95 %).
+   Ce niveau a été choisi par mesure (rapports/etape1/niveau_prudent.json) : sur 140 journées sans aucun gain
+   vrai (gains rares et pertes lourdes, journées liées entre elles, queues épaisses), un quantile à 5 % laisse
+   passer plus de 5 % de faux gains ; à 2,5 % le taux mesuré reste sous 5 %.
+2. Comparaison appariée candidat / champion sur les mêmes journées : valeur p du bootstrap sur les différences,
+   corrigée DEUX fois de l'effet de sélection :
+     - Šidák sur le nombre de variantes parmi lesquelles le candidat a été choisi (`variantes`) ;
+     - dépense du risque d'erreur au fil des comparaisons d'une étape : la k-ième comparaison n'est acceptée que
+       sous le seuil NIVEAU_BRUIT / (k × (k + 1)). La somme de ces seuils vaut NIVEAU_BRUIT : la probabilité
+       d'accepter au moins un faux progrès pendant toute une étape reste sous 10 %, quel que soit le nombre de tours
+       (sans cela, vingt tours de huit variantes fabriquent un « progrès » à partir de bruit pur).
+3. Correction du nombre d'essais : Deflated Sharpe Ratio (Bailey & López de Prado, 2014). La variance des Sharpe
+   des essais a un plancher : 1 / (nombre de journées des essais), la variance qu'auraient des essais sans avantage.
+     Exemple chiffré, écrit avant de voir la moindre donnée scellée : 2 000 essais mesurés sur 1 300 journées
+     → Sharpe attendu du meilleur essai sans avantage ≈ 0,096 par jour ; sur 140 journées scellées, le bot doit
+     alors montrer un Sharpe journalier d'au moins ≈ 0,24 (≈ 3,8 par an) pour que la ligne 3 du verdict soit vraie.
+4. Valeur p face au témoin au hasard (rang empirique, correction +1) ; un score absent ou non fini vaut p = 1.
 """
 from __future__ import annotations
 
 import math
 
 import numpy as np
+from numba import njit
 
 GRAINE = 20261218
-NIVEAU_PRUDENT = 0.05      # borne basse unilatérale à 95 %
-NIVEAU_BRUIT = 0.10        # un candidat ne remplace le champion que si la borne basse à 90 % de l'écart est > 0
-N_TIRAGES = 4000
+NIVEAU_PRUDENT = 0.025     # borne basse : bas de l'intervalle de confiance à 95 %
+NIVEAU_BRUIT = 0.10        # risque total d'accepter un faux progrès pendant une étape
+N_TIRAGES = 10_000
+N_TIRAGES_MAX = 2_000_000  # plafond pour les valeurs p très petites des comparaisons
 EULER = 0.5772156649015329
 
 
@@ -27,25 +41,48 @@ def longueur_bloc(n: int) -> int:
     return max(2, int(round(n ** (1.0 / 3.0))))
 
 
+@njit(cache=True)
+def _moyennes(x, n_tirages, p, graine):
+    """Moyennes de `n_tirages` rééchantillonnages stationnaires de x (blocs de longueur géométrique, circulaires)."""
+    np.random.seed(graine)
+    n = x.shape[0]
+    centre = 0.0
+    for i in range(n):
+        centre += x[i]
+    centre /= n
+    cumul = np.empty(2 * n + 1)
+    cumul[0] = 0.0
+    for i in range(2 * n):
+        cumul[i + 1] = cumul[i] + (x[i % n] - centre)
+    res = np.empty(n_tirages)
+    lq = np.log(1.0 - p)
+    for b in range(n_tirages):
+        reste = n
+        s = 0.0
+        while reste > 0:
+            i = np.random.randint(0, n)
+            u = np.random.random()
+            longueur = 1 + int(np.log(1.0 - u) / lq)
+            if longueur > reste:
+                longueur = reste
+            s += cumul[i + longueur] - cumul[i]
+            reste -= longueur
+        res[b] = centre + s / n
+    return res
+
+
 def moyennes_bootstrap(x, n_tirages: int = N_TIRAGES, bloc: int | None = None, graine: int = GRAINE) -> np.ndarray:
     """Distribution bootstrap (stationnaire) de la moyenne de x."""
-    x = np.asarray(x, dtype=np.float64)
+    x = np.ascontiguousarray(x, dtype=np.float64)
     n = x.shape[0]
     if n == 0:
         return np.zeros(n_tirages)
+    if not np.isfinite(x).all():
+        raise ValueError("bootstrap : la série contient des valeurs non finies")
     if n == 1:
         return np.full(n_tirages, x[0])
     b = bloc or longueur_bloc(n)
-    p = 1.0 / b
-    rng = np.random.default_rng(graine)
-    debuts = rng.integers(0, n, size=(n_tirages, n))
-    saute = rng.random(size=(n_tirages, n)) < p
-    saute[:, 0] = True
-    idx = np.empty((n_tirages, n), dtype=np.int64)
-    idx[:, 0] = debuts[:, 0]
-    for j in range(1, n):
-        idx[:, j] = np.where(saute[:, j], debuts[:, j], (idx[:, j - 1] + 1) % n)
-    return x[idx].mean(axis=1)
+    return _moyennes(x, int(n_tirages), 1.0 / b, int(graine) % (2 ** 32))
 
 
 def borne_basse(x, niveau: float = NIVEAU_PRUDENT, **kw) -> float:
@@ -61,24 +98,76 @@ def intervalle(x, bas: float = 0.05, haut: float = 0.95, **kw) -> tuple[float, f
     return float(np.quantile(d, bas)), float(np.quantile(d, haut))
 
 
-def comparaison_appariee(candidat, champion, niveau: float = NIVEAU_BRUIT, **kw) -> dict:
-    """Compare deux séries de rendements journaliers alignées sur les mêmes journées.
+def croissance(gains) -> np.ndarray:
+    """log(1 + gain du jour) : la croissance du capital réinvesti. Un gain ≤ −100 % (compte ruiné) est une erreur."""
+    g = np.asarray(gains, dtype=np.float64)
+    if not np.isfinite(g).all():
+        raise ValueError("gains du jour non finis")
+    if (g <= -1.0).any():
+        raise ValueError("gain du jour ≤ −100 % : compte ruiné, la croissance n'est pas définie")
+    return np.log1p(g)
 
-    Renvoie l'écart moyen, sa borne basse au niveau `niveau`, la probabilité bootstrap que l'écart soit > 0
-    et le verdict « au-delà du bruit » (borne basse > 0)."""
+
+def p_moyenne_positive(x, **kw) -> float:
+    """Valeur p unilatérale (bootstrap) de l'hypothèse « moyenne ≤ 0 »."""
+    d = moyennes_bootstrap(x, **kw)
+    return float((1 + (d <= 0).sum()) / (1 + d.shape[0]))
+
+
+def p_sidak(p: float, k: int) -> float:
+    """Valeur p ajustée pour k comparaisons (Šidák)."""
+    p = min(max(float(p), 0.0), 1.0)
+    k = max(1, int(k))
+    return float(-math.expm1(k * math.log1p(-p))) if p < 1.0 else 1.0
+
+
+def seuil_comparaison(rang: int, niveau: float = NIVEAU_BRUIT) -> float:
+    """Seuil de la `rang`-ième comparaison d'une étape : niveau / (rang × (rang + 1)) ; la somme sur tous les rangs
+    vaut `niveau`."""
+    k = max(1, int(rang))
+    return float(niveau) / (k * (k + 1.0))
+
+
+def comparaison_appariee(candidat, champion, rang: int = 1, variantes: int = 1, niveau: float = NIVEAU_BRUIT,
+                         graine: int = GRAINE, bloc: int | None = None, n_tirages_max: int = N_TIRAGES_MAX) -> dict:
+    """Compare deux séries journalières alignées sur les mêmes journées (ex. croissances du candidat et du champion).
+
+    rang      : numéro de cette comparaison dans l'étape (compté par outils/essais.py), 1 pour la première ;
+    variantes : nombre de variantes parmi lesquelles le candidat a été choisi avant d'être présenté.
+    « Au-delà du bruit » : écart moyen > 0 et valeur p corrigée (Šidák) sous le seuil du rang."""
     c = np.asarray(candidat, dtype=np.float64)
     h = np.asarray(champion, dtype=np.float64)
     if c.shape != h.shape:
         raise ValueError("séries non alignées : mêmes journées exigées")
     d = c - h
-    dist = moyennes_bootstrap(d, **kw)
-    bb = float(np.quantile(dist, niveau))
+    variantes = max(1, int(variantes))
+    seuil = seuil_comparaison(rang, niveau)
+    seuil_brut = float(-math.expm1(math.log1p(-seuil) / variantes))        # valeur p brute à atteindre
+    n_tir = int(min(n_tirages_max, max(N_TIRAGES, math.ceil(200.0 / seuil_brut))))
+    hors_de_portee = bool(1.0 / (n_tir + 1.0) >= seuil_brut)
+    n_diff = int((d != 0).sum())
+    if d.shape[0] < 2 or n_diff == 0:
+        return {"ecart_moyen": float(d.mean()) if d.shape[0] else 0.0, "borne_basse": 0.0, "p_valeur": 1.0,
+                "p_ajustee": 1.0, "seuil": seuil, "seuil_brut": seuil_brut, "rang": int(rang), "variantes": variantes,
+                "au_dela_du_bruit": False, "niveau": niveau, "n_tirages": 0, "n_jours_differents": n_diff,
+                "hors_de_portee": hors_de_portee}
+    dist = moyennes_bootstrap(d, n_tirages=n_tir, bloc=bloc, graine=graine)
+    p = float((1 + (dist <= 0).sum()) / (1 + dist.shape[0]))
+    p_aj = p_sidak(p, variantes)
     return {
         "ecart_moyen": float(d.mean()),
-        "borne_basse": bb,
-        "proba_meilleur": float((dist > 0).mean()),
-        "au_dela_du_bruit": bool(bb > 0.0),
+        "borne_basse": float(np.quantile(dist, min(0.5, seuil_brut))),
+        "p_valeur": p,
+        "p_ajustee": p_aj,
+        "seuil": seuil,
+        "seuil_brut": seuil_brut,
+        "rang": int(rang),
+        "variantes": variantes,
+        "au_dela_du_bruit": bool(d.mean() > 0.0 and p_aj < seuil),
         "niveau": niveau,
+        "n_tirages": int(dist.shape[0]),
+        "n_jours_differents": n_diff,
+        "hors_de_portee": hors_de_portee,
     }
 
 
@@ -130,44 +219,52 @@ def sharpe_attendu_du_hasard(n_essais: int, variance_sharpes: float) -> float:
     return math.sqrt(variance_sharpes) * ((1 - EULER) * _phi_inv(1 - 1 / n) + EULER * _phi_inv(1 - 1 / (n * math.e)))
 
 
-def sharpe_deflate(x, n_essais: int, variance_sharpes: float | None = None) -> dict:
+def sharpe_deflate(x, n_essais: int, variance_sharpes: float | None = None, jours_des_essais: int | None = None) -> dict:
     """Deflated Sharpe Ratio : probabilité que le Sharpe vrai soit > 0 après correction du nombre d'essais.
 
-    x : rendements journaliers du champion ; n_essais : nombre total d'essais comptés par la machine à boucles ;
-    variance_sharpes : variance des Sharpe journaliers de tous les essais (si absente : 1/n, valeur prudente
-    correspondant à des essais sans avantage)."""
+    x                 : série journalière du champion (sur les données jugées) ;
+    n_essais          : nombre total d'essais, compté automatiquement (outils/essais.py) ;
+    variance_sharpes  : variance des Sharpe journaliers enregistrés pour ces essais (None si inconnue) ;
+    jours_des_essais  : nombre de journées sur lesquelles les essais ont été mesurés (None : celui de x).
+    Variance utilisée : max(variance_sharpes, 1 / jours_des_essais) — jamais moins que celle d'essais sans avantage."""
     x = np.asarray(x, dtype=np.float64)
     n = x.shape[0]
-    if n < 30:
-        return {"dsr": float("nan"), "sharpe": sharpe(x), "sharpe_hasard": float("nan"), "n": n, "n_essais": n_essais}
+    n_essais = max(1, int(n_essais))
+    if n < 30 or not np.isfinite(x).all():
+        return {"dsr": float("nan"), "sharpe": sharpe(x) if np.isfinite(x).all() else float("nan"),
+                "sharpe_hasard": float("nan"), "n": int(n), "n_essais": n_essais}
     sr = sharpe(x)
+    if not math.isfinite(sr):
+        return {"dsr": float("nan"), "sharpe": sr, "sharpe_hasard": float("nan"), "n": int(n), "n_essais": n_essais}
     m = x.mean()
     s = x.std(ddof=0)
     asym = float(((x - m) ** 3).mean() / s ** 3) if s > 0 else 0.0
     aplat = float(((x - m) ** 4).mean() / s ** 4) if s > 0 else 3.0
-    v = variance_sharpes if (variance_sharpes is not None and variance_sharpes > 0) else 1.0 / n
-    sr0 = sharpe_attendu_du_hasard(max(1, n_essais), v)
+    t_essais = int(jours_des_essais) if (jours_des_essais is not None and jours_des_essais >= 2) else n
+    plancher = 1.0 / t_essais
+    v = max(float(variance_sharpes), plancher) if (variance_sharpes is not None and math.isfinite(variance_sharpes)
+                                                    and variance_sharpes > 0) else plancher
+    sr0 = sharpe_attendu_du_hasard(n_essais, v)
     den = 1 - asym * sr + (aplat - 1) / 4.0 * sr * sr
     if den <= 0:
         den = 1e-12
     z = (sr - sr0) * math.sqrt(n - 1) / math.sqrt(den)
     return {"dsr": _phi(z), "sharpe": sr, "sharpe_hasard": sr0, "asymetrie": asym, "aplatissement": aplat,
-            "n": n, "n_essais": int(n_essais), "variance_sharpes": v}
+            "n": int(n), "n_essais": n_essais, "variance_sharpes": v, "plancher_variance": plancher,
+            "jours_des_essais": t_essais}
 
 
-def p_valeur_temoin(score: float, scores_temoin) -> float:
-    """Part des témoins au hasard qui font au moins aussi bien (avec correction +1)."""
+def p_valeur_temoin(score, scores_temoin) -> float:
+    """Part des témoins au hasard qui font au moins aussi bien (avec correction +1).
+    Un score absent ou non fini ne bat personne : p = 1."""
+    try:
+        s = float(score)
+    except (TypeError, ValueError):
+        return 1.0
+    if not math.isfinite(s):
+        return 1.0
     t = np.asarray(scores_temoin, dtype=np.float64)
     t = t[np.isfinite(t)]
-    return float((1 + (t >= score).sum()) / (1 + t.shape[0]))
-
-
-def p_sidak(p: float, k: int) -> float:
-    """Valeur p ajustée pour k comparaisons (Šidák)."""
-    return float(1.0 - (1.0 - min(max(p, 0.0), 1.0)) ** max(1, k))
-
-
-def p_moyenne_positive(x, **kw) -> float:
-    """Valeur p unilatérale (bootstrap) de l'hypothèse « moyenne ≤ 0 »."""
-    d = moyennes_bootstrap(x, **kw)
-    return float((1 + (d <= 0).sum()) / (1 + d.shape[0]))
+    if t.shape[0] == 0:
+        return 1.0
+    return float((1 + (t >= s).sum()) / (1 + t.shape[0]))

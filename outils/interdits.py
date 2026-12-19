@@ -38,9 +38,16 @@ def controler(tr) -> list[str]:
     n = len(tr)
     if n == 0:
         return inf
+    for nom in ("t_entree", "t_sortie"):
+        if not np.isfinite(tr[nom].to_numpy(np.float64)).all():
+            return [f"exécution impossible : {nom} absent ou non fini"]
     te = tr["t_entree"].to_numpy(np.int64)
     ts = tr["t_sortie"].to_numpy(np.int64)
-    sens = tr["sens"].to_numpy(np.int64)
+    sens_brut = tr["sens"].to_numpy(np.float64)
+    if not np.isin(sens_brut, (-1.0, 1.0)).all():
+        # ni +1 ni −1 (1,9 ou une valeur absente par exemple) : rien de ce qui suit n'aurait de sens
+        return [f"sens invalide (ni +1 ni -1) sur {int((~np.isin(sens_brut, (-1.0, 1.0))).sum())} ordres"]
+    sens = sens_brut.astype(np.int64)
     pe = tr["prix_entree"].to_numpy(np.float64)
     ps = tr["prix_sortie"].to_numpy(np.float64)
     frac = tr["fraction"].to_numpy(np.float64)
@@ -57,8 +64,6 @@ def controler(tr) -> list[str]:
         inf.append(f"exécution impossible : {int((ts < te).sum())} sorties avant l'entrée")
     if ((pe <= 0) | (ps <= 0) | ~np.isfinite(pe) | ~np.isfinite(ps)).any():
         inf.append("exécution impossible : prix nuls, négatifs ou non finis")
-    if (np.abs(sens) != 1).any():
-        inf.append("sens invalide (ni +1 ni -1)")
     if ((frac <= 0) | ~np.isfinite(frac)).any():
         inf.append("taille invalide (fraction du capital nulle, négative ou non finie)")
 

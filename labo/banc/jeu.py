@@ -68,8 +68,8 @@ def construire_mois(sym: str, y: int, m: int, scenario: str = "base", ecraser: b
     debut = d0 - _dt.timedelta(days=ELAN_JOURS)
     fin = d1 + _dt.timedelta(days=SUITE_JOURS)
     # la suite ne déborde jamais sur la zone suivante : on la borne au début du contrôle, puis du scellé
-    dc = _dt.date(1970, 1, 1) + _dt.timedelta(days=scelle.debut_controle() // 86400)
-    ds = _dt.date(1970, 1, 1) + _dt.timedelta(days=scelle.debut_scelle() // 86400)
+    dc = scelle.date_debut("controle")
+    ds = scelle.date_debut("scelle")
     if d0 >= ds:
         raise PermissionError(f"{sym} {y}-{m:02d} : zone scellée")
     if d0 < dc < fin:
@@ -138,12 +138,17 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMP
     Zone scellée : refusée par le gardien. Zone de contrôle : refusée aussi, sauf si `regard_controle=(étape, motif)`
     est donné ; le regard est alors compté (il entre dans la correction du nombre d'essais)."""
     mois = mois_entre(debut, fin)
+    # une journée appartient à la zone où elle commence : les dernières heures d'un mois civil peuvent appartenir à la
+    # première journée de la zone suivante ; sans regard déclaré, la lecture s'arrête à la frontière
+    debut_s = _debut_mois_s(*mois[0])
     fin_s = _debut_mois_s(*_mois_suivant(*mois[-1]))
-    scelle.verifier(_debut_mois_s(*mois[0]), fin_s, f"jeu {VERSION} {sym} {debut} {fin}")
-    if fin_s > scelle.debut_controle():
-        if not regard_controle:
-            raise PermissionError("zone de contrôle : lecture réservée aux portes (donner regard_controle=(étape, motif))")
-        scelle.noter_regard_controle(int(regard_controle[0]), f"{regard_controle[1]} [{sym} {debut} → {fin}]")
+    dc, ds = scelle.debut_controle(), scelle.debut_scelle()
+    coupe = None
+    if debut_s < dc < fin_s and not regard_controle and _debut_mois_s(*mois[-1]) < dc:
+        coupe = dc
+    if debut_s < ds < fin_s and scelle.lire_registre()["etat"] != "OUVERT" and _debut_mois_s(*mois[-1]) < ds:
+        coupe = ds if coupe is None else min(coupe, ds)
+    scelle.verifier(debut_s, coupe if coupe is not None else fin_s, f"jeu {VERSION} {sym} {debut} {fin}", regard_controle)
     morceaux: dict[str, list] = {k: [] for k in champs}
     for (y, m) in mois_entre(debut, fin):
         ch = chemin(sym, y, m, scenario)
@@ -155,6 +160,11 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMP
     if not morceaux[champs[0]]:
         raise FileNotFoundError(f"aucun mois du jeu {VERSION} pour {sym} entre {debut} et {fin}")
     res = {k: np.concatenate(v) for k, v in morceaux.items()}
+    if coupe is not None:
+        if "t_dec" not in res:
+            raise ValueError("jeu.charger : le champ t_dec est exigé pour couper la lecture à une frontière de zone")
+        garde = res["t_dec"] < coupe
+        res = {k: v[garde] for k, v in res.items()}
     res.update({"mult_tp": MULT.copy(), "mult_sl": MULT.copy(), "horizons": HORIZONS.copy(), "noms": list(indicateurs.NOMS),
                 "symbole": sym, "scenario": scenario})
     return res

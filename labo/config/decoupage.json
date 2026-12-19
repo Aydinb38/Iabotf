@@ -1,16 +1,26 @@
 {
   "fuseau": "UTC",
-  "recherche": {"debut": "2019-08-01", "fin": "2025-12-01",
-    "role": "chercher, entraîner, régler ; les scores des boucles viennent de la marche en avant (walk-forward) hors échantillon de cette zone"},
-  "controle": {"debut": "2025-12-01", "fin": "2026-06-01",
-    "role": "zone de contrôle : regardée seulement aux portes (stabilité) et à l'optimisation globale ; chaque regard est compté"},
-  "scelle": {"debut": "2026-06-01", "fin": null,
-    "role": "données scellées jusqu'à l'étape 10, utilisées une seule fois avec le bot figé"},
+  "recherche": {
+    "debut": "2019-08-01",
+    "fin": "2025-12-01",
+    "role": "chercher, entraîner, régler ; les scores des boucles viennent de la marche en avant (walk-forward) hors échantillon de cette zone"
+  },
+  "controle": {
+    "debut": "2025-12-01",
+    "fin": "2026-06-01",
+    "role": "zone de contrôle : regardée seulement aux portes (stabilité) et à l'optimisation globale ; chaque regard est compté"
+  },
+  "scelle": {
+    "debut": "2026-06-01",
+    "fin": null,
+    "role": "données scellées jusqu'à l'étape 10, utilisées une seule fois avec le bot figé"
+  },
   "justification": [
     "Ordre du temps respecté : recherche < contrôle < scellé, sans chevauchement.",
     "La partie scellée est la plus récente (du 1er juin 2026 à la dernière donnée publiée, environ 6,5 mois, 140 journées) : assez de journées pour une borne basse journalière utile, et c'est le régime de marché et de cotation le plus proche du futur compte (flux Exness dense, spread fixe).",
     "La zone de contrôle (6 mois, environ 128 journées) sert de garde-fou intermédiaire : les boucles n'y règlent rien, on y vérifie seulement aux portes que le résultat tient ; chaque regard est compté dans la correction du nombre d'essais.",
     "La zone de recherche (6,3 ans) laisse 17 mois d'amorçage puis environ 5 ans de marche en avant hors échantillon pour l'IA.",
     "Choisi le 2026-12-18 avant tout test de stratégie ; seules des mesures de qualité des données (densité des ticks, spread, trous) avaient été faites, sur USTEC 2023-06 et 2026-11."
-  ]
+  ],
+  "regle_des_frontieres": "Une journée de séance appartient à la zone où elle commence : la frontière d'une zone est le début de la journée de séance qui porte la date indiquée (17:00 à New York la veille, soit 21:00 ou 22:00 UTC), pas minuit UTC. Appliqué par outils/scelle.py (le champ « fuseau » ne sert qu'à lire les dates)."
 }

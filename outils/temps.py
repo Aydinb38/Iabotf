@@ -86,6 +86,21 @@ def heure_ete_sydney(t_utc):
     return (t >= debut) | (t < fin)
 
 
+def decalage_local(fuseau: str, t_utc):
+    """Décalage (secondes à ajouter à UTC) de l'heure locale d'une place : NY, UE (Paris, Francfort : UTC+1/+2),
+    SYD (Sydney), UTC (places sans changement d'heure : leurs séances sont données en heures UTC)."""
+    t = np.asarray(t_utc, dtype=np.int64)
+    if fuseau == "NY":
+        return decalage_ny(t)
+    if fuseau == "UE":
+        return np.where(heure_ete_ue(t), 7200, 3600).astype(np.int64)
+    if fuseau == "SYD":
+        return np.where(heure_ete_sydney(t), 11 * 3600, 10 * 3600).astype(np.int64)
+    if fuseau == "UTC":
+        return np.zeros(t.shape, dtype=np.int64)
+    raise ValueError(f"fuseau inconnu : {fuseau}")
+
+
 def secondes_ny(t_utc):
     """Secondes écoulées depuis minuit, heure de New York."""
     t = np.asarray(t_utc, dtype=np.int64)

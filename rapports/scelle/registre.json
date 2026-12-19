@@ -28,5 +28,12 @@
   }
  ],
  "regards_controle": [],
- "nb_refus": 4
+ "nb_refus": 4,
+ "notes": [
+  {
+   "quand": "2026-12-18",
+   "texte": "Regard de qualité avant le scellement (avant que le découpage soit fixé) : densité des ticks, spread et trous de USTEC 2026-11 (et 2023-06) ; aucun test de stratégie. Les contrôles de qualité par mois (rapports/etape1/qualite_donnees.json) lisent aussi les compteurs des mois scellés (nombre de ticks, trous, spread médian), jamais les prix."
+  }
+ ],
+ "nb_refus_controle": 1
 }

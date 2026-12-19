@@ -1,14 +1,18 @@
-"""JUGE — gardien des données scellées (§6).
+"""JUGE — gardien des données scellées et de la zone de contrôle (§6).
 
 Le découpage (labo/config/decoupage.json) est fixé avant tout test :
     recherche  < contrôle < scellé  (dans l'ordre du temps)
 
-* Toute lecture de données passe par `verifier(debut, fin)` : si l'intervalle touche la zone scellée
-  alors qu'elle est verrouillée, la lecture est REFUSÉE (exception) et la tentative est consignée.
+* Une journée de séance appartient à la zone où elle COMMENCE : la frontière d'une zone est le début de la journée
+  de séance qui porte la date écrite dans le découpage (17:00 à New York la veille), pas minuit UTC. Aucune journée
+  n'est ainsi à cheval sur deux zones.
+* Toute lecture de données passe par `verifier(debut, fin, motif, regard_controle)` :
+    - si l'intervalle touche la zone scellée alors qu'elle est verrouillée, la lecture est REFUSÉE (exception)
+      et la tentative est consignée ;
+    - si l'intervalle touche la zone de contrôle, la lecture est REFUSÉE sans `regard_controle=(étape, motif)` ;
+      avec, le regard est inscrit au registre et entre dans la correction du nombre d'essais.
 * La zone scellée ne s'ouvre qu'une fois, à l'étape 10, en donnant l'empreinte du bot figé.
   Après usage elle passe à l'état UTILISE et ne se rouvre plus.
-* Chaque regard sur la zone de contrôle est compté (il entre dans la correction du nombre d'essais) :
-  labo/donnees/acces.py refuse toute lecture de cette zone sans `regard_controle=(étape, motif)` et inscrit le regard ici.
 
 Commandes :
     python outils/scelle.py etat
@@ -40,16 +44,40 @@ class AccesControleRefuse(PermissionError):
     """Lecture de la zone de contrôle sans regard déclaré (voir labo/donnees/acces.py)."""
 
 
-def _s(iso: str | None) -> int | None:
-    if iso is None:
+def _date(iso: str | None) -> _dt.date | None:
+    return None if iso is None else _dt.date.fromisoformat(iso)
+
+
+def _jour(d: _dt.date | None) -> int | None:
+    return None if d is None else (d - _dt.date(1970, 1, 1)).days
+
+
+def _debut_seance(jour: int | None) -> int | None:
+    """Instant UTC du début de la journée de séance `jour` (17:00 à New York la veille)."""
+    if jour is None:
         return None
-    d = _dt.date.fromisoformat(iso)
-    return (d - _dt.date(1970, 1, 1)).days * JOUR
+    from outils.temps import debut_journee
+    return int(debut_journee([jour])[0])
+
+
+def _config() -> dict:
+    return json.loads(DECOUPAGE.read_text(encoding="utf-8"))
+
+
+def date_debut(zone: str) -> _dt.date:
+    """Date (du serveur) de la première journée de séance de la zone."""
+    return _date(_config()[zone]["debut"])
+
+
+def jours_decoupage() -> dict:
+    """Pour chaque zone : (première journée de séance, première journée qui n'en fait plus partie), en jours Unix."""
+    d = _config()
+    return {k: (_jour(_date(d[k]["debut"])), _jour(_date(d[k]["fin"]))) for k in ("recherche", "controle", "scelle")}
 
 
 def decoupage() -> dict:
-    d = json.loads(DECOUPAGE.read_text(encoding="utf-8"))
-    return {k: (_s(d[k]["debut"]), _s(d[k]["fin"])) for k in ("recherche", "controle", "scelle")}
+    """Pour chaque zone : (début, fin) en secondes UTC — débuts de journées de séance."""
+    return {k: (_debut_seance(a), _debut_seance(b)) for k, (a, b) in jours_decoupage().items()}
 
 
 def lire_registre() -> dict:
@@ -76,6 +104,7 @@ def debut_controle() -> int:
 
 
 def zone_de(t: int) -> str:
+    """Zone d'un instant UTC (secondes)."""
     d = decoupage()
     if t >= d["scelle"][0]:
         return "scelle"
@@ -84,8 +113,21 @@ def zone_de(t: int) -> str:
     return "recherche"
 
 
-def verifier(debut_s: int, fin_s: int, motif: str = "") -> None:
-    """Lève AccesScelleRefuse si [debut_s, fin_s) touche la zone scellée verrouillée. fin_s est exclue."""
+def zone_de_jour(jour: int) -> str:
+    """Zone d'une journée de séance (identifiant en jours Unix)."""
+    d = jours_decoupage()
+    if jour >= d["scelle"][0]:
+        return "scelle"
+    if jour >= d["controle"][0]:
+        return "controle"
+    return "recherche"
+
+
+def verifier(debut_s: int, fin_s: int, motif: str = "", regard_controle: tuple | None = None) -> None:
+    """Gardien de [debut_s, fin_s) (fin exclue).
+
+    Lève AccesScelleRefuse si l'intervalle touche la zone scellée verrouillée, AccesControleRefuse s'il touche la
+    zone de contrôle sans `regard_controle=(étape, motif)`. Un regard accepté est inscrit au registre."""
     ds = debut_scelle()
     if fin_s > ds:
         reg = lire_registre()
@@ -95,14 +137,33 @@ def verifier(debut_s: int, fin_s: int, motif: str = "") -> None:
             reg["nb_refus"] = reg.get("nb_refus", 0) + 1
             _ecrire(reg)
             raise AccesScelleRefuse(
-                f"Données scellées (à partir du {_dt.date(1970, 1, 1) + _dt.timedelta(days=ds // JOUR)}) : "
+                f"Données scellées (à partir de la journée de séance du {date_debut('scelle')}) : "
                 f"accès refusé tant que l'étape 10 ne les a pas ouvertes (état : {reg['etat']}).")
+    if fin_s > debut_controle() and debut_s < ds:
+        if not regard_controle or len(regard_controle) != 2 or not str(regard_controle[1]).strip():
+            reg = lire_registre()
+            reg["nb_refus_controle"] = reg.get("nb_refus_controle", 0) + 1
+            _ecrire(reg)
+            raise AccesControleRefuse(
+                "Zone de contrôle : lecture refusée sans regard déclaré (donner regard_controle=(étape, motif)) ; "
+                "chaque regard est compté dans la correction du nombre d'essais.")
+        noter_regard_controle(int(regard_controle[0]), str(regard_controle[1]))
 
 
 def noter_regard_controle(etape: int, motif: str) -> int:
-    """Consigne un regard sur la zone de contrôle. Renvoie le nombre total de regards."""
+    """Consigne un regard sur la zone de contrôle. Renvoie le nombre total de regards.
+
+    Un regard est défini par (étape, motif, jour) : les lectures répétées qu'un même contrôle fait le même jour
+    (plusieurs indices, plusieurs mois) sont un seul regard ; un autre motif ou un autre jour est un nouveau regard."""
     reg = lire_registre()
-    reg["regards_controle"].append({"quand": _maintenant(), "etape": int(etape), "motif": motif})
+    quand = _maintenant()
+    motif = str(motif).strip()
+    for r in reg["regards_controle"]:
+        if r.get("etape") == int(etape) and r.get("motif") == motif and str(r.get("quand", ""))[:10] == quand[:10]:
+            r["lectures"] = int(r.get("lectures", 1)) + 1
+            _ecrire(reg)
+            return len(reg["regards_controle"])
+    reg["regards_controle"].append({"quand": quand, "etape": int(etape), "motif": motif, "lectures": 1})
     _ecrire(reg)
     return len(reg["regards_controle"])
 
@@ -141,8 +202,11 @@ def main() -> int:
     if a.cmd == "etat":
         reg = lire_registre()
         print(json.dumps({"etat": reg["etat"], "ouvertures": reg["ouvertures"], "nb_refus": reg.get("nb_refus", 0),
+                          "nb_refus_controle": reg.get("nb_refus_controle", 0),
                           "regards_controle": len(reg["regards_controle"]),
-                          "decoupage": json.loads(DECOUPAGE.read_text(encoding="utf-8"))}, indent=1, ensure_ascii=False))
+                          "frontieres_utc": {k: [None if x is None else _dt.datetime.fromtimestamp(x, _dt.timezone.utc).strftime("%Y-%m-%d %H:%M") for x in v]
+                                             for k, v in decoupage().items()},
+                          "decoupage": _config()}, indent=1, ensure_ascii=False))
         return 0
     try:
         if a.cmd == "ouvrir":

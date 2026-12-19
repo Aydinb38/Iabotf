@@ -8,30 +8,50 @@ Définition exacte utilisée ici (tous les montants sont en fraction du capital 
         - prix_entree / prix_sortie sont les prix réellement exécutés (ask à l'achat, bid à la vente :
           le spread et le slippage y sont déjà) ; frais_frac = commission + swap + frais divers, en fraction du notionnel ;
         - fraction = notionnel de l'ordre / capital (la règle de taille fait partie de ce qui est jugé).
-  * un trade découpé en plusieurs ordres (même `groupe`) compte pour UN trade : on additionne ses ordres ;
+  * un trade découpé en plusieurs ordres compte pour UN trade. C'est le juge qui reconstruit les trades : des ordres
+    de même sens qui se chevauchent dans le temps forment un seul trade, quelle que soit la colonne `groupe` ;
+    un `groupe` déclaré sur des ordres qui ne se chevauchent pas est refusé (il fondrait une perte dans des gains) ;
   * un trade est gagnant si son rendement net est > 0 (après spread, commission, slippage et swap) ;
   * une position encore ouverte à la fin est valorisée au dernier prix : si elle perd, c'est une perte ;
   * gain du jour d = somme des rendements des trades clôturés pendant la journée de séance d ;
-    les journées sans trade comptent pour 0 ; capital réinvesti : capital(d+1) = capital(d) × (1 + gain du jour d).
+    les journées sans trade comptent pour 0. La liste des journées est construite par le juge à partir de la période
+    annoncée : tous les jours de semaine du serveur, sauf le 25 décembre et le 1ᵉʳ janvier (un jour où l'indice est
+    fermé rapporte zéro, et il compte) ;
+  * capital réinvesti : capital(d+1) = capital(d) × (1 + gain du jour d). Ce qui compte est donc la croissance
+    composée, c'est-à-dire la moyenne de log(1 + gain du jour) : une taille multipliée par 400 multiplie la moyenne
+    arithmétique par 400 mais ruine le compte.
 
-  SCORE = borne basse à 5 % (bootstrap stationnaire) de la moyenne des gains du jour, en points de base (pb) du capital.
-  À score équivalent (écart dans le bruit), la version qui fait le plus de trades gagnants par jour l'emporte.
+  SCORE = borne basse à 2,5 % (bootstrap stationnaire) du gain du jour à capital réinvesti :
+          exp( borne basse de la moyenne de log(1 + gain du jour) ) − 1, en points de base (pb) du capital par jour.
+  À score équivalent, la version qui fait le plus de trades gagnants (de taille normale) par jour l'emporte
+  (départage appliqué par outils/comparer.py).
+
+Refus (verdict « REJET », score absent) :
+  * colonne manquante, valeur absente ou non finie, frais négatifs, sens autre que +1 / −1, prix ou taille ≤ 0 ;
+  * pratique interdite du §6 (outils/interdits.py) ;
+  * `groupe` qui réunit des ordres qui ne se chevauchent pas ;
+  * exposition simultanée supérieure au levier du compte ; compte ruiné (perte de 100 % du capital dans une journée) ;
+  * ordres en dehors de la période annoncée ; liste de journées trouée.
+Verdict « TROP_COURT » (score indicatif seulement) : moins de 60 journées.
 
 On vérifie l'identité  moyenne(gain du jour) = N/jour × (WR × G − (1 − WR) × P)  avec G et P nets de frais,
 et on publie aussi la décomposition brute : gain brut moyen, frais moyens (spread + autres) par trade.
 
 Format de la table des ordres (pandas DataFrame, une ligne par ordre exécuté) :
-    groupe (int) · t_entree, t_sortie (secondes Unix UTC) · sens (+1 / −1) · prix_entree, prix_sortie
-    fraction · frais_frac (défaut 0) · sl_initial, sl_final (prix du stop) · tp (prix, facultatif)
+    t_entree, t_sortie (secondes Unix UTC) · sens (+1 / −1) · prix_entree, prix_sortie · fraction
+    frais_frac (défaut 0) · sl_initial, sl_final (prix du stop) · tp (prix, facultatif) · groupe (facultatif)
     ouvert_fin (bool, défaut False) · motif (texte, facultatif) · cout_spread_frac (facultatif : spread payé,
     en fraction du notionnel, pour la décomposition des frais)
 
-Le juge REFUSE (verdict « REJET », score absent) toute liste d'ordres qui contient une pratique interdite (§6).
+    python outils/score.py ordres.parquet --periode 2021-01-01 2025-12-01 --etape 3 --sortie rapports/etape3/score.json
 """
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
+import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -43,69 +63,275 @@ if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
 from outils import interdits, stats  # noqa: E402
-from outils.temps import date_iso, jour_de_seance  # noqa: E402
+from outils.temps import _jours_civils, date_iso, jour_de_seance  # noqa: E402
 
-COLONNES = ["groupe", "t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction", "sl_initial"]
+COLONNES = ["t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction", "sl_initial"]
 CAPITAL_REFERENCE = 2000.0
 PB = 1e4
+JOURS_MIN = 60              # en dessous, le score ne permet pas de conclure
+LEVIER_MAX = 20.0           # levier du compte visé sur les grands indices (entité européenne) : exposition / capital
+TAILLE_NORMALE = 0.10       # un trade « de taille normale » pèse au moins 10 % de la taille médiane des trades
+
+
+# ------------------------------------------------------------------ outils communs
+def empreinte_table(tr: pd.DataFrame) -> str:
+    """Empreinte SHA-256 du contenu d'une table d'ordres (colonnes triées par nom, ordre des lignes compris)."""
+    cols = sorted(str(c) for c in tr.columns)
+    h = hashlib.sha256(("|".join(cols) + f"|{len(tr)}").encode("utf-8"))
+    if len(tr):
+        t = tr.copy()
+        t.columns = [str(c) for c in t.columns]
+        h.update(pd.util.hash_pandas_object(t[cols], index=False).to_numpy().tobytes())
+    return h.hexdigest()
+
+
+def _jour_iso(iso: str) -> int:
+    return (_dt.date.fromisoformat(str(iso)) - _dt.date(1970, 1, 1)).days
+
+
+def _ouvrables(j0: int, j1: int) -> np.ndarray:
+    """Journées de séance de [j0, j1) : jours de semaine du serveur, sauf le 25 décembre et le 1ᵉʳ janvier."""
+    if j1 <= j0:
+        return np.zeros(0, np.int64)
+    j = np.arange(int(j0), int(j1), dtype=np.int64)
+    j = j[(j + 3) % 7 < 5]
+    a0 = _dt.date(1970, 1, 1) + _dt.timedelta(days=int(j0))
+    a1 = _dt.date(1970, 1, 1) + _dt.timedelta(days=int(j1))
+    annees = np.arange(a0.year - 1, a1.year + 2)
+    fermes = np.concatenate([_jours_civils(annees, 1, 1), _jours_civils(annees, 12, 25)])
+    return j[~np.isin(j, fermes)]
+
+
+def journees(periode) -> np.ndarray:
+    """Journées de séance d'une période, construites par le juge.
+
+    periode : ("AAAA-MM-JJ", "AAAA-MM-JJ") — fin exclue —, une liste de telles paires, ou une liste d'identifiants de
+    journées ; dans ce dernier cas elle est seulement vérifiée : aucun jour ouvrable ne doit manquer entre la première
+    et la dernière (sinon ValueError : on ne retire pas les mauvaises journées)."""
+    if isinstance(periode, (tuple, list)) and len(periode) == 2 and all(isinstance(x, str) for x in periode):
+        periode = [tuple(periode)]
+    if isinstance(periode, (tuple, list)) and len(periode) > 0 and all(
+            isinstance(x, (tuple, list)) and len(x) == 2 and all(isinstance(y, str) for y in x) for x in periode):
+        morceaux = [_ouvrables(_jour_iso(a), _jour_iso(b)) for a, b in periode]
+        return np.unique(np.concatenate(morceaux)) if morceaux else np.zeros(0, np.int64)
+    brut = np.asarray(periode)
+    if brut.ndim != 1 or brut.shape[0] == 0 or not np.issubdtype(brut.dtype, np.number) or not np.isfinite(brut.astype(np.float64)).all():
+        raise ValueError("période invalide : donner (début, fin), une liste de périodes ou une liste de journées")
+    j = np.unique(brut.astype(np.int64))
+    attendues = _ouvrables(int(j[0]), int(j[-1]) + 1)
+    manquantes = attendues[~np.isin(attendues, j)]
+    if manquantes.shape[0]:
+        raise ValueError(f"liste de journées trouée : {manquantes.shape[0]} jours ouvrables manquent entre "
+                         f"{date_iso(j[0])} et {date_iso(j[-1])} (ex. {date_iso(manquantes[0])})")
+    return j
+
+
+def _nombre(tr: pd.DataFrame, nom: str) -> np.ndarray:
+    return pd.to_numeric(tr[nom], errors="coerce").to_numpy(dtype=np.float64, na_value=np.nan)
+
+
+def valider(tr: pd.DataFrame) -> list[str]:
+    """Contrôle des valeurs, AVANT tout calcul : une valeur absente ou absurde ne doit jamais effacer une perte."""
+    raisons: list[str] = []
+    if len(tr) == 0:
+        return raisons
+    v = {nom: _nombre(tr, nom) for nom in ("t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction")}
+    for nom, x in v.items():
+        k = int((~np.isfinite(x)).sum())
+        if k:
+            raisons.append(f"{nom} : {k} valeurs absentes ou non finies")
+    te, ts = v["t_entree"], v["t_sortie"]
+    fini = np.isfinite(te) & np.isfinite(ts)
+    if ((te != np.floor(te)) | (ts != np.floor(ts)))[fini].any():
+        raisons.append("instants d'entrée ou de sortie non entiers (secondes Unix attendues)")
+    if (ts < te)[fini].any():
+        raisons.append(f"exécution impossible : {int((ts < te)[fini].sum())} sorties avant l'entrée")
+    s = v["sens"]
+    if (~np.isin(s, (-1.0, 1.0)) & np.isfinite(s)).any():
+        raisons.append(f"sens invalide (ni +1 ni −1) sur {int((~np.isin(s, (-1.0, 1.0)) & np.isfinite(s)).sum())} ordres")
+    for nom in ("prix_entree", "prix_sortie"):
+        if (v[nom][np.isfinite(v[nom])] <= 0).any():
+            raisons.append(f"exécution impossible : {nom} nul ou négatif")
+    if (v["fraction"][np.isfinite(v["fraction"])] <= 0).any():
+        raisons.append("taille invalide (fraction du capital nulle ou négative)")
+    for nom in ("frais_frac", "cout_spread_frac"):
+        if nom in tr.columns:
+            x = _nombre(tr, nom)
+            if (~np.isfinite(x)).any():
+                raisons.append(f"{nom} : {int((~np.isfinite(x)).sum())} valeurs absentes ou non finies")
+            elif (x < 0).any():
+                raisons.append(f"{nom} négatif sur {int((x < 0).sum())} ordres (des frais négatifs effacent les pertes)")
+    if "groupe" in tr.columns and tr["groupe"].isna().any():
+        raisons.append(f"groupe absent sur {int(tr['groupe'].isna().sum())} ordres")
+    return raisons
 
 
 def _rendements_ordres(tr: pd.DataFrame) -> np.ndarray:
-    frais = tr["frais_frac"].to_numpy(np.float64) if "frais_frac" in tr else 0.0
-    brut = tr["sens"].to_numpy(np.float64) * (tr["prix_sortie"].to_numpy(np.float64) - tr["prix_entree"].to_numpy(np.float64)) \
-        / tr["prix_entree"].to_numpy(np.float64)
-    return tr["fraction"].to_numpy(np.float64) * (brut - frais)
+    frais = _nombre(tr, "frais_frac") if "frais_frac" in tr.columns else 0.0
+    pe = _nombre(tr, "prix_entree")
+    brut = _nombre(tr, "sens") * (_nombre(tr, "prix_sortie") - pe) / pe
+    return _nombre(tr, "fraction") * (brut - frais)
 
 
-def gains_du_jour(tr: pd.DataFrame, jours) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
-    """Renvoie (jours triés, gain de chaque jour, table des trades regroupés)."""
-    jours = np.unique(np.asarray(jours, dtype=np.int64))
-    if len(tr) == 0:
-        return jours, np.zeros(jours.shape[0]), pd.DataFrame(columns=["groupe", "r", "t_sortie", "jour", "n_ordres"])
-    r = _rendements_ordres(tr)
-    g = pd.DataFrame({"groupe": tr["groupe"].to_numpy(), "r": r, "t_sortie": tr["t_sortie"].to_numpy(np.int64),
-                      "t_entree": tr["t_entree"].to_numpy(np.int64)})
-    tg = g.groupby("groupe", sort=False).agg(r=("r", "sum"), t_sortie=("t_sortie", "max"),
-                                             t_entree=("t_entree", "min"), n_ordres=("r", "size")).reset_index()
+def reconstruire_trades(te: np.ndarray, ts: np.ndarray, sens: np.ndarray) -> np.ndarray:
+    """Numéro de trade de chaque ordre : des ordres de même sens qui se chevauchent dans le temps (ou qui entrent
+    au même instant) forment un seul trade."""
+    n = te.shape[0]
+    ident = np.zeros(n, np.int64)
+    suivant = 0
+    for s in (-1.0, 1.0):
+        idx = np.flatnonzero(sens == s)
+        if idx.shape[0] == 0:
+            continue
+        o = idx[np.lexsort((ts[idx], te[idx]))]
+        e, f = te[o], ts[o]
+        nouveau = np.ones(o.shape[0], bool)
+        if o.shape[0] > 1:
+            fin_avant = np.maximum.accumulate(f)[:-1]
+            nouveau[1:] = (e[1:] >= fin_avant) & (e[1:] != e[:-1])
+        ident[o] = suivant + np.cumsum(nouveau) - 1
+        suivant += int(nouveau.sum())
+    return ident
+
+
+def exposition_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray) -> float:
+    """Plus grande somme des tailles (notionnel / capital) ouvertes au même moment."""
+    if te.shape[0] == 0:
+        return 0.0
+    t = np.concatenate([ts, te])
+    d = np.concatenate([-frac, frac])
+    sortie_d_abord = np.concatenate([np.zeros(ts.shape[0], np.int8), np.ones(te.shape[0], np.int8)])
+    o = np.lexsort((sortie_d_abord, t))
+    return float(max(np.cumsum(d[o]).max(), frac.max()))
+
+
+def _trades(tr: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Table des trades reconstruits par le juge (une ligne par trade) et refus éventuels."""
+    te = _nombre(tr, "t_entree").astype(np.int64)
+    ts = _nombre(tr, "t_sortie").astype(np.int64)
+    ident = reconstruire_trades(te, ts, _nombre(tr, "sens"))
+    raisons = []
+    if "groupe" in tr.columns:
+        eclates = pd.Series(ident).groupby(tr["groupe"].to_numpy(), sort=False, dropna=False).nunique()
+        if int((eclates > 1).sum()):
+            raisons.append(f"groupe déclaré sur des ordres qui ne se chevauchent pas : {int((eclates > 1).sum())} groupes "
+                           f"(un trade ne réunit que des ordres de même sens ouverts en même temps)")
+    g = pd.DataFrame({"trade": ident, "r": _rendements_ordres(tr), "t_sortie": ts, "t_entree": te,
+                      "taille": _nombre(tr, "fraction")})
+    tg = g.groupby("trade", sort=True).agg(r=("r", "sum"), t_sortie=("t_sortie", "max"), t_entree=("t_entree", "min"),
+                                           n_ordres=("r", "size"), taille=("taille", "sum")).reset_index()
+    if int(tg["n_ordres"].sum()) != len(tr):
+        raisons.append("erreur de regroupement : des ordres ont disparu en formant les trades")
     tg["jour"] = jour_de_seance(tg["t_sortie"].to_numpy(np.int64))
+    return tg, raisons
+
+
+def gains_du_jour(tr: pd.DataFrame, periode) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
+    """Renvoie (journées triées, gain de chaque journée, table des trades reconstruits)."""
+    jours = journees(periode)
+    if len(tr) == 0:
+        return jours, np.zeros(jours.shape[0]), pd.DataFrame(columns=["trade", "r", "t_sortie", "t_entree", "n_ordres", "taille", "jour"])
+    tg, _ = _trades(tr)
     tous = np.union1d(jours, tg["jour"].to_numpy(np.int64))
     somme = tg.groupby("jour")["r"].sum()
     gj = np.zeros(tous.shape[0])
-    pos = np.searchsorted(tous, somme.index.to_numpy(np.int64))
-    gj[pos] = somme.to_numpy()
+    gj[np.searchsorted(tous, somme.index.to_numpy(np.int64))] = somme.to_numpy()
     return tous, gj, tg
 
 
-def calculer(tr: pd.DataFrame, jours, capital: float = CAPITAL_REFERENCE, controle_interdits: bool = True,
-             detail: bool = False) -> dict:
-    """Calcule le score et toutes les mesures. `jours` : identifiants des journées de séance de la période testée."""
+def _rejet(raisons: list[str], **plus) -> dict:
+    return {"verdict": "REJET", "raisons": raisons, "score": None, **plus}
+
+
+def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, controle_interdits: bool = True,
+             detail: bool = False, levier_max: float = LEVIER_MAX) -> dict:
+    """Calcule le score et toutes les mesures.
+
+    periode : ("AAAA-MM-JJ", "AAAA-MM-JJ") (fin exclue) ou liste de telles périodes : le juge construit lui-même la
+    liste des journées de séance. Une liste d'identifiants de journées est acceptée si aucun jour ouvrable n'y manque."""
     manquantes = [c for c in COLONNES if c not in tr.columns]
     if manquantes:
-        return {"verdict": "REJET", "raisons": [f"colonnes manquantes : {manquantes}"], "score": None}
+        return _rejet([f"colonnes manquantes : {manquantes}"])
+    try:
+        jours = journees(periode)
+    except ValueError as e:
+        return _rejet([str(e)])
+    invalides = valider(tr)
+    if invalides:
+        return _rejet(invalides, n_ordres=int(len(tr)))
+    r_ordres = _rendements_ordres(tr) if len(tr) else np.zeros(0)
+    if not np.isfinite(r_ordres).all():
+        return _rejet([f"rendement non fini sur {int((~np.isfinite(r_ordres)).sum())} ordres"], n_ordres=int(len(tr)))
     infractions = interdits.controler(tr) if controle_interdits else []
     if infractions:
-        return {"verdict": "REJET", "raisons": infractions, "score": None, "n_ordres": int(len(tr))}
-    tous, gj, tg = gains_du_jour(tr, jours)
+        return _rejet(infractions, n_ordres=int(len(tr)))
+    if len(tr):
+        tg, refus = _trades(tr)
+        if refus:
+            return _rejet(refus, n_ordres=int(len(tr)))
+        expo = exposition_max(_nombre(tr, "t_entree"), _nombre(tr, "t_sortie"), _nombre(tr, "fraction"))
+        if expo > levier_max * (1 + 1e-9):
+            return _rejet([f"exposition simultanée {expo:.1f} × le capital : au-dessus du levier du compte ({levier_max:g})"],
+                          n_ordres=int(len(tr)))
+        if jours.shape[0]:
+            dehors = (tg["jour"].to_numpy(np.int64) < jours[0]) | (tg["jour"].to_numpy(np.int64) > jours[-1])
+            if dehors.any():
+                return _rejet([f"ordres hors de la période annoncée : {int(dehors.sum())} trades"], n_ordres=int(len(tr)))
+    else:
+        tg = pd.DataFrame(columns=["trade", "r", "t_sortie", "t_entree", "n_ordres", "taille", "jour"])
+        expo = 0.0
+    nt = int(len(tg))
+    tous = np.union1d(jours, tg["jour"].to_numpy(np.int64)) if nt else jours
     nj = int(tous.shape[0])
     if nj < 2:
-        return {"verdict": "REJET", "raisons": ["moins de deux journées de séance"], "score": None}
-    nt = int(len(tg))
+        return _rejet(["moins de deux journées de séance"])
     r = tg["r"].to_numpy(np.float64) if nt else np.zeros(0)
+    gj = np.zeros(nj)
+    if nt:
+        somme = tg.groupby("jour")["r"].sum()
+        gj[np.searchsorted(tous, somme.index.to_numpy(np.int64))] = somme.to_numpy()
+    if not np.isfinite(gj).all():
+        return _rejet(["gain du jour non fini"], n_ordres=int(len(tr)))
+    # --- compte ruiné : perte de 100 % du capital du début de journée, en fin ou en cours de journée
+    if nt:
+        ordre = np.lexsort((tg["t_sortie"].to_numpy(np.int64), tg["jour"].to_numpy(np.int64)))
+        js = tg["jour"].to_numpy(np.int64)[ordre]
+        cumul = np.cumsum(r[ordre])
+        debut = np.r_[True, js[1:] != js[:-1]]
+        base = np.maximum.accumulate(np.where(debut, np.arange(js.shape[0]), 0))
+        avant = np.where(base > 0, cumul[np.maximum(base - 1, 0)], 0.0)
+        pire_en_cours = float((cumul - avant).min())
+    else:
+        pire_en_cours = 0.0
+    if pire_en_cours <= -1.0 or (gj <= -1.0).any():
+        return _rejet([f"compte ruiné : une journée perd {100 * -min(pire_en_cours, float(gj.min())):.0f} % du capital"],
+                      n_ordres=int(len(tr)))
+    # --- mesures
     gagnants = r > 0
     wr = float(gagnants.mean()) if nt else float("nan")
     g_moy = float(r[gagnants].mean()) if gagnants.any() else 0.0
     p_moy = float(-r[~gagnants].mean()) if (~gagnants).any() else 0.0
     moyenne = float(gj.mean())
     identite = (nt / nj) * (wr * g_moy - (1 - wr) * p_moy) if nt else 0.0
-    bb = stats.borne_basse(gj)
-    bas, haut = stats.intervalle(gj)
-    capital_cumule = np.cumprod(1.0 + gj)
+    cr = np.log1p(gj)                                         # croissance du capital réinvesti
+    bb = stats.borne_basse(cr)
+    bas, haut = stats.intervalle(cr)
+    capital_cumule = np.exp(np.cumsum(cr))
     sommet = np.maximum.accumulate(np.concatenate([[1.0], capital_cumule]))[1:]
     dd = float((capital_cumule / sommet - 1.0).min())
     wr_eq = p_moy / (g_moy + p_moy) if (g_moy + p_moy) > 0 else float("nan")
-    # décomposition brute / frais
-    frais_autres = (tr["fraction"] * tr["frais_frac"]).sum() / nt if ("frais_frac" in tr and nt) else 0.0
-    frais_spread = (tr["fraction"] * tr["cout_spread_frac"]).sum() / nt if ("cout_spread_frac" in tr and nt) else float("nan")
+    frac = _nombre(tr, "fraction") if len(tr) else np.zeros(0)
+    frais_autres = float((frac * _nombre(tr, "frais_frac")).sum() / nt) if ("frais_frac" in tr.columns and nt) else 0.0
+    frais_spread = float((frac * _nombre(tr, "cout_spread_frac")).sum() / nt) if ("cout_spread_frac" in tr.columns and nt) else float("nan")
+    # trades de taille normale : les seuls comptés pour « le plus de trades gagnants par jour »
+    if nt:
+        taille = tg["taille"].to_numpy(np.float64)
+        normal = taille >= TAILLE_NORMALE * float(np.median(taille))
+        gagnants_jour = np.zeros(nj)
+        np.add.at(gagnants_jour, np.searchsorted(tous, tg["jour"].to_numpy(np.int64)[gagnants & normal]), 1.0)
+    else:
+        normal = np.zeros(0, bool)
+        gagnants_jour = np.zeros(nj)
     # concentration
     if nt:
         tri = np.sort(r)[::-1]
@@ -119,67 +345,63 @@ def calculer(tr: pd.DataFrame, jours, capital: float = CAPITAL_REFERENCE, contro
         sans_top1_trades = 0.0
     kj = max(1, int(round(0.05 * nj)))
     sans_top_jours = float((gj.sum() - np.sort(gj)[::-1][:kj].sum()) / nj)
+    concluant = nj >= JOURS_MIN
+    score = math.expm1(bb) * PB
     res = {
-        "verdict": "OK",
-        "score": bb * PB,                                    # pb du capital par jour, estimation prudente
-        "unite_score": "points de base du capital par jour (borne basse 5 %)",
+        "verdict": "OK" if concluant else "TROP_COURT",
+        "score": score if concluant else None,                # pb du capital par jour, capital réinvesti, estimation prudente
+        "unite_score": "points de base du capital par jour, capital réinvesti (borne basse 2,5 %)",
+        "croissance_jour_pb": math.expm1(float(cr.mean())) * PB,
+        "croissance_jour_ic90_pb": [math.expm1(bas) * PB, math.expm1(haut) * PB],
         "gain_jour_moyen_pb": moyenne * PB,
-        "gain_jour_ic90_pb": [bas * PB, haut * PB],
         "identite_formule_pb": identite * PB,
         "n_jours": nj,
         "n_trades": nt,
         "n_ordres": int(len(tr)),
         "trades_par_jour": nt / nj,
-        "gagnants_par_jour": float(gagnants.sum()) / nj,
+        "trades_normaux_par_jour": float(normal.sum()) / nj,
+        "gagnants_par_jour": float(gagnants_jour.sum()) / nj,
+        "gagnants_tous_par_jour": float(gagnants.sum()) / nj,
         "win_rate": wr,
         "gain_moyen_pb": g_moy * PB,
         "perte_moyenne_pb": p_moy * PB,
         "win_rate_equilibre": wr_eq,
         "ecart_win_rate": (wr - wr_eq) if nt else float("nan"),
-        "frais_spread_par_trade_pb": float(frais_spread) * PB if np.isfinite(frais_spread) else None,
-        "frais_autres_par_trade_pb": float(frais_autres) * PB,
+        "frais_spread_par_trade_pb": frais_spread * PB if np.isfinite(frais_spread) else None,
+        "frais_autres_par_trade_pb": frais_autres * PB,
         "part_journees_gagnantes": float((gj > 0).mean()),
         "part_journees_perdantes": float((gj < 0).mean()),
         "part_journees_sans_trade": float(1.0 - np.isin(tous, tg["jour"].to_numpy(np.int64)).mean()) if nt else 1.0,
-        "sharpe_jour": stats.sharpe(gj),
-        "sharpe_annuel": stats.sharpe(gj) * np.sqrt(252.0) if nj > 2 else float("nan"),
-        "croissance_log_jour_pb": float(np.log1p(np.maximum(gj, -0.999999)).mean()) * PB,
+        "sharpe_jour": stats.sharpe(cr),
+        "sharpe_annuel": stats.sharpe(cr) * np.sqrt(252.0) if nj > 2 else float("nan"),
         "perte_max": dd,
         "pire_jour_pb": float(gj.min()) * PB,
+        "pire_moment_d_une_journee_pb": pire_en_cours * PB,
         "meilleur_jour_pb": float(gj.max()) * PB,
+        "exposition_max": expo,
+        "levier_max": float(levier_max),
         "gain_jour_sans_1pct_meilleurs_trades_pb": sans_top1_trades * PB,
         "gain_jour_sans_5pct_meilleurs_trades_pb": sans_top_trades * PB,
         "gain_jour_sans_5pct_meilleurs_jours_pb": sans_top_jours * PB,
-        "p_moyenne_nulle": stats.p_moyenne_positive(gj),
+        "p_croissance_nulle": stats.p_moyenne_positive(cr),
         "capital_reference": capital,
         "gain_jour_moyen_usd": moyenne * capital,
-        "gain_jour_prudent_usd": bb * capital,
+        "gain_jour_prudent_usd": math.expm1(bb) * capital,
         "premier_jour": date_iso(tous[0]),
         "dernier_jour": date_iso(tous[-1]),
+        "controle_interdits": bool(controle_interdits),
+        "empreinte_table": empreinte_table(tr),
     }
+    if not concluant:
+        res["score_indicatif"] = score
+        res["raisons"] = [f"trop court pour conclure : {nj} journées (minimum {JOURS_MIN})"]
     if detail:
         res["_jours"] = tous
         res["_gains"] = gj
+        res["_croissances"] = cr
+        res["_gagnants_jour"] = gagnants_jour
         res["_trades"] = tg
     return res
-
-
-def departager(a: dict, b: dict, comparaison: dict | None = None) -> str:
-    """Règle figée pour choisir entre deux versions jugées sur les mêmes journées.
-
-    'a' si a est meilleur, 'b' sinon. On garde b (le champion en place) sauf si a fait mieux au-delà du bruit ;
-    si l'écart est dans le bruit et que le score de a n'est pas plus bas, a ne l'emporte que s'il fait plus
-    de trades gagnants par jour (règle du §3)."""
-    if a.get("verdict") != "OK":
-        return "b"
-    if b.get("verdict") != "OK":
-        return "a"
-    if comparaison is not None and comparaison.get("au_dela_du_bruit") and a["score"] > b["score"]:
-        return "a"
-    if comparaison is not None and comparaison.get("ecart_moyen", 0.0) >= 0 and a["score"] >= b["score"] \
-            and a["gagnants_par_jour"] > b["gagnants_par_jour"] * 1.02:
-        return "a"
-    return "b"
 
 
 def lire_table(chemin: str | Path) -> pd.DataFrame:
@@ -189,18 +411,35 @@ def lire_table(chemin: str | Path) -> pd.DataFrame:
     return pd.read_csv(chemin)
 
 
+def lire_periode(debut: str | None, fin: str | None, fichier: str | None):
+    """Période d'une commande : --periode début fin, ou --periodes fichier.json ([["début", "fin"], ...])."""
+    if fichier:
+        return [tuple(x) for x in json.loads(Path(fichier).read_text(encoding="utf-8"))]
+    if debut and fin:
+        return (debut, fin)
+    raise SystemExit("donner --periode DÉBUT FIN ou --periodes fichier.json")
+
+
 def main() -> int:
+    from outils import empreintes, essais
     p = argparse.ArgumentParser(description="Score ScalpIA d'une liste d'ordres")
     p.add_argument("ordres", help="fichier .parquet ou .csv des ordres exécutés")
-    p.add_argument("--jours", required=True, help="fichier .npy ou .json des journées de séance de la période testée")
+    p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), default=(None, None), help="période testée (fin exclue)")
+    p.add_argument("--periodes", default=None, help="fichier JSON de plusieurs périodes")
+    p.add_argument("--etape", type=int, required=True, help="étape du projet : l'essai est compté automatiquement")
     p.add_argument("--sortie", default=None)
     a = p.parse_args()
     tr = lire_table(a.ordres)
-    jours = np.load(a.jours) if a.jours.endswith(".npy") else np.array(json.loads(Path(a.jours).read_text()))
-    res = calculer(tr, jours)
+    res = calculer(tr, lire_periode(a.periode[0], a.periode[1], a.periodes))
+    res["juge"] = "outils/score.py"
+    res["empreinte_juges"] = empreintes.empreinte_globale()
+    res.setdefault("empreinte_table", empreinte_table(tr))
+    essais.noter(a.etape, "outils/score.py " + str(a.ordres), 1, sharpes=res.get("sharpe_jour"), jours=res.get("n_jours"),
+                 empreinte=res["empreinte_table"], genre="score")
     txt = json.dumps(res, indent=1, ensure_ascii=False, default=float)
     if a.sortie:
-        Path(a.sortie).write_text(txt)
+        Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.sortie).write_text(txt, encoding="utf-8")
     print(txt)
     return 0 if res["verdict"] == "OK" else 2
 

@@ -269,7 +269,7 @@ def controler(sym: str) -> dict:
 def main() -> int:
     res = {"quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "sources": {"exness": "archive publique de ticks Exness (ticks.ex2archive.com)", "alpari": "archive publique de ticks Alpari (ticks.alpari.org)"},
-           "debut_scelle": str(_dt.date(1970, 1, 1) + _dt.timedelta(days=scelle.debut_scelle() // JOUR)), "symboles": {},
+           "debut_scelle": str(scelle.date_debut("scelle")), "symboles": {},
            "methode_erreurs_d_heure": "profil d'agitation par tranche de 5 minutes en heure locale de la bourse, comparé au profil habituel ; "
                                       f"mois suspect si un décalage d'au moins {SEUIL_DECALAGE * PAS} minutes améliore la corrélation de plus de {MARGE_CORRELATION}"}
     syms = list(couts.config()["symboles"])

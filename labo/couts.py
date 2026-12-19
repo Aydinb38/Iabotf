@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from numba import njit
 
-from outils.temps import JOUR, decalage_ny, heure_ete_sydney, heure_ete_ue
+from outils.temps import JOUR, decalage_local
 
 CONFIG = Path(__file__).resolve().parent / "config" / "couts.json"
 
@@ -39,17 +39,7 @@ def spread_annonce(sym: str) -> float:
 
 def _minutes_locales(sec: np.ndarray, fuseau: str) -> np.ndarray:
     sec = np.asarray(sec, dtype=np.int64)
-    if fuseau == "NY":
-        loc = sec + decalage_ny(sec)
-    elif fuseau == "UE":
-        loc = sec + np.where(heure_ete_ue(sec), 7200, 3600)
-    elif fuseau == "SYD":
-        loc = sec + np.where(heure_ete_sydney(sec), 11 * 3600, 10 * 3600)
-    elif fuseau == "UTC":
-        loc = sec
-    else:
-        raise ValueError(f"fuseau inconnu : {fuseau}")
-    return (loc % JOUR) // 60
+    return ((sec + decalage_local(fuseau, sec)) % JOUR) // 60
 
 
 def facteur_horaire(sym: str, sec: np.ndarray, scenario: str = "base") -> np.ndarray:
