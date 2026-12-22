@@ -431,7 +431,7 @@ Avant 14:22:35, aucune réponse de ce journal ne contient ces adresses. Aucune a
 
 Le même contrôle a été passé sur les 340 journaux de chercheurs et de seconds lecteurs (`apres_limite.py`). Une limite n'y est pas toujours dépassée : beaucoup de recherches étaient parties en même temps que celle qui a été refusée, et la base d'articles n'est pas un moteur web. Restent deux cas où un chercheur n'a plus cherché, mais a **ouvert des pages avec un lecteur tiers** après le message, qui le déconseille aussi :
 
-- heures creuses, tour 5 : 24 pages rendues. Sources HEURES_CREUSES-T5-1 à T5-4 et T5-7 à T5-13 ; échecs 823 à 826 et 829 ;
+- heures creuses, tour 5 : 24 pages rendues (corrigé dans « Dernière passe de retrait » : 20 pages rendues, et la source T5-5 en plus). Sources HEURES_CREUSES-T5-1 à T5-4 et T5-7 à T5-13 ; échecs 823 à 826 et 829 ;
 - réfutations, tour 6 : 2 pages rendues. Sources REFUTATIONS-T6-A et T6-32 ; échec 795.
 
 Aucune fiche ni hypothèse n'en dépend. Ces pages ne viennent pas d'une recherche faite après le refus par un autre moteur : le cas n'est pas celui de N108. Elles restent, et le chef de projet peut en décider autrement.
@@ -458,11 +458,15 @@ Ce que retirerait la règle prise au mot (`portee.py`, estimation) :
 | Ce qui serait retiré | Sources | Fiches | Hypothèses | Échecs |
 |---|---|---|---|---|
 | Tout ce qui n'a été ouvert qu'après un message | environ 1 315 | 42 | 47 (1 élevé, 7 moyen, 39 faible) | 571 |
-| Dont la base d'articles seule | environ 194 | 3 (N213, N217, N218) | 3 (1 élevé, 2 moyen) | 78 |
+| Dont lu seulement dans une base d'articles | environ 194 | 3 (N213, N217, N218) | 3 (EXT-3 élevé ; IA-5 et IA-13 moyen) | 78 |
+| Dont trouvé par une recherche lancée après le message, même si la page a ensuite été lue en direct | environ 149 | 2 (N217, N218) | 2 (EXT-3 élevé ; IA-13 moyen) | 55 |
+| Réunion des deux lignes précédentes | environ 206 | 3 (N213, N217, N218) | 3 | 84 |
 
 C'est un minimum : pour 62 autres sources, le moment de lecture n'est pas retrouvé. Fiches du premier cas : N028, N030, N037, N038, N039, N054, N106, N107, N147, N148, N163, N164, N172, N174, N183, N184, N194, N210, N211, N212, N213, N217, N218, N219, N221, N222, N223, N224, N227, N228, N229, N235, N236, N237, N238, N239, N242, N243, N244, N245, N248, N249.
 
-La base d'articles (alphaXiv) est le cas le plus discutable : ce n'est pas un moteur web, mais elle sert aussi à chercher et à lire. La passe précédente l'avait déjà laissée de côté.
+**Les bases d'articles sont le cas le plus fragile, même dans la lecture étroite.** Le message dit mot pour mot : « Continue with the information already gathered instead of searching again », donc continuer avec ce qui est déjà réuni plutôt que de chercher de nouveau. Les 519 recherches lancées ensuite dans ces bases sont bien de nouvelles recherches. Et lire un article dans la base (alphaXiv) plutôt que sur son site ressemble à un lecteur tiers. La passe précédente les avait laissées de côté ; elles restent en place ici, **en attente d'une décision du chef de projet**.
+
+Ces recherches comptent aussi 16 appels rendus par un catalogue de modèles et de données qui range des articles (outil hf_fs) : gros ordres, tour 9 (9 appels, 15:53:30 à 15:54:58, dont la lecture d'un début d'article et de quelques fiches d'articles) ; fabrication du prix, tour 9 (4 appels, 15:59:48 et 15:59:49) et tour 13 (2 appels, 17:12:39 et 17:13:38) ; marché calme, tour 13 (1 appel, 16:59:32). **Le même catalogue est donc dans les deux tableaux** : interrogé en langage libre par son moteur (hfnlweb), il est rangé avec les autres moteurs du tableau 1 (deux réponses vides) ; interrogé sur ses seuls articles et jeux de données, il est rangé avec les bases d'articles. **Aucune source nouvelle n'en vient** : les articles de ces réponses qui sont cités dans les fichiers de recherche avaient tous été vus plus tôt, par un autre appel.
 
 ### La liste du balayage
 
@@ -476,8 +480,8 @@ Message reconnu à son texte (« web search budget is used up »), reçu 208 foi
 | heures, calendrier | 6 | 14:22:35 | 14 recherches par un autre moteur (tavily_search) et 6 pages rendues par le lecteur tiers | Déjà retiré (D134, D136 a) |
 | autres marchés | 6 | 14:26:34 | 15 adresses demandées au lecteur tiers, aucune rendue (1 échec, 14 refus) | Rien à retirer |
 | réfutations | 6 | 14:29:15 | 5 adresses demandées au lecteur tiers, 2 pages rendues | Retiré ici |
-| gros ordres | 9 | 15:51:43 | 1 recherche sur un catalogue de modèles et de données, réponse vide | Rien à retirer |
-| fabrication du prix | 13 | 16:58:03 | 1 recherche sur le même catalogue, réponse vide | Rien à retirer |
+| gros ordres | 9 | 15:51:43 | 1 recherche par le moteur d'un catalogue de modèles et de données (hfnlweb), réponse vide ; ses autres recherches sur ce catalogue sont au tableau 2 | Rien à retirer |
+| fabrication du prix | 13 | 16:58:03 | 1 recherche par le même moteur, réponse vide ; les autres sont au tableau 2 | Rien à retirer |
 | côté vente | 18 | 19:56:48 | 2 recherches par d'autres moteurs, refusées | Rien à retirer |
 
 Les pages rendues, adresse par adresse :
@@ -512,7 +516,7 @@ Les pages rendues, adresse par adresse :
 | 17 | 6 | vwap_exces 19:51 (9+0+0) ; filtres_signal 19:51 (1+0+0) ; marche_calme 19:52 (0+0+0) ; tendance_liquidite 19:52 (18+0+0) ; ouvertures 19:52 (3+0+0) ; cote_vente 19:52 (4+4+2) |
 | 18 | 6 | cote_vente 19:56 (15+13+4) ; marche_calme 19:56 (10+13+5) ; ouvertures 19:56 (5+0+0) ; vwap_exces 19:56 (4+0+2) ; filtres_signal 19:56 (8+13+4) ; tendance_liquidite 19:56 (29+10+1) |
 
-Total : 2 969 lectures directes, 519 recherches et 308 lectures dans les bases d'articles. S'y ajoute un second lecteur (options, tour 4, 13:59:09) : 1 lecture directe. Les tours 1 à 3, 14 à 16 et 19 à 23 n'ont reçu aucun message. Le détail, appel par appel, avec chaque adresse, est dans `liste_complete.tsv` (3 837 appels, dossier d'essais `synthese3c`, hors du dépôt).
+Total : 2 969 lectures directes, 519 recherches et 308 lectures dans les bases d'articles. Les 519 comprennent les 16 appels rendus par le catalogue de modèles et de données (voir plus haut) et 4 appels sans effet sur le contenu (2 refusés par ce catalogue, 2 à des outils de documentation). S'y ajoute un second lecteur (options, tour 4, 13:59:09) : 1 lecture directe. Les tours 1 à 3, 14 à 16 et 19 à 23 n'ont reçu aucun message. Le détail, appel par appel, avec chaque adresse, est dans `liste_complete.tsv` (3 837 appels, dossier d'essais `synthese3c`, hors du dépôt).
 
 Parmi les lectures directes, quelques-unes interrogent la recherche interne d'un site ou d'un catalogue (OpenAlex, Zenodo, GitHub, PubMed Central, mql5.com), surtout aux tours 8 à 10. Aucun moteur web général n'a été ouvert par une commande ou comme une page, et aucun service d'archives.
 
@@ -531,15 +535,18 @@ Trois cas à connaître :
 
 ### Ce qui reste, et pourquoi
 
-| Page retirée pour un chercheur | Autre lecture, gardée |
-|---|---|
-| T5-2 (balayage de la séance asiatique) | REFUTATIONS-T5-14, avec l'échec 783 |
-| T5-3 et T5-4 (dimanche soir, ES et NQ) | REFUTATIONS-T5-7 et T5-8, avec l'échec 778, la fiche N183 et ses hypothèses SAI-10 et NEG-11 |
-| T5-5 (Midnight Futures) | PRATIQUE-T6-18 |
+| Page retirée pour un chercheur | Autre lecture notée comme source, gardée | Quand |
+|---|---|---|
+| T5-2 (balayage de la séance asiatique) | REFUTATIONS-T5-14, avec l'échec 783 | Après son message (14:07:31) |
+| T5-3 et T5-4 (dimanche soir, ES et NQ) | REFUTATIONS-T5-7 et T5-8, avec l'échec 778, la fiche N183 et ses hypothèses SAI-10 et NEG-11 | Après son message (14:07:31) |
+| T5-5 (Midnight Futures) | PRATIQUE-T6-18 | Après son message (14:22:30) |
+| intraday-bias-session-analysis (tradingstats.net, seconde page de T5-11) | COTE_VENTE-T17-3 | **Avant** : page lue à 19:51:40, message à 19:52:24 |
+| session-open-analysis-futures (tradingstats.net) | COTE_VENTE-T17-5 | **Avant** : page lue à 19:52:06, message à 19:52:24 |
+| mean-reversion-trading-strategy (tradingstats.net) | PRATIQUE-T8-3 et COTE_VENTE-T17-6 | Après : 15:42:51 (message à 15:37:49) et 19:53:06 (message à 19:52:24) |
 
-Ces lectures sont directes, sur le site, par un autre chercheur. **Elles ne datent pas d'avant tout message** : « réfutations » avait reçu le sien à 14:07:31 et les a ouvertes à partir de 14:09 ; « pratique » à 14:22:30, puis à partir de 14:25. Elles restent par la règle appliquée plus haut. Prise au mot, la mission les retirerait, et N183 avec elles.
+Ces lectures sont directes, sur le site, par un autre chercheur. **Seules COTE_VENTE-T17-3 et T17-5 datent d'avant le message de leur chercheur** : elles restent dans tous les cas. Les autres sont d'après : « réfutations » avait reçu le sien à 14:07:31 et a ouvert ses pages à partir de 14:09 ; « pratique » à 14:22:30, puis à partir de 14:25. Elles restent par la règle appliquée plus haut. Prise au mot, la mission les retirerait, et N183 avec elles.
 
-Les autres pages retirées n'ont été notées comme source par personne d'autre avant un message. Les échecs 827, 828, 830 et 831, du même chercheur, viennent de lectures directes : ils restent.
+Les autres pages rendues par le lecteur tiers n'ont été notées comme source par personne d'autre (les 22 adresses cherchées une à une dans la table des sources). Quelques-unes ont été ouvertes ailleurs, sans être notées. Les échecs 827, 828, 830 et 831, du même chercheur, viennent de lectures directes : ils restent.
 
 ### Comptes avant et après
 
@@ -575,7 +582,32 @@ Les autres pages retirées n'ont été notées comme source par personne d'autre
 
 ### À voir par le chef de projet
 
-1. **La portée de la règle** : moyens interdits par le message (appliqué ici), ou toute lecture faite après lui (au moins 42 fiches et 47 hypothèses de moins). D136 (b) gagnerait à le dire en une phrase.
+1. **La portée de la règle, à trancher en deux questions**, par une phrase dans `docs/DECISIONS.md` :
+   - ouvrir en direct une adresse connue, après le message : permis (appliqué ici) ou non ? Si c'est non, au moins 42 fiches et 47 hypothèses de moins ;
+   - chercher ou lire dans une base d'articles, après le message : permis (laissé ainsi ici) ou non ? Si c'est non, une passe retire environ 206 sources, 84 échecs, N213, N217 et N218, donc IA-5, IA-13 et EXT-3 (troisième des dix meilleures).
+   - Avis du réparateur : le texte du message n'interdit pas la première, mais il va plutôt contre la seconde.
 2. **N233 et REG-14, retirées par D136 (a)** : la raison donnée est que leur page n'a été trouvée que par une recherche faite après le message. Le balayage montre qu'elle était **déjà sortie au tour 3**, dans trois recherches permises (13:18:30 et 13:18:32, même angle ; 13:19:32, zone de bruit), avant tout message. La section V1 plus haut disait seulement qu'aucune note ne la donnait. Rien n'est remis ici : la décision est à garder ou à revoir. Les quatre pages kenmacro.com, elles, ne sont vues nulle part avant.
 3. **Site qui refuse les robots** : le chercheur « autres marchés », tour 6, a aussi fait 20 lectures directes de sywbdt.substack.com, sans les noter ni en citer rien. Le compte de « 54 lectures » du complément est celui des lectures notées, pas des pages ouvertes. Aucun contenu à retirer n'a été trouvé.
 4. **D136 (b) et sa mission** parlent de 24 pages au tour 5 : 20 ont été rendues.
+
+### Après la vérification
+
+Une vérification indépendante a relevé 6 défauts : 2 importants, 4 mineurs. Cinq sont corrigés ou justifiés ici ; le premier attend le chef de projet. **Toujours aucune fiche et aucune hypothèse touchée**, et les comptes du retrait ne changent pas.
+
+| Défaut | Suite donnée | Où |
+|---|---|---|
+| V1, important : la règle est appliquée dans un sens étroit, et les recherches dans les bases d'articles sont discutables même ainsi | **Pas tranché ici** : c'est au chef de projet, et rien de plus n'est retiré avant sa décision. Le texte exact du message est cité. L'effet est mieux mesuré : le chiffre de 194 sources oubliait les pages trouvées par une recherche dans une base, puis lues en direct. Avec elles : environ 206 sources et 84 échecs ; mêmes 3 fiches et 3 hypothèses | « La règle appliquée, et la question qui reste » ; « À voir par le chef de projet », point 1 |
+| V2, important : phrase fausse sur les autres lectures des pages retirées | Corrigé, après avoir cherché les 22 pages une à une : trois lignes ajoutées, moment de lecture donné pour chacune. La même phrase incomplète est corrigée dans le complément | « Ce qui reste, et pourquoi » ; complément, section 7, première passe |
+| V3, mineur : recherches sur le catalogue de modèles et de données non nommées | Corrigé : chercheurs, tours, heures, et raison du classement. Constat refait : aucune source nouvelle n'en vient | Même section que V1 ; tableaux 1 et 2 ; complément, section 7, seconde passe |
+| V4, mineur : HEURES_CREUSES-T5-13 et sa note retirées, alors que le lecteur tiers n'a rien rendu | **Laissé ainsi, exprès.** D136 (b) compte ces pages parmi celles à retirer, et seul le chef de projet peut revenir sur sa décision. Rien ne dépend de cette source. Si la lecture directe est confirmée, elle peut être rendue depuis git (13 sources et 2 notes au lieu de 14 et 3) | « Ce qui est retiré » |
+| V5, mineur : `verifier.py` ne voit ni une note remise, ni un compte faux | Corrigé : nombre fixe de notes retirées (13 par D134, 3 par D136), et six comptes écrits dans le complément comparés à ceux du fichier. **Limite qui reste** : l'ancien texte d'un échec retiré, collé dans un échec gardé, n'est pas vu ; les comptes de `SYNTHESE.md` non plus | `verifier.py`, `comptes_du_complement` |
+| V6, mineur : l'ancienne ligne « 24 pages » sans renvoi | Corrigé sur la ligne même. Le chiffre de D136 (b) reste à corriger par le chef de projet | « Trouvé en cherchant ailleurs, non retiré » |
+
+**Trouvé en plus par le nouveau contrôle** : l'introduction de la table des sources du complément disait encore « 64 lectures (47 lignes) » retirées. C'est corrigé : 78 lectures, 61 lignes.
+
+Contrôles refaits :
+
+- `python3 labo/experiences/catalogue/verifier.py` rend 0 ; `ecrire_idees.py` relancé : « rien a changer » ; `SYNTHESE.md` : 647 lignes.
+- Contrôles nouveaux vus en échec sur des copies en mémoire : 11 sur 11 (3 notes remises, 1 note effacée, 6 comptes faux, 1 échec effacé). Les essais précédents sont rejoués, tous vus : 55 pour D136, 107 pour D134.
+- Anciens textes : `preuve.py` rejoué, 0 reste dans 42 fichiers, sauf les 3 nombres déjà expliqués (adresses daytradingbias.com citées dans ce rapport) ; témoin : 378 trouvés dans les textes d'avant. Le contrôle des articles de V3 se fait par leur numéro : un article cité sans numéro n'aurait pas été reconnu.
+- Limite du nouveau chiffre de V1 : c'est une estimation. Elle regarde le journal du chercheur seulement ; un autre a pu voir la même adresse plus tôt.
