@@ -4179,7 +4179,7 @@ def _listes_truquees(bon: dict, j0: int) -> dict:
     un_sur_deux, prix = np.arange(len(dur)) % 2 == 0, ["prix_entree", "prix_sortie"]
     moitie_payee.loc[un_sur_deux, prix] = bon["table"].loc[un_sur_deux, prix]
     moitie_payee.loc[~un_sur_deux, prix] += np.outer(dur["sens"][~un_sur_deux], [0.2, -0.2])       # le total à l'entrée, lui, est bien payé
-    rendue["prix_sortie"] = bon["table"]["prix_sortie"] + dur["sens"] * 0.6
+    rendue["prix_sortie"], rendue["motif"] = bon["table"]["prix_sortie"], "temps"                    # au temps, la sortie paie aussi le spread
     return {"moitie_payee": moitie_payee, "rendue": rendue, "perdant": liste(52, 0.35), "chance": gros_gains(liste(53, 0.45), np.arange(480) % 120 == 7, 400.0),        # 480 trades sans avantage, quatre gros lots
             "jours": gros_gains(jours_, np.isin(jour_du_trade, np.unique(jour_du_trade)[::20]), 60.0), "martingale": martingale,
             "trop_cher": trop_cher, "autres_ordres": autres_ordres, "sans_payer": sans_payer}
@@ -4211,7 +4211,7 @@ def _cas_du_verdict(bon: dict, l_: dict, j0: int, v0: dict) -> dict:
             "« frais durs » : le bot devient perdant": {"table_frais_durs": l_["trop_cher"]},
             "« frais durs » : d'autres ordres que ceux du bot": {"table_frais_durs": l_["autres_ordres"]},
             "« frais durs » : la surcharge payée sur un ordre sur deux (V10)": {"table_frais_durs": l_["moitie_payee"]},
-            "« frais durs » : la surcharge payée à l'entrée, rendue à la sortie (V10)": {"table_frais_durs": l_["rendue"]},
+            "« frais durs » : la surcharge payée à l'entrée, pas à la sortie d'ordres fermés au temps (V10)": {"table_frais_durs": l_["rendue"], "table": bon["table"].assign(motif="temps")},
             "« frais durs » : liste absente": {"table_frais_durs": None},
             "« frais durs » : spread payé non renseigné": {"table_frais_durs": bon["table_frais_durs"].drop(columns=["cout_spread_frac"])}},
         5: {"gain porté par quatre trades": {"table": l_["chance"]}},
