@@ -20,34 +20,45 @@ Où coupe-t-on ? Sur des instants de décision répartis sur toute la période (
 des instants particuliers (première décision après une pause, dernière avant une pause, début d'heure), et sur
 quelques secondes quelconques. Le tirage dépend de la sortie du générateur : on ne peut pas le prévoir.
 
-LE GÉNÉRATEUR DOIT LIRE LE MARCHÉ QU'ON LUI DONNE. Pendant ses appels, toute lecture de prix par labo/donnees/acces.py
-(donc par labo.marche.charger) est refusée, et les copies ne portent plus les dates de la période. Contrôle inverse :
-après une coupe, la sortie DOIT changer dans une partie suffisante des essais (PART_CHANGE_MIN) ; une sortie qui ne
-change pas vient d'une mémoire ou d'un fichier, et le test ne prouverait rien : refus. Une stratégie qui ne regarde
-jamais les prix (toujours acheter à la même heure) est donc refusée aussi : il n'y a rien à vérifier chez elle.
+LE GÉNÉRATEUR DOIT LIRE LE MARCHÉ QU'ON LUI DONNE.
+  - Chaque appel se fait dans un processus neuf (une copie du juge où le générateur n'a encore jamais tourné) et ne voit
+    qu'UN marché : une réponse gardée en mémoire lors d'un appel n'existe plus à l'appel suivant.
+  - Pendant l'import de son module et pendant ses appels, toute lecture sous donnees/ est refusée et inscrite, même si le
+    générateur rattrape l'erreur ; toute lecture d'un autre fichier l'est aussi, sauf le code Python, la configuration du
+    laboratoire (labo/config/*.json) et les fichiers déclarés dans `f.fichiers`. Lire ces derniers par `open` (json, numpy,
+    pandas, pickle ; lightgbm : `Booster(model_str=open(...).read())`) : une bibliothèque qui ouvre un fichier sans passer
+    par Python échoue. Lancer une commande ou ouvrir une connexion est refusé.
+  - Les copies ne portent plus les dates de la période.
+  - Contrôle inverse : après une coupe, les instants ou le sens des décisions DOIVENT changer dans une partie suffisante des
+    essais (PART_CHANGE_MIN) ; l'objectif et le stop ne comptent pas (un tricheur peut les exprimer en spreads du marché
+    donné). Une sortie qui ne change pas ne vient pas du marché : refus. Une stratégie qui ne regarde jamais les prix
+    (toujours acheter à la même heure) est donc refusée aussi : il n'y a rien à vérifier chez elle.
 Le marché ne porte que des clés connues (liste blanche) : tout autre rangement de données est refusé.
 
 LIÉ AU CHAMPION (`juger_champion`, et la commande). Le rapport ne vaut que si le générateur est bien celui du champion :
   1. les décisions (.npz) sont rejouées sur toute la période et doivent redonner sa liste d'ordres (outils/temoin.py, `lier`) ;
-  2. on tire N_FENETRES journées de séance entières, une par tranche de la période (journées sans trade comprises), plus
-     les N_MEILLEURES journées les plus gagnantes du champion ;
-  3. dans chacune, le générateur est relancé sur le vrai marché (un « élan » de jours de marché, puis la journée) ; ses
+  2. le générateur est relancé sur toute la période, mois par mois (avec son « élan » de jours de marché avant) ; ses
      décisions, passées par les règles d'admission et de portefeuille, doivent être EXACTEMENT celles du champion :
      instant, sens, objectif, stop, durée, et la taille si elle varie. Un ordre sans décision, ou une décision écartée
-     sans raison (le champion n'aurait gardé que les bonnes), est un refus. Avant, le générateur est appelé une fois sur
-     un marché entièrement faux : s'il garde des réponses en mémoire, elles ne sont plus celles du champion ;
-  4. les coupes sont faites dans ces mêmes journées, au moins COUPES_MIN en tout.
-Une seule journée et son élan sont en mémoire à la fois. Toute règle qui écarte des décisions (première heure des données,
+     sans raison (le champion n'aurait gardé que les bonnes), est un refus ;
+  3. on tire N_FENETRES journées de séance entières, une par tranche de la période (journées sans trade comprises), plus
+     les N_MEILLEURES journées les plus gagnantes du champion ;
+  4. dans chacune, le générateur est relancé sur la seule journée et son élan : mêmes décisions exigées, puis coupes,
+     au moins COUPES_MIN en tout.
+Un seul mois (ou une seule journée) et son élan sont en mémoire à la fois. Toute règle qui écarte des décisions (première heure des données,
 pause après une perte...) doit être dans le générateur ou dans `f.portefeuille`, sinon le champion est refusé.
 
 Ce que le générateur d'un champion doit être : une fonction `f(marche) -> colonnes` t_dec, sens, tp, sl, duree_max
 [, fraction : obligatoire si la taille des ordres varie], qui peut porter ces renseignements :
     f.elan_jours   = 20                       jours de marché nécessaires avant la première décision (0 si absent)
     f.portefeuille = {"max_positions": 1}     règles données à labo.moteur.portefeuille (une position à la fois si absent)
-    f.fichiers     = ["modeles/m1.txt"]       fichiers lus (modèle, réglages) : leurs empreintes vont dans le rapport
+    f.fichiers     = ["modeles/m1.txt"]       fichiers lus (modèle, réglages) : leurs empreintes vont dans le rapport ;
+                                              jamais sous donnees/
+Ses fonctions numba doivent être en `cache=True` (sinon chaque appel les recompile).
 
 Ce que ce test NE VOIT PAS : une information du futur rangée d'avance (modèle entraîné sur toute la période, table
-préparée, fichier) mélangée à un vrai calcul. Ce risque est porté par le protocole de marche en avant (entraînement
+préparée, fichier déclaré, réponses écrites dans son code) mélangée à un vrai calcul ; ni un générateur qui fouillerait
+la mémoire du juge. Ce risque est porté par le protocole de marche en avant (entraînement
 toujours avant le test) et, à l'étape 9, par la comparaison ligne à ligne entre les décisions du laboratoire et celles
 de l'EA. Une triche qui ne touche qu'une petite part p des décisions échappe à N coupes avec une probabilité (1 − p)^N :
 avec 50 coupes, 0,5 % pour p = 10 %, 8 % pour p = 5 % ; augmenter `n_coupes` pour un contrôle plus fin.
@@ -67,12 +78,24 @@ Code retour : 0 si le générateur est celui du champion et ne lit pas le futur,
 """
 from __future__ import annotations
 
+import builtins
 import contextlib
 import datetime as _dt
 import hashlib
+import importlib.machinery
+import inspect
+import io
 import json
+import os
+import pickle
 import re
+import resource
+import select
+import signal
+import site
 import sys
+import threading
+import warnings
 import zlib
 from pathlib import Path
 
@@ -97,6 +120,7 @@ COUPES_MIN = 50
 ELAN_MAX = 120               # jours de marché : au-delà, la mémoire ne suffit plus
 TOLERANCE_DECISION = 1e-6    # écart relatif admis sur l'objectif, le stop et la taille (moyennes lancées un peu plus tard)
 PART_RETIREE = 0.30          # part des secondes retirées après la coupe
+DELAI_APPEL_S = 3600         # un appel du générateur qui dure plus longtemps est arrêté : refus
 PAUSE_S = 600                # deux décisions séparées de plus de 10 minutes : pause (nuit, silence de la source)
 LIMITES = ("ne voit pas une information du futur rangée d'avance (modèle entraîné sur toute la période, table, cache, "
            "fichier) : risque porté par la marche en avant et par la comparaison laboratoire / EA ; une triche sur une "
@@ -140,10 +164,112 @@ def _copie(marche: dict) -> dict:
     return {c: (np.array(v, copy=True) if isinstance(v, np.ndarray) else v) for c, v in marche.items() if c not in DATES}
 
 
+# ------------------------------------------------------------------ lectures fermées, appels dans un processus neuf
+
+EVENEMENTS_REFUSES = ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "pty.spawn",
+                      "socket.connect", "sqlite3.connect", "resource.setrlimit", "resource.prlimit")
+EVENEMENTS_AVEC_FICHIER = ("open", "import", "ctypes.dlopen", "os.listdir", "os.scandir", "socket.__new__")
+DOSSIERS_DU_SYSTEME = tuple(sorted({os.path.realpath(x) for x in (sys.prefix, sys.base_prefix, os.path.dirname(os.__file__), *site.getsitepackages(),
+                                                                 site.getusersitepackages(), "/usr", "/lib", "/lib64",
+                                                                 "/etc", "/proc", "/sys", "/dev")}))
+
+
+class _Verrou:
+    """État du contrôle des lectures (un seul par processus : un contrôle posé dans Python ne se retire plus)."""
+    pose = actif = importation = ouvert = False
+    interne = threading.local()                               # vrai pendant le contrôle lui-même, fil par fil
+    donnees: tuple = ()
+    declares: frozenset = frozenset()
+    tentatives: list = []
+    limite = (0, 0)
+
+
+def _dans_dossier(chemin: str, dossiers) -> bool:
+    return any(chemin == d or chemin.startswith(d + os.sep) for d in dossiers)
+
+
+def _dossiers_des_donnees() -> tuple:
+    """donnees/ et les dossiers vers lesquels ses liens pointent."""
+    from labo.donnees import acces
+    d = {str(RACINE / "donnees"), str(acces.DOSSIER)}
+    for x in list(d):
+        d.add(os.path.realpath(x))
+        if os.path.isdir(x):
+            d |= {os.path.realpath(e.path) for e in os.scandir(x) if e.is_symlink()}
+    return tuple(sorted(d))
+
+
+def _lecture_refusee(chemin, drapeaux: int) -> str | None:
+    """Raison du refus d'ouvrir ce fichier pendant l'import ou un appel du générateur (None : permis)."""
+    if not isinstance(chemin, (str, bytes, os.PathLike)):
+        return None                                           # fichier déjà ouvert
+    brut = os.path.abspath(os.fsdecode(chemin))
+    vrai = os.path.realpath(brut)
+    if _dans_dossier(brut, _Verrou.donnees) or _dans_dossier(vrai, _Verrou.donnees):
+        return f"lecture des données : {brut}"
+    nouveau = bool(drapeaux & os.O_CREAT and drapeaux & os.O_EXCL)
+    if drapeaux & os.O_WRONLY or nouveau or not os.path.exists(vrai):
+        return None                                           # écrire n'apprend rien ; relire sera refusé
+    dossier, nom = os.path.split(vrai)
+    if "__pycache__" in (nom, os.path.basename(dossier)) and (os.path.isdir(vrai) or re.search(r"\.(pyc|nbi|nbc)(\.|$)", nom)):
+        return None
+    if nom.endswith((".py", ".so")) or ".so." in nom or vrai in _Verrou.declares:
+        return None
+    if os.path.dirname(vrai) == os.path.realpath(RACINE / "labo" / "config") and nom.endswith(".json"):
+        return None
+    if _dans_dossier(vrai, DOSSIERS_DU_SYSTEME) and not _dans_dossier(vrai, (os.path.realpath(RACINE),)):
+        return None
+    return f"lecture d'un fichier non déclaré : {brut}"
+
+
+def _limiter(ouvert: bool) -> None:
+    """Ferme (ou rouvre) au niveau du système toute ouverture de fichier : une bibliothèque qui lit sans passer par
+    Python (C, C++) échoue donc aussi."""
+    if ouvert != _Verrou.ouvert:
+        avant, _Verrou.interne.oui = getattr(_Verrou.interne, "oui", False), True
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, _Verrou.limite if ouvert else (0, _Verrou.limite[1]))
+        finally:
+            _Verrou.interne.oui = avant
+        _Verrou.ouvert = ouvert
+
+
+def _surveiller(evenement: str, details: tuple) -> None:
+    if not _Verrou.actif or getattr(_Verrou.interne, "oui", False):
+        return
+    _Verrou.interne.oui = True
+    try:
+        raison = None
+        if evenement == "open":
+            raison = _lecture_refusee(details[0], int(details[2] or 0))
+        elif evenement in EVENEMENTS_REFUSES:
+            raison = f"action interdite : {evenement} {str(details[:1])[:80]}"
+        if raison:
+            _Verrou.tentatives.append(raison)
+        if raison and not (_Verrou.importation and raison.startswith("lecture d'un fichier non déclaré")):
+            raise PermissionError(f"{raison} (pendant le test de causalité, le générateur ne lit que le marché donné)")
+        # une bibliothèque compilée s'annonce par un « import » qui porte son fichier ; les autres « import » n'ouvrent rien eux-mêmes
+        _limiter(evenement in EVENEMENTS_AVEC_FICHIER and (evenement != "import" or bool(details[1])))
+    finally:
+        _Verrou.interne.oui = False
+
+
+def _puis_refermer(fonction):
+    """La même fonction, qui referme les ouvertures de fichiers dès qu'elle a fini."""
+    def appel(*args, **options):
+        try:
+            return fonction(*args, **options)
+        finally:
+            if _Verrou.actif:
+                _limiter(False)
+    return appel
+
+
 @contextlib.contextmanager
-def lectures_fermees():
-    """Pendant les appels du générateur, aucune donnée de marché ne peut être relue. Rend la liste des tentatives (une
-    tentative rattrapée par le générateur est vue quand même)."""
+def lectures_fermees(declares=(), importation: bool = False):
+    """Pendant l'import ou les appels du générateur, aucune donnée de marché ne peut être relue, et aucun fichier non
+    déclaré. Rend la liste des tentatives (une tentative rattrapée par le générateur est vue quand même).
+    `importation` : les fichiers non déclarés sont seulement notés, puisque `f.fichiers` n'est pas encore connu."""
     from labo.donnees import acces
     garde, tentatives = acces._garde, []
 
@@ -151,11 +277,147 @@ def lectures_fermees():
         tentatives.append(f"{motif} [{d}, {f})")
         raise PermissionError("lecture de données pendant le test de causalité : le générateur ne lit que le marché donné")
 
+    V = _Verrou
+    if not V.pose:
+        sys.addaudithook(_surveiller)
+        V.pose = True
+    V.donnees = _dossiers_des_donnees()
+    V.declares, V.importation, V.tentatives = frozenset(os.path.realpath(RACINE / x) for x in declares), importation, tentatives
+    V.limite, V.ouvert = resource.getrlimit(resource.RLIMIT_NOFILE), True
+    chargeur = importlib.machinery.ExtensionFileLoader
+    ouvrir, creer = builtins.open, chargeur.create_module
     acces._garde = refuser
+    builtins.open = io.open = _puis_refermer(ouvrir)          # Python prévient avant une ouverture, jamais après
+    chargeur.create_module = _puis_refermer(creer)
+    V.actif = True
     try:
+        _limiter(False)
         yield tentatives
     finally:
+        V.actif = False
+        _limiter(True)
+        builtins.open = io.open = ouvrir
+        chargeur.create_module = creer
         acces._garde = garde
+
+
+class RelectureRefusee(Exception):
+    """Le générateur a voulu lire autre chose que le marché donné."""
+
+
+def _dans_l_enfant(tuyau: int, travail) -> None:
+    try:
+        rendu = ("rendu", travail())
+    except RelectureRefusee as e:
+        rendu = ("relecture", str(e))
+    except BaseException as e:                                # SystemExit compris : le juge doit pouvoir écrire son refus
+        texte = f"{type(e).__name__} : {e}"[:400]
+        if "Too many open files" in texte or "Invalid argument" in texte:
+            texte += " (fichier ouvert sans passer par Python : le lire par open(...).read() et le déclarer dans f.fichiers)"
+        rendu = ("plantage", texte)
+    try:
+        octets = pickle.dumps(rendu, protocol=5)
+    except Exception as e:
+        octets = pickle.dumps(("plantage", f"sortie illisible : {type(e).__name__} : {e}"[:400]))
+    with os.fdopen(tuyau, "wb") as f:
+        f.write(octets)
+
+
+def _a_neuf(travail):
+    """Fait `travail()` dans une copie neuve du juge et rend son résultat ; rien d'autre n'en survit."""
+    lire, ecrire = os.pipe()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)   # Python prévient quand une bibliothèque a déjà des fils d'exécution
+        pid = os.fork()
+    if pid == 0:
+        try:
+            os.close(lire)
+            _dans_l_enfant(ecrire, travail)
+        finally:
+            os._exit(0)
+    os.close(ecrire)
+    morceaux, fini = [], False
+    try:
+        while select.select([lire], [], [], DELAI_APPEL_S)[0]:
+            x = os.read(lire, 1 << 20)
+            if not x:
+                fini = True
+                break
+            morceaux.append(x)
+    finally:
+        os.close(lire)
+        if not fini:
+            os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    if not fini:
+        raise RuntimeError(f"le générateur n'a pas répondu en {DELAI_APPEL_S} s")
+    if not morceaux:
+        raise RuntimeError("le générateur a arrêté son processus")
+    genre, contenu = pickle.loads(b"".join(morceaux))
+    if genre == "relecture":
+        raise RelectureRefusee(contenu)
+    if genre == "plantage":
+        raise RuntimeError(contenu)
+    return contenu
+
+
+def _importer(generateur):
+    """La fonction d'un générateur « module:fonction », importée lectures fermées (une fonction est rendue telle quelle)."""
+    if callable(generateur):
+        return generateur
+    nom_module, _, nom_fonction = str(generateur).partition(":")
+    with lectures_fermees(importation=True) as tentatives:
+        try:
+            module = importlib.import_module(nom_module)
+        except Exception as e:
+            lus = f" ; fichiers lus pendant l'import : {tentatives[:3]}" if tentatives else ""
+            raise RuntimeError(f"import du module du générateur impossible : {type(e).__name__} : {e}{lus}") from None
+    f = getattr(module, nom_fonction)
+    declares = [os.path.realpath(RACINE / x) for x in getattr(f, "fichiers", ())]
+    interdits = [x for x in tentatives if os.path.realpath(x.rpartition(" : ")[2]) not in declares]
+    if interdits:
+        raise RelectureRefusee(f"le générateur lit autre chose que le marché donné pendant l'import de son module : {interdits[0]}"[:400])
+    if any(_dans_dossier(d, _dossiers_des_donnees()) for d in declares):
+        raise RelectureRefusee("un fichier déclaré dans f.fichiers est sous donnees/ : les cours ne se lisent que dans le marché donné")
+    return f
+
+
+def appeler_a_neuf(generateur, fabrique, cle_temps: str = "t_dec"):
+    """Appelle le générateur (fonction, ou « module:fonction » importée à chaque fois) sur le marché rendu par `fabrique()`,
+    dans un processus neuf : il n'a jamais vu un autre marché. Rend sa sortie mise en forme (voir `_normaliser`)."""
+    def travail():
+        f = _importer(generateur)
+        m = fabrique()
+        tentatives: list = []
+        try:
+            with lectures_fermees(getattr(f, "fichiers", ())) as tentatives:
+                return _normaliser(f(m), cle_temps)
+        finally:
+            if tentatives:
+                raise RelectureRefusee(f"le générateur relit les données au lieu du marché donné : {tentatives[0]}"[:400])
+
+    return _a_neuf(travail)
+
+
+def _decrire(generateur) -> dict:
+    """Renseignements portés par le générateur, lus dans un processus neuf (le juge n'importe jamais son module lui-même :
+    un modèle chargé laisse des fils d'exécution qui bloqueraient les copies suivantes)."""
+    def travail() -> dict:
+        avant = set(sys.modules)
+        f = _importer(generateur)
+        elan, regles = _renseignements(f)
+        source = inspect.getsourcefile(f if callable(generateur) else sys.modules[str(generateur).partition(":")[0]])
+        tiers = {x.partition(".")[0] for x in set(sys.modules) - avant
+                 if _dans_dossier(os.path.realpath(getattr(sys.modules[x], "__file__", None) or "/"), DOSSIERS_DU_SYSTEME)}
+        return {"elan": elan, "regles": regles, "fichiers": [str(x) for x in getattr(f, "fichiers", ())], "source": source, "tiers": sorted(tiers)}
+
+    d = _a_neuf(travail)
+    for x in d["tiers"]:                                      # bibliothèques installées : importées une fois pour toutes les copies
+        with contextlib.suppress(Exception):
+            importlib.import_module(x)
+    return d
 
 
 def _rhabiller(m: dict) -> dict:
@@ -368,7 +630,8 @@ def _choisir_coupes(t: np.ndarray, sec: np.ndarray, n_coupes: int, rng, reduit: 
 # ------------------------------------------------------------------ le juge
 
 def _change_apres(ref, mod, T: int, tolerance: float) -> bool | None:
-    """La sortie change-t-elle après la coupe ? None si aucune des deux sorties n'a de ligne après la coupe."""
+    """La sortie change-t-elle après la coupe ? None si aucune des deux sorties n'a de ligne après la coupe. Pour des
+    décisions (colonne « sens »), seuls les instants et le sens comptent."""
     t0, c0, _ = ref
     t1, c1, _, refus = mod
     if refus or t1 is None:
@@ -378,7 +641,7 @@ def _change_apres(ref, mod, T: int, tolerance: float) -> bool | None:
         return None
     if int(g0.sum()) != int(g1.sum()) or not np.array_equal(t0[g0], t1[g1]):
         return True
-    return any(c not in c1 or not _egal(a[g0], c1[c][g1], tolerance) for c, a in c0.items())
+    return any(c not in c1 or not _egal(a[g0], c1[c][g1], tolerance) for c, a in c0.items() if c == "sens" or "sens" not in c0)
 
 
 def _essais(appeler, marche: dict, ref, coupes: dict, rng, graine: int, tolerance: float, arret: bool) -> dict:
@@ -388,9 +651,11 @@ def _essais(appeler, marche: dict, ref, coupes: dict, rng, graine: int, toleranc
     def essayer(T: int, nom: str, fabrique):
         bilan["essais"] += 1
         try:
-            mod = appeler(fabrique())
+            mod = appeler(fabrique)
+        except RelectureRefusee:
+            raise
         except Exception as e:                                # un générateur qui plante quand le futur change dépend du futur
-            bilan["ecarts"].append({"coupe": T, "essai": nom, "colonne": "-", "detail": f"plantage : {type(e).__name__} : {e}"[:300]})
+            bilan["ecarts"].append({"coupe": T, "essai": nom, "colonne": "-", "detail": f"plantage : {e}"[:300]})
             return
         bilan["ecarts"].extend(_comparer(ref, mod, T, tolerance, nom))
         change = None if nom == "troncature" else _change_apres(ref, mod, T, tolerance)
@@ -446,19 +711,11 @@ def verifier(generateur, marche: dict, cle_temps: str = "t_dec", n_coupes: int =
     inconnues = cles_refusees(marche)
     if inconnues:
         return base_rapport | {"raison": "marché refusé : clés que le test ne sait pas modifier : " + ", ".join(inconnues)}
-    with lectures_fermees() as tentatives:
-        def appeler(m: dict):
-            return _normaliser(generateur(m), cle_temps)
+    def appeler(fabrique):
+        return appeler_a_neuf(generateur, fabrique, cle_temps)
 
-        def relecture() -> dict:
-            return base_rapport | {"raison": f"le générateur relit les données au lieu du marché donné : {tentatives[0]}"}
-
-        try:
-            t, cols, seules, refus = appeler(_rhabiller(_copie(marche)))      # mêmes coûts recalculés que sur les marchés modifiés
-        except Exception as e:
-            return relecture() if tentatives else base_rapport | {"raison": f"le générateur plante : {type(e).__name__} : {e}"[:400]}
-        if tentatives:
-            return relecture()
+    try:
+        t, cols, seules, refus = appeler(lambda: _rhabiller(_copie(marche)))      # mêmes coûts recalculés que sur les marchés modifiés
         if refus or t is None:
             return base_rapport | {"raison": "sortie non comparable : " + " ; ".join(refus)}
         if t.shape[0] < 20:
@@ -469,8 +726,10 @@ def verifier(generateur, marche: dict, cle_temps: str = "t_dec", n_coupes: int =
         rng = np.random.default_rng([int(graine) % (2 ** 32), _empreinte_sortie(t, cols)])
         coupes = _choisir_coupes(t, np.asarray(marche["sec"]), int(n_coupes), rng)
         b = _essais(appeler, marche, (t, cols, seules), coupes, rng, graine, tolerance, arret_au_premier_ecart)
-        if tentatives:
-            return relecture()
+    except RelectureRefusee as e:
+        return base_rapport | {"raison": str(e)}
+    except Exception as e:
+        return base_rapport | {"raison": f"le générateur plante : {e}"[:400]}
     ecarts = b["ecarts"]
     raison = None if ecarts else _refus_inverse(b["changements"], b["essais_inverses"])
     r = base_rapport | {
@@ -565,7 +824,6 @@ def _ecart_des_decisions(champion: dict, generateur: dict, avec_taille: bool) ->
 
 
 def _renseignements(generateur) -> tuple[int, dict]:
-    import inspect
     from labo import moteur
     elan = getattr(generateur, "elan_jours", 0)
     if isinstance(elan, bool) or not isinstance(elan, (int, np.integer)) or not 0 <= elan <= ELAN_MAX:
@@ -577,46 +835,80 @@ def _renseignements(generateur) -> tuple[int, dict]:
     return int(elan), dict(regles)
 
 
-def _marches_de_la_journee(symbole: str, jour: int, elan: int, periodes, scenario: str, regard):
-    """Marché de l'élan et de la journée ; puis, pour les premières journées d'une période, le même sans ce qui précède
+def _marches_des_journees(symbole: str, premier: int, dernier: int, elan: int, periodes, scenario: str, regard):
+    """Marché de l'élan et des journées `premier` à `dernier` ; puis, au début d'une période, le même sans ce qui précède
     la période (le laboratoire a pu lancer ses moyennes au début de la période)."""
     from labo import marche as _marche
     from outils import score
-    avant = score._ouvrables(jour - 2 * elan - 15, jour)
-    a = _iso((int(avant[-elan]) if elan else jour) - 1)
-    deb, fin = next(((x, y) for x, y in periodes if x <= _iso(jour) < y))
-    b = min(_iso(jour + 1), fin)
+    avant = score._ouvrables(premier - 2 * elan - 15, premier)
+    a = _iso((int(avant[-elan]) if elan else premier) - 1)
+    deb, fin = next(((x, y) for x, y in periodes if x <= _iso(premier) < y))
+    b = min(_iso(dernier + 1), fin)
     for debut in ([a] if a >= deb else [a, deb]):
         yield _marche.charger(symbole, debut, b, scenario=scenario, motif="causalité du champion", regard_controle=regard, mois_absents="tolerer")
 
 
+def _mois_de_la_periode(journees: np.ndarray, periodes) -> list[tuple[int, int]]:
+    """Première et dernière journée de séance de chaque mois civil de chaque période."""
+    blocs: dict = {}
+    for j in journees:
+        iso = _iso(j)
+        i = next(i for i, (x, y) in enumerate(periodes) if x <= iso < y)
+        blocs.setdefault((i, iso[:7]), []).append(int(j))
+    return [(min(x), max(x)) for x in blocs.values()]
+
+
+def _memes_decisions(generateur, m: dict, symbole: str, premier: int, dernier: int, champion: dict, regles: dict, taille: float | None) -> str | None:
+    """Le générateur, lancé sur ce marché, prend-il exactement les ordres du champion dans ces journées ? Rend l'écart."""
+    from outils.temps import debut_journee
+    d, f = int(debut_journee([premier])[0]), int(debut_journee([dernier + 1])[0])
+    vrai = appeler_a_neuf(generateur, lambda: _copie(m))
+    if vrai[0] is None or vrai[3]:
+        raise ValueError("sortie du générateur illisible : " + " ; ".join(vrai[3]))
+    prises, avec_taille = _decisions_prises(m, symbole, vrai, regles, taille)
+    g = (prises["t_dec"] >= d) & (prises["t_dec"] < f)
+    return _ecart_des_decisions(champion, {c: v[g] for c, v in prises.items()}, avec_taille)
+
+
+def _un_mois(generateur, m: dict, symbole: str, premier: int, dernier: int, champion: dict, regles: dict, taille: float | None) -> str | None:
+    """Tout un mois : mêmes décisions que le champion ? Rend le refus en clair, ou None."""
+    n = int(champion["t_dec"].shape[0])
+    if m["sec"].shape[0] == 0:
+        return f"aucun cours, mais {n} ordres du champion" if n else None
+    try:
+        return _memes_decisions(generateur, m, symbole, premier, dernier, champion, regles, taille)
+    except RelectureRefusee:
+        raise
+    except Exception as e:
+        return f"{type(e).__name__} : {e}"[:400]
+
+
 def _une_fenetre(generateur, m: dict, symbole: str, jour: int, champion: dict, regles: dict, taille: float | None,
                  n_coupes: int, graine: int) -> dict:
-    """Une journée : mêmes décisions que le champion, puis coupes. Le premier appel se fait sur un marché tout faux."""
+    """Une journée : mêmes décisions que le champion, puis coupes."""
     from outils.temps import debut_journee
     d, f = int(debut_journee([jour])[0]), int(debut_journee([jour + 1])[0])
     r = {"jour": _iso(jour), "ordres_du_champion": int(champion["t_dec"].shape[0]), "n_coupes": 0, "essais": 0, "changements": 0,
          "essais_inverses": 0, "n_lignes": 0, "ecarts": [], "raison": None}
-
-    def appeler(x: dict):
-        s = _normaliser(generateur(x), "t_dec")
-        if s[0] is None or s[3]:
-            raise ValueError("sortie du générateur illisible : " + " ; ".join(s[3]))
-        return s
-
     refusees = cles_refusees(m)
     if refusees or m["sec"].shape[0] == 0:
         return r | {"raison": f"marché de la journée illisible {refusees}"}
+
+    def appeler(fabrique):
+        x = appeler_a_neuf(generateur, fabrique)
+        if x[0] is None or x[3]:
+            raise ValueError("sortie du générateur illisible : " + " ; ".join(x[3]))
+        return x
+
     t0 = int(m["sec"][0]) - 1
     try:
-        faux = appeler(perturber_apres(m, t0, graine, 1))
-        vrai = appeler(_copie(m))
-        prises, avec_taille = _decisions_prises(m, symbole, vrai, regles, taille)
-        g = (prises["t_dec"] >= d) & (prises["t_dec"] < f)
-        ecart = _ecart_des_decisions(champion, {c: v[g] for c, v in prises.items()}, avec_taille)
+        ecart = _memes_decisions(generateur, m, symbole, jour, jour, champion, regles, taille)
         if ecart:
             return r | {"raison": ecart}
-        t, cols, seules, _ = appeler(_rhabiller(_copie(m)))
+        t, cols, seules, _ = appeler(lambda: _rhabiller(_copie(m)))
+        faux = appeler(lambda: perturber_apres(m, t0, graine, 1))      # un marché entièrement faux : un essai inverse de plus
+    except RelectureRefusee:
+        raise
     except Exception as e:
         return r | {"raison": f"{type(e).__name__} : {e}"[:400]}
     ref = (t, cols, seules)
@@ -632,14 +924,16 @@ def _une_fenetre(generateur, m: dict, symbole: str, jour: int, champion: dict, r
 
 def juger_champion(generateur, symbole: str, periode, ordres: dict, fraction: np.ndarray, table, *, n_coupes: int = COUPES_MIN,
                    scenario: str = "base", regard_controle: tuple | None = None) -> dict:
-    """Le générateur est-il celui du champion, et ne lit-il pas le futur ? S'arrête à la première preuve du contraire."""
+    """Le générateur (fonction, ou « module:fonction ») est-il celui du champion, et ne lit-il pas le futur ? S'arrête à la
+    première preuve du contraire."""
     from outils import score, temoin
     from outils.temps import jour_de_seance
     periodes = temoin._periodes(periode)
     per = periodes if len(periodes) > 1 else periodes[0]
     n_coupes = max(COUPES_MIN, int(n_coupes))
-    elan, regles = _renseignements(generateur)
-    res = _rapport_vide() | {"elan_jours": elan, "portefeuille": regles, "n_coupes_demandees": n_coupes, "graine": GRAINE, "fenetres": [],
+    infos = _decrire(generateur)
+    elan, regles = infos["elan"], infos["regles"]
+    res = _rapport_vide() | {"elan_jours": elan, "portefeuille": regles, "n_coupes_demandees": n_coupes, "graine": GRAINE, "mois": [], "fenetres": [],
                             "memes_decisions_que_le_champion": False}
     refus, jours = temoin.lier(symbole, periodes, {"champion": (ordres, fraction, table)}, scenario=scenario, motif="causalité du champion",
                                regard_controle=regard_controle)
@@ -650,21 +944,50 @@ def juger_champion(generateur, symbole: str, periode, ordres: dict, fraction: np
         return res | {"raison": "aucune journée cotée dans la période"}
     taille = float(fraction[0]) if np.ptp(fraction) <= 1e-9 * abs(float(fraction[0])) else None
     jd = jour_de_seance(ordres["t_dec"])
+    ordres = ordres | {"fraction": fraction}
+    try:
+        raison = _comparer_les_mois(generateur, symbole, periodes, score.journees(per), ordres, jd, elan, regles, taille, scenario, regard_controle, res["mois"])
+        if raison:
+            return res | {"raison": raison}
+        return res | _juger_les_journees(generateur, symbole, periodes, per, jours, table, ordres, jd, elan, regles, taille, n_coupes, scenario,
+                                         regard_controle, res["fenetres"])
+    except RelectureRefusee as e:
+        return res | {"raison": str(e)}
+
+
+def _comparer_les_mois(generateur, symbole: str, periodes, journees: np.ndarray, ordres: dict, jd: np.ndarray, elan: int, regles: dict,
+                       taille: float | None, scenario: str, regard, mois: list) -> str | None:
+    """Toute la période, mois par mois : le générateur prend-il exactement les ordres du champion ? Rend le premier refus."""
+    vus = 0
+    for premier, dernier in _mois_de_la_periode(journees, periodes):
+        du_mois = {c: v[(jd >= premier) & (jd <= dernier)] for c, v in ordres.items()}
+        vus += int(du_mois["t_dec"].shape[0])
+        for m in _marches_des_journees(symbole, premier, dernier, elan, periodes, scenario, regard):
+            raison = _un_mois(generateur, m, symbole, premier, dernier, du_mois, regles, taille)
+            if raison is None:
+                break
+        mois.append({"du": _iso(premier), "au": _iso(dernier), "ordres_du_champion": int(du_mois["t_dec"].shape[0]), "raison": raison})
+        if raison:
+            return f"du {_iso(premier)} au {_iso(dernier)} : {raison}"
+    n = int(ordres["t_dec"].shape[0])
+    return None if vus == n else f"{n - vus} ordres du champion hors des journées de séance de sa période"
+
+
+def _juger_les_journees(generateur, symbole: str, periodes, per, jours: np.ndarray, table, ordres: dict, jd: np.ndarray, elan: int, regles: dict,
+                        taille: float | None, n_coupes: int, scenario: str, regard_controle, fenetres_vues: list) -> dict:
+    """Coupes dans les journées tirées ; s'arrête à la première preuve d'une lecture du futur."""
     rng = np.random.default_rng([GRAINE, zlib.crc32(np.ascontiguousarray(ordres["t_dec"]).tobytes())])
     fenetres = _choisir_fenetres(jours, table, per, rng)
     par_fenetre = -(-n_coupes // len(fenetres))
     total = {"n_coupes": 0, "essais": 0, "changements": 0, "essais_inverses": 0, "n_lignes": 0}
     raison, ecarts = None, []
     for j in fenetres:
-        du_jour = {c: v[jd == j] for c, v in (ordres | {"fraction": fraction}).items()}
-        for m in _marches_de_la_journee(symbole, j, elan, periodes, scenario, regard_controle):
-            with lectures_fermees() as tentatives:
-                r = _une_fenetre(generateur, m, symbole, j, du_jour, regles, taille, par_fenetre, GRAINE)
-            if tentatives:
-                r["raison"] = f"le générateur relit les données au lieu du marché donné : {tentatives[0]}"
-            if r["raison"] is None or tentatives:
+        du_jour = {c: v[jd == j] for c, v in ordres.items()}
+        for m in _marches_des_journees(symbole, j, j, elan, periodes, scenario, regard_controle):
+            r = _une_fenetre(generateur, m, symbole, j, du_jour, regles, taille, par_fenetre, GRAINE)
+            if r["raison"] is None:
                 break
-        res["fenetres"].append({k: r[k] for k in ("jour", "ordres_du_champion", "n_coupes", "essais", "raison")})
+        fenetres_vues.append({k: r[k] for k in ("jour", "ordres_du_champion", "n_coupes", "essais", "raison")})
         for k in total:
             total[k] += r[k]
         ecarts = r["ecarts"]
@@ -675,10 +998,10 @@ def juger_champion(generateur, symbole: str, periode, ordres: dict, fraction: np
         raison = _refus_inverse(total["changements"], total["essais_inverses"])
         if raison is None and total["n_coupes"] < COUPES_MIN:
             raison = f"{total['n_coupes']} coupes seulement (minimum {COUPES_MIN})"
-    res |= {"n_coupes": total["n_coupes"], "essais": total["essais"], "n_lignes": total["n_lignes"], "ecarts": ecarts[:50],
-            "n_ecarts": len(ecarts), "controle_inverse": {"changements": total["changements"], "essais": total["essais_inverses"]},
-            "memes_decisions_que_le_champion": not (raison or "").startswith("journée du"),
-            "causal": raison is None and not ecarts}
+    res = {"n_coupes": total["n_coupes"], "essais": total["essais"], "n_lignes": total["n_lignes"], "ecarts": ecarts[:50],
+           "n_ecarts": len(ecarts), "controle_inverse": {"changements": total["changements"], "essais": total["essais_inverses"]},
+           "memes_decisions_que_le_champion": not (raison or "").startswith("journée du"),
+           "causal": raison is None and not ecarts}
     return res | ({"raison": raison} if raison else {})
 
 
@@ -689,22 +1012,16 @@ def juger_fichiers(generateur: str, symbole: str, periode, decisions: Path, tabl
     res = _rapport_vide() | {"juge": "outils/causalite.py", "generateur": generateur, "symbole": symbole, "scenario": scenario,
                             "memes_decisions_que_le_champion": False}
     try:
-        import importlib
-        import inspect
         from outils import rejouer_ticks, score, temoin
 
         def sha(chemin) -> str:
             return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
 
         res |= {"periode": [list(x) for x in temoin._periodes(periode)], "sha256_decisions": sha(decisions), "sha256_champion": sha(table)}
-        nom_module, _, nom_fonction = str(generateur).partition(":")
-        with lectures_fermees():
-            module = importlib.import_module(nom_module)
-        f = getattr(module, nom_fonction)
-        res |= {"sha256_module": sha(inspect.getsourcefile(module)),
-                "sha256_fichiers": {str(x): sha(RACINE / x) for x in getattr(f, "fichiers", [])}}
+        infos = _decrire(str(generateur))
+        res |= {"sha256_module": sha(infos["source"]), "sha256_fichiers": {x: sha(RACINE / x) for x in infos["fichiers"]}}
         ordres, fraction = rejouer_ticks.lire_decisions(Path(decisions))
-        return res | juger_champion(f, symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
+        return res | juger_champion(str(generateur), symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
                                     scenario=scenario, regard_controle=regard_controle)
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}

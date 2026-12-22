@@ -65,7 +65,6 @@ import hashlib
 import json
 import re
 import sys
-import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -153,7 +152,7 @@ def _nombre(v) -> float | None:
     if isinstance(v, bool) or not isinstance(v, (int, float, str)):
         return None
     if isinstance(v, str):
-        v = re.sub(r"\s", "", unicodedata.normalize("NFKC", v)).replace(",", ".")
+        v = re.sub(r"\s", "", v).replace(",", ".")
         v = re.sub("^[\u2010-\u2015\u2212\ufe63\uff0d]", "-", v)
         try:
             x = float(v)
