@@ -22,7 +22,7 @@ Le journal sert à trois choses :
      couronnement, même après une vraie hausse : les variantes d'un banc déjà vu restent des essais, et la deuxième
      meilleure d'un banc de bruit, présentée après le couronnement de la meilleure, passait pour un progrès 8 fois sur 30.
      Le compte repart à l'étape suivante pour une idée neuve, mais une liste DÉJÀ INSCRITE à une étape antérieure garde le
-     compte de son étape d'origine, ajouté à celui de l'étape en cours (`_etapes_d_origine`, D078) : sans cela, les suivantes d'un banc
+     compte de son étape d'origine, ajouté à celui de l'étape en cours (`_etapes_d_origine`, D078), même jugée entre-temps ailleurs : sans cela, les suivantes d'un banc
      de 1 000 variantes de bruit passaient pour des progrès à l'étape d'après 25 fois sur 60.
 
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
@@ -373,9 +373,28 @@ def _dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
 def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: float | None, jours: int | None) -> list[int]:
     """Étapes antérieures à `etape` où cette liste a déjà été inscrite, seule ou dans un banc (D078). `lignes` : tout le journal.
 
-    Ce qui n'est pas reconnu : une liste dont on change assez d'ordres pour bouger son Sharpe ; une liste d'un banc inscrit
-    sans ses Sharpe, sans leur nombre de journées ni son empreinte ; une liste d'un banc rejugée sur une autre période."""
-    return [e for e in range(1, etape) if any(la_meme_liste(x, empreinte, sharpe, jours) or _dans_le_banc(x, sharpe, jours) for x in _de_l_etape(lignes, e))]
+    La trace est suivie de proche en proche : quand une ligne, même de l'étape en cours, porte sur cette liste seule, on cherche aussi
+    avec l'empreinte, le Sharpe et la durée de cette ligne. Une liste d'un banc, jugée puis rejugée sur une autre période, garde ainsi son banc.
+
+    Ce qui n'est pas reconnu : face à un banc, une liste dont un seul ordre change de gain (une liste notée ou comparée seule l'est
+    encore jusqu'à un millionième d'écart de Sharpe) ; une liste d'un banc inscrit sans ses Sharpe, sans leur nombre de journées ni son
+    empreinte ; une liste d'un banc jugée pour la première fois sur une autre période. Et une idée neuve peut être prise à tort pour une
+    liste de banc si tous ses trades gagnent ou perdent exactement la même part du prix : son Sharpe ne dépend que du nombre de gagnants."""
+    par_etape = {e: _de_l_etape(lignes, e) for e in range(1, etape + 1)}
+    trouvees, vues, a_voir = set(), set(), [(empreinte, sharpe, jours)]
+    while a_voir:
+        qui = a_voir.pop()
+        if qui in vues:
+            continue
+        vues.add(qui)
+        for e, inscrites in par_etape.items():
+            for x in inscrites:
+                seule = la_meme_liste(x, *qui)
+                if seule or _dans_le_banc(x, *qui[1:]):
+                    trouvees.add(e)
+                if seule and len(x.get("sharpes") or []) == 1:
+                    a_voir.append((x.get("empreinte") or empreinte, x["sharpes"][0], x.get("jours")))      # jamais « sans empreinte » : ce serait tous les bancs
+    return sorted(trouvees - {etape})
 
 
 def _nombre_comparaisons(lignes: list[dict]) -> int:

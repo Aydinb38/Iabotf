@@ -1161,7 +1161,7 @@ def _b_etape_suivante(rng) -> None:
         essais.noter(4, "banc", 7)
         cas = {"neuve": (e[4], 0.0333, 300, (1, 7)), "Sharpe d'un banc": (e[5], 0.02 + 1e-13, 300, (3, 58)), "notée à deux étapes": (e[1], 0.5, 200, (4, 559)),
                "empreinte d'un banc": (e[2], 0.6, 300, (5, 58)), "déjà comparée": (e[3], 0.7, 300, (6, 58)), "à peine réécrite": (e[6], 0.077 + 5e-7, 300, (7, 58)),
-               "voisine d'un banc, neuve": (e[7], 0.02 + 1e-8, 300, (7, 7)), "autre période, neuve": (e[8], 0.02, 299, (8, 7)), "neuve à la fin": (e[9], 0.0444, 300, (9, 7))}
+               "voisine d'un banc, neuve": (e[7], 0.03 + 1e-8, 300, (7, 7)), "autre période, neuve": (e[8], 0.02, 299, (8, 7)), "neuve à la fin": (e[9], 0.0444, 300, (9, 7))}
         rendus = {}
         for nom, (candidat, sharpe, duree, _) in cas.items():
             x = essais.enregistrer_comparaison(4, candidat, e[0], sharpe=sharpe, jours=duree)
@@ -1177,13 +1177,31 @@ def _b_etape_suivante(rng) -> None:
             derniere = {**json.loads(texte.splitlines()[-1]), **mauvais}
             essais.JOURNAL.write_text(texte + json.dumps(derniere) + "\n", encoding="utf-8")
             abimes.append(leve(essais.lire, essais.JournalAbime))
-    justes = {k: rendus[k] == cas[k][3] for k in cas}
+    # la trace d'une liste déjà reconnue est suivie : banc à l'étape 2, jugée à l'étape 3 (ou 4), puis représentée sur une autre période ou réécrite
+    with bac_a_sable():
+        essais.noter(2, "banc avec ses Sharpe", 40, sharpes=[0.01 * i for i in range(40)], jours=300)
+        for i, genre in ((1, "comparaison"), (2, "score"), (3, "comparaison")):
+            if genre == "score":
+                essais.noter(3, "liste notée", 1, sharpes=0.01 * i, jours=300, empreinte=e[i], genre="score")
+            else:
+                essais.enregistrer_comparaison(3, e[i], e[0], sharpe=0.01 * i, jours=300)
+        essais.enregistrer_comparaison(4, e[5], e[0], sharpe=0.05, jours=300)
+        essais.noter(4, "note sans empreinte", 1, sharpes=0.0777, jours=300, genre="score")
+        suite = {"comparée puis rejugée": (e[1], e[0], 0.2, 301, (4, 42)), "notée puis rejugée": (e[2], e[0], 0.2001, 301, (5, 42)),
+                 "réécrite une fois": (e[6], e[0], 0.03 + 8e-7, 300, (6, 42)), "réécrite deux fois": (e[7], e[0], 0.03 + 1.6e-6, 300, (7, 42)),
+                 "rejugée dans la même étape": (e[5], e[9], 0.3, 301, (6, 41)), "neuve": (e[8], e[0], 0.0333, 301, (7, 1)),
+                 "égale à une note sans empreinte, neuve": (e[10], e[0], 0.0777, 300, (8, 1))}
+        suivies = {}
+        for nom, (candidat, contre, sharpe, duree, _) in suite.items():
+            x = essais.enregistrer_comparaison(4, candidat, contre, sharpe=sharpe, jours=duree)
+            suivies[nom] = (x["rang"], x["variantes"])
+    justes = {**{k: rendus[k] == cas[k][3] for k in cas}, **{k: suivies[k] == suite[k][4] for k in suite}}
     piege("B27 les suivantes d'un banc de 1 000 variantes de bruit, présentées à l'étape d'après, gardent le compte de leur étape ; une idée neuve n'en paie rien et le vrai progrès passe",
           faux <= 3 and couronnes == n_etapes and comptes == {(n_var,) * 3} and neuves == {(4, 1)} and all(justes.values()) and all(abimes) and origines == {"outils/comparer.py"}
           and (encore["rang"], encore["variantes"], encore["deja_vue"]) == (*cas["notée à deux étapes"][3], True)
           and traces[e[5]] == ([3], 51, 1) and traces[e[1]] == ([2, 3], 552, 1) and traces[e[4]] == traces[e[9]] == (None, None, None),
           f"{faux}/{n_etapes} étapes couronnent une suivante du banc, variantes comptées {sorted(comptes)[:3]} ; vrai progrès neuf couronné {couronnes}/{n_etapes}, "
-          f"(rang, variantes) {sorted(neuves)} ; (rang, variantes) selon la reconnaissance : {rendus} ; traces abîmées refusées : {abimes} ; origine des lignes : {sorted(origines)}")
+          f"(rang, variantes) {sorted(neuves)} ; (rang, variantes) selon la reconnaissance : {rendus} ; trace suivie : {suivies} ; traces abîmées refusées : {abimes} ; origine des lignes : {sorted(origines)}")
 
 
 def _b_departage(rng) -> None:
