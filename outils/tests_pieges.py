@@ -3998,10 +3998,10 @@ def _source_arretee(m: dict):
         marche.charger = sauve
 
 
-def _finir(m: dict, b: dict, pris: np.ndarray, sens: np.ndarray, k: float = 8.0, duree: int = 900) -> dict:
-    """Décisions complètes : objectif et stop à `k` spreads de la seconde de décision. Rien après FIN : la période jugée va plus
+def _finir(m: dict, b: dict, pris: np.ndarray, sens: np.ndarray, k: float = 8.0, duree: int = 900, fin: str | None = None) -> dict:
+    """Décisions complètes : objectif et stop à `k` spreads de la seconde de décision. Rien après `fin` (FIN) : la période jugée va plus
     loin (100 journées au moins pour un score) que les trois mois gardés en mémoire."""
-    pris = pris & (b["t"] < acces._s(FIN))
+    pris = pris & (b["t"] < acces._s(fin or FIN))
     d = m["demi"][b["premier"]][pris]
     return {"t_dec": b["t"][pris], "sens": np.asarray(sens)[pris].astype(np.int64), "tp": 2 * k * d, "sl": 2 * k * d,
             "duree_max": np.full(d.shape[0], duree, dtype=np.int64)}
@@ -4012,6 +4012,13 @@ def champion_momentum(m: dict) -> dict:
     b = barres.bougies_m1(m)
     mv = _mouvement_honnete(b)
     return _finir(m, b, (mv != 0) & ((b["t"] // 60) % 7 == 0), np.sign(mv))
+
+
+def champion_du_controle(m: dict) -> dict:
+    """Le même champion honnête, sur les cours inventés datés de la zone de contrôle (piège I28)."""
+    b = barres.bougies_m1(m)
+    mv = _mouvement_honnete(b)
+    return _finir(m, b, (mv != 0) & ((b["t"] // 60) % 7 == 0), np.sign(mv), fin=_zone_controle_piege()[1])
 
 
 def champion_inverse(m: dict) -> dict:
@@ -4342,22 +4349,21 @@ def _lectures_du_controle(m: dict):
         i, j = np.searchsorted(m["sec"], [d, f], side="left")
         return m["sec"][i:j] * 1000, m["mo"][i:j]
 
-    global FIN
-    sauve = marche.charger, rejouer_ticks._lire_mois, FIN
-    marche.charger, rejouer_ticks._lire_mois, FIN = charger, lire_mois, _zone_controle_piege()[1]
+    sauve = marche.charger, rejouer_ticks._lire_mois
+    marche.charger, rejouer_ticks._lire_mois = charger, lire_mois
     try:
         yield
     finally:
-        marche.charger, rejouer_ticks._lire_mois, FIN = sauve
+        marche.charger, rejouer_ticks._lire_mois = sauve
 
 
 def _i_un_regard_par_jugement() -> None:
-    """Jugements entiers sur la zone de contrôle (cours inventés) : combien d'essais de plus au compteur ?"""
+    """Jugements entiers sur la zone de contrôle (cours inventés) : combien de regards de plus au registre (chacun compte pour un essai) ?"""
     per, pm = _zone_controle_piege(), marche.parametres_moteur()
     m = _marche_de_controle()
     regard = (5, "épreuve de la porte")
     with bac_a_sable() as t, _lectures_du_controle(m):
-        o = champion_momentum(m)
+        o = champion_du_controle(m)
         lim = marche.limites(m, o["t_dec"])
         ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(per)) & (o["t_dec"] >= acces._s(per[0]))
         o, tab = _liste(m, {k: x[ok] for k, x in o.items()} | {"t_limite": lim["t_limite"][ok]}, pm)
@@ -4366,15 +4372,15 @@ def _i_un_regard_par_jugement() -> None:
         f = t / "c.npz", t / "c.parquet"
 
         def ajoute(juger) -> tuple[int, dict]:
-            avant = boucle.compte_essais()["n_essais"]
+            avant = len(scelle.lire_registre()["regards_controle"])
             r = juger()
-            return boucle.compte_essais()["n_essais"] - avant, r
+            return len(scelle.lire_registre()["regards_controle"]) - avant, r
 
         def temoin_(n: int):
             return lambda: temoin.juger_fichiers(SYMBOLE, per, *f, n_tirages=n, regard_controle=regard, n_variantes=1)
 
         juges = {"témoin, 2 × 20 tirages": temoin_(20), "le même, relancé avec 2 × 5": temoin_(5),
-                 "causalité": lambda: causalite.juger_fichiers("outils.tests_pieges:champion_momentum", SYMBOLE, per, *f, regard_controle=regard),
+                 "causalité": lambda: causalite.juger_fichiers("outils.tests_pieges:champion_du_controle", SYMBOLE, per, *f, regard_controle=regard),
                  "rejeu au tick": lambda: rejouer_ticks.juger_fichiers(SYMBOLE, per, *f, regard_controle=regard)[0]}
         vus = {k: ajoute(g) for k, g in juges.items()}
         entiers = {"témoin, 2 × 20 tirages": vus["témoin, 2 × 20 tirages"][1].get("jour_seul", {}).get("n_tirages") == 20, "causalité": vus["causalité"][1]["causal"] is True,
@@ -4390,12 +4396,14 @@ def _i_un_regard_par_jugement() -> None:
             garde = {"sans regard : refus": leve(lambda: scelle.verifier(dc, dc + 60, "piège"), scelle.AccesControleRefuse),
                      "scellé : refus": leve(lambda: scelle.verifier(ds, ds + 60, "piège", a), scelle.AccesScelleRefuse),
                      "deux champions : deux regards": lire(a) == 1 and lire(b) == 1, "une suite pas encore lue : même regard": lire(a, dc, dc + 5 * 86400) == 0,
+                     "et cette suite est inscrite": max((p[1] for r in scelle.lire_registre()["regards_controle"] if r["empreinte"] == a[2]
+                                                         for ps in r["plages"].values() for p in ps), default=0) == dc + 5 * 86400,
                      "sans empreinte : tout compte": lire((5, "x")) == 3}
         garde["après le jugement, relire compte"] = lire(a) == 3 and scelle.noter_regard_controle.__module__ == scelle.__name__
-    piege("I28 zone de contrôle : un jugement entier (témoin et tous ses tirages, causalité et toutes ses journées, rejeu au tick) ajoute un seul essai au compteur, quel "
+    piege("I28 zone de contrôle : un jugement entier (témoin et tous ses tirages, causalité et toutes ses journées, rejeu au tick) ajoute un seul regard au registre, quel "
           "que soit le nombre de tirages ; relancer en ajoute un ; le gardien refuse toujours ce qu'il refusait",
           all(n == 1 for n, _ in vus.values()) and all(entiers.values()) and all(garde.values()),
-          "essais ajoutés : " + ", ".join(f"{k} {n}" for k, (n, _) in vus.items()) + "".join(f" ; {k} : jugement incomplet {str(vus[k][1].get('raison') or vus[k][1].get('raisons'))[:120]}" for k, x in entiers.items() if not x)
+          "regards ajoutés : " + ", ".join(f"{k} {n}" for k, (n, _) in vus.items()) + "".join(f" ; {k} : jugement incomplet {str(vus[k][1].get('raison') or vus[k][1].get('raisons'))[:120]}" for k, x in entiers.items() if not x)
           + "".join(f" ; {k} : {'oui' if x else 'NON'}" for k, x in garde.items()))
 
 

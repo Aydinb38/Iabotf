@@ -9,8 +9,8 @@ Scripts des essais : `/tmp/claude-0/s/414212951476/scratchpad/corrections/essais
 
 | Famille | Résultat |
 |---|---|
-| D | 46 sur 46 |
-| I | 27 sur 27 |
+| D | 48 sur 48 |
+| I | 30 sur 30 |
 | E | 10 sur 11. E2 rate aussi sur l'ancien code : il compte les fichiers de `donnees/scelle`, dossier absent exprès de cet espace de travail. À relancer dans le dépôt principal |
 
 « Ancien code » : juges de la base `56e1454`, avec les pièges d'aujourd'hui. Pour la famille D, il a fallu lui rendre deux lignes du
@@ -67,7 +67,8 @@ Non refaits un par un : I3, I4, I14, I17, I18, I21 (attrapés, mais sans contre-
 
 ### 2. Relance
 - Toutes les listes de `rapports/boucles/champions/` sont hors d'atteinte pendant une relance.
-- Si la liste d'origine manque ou a changé, la relance est comparée à `copie_table` (empreinte vérifiée). Le rapport le dit : `compare_a`.
+- Si la liste d'origine manque, la relance est comparée à `copie_table` (empreinte vérifiée). Le rapport le dit : `compare_a`. Si elle est présente
+  mais modifiée, la relance est refusée (corrigé après la contre-vérification, N2).
 - `rapports/.gitignore` existait déjà : la ligne `.hors_d_atteinte/` y est ajoutée.
 
 ### 3 et 13. Regards
@@ -115,6 +116,44 @@ Au spread de 5 pb, tout est accepté. Le plafond de 10 pb de `outils/interdits.p
 **Aucune liste de SPN35 aux frais × 1,5 ne peut être notée**, quel que soit son mérite. Le problème est dans le juge des interdits, pas dans la
 stabilité, qui ne demande elle-même aucune liste aux frais × 1,5. Aucun seuil changé.
 
+## Après la contre-vérification
+
+Rapport du contre-vérificateur : deux points « partiels » (2 et 3) et cinq défauts nouveaux (N1 à N5). Les cinq sont fondés et corrigés.
+Essais : `n1.py`, `leg2.py`, `mut3.py`, `leg_d.py` (même dossier). « Ancien code » : ici, le commit `c394faf`.
+
+| Défaut | Statut | Correction | Piège | Rate sur l'ancien code ? |
+|---|---|---|---|---|
+| N1 regards par tirage (point 3) | corrigé | `rejouer_ticks.un_seul_regard`, posé par le témoin, la causalité et le rejeu | I28 | oui |
+| N2 liste modifiée relue (point 2) | corrigé | `reproduire._reproduire` : présente mais modifiée = refus ; copie du couronnement seulement si elle est absente | I29 | oui : 3 cas sur 3 rendaient « identique » |
+| N3 `mois_absents` | corrigé | retiré de toutes les copies (`causalite.RETIRES`) | D47 | oui : le lecteur était dit causal |
+| N4 coûts en colonne pandas | corrigé | `moteur.simuler` convertit la colonne avant de la contrôler | D48 | oui : colonne pandas refusée avec un message sans rapport |
+| N5 fichiers cachés des champions | corrigé | `_champions_gardes` prend tous les fichiers du dossier | I30 | oui : `.cache.parquet` et `sous/.cache.parquet` lisibles |
+
+**N1 : le défaut était plus large que le témoin.** Jugements entiers sur des cours inventés, datés de la zone de contrôle
+(aucun vrai cours de cette zone n'est lu). Regards ajoutés au registre par un jugement :
+
+| Juge | Ancien code | Maintenant |
+|---|---|---|
+| Témoin, 2 × 20 tirages (400 avec 2 × 200) | 41 | 1 |
+| Causalité (une lecture par journée tirée) | 27, puis 28 en relance | 1 |
+| Rejeu au tick (deux listes notées) | 2 | 1 |
+| Stabilité | 1 | 1 (inchangé) |
+
+- Pendant un jugement, ce que le juge a déjà fait inscrire pour le même champion n'est pas inscrit une deuxième fois. Seule
+  l'inscription est omise : le gardien est toujours appelé et refuse toujours ce qu'il refusait (I28 le vérifie).
+- Sans empreinte de champion, tout compte comme avant. Hors d'un jugement aussi (E4 inchangé).
+- Chaque relance d'un juge ajoute encore un regard, et chaque juge le sien : le compteur ne regroupe pas par champion et par jour.
+  C'est la prudence d'E4 ; le changer regarde `boucle.compte_essais`.
+- Défauts remis : `un_seul_regard` sans effet (41, 11, 27 et 2 regards), ou qui oublie d'inscrire une plage nouvelle : I28 rate dans les deux cas.
+
+**N5 : effet visible.** Le `.gitignore` que la machine à boucles pose dans `champions/` est retiré puis remis comme le reste. I16 et I23
+attendent donc un fichier de plus parmi les copies retirées ; ils ratent si les fichiers cachés sont oubliés.
+
+**Lancements.** D : 48 sur 48. I : 30 sur 30 ; I28 a ensuite reçu un contrôle de plus, et a été relancé seul (attrapé). E : 10 sur 11 (E2, comme avant).
+
+**Restes signalés sans défaut.** I23, raté une fois chez le contre-vérificateur : passé à chaque lancement sain ici, cause toujours
+inconnue. Les copies sous une autre forme (pickle, archive, lignes mélangées) ou hors du projet restent lisibles : limite écrite dans l'en-tête.
+
 ## Changements d'interface
 - Regards : troisième élément (empreinte) et motif « champion <12> : … » ajoutés par les juges ; donner (étape, motif) suffit toujours.
 - `rejouer_ticks.juger(..., empreinte_champion=None)` et `rejouer_ticks.regard_du_champion(regard, empreinte)` : nouveaux.
@@ -124,13 +163,16 @@ stabilité, qui ne demande elle-même aucune liste aux frais × 1,5. Aucun seuil
 - `causalite.perturber_apres(..., horaire=True)` : nouveau réglage. `reproduire` : clé `compare_a` par fichier relancé.
 - Registre du scellé : champ `indice` sur les regards sans empreinte.
 - `moteur.simuler` : `ValueError` sur coûts illisibles.
+- `rejouer_ticks.un_seul_regard()` : nouveau (à poser autour d'un jugement entier). Seuls les `juger_fichiers` le posent.
+- `causalite` : les marchés donnés au générateur ne portent plus `mois_absents`.
+- `reproduire` : liste du champion présente mais modifiée = refus ; `copies_mises_hors_d_atteinte` contient aussi `champions/.gitignore`.
 
 ## À faire ailleurs
 - **portes** : exiger l'empreinte du champion dans les regards de ses pièces, avec le format ci-dessus ; lire `ordres_moyens`, pas
   `trades_moyens` ; accepter `compare_a` ; ne pas attendre un motif qui commence par `MOTIF_REGARD`. Les pièges G utilisent les listes
   fabriquées communes (`_liste_de_gains`, stop à 9,9 %, deux colonnes de plus). Je n'ai pas lancé G ; un essai séparé redonne les comptes de G14 (0, 2, 3).
-- **ter** : `boucle.compte_essais` compte les regards bruts. Pour qu'un champion rejugé n'ajoute rien, regrouper par empreinte et par jour,
-  comme `stabilite.rang_du_regard`. Donner l'indice au gardien quand `score.py` lit la zone. Rendre plus claire la raison d'un voisin
+- **ter** : `boucle.compte_essais` compte les regards du registre : un par jugement et par relance. Pour qu'un champion rejugé n'ajoute rien,
+  regrouper par empreinte et par jour, comme `stabilite.rang_du_regard`. Donner l'indice au gardien quand `score.py` lit la zone. Rendre plus claire la raison d'un voisin
   refusé n'est pas urgent.
 - **interdits** : décider du plafond de spread médian (10 pb) pour les indices à spread large aux frais × 1,5.
 - **réunion** : relancer E dans le dépôt principal (E2) et les familles C et G, que je n'avais pas le droit de lancer.
@@ -138,6 +180,7 @@ stabilité, qui ne demande elle-même aucune liste aux frais × 1,5. Aucun seuil
 ## Décisions à noter dans docs/DECISIONS.md
 - Un regard sur la zone de contrôle porte le nom et l'empreinte du champion ; sans empreinte, il compte au moins une fois par indice et par jour.
 - De l'horaire habituel de la source, une stratégie ne lit que la journée en cours et les précédentes.
-- Une relance est comparée à la copie gardée au couronnement quand la liste d'origine manque.
+- Une relance est comparée à la copie gardée au couronnement quand la liste d'origine manque ; si la liste est là mais modifiée, la relance est refusée.
+- Un jugement entier sur la zone de contrôle ajoute un seul regard au registre, quel que soit le nombre de tirages ou de journées relues.
 - Le témoin ne reçoit pas de règle spéciale pour les pertes rares : l'essai n'a montré aucune fausse victoire.
 - À trancher : SPN35 aux frais × 1,5 est refusé par le plafond de spread médian (limite réelle : 6,67 pb aux frais × 1).
