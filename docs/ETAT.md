@@ -1,6 +1,6 @@
 # ÉTAT DU PROJET ScalpIA — à relire après chaque coupure ou compaction
 
-**Dernière mise à jour : 2026-12-22, vers 03:15 UTC (session 1, reprise après la limite d'usage et un redémarrage de la machine)**
+**Dernière mise à jour : 2026-12-22, vers 05:25 UTC (session 1, reprise après la limite d'usage et un redémarrage de la machine)**
 
 ## Étape en cours : 1 (fin : corrections demandées par la relecture finale, puis gel des juges et porte 1) — étape 2 préparée en avance
 
@@ -25,7 +25,8 @@
 - Espaces de travail (dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/wt/<nom>`, branches locales `corr/<nom>`, base `e15591f`) :
   `compteur` (score, stats, comparer, essais, puis `boucles` pour la machine à boucles), `interdits`, `scelle` (gardien, empreintes), `pieces` (témoin, causalité, stabilité, reproductibilité), `moteur` (rejeu au tick, calibrage, pièges C ; à lancer après l'enregistrement de D056).
 - Chaque mission : correcteur → contre-vérificateur au contexte neuf → réparateur. Les calculs lourds passent par le verrou `flock /tmp/claude-0/s/414212951476/scratchpad/lourd.lock` (la machine a redémarré une fois par saturation de la mémoire).
-- Autres travaux lancés en parallèle (sous-agents Opus) : outils MT5 promis au propriétaire (`MesureCompte.mq5`, `ExporterTicks.mq5`, lecteurs Python) dans l'espace `wt/mt5outils` (branche `corr/mt5outils`, flux `scalpia-outils-mt5-proprietaire`).
+- **Déjà réunies dans la branche principale** (05:25 UTC) : `corr/mt5outils` (outils MT5 du propriétaire : `outils/mt5/MesureCompte`, `ExporterTicks`, lecteurs Python, 25 essais réussis, mode d'emploi `docs/recherche/outils_mt5_proprietaire.md`) et `corr/scelle` (pièges E et K : 18/18 dans le dépôt principal). Restent à réunir quand leurs flux finissent : `corr/compteur` (avec « boucles »), `corr/interdits`, `corr/pieces`, `corr/moteur`. Seul `outils/tests_pieges.py` est touché par plusieurs branches.
+- Points à traiter à la réunion (relevés dans les résultats des correcteurs, copie dans le dossier temporaire `edition/interfaces_vague1.md`) : le juge des interdits refuse toute position gardée d'une séance à l'autre, même une seule piégée par un silence imprévu de la source (à tolérer sur preuve du rejeu au tick) ; `outils/porte.py` lit encore `calibrage_moteur_trous.json` (supprimé) ; toute table jugée doit porter `sl_final`, `motif`, `cout_spread_frac`, `frais_frac` ; `regard_controle` à transmettre partout en zone de contrôle ; `labo/banc/jeu.py` doit passer `indice=sym` au gardien.
 - Fait pendant l'attente : bibliographie terminée (8 familles, `docs/recherche/SYNTHESE.md`), réserve d'idées remplie (`docs/IDEES.md`, 62 hypothèses), horaire habituel de la source réglé par la mesure (`rapports/etape1/horaire_habituel.json`, D056), mission de la vague 2 écrite (`rapports/etape1/corrections/mission_portes.md`).
 - Si la machine redémarre : le travail non enregistré des correcteurs reste dans leurs espaces (`git status`) ; relancer le flux avec les mêmes consignes « REPRISE » (script du flux : `scalpia-corrections-juges-vague-1-reprise`).
 
