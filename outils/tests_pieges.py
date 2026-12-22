@@ -789,6 +789,7 @@ def pieges_stats() -> None:
     _b_departage(np.random.default_rng(GRAINE + 103))
     _b_pertes_rares(np.random.default_rng(GRAINE + 104))
     _b_petites_pertes(np.random.default_rng(GRAINE + 105))
+    _b_etape_suivante(np.random.default_rng(GRAINE + 106))
 
 
 def _liees(rng, tirer, forme: tuple, phi: float = 0.3) -> np.ndarray:
@@ -1126,6 +1127,81 @@ def _b_petites_pertes(rng) -> None:
     piege("B26 beaucoup de petites pertes ne remplacent pas le stop entier qu'on n'a pas vu : au plus 10 % des étapes de bruit voient un faux progrès ; "
           "un vrai avantage dont les stops ont été vus passe", sum(faux.values()) <= 3 and max(faux.values()) <= 1 and any("stop(s) entier(s)" in r for r in raisons) and vus >= 9 and plus_gros == "candidat",
           " ; ".join(f"{k} : {x}/{n_etapes}" for k, x in faux.items()) + f" ; vrai avantage, 2 % de stops, 300 journées : {vus}/10 ; tailles + 5 % : {plus_gros}")
+
+
+def _b_etape_suivante(rng) -> None:
+    """D078 : une liste déjà inscrite à une étape antérieure garde le compte de cette étape quand on la représente ; une idée neuve non."""
+    n_j, n_var, n_etapes = 300, 1000, 40
+    jours = score._ouvrables(JOUR0, JOUR0 + 2 * n_j)[:n_j]
+    per = (date_iso(jours[0]), date_iso(jours[-1] + 1))
+    faux, couronnes, comptes, neuves = 0, 0, set(), set()
+    for _ in range(n_etapes):
+        with bac_a_sable():
+            v, h = rng.normal(0.0, 0.004, size=(n_var, n_j)), rng.normal(0.0, 0.004, size=n_j)
+            champion, petits = _ordres_de(h, jours), np.argsort(np.abs(h))
+            mieux = champion.drop(index=np.r_[petits[h[petits] < 0][:80], petits[h[petits] > 0][20:30]]).reset_index(drop=True)      # le vrai progrès de B24
+            essais.noter(3, "banc de bruit", n_var, sharpes=[stats.sharpe(np.log1p(x)) for x in v], jours=n_j)
+            for e in (3, 4):                                             # le champion de l'étape 3 est gardé à l'étape 4
+                essais.couronner(e, score.empreinte_table(champion))
+            suivantes = [comparer.comparer(_ordres_de(v[i], jours), champion, per, 4) for i in np.argsort(-v.mean(axis=1))[1:4]]
+            neuf = comparer.comparer(mieux, champion, per, 4)
+            faux += any(c["decision"] == "candidat" for c in suivantes)
+            couronnes += neuf["decision"] == "candidat"
+            comptes.add(tuple(c["comparaison"]["variantes_du_candidat"] for c in suivantes))
+            neuves.add((neuf["comparaison"]["rang_dans_l_etape"], neuf["comparaison"]["variantes_du_candidat"]))
+
+    e = ["%064x" % i for i in range(20)]
+    with bac_a_sable():
+        essais.noter(2, "liste notée", 1, empreinte=e[1], genre="score")
+        essais.noter(2, "banc", 500)
+        essais.noter(3, "banc avec ses Sharpe", 20, sharpes=[0.01 * i for i in range(20)], jours=300)
+        essais.noter(3, "banc avec une empreinte", 30, empreinte=e[2])
+        essais.noter(3, "liste notée", 1, sharpes=0.055, jours=300, empreinte=e[1], genre="score")
+        essais.enregistrer_comparaison(3, e[3], e[0], sharpe=0.077, jours=300)
+        essais.noter(4, "banc", 7)
+        cas = {"neuve": (e[4], 0.0333, 300, (1, 7)), "Sharpe d'un banc": (e[5], 0.02 + 1e-13, 300, (3, 58)), "notée à deux étapes": (e[1], 0.5, 200, (4, 559)),
+               "empreinte d'un banc": (e[2], 0.6, 300, (5, 58)), "déjà comparée": (e[3], 0.7, 300, (6, 58)), "à peine réécrite": (e[6], 0.077 + 5e-7, 300, (7, 58)),
+               "voisine d'un banc, neuve": (e[7], 0.03 + 1e-8, 300, (7, 7)), "autre période, neuve": (e[8], 0.02, 299, (8, 7)), "neuve à la fin": (e[9], 0.0444, 300, (9, 7))}
+        rendus = {}
+        for nom, (candidat, sharpe, duree, _) in cas.items():
+            x = essais.enregistrer_comparaison(4, candidat, e[0], sharpe=sharpe, jours=duree)
+            rendus[nom] = (x["rang"], x["variantes"])
+        encore = essais.enregistrer_comparaison(4, e[1], e[0], sharpe=0.5, jours=200)
+        traces = {x["empreinte"]: tuple(x.get(k) for k in ("etapes_d_origine", "variantes_d_origine", "comparaisons_d_origine"))
+                  for x in essais.lire() if x["genre"] == "comparaison" and x["etape"] == 4}
+        origines = {str(x["origine"]) for x in essais.lire() if x["genre"] == "comparaison"}
+        texte = essais.JOURNAL.read_text(encoding="utf-8")
+        abimes = []
+        for mauvais in ({"etapes_d_origine": [4]}, {"etapes_d_origine": "3"}, {"etapes_d_origine": [3], "variantes_d_origine": 51, "comparaisons_d_origine": 99},
+                        {"comparaisons_d_origine": "x"}):
+            derniere = {**json.loads(texte.splitlines()[-1]), **mauvais}
+            essais.JOURNAL.write_text(texte + json.dumps(derniere) + "\n", encoding="utf-8")
+            abimes.append(leve(essais.lire, essais.JournalAbime))
+    # la trace d'une liste déjà reconnue est suivie : banc à l'étape 2, jugée à l'étape 3 (ou 4), puis représentée sur une autre période ou réécrite
+    with bac_a_sable():
+        essais.noter(2, "banc avec ses Sharpe", 40, sharpes=[0.01 * i for i in range(40)], jours=300)
+        for i, genre in ((1, "comparaison"), (2, "score"), (3, "comparaison")):
+            if genre == "score":
+                essais.noter(3, "liste notée", 1, sharpes=0.01 * i, jours=300, empreinte=e[i], genre="score")
+            else:
+                essais.enregistrer_comparaison(3, e[i], e[0], sharpe=0.01 * i, jours=300)
+        essais.enregistrer_comparaison(4, e[5], e[0], sharpe=0.05, jours=300)
+        essais.noter(4, "note sans empreinte", 1, sharpes=0.0777, jours=300, genre="score")
+        suite = {"comparée puis rejugée": (e[1], e[0], 0.2, 301, (4, 42)), "notée puis rejugée": (e[2], e[0], 0.2001, 301, (5, 42)),
+                 "réécrite une fois": (e[6], e[0], 0.03 + 8e-7, 300, (6, 42)), "réécrite deux fois": (e[7], e[0], 0.03 + 1.6e-6, 300, (7, 42)),
+                 "rejugée dans la même étape": (e[5], e[9], 0.3, 301, (6, 41)), "neuve": (e[8], e[0], 0.0333, 301, (7, 1)),
+                 "égale à une note sans empreinte, neuve": (e[10], e[0], 0.0777, 300, (8, 1))}
+        suivies = {}
+        for nom, (candidat, contre, sharpe, duree, _) in suite.items():
+            x = essais.enregistrer_comparaison(4, candidat, contre, sharpe=sharpe, jours=duree)
+            suivies[nom] = (x["rang"], x["variantes"])
+    justes = {**{k: rendus[k] == cas[k][3] for k in cas}, **{k: suivies[k] == suite[k][4] for k in suite}}
+    piege("B27 les suivantes d'un banc de 1 000 variantes de bruit, présentées à l'étape d'après, gardent le compte de leur étape ; une idée neuve n'en paie rien et le vrai progrès passe",
+          faux <= 3 and couronnes == n_etapes and comptes == {(n_var,) * 3} and neuves == {(4, 1)} and all(justes.values()) and all(abimes) and origines == {"outils/comparer.py"}
+          and (encore["rang"], encore["variantes"], encore["deja_vue"]) == (*cas["notée à deux étapes"][3], True)
+          and traces[e[5]] == ([3], 51, 1) and traces[e[1]] == ([2, 3], 552, 1) and traces[e[4]] == traces[e[9]] == (None, None, None),
+          f"{faux}/{n_etapes} étapes couronnent une suivante du banc, variantes comptées {sorted(comptes)[:3]} ; vrai progrès neuf couronné {couronnes}/{n_etapes}, "
+          f"(rang, variantes) {sorted(neuves)} ; (rang, variantes) selon la reconnaissance : {rendus} ; trace suivie : {suivies} ; traces abîmées refusées : {abimes} ; origine des lignes : {sorted(origines)}")
 
 
 def _b_departage(rng) -> None:
