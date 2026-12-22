@@ -2483,7 +2483,15 @@ def _brouillages(t: Path, dossier: Path) -> dict:
         (t / ".git" / "HEAD").write_text(tete)
         (t / ".git" / "index").write_bytes(index)
 
-    return {"dossier .git vide posé à côté du registre": ((dossier / ".git").mkdir, (dossier / ".git").rmdir),
+    def git_vide():
+        (t / ".git").rename(t / "git_garde")
+        (t / ".git").mkdir()
+
+    def git_remis():
+        (t / ".git").rmdir()
+        (t / "git_garde").rename(t / ".git")
+
+    return {".git du dépôt vidé": (git_vide, git_remis), "dossier .git vide posé à côté du registre": ((dossier / ".git").mkdir, (dossier / ".git").rmdir),
             "git init à côté du registre": (lambda: subprocess.run(["git", "init", "-q"], cwd=dossier, check=True), lambda: shutil.rmtree(dossier / ".git")),
             "dossier remplacé par un lien vers l'extérieur": (lambda: vers(ailleurs), lambda: revenir(ailleurs)),
             "dossier remplacé par un lien dans le dépôt": (lambda: vers(a_cote), lambda: revenir(a_cote)),
@@ -2529,7 +2537,9 @@ def _k_git() -> None:
         for nom, (faire, defaire) in _brouillages(t, reg.parent).items():
             faire()
             refus[nom + " puis « geler »"] = leve(lambda: empreintes.geler("nouveau départ", racine=t, registre=reg), SystemExit) and not reg.exists()
-            reg.unlink(missing_ok=True)
+            reg.write_bytes(reg_bon)                              # même un registre identique : git ne peut plus répondre de lui
+            refus[nom + ", registre remis"] = not empreintes.prolonge_git(reg)["prolonge"]
+            reg.unlink()
             defaire()
         reg.write_bytes(reg_bon)
         empreintes.geler("bug corrigé dans outils/score.py : arrangement ajouté", racine=t, registre=reg, regel=True)
@@ -2541,6 +2551,17 @@ def _k_git() -> None:
         refus["historique des regels vidé"] = not empreintes.prolonge_git(reg)["prolonge"]
         (t / "outils/stats.py").write_bytes((t / "outils/stats.py").read_bytes() + b"# arrangement\n")
         refus["regel sur un historique vidé"] = leve(lambda: empreintes.geler("bug corrigé dans outils/stats.py : arrangement", racine=t, registre=reg, regel=True), SystemExit)
+        # le dépôt du projet vidé alors qu'un autre dépôt l'entoure : ce n'est pas à l'autre de répondre
+        projet = t / "autre" / "projet"
+        (projet / "docs").mkdir(parents=True)
+        _depot(t / "autre")()
+        (projet / ".git").mkdir()
+        sauve = empreintes.RACINE
+        empreintes.RACINE = projet
+        try:
+            refus["dépôt du projet vidé, à l'intérieur d'un autre dépôt"] = empreintes.prolonge_git(projet / "docs" / "EMPREINTES.json")["connu"]
+        finally:
+            empreintes.RACINE = sauve
         piege("K5 un registre d'empreintes effacé ou réécrit ne remet rien à neuf : git se souvient",
               all(refus.values()) and neuf["prolonge"] and not neuf["connu"] and regel["prolonge"] and regel_complet,
               " ; ".join(f"{k} : {'refusé' if x else 'ACCEPTÉ'}" for k, x in refus.items())
@@ -2632,7 +2653,7 @@ def _k_scelle_efface() -> None:
         for nom, (faire, defaire) in _brouillages(t, scelle.REGISTRE.parent).items():
             faire()
             vus[nom + " : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
-            if "objets" not in nom and "sans aucun commit" not in nom:              # là, git ne peut plus rien compter
+            if not any(x in nom for x in ("objets", "sans aucun commit", "vidé")):              # là, git ne peut plus rien compter
                 vus[nom + " : regards toujours comptés"] = boucle.compte_essais()["regards_controle"] == regards
             scelle.REGISTRE.unlink(missing_ok=True)
             defaire()

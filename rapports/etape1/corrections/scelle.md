@@ -237,3 +237,54 @@ Piège : E9 (133 périodes, chacune parcourue deux fois : 1 regard, puis au moin
 
 ## V6, première partie — étape mal formée — CORRIGÉE
 Seul un entier de 1 à 11 est accepté : l'infini, 3,9, « vrai » et le texte « 3 » donnent un refus consigné. Piège : E4.
+
+## V3 (A11) — un fichier de recherche qui prend la place des juges — CORRIGÉE
+Dans `labo/banc/`, `labo/mesures/`, `labo/experiences/`, aucun fichier ni dossier ne peut plus s'appeler `outils`, `labo`, comme un module standard, ou comme un
+paquet **installé** (lu dans les dossiers d'installation de Python : `llvmlite` y est, bien qu'aucun juge ne le nomme). Aucun fichier de recherche actuel n'est touché.
+Piège : K2 (cinq cas de plus).
+
+## V4 (A11) — programmes MT5 non gelés — CORRIGÉE
+`JUGES` passe de 44 à 50 : `compiler.sh`, `tester.sh`, `commun.sh`, `rapport_vers_csv.py` (lancé par `tester.sh`, il était hors des juges), `VerifMoteur.mq5`,
+`essai/EssaiMinimal.mq5`. `fermeture` suit maintenant les programmes lancés : un nom exact de `.sh` ou `.mq5` dans un juge Python, ce qu'un `.sh` appelle par
+`"${ICI}/..."`, les `#include "..."` d'un `.mq5`. `geler` refuse donc un programme oublié. Un nom cité dans un message ou un commentaire ne compte pas :
+`installer_mt5.sh`, `importer_ticks.sh` et les autres essais restent libres. Piège : K1.
+
+## V6, deuxième partie — registres abîmés — CORRIGÉE
+Registre illisible ou de mauvaise forme : `verifier` et `verifier_donnees` répondent « pas intacts » avec la raison, `geler` s'arrête avec un message. Un juge remplacé
+par un dossier est un écart. Un lien de données cassé compte comme « changé », et empêche de geler. Pièges : K8 (nouveau, 15 cas), K4.
+
+## V7 — caches de Python truqués — CORRIGÉE pour les `.pyc`, limite pour Numba
+Pour chaque juge, le cache que Python **utiliserait** est comparé à la compilation du source ; un cache qu'il écarte de lui-même (source changé depuis, autre version)
+n'est pas compté, donc un dépôt normal n'est jamais accusé. Vu aussi : un cache truqué portant la bonne date et la bonne taille, que Python croit. Coût : environ 0,2 s.
+Limite : les caches de Numba (`.nbi`, `.nbc`) sont du code machine et ne se comparent pas. Nouvelle commande `empreintes.py vider-caches` (fonction `vider_caches`), à lancer
+avant chaque porte. Piège : K2 (trois caches truqués, deux caches sains, vidage).
+
+## Vérification des pièges
+Anciens juges (commit `8dfb8fa`, avec les noms neufs vides) et pièges actuels : K1, K2, K5, K7 RATÉS ; E s'arrête sur l'OverflowError de V6 et K4/K8 sur
+l'erreur du lien cassé. Puis chaque correction défaite, seule, dans une copie :
+
+| Correction retirée | Pièges qui ratent |
+|---|---|
+| aucune | aucun |
+| second `.git` accepté | K5, K7 |
+| racine du dépôt non confirmée | K5 |
+| lien symbolique accepté | K5 |
+| version illisible ignorée | K5, K7 |
+| branche sans commit prise pour un dépôt neuf | K5, K7 |
+| regards perdus quand le chemin est brouillé | K7 |
+| autres branches non regardées | K7 |
+| lecture avant l'enregistrement de l'ouverture | E10, K7 |
+| ouverture d'un autre bot acceptée | K7 |
+| regel sans date ni motif | K5 |
+| valeurs du regel non comparées | K5 |
+| prix des mois de contrôle rendus | E10 |
+| jours de suite non séparés | E9 |
+| élan du mois courant compté à part | E9 |
+| étape arrondie | E4 |
+| `outils` et `labo` permis en recherche | K2 |
+| modules installés permis en recherche | K2 |
+| `compiler.sh` hors des juges | K1 |
+| programmes lancés non suivis | K1 |
+| caches truqués non vus | K2 |
+| cache écarté par Python compté | K2 |
+| lien de données cassé non prévu | K4 et K8 (arrêt sur FileNotFoundError) |
