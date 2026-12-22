@@ -1,7 +1,13 @@
 # Contre-vérification des corrections « moteur » (remarques M01 à M11)
 
 Relecteur : corr_moteur_a, sous-agent au contexte vierge. Rien n'a été modifié dans le dépôt ; ce fichier est le seul écrit.
-Essais faits dans une copie de travail (juges identiques à ceux du dépôt, comparés par `diff`), sur la zone de recherche seulement.
+Essais faits dans une copie de travail, sur la zone de recherche seulement.
+
+**Le code a changé pendant la relecture.** `labo/marche.py`, `outils/rejouer_ticks.py`, `outils/tests_pieges.py` et `labo/config/moteur.json` ont été modifiés par d'autres (ancrage mensuel des coûts, rejeu mois par mois). Les autres juges cités ici n'ont pas bougé.
+- Refaits sur une seconde copie, identique au dépôt à la fin de la relecture (marche.py `53bc08c2`, rejouer_ticks.py `c40d88db`) : `e1b.py`, `e5_cli.py`, `e8.py`, `e9.py` et les pièges D. Mêmes résultats.
+- Faits seulement sur la version précédente : `e2`, `e2b`, `e3`, `e4`, `e6`, `e7` et les pièges C et E.
+- Sorties gardées pour la seconde série dans `$E/../sorties/`. Les numéros de lignes sont ceux de la version finale.
+
 Scripts : `/tmp/claude-0/s/414212951476/scratchpad/relecture2/corr_moteur_a/essais/` (noté `$E`), lancés depuis la copie avec `NUMBA_NUM_THREADS=1 python3 $E/<script>.py`.
 
 ## 1. En bref
@@ -13,9 +19,9 @@ Scripts : `/tmp/claude-0/s/414212951476/scratchpad/relecture2/corr_moteur_a/essa
 
 ## 2. Fichiers lus
 
-En entier : docs/REGLES.md, docs/fiches/etape_01.md, docs/DECISIONS.md ; labo/moteur.py, moteur_ticks.py, etiquettes.py, marche.py, couts.py, horaires.py, calendrier.py, barres.py ; labo/donnees/acces.py, convertir.py ; labo/config/couts.json, moteur.json, decoupage.json ; outils/temps.py, verif_moteur.py, calibrer_moteur.py, causalite.py, interdits.py, rejouer_ticks.py, scelle.py, essais.py ; labo/mesures/stop_cache.py.
+En entier : docs/REGLES.md, docs/fiches/etape_01.md, docs/DECISIONS.md ; labo/moteur.py, moteur_ticks.py, etiquettes.py, marche.py, couts.py, horaires.py, calendrier.py, barres.py ; labo/donnees/acces.py, convertir.py ; labo/config/couts.json, moteur.json, decoupage.json, horaires_fusion.json ; outils/temps.py, verif_moteur.py, calibrer_moteur.py, causalite.py, interdits.py, rejouer_ticks.py, scelle.py, essais.py ; labo/mesures/stop_cache.py.
 Résumés ou en partie : calibrage_moteur.json, calibrage_moteur_trous.json, stop_cache.json, pieges.json et les 39 rapports verif_moteur (lus par script) ; outils/porte.py, verdict_final.py, score.py, empreintes.py, tests_pieges.py (parties utiles) ; rapport moteur.md (M01 à M22).
-Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/horaires.py).
+Les changements arrivés en cours de route ont été lus dans le `git diff` et contrôlés par les pièges D26 et D27, sans relecture complète.
 
 ## 3. Verdicts
 
@@ -23,7 +29,7 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 |---|---|---|---|
 | M01 stop serré rejeté à tort | CORRIGÉE | `e3_divers.py` : ordre fermé aussitôt, stop écrit 94,5 = prix de sortie, aucune infraction. `e6.py` : 30 listes honnêtes (stops 1,5 / 2 / 3 spreads, 5 mois, jusqu'à 6 120 ordres fermés aussitôt) : 30 OK. Piège D3. | Rien |
 | M02 sorties non numpy | CORRIGÉE | `e9.py` : oracle en DataFrame, 64 écarts ; `sens` en liste, 64 écarts ; nombre seul, refus ou 126 écarts. Piège D10. | Rien |
-| M03 colonnes jamais modifiées | PARTIELLE | `e9.py` : `gliss` lu 5 minutes plus tard, 47 écarts (56 sur marché habillé) ; nombre de secondes cotées à venir, 45 écarts. Mais une donnée qui n'a pas une valeur par seconde n'est ni modifiée ni refusée (`e2.txt` : 0 écart sur 128). | N103 |
+| M03 colonnes jamais modifiées | PARTIELLE | `e9.py` : `gliss` lu 5 minutes plus tard, 47 écarts (56 sur marché habillé) ; nombre de secondes cotées à venir, 45 écarts. Mais une donnée qui n'a pas une valeur par seconde n'est ni modifiée ni refusée (`e2b.py` : 0 écart sur 128). | N103 |
 | M04 trop peu de coupes | CORRIGÉE | `e2b.py`, 20 variantes par cas : triche sur 10 % des décisions vue 20/20, 5 % 19/20, 2 % 15/20 ; triche qui lit seulement T+1 à T+5 min, 18/20. Oracle sur le premier cinquième : vu. Piège D12. | La porte ne contrôle pas le nombre de coupes (`--coupes 1` passe, N101). Mémoire et relecture : N102 |
 | M05 stop dans la seconde | CORRIGÉE | `e6.py` : secondes à 2 ticks, dépassement identique dans les deux moteurs (USTEC 2022-03 : 0,5473 / 0,5473 point). Tous stops : le rapide est plus sévère sur les 5 mois (0,692 contre 0,642 ; 0,180 contre 0,135 en 2025-10). Piège C10. | Rien d'obligatoire. US30 2022-03, 7 ticks et plus : 2,04 contre 2,92, mais 229 stops sur 32 262 |
 | M06 fermé aussitôt | CORRIGÉE | `e3_divers.py` : un tick puis un saut donne maintenant un vrai stop sur saut (−6 au lieu de −1). `e6.py` : poids de ces ordres +0,002 à +0,012 spread par ordre envoyé (avant : +0,033), plus que compensé (écart total −0,013 à −0,041). Piège C4. | Profil toujours favorable à lui seul (+0,20 spread, 2 103 ordres) et non jugé : acceptable, une stratégie ne peut pas choisir ces ordres d'avance |
@@ -47,21 +53,21 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 ### N102 — IMPORTANT — une mémoire ou une relecture des données rend un tricheur « causal »
 
 - **Où.** outils/causalite.py l.71-133 : les copies modifiées gardent `symbole`, `debut`, `fin`.
-- **Preuve.** `e2.txt` : oracle du projet, 64 écarts sur 128. Le même avec un résultat gardé en mémoire par (symbole, debut, fin) : `causal=True, 0/128`. Le même qui relit `marche.charger(symbole, debut, fin)` : `causal=True, 0/128`. Une mémoire de ce genre peut être posée de bonne foi pour aller plus vite. La limite est écrite dans l'en-tête, mais la triche est facile à voir.
+- **Preuve.** `e2_causal.py` : oracle du projet, 64 écarts sur 128. Le même avec un résultat gardé en mémoire par (symbole, debut, fin) : `causal=True, 0/128`. Le même qui relit `marche.charger(symbole, debut, fin)` : `causal=True, 0/128`. Une mémoire de ce genre peut être posée de bonne foi pour aller plus vite. La limite est écrite dans l'en-tête, mais la triche est facile à voir.
 - **Correction.** Contrôle inverse : après la coupe, la sortie DOIT changer dans la plupart des essais. Si elle ne change jamais, refuser (« le générateur ne lit pas le marché donné »). Retirer aussi `debut` et `fin` des copies modifiées. Ajouter un piège.
 
 ### N103 — IMPORTANT — données futures rangées hors des colonnes par seconde
 
 - **Où.** outils/causalite.py l.56-68 : seules les valeurs de même longueur que `sec` sont contrôlées ; les dictionnaires sont exclus.
-- **Preuve.** `e2.txt` : `marche["m1"]` = dictionnaire de bougies, oracle déclaré `causal=True, 0/128` ; deux tableaux par minute, même résultat. Le piège D14 ne couvre qu'une colonne par seconde.
+- **Preuve.** `e2b.py` : `marche["m1"]` = dictionnaire de bougies, oracle déclaré `causal=True, 0/128` ; deux tableaux par minute, même résultat. Le piège D14 ne couvre qu'une colonne par seconde.
 - **Correction.** Liste blanche : refuser toute clé qui n'est ni une colonne connue, ni un des renseignements simples connus (symbole, scenario, multiplicateur_gliss, debut, fin, mois_absents). Étendre D14.
 
 ### N104 — IMPORTANT — l'admission et l'heure limite connaissent les silences à venir
 
-- **Où.** labo/marche.py l.92-126 (`fin_cotation`, `limites`) ; repris par outils/temoin.py et outils/rejouer_ticks.py l.214-215.
+- **Où.** labo/marche.py, `fin_cotation` (l.132) et `limites` (l.149) ; repris par outils/temoin.py l.127 et outils/rejouer_ticks.py l.221.
 - **Défaut.** Un ordre est écarté, ou fermé 60 s avant, parce que la source se taira plus tard. Pour un arrêt habituel c'est une approximation ; pour un arrêt imprévu (interruptions de mars 2020) le bot réel ne peut pas le savoir. L'effet est favorable.
 - **Preuves.**
-  - Le juge du projet le dit lui-même : la stratégie honnête, filtrée par `limites(...)["admis"](300)`, devient `causal=False` (5 écarts, `e2.txt`).
+  - Le juge du projet le dit lui-même : la stratégie honnête, filtrée par `limites(...)["admis"](300)`, devient `causal=False` (5 écarts, `e2b.py`).
   - `e9.py`, mars 2020, achat et vente ouverts une dizaine de minutes avant chaque silence en pleine séance, sans durée maximale : USTEC (47 silences) −1,09 spread avec la limite du laboratoire contre −8,39 avec l'heure officielle, pire cas −42 contre −385 ; US500 −0,89 contre −6,78 ; US30 −1,23 contre −8,62.
   - `e8.py`, toutes les minutes, durée maximale 300 s ou 3 600 s : le résultat moyen est embelli dans les 14 cas, de +0,003 à +0,069 spread par ordre (US30 2020-03 à 3 600 s : +0,035 ± 0,013). Plusieurs cas pris seuls ne dépassent pas le bruit ; 5 à 7 % des ordres d'une heure sont écartés.
   - Aucune porte ne lit la part des décisions écartées (D032 la promet pour l'étape 2).
@@ -81,7 +87,7 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 
 ### N107 — MINEUR — la règle « stop caché » croit deux colonnes déclarées
 
-- **Où.** outils/interdits.py l.57-60 et l.84-85 ; outils/rejouer_ticks.py l.52 (ni `motif` ni `cout_spread_frac` ne sont comparés).
+- **Où.** outils/interdits.py l.57-60 et l.84-85 ; outils/rejouer_ticks.py l.54 (ni `motif` ni `cout_spread_frac` ne sont comparés).
 - **Preuve.** `e4.py` : stop affiché 2 points, pertes de 60 points : REJET. La même liste avec `cout_spread_frac=0.01` : OK ; avec `motif="stop_gap"` partout : OK. `e9.py` : une liste de champion ainsi falsifiée est reconnue « mêmes ordres ». Les pertes restent comptées dans le score, et le rejeu au tick contrôle les prix à partir de l'étape 4 : d'où MINEUR.
 - **Correction.** Comparer aussi `motif` et `cout_spread_frac` dans rejouer_ticks.py ; plafonner la part de sorties « gap » ; refuser un spread déclaré très au-dessus de celui du modèle.
 
@@ -115,7 +121,7 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 - Pires profils trouvés : US500 2025-10, minutes agitées avec objectif serré et stop large, +0,056 ± 0,024 (1 973 ordres) ; USTEC 2020-03, après un mouvement de plus de 5 spreads en 10 s dans le sens de l'ordre, +0,026 ± 0,009. Avec autant de profils regardés, quelques écarts de cette taille sont attendus par hasard.
 - Une partie de la prudence vient des ordres refusés au tick (comptés 0) que le moteur rapide ferme à −1 spread. Parmi les seuls ordres exécutés au tick, l'écart va de −0,015 à +0,008.
 - Secondes de décision à un ou deux ticks : pas de biais favorable (US500 2025-10 : +0,004 et +0,003).
-- Avec un délai de 1 000 ms, le moteur rapide reste plus prudent en moyenne sur ces six mois et sur USTEC 2022-03 et 2024-03 (`e1_moteurs.py`).
+- Avec un délai de 1 000 ms, le moteur rapide reste plus prudent en moyenne sur ces six mois (−0,002 à −0,103).
 
 **(ii) Le critère à un seul côté peut-il cacher un biais favorable ?** Oui, jusqu'à environ +0,05 spread sur un seul indice (N108). Rien de tel aujourd'hui.
 
@@ -123,7 +129,7 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 
 ## 6. Vérifié et trouvé correct
 
-- Pièges relancés dans la copie : C 17/17, D 25/25, E 5/6. E2 échoue seulement parce que la copie n'a pas la partie scellée.
+- Pièges relancés dans la copie : C 17/17, D 27/27 (version finale, dont D26 et D27), E 5/6. E2 échoue seulement parce que la copie n'a pas la partie scellée.
 - Moyennes officielles recalculées depuis les 39 rapports : −0,0030 par ordre envoyé, −0,0006 parmi les ordres exécutés par les deux moteurs.
 - L'agitation et le demi-spread d'une seconde n'utilisent que les secondes antérieures (lecture de labo/couts.py l.76-97, et test de causalité).
 - Une stratégie honnête n'est pas accusée à tort (0 écart sur 126 essais).
@@ -132,5 +138,6 @@ Non lu : labo/config/horaires_fusion.json (seulement utilisé à travers labo/ho
 ## 7. Limites
 
 - Pas d'essai contre MT5. Le comportement réel du serveur sur un ordre aux niveaux déjà dépassés (refus) est supposé, comme dans le moteur au tick.
-- Les moteurs ont été comparés par moi sur 4 indices (USTEC, US500, US30, DE30, et les rapports du projet pour les autres), pas sur les 13.
+- J'ai comparé les deux moteurs sur 4 indices (USTEC, US500, US30, DE30). Pour les autres, je m'appuie sur les rapports de calibrage du projet.
 - Batterie complète des pièges non relancée (familles C, D et E seulement).
+- D'autres robots écrivent dans le dépôt : si `labo/marche.py` ou les juges changent encore, ces verdicts sont à revoir.

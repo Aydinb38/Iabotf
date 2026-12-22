@@ -2079,8 +2079,24 @@ def pieges_cotation() -> None:
           f"{npic} pic et {nsp} spread invalide retirés sur {n} ticks")
 
 
+# ------------------------------------------------------------------ I. pièces liées au champion (témoin, causalité, stabilité, reproductibilité)
+def pieges_pieces() -> None:
+    print("I. Les pièces liées au champion")
+
+
+# ------------------------------------------------------------------ J. pratiques interdites
+def pieges_interdits() -> None:
+    print("J. Les pratiques interdites")
+
+
+# ------------------------------------------------------------------ K. registres et empreintes
+def pieges_registres() -> None:
+    print("K. Registres et empreintes")
+
+
 FAMILLES = {"A": pieges_score, "B": pieges_stats, "C": pieges_moteur, "D": pieges_hasard_et_futur, "E": pieges_scelle,
-            "F": pieges_boucle, "G": pieges_portes, "H": pieges_cotation}
+            "F": pieges_boucle, "G": pieges_portes, "H": pieges_cotation, "I": pieges_pieces, "J": pieges_interdits,
+            "K": pieges_registres}
 
 
 def main(argv: list[str] | None = None) -> int:
