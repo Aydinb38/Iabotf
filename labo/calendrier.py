@@ -90,8 +90,9 @@ def fermeture_anticipee_us(jours_seance: np.ndarray) -> np.ndarray:
 def dernieres_minutes_us(sec: np.ndarray, minutes: int) -> np.ndarray:
     """Instants situés dans les `minutes` dernières minutes avant un arrêt anticipé PLUS TÔT que celui de
     `fermeture_anticipee_us` : 9:15 à New York le Vendredi saint (les années où le marché ouvre ce jour-là, pour le
-    rapport sur l'emploi : 2021, 2023), 13:00 les demi-séances (vu en 2019 et 2020 au lieu de 13:15). Règles connues
-    d'avance. Elles servent à élargir le spread (labo/couts.py), jamais à écarter un ordre."""
+    rapport sur l'emploi : 2021, 2023), 13:00 les demi-séances. 13:00 est l'arrêt le plus tôt observé, pas l'arrêt
+    habituel : deux fois de 2019 à 2025 (29 novembre 2019, 24 décembre 2020), les autres demi-séances vont jusque vers
+    13:15 ; ces jours-là le spread est donc élargi cinq minutes de plus, par prudence. Règles connues d'avance. Elles servent à élargir le spread (labo/couts.py), jamais à écarter un ordre."""
     sec = np.asarray(sec, dtype=np.int64)
     res = np.zeros(sec.shape[0], dtype=bool)
     if sec.shape[0] == 0:

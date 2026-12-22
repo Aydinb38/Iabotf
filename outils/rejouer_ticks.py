@@ -15,7 +15,8 @@ favorable. Ce juge mesure donc l'écart sur LES ordres du champion et rend son s
 Ce que fait le juge :
   1. il recalcule la fin utilisable de chaque décision (labo.marche.limites) : une décision prise courtier fermé, hors
      de l'horaire habituel de la source, ou trop près de la fin pour sa durée, et une heure limite fournie plus tardive
-     que la sienne sont des refus ; l'heure limite utilisée est toujours la sienne ;
+     que la sienne sont des refus ; l'heure limite utilisée est toujours la sienne (une limite plus tôt qui change la
+     liste d'ordres est donc un refus : pour sortir plus tôt, le champion raccourcit `duree_max`) ;
   2. il rejoue lui-même les décisions dans le moteur rapide : la liste d'ordres obtenue doit être celle du champion
      (mêmes ordres, mêmes prix, mêmes tailles, mêmes stops, mêmes motifs, mêmes spreads) — sinon les décisions données
      ne sont pas les siennes ;
@@ -49,7 +50,7 @@ import pandas as pd
 RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
-from labo import marche, moteur, moteur_ticks  # noqa: E402
+from labo import couts, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
 from outils import scelle, score  # noqa: E402
@@ -61,11 +62,50 @@ JOURS_DE_SUITE = 4          # jours lus après le mois pour finir ses dernières
 MOTIFS_TICKS = {1: "objectif", 2: "stop", 4: "temps", 5: "fin_seance", 6: "ouvert"}
 CHAMPS_COMPARES = ("t_dec", "sens", "t_entree", "t_sortie", "prix_entree", "prix_sortie", "fraction", "sl_initial", "cout_spread_frac")
 CHAMPS_FACULTATIFS = ("sl_final", "tp", "frais_frac", "ouvert_fin")      # comparés si la liste du champion les donne
-CLES_DE_TRI = ["t_dec", "sens", "t_entree", "t_sortie", "fraction", "sl_initial", "prix_sortie", "prix_entree"]
+CLES_DE_TRI = ("t_dec", "sens", "t_entree", "t_sortie", "fraction", "sl_initial", "prix_sortie", "prix_entree")
+CLES_FACULTATIVES = ("tp", "sl_final", "frais_frac", "cout_spread_frac")      # départagent les morceaux d'un même ordre sortis ensemble
+COLONNES_DECISIONS = {"t_dec": np.int64, "sens": np.int64, "tp": np.float64, "sl": np.float64, "duree_max": np.int64}
+DUREE_MAX = 366 * 86400     # au-delà, une durée est une erreur (et ferait déborder les calculs en millisecondes)
 
 
 def _periodes(periode) -> list[tuple]:
     return [tuple(periode)] if isinstance(periode[0], str) else [tuple(x) for x in periode]
+
+
+def _periodes_lues(periode) -> tuple[list[tuple], list[str]]:
+    """(périodes, défauts) : chaque période est un couple de dates ISO « AAAA-MM-JJ », la fin après le début."""
+    try:
+        periodes = _periodes(periode)
+        justes = bool(periodes) and all(len(x) == 2 and all(_dt.date.fromisoformat(d).isoformat() == d for d in x) and x[0] < x[1]
+                                        for x in periodes)
+    except (TypeError, ValueError, KeyError, IndexError):
+        justes = False
+    if justes:
+        return periodes, []
+    return [], [f"période invalide : {str(periode)[:100]} (attendu : deux dates AAAA-MM-JJ, la fin après le début)"]
+
+
+def _colonne(nom: str, valeurs, typ, n: int) -> np.ndarray:
+    """Une colonne de `n` nombres (une valeur seule vaut pour toutes les lignes) ; ValueError sinon."""
+    try:
+        v = np.broadcast_to(np.asarray(valeurs, dtype=np.float64 if typ is np.float64 else None), (n,))
+        with np.errstate(invalid="ignore"):
+            w = v.astype(typ)
+    except (TypeError, ValueError, OverflowError) as x:
+        raise ValueError(f"décisions : colonne « {nom} » illisible ou d'une autre longueur que « t_dec » ({n} lignes) : {x}") from None
+    if typ is np.int64 and not np.array_equal(w, v):
+        raise ValueError(f"décisions : colonne « {nom} » absente, non finie ou non entière sur {int((w != v).sum())} lignes")
+    return w
+
+
+def _mettre_en_forme(o, fraction) -> tuple[dict, np.ndarray]:
+    """Décisions en colonnes de même longueur et du bon type, dans l'ordre donné ; ValueError si c'est impossible."""
+    absentes = [k for k in COLONNES_DECISIONS if o.get(k) is None]
+    if absentes:
+        raise ValueError(f"décisions incomplètes : colonnes absentes {absentes}")
+    n = np.atleast_1d(o["t_dec"]).shape[0]
+    types = COLONNES_DECISIONS | ({"t_limite": np.int64} if o.get("t_limite") is not None else {})
+    return {k: _colonne(k, o[k], typ, n) for k, typ in types.items()}, _colonne("fraction", fraction, np.float64, n)
 
 
 def lire_decisions(chemin: Path) -> tuple[dict, np.ndarray]:
@@ -73,24 +113,10 @@ def lire_decisions(chemin: Path) -> tuple[dict, np.ndarray]:
     z = np.load(chemin)
     if not hasattr(z, "files"):
         raise ValueError("décisions : un fichier .npz est attendu")
-    manque = [k for k in ("t_dec", "sens", "tp", "sl", "duree_max", "fraction") if k not in z.files]
+    manque = [k for k in (*COLONNES_DECISIONS, "fraction") if k not in z.files]
     if manque:
         raise ValueError(f"décisions incomplètes : colonnes absentes {manque}")
-    n = np.atleast_1d(z["t_dec"]).shape[0]
-
-    def col(nom, typ):
-        v = np.broadcast_to(np.asarray(z[nom], dtype=np.float64 if typ is np.float64 else None), (n,))
-        with np.errstate(invalid="ignore"):
-            w = v.astype(typ)
-        if typ is np.int64 and not np.array_equal(w, v):
-            raise ValueError(f"décisions : colonne « {nom} » absente, non finie ou non entière sur {int((w != v).sum())} lignes")
-        return w
-
-    o = {"t_dec": col("t_dec", np.int64), "sens": col("sens", np.int64), "tp": col("tp", np.float64), "sl": col("sl", np.float64),
-         "duree_max": col("duree_max", np.int64)}
-    if "t_limite" in z.files:
-        o["t_limite"] = col("t_limite", np.int64)
-    fraction = col("fraction", np.float64)
+    o, fraction = _mettre_en_forme({k: z[k] for k in (*COLONNES_DECISIONS, "t_limite") if k in z.files}, z["fraction"])
     ordre = np.argsort(o["t_dec"], kind="stable")
     return {k: np.ascontiguousarray(v[ordre]) for k, v in o.items()}, np.ascontiguousarray(fraction[ordre])
 
@@ -99,7 +125,7 @@ def _defauts_des_decisions(o: dict, fraction: np.ndarray) -> list[str]:
     """Valeurs qu'aucun bot ne peut envoyer (un objectif infini, c'est-à-dire absent, est permis)."""
     with np.errstate(invalid="ignore"):
         faux = {"sens (ni +1 ni -1)": ~np.isin(o["sens"], (-1, 1)), "objectif nul, négatif ou absent": ~(o["tp"] > 0),
-                "stop nul, négatif ou non fini": ~((o["sl"] > 0) & np.isfinite(o["sl"])), "durée négative": o["duree_max"] < 0,
+                "stop nul, négatif ou non fini": ~((o["sl"] > 0) & np.isfinite(o["sl"])), "durée négative ou de plus d'un an": (o["duree_max"] < 0) | (o["duree_max"] > DUREE_MAX),
                 "taille nulle, négative ou non finie": ~((fraction > 0) & np.isfinite(fraction))}
     return [f"décisions mal formées : {nom} sur {int(f.sum())} lignes" for nom, f in faux.items() if f.any()]
 
@@ -110,23 +136,50 @@ def _egales(u: np.ndarray, v: np.ndarray) -> np.ndarray:
         return (np.abs(u - v) <= TOLERANCE_PRIX * np.maximum(1.0, np.abs(u))) | (u == v) | (np.isnan(u) & np.isnan(v))
 
 
+def _rangement(x: dict, y: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Ordre des lignes qui met deux listes d'ordres face à face. Les clés sont arrondies (1e-9) : une liste relue d'un
+    fichier texte peut différer au dernier chiffre. Un ordre en deux paliers donne deux lignes qui ne se distinguent
+    que par leur objectif quand elles sortent ensemble : les colonnes facultatives présentes des deux côtés départagent."""
+    cles = [*CLES_DE_TRI, *(c for c in CLES_FACULTATIVES if c in x and c in y)]
+    return tuple(np.lexsort([np.round(d[c], 9) for c in reversed(cles)]) for d in (x, y))
+
+
+def _colonnes_nombres(d: pd.DataFrame, noms) -> dict:
+    """Colonnes d'une liste d'ordres en nombres ; ValueError qui nomme la première illisible."""
+    res = {}
+    for c in noms:
+        try:
+            res[c] = d[c].to_numpy(np.float64)
+            if res[c].ndim != 1:
+                raise ValueError("colonne en double")
+        except (TypeError, ValueError):
+            raise ValueError(f"colonne « {c} » de la liste du champion : des valeurs ne sont pas des nombres") from None
+    return res
+
+
+def _face_a_face(a: pd.DataFrame, b: pd.DataFrame) -> tuple[dict, dict, np.ndarray, np.ndarray]:
+    noms = (*CHAMPS_COMPARES, *(c for c in CHAMPS_FACULTATIFS if c in b.columns))
+    x, y = _colonnes_nombres(a, noms), _colonnes_nombres(b, noms)
+    return x, y, *_rangement(x, y)
+
+
 def meme_liste(a: pd.DataFrame, b: pd.DataFrame) -> tuple[bool, str]:
     """La liste d'ordres recalculée par le juge est-elle celle du champion ? (mêmes lignes, mêmes prix, mêmes tailles,
-    mêmes stops, mêmes motifs de sortie, mêmes spreads payés)"""
+    mêmes stops, mêmes motifs de sortie, mêmes spreads payés ; l'ordre des lignes ne compte pas)"""
     manque = [c for c in (*CHAMPS_COMPARES, "motif") if c not in b.columns]
     if manque:
         return False, f"colonnes absentes de la liste du champion : {manque}"
     if len(a) != len(b):
         return False, f"{len(b)} ordres dans la liste du champion, {len(a)} en rejouant ses décisions"
-    x, y = (d.sort_values(CLES_DE_TRI, kind="stable") for d in (a, b))
-    for c in (*CHAMPS_COMPARES, *(c for c in CHAMPS_FACULTATIFS if c in b.columns)):
-        try:
-            egal = _egales(x[c].to_numpy(np.float64), y[c].to_numpy(np.float64))
-        except (TypeError, ValueError):
-            return False, f"colonne « {c} » de la liste du champion : des valeurs ne sont pas des nombres"
+    try:
+        x, y, i, j = _face_a_face(a, b)
+    except ValueError as e:
+        return False, str(e)
+    for c in x:
+        egal = _egales(x[c][i], y[c][j])
         if not egal.all():
             return False, f"colonne « {c} » différente sur {int((~egal).sum())} ordres"
-    autre = x["motif"].astype(str).to_numpy() != y["motif"].astype(str).to_numpy()
+    autre = a["motif"].astype(str).to_numpy()[i] != b["motif"].astype(str).to_numpy()[j]
     if autre.any():
         return False, f"colonne « motif » différente sur {int(autre.sum())} ordres"
     return True, f"{len(a)} ordres identiques"
@@ -137,9 +190,12 @@ def _groupes_du_champion(a: pd.DataFrame, b: pd.DataFrame, n: int) -> np.ndarray
     `groupe` est le rang de la décision). Une décision sans groupe déclaré forme un groupe à elle seule."""
     groupe = np.arange(n, dtype=np.int64)
     if "groupe" in b.columns:
-        x, y = (d.sort_values(CLES_DE_TRI, kind="stable") for d in (a, b))
-        codes, _ = pd.factorize(y["groupe"].to_numpy())
-        rang = x["groupe"].to_numpy(np.int64)
+        _, _, i, j = _face_a_face(a, b)
+        try:
+            codes, _ = pd.factorize(b["groupe"].to_numpy()[j])
+        except (TypeError, ValueError):
+            return groupe                          # groupes illisibles : chaque ordre compte pour une position
+        rang = a["groupe"].to_numpy(np.int64)[i]
         connu = codes >= 0
         premier = np.full(int(codes.max(initial=-1)) + 1, n, dtype=np.int64)       # un groupe porte le rang de sa première décision
         np.minimum.at(premier, codes[connu], rang[connu])
@@ -287,7 +343,7 @@ def rejouer_par_mois(symbole: str, debut: str, fin: str, o: dict, *, scenario: s
     fois plus longue, jusqu'à ce que tout soit soldé ou que la période finisse.
 
     Renseignements, en plus des ticks lus : `non_admises` et `limite_trop_tardive` (masques des décisions refusées par
-    `marche.limites`), `silence_rapide` et `silence_tick` (masques des ordres qui ont traversé un silence imprévu)."""
+    `marche.limites`), `limite_plus_tot` (heure limite fournie avant celle du laboratoire), `silence_rapide` et `silence_tick` (masques des ordres qui ont traversé un silence imprévu)."""
     pm = marche.parametres_moteur()
     latence = int(marche.config()["latence_reference_ms"]) if latence_ms is None else int(latence_ms)
     o = dict(o)
@@ -296,7 +352,7 @@ def rejouer_par_mois(symbole: str, debut: str, fin: str, o: dict, *, scenario: s
     donnee = o.get("t_limite")
     o["t_limite"] = np.full(n, -1, np.int64)
     r1, r0, infos, garde = _resultat_vide(n), _resultat_vide(n), _infos_vides(), {}
-    infos |= {k: np.zeros(n, bool) for k in ("non_admises", "limite_trop_tardive", "silence_rapide", "silence_tick")}
+    infos |= {k: np.zeros(n, bool) for k in ("non_admises", "limite_trop_tardive", "limite_plus_tot", "silence_rapide", "silence_tick")}
     for bloc in _blocs(debut, fin):
         sel = np.where((o["t_dec"] >= bloc["d"]) & (o["t_dec"] < bloc["f"]))[0]
         if sel.shape[0] == 0:
@@ -318,6 +374,7 @@ def rejouer_par_mois(symbole: str, debut: str, fin: str, o: dict, *, scenario: s
         infos["non_admises"][sel] = ~lim["admis"](o_b["duree_max"])
         if donnee is not None:
             infos["limite_trop_tardive"][sel] = np.asarray(donnee)[sel] > lim["t_limite"]
+            infos["limite_plus_tot"][sel] = np.asarray(donnee)[sel] < lim["t_limite"]
         for k in r1:
             r1[k][sel] = r[k]
         infos["silence_rapide"][sel] = _silences(m, r)
@@ -408,12 +465,27 @@ def _silences_en_clair(r: dict, sens: np.ndarray, masque: np.ndarray) -> dict:
     return {"ordres": int(masque.sum()), "resultat_moyen_en_spreads": float(g.mean()) if g.shape[0] else None}
 
 
-def _entete(symbole: str, periodes: list, scenario: str, latence: int, max_positions) -> dict:
-    """Ce que la porte compare au champion ; complété par les empreintes dans `juger_fichiers`."""
-    c = marche.config()
+def _entier(x, mini: int) -> int | None:
+    """`x` s'il est un entier d'au moins `mini`, sinon None (absent, non fini, à virgule, texte)."""
+    try:
+        return int(x) if not isinstance(x, (bool, str)) and int(x) == x and x >= mini else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _entete(symbole: str, periodes: list, scenario: str, latence_ms, max_positions) -> tuple[dict, list[str]]:
+    """(ce que la porte compare au champion, réglages invalides) ; complété par les empreintes dans `juger_fichiers`."""
+    c, defauts = marche.config(), []
+    latence, places = _entier(c["latence_reference_ms"] if latence_ms is None else latence_ms, 0), _entier(max_positions, 1)
+    if places is None:
+        defauts.append(f"réglage max_positions invalide : {max_positions}")
+    if latence is None:
+        defauts.append(f"délai d'exécution invalide : {latence_ms}")
+    if not isinstance(scenario, str) or scenario not in couts.config()["scenarios"]:
+        defauts.append(f"scénario de coûts inconnu : {scenario} (connus : {', '.join(couts.config()['scenarios'])})")
     return {"juge": "outils/rejouer_ticks.py", "symbole": symbole, "periode": [list(x) for x in periodes], "scenario": scenario,
-            "latence_ms": latence, "reglages_de_reference": bool(scenario == "base" and latence == int(c["latence_reference_ms"])),
-            "dist_min": marche.parametres_moteur()["dist_min"], "max_positions": max_positions}
+            "latence_ms": latence, "reglages_de_reference": bool(not defauts and scenario == "base" and latence == int(c["latence_reference_ms"])),
+            "dist_min": marche.parametres_moteur()["dist_min"], "max_positions": places}, defauts
 
 
 def _refus(entete: dict, raisons: list[str]) -> tuple[dict, pd.DataFrame]:
@@ -425,17 +497,21 @@ def _refus(entete: dict, raisons: list[str]) -> tuple[dict, pd.DataFrame]:
 def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: pd.DataFrame, *, max_positions: int = 1,
           regard_controle: tuple | None = None, scenario: str = "base", latence_ms: int | None = None) -> tuple[dict, pd.DataFrame]:
     """Rejoue les décisions dans les deux moteurs et juge. Rend (rapport, liste d'ordres au tick)."""
-    periodes = _periodes(periode)
+    periodes, defauts = _periodes_lues(periode)
+    entete, defauts_reglages = _entete(symbole, periodes, scenario, latence_ms, max_positions)
+    defauts += defauts_reglages
+    try:
+        o, fraction = _mettre_en_forme(o, fraction)
+        defauts += _defauts_des_decisions(o, fraction)
+    except (AttributeError, TypeError, ValueError) as x:
+        defauts.append(f"décisions mal formées : {x}")
+    if not isinstance(table_champion, pd.DataFrame):
+        defauts.append("liste d'ordres du champion absente ou d'un autre type qu'un tableau")
+    if defauts:
+        return _refus(entete, defauts)
     debut, fin = min(a for a, _ in periodes), max(b for _, b in periodes)
     per = periodes if len(periodes) > 1 else periodes[0]
-    latence = int(marche.config()["latence_reference_ms"]) if latence_ms is None else int(latence_ms)
-    entete = _entete(symbole, periodes, scenario, latence, max_positions)
-    fraction = np.asarray(fraction, dtype=np.float64)
-    mal_formees = _defauts_des_decisions(o, fraction)
-    if int(max_positions) != max_positions or max_positions < 1:
-        mal_formees.append(f"réglage max_positions invalide : {max_positions}")
-    if mal_formees:
-        return _refus(entete, mal_formees)
+    latence = entete["latence_ms"]
     d_s, f_s = acces._s(debut), acces._s(fin)
     try:
         o, r1, r0, infos = rejouer_par_mois(symbole, debut, fin, o, scenario=scenario, latence_ms=latence,
@@ -466,6 +542,7 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     e0 = np.where(r0["etat"] == 5, 4, r0["etat"])
     nd = int(deux.sum())
     non_admises, tardives = int(infos["non_admises"].sum()), int((infos["limite_trop_tardive"] & ~infos["non_admises"]).sum())
+    plus_tot = int((infos["limite_plus_tot"] & ~infos["non_admises"]).sum())
     raisons = []
     if non_admises:
         premiere = _dt.datetime.fromtimestamp(int(o["t_dec"][np.argmax(infos["non_admises"])]), _dt.timezone.utc)
@@ -473,6 +550,9 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
                        f"tient pas avant la fin) ; la première : {premiere:%Y-%m-%d %H:%M:%S} UTC")
     if tardives:
         raisons.append(f"{tardives} heures limites (t_limite) plus tardives que celle du laboratoire")
+    if plus_tot and not meme:
+        raisons.append(f"{plus_tot} heures limites (t_limite) plus tôt que celle du laboratoire : le juge rejoue toujours avec la sienne ; pour sortir "
+                       "plus tôt, raccourcir la durée (duree_max)")
     if not meme:
         raisons.append("les décisions données ne redonnent pas la liste d'ordres du champion : " + detail)
     if observees > max_positions:
@@ -492,6 +572,7 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     rapport = entete | {
         "max_positions": int(max_positions), "positions_simultanees_observees": observees, "positions_permises_au_tick": places,
         "n_decisions": n, "decisions_non_admises": non_admises, "limites_trop_tardives": tardives,
+        "limites_plus_tot": plus_tot,
         "ordres_du_champion": int(len(table_champion)), "ordres_rapides": int((r1["etat"] > 0).sum()),
         "ordres_au_tick": int((r0["etat"] > 0).sum()), "ordres_au_tick_gardes": int(len(table_ticks)),
         "decisions_non_rejouees_position_encore_ouverte": int(((r0["etat"] > 0) & ~pris).sum()),
@@ -524,9 +605,9 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, **option
     try:
         (o, fraction), champion = lire_decisions(decisions), score.lire_table(table)
     except Exception as x:  # noqa: BLE001 — quel que soit le défaut du fichier donné, la réponse est un refus écrit
-        latence = options.get("latence_ms") or int(marche.config()["latence_reference_ms"])
-        rapport, table_ticks = _refus(_entete(symbole, _periodes(periode), options.get("scenario", "base"), latence,
-                                              options.get("max_positions", 1)), [f"fichier illisible ou incomplet : {x}"])
+        periodes, defauts = _periodes_lues(periode)
+        entete, reglages = _entete(symbole, periodes, options.get("scenario", "base"), options.get("latence_ms"), options.get("max_positions", 1))
+        rapport, table_ticks = _refus(entete, [f"fichier illisible ou incomplet : {x}", *defauts, *reglages])
     else:
         rapport, table_ticks = juger(symbole, periode, o, fraction, champion, **options)
     rapport["sha256_decisions"], rapport["sha256_champion"] = _sha256(decisions), _sha256(table)
@@ -547,7 +628,10 @@ def main() -> int:
     p.add_argument("--sortie", required=True)
     p.add_argument("--sortie-table", default=None, help="où garder la liste d'ordres rejouée au tick (.parquet)")
     a = p.parse_args()
-    periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
+    try:
+        periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
+    except (OSError, ValueError, TypeError) as x:
+        periode = f"fichier de périodes illisible : {x}"          # refusée par le juge, avec cette raison
     rapport, table_ticks = juger_fichiers(a.symbole, periode, Path(a.decisions), Path(a.table), max_positions=a.max_positions,
                                           regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None)
     rapport["etape"] = a.etape
