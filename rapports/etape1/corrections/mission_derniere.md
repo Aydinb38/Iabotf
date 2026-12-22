@@ -1,7 +1,7 @@
 # Mission « dernière » — dernière passe sur les juges avant le gel : portes, verdict final, scellé, reproductibilité, restes de toutes les équipes
 
 Équipe : un correcteur, un contre-vérificateur au contexte neuf (lecture seule), un réparateur.
-Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/derniere`, branche `corr/derniere`. Verrou des calculs lourds : `lourd.lock`.
+Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/derniere`, branche `corr/derniere`. Verrou des calculs lourds : `lourd2.lock`.
 
 ## Pourquoi
 
@@ -28,7 +28,7 @@ ce qui n'est pas corrigé maintenant ne pourra plus l'être sans tout recalculer
 
 Plusieurs points ci-dessous ont peut-être déjà été faits par une autre équipe sans qu'elle le sache. Pour chacun, regarde d'abord le
 code réuni : s'il est déjà fait, écris « déjà fait » avec la ligne du code et le piège qui le prouve ; sinon, corrige. Relance aussi,
-avant toute correction, les familles A, F, J, K, E, C (courtes) pour partir d'un état connu (E2 a besoin de `donnees/scelle`, absent
+avant toute correction, les familles A, F, J, K, E (hors verrou) et C (derrière le verrou), toutes courtes, pour partir d'un état connu (E2 a besoin de `donnees/scelle`, absent
 exprès de ton espace : il rate, c'est attendu).
 
 ## Point 1 — le témoin au hasard et la « limite atteinte » (décision D099, à appliquer)
@@ -119,8 +119,8 @@ Relevés dans les rapports de « ter » et de « bis » (détail dans leurs sect
 
 ## Point 7 — relance de tout, par familles
 
-À la fin, relance chaque famille en entier sur ta branche : A, F, J, K, H, C et E hors verrou ; B, G, D, I derrière le verrou, en
-arrière-plan (B vingt minutes, G neuf, D quinze, I douze). Donne le compte de chaque famille et sa durée. La batterie officielle
+À la fin, relance chaque famille en entier sur ta branche : A, F, J, K, H et E hors verrou ; B, C, G, D, I derrière le verrou, en
+arrière-plan (B vingt minutes, G neuf, D quinze, I douze, C quelques secondes). Donne le compte de chaque famille et sa durée. La batterie officielle
 (`python3 outils/tests_pieges.py` sans lettre, qui écrit `rapports/etape1/pieges.json`) n'est pas à lancer : le chef de projet la lance
 après la réunion.
 
