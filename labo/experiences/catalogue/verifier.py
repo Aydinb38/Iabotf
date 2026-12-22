@@ -9,7 +9,8 @@ et cout des lignes existantes) ; gain et cout suivent les regles de rangement.
 
 Format 2 : la cle « retirees » nomme les fiches et les hypotheses retirees par une decision (source non permise). Un identifiant retire ne
 revient nulle part : ni hypothese, ni ligne d'IDEES.md, ni texte du catalogue ; la fiche retiree est vide et marquee ici et dans le
-complement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+complement. La liste exacte des retraits et le nombre de variables sont ecrits dans ce script : en oter un du catalogue se voit. Les echecs
+et les sources retires gardent leur marque dans le complement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
 """
 from __future__ import annotations
 
@@ -50,6 +51,20 @@ SANS_TICKS = ["CA60"]                                # indice d'une fiche, mais 
 DECISION = "D134"
 MARQUE_RETRAIT = f"fiche retirée ({DECISION})"          # titre de la fiche, ici et dans le complement
 RAISON_RETRAIT = f"retirée : source non permise ({DECISION})"
+
+# Ce qui a ete retire, ecrit ici une fois pour toutes : un retrait efface du catalogue ou un ancien texte revenu (reunion de branches) est
+# une faute. Un nouveau retrait s'ajoute ici et dans la cle « retirees ».
+FICHES_RETIREES = {f"N{n:03d}" for n in (11, 12, 13, 14, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 29, 50, 108, 121, 233)}
+HYPOTHESES_RETIREES = {
+    "OUV-8", "OUV-16", "GAP-4", "EXT-20", "EXT-22", "AVR-5", "AVR-7", "AVR-8", "AVR-9", "AVR-10", "AVR-11", "AVR-12", "NEG-12", "ANN-5",
+    "ANN-6", "ANN-7", "ANN-8", "ANN-9", "ANN-10", "ANN-25", "ANN-26", "REG-14"}
+ECHECS_RETIRES = {34, 35, 41, *range(392, 398), 455, 456, 457, 1167}
+SOURCES_RETIREES = {f"{prefixe}-{n}" for prefixe, numeros in {
+    "FABRICATION_PRIX-T16": [13], "OUVERTURES-T3": [*range(1, 13), 31], "OUVERTURES-T5": range(3, 16), "OUVERTURES-T6": [38],
+    "OUVERTURES-T17": [10], "PRATIQUE-T3": [3], "PRATIQUE-T5": [*range(1, 15), 18, 22], "VWAP_EXCES-T3": [1, *range(3, 9), 15],
+    "SAISONNALITE_REGIMES-T6": range(1, 6), "SAISONNALITE_REGIMES-T8": [1], "SAISONNALITE_REGIMES-T10": range(1, 5)}.items() for n in numeros}
+SITE_REFUSE = "sywbdt.substack.com"                   # son robots.txt refuse les robots : aucune ligne de source sans la marque
+NOMBRE_VARIABLES = 638                                # a changer ici quand une variable entre au catalogue ou en sort
 LIGNE_RETRAIT = f"Lignes retirées ({DECISION}) : "      # sous le tableau d'IDEES.md, ecrite par ecrire_idees.py
 
 CHAMPS_FICHE = {"titre", "bloc", "famille", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees",
@@ -74,6 +89,40 @@ def textes_du_complement(texte: str) -> dict[str, tuple[str, list[str]]]:
         if t:
             s[t[1]] = (t[2].strip(), [l for l in bloc[t.end():].splitlines() if l.strip() and l.strip() != "---"])
     return s
+
+
+def retraits_du_complement(texte: str) -> list[str]:
+    """Les fautes de la table des sources (section 1) et des echecs (section 4) : la marque du retrait doit y etre, et le texte non."""
+    fautes, vues, echecs = [], set(), {}
+    source = re.compile(r"[A-Z][A-Z_]+-T\d+-[A-Z]*\d+")
+    for l in texte.splitlines():
+        if l.startswith("| ") and source.match(l[2:]):
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            ids = set(c[0].split(" ; "))
+            retirees = ids & SOURCES_RETIREES
+            vues |= retirees
+            if ids == retirees and c[-1] != f"retirée ({DECISION})":
+                fautes.append(f"source {c[0]} : retiree, mais sans la seule marque « retirée ({DECISION}) »")
+            for i in sorted(retirees) if ids != retirees else []:    # ligne melee : la marque nomme la lecture retiree
+                if f"retirée ({DECISION}) pour {i}" not in c[-1]:
+                    fautes.append(f"source {i} : retiree, sans sa marque dans une ligne qui garde d'autres lectures")
+            if SITE_REFUSE in l and not retirees:
+                fautes.append(f"source {c[0]} : site qui refuse les robots, absente des sources retirees")
+        elif l.startswith("- **Sources** :"):
+            for i in sorted(set(source.findall(l)) & SOURCES_RETIREES):
+                fautes.append(f"source {i} : retiree, citee par une fiche en place")
+        elif m := re.match(r"(\d+)\. (.*?)(?: \[([^\[\]]*)\])?$", l):
+            if m[3] and source.match(m[3]):
+                n, sources = int(m[1]), set(m[3].split(" ; "))
+                echecs[n] = m[2]
+                if n not in ECHECS_RETIRES and sources & SOURCES_RETIREES:
+                    fautes.append(f"echec {n} : cite une source retiree ({', '.join(sorted(sources & SOURCES_RETIREES))})")
+    for i in sorted(SOURCES_RETIREES - vues):
+        fautes.append(f"source {i} : retiree, absente de la table des sources (l'adresse doit rester)")
+    for n in sorted(ECHECS_RETIRES):
+        if echecs.get(n) != f"retiré ({DECISION})":
+            fautes.append(f"echec {n} : retire, mais son texte n'est pas la seule marque « retiré ({DECISION}) »")
+    return fautes
 
 
 def ligne_retrait(cat: dict) -> str:
@@ -130,6 +179,12 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         for i, n in Counter(retirees[champ]).items():
             if n > 1:
                 faute(f"{i} : nomme {n} fois dans retirees")
+    for quoi, attendu, ecrit in (("fiche", FICHES_RETIREES, f_ret), ("hypothese", HYPOTHESES_RETIREES, h_ret)):
+        for i in sorted(attendu - ecrit):
+            faute(f"{i} : {quoi} retiree, absente de la cle « retirees »")
+        for i in sorted(ecrit - attendu):
+            faute(f"{i} : {quoi} dite retiree, absente de la liste fixe de verifier.py")
+    fautes += retraits_du_complement(complement)
     interdits = re.compile(r"\b(" + "|".join(map(re.escape, sorted(f_ret | h_ret))) + r")\b") if f_ret | h_ret else re.compile(r"(?!)")
 
     def sans_retiree(ou, objet):
@@ -253,6 +308,8 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
                 faute(f"{n} : cite {i}, qui ne la cite pas en retour ou n'existe pas")
 
     # --- variables
+    if len(variables) != NOMBRE_VARIABLES:
+        faute(f"{len(variables)} variables au catalogue, {NOMBRE_VARIABLES} attendues (NOMBRE_VARIABLES dans verifier.py)")
     for nom, n in Counter(v.get("nom") for v in variables).items():
         if n > 1:
             faute(f"variable {nom} : nom ecrit {n} fois")
