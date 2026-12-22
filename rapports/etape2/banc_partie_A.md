@@ -1,5 +1,7 @@
 # Étape 2, banc : partie A
 
+Mis à jour après la relecture indépendante : voir « Après la relecture ». Les chiffres de la rubrique « Essais » datent d'avant.
+
 Aucun chiffre de ce rapport ne sert à choisir un indice : la passe réelle est le protocole « essai » (USTEC, premier semestre
 2020), qui ne sert qu'à vérifier le code. Les bancs complets n'ont pas été lancés (interdit par la mission).
 
@@ -35,8 +37,9 @@ ligne n'est ajoutée au registre. Un mois manquant arrête le banc (avant, il é
     python3 -m labo.banc.tour_etape2 --pari pari.json --variante signaux_simples --indices tous --protocoles long court
 
 Le pari (fichier JSON ou options) est inscrit avant la mesure. La grille entière de chaque indice et de chaque protocole est
-comptée aussitôt (396 essais pour `signaux_simples`, 24 pour `ia_direction`), pannes comprises. Le verdict vient du
-juge. Un tour coupé se continue avec `--reprendre ID`, sans refaire ni recompter. Le protocole « essai » est refusé avec les
+comptée avant la mesure (396 essais pour `signaux_simples`, 24 pour `ia_direction`), pannes et coupures comprises, plus un essai
+par banc pour la ligne des Sharpe. Le verdict vient du juge. Un tour coupé se continue avec `--reprendre ID --variante NOM`, sans
+refaire ni recompter, avec le pari, les indices et les protocoles de l'ouverture. Le protocole « essai » est refusé avec les
 vrais journaux.
 
 **5. Capital.** Voir la notice de `labo/mesures/capital.py` : verdict pour 0,01 et 0,1 lot, avec levier, perte au stop et finesse
@@ -74,6 +77,34 @@ Passe réelle, USTEC, protocole « essai » (2020-01-01 à 2020-07-01), journaux
 Une première passe réelle a fini en rouge sur le seul contrôle « le dépôt n'a pas bougé » : j'avais enregistré un commit pendant
 qu'elle tournait. Le contrôle porte maintenant sur `rapports/` et les journaux seulement, et la passe a été refaite.
 
+## Après la relecture
+
+Les huit défauts sont fondés. Tous sont corrigés, chacun avec un essai dans `labo/banc/essais_banc.py`.
+
+| Défaut | Correction |
+|---|---|
+| D1. Protocole manquant, faux premier | Il faut à chaque indice tous ses protocoles et ses mesures. Sinon : `complet: false`, `pieces_manquantes` dit quoi, ni premier ni challenger. Sans score des deux côtés sur la période commune, personne n'est battu (`comparable: false`). |
+| D2. Reprise avec d'autres indices ou un autre pari | Variante, indices, protocoles et reculs acceptés d'avance sont inscrits au journal des boucles à l'ouverture. La reprise refuse toute différence, même si le rapport du tour a été réécrit à la main. Le rapport garde ce qu'il disait avant chaque reprise. |
+| D2 bis. Reculs acceptés après le verdict | Encore possible, mais inscrit à part et au journal : « acceptés après le jugement, et non d'avance ». Le pari d'origine ne change pas. |
+| D3. Commande `banc` non comptée | `etape2.banc` inscrit lui-même sa grille, dans un tour ou non. Relancer la même mesure ne compte pas deux fois. Le protocole « essai » est refusé avec le vrai compteur. |
+| D4. Coupure pendant un banc | La grille est inscrite avant la mesure, et les Sharpe avant l'écriture du résultat. |
+| D5. Journées comptées deux fois (IA) | Une seule valeur par journée. Une journée déjà jouée en test garde sa valeur de test, car le modèle ne l'avait pas vue ; la validation, elle, sert à arrêter l'entraînement et à fixer le seuil. |
+| D6. Score « TROP_COURT » classé | Seul un verdict « OK » avec un nombre fini classe un indice ; les autres finissent la liste et sont refusés aux deux premières places. |
+| D7. Variante non enregistrée dans git | Le tour refuse de s'ouvrir ou de reprendre si la variante ou le code du banc diffère du dernier commit. |
+| D8. Journées sans décision oubliées par le tri | Le tri compte les journées du juge, à zéro s'il n'y a pas de décision. Un pli écarté faute de données compte aussi pour zéro. |
+
+Conséquences à connaître :
+- **Un banc compte un essai de plus que sa grille** (397 et 25). Le compteur ne sait pas compléter une ligne : les Sharpe vont sur une
+  seconde ligne, qui vaut au moins un essai. L'erreur est du côté prudent.
+- **Les données entrent dans l'empreinte d'un banc** : reconstruire le jeu de données puis relancer un banc compte de nouveaux essais.
+- **D5 rend la sélection de l'IA plus sévère** : à partir du deuxième pli, la validation ne pèse presque plus dans la note. En « long »
+  2022, la note portait sur 131 journées répétées ; il n'y en a plus aucune.
+- **Pour classer**, il faut lancer `banc` et `officiel` sur les deux protocoles pour les dix indices longs, et sur « court » pour les
+  trois autres, puis `mesures` pour les treize.
+
+Essais : `essais_banc` donne 102 contrôles, tous verts (170 s). Les attaques du relecteur, relancées sur le code corrigé, échouent
+toutes, et ses contrôles de fuite du futur restent bons. Passe réelle : en attente du verrou commun au moment où ces lignes sont écrites.
+
 ## Ce qui reste pour la partie B
 
 1. Lancer `mesures` sur les 13 indices : les fichiers présents dans `rapports/etape2/mesures/`, `ia/` et `signaux/` viennent de
@@ -96,6 +127,7 @@ qu'elle tournait. Le contrôle porte maintenant sur `rapports/` et les journaux 
 3. **Un indice à historique court ne peut pas battre un champion « long »** dans la machine à boucles : le juge exige les mêmes
    journées. Le tour refuse d'avance si aucun protocole demandé ne couvre celles du champion. Conséquence : si le classement
    met un indice court premier, il faudra d'abord un champion « court ».
+   Tant que ce n'est pas tranché, le premier du classement et le champion de la machine à boucles peuvent différer.
 4. **Le tour choisit le meilleur indice sur les journées de test** (score du tri). C'est ce que demande la mission ; ce choix parmi
    13 indices est compté dans les essais, mais le score du gagnant reste flatté. La zone de contrôle devra le confirmer.
 5. **Règle de classement un peu plus stricte que D052** : l'indice court doit battre l'indice long devant lequel il se place *et tous
@@ -106,3 +138,7 @@ qu'elle tournait. Le contrôle porte maintenant sur `rapports/` et les journaux 
    pas fusionnée. Aucun cas rencontré dans la passe réelle.
 8. Règle des trois mois : un banc garde en mémoire tout l'historique *réduit*. Seule la lecture brute se fait par trois mois.
 9. Aucun juge n'a été modifié.
+10. **`outils/essais.py` ne permet pas de compléter une ligne** (ajouter les Sharpe à une grille déjà inscrite) : d'où l'essai de plus
+    par banc. Une fonction « compléter » dans ce juge le supprimerait. Rien n'est à faire si un essai de trop par banc vous convient.
+11. **Le classement refuse des scores faits avec des juges différents, mais pas avec un code du banc différent.** Ne pas changer
+    `labo/banc/` entre le premier et le dernier indice, sinon tout relancer.
