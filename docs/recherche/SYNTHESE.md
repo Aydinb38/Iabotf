@@ -1,21 +1,23 @@
 # Synthèse de la recherche bibliographique
 
-Ce document résume les 8 fichiers de `docs/recherche/sources/`. Il ne cite que ce qui est écrit dans ces fichiers. Aucun test n'a été fait ici : les chiffres sont ceux **annoncés par les sources**, sauf mention « calcul du fichier ».
+Ce document résume `docs/recherche/sources/` : les 8 fichiers de la première bibliographie, puis le complément de l'étape 3 (`sources/complement_etape3.md`, 256 fiches et 1 470 échecs). Il ne cite que ce qui est écrit dans ces fichiers. Aucun test n'a été fait ici : les chiffres sont ceux **annoncés par les sources**, sauf mention « calcul du fichier ».
+
+Les parties marquées « Complément » viennent de l'étape 3. Le reste est la première bibliographie, gardée telle quelle.
 
 ## 0) Comment lire ce document
 
 ### L'essentiel en dix lignes
 
-1. Aucune source lue ne montre un scalping d'indice très fréquent, à win rate élevé, sans martingale, gagnant net pendant longtemps en réel (PRA §6 ; TEND §6 ; IA §6). Ce n'est pas la preuve que c'est impossible.
-2. Le sens du prochain petit mouvement est presque imprévisible avec les prix seuls. La **taille** du mouvement, elle, se prévoit bien.
-3. Le coût décide de presque tout. Plus la cible est petite, plus le win rate exigé monte.
-4. Un win rate élevé ne prouve rien : il se fabrique avec une petite cible et un grand stop.
+1. Aucune source lue ne montre un scalping d'indice très fréquent, à win rate élevé, sans martingale, gagnant net pendant longtemps en réel (PRA §6 ; TEND §6 ; IA §6). Les 256 fiches de l'étape 3 n'y changent rien : aucune n'est prouvée pour nous. Ce n'est pas la preuve que c'est impossible.
+2. Le sens du prochain petit mouvement est presque imprévisible avec les prix seuls. La **taille** du mouvement, elle, se prévoit bien (section 1.4 ; N083, N167, N202).
+3. Le coût décide de presque tout. Avec le vrai spread de chaque heure, 53 règles candidates deviennent 3, et les 3 échouent (échec 731).
+4. Un win rate élevé ne prouve rien : 95 % de gagnants sur 2 425 trades du DAX, et une perte (échec 421). Il se fabrique avec une petite cible et un grand stop.
 5. Un filtre d'IA multiplie un avantage qui existe déjà. Il n'en crée pas.
-6. Piste principale : partir de réservoirs d'occasions nombreuses, prévoir la taille du mouvement, puis ne trader que si la chance de gain prévue dépasse nettement le seuil de coût.
-7. Les règles qui semblent gagner (zone de bruit, rejet du plus haut ou du plus bas de la veille) donnent au plus un ou deux trades par jour. Elles servent surtout de contexte.
-8. arXiv 2605.04004 : **confirmé**. 14 familles testées, aucune ne remplit tous les critères.
-9. Zone de bruit gagnante sur le Nasdaq-100 en 2026 : **confirmé, mais contesté** par deux autres tests.
-10. Le banc d'essai doit d'abord prouver qu'il ne gagne rien sur un marché au hasard.
+6. Piste principale : partir de réservoirs d'occasions nombreuses, prévoir la taille du mouvement, puis ne trader que si la chance de gain prévue dépasse nettement le seuil de coût. Le catalogue en donne 308 hypothèses, dont 69 à plusieurs occasions par jour ; seulement 10 ont un gain attendu « élevé », toutes avec de fortes réserves.
+7. Les règles les mieux prouvées sont rares : au plus un ou deux trades par jour pour la zone de bruit ou le rejet d'un niveau de la veille, environ 8 dates par an pour UK100 avant l'enchère (N001). Elles servent surtout de contexte.
+8. L'heure change le bon sens de lecture (N070, N071), et la vente n'est pas le miroir de l'achat (échecs 755, 756, 1417). Tout se mesure par heure et par sens.
+9. Les deux faits du propriétaire : arXiv 2605.04004 est **confirmé** ; la zone de bruit gagnante sur le Nasdaq-100 en 2026 est **confirmée, mais contestée** (section 6).
+10. Le banc d'essai doit d'abord prouver qu'il ne gagne rien sur un marché au hasard, et compter tous ses essais. La recherche s'est arrêtée sur son plafond de tours, **pas par épuisement** (section 7).
 
 ### Abréviations
 
@@ -32,6 +34,8 @@ Ce document résume les 8 fichiers de `docs/recherche/sources/`. Il ne cite que 
 
 `RET S3` veut dire « source S3 du fichier RET ». `RET H3` veut dire « hypothèse H3 du fichier RET ». Les numéros sont **propres à chaque fichier** : `S1` n'est pas la même source dans `RET` et dans `IA`. Les références complètes et les liens sont dans les fichiers.
 
+**Complément.** `N042` veut dire « fiche N042 » et `échec 731` veut dire « échec numéro 731 » de `sources/complement_etape3.md`. Les identifiants comme `CAS-1` ou `EXT-3` sont ceux du catalogue `docs/recherche/catalogue_etape3.json` et de `docs/IDEES.md`. Attention : `IA-6` est une hypothèse du catalogue, `IA S6` une source.
+
 Petit lexique :
 
 - **pb** : point de base, 0,01 %.
@@ -41,6 +45,7 @@ Petit lexique :
 - **PF** : gains totaux divisés par pertes totales. Au-dessus de 1, on gagne.
 - **AUC** : qualité de tri d'un modèle. 0,50 = hasard.
 - **SD** : écart-type. **ATR** : amplitude moyenne. **VWAP** : prix moyen pondéré depuis l'ouverture.
+- **ES, NQ, YM** : contrats à terme sur le S&P 500, le Nasdaq-100 et le Dow. **Hors échantillon** : données non vues pendant le réglage.
 - **Témoin** : la même mécanique avec des entrées au hasard. Il faut le battre.
 
 ### Réserves générales
@@ -49,6 +54,8 @@ Petit lexique :
 - Plusieurs tests viennent du même site (KruegerAlgorithms), avec des coûts d'environ 1,25 à 3 fois les spreads annoncés par Fusion Markets (calcul des fichiers). Ses verdicts « tué par les frais » sont donc **à re-mesurer**. Ses verdicts « perd avant frais » ou « ne bat pas le témoin » restent valables.
 - Beaucoup de tests portent sur des futures, pas sur des CFD. Les volumes réels et les carnets d'ordres ne sont pas disponibles pour nous.
 - Plusieurs fichiers citent la même étude. Cela ne fait pas plusieurs preuves.
+- **Complément** : les 256 fiches ont eu leurs sources rouvertes par un second lecteur, qui a corrigé une erreur de fait dans 52 d'entre elles (45, puis 7). Preuve annoncée par les fiches : brute 123, sans chiffre 57, nette de frais 38, nette hors échantillon 26, échec annoncé 12 (catalogue). Beaucoup viennent d'actions, de devises ou d'un seul vendeur.
+- 17 fiches viennent d'un site qui refuse les robots de lecture : N011 à N014, N016 à N018, N021 à N027, N029, N050, N121. Le propriétaire doit dire s'il les garde.
 
 ## 1) Les faits les plus solides
 
@@ -137,6 +144,56 @@ Petit lexique :
 - La dérive de nuit du S&P a disparu depuis 2021 (SAIS S13).
 - La tendance de la dernière demi-heure est morte sur les indices américains depuis 2020 (OUV S13, S25, S9 ; ZDB S5, S4, S24).
 - Annonces économiques : 580 tests, 29 réussites, soit ce que donne le hasard (SAIS S31).
+
+### 1.11 Complément : le coût, heure par heure
+
+- Une recherche garde 53 candidats avec un coût constant, 3 avec le vrai spread de chaque heure ; ces 3 échouent ensuite (échec 731).
+- JP225 : vendre de 08:00 à 14:00 (heure du Japon) fait +10 539 points brut et −2 754 net ; acheter de 07:00 à 08:00, +12 167 brut et −1 130 net (échec 364).
+- Aux heures creuses, le spread pèse 8 à 10 % de l'amplitude de l'heure sur US100 et US30, contre environ 2 % de 13 h à 19 h UTC (échec 1371 ; flux interbancaire, un courtier de détail sera plus cher).
+- Barème d'un autre courtier (IG, pas Fusion) après la clôture de New York : US500 1,5 point contre 0,4 en séance (échec 1350) ; JP225 30 points contre 7 (échec 1351).
+- Petits indices : pour un stop de 0,08 %, le spread prend 37,1 % du stop sur l'AEX et 31,0 % sur l'IBEX, contre 4,3 % sur le DAX (échec 683).
+
+### 1.12 Complément : la taille se prévoit, le sens dépend surtout de l'heure
+
+- Le recouvrement entre le range d'ouverture et le profil des trois jours d'avant annonce l'amplitude du jour : corrélation 0,863 (N083, futur de Taïwan, aucun trade).
+- La décision de la Banque du Japon agrandit le mouvement, sans donner de sens : 46 hausses sur 84 (N167). L'heure d'avant un saut renseigne sur la suite de la volatilité, pas sur le prix (N202).
+- Le signe du matin annonce la taille de l'après-midi sur ES et NQ, et cela tient hors échantillon ; ce n'est pas une entrée (N233).
+- Pour le sens : sur NQ et ES, 0 case sur 160 bat « pas de changement » (échec 1279). Choisir les bons matins avec environ 25 variables : corrélation de rang 0,003 hors échantillon (échec 1291).
+- **L'heure change le sens.** Nasdaq-100, 2000-2026, brut : après une heure finie, le prix revient en arrière de 18:30 à 09:30 et continue de 11:00 à 14:30, heure de New York (N071, N070). À 09:00, après une hausse : −1,77 % de l'amplitude du jour à 1 h (3 036 cas).
+- Sans l'heure, le même repli ne vaut rien : +0,04 % de l'amplitude du jour, contre +0,10 % pour une heure ordinaire (échec 250).
+
+### 1.13 Complément : excès, cassures et niveaux
+
+- Tous les excès ne se contrent pas. Un excès monté en dérive régulière se retourne en 5 minutes dans 67,2 % des 549 cas du futur S&P (2010-2017, sans frais), pour 5 à 8 pb bruts (N040). Un saut d'une seule barre est un mauvais candidat (N044).
+- Écart au VWAP tout frais (20 minutes ou moins) : 59,2 % de contacts, contre 19,5 % s'il est ancien ; mais le gain moyen est nul (N042).
+- Contrer une cascade de liquidations perd : elle continue 57 % du temps (échec 1273). Contrer une mèche qui perce le range d'Asie puis clôture dedans perd aussi (échec 1370).
+- Après un retour perdu, le second essai dans le même sens gagne 22,7 % du temps, contre 48,4 % pour le premier (N051, 66 et 535 cas).
+- 11 342 cassures des 30 premières minutes sur CFD : retour dans la plage dans 69,3 % et 67,9 % des cas, contre 69,3 % et 67,5 % au hasard (échec 1250).
+- Première heure dépassée de 10 % : le prix revient puis repart dans 71 % (NQ) et 77 % (ES) des cas ; dépassée de 50 % : 18 % et 25 % (N076, sans frais).
+- Les vrais niveaux tiennent 50,2 % du temps, les faux 50,3 % (échec 1291, actions). Les murs de gamma : 49,9 % sur 1 047 940 cas (échec 527). Les figures de graphique : objectif atteint 46,5 % contre 46,8 % au hasard (échec 902).
+- « Casser le haut de la veille donne une clôture verte 70 % du temps » est presque tout mécanique : 69,8 % pour un témoin qui n'a rien cassé (échec 958).
+
+### 1.14 Complément : la vente à part
+
+- Les miroirs vendeurs échouent souvent (échecs 755, 756, 471). Un double sommet vendu fait pire que des ventes au hasard (échec 214).
+- La cassure basse du range d'ouverture continue moins souvent que la haute, d'environ 8 à 10 points (échec 1417, ES et NQ, sans frais).
+- La baisse n'est pas plus rapide que la hausse à l'échelle courante, sur 20 futures : ne pas raccourcir d'office la durée ou la cible d'une vente (échec 1403).
+- Deux sources gagnent avec un modèle à part pour la vente (N128, N130), mais avec de fortes réserves (spread, choix sur la validation, actions).
+
+### 1.15 Complément : les mieux prouvées sont rares
+
+- UK100, vendre avant l'enchère de clôture les jours de révision d'indices : +8,3 pb net en 2015-2022 (t 2,3), +11,5 pb en réserve (27 jours, t 3,9), et +11,9 pb sur les ticks d'un vrai courtier. Mais environ 8 dates par an, et la même règle échoue sur AUS200 (N001).
+- Nasdaq, sortie de la boîte 09:00-09:30 : +0,161R net, 7 années sur 8, 884 trades ; la même règle perd sur ES et sur le Dow (N175).
+- Les règles de Fed et de CPI portent sur les mêmes dates, 8 à 12 par an (N095, N096, N099, N101). Le sens après 14:00 les jours de Fed a changé de signe entre 1994-2014 et 2015-2026 (échec 977).
+
+### 1.16 Complément : les bons témoins éliminent presque tout
+
+- La meilleure de 682 000 règles a un t de 3,65 ; un marché au hasard donne typiquement 3,81 (échecs 604, 729). Registre public : 562 réussites sur 105 204 essais (échec 300).
+- Un repli avec ordre limite passe de t = 19,57 à −23,99 une fois la file d'ordres corrigée (échec 775).
+- La même règle change de signe selon la minute où commencent les barres (échecs 1005, 1440).
+- Entrer au pivot : 68 % de gagnants. Entrer à sa confirmation, seule possible : 50 % (échec 1388).
+- « Le sens des 30 dernières minutes » fait aussi bien que cassure, repli, VWAP et niveau (échec 1290, actions) : témoin à garder.
+- Entre Python et le testeur MT5 : +963 % contre +273 % sur NQ, +459 % contre −1 % sur DAX (échec 1202).
 
 ## 2) Hypothèses testables, dédupliquées et classées
 
@@ -255,6 +312,70 @@ Idées d'IA à garder pour l'optimisation finale : modèle de bout en bout (IA H
 | DAX-1 | +1,45 pb, t = 1,75, 822 trades (PRA S21) | Une des 21 variantes essayées |
 | IB-1 | Nasdaq : +85 et +105 $ (OUV S28) ; DAX : +2,03 pb, t ≈ 1,8 (PRA S23) | Non confirmé sur le S&P |
 
+### Complément : le catalogue de l'étape 3
+
+Les définitions, réglages et raisons sont dans `docs/recherche/catalogue_etape3.json` et `docs/IDEES.md`. On ne les recopie pas ici. Le catalogue range les 256 fiches en **308 hypothèses**, dont 2 étaient déjà dans les blocs ci-dessus (EXT-1 et FIN-1). 235 fiches sont testables ; 21 ne le sont pas, presque toujours parce que la donnée manque (devises, options, obligations, indice de volatilité, cryptomonnaies).
+
+- **Gain attendu** « élevé » : plusieurs occasions par jour **et** un gain net chiffré par une source. « Moyen » : plusieurs par jour sans chiffre net, ou une par jour avec. « Faible » : rare, sans chiffre, ou échec annoncé. Ce n'est pas un gain prouvé.
+- **Coût** « faible » : tout est dans la table du socle. « Moyen » : une primitive à écrire ou un second indice. « Élevé » : calendrier à construire ou ticks lourds.
+- Total : 10 élevé, 55 moyen, 243 faible ; coût 52 faible, 203 moyen, 53 élevé. Étape 3 : 253 ; étapes 4 à 7 : 55.
+
+**Par famille** (É / M / F = gain élevé, moyen, faible ; en gras : gain élevé ; EU = Europe, US = États-Unis, apm = après-midi ; une hypothèse peut couvrir plusieurs tranches) :
+
+| Famille | Hypothèses | É / M / F | Plusieurs par jour | Les mieux placées (gain pour le coût) | Tranches couvertes |
+|---|---|---|---|---|---|
+| Ouvertures et fermetures de séance | 27 | 1 / 5 / 21 | 1 | **OUV-1** (N081) ; OUV-2 (N038), OUV-3 (N062), OUV-4 (N175), OUV-5 (N219), OUV-6 (N221) | nuit 1, Asie 9, matin EU 5, midi EU 2, matin US 11, apm US 4, clôt. 6, après 4 |
+| Zone de bruit | 1 | 0 / 1 / 0 | 0 | ZDB-5 (N031) | matin US 1, apm US 1 |
+| Retour au VWAP | 9 | 0 / 4 / 5 | 4 | VWAP-5 (N041), VWAP-6 et VWAP-12 (N042), VWAP-7 (N043) | matin EU 2, midi EU 2, matin US 3, apm US 1, clôt. 1, toutes 6 |
+| Repli dans la tendance | 22 | 1 / 7 / 14 | 9 | **REP-1** (N032) ; REP-2 (N189, coût faible) ; REP-3 (N032), REP-4 (N076) | Asie 3, matin EU 8, midi EU 4, matin US 12, apm US 7, clôt. 1, toutes 8 |
+| Cassure après compression | 10 | 1 / 6 / 3 | 5 | **CAS-1** (N176, coût faible) ; CAS-2 (N058), CAS-3 (N063), CAS-4 (N220) | Asie 1, matin EU 1, midi EU 2, matin US 5, apm US 5, clôt. 2, après 2, toutes 3 |
+| Faux départ et prise de liquidité | 8 | 0 / 2 / 6 | 2 | LIQ-3 (N116, coût faible) ; LIQ-4 (N056) | Asie 2, matin EU 3, midi EU 2, matin US 6, apm US 4, toutes 1 |
+| Niveaux de la veille, de la nuit et de la séance précédente | 24 | 0 / 3 / 21 | 3 | NIV-3 (N059), NIV-4 (N064), NIV-24 (N062) | nuit 1, Asie 4, matin EU 6, midi EU 5, matin US 17, apm US 12, clôt. 2, toutes 3 |
+| Gaps | 9 | 0 / 0 / 9 | 0 | aucune au-dessus de « faible » ; coût faible : GAP-2 (N003), GAP-3 (N007) | nuit 2, Asie 4, matin EU 2, midi EU 1, matin US 2, apm US 2, clôt. 1 |
+| Excès puis retour | 42 | 3 / 9 / 30 | 13 | **EXT-3** (N218), **EXT-4** (N250), **EXT-41** (N251, étape 4) ; EXT-5 (N107), EXT-6 (N138), EXT-7 (N180) | nuit 3, Asie 5, matin EU 9, midi EU 8, matin US 12, apm US 8, clôt. 6, après 2, toutes 19 |
+| Avance ou retard face aux autres indices | 20 | 2 / 2 / 16 | 5 | **AVR-1** (N055), **AVR-19** (N122, étape 4) ; AVR-2 (N055), AVR-3 (N088) | nuit 5, Asie 6, matin EU 4, midi EU 2, matin US 8, apm US 4, clôt. 1, après 2, toutes 2 |
+| Vitesse et déséquilibre des ticks | 5 | 0 / 0 / 5 | 3 | aucune au-dessus de « faible » ; TICK-5 (N254, coût faible), TICK-6 (N222) | matin EU 1, midi EU 1, matin US 2, toutes 3 |
+| Saisonnalité par heure et par jour | 25 | 0 / 3 / 22 | 2 | SAI-1 et SAI-2 (N071), SAI-3 (N102), toutes à coût faible | nuit 4, Asie 6, matin EU 3, midi EU 2, matin US 11, apm US 8, clôt. 6, après 1 |
+| Régimes de marché | 13 | 0 / 2 / 11 | 1 | REG-2 et REG-3 (N129) | Asie 6, matin EU 5, midi EU 4, matin US 8, apm US 5, toutes 3 |
+| Calendrier et annonces | 36 | 0 / 0 / 36 | 0 | aucune au-dessus de « faible » ; ANN-2 (N134), ANN-3 (N165) ; ANN-4 (N001) est la mieux prouvée | nuit 4, Asie 11, matin EU 4, midi EU 5, matin US 11, apm US 8, clôt. 1, après 3, toutes 2 |
+| Flux, enchères et options | 4 | 0 / 0 / 4 | 1 | aucune au-dessus de « faible » ; FLUX-1 (N112), FLUX-2 (N149) | Asie 1, midi EU 2, après 1 |
+| Nouvelles et chocs | 8 | 0 / 0 / 8 | 0 | aucune au-dessus de « faible » ; CHOC-1 et CHOC-2 (N091), CHOC-3 (N207) | matin EU 2, midi EU 2, matin US 2, apm US 2, toutes 4 |
+| Modèle appris et étiquettes | 13 | 1 / 9 / 3 | 8 | **IA-6** (N128, N130) ; IA-5 (N213), IA-7 (N035), IA-8 (N123), IA-9 (N125) | Asie 5, matin EU 4, midi EU 1, matin US 6, apm US 3, toutes 6 |
+| Sorties et gestion | 9 | 1 / 2 / 6 | 7 | **SOR-1** (N122, coût faible) ; SOR-2 (N119, coût faible) ; SOR-3 (N126) | Asie 1, midi EU 1, matin US 3, apm US 4, clôt. 1, toutes 5 |
+| Garde-fou | 8 | 0 / 0 / 8 | 1 | GF-10 (N197), GF-12 (N006), GF-13 (N228), à coût faible | nuit 2, Asie 2, matin EU 1, matin US 4, apm US 4, clôt. 1, toutes 2 |
+| Témoin négatif | 15 | 0 / 0 / 15 | 4 | NEG-8 (N005), NEG-9 (N115), NEG-10 (N116), NEG-11 (N183), à coût faible | nuit 1, Asie 3, matin EU 5, midi EU 4, matin US 6, apm US 4, clôt. 1, toutes 3 |
+
+**Par tranche d'heures.** Les deux premiers chiffres comptent les idées de `idees_etape3_complement.md`, les autres les hypothèses du catalogue.
+
+| Tranche | Idées / dont fréquentes | Hypothèses | Dont plusieurs par jour | Gain élevé | Gain moyen |
+|---|---|---|---|---|---|
+| Nuit américaine | 23 / 2 | 23 | 3 | 0 | 3 |
+| Asie | 38 / 3 | 69 | 7 | 1 | 7 |
+| Ouverture et matin de l'Europe | 37 / 2 | 65 | 7 | 1 | 10 |
+| Midi européen | 19 / 2 | 50 | 12 | 1 | 9 |
+| Ouverture et matin des États-Unis | 96 / 13 | 130 | 17 | 4 | 26 |
+| Après-midi des États-Unis | 51 / 10 | 86 | 15 | 4 | 16 |
+| Clôture | 11 / 0 | 30 | 3 | 0 | 3 |
+| Après clôture | 13 / 0 | 15 | 2 | 0 | 2 |
+| Toutes les heures | 60 / 25 | 70 | 43 | 6 | 22 |
+
+Le catalogue compte plus haut, car il découpe une fiche en plusieurs hypothèses et range une hypothèse dans chaque tranche qu'elle touche. Ce ne sont pas des occasions de plus.
+
+**Les dix « élevé » et leur réserve principale** :
+
+| ID | Règle courte | Annoncé | Réserve |
+|---|---|---|---|
+| CAS-1 | US500 : cassure du canal des 5 dernières minutes, stop court et suiveur | 17 262 trades, +0,33 point net, PF 1,16 (N176) | Choisi parmi au moins 9 504 réglages, sans hors échantillon ; des cassures voisines perdent (échecs 1084, 1203) |
+| SOR-1 | Garder la position quand la prévision est trop petite | Sharpe net 0,763 contre −0,609 à 5 min (N122) | Étape 5 ; suppose un modèle qui prévoit déjà |
+| OUV-1 | Vente sous le range d'ouverture après acceptation dehors | PF 3,076, 6 163 trades (N081) | Filtre appris indispensable ; PF contradictoires dans le livre, dont « sous 1 » |
+| REP-1 | NAS100 : moyenne 4 min qui remonte dans une tendance 15 min | 8 579 trades, +25 $ (N032) | En échantillon, sans glissement |
+| EXT-3 | Contrer un RSI « par visibilité » extrême sur 1, 5 et 30 min | US30, 1 842 trades, 2024-2025 (N218) | Baisse hebdomadaire moyenne de 18 % ; pas de témoin au hasard |
+| EXT-4 | Contrer un dépassement profond, en temps d'événements | PF 0,81 à 2,28 selon la paire (N250) | Devises en 2015, pas un indice |
+| AVR-1 | US500 et NAS100 touchent un haut ensemble : acheter la traversée | NQ +1,08 pb net, 302 trades (N055) | 5 mois seulement ; ES +0,04 pb |
+| EXT-41 | Un modèle choisit entre contrer tout de suite et attendre | PF 0,85 à 2,16 (N251) | Étape 4 ; devises en 2015, sans commission |
+| AVR-19 | Prévoir 5 à 15 min avec les retards des autres indices | SPY, Sharpe net 1,37 (N122) | Étape 4 ; la source utilise 272 portefeuilles d'actions |
+| IA-6 | Modèle à part pour la vente | US30, 6 603 trades, PF 1,90 (N128) | Étape 4 ; choix sur la validation, pas de glissement |
+
 ## 3) Variables recommandées pour le modèle d'IA
 
 Tout doit être connu **avant** l'entrée. Diviser les distances par une amplitude ou par le spread. Ne jamais donner un prix brut.
@@ -277,6 +398,27 @@ Tout doit être connu **avant** l'entrée. Diviser les distances par une amplitu
 | Contrôle | Une colonne de bruit ; une variable canari (dans les tests seulement) | IA H19 |
 
 À éviter : nombre brut de ticks (la cadence de nos données a changé, voir LEAD, D005), prix brut, volume réel, carnet, VIX supposé en direct, Fibonacci et structures « smart money » (TEND K8, T37), et toute unité de temps supérieure non encore fermée.
+
+### Complément : ce que l'étape 3 ajoute, et sa place dans le socle
+
+Le socle portable (`labo/portable/variables.py`) donne 103 variables calculées à l'identique en Python et dans MT5. Le catalogue nomme 660 variables : **67 sont dans la table, 62 demandent une ligne de plus avec une primitive qui existe déjà, 531 sont à écrire ou n'ont pas de donnée**.
+
+| Groupe | Déjà dans la table | Primitive existante, ligne à ajouter | À écrire |
+|---|---|---|---|
+| Coût | `cout_sigma`, `spread_hab3` | Spread ÷ stop (N031, N179) ; spread ÷ fourchette (N191, N193) | Mouvement attendu ÷ spread (N003, N058) ; côté qui referme le spread (N092) |
+| Heure | `min_jour`, `min_seance`, `jour_sem`, `phase` | Heure croisée avec le signe de l'heure finie (N071) | Minutes depuis un calendrier daté (N001, N099) |
+| Forme du mouvement | `z0` à `z240`, `eff30`, `eff120`, `vitesse3`, `pente60` | Dépassement du canal de 5 min (N176) ; écart au seuil de pente (N255) | Dérive régulière et part de la plus grosse barre (N040, N044) |
+| Écart et retour | `d_moyt_jour`, `d_moyt_seance`, `score_z60` | Écarts aux moyennes 34, 50, 120, 150 et 200 (N222, N043, N128, N185) | Âge du dernier contact (N042) ; vitesse de retour vers une zone (N057) |
+| Volatilité | `lv_10_45`, `lv_45_360`, `etendue_moy14`, `etendue_hab5` | 10 heures ÷ 100 heures (N220) ; ATR 5 ÷ 14 et 14 ÷ 50 (N123) | Pente de volatilité avant un saut (N202) |
+| Niveaux et ouverture | `d_*_veille`, `d_*_sp`, `d_*_nuit`, `gap_seance` | Range de nuit intact à 10:00 (N224) ; largeur de nuit (N174) | Range d'ouverture figé (N081) ; plus grand dépassement (N076) ; profil des jours passés (N083) |
+| Autres indices | `autre5`, `autre15`, `autre60`, `avance5`, `avance15` | – | Contact conjoint d'un niveau (N055) ; nombre d'indices en saut (N199) ; dernière séance US pour l'Asie (N084) |
+| Événements de prix | – | – | Confirmation, dépassement ÷ seuil et son rang (N248, N250, N251) |
+| Ticks | `vitesse3`, `vitesse15`, `deseq5` | Solde sur 60 bougies (N192) ; part de ticks en hausse sur 30 minutes (N088) | Durée d'une barre de ticks (N254) |
+| Suite des trades | – | – | Retours déjà perdus dans la séance (N051) ; signaux de même sens dans l'heure (N120) |
+
+Pour les étiquettes et la décision : barrières réglées sur le mouvement réel, spread compris (échec 494) ; apprendre sur la partie du prix sans les sauts (N125) ; modèles séparés pour l'achat et la vente (N128) ; vote de modèles ré-entraînés à des dates décalées (N130) ; zone neutre où l'on garde la position (N122).
+
+Mises en garde : l'exposant de Hurst naïf trompe à la minute (échec 511) ; un modèle qui « gagne » peut seulement trader moins (échec 506) ; les variables du second indice dépendent de ticks qui peuvent arriver en retard en direct (`rapports/etape3/preparation/socle_portable.md`).
 
 ## 4) Échecs et pièges à ne pas reproduire
 
@@ -317,6 +459,40 @@ Tout doit être connu **avant** l'entrée. Diviser les distances par une amplitu
 24. Cible trop petite face au coût (section 1.3).
 25. Sur CFD, compter sur les ordres limites pour éviter le spread (PRA S54).
 
+### Complément : 1 470 échecs, par catégorie
+
+Liste complète : section 4 du complément (940 échecs aux tours 1 à 6, 530 aux tours 7 à 18). Un même échec peut revenir sous deux angles : 1 470 n'est pas un nombre de règles différentes.
+
+| Catégorie | Échecs | Catégorie | Échecs |
+|---|---|---|---|
+| Ouvertures, fermetures et gaps | 138 | Heures creuses | 39 |
+| Zone de bruit et élan de séance | 95 | Nouvelles imprévues | 36 |
+| VWAP et retour après un excès | 118 | Foule des particuliers | 40 |
+| Tendance, replis, compression, niveaux | 125 | Motifs trouvés par la machine | 81 |
+| Avance entre marchés et ticks | 67 | Gros ordres découpés | 20 |
+| Heures, calendrier, annonces, régimes | 81 | Grandes valeurs de l'indice | 7 |
+| Pratique des traders et exécution | 138 | Fabrication du prix du CFD | 11 |
+| Tri des trades par IA | 56 | Marché calme aux heures creuses | 21 |
+| Options, échéances et flux programmés | 73 | Temps compté en événements | 23 |
+| Autres marchés : taux, change, VIX, pétrole | 68 | Côté vente | 24 |
+| Règles propres à un indice | 63 | Filtres du signal | 17 |
+| Réfutations et réplications | 97 | Règles venues des devises et de l'or | 32 |
+
+### Complément : les 25 pièges de l'étape 3, regroupés
+
+1. **Coût.** Coût constant au lieu du spread de l'heure (échec 731). Prix au bid seul : 4 variantes sur 5 gagnent, 5 sur 6 perdent aux prix traitables (échec 1015).
+2. **Ordres limites.** « Touché donc servi » change le signe du résultat (échecs 228, 444). Une file d'ordres mal codée échappe aux témoins, qui passent par le même moteur (échec 775).
+3. **Ordre des prix dans la bougie.** −175 264 $ si le stop passe avant l'objectif (échec 470). Seul le tick tranche.
+4. **Glissement réel.** Sur le Nikkei, +40 yens en signal deviennent −40 (échec 439).
+5. **Testeur.** « 100 % de ticks réels » affiché, alors que 72,7 % des minutes étaient fabriquées (échec 1393). Raccords entre contrats qui fabriquent un gagnant (échec 1304).
+6. **Trades fermés seulement.** Une cascade à contre-pied y gagne toujours, même au hasard (échec 1382).
+7. **Fuite du futur.** Type de jour ou extrême connus après coup (échec 268) ; plage d'ouverture utilisée avant sa fin (échec 929) ; pivot dessiné après coup (échec 1388) ; bougie de décision comptée dans le gain (échec 932) ; sens d'une journée déjà largement jouée (échec 510).
+8. **Chaîne de calcul qui gagne aussi sur un marché au hasard** (échecs 323, 730), ou témoin mal construit : le niveau miroir donne un faux avantage (échecs 198, 754).
+9. **Taux flatteurs.** Retours de 62 à 94 % donnés sans stop, frais ni témoin (échec 182) ; 68 % de gagnants en test puis perte en réel (échec 207) ; 95 % et une perte (échec 421).
+10. **Choix après coup.** Trop d'essais (échec 729) ; style gagnant de la veille : −91,55 $ par séance (échec 122) ; miroir vendeur supposé (échecs 471, 755, 756).
+11. **Mesures qui fabriquent un effet.** Va-et-vient bid/ask (échec 163) ; grille de barres (échecs 1005, 1440) ; fenêtres qui se recouvrent, 78 % deviennent 60 % (échec 1208) ; cible en largeur de zone (échec 1155) ; classement à l'intérieur de chaque journée (échec 1077).
+12. **En direct** (en plus des 25). Renvoyer un ordre dont le sort n'est pas connu : 19 positions orphelines en démo (échec 1170). Le facteur de profit d'admission ne prédit pas le gain en démo : corrélation de rang 0,06 (échec 1169).
+
 ## 5) Contradictions entre sources
 
 | Sujet | D'un côté | De l'autre | Conséquence |
@@ -336,6 +512,21 @@ Tout doit être connu **avant** l'entrée. Diviser les distances par une amplitu
 | Validation | Validation croisée purgée : IA E15 | Marche en avant : IA S15 | Marche en avant pour juger |
 | Trois classes au lieu de deux | Utile sur métaux : IA S40 | Retirer les petits mouvements fait perdre jusqu'à 2,9 points de win rate : IA S39 | IA-4 à tester |
 | Scalping chez Fusion Markets | Autorisé dans la FAQ : LEAD S28 | Le contrat VFSC cite le scalping parmi les fautes possibles ; le contrat européen l'interdit, et les robots aussi sans accord écrit (LEAD E23) | Faire confirmer par écrit pour le compte utilisé |
+
+### Complément : contradictions nouvelles
+
+| Sujet | D'un côté | De l'autre | Conséquence |
+|---|---|---|---|
+| Cassure d'un canal court en 1 min | +0,33 point net sur le S&P : N176 | Perte nette sur le TAIEX : échec 1084 ; brut nul sur NQ et DAX : échec 1203 | CAS-1 à refaire sur ticks, hors échantillon |
+| Boîte 09:00-09:30 | Gagne sur NQ : N175 | Perd sur ES et Dow : N175 | Ne pas copier d'un indice à l'autre |
+| Cassure du haut de nuit | NQ, 467 trades, positif mais brut : échec 827 | Perd net sur NQ, YM et RTY : échecs 73, 827, 998 | Témoin négatif sauf preuve |
+| Deuxième cassure d'un range | +11,9 millièmes d'ATR net : échec 702 | 8 cas négatifs sur 8 : échec 869 | Non tranché, plus faible depuis 2023 |
+| Dernière demi-heure en Europe | DAX +2,67 ticks nets, t 2,0, fragile sans 2020 : échec 700 | DAX nul depuis 2021, −1,10 pb net : échec 56 | FIN-1 garde un gain faible |
+| Dernière demi-heure aux États-Unis | Contrer, Sharpe 1,37 sur SPY : N138 | « Contrer » négatif de 2010 à 2018 : EXT-6 du catalogue | Tester sur les deux époques |
+| CPI | Suivre la première minute : N101 | Contrer après 09:30 : N095 | Pas la même fenêtre : tester les deux |
+| Gap des jours de Fed | Se comble plus souvent : N223 (ES) | Rien pour les jours d'annonce réunis : échec 1001 | La Fed seule n'est pas isolée ; très rare |
+| Mouvement à faible activité | Retour possible : N254 (actions) | Le contrer perd sur micro Nasdaq : échec 1369 | TICK-5 reste faible |
+| GER40, vendredi soir | +709 points sur 114 trades : N237 | Perd juste après publication : échec 1254 | Rare, coût du soir non compté |
 
 ## 6) Faits annoncés par le propriétaire
 
@@ -394,3 +585,62 @@ Il est positif chaque année et sans ses 10 meilleurs trades.
 5. Les verdicts « tué par les frais » de KruegerAlgorithms, avec nos coûts.
 6. L'accord de Fusion Markets sur le scalping automatique pour l'entité du compte.
 7. Les sources lues en résumé ou de seconde main : ZDB S17, LEAD E18.
+
+## 7) Comment la recherche s'est arrêtée
+
+Recopié de la section 7 du complément. La recherche a eu deux passes : tours 1 à 6, puis tours 7 à 18. **Les deux se sont arrêtées sur leur plafond de tours, pas par épuisement.**
+
+**Une reprise est en cours** (fiches N257 et suivantes). Cette section et la section 7 du complément seront réécrites à son retour. Rien d'elle n'est compté ici.
+
+| Passe | Tours | Idées proposées | Gardées | Écartées | Sources notées |
+|---|---|---|---|---|---|
+| Première | 1 à 6 | 758 | 219 | 539 | 2014 |
+| Seconde | 7 à 18 | 187 | 37 | 150 | 1131 |
+| Total | 18 | 945 | 256 | 689 | 3145 |
+
+« Sources notées » compte chaque lecture ; une même adresse peut revenir.
+
+| Tour | Angles | Proposées | Gardées | Sources | Tour | Angles | Proposées | Gardées | Sources |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 12 | 185 | 46 | 396 | 10 | 5 | 19 | 3 | 59 |
+| 2 | 12 | 94 | 29 | 279 | 11 | 2 | 7 | 1 | 35 |
+| 3 | 16 | 166 | 57 | 392 | 12 | 2 | 3 | 0 | 30 |
+| 4 | 16 | 113 | 34 | 263 | 13 | 13 | 29 | 4 | 141 |
+| 5 | 16 | 116 | 35 | 374 | 14 | 4 | 15 | 6 | 42 |
+| 6 | 16 | 84 | 18 | 310 | 15 | 2 | 2 | 0 | 39 |
+| 7 | 18 | 24 | 9 | 196 | 16 | 16 | 30 | 7 | 174 |
+| 8 | 15 | 17 | 3 | 136 | 17 | 7 | 15 | 2 | 80 |
+| 9 | 9 | 21 | 2 | 113 | 18 | 6 | 5 | 0 | 86 |
+
+- **Critère d'arrêt atteint, première passe** : le plafond de 6 tours. Au tour 6, les seize angles comptaient encore comme actifs.
+- **Critère d'arrêt atteint, seconde passe** : le plafond de 18 tours. Vingt-deux angles avaient alors deux tours de suite sans idée gardée. Deux restaient actifs : « Ouvertures, fermetures et gaps » et « Marché calme aux heures creuses ». **Le critère d'épuisement n'est donc pas atteint.**
+- **Un tour sans idée ne prouve pas l'épuisement.** Des moteurs de recherche étaient coupés (crédits, quota). La limite commune de 200 recherches web a été atteinte dès la première passe, puis pendant le tour 7, ce qui a bloqué les tours 8 à 13, puis pendant le tour 17, ce qui a bloqué le tour 18. Beaucoup d'angles se sont donc fermés sans vraie recherche. Les tours 14 à 16 ont eu une recherche web qui marchait.
+- **La qualité baisse.** Sur les 37 idées de la seconde passe, 7 avaient une erreur dans les faits annoncés. Aucune n'est un scalping de quelques minutes gagnant sur un CFD d'indice, net de frais et hors échantillon.
+- **Écart signalé** : au tour 6, un chercheur a continué avec un autre moteur malgré le message de limite. Une fiche gardée en dépend, N108. Au propriétaire de décider.
+- **Beaucoup d'idées par rapport aux preuves** : 256 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
+
+## 8) Ce qui reste vide
+
+**Tranches d'heures** (section 2 pour les comptes) :
+
+- **Midi européen** (11:30-14:30 Francfort) : très maigre. Deux idées fréquentes seulement : l'une connue sur DAX seulement (N043, facteur 1,08, mais 1,00 avec 1 point de glissement), l'autre sur JP225 et sans aucun chiffre (N232). S'y ajoute LIQ-3 (N116), propre à cette heure, sans gain net établi.
+- **Heure qui suit la clôture** à Francfort, Londres, Tokyo et Hong Kong : presque vide. Une règle chiffrée à l'achat sur GER40, moins d'une par jour (N220). Rien de solide pour les trois autres.
+- **Soirée du GER40** : le vendredi seulement, spread non compté (N237).
+- **Clôture** : au plus une occasion par jour dans les idées ; aucune fréquente.
+- **Nuit américaine** : maigre, beaucoup de cas rares. Aucune source ne donne le spread de nuit de Fusion Markets.
+- **Asie** : surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé.
+- Le complément conclut qu'aucune idée du midi européen, de l'après-clôture hors États-Unis ou de la soirée du GER40 n'est à la fois fréquente et chiffrée après frais. Seule nuance : N043, ci-dessus, dont la fenêtre déborde sur le matin et l'après-midi. Les replis dans la tendance manquent la nuit américaine, à la clôture et après.
+
+**Familles sans aucune hypothèse à plusieurs occasions par jour** : zone de bruit, gaps, calendrier et annonces, nouvelles et chocs. **Presque sans** (une seule) : ouvertures, régimes, flux et options, garde-fous. La famille « ticks » n'a que 5 hypothèses, toutes à gain faible.
+
+**Indices** : NETH25 et E35 ne sont nommés que par 3 hypothèses chacun, CHINAH par 6, EUSTX50 par 8 (hors hypothèses « tous indices »). CA60 n'a pas de ticks au laboratoire (N171). Sur FRA40, rien à la minute après frais.
+
+**Trous que la recherche n'a pas comblés** (section 6 du complément) :
+
+- Zone de bruit refaite hors des États-Unis ; avance entre indices européens à la minute, récente et nette.
+- Prix après un silence de ticks ou un spread refermé ; retour au VWAP avec un spread qui varie selon l'heure ; prix d'un CFD quand la bourse est fermée.
+- Vente après un excès de hausse en Europe ou sur AUS200 ; modèles séparés achat et vente, à quelques minutes, nets, hors échantillon et sans choix après coup.
+- Gros ordre découpé repéré par le prix seul, puis tradé après frais ; interrupteur « suivre ou contrer » testé frais comptés.
+- Glissement réel de Fusion Markets sur indices, écart entre démo et réel. Livres d'origine de Raschke et Connors, Dalton, Steidlmayer : non lus.
+
+Pour ces trous, mesurer nous-mêmes sur les ticks du courtier paraît plus sûr qu'une nouvelle recherche (section 7 du complément). À vérifier dans MT5 avant tout test : N169 (CHINAH et HK50, achat à 13:00) peut être impossible l'hiver, à cause d'une pause de 12:00 à 14:00 (échec 1347).
