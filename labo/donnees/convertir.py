@@ -151,6 +151,12 @@ def convertir_mois(zip_path: str | Path, sortie_npz: str | Path, seuil_pic: floa
     garder, ndoub, nsp, npic = _filtrer(t, bid, ask, seuil_pic)
     if not garder.all():
         t, bid, ask = t[garder], bid[garder], ask[garder]
+    if t.shape[0] == 0:
+        # le filtre a tout retiré : même sort qu'un mois vide (aucune couche écrite, contrôle « vide »)
+        meta.update({"vide": True, "ticks_gardes": 0, "hors_ordre": hors_ordre, "doublons_exacts": int(ndoub),
+                     "spread_invalide": int(nsp), "pics_retires": int(npic)})
+        sortie_npz.with_suffix(".json").write_text(json.dumps(meta))
+        return meta
     # échelle : 2 décimales attendues
     echelle = 100.0
     sec, bo, bh, bl, bc, ao, ah, al, ac, nt, ecart = _barres_s1(t, bid, ask, echelle)
