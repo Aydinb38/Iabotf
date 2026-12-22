@@ -54,9 +54,15 @@ et on publie aussi la décomposition brute : gain brut moyen, frais moyens (spre
 
 Format de la table des ordres (pandas DataFrame, une ligne par ordre exécuté) :
     t_entree, t_sortie (secondes Unix UTC) · sens (+1 / −1) · prix_entree, prix_sortie · fraction
-    frais_frac (obligatoire) · sl_initial, sl_final (prix du stop) · tp (prix, facultatif) · groupe (facultatif)
-    ouvert_fin (bool, défaut False) · motif (texte, facultatif) · cout_spread_frac (facultatif : spread payé,
-    en fraction du notionnel, pour la décomposition des frais)
+    frais_frac (obligatoire) · sl_initial, sl_final (prix du stop, obligatoires) · motif (texte de la sortie, obligatoire)
+    cout_spread_frac (obligatoire : spread payé, en fraction du notionnel) — le juge des interdits rejette une liste
+    où sl_final, motif ou cout_spread_frac manque ou a une valeur absente
+    tp (prix de l'objectif, facultatif, mais à remplir quand la stratégie a plusieurs genres de trades : sans lui, de gros
+    trades à grand objectif peuvent être pris à tort pour une martingale) · groupe (facultatif)
+    ouvert_fin (bool, défaut False)
+    silence (bool, facultatif, rempli seulement par les moteurs : moteur.vers_table, rejouer_ticks.table_au_tick) : l'ordre a
+    traversé un arrêt imprévu de la source. Sans cette marque, une position gardée d'une séance à l'autre est refusée ; une
+    marque fausse est refusée par le rejeu au tick. La perte de ces ordres est comptée comme les autres
 
     python outils/score.py ordres.parquet --periode 2021-01-01 2025-12-01 --etape 3 --sortie rapports/etape3/score.json
 """
