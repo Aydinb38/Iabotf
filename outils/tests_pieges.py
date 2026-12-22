@@ -26,7 +26,8 @@ Familles de pièges :
   F  la machine à boucles échecs identiques, famille imposée, « AMÉLIORÉ » jamais cru sur parole, reculs, panne, tout
                          tour compté, point de départ, mêmes journées, décision du juge gardée, étape du tour, noms
                          déguisés, tour raté vraiment annulé, copies des champions, score officiel
-  G  empreintes, portes, verdict final recalculé, stabilité, reproductibilité, comparaison et départage
+  G  sur un petit marché fabriqué : empreintes, portes (juges relancés, chaîne, limite atteinte, pièces truquées ou mal
+                         formées), verdict final et épreuve d'un seul coup, livraison, stabilité, reproductibilité, départage
   H  les erreurs de cotation
   J  les pratiques interdites   martingales cachées, stops symboliques ou cachés, moyenne à la baisse en exposition, et en face :
                          tailles réglées honnêtement, trades découpés, listes du vrai moteur — jamais accusés
