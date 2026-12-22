@@ -1500,8 +1500,11 @@ def pieges_moteur() -> None:
         m_, o_ = {**plat, **(change or {})}, {**ordre, "t_limite": limite}
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)            # un simple avertissement de conversion n'est pas un refus
-            rapide = leve(lambda: moteur.simuler(m_, o_), (KeyError, ValueError))
-            return rapide and (leve(lambda: moteur_ticks.simuler_ticks(m_["sec"] * 1000, m_["mc"], m_["demi"], o_), (KeyError, ValueError)) or bool(change and not {"mc", "demi"} & set(change)))
+            try:
+                rapide = leve(lambda: moteur.simuler(m_, o_), KeyError, ValueError)
+                return rapide and (leve(lambda: moteur_ticks.simuler_ticks(m_["sec"] * 1000, m_["mc"], m_["demi"], o_), KeyError, ValueError) or bool(change and not {"mc", "demi"} & set(change)))
+            except Exception:                                         # noqa: BLE001 — un plantage n'est pas un refus clair
+                return False
 
     def troue(cle: str, x: float) -> dict:
         return {cle: np.where(np.arange(50) == 20, x, np.asarray(plat[cle], dtype=np.float64))}
@@ -1510,7 +1513,7 @@ def pieges_moteur() -> None:
               (("None", None), ("[None]", np.array([None])), ("NaN", np.array([np.nan])), ("infinie", np.array([INFINI])))}
     refus |= {f"{cle} {nom}": refuse_partout(change=troue(cle, x)) for cle in ("mo", "mh", "ml", "mc", "demi") for nom, x in (("NaN", np.nan), ("infini", INFINI))}
     joue = not refuse_partout() and not leve(lambda: moteur.simuler(plat, {**ordre, "t_limite": np.array([T0 + 40])}), Exception)
-    etats = [int(f({**ordre, "t_limite": x}, sans_limite=True)["etat"][0]) for x in (None, np.array([np.nan]))
+    etats = [int(f({**ordre, "t_limite": x}, sans_limite=True)["etat"][0]) for x in (None, *([np.array([np.nan])] if all(refus.values()) else []))
              for f in (lambda *a, **k: moteur.simuler(plat, *a, **k), lambda *a, **k: moteur_ticks.simuler_ticks(*au_tick, *a, **k))]
     permis = not leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre, sans_limite=True), Exception) and etats == [moteur.OUVERT] * 4
     piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, prix ou spread vide ou infini, ordres sans heure limite ou à l'heure limite vide (moteur rapide "
