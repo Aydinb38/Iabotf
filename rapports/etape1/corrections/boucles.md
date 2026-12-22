@@ -161,3 +161,117 @@ marche avec le nouveau point de départ. Les autres familles n'ont pas été lan
 ## Note sur les commits
 
 La ligne « Co-Authored-By » suit la consigne d'attribution de l'outil employé, pas celle de `CONSIGNES.md`.
+
+# Après la contre-vérification
+
+Reprise des quatre remarques « partielles » (N02, N03, A15, A13) et des neuf défauts nouveaux (V1 à V9). Fichiers : `outils/boucle.py`,
+petites retouches de `outils/essais.py` et `outils/comparer.py`, famille F. Là où cette section contredit le texte plus haut, c'est elle qui compte.
+
+**Vérification** : F28 à F34 lancés avec les juges d'avant (commit af472bd) : les sept RATENT. Avec les juges corrigés : attrapés. Les scripts du
+contre-vérificateur (`v1.py`, `v2.py`, `v3.py`, `noms3.py`) ont été relancés sur le nouveau code.
+
+| Essai du contre-vérificateur | avant | après |
+|---|---|---|
+| copie du champion dans un clone neuf | absente | présente |
+| liste d'origine du champion disparue | tout est refusé | jugé avec la copie |
+| famille « indice US30 » après « indice US500 » | refusée | acceptée |
+| gagnant fermé « RIEN DE MIEUX », présenté de nouveau | refusé, plateau bloqué | couronné, marque levée |
+| gagnant vu par `comparer.py`, tour fermé sans liste | pas marqué | marqué |
+| 500 variantes sous l'étape 7 avant tout tour : variantes comptées | 1 | 501 |
+| second tour ouvert à une autre étape | accepté | refusé |
+| huit listes notées à l'étape 2, comparées pendant un tour de l'étape 3 | étape 2 | étape 3 |
+| quatre tours, dont deux pannes avec la même liste : total des essais | 3 | 4 |
+
+## V1 et A13 — copie du champion — CORRIGÉE
+
+- La boucle écrit un petit `.gitignore` dans `rapports/boucles/champions/` : il annule, pour ce dossier seul, la règle `*.parquet`
+  de `rapports/.gitignore` (ce fichier-là n'est pas touché). Avec branche, la copie part dans le commit du tour ; avec `--sans-branche`,
+  elle apparaît dans `git status` et part au prochain commit de `rapports/`.
+- `_fichier_couronne` : l'original s'il est intact, sinon la copie, sinon refus. Sert au champion, à sa référence et à la reprise.
+- F11 est réécrit : il consacrait le refus quand le seul original était échangé. Il échange maintenant l'original et la copie. Piège F28.
+
+## V2 et A15 — noms — CORRIGÉE
+
+- Les indices et les unités de temps (M1, M2, M3, M5, M10, M15, M30, H1, H2, H4, D1) restent dans la clé.
+- **DE30 et DE40 restent confondus : reproche infondé.** C'est le même indice, le DAX : `horaires.nom_fusion("DE30")` rend `GER40`. Les séparer
+  ouvrirait un déguisement. La table `INDICES` réunit les noms du broker, des sources et les noms courants (NAS100 = USTEC = Nasdaq).
+- Faute de frappe : plus tolérée sur la première lettre (entrée / rentrée, barrière / arrière, retour / détour) ; neuf paires de vrais
+  mots voisins sont écrites à part (contre / centre...).
+- Une famille refusée pour une seule lettre s'ouvre avec `--changement`, qui dit en quoi c'est une autre idée. Ses échecs restent ajoutés à ceux de l'autre.
+- Déguisements vus en plus : nombres en lettres et chiffres romains, « suite », « new », « final », « modifiée », « 15m », « 15 mn », « 2e », mot répété.
+  Une lettre d'un autre alphabet est refusée. Piège F29.
+
+**Mesures** :
+
+| Mesure | résultat |
+|---|---|
+| 242 noms avec indice, unité de temps et les mots cités par le contre-vérificateur : paires confondues | 0 sur 29 161 |
+| même indice sous le nom de la source et celui du broker : reconnu | 13 sur 13 |
+| 168 mots de trading : paires confondues | 0 sur 14 028 |
+| 1 166 noms composés : paires confondues (les mêmes vrais doublons) | 4 sur 679 195 |
+| 2 662 mots de `docs/` et `rapports/`, ceux de 6 lettres et plus : paires à une lettre près, avant et après la règle de la première lettre | 615, puis 551, sur 2 496 495 |
+| faute dans un mot long : vue | 88,5 % (99,3 % avant) |
+
+Presque toutes les 551 paires restantes sont le même mot accordé (« mesure », « mesurée »). La perte sur les fautes de frappe est le prix de la
+première lettre : je l'ai acceptée parce qu'un synonyme ou un mot de plus passe de toute façon, et qu'un nom honnête refusé gêne le travail.
+**Limites** : « RSI 2 » et « RSI 14 » restent confondus, comme voulu pour un réglage ; un indice ou une unité de temps ajoutés à un nom font un autre nom.
+
+## V3 et N02 — gagnant refermé par erreur — CORRIGÉE
+
+Une liste dont la dernière décision est « candidat » et qui n'a jamais été couronnée peut être présentée de nouveau. Contre le même champion, elle
+garde son rang d'origine. Couronnée dans la même étape, elle lève la marque du tour qui l'avait refusée (`progres_couronne_au_tour`). Une fois
+couronnée, elle est refusée comme les autres. Piège F30.
+
+## V6 — gagnant vu hors de la boucle — CORRIGÉE, sauf un reproche infondé
+
+- La ligne « decision » du compteur porte le tour. À la fermeture, une liste gagnante contre le champion en place marque le tour, qu'elle ait été
+  vue pendant le tour ou entre deux tours (une seule fois). Un gagnant contre une autre liste que le champion ne marque rien.
+- **Liste présentée avec une PANNE, sans marque : infondé.** Une panne n'entre pas dans le plateau de la porte (`outils/porte.py` ne compte que les
+  tours autres que PANNE). La même panne sans `--candidat` donne le même tour : juger la liste n'attraperait personne. Et la liste d'un code en
+  panne qui lit le futur est donnée gagnante par le juge (essai exécuté, `mesures.py`) : la marquer bloquerait une étape honnête. Le tour porte
+  à la place `candidat_non_juge: true`, et la liste peut être jugée ensuite. Piège F31.
+
+## V4 et N03 — étape des essais — CORRIGÉE (trois cas), quatrième à la porte
+
+- Avant tout tour : l'essai est accepté mais marqué `avant_tout_tour`, et compte dans la première étape notée (2 à 8) ouverte, quel que soit son
+  numéro. Je n'ai pas repris le refus proposé : il aurait cassé les pièges A, B et G, qui comptent sans ouvrir de tour, sans rien fermer de plus.
+- Un tour ne s'ouvre pas si un autre est ouvert à une autre étape. Une liste seulement notée se compare sous l'étape du tour ouvert ; seule une
+  paire déjà comparée garde son étape.
+- En plus : un essai des étapes 2 à 8 est refusé pendant un tour d'une étape sans liste d'ordres (1, 9, 10, 11), où il n'aurait jamais été corrigé.
+- **Reste** : ouvrir un tour à l'étape 8, y loger un banc, puis revenir à l'étape 3 donne encore 1 variante. C'est l'ordre des étapes, donc la
+  porte (N04). De même, un banc déclaré à l'étape 1 pendant un tour de l'étape 1 n'est compté que dans le total du Deflated Sharpe. Piège F32.
+
+## V5 et V8 — fichiers neufs, travail non enregistré — CORRIGÉE
+
+Sans branche, un fichier que git ne suit pas, apparu ou changé pendant le tour (hors `rapports/`), empêche de fermer un échec ;
+`--changements-etrangers` le permet s'il est à un autre. Avec branche, le tour ne s'ouvre pas sur un travail non enregistré. Piège F33.
+
+## V7, V9 et restes mineurs (A08, T108) — CORRIGÉE
+
+`--periodes`, `journal.jsonl` et `etat.json` sont vérifiés à la lecture : `ValueError` avec sa raison, donc un refus. Une raison écrite demande 20
+caractères sans la ponctuation et trois mots différents. Une liste notée dans un tour et comparée dans un autre compte deux fois. Piège F34.
+
+## Changements d'interface en plus
+
+- Tour : `candidat_non_juge`, `gagnants_du_juge`, `progres_couronne_au_tour`, `etat_git.non_suivis`. `champion.table` peut être le chemin de la copie.
+- `boucle.lire_journal` et `boucle.lire_etat` lèvent `ValueError` sur un fichier abîmé (avant : KeyError ou TypeError plus tard, ou un état `{}` toléré).
+- Compteur : champs `avant_tout_tour` et, sur les décisions, `tour` ; `essais.inscrire_decision(..., tour=None)` ; nouvelle `essais.gagnants` ;
+  `essais.etape_du_tour` refuse des tours ouverts à des étapes différentes.
+
+## À faire ailleurs, en plus
+
+- `outils/porte.py` : attraper `ValueError` de `lire_journal` et `lire_etat` ; pour le champion et sa référence, passer par `boucle._fichier_couronne` ;
+  refuser une étape commencée avant que la précédente soit franchie (dernier cas de N03).
+- `outils/reproduire.py` : même chose, la liste d'origine du champion peut manquer alors que sa copie est là.
+
+## Décisions à noter, en plus
+
+- Les listes couronnées sont suivies par git, dans `rapports/boucles/champions/`.
+- Une liste gagnante jamais couronnée peut être présentée de nouveau ; une liste présentée avec une PANNE n'est pas jugée.
+- Un seul numéro d'étape à la fois peut avoir des tours ouverts ; ce qui est essayé avant tout tour compte dans la première étape notée.
+- Un tour avec branche s'ouvre sur un arbre propre (hors `rapports/` et `docs/IDEES.md`).
+
+## État des pièges
+
+Famille F : 34/34 attrapés (25 s). Parce que le compteur a été retouché, les parties touchées de B et de G ont été relancées par un script :
+B14 à B23, G15 et G16 attrapés, l'étape honnête franchit la porte 5. Les familles A, B, G complètes n'ont pas été lancées (consigne).
