@@ -161,7 +161,7 @@ def _pire_prix_ouvert(te: np.ndarray, ts: np.ndarray, prix: np.ndarray, quand: n
 
 
 # ------------------------------------------------------------------ stops
-def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, excuse) -> list[str]:
+def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, excuse, spread_x: float) -> list[str]:
     inf: list[str] = []
     n = pe.shape[0]
     sans_stop = ~np.isfinite(sl0) | (sl0 <= 0)
@@ -186,9 +186,10 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, exc
                    f"sont touchés (plafond {100 * STOP_MAX_CAPITAL:.0f} %)")
 
     # spread déclaré : il sert de tolérance ci-dessous, il doit donc rester vraisemblable
-    if int((spread_frac > SPREAD_MAX).sum()) > _limite(n, PART_ORDRES_AU_DELA) or np.median(spread_frac) > SPREAD_MEDIAN_MAX:
+    trop = int((spread_frac > SPREAD_MAX * spread_x).sum())
+    if trop > _limite(n, PART_ORDRES_AU_DELA) or np.median(spread_frac) > SPREAD_MEDIAN_MAX * spread_x:
         inf.append(f"spread déclaré invraisemblable : médiane {1e4 * float(np.median(spread_frac)):.1f} pb du prix, "
-                   f"{int((spread_frac > SPREAD_MAX).sum())} ordres au-dessus de {1e4 * SPREAD_MAX:.0f} pb "
+                   f"{trop} ordres au-dessus de {1e4 * SPREAD_MAX * spread_x:.0f} pb "
                    "(il excuserait un stop caché)")
     spread = np.minimum(spread_frac, SPREAD_MAX) * pe
 
@@ -456,8 +457,9 @@ def _controler_tailles(te, ts, sens, frac, r, dist, objectif) -> list[str]:
 
 
 # ------------------------------------------------------------------ le juge
-def controler(tr) -> list[str]:
-    """tr : DataFrame des ordres. Renvoie la liste des infractions (vide si tout est propre)."""
+def controler(tr, spread_x: float = 1.0) -> list[str]:
+    """tr : DataFrame des ordres. Renvoie la liste des infractions (vide si tout est propre). `spread_x` : facteur par lequel les
+    spreads de cette liste ont été gonflés (frais durs) ; seuls les deux plafonds de vraisemblance du spread sont multipliés."""
     inf: list[str] = []
     n = len(tr)
     if n == 0:
@@ -509,7 +511,7 @@ def controler(tr) -> list[str]:
 
     marque = marques_possibles(tr, ts - te)
     excuse = marque & (not _trop_nombreux(marque, frac, PART_SILENCE))
-    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse)
+    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse, spread_x)
 
     # --- positions gardées d'une séance à l'autre / pertes laissées ouvertes
     gardee = jour_de_seance(te) != jour_de_seance(ts)
