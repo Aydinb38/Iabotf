@@ -473,7 +473,7 @@ def empreinte_du_code() -> str:
     """Empreinte des programmes du banc qui font les chiffres (dossier libre : il n'est pas dans les juges)."""
     h = hashlib.sha256()
     for nom in ("calculs", "etape2", "indicateurs", "jeu", "modele", "signaux"):
-        h.update((RACINE / "labo" / "banc" / f"{nom}.py").read_bytes())
+        h.update(Path(__file__).with_name(f"{nom}.py").read_bytes())
     return h.hexdigest()
 
 
