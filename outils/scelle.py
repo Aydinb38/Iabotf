@@ -59,6 +59,7 @@ JOURS_EPREUVE_MIN = 120
 PART_RELUE_MAX = 0.5             # au-delà, une lecture est une relecture (les juges lisent mois par mois, avec 7 jours de suite)
 JOURS_DE_SUITE = 7               # jours lus après un mois pour finir ses positions (au moins ceux de outils/rejouer_ticks.py) : comptés à part
 VERDICTS = ("VALIDÉ", "NON VALIDÉ")
+MOTIF_STABILITE = "contrôle de stabilité de la porte"          # écrit par outils/stabilite.py dans le motif de ses regards
 
 
 class AccesScelleRefuse(PermissionError):
@@ -329,6 +330,31 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
             for k, p in lues:
                 r["plages"].setdefault(k, []).append(list(p))
         return len(regards)
+
+
+def champion_du_motif(regard: dict) -> str | None:
+    """Les 12 premiers caractères de l'empreinte du champion nommé par le motif d'un regard (None : aucun)."""
+    m = re.search(r"champion ([0-9a-f]{12})", str(regard.get("motif", "")))
+    return m.group(1) if m else None
+
+
+def compter_regards(regards: list[dict], champion_de=champion_du_motif) -> int:
+    """Nombre de regards sur la zone de contrôle que valent ces lignes du registre (D089). Au nom d'un même champion, des juges
+    différents lisent les mêmes journées de la même stratégie : cela vaut autant de regards que de journées de lecture, ou que de
+    listes de contrôle différentes présentées à la stabilité si elles sont plus nombreuses. Tout autre regard compte pour un.
+    `champion_de(regard)` : le champion au nom duquel il compte, ou None. Même règle pour le rang d'un regard
+    (outils/stabilite.py) et pour le compteur des essais (outils/boucle.py), qui n'accepte que les champions qu'il connaît."""
+    autres, jours, listes = 0, {}, {}
+    for r in regards:
+        champion, motif = champion_de(r), str(r.get("motif", ""))
+        if champion is None:
+            autres += 1
+            continue
+        if MOTIF_STABILITE in motif and motif in listes.get(champion, ()):
+            continue
+        jours.setdefault(champion, set()).add(str(r.get("quand", ""))[:10])
+        listes.setdefault(champion, set()).update([motif] if MOTIF_STABILITE in motif else [])
+    return autres + sum(max(len(jours[c]), len(listes[c])) for c in jours)
 
 
 def _porte_9() -> dict:

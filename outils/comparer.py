@@ -196,7 +196,8 @@ def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | No
 
 def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etape: int,
              tr_reference: pd.DataFrame | None = None, score_officiel: float | None = None,
-             regard_controle: tuple | None = None, tour: int | None = None) -> dict:
+             regard_controle: tuple | None = None, tour: int | None = None, indice: str | None = None,
+             indice_champion: str | None = None, indice_reference: str | None = None) -> dict:
     """Renvoie la décision ('candidat', 'champion' ou 'indeterminee') et toutes les mesures.
 
     periode : celle du juge du score (début, fin) ; etape : étape du projet (1 à 11), pour le compteur des essais ;
@@ -204,11 +205,14 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
     champion en place a gagné au départage) ; score_officiel : le score officiel gardé par la machine à boucles, s'il
     est plus bas que celui de la référence. Sans l'un ni l'autre, le score officiel est celui du champion.
     regard_controle : (étape, motif) si la période touche la zone de contrôle ; tour : le tour de boucle ouvert, quand
-    la machine à boucles appelle le juge."""
+    la machine à boucles appelle le juge.
+    indice, indice_champion, indice_reference : l'indice de chaque liste (nom du courtier ou symbole du laboratoire) ; elle est
+    notée avec le levier du compte sur cet indice. Sans indice : 20, et le rapport le dit (`indice: null`)."""
     res: dict = {"juge": "outils/comparer.py", "etape": etape,
                  "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                  "candidat": None, "champion": None, "reculs": [], "par_departage": False,
-                 "score_officiel_avant": None, "score_officiel": None}
+                 "score_officiel_avant": None, "score_officiel": None, "indice": None, "levier_max": None}
+    levier: dict = {}
 
     def rendre(decision: str, raison: str, rejets=None) -> dict:
         res.update({"decision": decision, "raison": raison, **({} if rejets is None else {"raisons_rejet": rejets})})
@@ -221,10 +225,14 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         annonce = None if score_officiel is None else float(score_officiel)
         if annonce is not None and not np.isfinite(annonce):
             raise ValueError("score officiel non fini")
-    except (TypeError, ValueError) as e:
+        for suffixe, x in (("", indice), ("_champion", indice_champion), *([] if tr_reference is None else [("_reference", indice_reference)])):
+            compte = score.compte_de(x)
+            res.update({k + suffixe: v for k, v in compte.items()})
+            levier[suffixe] = compte["levier_max"]
+    except (OSError, TypeError, ValueError) as e:
         return rendre("indeterminee", f"aucune comparaison possible : {e}", [str(e)])
-    sc = score.calculer(tr_candidat, periode, detail=True, regard_controle=regard_controle)
-    sh = score.calculer(tr_champion, periode, detail=True, regard_controle=regard_controle)
+    sc = score.calculer(tr_candidat, periode, detail=True, levier_max=levier[""], regard_controle=regard_controle)
+    sh = score.calculer(tr_champion, periode, detail=True, levier_max=levier["_champion"], regard_controle=regard_controle)
     res.update({"candidat": _resume(sc), "champion": _resume(sh)})
     if sh.get("verdict") != "OK":
         _inscrire_non_compare(etape, tr_candidat, sc, tour)
@@ -234,7 +242,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         return rendre("indeterminee", "les données scellées ne servent jamais à choisir entre deux versions")
     officiels = [sh["score"]] if tr_reference is None and annonce is None else [] if annonce is None else [annonce]
     if tr_reference is not None:
-        sr = score.calculer(tr_reference, periode, regard_controle=regard_controle)
+        sr = score.calculer(tr_reference, periode, levier_max=levier["_reference"], regard_controle=regard_controle)
         if sr.get("verdict") != "OK":
             _inscrire_non_compare(etape, tr_candidat, sc, tour)
             return rendre("indeterminee", "champion de référence refusé par le juge du score : score officiel inconnu", sr.get("raisons", []))
@@ -306,13 +314,17 @@ def main() -> int:
     p.add_argument("--etape", type=int, required=True)
     p.add_argument("--reference", default=None, help="liste d'ordres du champion de référence, si le champion a gagné au départage")
     p.add_argument("--score-officiel", type=float, default=None, help="score officiel du champion, s'il est plus bas que celui de la référence")
+    p.add_argument("--indice", default=None, help="indice du candidat (NAS100, USTEC, HK50...) : il est noté avec le levier de cet indice")
+    p.add_argument("--indice-champion", default=None, help="indice de la liste du champion")
+    p.add_argument("--indice-reference", default=None, help="indice de la liste de référence")
     p.add_argument("--regard-controle", default=None, help="motif du regard si la période touche la zone de contrôle")
     p.add_argument("--sortie", required=True)
     a = p.parse_args()
     periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
     res = comparer(score.lire_table(a.candidat), score.lire_table(a.champion), periode, a.etape,
                    tr_reference=score.lire_table(a.reference) if a.reference else None, score_officiel=a.score_officiel,
-                   regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None)
+                   regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None,
+                   indice=a.indice, indice_champion=a.indice_champion, indice_reference=a.indice_reference)
     res["entrees"] = {"candidat": a.candidat, "champion": a.champion, "periode": periode,
                       "sha256_candidat": empreinte_fichier(a.candidat), "sha256_champion": empreinte_fichier(a.champion)}
     res["empreinte_juges"] = empreintes.empreinte_globale()
