@@ -129,8 +129,9 @@ nouveau. Chaque point ci-dessous est une décision du chef de projet (D108 à D1
    `verdict_final.py --sans-marche` sans le bot de l'étape 8 ni verdict inscrit, que ce juge exige depuis « portes ». Le juge est bon ;
    refais la fabrique du piège (`_f_etapes_sans_liste`) comme celle de G26, sans retirer aucune des douze tricheries.
 2. **Périodes jugées figées** (A05, décision D108). Les protocoles de D052 — long `2021-01-01` → `2025-12-01`, court `2025-01-01` →
-   `2025-12-01` — valent pour toutes les étapes 2 à 8. Écris-les dans un fichier de configuration qui fait partie des juges
-   (`empreintes.JUGES`), sans toucher à `labo/config/decoupage.json`. La porte refuse un champion, un classement
+   `2025-12-01` — valent pour toutes les étapes 2 à 8. Le fichier existe déjà : `labo/config/periodes_jugees.json` (écrit par le chef de
+   projet ; le banc de l'étape 2 le lira aussi). Ajoute-le aux juges (`empreintes.JUGES`), sans toucher à `labo/config/decoupage.json`, et
+   fais-le lire par la porte : aucune date de protocole n'est écrite ailleurs dans un juge. La porte refuse un champion, un classement
    (`classement.json`, « periodes ») ou une pièce jugés sur une autre fenêtre ; un indice à historique court n'a que le protocole
    court. Si c'est possible sans casser les fabriques des pièges, la machine à boucles refuse aussi d'ouvrir le premier tour jugé
    d'une étape sur une autre fenêtre ; sinon la porte seule, et dis-le. Piège : champion honnête jugé sur une fenêtre choisie
@@ -143,8 +144,13 @@ nouveau. Chaque point ci-dessous est une décision du chef de projet (D108 à D1
    ajouté suffit à faire une famille. Un script ne peut pas juger le sens ; le sous-agent du défi le peut. `defi.json` doit donc
    porter « familles » : pour chaque nom de famille des tours jugés de l'étape, son groupe (deux noms pour une même idée = un seul
    groupe) et une raison. La porte compte les groupes (jamais plus que ce que `meme_nom` compte déjà) pour les alternatives, le
-   plateau et la « limite atteinte » ; une famille de tour jugé absente de ce jugement rend la ligne du défi fausse. Pièges :
-   quatre noms regroupés en deux par le défi → alternatives insuffisantes ; jugement absent ; famille oubliée.
+   plateau et la « limite atteinte ». Format commun avec le banc de l'étape 2 (qui écrira ce fichier) :
+   `"familles": [{"groupe": "cassure d'un niveau", "noms": ["cassure", "cassure matinale"], "raison": "même idée : …"}, …]`,
+   un nom dans un seul groupe, une raison d'au moins 20 caractères par groupe. Sans ce champ la ligne du défi est fausse. Une
+   famille de tour jugé absente de tous les groupes n'ajoute rien au compte (les tours qui essaient les propositions du défi
+   viennent après lui : ils ne peuvent pas y être) ; la porte l'affiche. Pièges : quatre noms regroupés en deux par le défi →
+   alternatives insuffisantes ; champ absent ; famille absente des groupes → pas comptée ; un nom dans deux groupes → refus ;
+   deux noms que `meme_nom` dit identiques, séparés en deux groupes → un seul compté.
 5. **Un tour jugé dit ses essais** (T106, T206, A01, décision D110). Aux étapes 2 à 8, le rapport de chaque tour jugé dit combien
    de variantes il a essayées (au moins 1), et le compteur les porte sous le numéro de ce tour : un rapport muet, ou un compte que
    le compteur n'a pas, est un refus de la porte (ligne jamais négociable). `score.calculer` reste une fonction sans effet de bord.

@@ -1,0 +1,18 @@
+{
+ "decisions": [
+  "D052",
+  "D108"
+ ],
+ "regle": "Aux étapes 2 à 8, un score jugé porte sur l'une de ces fenêtres de la zone de recherche, en entier, et sur aucune autre. Le protocole long vaut pour un indice dont les ticks remontent à 2019 ; un indice à historique court (ticks depuis mars 2024) n'a que le protocole court. Début inclus, fin exclue ; une journée de séance appartient à la fenêtre où elle commence (même règle que labo/config/decoupage.json).",
+ "protocoles": {
+  "long": {
+   "debut": "2021-01-01",
+   "fin": "2025-12-01"
+  },
+  "court": {
+   "debut": "2025-01-01",
+   "fin": "2025-12-01"
+  }
+ },
+ "choisi_le": "2026-12-22, avant tout score officiel ; ce sont les fenêtres de test de la marche en avant du banc de l'étape 2 (labo/banc/etape2.py), écrites le 2026-12-19 (D052)."
+}
