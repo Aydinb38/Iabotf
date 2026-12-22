@@ -10,9 +10,9 @@ Personne ne répondra à une question : décide, note ta décision dans ton rapp
    texte » en tête : c'est le plan. Ta mission est une de ses « Missions de construction », précisée par ta fiche de mission
    (`rapports/etape3/preparation/missions/<mission>.md`). En cas de désaccord entre les deux, la fiche de mission l'emporte.
 3. `docs/REGLES_PORTAGE.md` pour tout ce qui peut finir dans le robot.
-4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D137. D135 fixe qui écrit quoi entre les missions (une seule évaluation
-   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137 donne les précisions venues de la relecture
-   des fiches de mission.
+4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D139. D135 fixe qui écrit quoi entre les missions (une seule évaluation
+   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137 et D139 donnent les précisions venues des
+   deux relectures des fiches de mission.
 
 Si le plan se trompe (un fait du code le contredit), ne le suis pas en silence et ne l'ignore pas non plus : écris l'écart dans
 ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui est juste.
@@ -51,8 +51,9 @@ ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui 
 - **Lecture seule, toujours** : les juges (la liste `JUGES` d'`outils/empreintes.py` : `outils/*.py`, `labo/moteur.py`,
   `labo/marche.py`, `labo/etiquettes.py`, `labo/barres.py`, les fichiers de `labo/config/`…), `labo/banc/`, et les fichiers des
   autres équipes. Si ton travail demande un changement ailleurs, écris-le dans « À faire ailleurs » : ne le fais pas.
-- Vérifie que les outils du projet acceptent tes fichiers : `python3 outils/empreintes.py` ne doit pas les ranger dans les
-  « fichiers inconnus » (un fichier qui porte le nom d'un module réservé est refusé).
+- Vérifie que les outils du projet acceptent tes fichiers :
+  `python3 -c "from outils import empreintes; print(empreintes.fichiers_inconnus())"` doit rendre `[]` (un fichier qui
+  porte le nom d'un module réservé est refusé).
 - Rien dans `MQL5/`, `tools/`, `results/`, `README.md` ni le `.gitignore` de la racine : ils appartiennent à un autre robot.
 
 ## 5. La machine
@@ -68,7 +69,11 @@ ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui 
 - N'arrête jamais un programme que tu n'as pas lancé. Pas de réseau, pas d'installation de paquet, pas de compte.
 - Ne lance jamais `outils/porte.py` dans le vrai dépôt ni dans ton espace de travail, même avec `--sans-enregistrer` (pour les
   portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle) : la porte ne tourne que dans une copie provisoire
-  du projet. Ne lance jamais non plus `outils/empreintes.py geler`, ni la batterie `outils/tests_pieges.py` sans lettre.
+  du projet. Ne lance jamais non plus `outils/empreintes.py geler` dans le vrai dépôt ni dans ton espace de travail (dans
+  une copie provisoire, c'est permis : la porte de la copie l'exige), ni la batterie `outils/tests_pieges.py` sans lettre.
+- Une copie provisoire du projet est un dépôt git à elle : son identité de commit est posée dans la copie seulement
+  (`git -c user.name=… -c user.email=…`, un nom neutre). Jamais de `git config --global`, jamais de dépôt distant, jamais de
+  `git push` depuis une copie ; elle ne contient ni lien, ni vraie donnée de marché, ni rien du scellé.
 
 ## 6. Git
 

@@ -17,15 +17,18 @@ attendu « élevé » ou « moyen »). Sans ces primitives, la réserve d'occasi
 loi) ; `rapports/etape3/preparation/socle_portable.md` ; tout `labo/portable/` (`primitives.py` et `Primitives.mqh`,
 `variables.py`, `generer.py`, `essai_variables.py` et ses `MUTATIONS`, `essais.py`, `mutation.py`) ; le rapport de M0
 (`rapports/etape3/preparation/construction/m0.md` : boucles du socle compilées et gardées, `occ_formats.py`) ; les fiches
-des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etape3.md`) ; les décisions D116, D117, D127, D137.
+des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etape3.md`) ; les décisions D116, D117, D127, D137
+et D139.
 
 ## Règles (elles priment)
 
 1. **Ce que le bot verra.** Une primitive ne lit que les colonnes que le juge donne à un bot : celles que
    `occ_formats.brutes_du_juge` remplit de vraies valeurs (heure, ouverture, plus haut, plus bas, clôture, nombre de ticks de
    chaque bougie d'une minute). Si une primitive du lot a besoin d'autre chose (sens des ticks, spread, second indice, volume,
-   calendrier d'annonces absent), ne l'écris pas : dis-le en tête de ton rapport, l'hypothèse deviendra « information
-   seulement » ou « non testable ».
+   liste de dates d'annonces), ne l'écris pas : dis-le en tête de ton rapport. L'hypothèse deviendra « information
+   seulement » si une forme de sa règle s'écrit avec les variables de la `TABLE`, les 12 hors de portée comprises ; sinon
+   « non testable ». Ce qui se calcule depuis la date et les jours fériés déjà embarqués (fin de mois, rang du jour,
+   troisième vendredi) est permis ; aucune date d'annonce n'est écrite de mémoire.
 2. **Rien que la fiche et la phrase du lot.** La définition vient de la fiche citée. Là où la fiche laisse un choix (longueur,
    lissage, bord compris ou non), prends le plus simple, écris-le dans le rapport, et fais-en un **argument** de la primitive
    plutôt qu'une valeur cachée. Aucune valeur ne vient d'un souvenir de marché.
@@ -33,8 +36,11 @@ des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etap
    hypothèses ; écris-la une fois, avec ses arguments permis dans `ARGUMENTS`. Avant d'écrire, cherche si une primitive
    existante, ou une combinaison de variables de la table, donne déjà la mesure : alors n'écris rien, et dis-le.
 4. **Les règles du socle** : fenêtres en bougies finies ; de la bougie qui s'ouvre, seulement l'heure et l'ouverture ; une
-   valeur qui manque reste manquante ; `float64` ; aucun état caché entre deux appels ; historique déclaré dans `PRIMITIVES`,
-   et il tient dans celui du socle (14 journées, 2 400 bougies) — sinon dis-le en tête du rapport au lieu de l'allonger.
+   valeur qui manque reste manquante ; `float64` ; aucun état caché entre deux appels ; historique déclaré dans `PRIMITIVES`.
+   Le socle garde aujourd'hui 14 journées et 2 400 bougies (`variables.historique()`). Une primitive peut demander **jusqu'à
+   30 journées** si sa fiche le demande (15 ou 20 séances, par exemple) : tu le dis en tête du rapport, avec
+   `variables.historique()` et `elan_jours` avant et après, et les durées de la preuve 7. Au-delà de 30 journées ou de
+   2 400 bougies de fenêtre, ne l'écris pas : dis-le en tête du rapport, avec la plus longue fenêtre possible.
 5. **Deux écritures, mêmes opérations, même ordre** : `primitives.py` et `Primitives.mqh`. Puis
    `python3 -m labo.portable.generer`. Jamais de retouche à la main dans `labo/portable/genere/`.
 6. **Une ligne de `TABLE` par variable utile aux hypothèses du lot**, avec un nom court, en minuscules, qui dit la mesure ;
@@ -42,12 +48,15 @@ des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etap
    hypothèses du lot. Pas de variable « au cas où ».
 7. Tu ne touches ni au langage des règles, ni à la table des signaux (c'est M2b qui traduira), ni aux juges, ni à
    `labo/banc/`. `occ_formats.py` : seulement si une liste de variables y est écrite en dur, et tu le dis.
+   `occ_essais_socle.py` : seulement les comptes de variables qu'il attend (103 en tout, 91 jouables aujourd'hui), s'ils y
+   sont encore écrits en dur, et tu le dis.
 
 ## Ce que tu livres
 
 Les primitives du lot dans `labo/portable/primitives.py` et `Primitives.mqh` ; leurs lignes dans `variables.py` ; une
-contre-épreuve par primitive dans `essai_variables.MUTATIONS` ; les fichiers produits par `generer.py` ; ton rapport
-`rapports/etape3/preparation/construction/m2c_<lot>.md`.
+contre-épreuve par primitive dans `essai_variables.MUTATIONS` ; les fichiers produits par `generer.py` ;
+`rapports/etape3/preparation/socle_portable.json`, que la batterie du socle récrit (tu l'enregistres avec ton lot) ; ton
+rapport `rapports/etape3/preparation/construction/m2c_<lot>.md`.
 
 ## À prouver
 

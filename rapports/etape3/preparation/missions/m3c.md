@@ -20,10 +20,26 @@ elles va dans ton rapport, section « À faire ailleurs », avec l'essai qui le 
 
 ## Le bac à sable
 
-La **copie provisoire du projet** (`occ_bac.py`), sur le modèle de la répétition de la porte 2 : portes 1 et 2 franchies dans
-la copie, marché fabriqué aux vraies dates (amorce, fenêtre jugée, zone de contrôle de décembre 2025 à mai 2026, ticks de tous
-les mois jugés), deux indices, au moins douze tours jugés de quatre familles faits par les programmes de M3a. Dans la copie,
-la porte tourne en vrai, **avec** enregistrement. Jamais dans le vrai dépôt.
+Deux copies provisoires du projet, jamais le vrai dépôt.
+
+**Copie A, aux vraies dates.** Elle part de `occ_bac.py` (un dépôt git à elle, `docs/` en entier, `donnees/` neuf), puis :
+marché fabriqué de M0 aux vraies dates (amorce, fenêtre jugée, zone de contrôle de décembre 2025 à mai 2026, ticks de tous les
+mois jugés, deux indices), écrit depuis le programme appelant ; juges et données gelés **dans la copie** ; portes 1 et 2
+passées **avec enregistrement** sur une étape 2 légère et fabriquée (modèles à suivre : `_pieces_de_l_etape_1`,
+`_etape_2_honnete` et `_franchir` de `outils/tests_pieges.py`) ; `rapports/portes/porte_2.json` enregistré dans le git de la
+copie (la porte 3 le relit et exige la même empreinte des juges). Les tours jugés dont une preuve a besoin (douze tours,
+quatre familles, deux indices pour la limite atteinte) sont ouverts et fermés par `outils/boucle.py` avec des listes du
+moteur : ils n'ont pas besoin des programmes de M3a.
+C'est la fabrique écrite par M3b (dans `occ_essais_pieces.py`) : tu la reprends, tu ne la récris pas. Elle sert aux
+répétitions (a), (b) et (c) et aux essais de bout en bout ; pour (a), (c) et ces essais, les tours sont faits par les
+programmes de M3a.
+
+**Copie B, celle de la répétition de la porte 2** (banc B2b, `labo/banc/repetition_porte.py`), pour (d) seulement : ses
+fenêtres sont courtes (son `periodes_jugees.json` est raccourci, et c'est un juge), donc les programmes de M3a n'y tournent
+pas. La porte 2 y est repassée **avec enregistrement** et `porte_2.json` est mis dans le git de la copie ; les tours jugés
+de la limite atteinte y sont ouverts et fermés par `outils/boucle.py` avec des listes du moteur.
+
+Dans les deux copies, la porte tourne en vrai, **avec** enregistrement.
 
 ## Ce que tu livres
 
@@ -45,10 +61,12 @@ la porte tourne en vrai, **avec** enregistrement. Jamais dans le vrai dépôt.
 1. **Les quatre répétitions chronométrées de la porte 3**, ligne par ligne :
    a. bot en mode court, cinq réglages, dix voisins, gagnant : la porte s'ouvre ;
    b. le même, négatif au tick : refusé sans limite atteinte ; ouvert par la limite atteinte quand la ligne du score exact y est
-      nommée avec ses preuves ; **jamais** ouvert si le rejeu lui-même est faux (ordres non retrouvés, ticks manquants) ;
+      nommée avec ses preuves ; **jamais** ouvert si le rejeu lui-même est faux (« ordres non retrouvés » : une liste
+      changée d'un ordre ; « ticks manquants » : un mois de ticks enlevé **avant** le gel de la copie ; à chaque fois,
+      l'essai exige que la ligne fausse soit bien celle du rejeu) ;
    c. bot en mode réserve, vingt signaux, huit voisins ;
-   d. champion hérité avec modèles appris, repris de la répétition de la porte 2, réserve A vide : la porte s'ouvre par la
-      limite atteinte, avec la ligne de la réserve citée.
+   d. champion hérité avec modèles appris, repris de la répétition de la porte 2 (copie B), réserve A vide : la porte
+      s'ouvre par la limite atteinte, avec la ligne de la réserve citée.
    Seules (a) et (c), faites aux vraies dates, fixent le nombre de réglages permis (au-delà de 3 h, un champion neuf en mode
    court passe à quatre réglages) ; (d) prouve seulement que la porte s'ouvre.
 2. Après (a) : `occ_livrer.py` livre le jeu dans la copie, sans afficher un gain ; avant la porte, il refuse.
