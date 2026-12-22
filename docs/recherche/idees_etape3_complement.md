@@ -1,6 +1,6 @@
 # Idées de l'étape 3 : liste courte du complément
 
-Projet ScalpIA. 240 idées de la recherche complémentaire, mises en forme le 22 décembre 2026. La recherche en avait gardé 258 : 219 aux tours 1 à 6 (N001 à N219), 37 aux tours 7 à 18 (N220 à N256) et 2 à la reprise, tours 19 à 23 (N257 et N258). 18 des 219 premières ont été retirées ensuite, parce que leur source n'était pas permise (décision D134) : leur ligne garde son numéro, sans rien d'autre. Tous les comptes ci-dessous sont faits sans elles.
+Projet ScalpIA. 239 idées de la recherche complémentaire, mises en forme le 22 décembre 2026. La recherche en avait gardé 258 : 219 aux tours 1 à 6 (N001 à N219), 37 aux tours 7 à 18 (N220 à N256) et 2 à la reprise, tours 19 à 23 (N257 et N258). 18 des 219 premières, puis une des 37 (N233), ont été retirées ensuite, parce que leur source n'était pas permise (décision D134) : leur ligne garde son numéro, sans rien d'autre. Tous les comptes ci-dessous sont faits sans elles.
 
 - Le détail, les chiffres des auteurs, les limites et les sources sont dans `docs/recherche/sources/complement_etape3.md`, section 3, à la fiche indiquée.
 - La recherche s'est arrêtée au tour 23 sur sa règle d'épuisement : deux tours de suite sans idée nouvelle confirmée. Ces deux tours n'avaient que deux angles, puis un : ce n'est pas une preuve qu'il ne reste rien (section 7 du même fichier).
@@ -19,7 +19,7 @@ Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les 
 | Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 12 | 9 | 2 | 2 | 3 | – | 3 | 2 | 33 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
 | Midi européen (11:30-14:30 Francfort) | 4 | 6 | 1 | 2 | 1 | 1 | 3 | – | 18 | 2 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; deux fréquentes : l'une connue sur DAX seulement, l'autre sur JP225 et sans aucun chiffre (N232). |
 | Ouverture et matin des États-Unis (08:30-11:30 New York) | 30 | 26 | 3 | 12 | 6 | 4 | 4 | 10 | 95 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
-| Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 7 | 51 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
+| Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 6 | 50 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
 | Clôture (dernière demi-heure locale) | 2 | 2 | – | 2 | – | 4 | 1 | – | 11 | 0 | Peu d'idées, au plus une par jour. Aucune fréquente. |
 | Après clôture (jusqu'à la reprise de nuit) | – | 2 | – | 3 | 2 | 3 | – | – | 10 | 0 | **Presque vide.** Aucune idée fréquente. Deux idées de plus sur GER40, à l'achat et rares (N220, N237). Rien de solide pour Londres, Tokyo et Hong Kong. |
 | Toutes les heures | 25 | 10 | 4 | 2 | 1 | – | 7 | 12 | 61 | 25 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
@@ -30,7 +30,7 @@ Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les 
 |---|---|
 | A. Mesures et décision | 16 |
 | B. Réservoirs d'occasions fréquentes | 41 |
-| C. Contexte | 35 |
+| C. Contexte | 34 |
 | D. Règles à peu de trades par jour | 138 |
 | E. Témoins négatifs | 4 |
 | F. Garde-fous | 6 |
@@ -143,7 +143,7 @@ Elles ne donnent pas d'entrée seules. Elles servent de variables ou de filtres.
 | N211 | Contrer le lundi après-midi américain du mardi au vendredi | Calendrier, annonces | 1 biais par semaine | Mardi à vendredi, séance américaine | ticks de l'indice |
 | N212 | Foule remise en gain : le mouvement freine, 2 à 45 min | Retour, contre-pied | non donné par la source | non précisées | ticks de l'indice |
 | N224 | US500/NAS100 : range de nuit intact à 10:00, la journée finit plus souvent dedans (contexte) | Retour, contre-pied | Environ 0,44 jour sur 1 marqué (ES) | 10:00-16:00 New York | ticks de l'indice |
-| N233 | Signe du matin : taille de l'après-midi (variable de taille, pas une entrée) | Modèle appris, étiquette | Aucune en plus : c'est un filtre, une fois par jour | 13:00 à la clôture américaine ; autres séances à vérifier | ticks de l'indice |
+| N233 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N240 | Barres isolées (points de bruit d'un regroupement) comme points d'entrée, triées selon les frais | Modèle appris, étiquette | Non dit | Non dites | ticks de l'indice |
 | N244 | Occasion de nuit vraie ou fabriquée : mesurer quelle part du prix n'est que l'US500 | Autre marché ou autre indice | Aucune ajoutée : filtre | Après-clôture et nuit, surtout GER40, UK100, FRA40, EUSTX50, NETH25, JP225, HK50 | ticks de plusieurs indices |
 | N246 | Contrer seulement dans une fenêtre : ni trop près du bord, ni trop près du stop | Retour, contre-pied | Filtre : n'ajoute pas d'occasion, en retire | Heures calmes visées (la source n'en parle pas) | ticks de l'indice |

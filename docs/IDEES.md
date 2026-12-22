@@ -330,7 +330,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | REG-11 | 4 | Régimes de marché | Recouvrement avec le profil des trois jours comme variable d'amplitude du jour | complément de recherche, `docs/recherche/catalogue_etape3.json` : N083 | faible | moyen | à tester | |
 | REG-12 | 4 | Régimes de marché | Choc soudain ou choc préparé : la pente de la volatilité avant le saut trie la suite | complément de recherche, `docs/recherche/catalogue_etape3.json` : N202 | faible | moyen | à tester | |
 | REG-13 | 4 | Régimes de marché | Suivre ou contrer : garder l'après-midi le style gagnant du matin | complément de recherche, `docs/recherche/catalogue_etape3.json` : N216 | faible | moyen | à tester | |
-| REG-14 | 4 | Régimes de marché | Signe du matin : taille de l'après-midi (variable de taille, pas une entrée) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N233 | faible | moyen | à tester | |
 | CHOC-8 | 4 | Nouvelles et chocs | Trier un choc par le nombre d'indices qui sautent dans la même minute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N199 | faible | moyen | à tester | |
 | IA-16 | 4 | Modèle appris et étiquettes | Chemins semblables du passé à heure fixe | complément de recherche, `docs/recherche/catalogue_etape3.json` : N214, N239 | faible | moyen | à tester | |
 | IA-17 | 4 | Modèle appris et étiquettes | Le modèle choisit lui-même la minute de sa décision (attendre ou agir) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N241 | faible | moyen | à tester | |
@@ -358,7 +357,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | GF-16 | 7 | Garde-fou | Garde-fou : pas d'achat dans les premières minutes après un coupe-circuit américain | complément de recherche, `docs/recherche/catalogue_etape3.json` : N048 | faible | élevé | à tester | |
 | GF-17 | 7 | Garde-fou | Garde-fou : marches de prix aux jours de changement d'échéance et de dividende | complément de recherche, `docs/recherche/catalogue_etape3.json` : N245 | faible | élevé | à tester | |
 
-Lignes retirées (D134) : OUV-8, GAP-4, OUV-16, EXT-20, EXT-22, AVR-5, AVR-7, AVR-8, AVR-9, AVR-10, AVR-11, AVR-12, NEG-12, ANN-5, ANN-6, ANN-7, ANN-8, ANN-9, ANN-10, ANN-25, ANN-26.
+Lignes retirées (D134) : OUV-8, GAP-4, OUV-16, EXT-20, EXT-22, AVR-5, AVR-7, AVR-8, AVR-9, AVR-10, AVR-11, AVR-12, NEG-12, ANN-5, ANN-6, ANN-7, ANN-8, ANN-9, ANN-10, ANN-25, ANN-26, REG-14.
 
 ## Notes
 

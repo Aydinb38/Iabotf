@@ -9,7 +9,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 - Rien n'a été complété de mémoire. Chaque idée renvoie à des sources qu'un chercheur a ouvertes. La colonne « Lu » dit ce qui a vraiment été lu : texte entier, extraits ou résumé seul.
 - Les chiffres sont ceux des auteurs, pas ceux du projet. Aucun n'est un résultat de test ScalpIA. Chaque idée doit être mesurée sur nos ticks.
-- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). 18 sont retirées, il en reste 240. **Échecs** : numérotés de 1 à 1534, en section 4. 12 sont retirés, il en reste 1 522.
+- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). 19 sont retirées, il en reste 239. **Échecs** : numérotés de 1 à 1534, en section 4. 13 sont retirés, il en reste 1 521.
 - **« Retiré (D134) »** : la source n'était pas permise (`docs/DECISIONS.md`, D134). Le texte est effacé et ne doit plus servir. Le numéro reste, pour ne pas casser les renvois, et n'est jamais réutilisé. L'adresse reste dans la table des sources, pour qu'une personne puisse lire la page elle-même. Voir « Site qui refuse les robots », section 6.
 - **Identifiants de source** : ANGLE-Tx-n, où Tx est le tour. Dans le texte d'une fiche, un renvoi court (« S7 », « T5-2 », « P3 ») désigne la source du même angle et du même tour. Exemple : « S7 » dans une fiche OPTIONS_FLUX du tour 1 veut dire OPTIONS_FLUX-T1-S7. « H1 », « LIQ-1 » et les codes du même genre renvoient aux fichiers déjà au projet.
 - **Contrôle** : un second lecteur a rouvert les sources de chaque idée gardée. Quand il a trouvé une erreur, la fiche donne le texte corrigé. Ses remarques disent aussi ce qui est ajouté par le chercheur et non testé par la source.
@@ -18,7 +18,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 ## L'essentiel en dix points
 
-1. **Aucune des 240 idées encore en place n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
+1. **Aucune des 239 idées encore en place n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
 2. **Le cas le mieux prouvé est aussi l'un des plus rares.** Vendre UK100 avant l'enchère les jours de révision d'indices tient après frais, en réserve et sur les ticks d'un vrai courtier, mais il n'y a qu'environ 8 dates par an (N001).
 3. **La taille du mouvement se prévoit, le sens presque pas.** Exemples : la décision de la Banque du Japon agrandit le mouvement sans donner de sens (N167) ; l'activité avant un saut renseigne sur la suite de la volatilité, pas sur le prix (N202) ; le profil des trois jours d'avant annonce l'amplitude du jour (N083).
 4. **Le coût décide.** Une même recherche garde 53 candidats avec un coût constant et 3 avec le vrai spread de chaque heure ; ces 3 ont ensuite échoué (échec 731). Sur JP225, le spread change deux fenêtres gagnantes en fenêtres perdantes (échec 364). Aux heures creuses, il pèse 4 à 5 fois plus lourd face à l'amplitude sur US100 et US30 (échec 1371).
@@ -27,13 +27,13 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 7. **La vente est plus faible que l'achat, et le miroir n'est pas acquis.** Les miroirs vendeurs du NYSE TICK et de l'IBS échouent (échec 755, échec 756) ; un double sommet vendu fait pire que des ventes au hasard (échec 214). Il faut mesurer chaque sens à part.
 8. **Un fort taux de gagnants ne prouve rien.** 95 % de gagnants sur 2 425 trades du DAX et une perte de 42 966 livres (échec 421) ; 85,7 % sur le Nasdaq et une perte de 60 664 $ (échec 145). Le taux vient surtout de la distance entre stop et cible.
 9. **Les bons témoins éliminent presque tout.** Un niveau au hasard tient presque aussi souvent qu'un vrai niveau (N057, échec 227). Une chaîne de calcul qui gagne aussi sur un marché au hasard a fait retirer d'anciens résultats (échec 730). Une erreur de file d'ordres a fabriqué un t de 19,57, devenu −23,99 une fois corrigée (échec 775). La même règle peut changer de signe selon la minute où commencent les barres (échec 1005), et un pivot dessiné après coup passe de 68 % à 50 % de gagnants quand on attend sa confirmation (échec 1388).
-10. **La recherche s'est arrêtée sur sa règle d'épuisement, au tour 23. Ce n'est pas une preuve qu'il ne reste rien.** Les deux premières passes avaient buté sur leur plafond (6 tours, puis 18), souvent avec des moteurs de recherche à court de crédits ou de quota. Le tour 18 s'est fait sans aucun moteur et ne compte pas. La reprise, avec une recherche web qui marchait, n'ajoute que 2 idées en cinq tours, très faiblement prouvées (N257, N258), contre 219 puis 37 avant (18 des 219 ont été retirées ensuite, D134). Les deux derniers tours n'avaient que deux angles, puis un, et sept angles se sont fermés sans recherche web correcte. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
+10. **La recherche s'est arrêtée sur sa règle d'épuisement, au tour 23. Ce n'est pas une preuve qu'il ne reste rien.** Les deux premières passes avaient buté sur leur plafond (6 tours, puis 18), souvent avec des moteurs de recherche à court de crédits ou de quota. Le tour 18 s'est fait sans aucun moteur et ne compte pas. La reprise, avec une recherche web qui marchait, n'ajoute que 2 idées en cinq tours, très faiblement prouvées (N257, N258), contre 219 puis 37 avant (18 des 219 et 1 des 37 ont été retirées ensuite, D134). Les deux derniers tours n'avaient que deux angles, puis un, et sept angles se sont fermés sans recherche web correcte. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
 
 ---
 
 ## 1) Sources lues
 
-3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Ces nombres comptent les lectures faites ; 59 d'entre elles (42 lignes) sont retirées et ne servent plus (D134). Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
+3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Ces nombres comptent les lectures faites ; 64 d'entre elles (47 lignes) sont retirées et ne servent plus (D134). Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
 
 
 ### Ouvertures, fermetures et gaps
@@ -1250,7 +1250,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | SAISONNALITE_REGIMES-T7-L8 | Makroökonomische Nachrichten und die Reaktion des 15-Sekunden-DAX (ZEW) | Entorf, Steiner | 2006 | https://www.zew.de/fileadmin/FTP/dp/dp06008.pdf | document de travail, allemand (étude déjà au projet en version 2009) | page de titre et résumé non technique |
 | SAISONNALITE_REGIMES-T7-L9 | 日銀の金融政策決定会合とは？ | soubanowake | 2026 | https://soubanowake.com/boj-meeting/ | page de site, japonais | début de page, environ 4000 caractères |
 | SAISONNALITE_REGIMES-T7-L10 | Análisis de tendencia en el mercado intradiario del futuro sobre IBEX | Peña Cerezo, Ruiz Herrán | 2001 | https://dialnet.unirioja.es/servlet/articulo?codigo=5357722 | article, espagnol | résumé seul |
-| SAISONNALITE_REGIMES-T8-1 | PO3 Research: ES/NQ futures path results (tableaux du 11/05/2026) | thomas-quant | 2026 | https://github.com/thomas-quant/po3-research | dépôt de code | Résumé de page entier, puis passages du texte brut (avertissement, résultats clés, partie amplitude). Code non lu. |
+| SAISONNALITE_REGIMES-T8-1 | PO3 Research: ES/NQ futures path results (tableaux du 11/05/2026) | thomas-quant | 2026 | https://github.com/thomas-quant/po3-research | dépôt de code | retirée (D134) |
 | SAISONNALITE_REGIMES-T8-2 | Financial Market Effects of FOMC Communication: Evidence from a New Event-Study Database | Acosta, Ajello, Bauer, Loria, Miranda-Agrippino | 2026 | https://www.frbsf.org/wp-content/uploads/wp2025-30.pdf | document de travail | Résumé, section 2.3, partie de la section 3 (communiqué, conférence, minutes), notes 10 à 12. |
 | SAISONNALITE_REGIMES-T8-4 ; REFUTATIONS-T8-3 | The First 30 Minutes as a Yardstick: Breakouts Run No Further Than in a Random Market | Krüger | 2026 | https://kruegeralgorithms.com/en/research/first-30-minutes-opening-range-breakout-equals-random-market | étude de praticien | Page entière (graphiques non vus). // page, rendue en résumé par l'outil, avec le tableau principal |
 | SAISONNALITE_REGIMES-T8-5 ; PRATIQUE-T8-16 ; REFUTATIONS-T8-2 | Position Size by Volatility and Exit by Side: The Only Candidate Fails in the Holdout | Krüger | 2026 | https://kruegeralgorithms.com/en/research/volatility-sizing-exit-by-side-breakout-rules-holdout-not-confirmed | étude de praticien | Résumé de page produit par l'outil de lecture seulement. // page via l'outil de lecture // page, rendue en résumé par l'outil |
@@ -1267,10 +1267,10 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | SAISONNALITE_REGIMES-T9-11 | CSV Data Analysis (Part 9): Automated Regime-Segmented CSV Analysis Using Hidden Markov Models | non relevé | 2026 | https://www.mql5.com/en/articles/23371 | article MQL5, données synthétiques | résumé du lecteur sur 100 000 des 109 762 caractères |
 | SAISONNALITE_REGIMES-T9-12 | Uncertainty as a Model (Part 6): Multiple Regression and Diagnostics | non relevé | non relevée | https://www.mql5.com/en/articles/22235 | article MQL5 | résumé du lecteur |
 | SAISONNALITE_REGIMES-T9-13 | Developing a Quantitative Session Analysis Tool (Part 2) | non relevé | 2026 | https://www.mql5.com/en/articles/24862 | article d'outil MQL5 | résumé du lecteur ; aucun résultat de test dans l'article |
-| SAISONNALITE_REGIMES-T10-1 | Bank of England decision, 17 December 2026: how the pound, the FTSE 100 and gold reacted | Ken Chigbo (KenMacro) | 2026 | https://kenmacro.com/release-reactions/bank-of-england-17-dec-2026 | site commercial, statistiques d'annonces | Texte brut de la page entier (extrait seul au tour 6) |
-| SAISONNALITE_REGIMES-T10-2 | Central bank super week, December 2026 | KenMacro | 2026 | https://kenmacro.com/central-bank-super-week-december-2026 | site commercial | Résumé rendu par l'outil de lecture ; aucun chiffre d'indice |
-| SAISONNALITE_REGIMES-T10-3 | How Nasdaq 100 Reacts to the US CPI: Every Release Since 2024 | KenMacro | 2026 | https://kenmacro.com/nasdaq-reaction-to-cpi | site commercial, statistiques d'annonces | Texte brut : résumé, tableau des 35 publications, méthode |
-| SAISONNALITE_REGIMES-T10-4 | Nasdaq 100 reaction to the Fed decision | KenMacro | 2026 | https://kenmacro.com/nasdaq-reaction-to-fomc | site commercial, statistiques d'annonces | Résumé rendu par l'outil et lignes principales du texte brut |
+| SAISONNALITE_REGIMES-T10-1 | Bank of England decision, 17 December 2026: how the pound, the FTSE 100 and gold reacted | Ken Chigbo (KenMacro) | 2026 | https://kenmacro.com/release-reactions/bank-of-england-17-dec-2026 | site commercial, statistiques d'annonces | retirée (D134) |
+| SAISONNALITE_REGIMES-T10-2 | Central bank super week, December 2026 | KenMacro | 2026 | https://kenmacro.com/central-bank-super-week-december-2026 | site commercial | retirée (D134) |
+| SAISONNALITE_REGIMES-T10-3 | How Nasdaq 100 Reacts to the US CPI: Every Release Since 2024 | KenMacro | 2026 | https://kenmacro.com/nasdaq-reaction-to-cpi | site commercial, statistiques d'annonces | retirée (D134) |
+| SAISONNALITE_REGIMES-T10-4 | Nasdaq 100 reaction to the Fed decision | KenMacro | 2026 | https://kenmacro.com/nasdaq-reaction-to-fomc | site commercial, statistiques d'annonces | retirée (D134) |
 | SAISONNALITE_REGIMES-T10-5 | The Internal Bar Strength Effect Revisited II: Calendar and Trend Robustness of the IBS After 2013 | Cyril Dujava (Quantpedia) | 2026 | https://quantpedia.com/the-internal-bar-strength-effect-revisited-ii-calendar-and-trend-robustness-of-the-ibs-after-2013/ | article de recherche en ligne | Texte brut entier ; figures non vues |
 | SAISONNALITE_REGIMES-T10-6 ; COTE_VENTE-T17-4 | IB VPOC Analysis: Does Volume Point of Control Predict Initial Balance Breakout? | TradingStats | 2026 | https://tradingstats.net/ib-vpoc-research/ | étude de praticien | Résumé rendu par l'outil de lecture seulement (texte brut refusé, 403) // deux rendus par l'outil : tableaux, définitions, liste des sections |
 | SAISONNALITE_REGIMES-T20-1 | Speeches by the Fed Chair Are More Important Than FOMC Announcements (version 1.0, 03/07/2023) | Eric T. Swanson, Vishuddhi Jayawickrema | 2023 | https://conference.nber.org/conf_papers/f189220.pdf | document de travail | Résumé, introduction, section 2 en partie (fenêtres), tableaux 1 et 2 et leur texte. Pas le reste. |
@@ -3136,7 +3136,7 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - Les effets d'annonce changent de signe selon l'époque. Il ne faut pas fixer un sens une fois pour toutes (N096).
 - JP225 pendant la séance américaine : gain net après vrai spread, mais 600 fenêtres essayées et aucune réserve (N102).
 - Les ventes à heure fixe de fin de mois et de trimestre ne tiennent pas en contrôle (échec 335).
-- *Tours 7 à 18.* Une seule idée, et c'est une variable de taille : un matin de baisse annonce un après-midi américain plus ample (N233).
+- *Tours 7 à 18.* retiré (D134)
 - Une cible exprimée en largeur de zone fabrique une fausse règle « petite zone, cible plus souvent touchée » (échec 1155).
 - *Tours 19 à 23.* Les discours et auditions des présidents de banque centrale sont une variable de calendrier, sans sens. Environ 6 % des prises de parole de la BCE font réagir l'Euro Stoxx 50, contre 38 % des décisions (échec 1477).
 - Rien sur les demi-séances ni sur les semaines où l'Europe et les États-Unis ne changent pas d'heure ensemble (échec 1479).
@@ -3329,7 +3329,7 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 
 ## 3) Hypothèses testables
 
-258 numéros : N001 à N219 (tours 1 à 6), N220 à N256 (tours 7 à 18), puis N257 et N258 (reprise, tours 19 à 23). 18 fiches sont retirées (D134) : il en reste 240. Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
+258 numéros : N001 à N219 (tours 1 à 6), N220 à N256 (tours 7 à 18), puis N257 et N258 (reprise, tours 19 à 23). 19 fiches sont retirées (D134) : il en reste 239. Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
 
 ### Angle : Ouvertures, fermetures et gaps
 
@@ -6467,19 +6467,9 @@ Retirée : la seule source de cette fiche est sur un site dont le fichier robots
 
 ### Angle : Heures, calendrier, annonces, régimes (suite, tours 7 à 18)
 
-#### N233 — Signe du matin : taille de l'après-midi (variable de taille, pas une entrée)
+#### N233 — fiche retirée (D134)
 
-- **Bloc et famille** : C, contexte ; modèle appris, étiquette. Référence de recherche : saisonnalite_regimes-t8-1.
-- **Situation (achat et vente)** : À 13:00 New York, lire le signe et le rang du mouvement depuis 09:30. Après un matin en forte baisse, l'après-midi est plus ample que celle de la veille ; après un matin en forte hausse, plus étroite. Aucun sens. Sert aux achats comme aux ventes : distances de stop et d'objectif, seuil de coût, taille. Aucune sortie décrite par la source.
-- **Heures** : 13:00 à la clôture américaine ; autres séances à vérifier.
-- **Occasions par jour** : Aucune en plus : c'est un filtre, une fois par jour.
-- **Ce que la source annonce** : ES et NQ, barres de 1 min, contrôle après le 31/12/2023, sans frais, aucune règle. Pour le matin 09:30-13:00 seul, écart en log de l'amplitude 13:00-17:00 entre matins hauts et bas : ES -0,302 puis -0,397 hors échantillon ; NQ -0,312 puis -0,412. Pour le mouvement depuis 18:00 la veille jusqu'à 13:00, nuit comprise : ES -0,363 puis -0,591 ; NQ -0,344 puis -0,567 ; sur ES, amplitude 1,20 fois celle de la veille après un matin dans le quart bas, 0,84 après le quart haut.
-- **Comment le mesurer** : Amplitude du prix milieu 13:00-clôture divisée par celle de la veille, par quart du rendement 09:30-13:00 (seuils sur le passé seul), avec le spread de la tranche. Vérifier que le signe ajoute quelque chose à la prévision heure × activité récente.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : signe du rendement du matin ; rang du rendement du matin sur le passé ; amplitude du matin sur sa normale.
-- **Limites** : Une seule source, un dépôt personnel. L'avertissement « périmé » de cette page ne vise pas ces chiffres, selon le contrôle. Beaucoup de cases testées sans correction. L'effet du signe faiblit de 15:00 à 16:00 et ne passe pas le contrôle sur les 10 dernières minutes.
-- **Contrôle** : Le contrôle a trouvé une erreur ; les faits ci-dessus sont corrigés. Lu : README entier (730 lignes) et passages du code (fenêtres, variables conditionnelles, groupes par quartile, écarts). Le lien entre les chiffres -0,363 et la variable depuis 18:00 est une déduction : le code n'a que cette variable et celle depuis 09:30 comme signe du chemin précédent, et le README donne la seconde à part. Aucun calcul n'a été relancé. Confirmé : ES et NQ, barres 1 min, entraînement jusqu'au 31/12/2023 et contrôle après. Table ES entraînement : +0,186 (1,20 fois l'après-midi de la veille) après un quart bas, -0,177 (0,84) après un quart haut. Intervalles disjoints dans les quatre cas. Le README dit que c'est le signe qui porte l'effet, pas la taille du mouvement. Aucun frais ni règle de trading : recherche descriptive, non un système. Début de l'échantillon non indiqué dans ce passage. Pas de CFD testé. Pour l'idée : remplacer « depuis 09:30 » par « depuis 18:00 New York », ou garder 09:30 avec les écarts -0,302 / -0,397 (ES) et -0,312 / -0,412 (NQ). Le passage cité est bien présent mot pour mot.
-- **Sources** : SAISONNALITE_REGIMES-T8-1 (lu : Résumé de page entier, puis passages du texte brut (avertissement, résultats clés, partie amplitude). Code non lu).
+Retirée : la page de cette fiche a été trouvée au tour 6 par un chercheur qui a continué avec un autre moteur malgré un message de limite, puis lue au tour 8. Source : SAISONNALITE_REGIMES-T8-1.
 
 ### Angle : Pratique des traders et exécution (suite, tours 7 à 18)
 
@@ -7883,7 +7873,7 @@ Retirée : la seule source de cette fiche est sur un site dont le fichier robots
 
 ### Suite des échecs, tours 7 à 18, par angle
 
-530 constats de plus, numérotés de 941 à 1470. Quand deux angles avaient noté le même test, il n'y a qu'une ligne.
+529 constats de plus : 530 numéros, de 941 à 1470, dont 1 retiré (D134). Quand deux angles avaient noté le même test, il n'y a qu'une ligne.
 
 #### Ouvertures, fermetures et gaps
 
@@ -8128,7 +8118,7 @@ Retirée : la seule source de cette fiche est sur un site dont le fichier robots
 1164. Contrer le gap de week-end (EUR/USD, 2024-2025, sans hors échantillon, exécution idéale) : 93 % des gaps comblés, mais robot à -91,90 USD sur 48 trades, ou +19,60 USD sur 41 trades sans la classe des grands gaps. Pas un indice. [SAISONNALITE_REGIMES-T9-8]
 1165. ES, NQ, YM, RTY, 02/2014 à 04/2026, barres 1 min : le prix le plus traité de la première heure n'ajoute rien au sens de cette heure. NQ, 3 116 séances : après une première heure haussière, cassure du haut 81,3 % ; ajouter la position de ce prix change de -0,3 à +0,4 point. Sans hors échantillon, sans frais, sans témoin miroir. Lu par résumé d'outil. [SAISONNALITE_REGIMES-T10-6]
 1166. 16 ETF d'actions, pas journalier, sans frais, hors échantillon 05/2013 à 10/2026 : le calendrier sur le retour selon la place de la clôture dans la journée tient mal. 8 cases sur 26 survivent (l'introduction dit 6), 18 cases d'achat sur 21 autour du début de mois paient moins, côté vente plus aucun jour de semaine significatif. Ce n'est pas du scalping. [SAISONNALITE_REGIMES-T10-5]
-1167. Mise en garde (jugement fait ici) : « le prix repasse par son niveau d'avant l'annonce » dans 87 % des décisions de la Banque d'Angleterre (FTSE, 23 cas), 80 % des CPI (NAS100, 35) et 88 % des décisions de la Fed (NAS100, 24). La fenêtre va jusqu'au lendemain 17:00 New York, sans témoin à même distance ni frais. Ce n'est pas une preuve de retour exploitable. [SAISONNALITE_REGIMES-T10-1 ; SAISONNALITE_REGIMES-T10-3 ; SAISONNALITE_REGIMES-T10-4]
+1167. retiré (D134) [SAISONNALITE_REGIMES-T10-1 ; SAISONNALITE_REGIMES-T10-3 ; SAISONNALITE_REGIMES-T10-4]
 
 #### Pratique des traders et exécution
 
@@ -8671,7 +8661,7 @@ Chaque fiche a sa propre liste de variables. Voici le regroupement utile. Toutes
 
 *État du jour*
 
-47. Signe et rang du matin, pour la taille de l'après-midi (N233).
+47. retiré (D134)
 48. Range de nuit encore intact à 10:00 New York (N224).
 49. Nombre de traversées du prix d'ouverture (N235).
 50. Bougie d'avant l'ouverture dans le même sens que la première (N221).
@@ -8788,7 +8778,7 @@ Quinze idées ne sont pas des fiches. Treize sont des variantes, une était conn
 
 **Tours 7 à 18.** Les 37 idées gardées ont toutes eu leur source rouverte.
 
-- 7 fiches avaient une erreur dans les faits annoncés. Le texte corrigé est dans la fiche : N228, N234, N233, N253, N225, N254, N255.
+- 6 fiches avaient une erreur dans les faits annoncés (7 avec la fiche retirée). Le texte corrigé est dans la fiche : N228, N234, N253, N225, N254, N255.
 - 4 fiches étaient justes, avec une précision ajoutée : N245, N227, N230, N246.
 - N240 ne s'appuie que sur un résumé. N238 et N239 s'appuient sur la page de synthèse d'un site, pas sur le rapport d'origine. À traiter comme des pistes très faibles.
 - N236, N232, N244 et N245 n'ont aucun chiffre d'effet.
@@ -8810,7 +8800,7 @@ Le site sywbdt.substack.com refuse les robots de lecture dans son fichier robots
 - 6 échecs : 34, 35, 41, 455, 456, 457 ;
 - l'idée non gardée de cette section, une phrase de la section 2 et les notes de lecture qui citaient ces pages.
 
-N108, sa source et quatre autres sources sont retirées aussi, pour une autre raison (section 7, première passe). Avec elles partent 6 échecs : 392 à 397.
+N108, N233 et dix sources sont retirées aussi, pour une autre raison (section 7, première passe). Avec elles partent 7 échecs : 392 à 397 et 1167.
 
 Les adresses restent dans la table des sources, avec la mention « retirée (D134) » : une personne peut lire ces pages elle-même (`docs/A_FAIRE_PAR_MOI.md`, point 8). Ne pas y retourner avec un outil automatique. L'historique git garde les anciennes versions de ce fichier : il n'est pas réécrit.
 
@@ -8831,7 +8821,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 
 ### Sources non lues ou lues trop peu, par angle
 
-1308 notes des chercheurs, dont 505 des tours 7 à 18 et 120 des tours 19 à 23 (1319 avec les 11 notes retirées, D134). Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
+1306 notes des chercheurs, dont 505 des tours 7 à 18 et 120 des tours 19 à 23 (1319 avec les 13 notes retirées, D134). Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
 
 
 #### Ouvertures, fermetures et gaps
@@ -9344,8 +9334,8 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 5 : OHLCV, revue d'articles par un groupe de modèles : téléchargée, non lue.
 - Tour 5 : Muravyev et Picard 2022, Wu et al. 2025, Chen et al. 2022 : cités par T5-11, non lus.
 - Tour 5 : Knuteson 2020 : cité par T5-26, non lu.
-- Tour 6 : github.com/thomas-quant/po3-research : extrait vu seulement ; amplitude de l'après-midi selon le signe de la matinée, résultats dits périmés par le dépôt. Piste la plus utile.
-- Tour 6 : kenmacro.com : nasdaq-reaction-to-fomc, nasdaq-reaction-to-cpi, BoE du 17/12/2026, central-bank-super-week-december-2026 : extraits seulement.
+- Tour 6 : retiré (D134).
+- Tour 6 : retiré (D134).
 - Tour 6 : Banque du Canada, san2025-10.pdf (annonces et futures S&P/TSX 60) : extrait seulement.
 - Tour 6 : tradingfloor.me, nq-macro-times-tested.pdf (38 séances NQ) : extrait seulement.
 - Tour 6 : AuraBot, semaines de Noël sur NQ : extrait seulement.
@@ -10255,7 +10245,7 @@ La recherche a eu trois temps : tours 1 à 6, tours 7 à 18, puis une reprise, t
 
 « Sources notées » compte chaque lecture notée par un chercheur. Une même adresse peut donc revenir.
 
-**Retrait après coup (D134).** Les tableaux de cette section disent ce que la recherche a fait. Ils ne sont pas changés. Ensuite, 18 des 219 fiches de la première passe ont été retirées : 8 du tour 3, 9 du tour 5 et 1 du tour 6. Il reste donc 201 + 37 + 2 = **240 fiches**. 59 des lectures notées ne servent plus.
+**Retrait après coup (D134).** Les tableaux de cette section disent ce que la recherche a fait. Ils ne sont pas changés. Ensuite, 18 des 219 fiches de la première passe ont été retirées : 8 du tour 3, 9 du tour 5 et 1 du tour 6 ; et 1 des 37 de la seconde passe (N233, tour 8). Il reste donc 201 + 36 + 2 = **239 fiches**. 64 des lectures notées ne servent plus.
 
 ### Première passe, tours 1 à 6
 
@@ -10294,7 +10284,7 @@ Idées gardées par angle et par tour (« – » : angle pas encore ouvert) :
 - **Critère d'arrêt** : le plafond de 6 tours. Au tour 6, les seize angles comptaient encore comme actifs, même si le nombre d'idées nouvelles baissait : 57 au tour 3, 34, 35, puis 18.
 - **Quatre angles ajoutés au tour 3** après une relecture critique : heures creuses, nouvelles imprévues, foule des particuliers, motifs trouvés par la machine.
 - **Moteurs de recherche coupés** : à partir du tour 4 surtout, un moteur n'avait plus de crédits et la limite commune de 200 recherches web a été atteinte. Plusieurs angles n'ont pas fait les douze requêtes demandées aux tours 4, 5 et 6. La suite s'est faite dans une base d'articles et dans les sommaires de sites déjà connus.
-- **Écart signalé, et ce qui a été fait** : au tour 6, le chercheur de l'angle « heures, calendrier » a continué avec un autre moteur alors que le message de limite demandait de ne pas le faire. Ses cinq sources (SAISONNALITE_REGIMES-T6-1 à T6-5) viennent de là. Elles sont retirées, avec la fiche qui en dépendait, N108, et les échecs 392 à 397 (décision D134). La page de SAISONNALITE_REGIMES-T6-1 avait déjà été lue au tour 1 par deux autres angles, sans rapport avec ce message de limite : ces deux lectures restent permises, avec les échecs 532, 538 et 668 qui les citent.
+- **Écart signalé, et ce qui a été fait** : au tour 6, le chercheur de l'angle « heures, calendrier » a continué avec un autre moteur alors que le message de limite demandait de ne pas le faire. Ses cinq sources (SAISONNALITE_REGIMES-T6-1 à T6-5) viennent de là. Elles sont retirées, avec la fiche qui en dépendait, N108, et les échecs 392 à 397 (décision D134). La page de SAISONNALITE_REGIMES-T6-1 avait déjà été lue au tour 1 par deux autres angles, sans rapport avec ce message de limite : ces deux lectures restent permises, avec les échecs 532, 538 et 668 qui les citent. **Cinq autres sources suivent la même règle** : SAISONNALITE_REGIMES-T8-1 et T10-1 à T10-4. Le journal de ce chercheur montre que leurs pages ont été trouvées par ces recherches faites après le message, puis elles ont été lues aux tours 8 et 10. Elles sont retirées, avec la fiche N233 et l'échec 1167.
 
 ### Seconde passe, tours 7 à 18
 
@@ -10394,7 +10384,7 @@ Idées gardées par angle et par tour (« – » : angle sans chercheur à ce to
 
 ### Ce qu'il faut en retenir
 
-- **La recherche s'est arrêtée parce qu'elle ne rapportait presque plus rien** : 219 idées gardées en six tours (201 après le retrait D134), 37 en douze, puis 2 en cinq. « Rien trouvé » ne prouve pas que rien n'existe.
+- **La recherche s'est arrêtée parce qu'elle ne rapportait presque plus rien** : 219 idées gardées en six tours (201 après le retrait D134), 37 en douze (36 après ce retrait), puis 2 en cinq. « Rien trouvé » ne prouve pas que rien n'existe.
 - **Épuisée au sens de la règle, pas au sens absolu.** Le rendement est devenu très faible avec ces outils et ces angles. Les angles non repris restent un doute.
-- **Beaucoup d'idées par rapport aux preuves** : 240 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
+- **Beaucoup d'idées par rapport aux preuves** : 239 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
 - **La suite utile est la mesure** : le midi européen, la soirée du GER40, l'heure après la clôture et les indices peu couverts se rempliront plus sûrement sur les ticks du courtier. Si l'on cherche encore un jour, commencer par les sept angles de la limite 2.
