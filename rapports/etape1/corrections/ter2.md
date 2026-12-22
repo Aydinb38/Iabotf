@@ -159,4 +159,4 @@ jugée seule juste avant dans la même étape : la voisine est maintenant une r�
 
 Pas de changement d'interface. `etapes_d_origine` peut seulement nommer plus d'étapes (par exemple [2, 3] au lieu de [3]).
 
-Familles relancées en entier sur le code final : A, F, B et J en cours (chiffres ajoutés à la fin).
+Familles relancées en entier sur le code final : A 46/46, F 42/42, B 27/27, J 27/27 (J derrière le verrou, car elle lit un mois réel).
