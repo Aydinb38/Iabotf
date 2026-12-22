@@ -4,7 +4,8 @@
 
 Controle : chaque fiche du complement (section 3) est rangee ; fiches et hypotheses se citent dans les deux sens ; les noms de variables
 existent dans la table du socle ; listes fermees ; identifiants uniques ; chaque hypothese a sa ligne dans docs/IDEES.md et chaque ligne
-venue du catalogue a son hypothese. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+venue du catalogue a son hypothese ; IDEES.md dit la meme chose que le catalogue (ecrire_idees.py n'y changerait rien ; titre, etape, gain
+et cout des lignes existantes) ; gain et cout suivent les regles de rangement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
 """
 from __future__ import annotations
 
@@ -143,6 +144,15 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         for v in h["variables_socle"]:
             if v not in PAR_NOM:
                 faute(f"{ou} : variable inconnue de la table du socle ({v})")
+        # regles de rangement (docs/recherche/SYNTHESE.md, section 2, complement de l'etape 3)
+        if h["gain_attendu"] == "élevé" and h["frequence"] != "plusieurs par jour":
+            faute(f"{ou} : gain « élevé » sans plusieurs occasions par jour")
+        if h["gain_attendu"] != "faible" and h["frequence"] == "rare":
+            faute(f"{ou} : gain « {h['gain_attendu']} » pour une occasion rare")
+        if h["gain_attendu"] != "faible" and h["fiches"] and all(fiches.get(n, {}).get("preuve") == "sans chiffre" for n in h["fiches"]):
+            faute(f"{ou} : gain « {h['gain_attendu']} » sans aucun chiffre dans les fiches")
+        if h["cout"] == "faible" and h["primitives_a_ecrire"]:
+            faute(f"{ou} : cout « faible » avec une primitive a ecrire")
 
     # --- fiches
     for n, f in fiches.items():
@@ -203,9 +213,27 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         for n in h.get("fiches", []):
             if n not in re.findall(r"\bN\d{3}\b", c[4]):
                 faute(f"{c[0]} : {n} absente de la cellule « Origine »")
+        if h.get("ligne_existante"):                  # ecrire_idees.py ne touche pas ces cellules : c'est au catalogue de les suivre
+            for nom, champ, k in (("etape", "etape", 1), ("titre", "titre", 3), ("gain", "gain_attendu", 5), ("cout", "cout", 6)):
+                if c[k] != " ".join(str(h.get(champ)).replace("|", "/").split()):
+                    faute(f"{c[0]} : {nom} different entre le catalogue et la ligne existante d'IDEES.md")
     for c in lignes:
         if c[0] not in ids and len(c) > 4 and MARQUE in c[4]:
             faute(f"{c[0]} : ligne d'IDEES.md venue du catalogue sans hypothese")
+    if not fautes:                                    # le script d'ecriture suppose un catalogue sain
+        from labo.experiences.catalogue.ecrire_idees import ecrire
+        try:
+            attendu = ecrire(cat, idees)[0]
+        except ValueError as e:
+            faute(f"IDEES.md : {e}")
+        else:
+            a, b = lignes_idees(idees), lignes_idees(attendu)
+            for i in sorted(a.keys() | b.keys()):
+                if a.get(i) != b.get(i):
+                    faute(f"{i} : ligne d'IDEES.md differente du catalogue (relancer ecrire_idees.py)")
+            # seulement les lignes du catalogue : une idee ajoutee a la main reste ou elle est
+            if [i for i, c in a.items() if MARQUE in c[4]] != [i for i, c in b.items() if MARQUE in c[4]]:
+                faute("IDEES.md : lignes du catalogue dans le mauvais ordre (relancer ecrire_idees.py)")
     return fautes
 
 
