@@ -10,8 +10,8 @@ Personne ne répondra à une question : décide, note ta décision dans ton rapp
    texte » en tête : c'est le plan. Ta mission est une de ses « Missions de construction », précisée par ta fiche de mission
    (`rapports/etape3/preparation/missions/<mission>.md`). En cas de désaccord entre les deux, la fiche de mission l'emporte.
 3. `docs/REGLES_PORTAGE.md` pour tout ce qui peut finir dans le robot.
-4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D139. D135 fixe qui écrit quoi entre les missions (une seule évaluation
-   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137 et D139 donnent les précisions venues des
+4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D139, D141. D135 fixe qui écrit quoi entre les missions (une seule évaluation
+   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137, D139 et D141 donnent les précisions venues des
    deux relectures des fiches de mission.
 
 Si le plan se trompe (un fait du code le contredit), ne le suis pas en silence et ne l'ignore pas non plus : écris l'écart dans
@@ -71,9 +71,12 @@ ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui 
   portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle) : la porte ne tourne que dans une copie provisoire
   du projet. Ne lance jamais non plus `outils/empreintes.py geler` dans le vrai dépôt ni dans ton espace de travail (dans
   une copie provisoire, c'est permis : la porte de la copie l'exige), ni la batterie `outils/tests_pieges.py` sans lettre.
-- Une copie provisoire du projet est un dépôt git à elle : son identité de commit est posée dans la copie seulement
-  (`git -c user.name=… -c user.email=…`, un nom neutre). Jamais de `git config --global`, jamais de dépôt distant, jamais de
-  `git push` depuis une copie ; elle ne contient ni lien, ni vraie donnée de marché, ni rien du scellé.
+- Une copie provisoire du projet est un dépôt git à elle : son identité de commit est posée dans la copie seulement, par
+  `git config user.name …` et `git config user.email …` **sans `--global`**, lancés dans la copie (un nom neutre : la
+  machine à boucles y fait elle-même des commits). Jamais de `git config --global`, jamais de dépôt distant, jamais de
+  `git push` depuis une copie ; elle ne contient ni lien, ni vraie donnée de marché, ni rien du vrai scellé (un petit
+  fichier factice dans `donnees/brut`, `donnees/scelle/s1` et `donnees/scelle/brut` est permis : le gel l'exige), ni les
+  registres d'empreintes du projet (`docs/EMPREINTES*.json` : le gel de la copie les refait).
 
 ## 6. Git
 

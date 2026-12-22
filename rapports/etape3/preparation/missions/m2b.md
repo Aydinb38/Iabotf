@@ -19,7 +19,7 @@ impossible », sauf si la fiche permet une fenêtre qui tient dans ce que M2c di
 hors de portée) ; `labo/portable/variables.py` (la `TABLE`) ; `docs/recherche/catalogue_etape3.json` ;
 `rapports/etape3/preparation/mission_synthese_idees.md` (les règles de vérité : elles valent ici) ; pour chaque hypothèse, ses
 fiches dans la section 3 de `docs/recherche/sources/complement_etape3.md` ; `labo/banc/signaux.py` (règles de l'étape 2) ;
-les décisions D127, D129, D134 à D139.
+les décisions D127, D129, D134 à D139 et D141.
 
 ## Le but
 
@@ -44,7 +44,8 @@ sa tranche, `generable` et ses seuils réglables.
 
 ## Règles de traduction (elles priment)
 
-1. **Rien que la fiche.** Une condition, un sens, une heure viennent de la fiche. Ce que la fiche ne dit pas n'est pas ajouté.
+1. **Rien que la fiche.** Une condition, un sens, une heure viennent de la fiche. Ce que la fiche ne dit pas n'est pas ajouté. Si une
+   seule des conditions de la règle est non testable, l'hypothèse l'est, sauf si la fiche donne aussi la règle sans elle.
 2. **Aucun seuil inventé, aucun souvenir de marché.** Un seuil donné par la source dans une unité que le socle sait lire devient
    `F(valeur, "Nxxx")`. Tout autre seuil est réglable : `R(nom)`, et sa valeur viendra des raretés mesurées. Un seuil en points
    d'une source n'est pas converti de tête : il devient réglable, et la fiche est citée.
@@ -110,7 +111,7 @@ au bot ».
 5. Le tableau famille × tranche, et la liste des tranches et des familles sans signal jouable, avec la raison.
 6. La liste des lots de primitives : pour chacun, ses primitives (phrase précise, colonnes lues, historique nécessaire), les
    hypothèses qui l'attendent, et combien sont à gain « élevé » ou « moyen ».
-7. Le nombre d'alias par famille et par gain attendu, et le nombre de variantes que cela demande (6 par alias).
+7. Le nombre d'alias par famille et par gain attendu, et le nombre de variantes que cela demande (6 par alias, 3 s'il n'a aucun seuil réglable).
 8. `m2b_traduction.json` passe le vérificateur de format ; chaque alias de la table y est, et l'inverse.
 
 ## Interdits (en plus des consignes)

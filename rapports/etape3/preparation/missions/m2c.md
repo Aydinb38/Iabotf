@@ -2,8 +2,8 @@
 
 À relire par le chef de projet au moment du lancement (rapports de M0, M2 et M2b).
 Cette mission se répète : **un lot à la fois**, l'un après l'autre (tous touchent les mêmes fichiers du socle). Le lot, son
-nom, ses primitives et les hypothèses qui l'attendent sont dans le texte qui t'a lancé ; ils viennent du tri de M2b
-(`rapports/etape3/preparation/construction/m2b_traduction.json`).
+nom, ses primitives et les hypothèses qui l'attendent sont dans le texte qui t'a lancé ; ils viennent du rapport de M2b
+(`rapports/etape3/preparation/construction/m2b.md`, liste des lots ; `m2b_traduction.json` ne porte que le nom du lot).
 Équipe : un auteur, un vérificateur au contexte neuf, un réparateur.
 Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m2c_<lot>`, branche `etape3/m2c_<lot>`. Verrou : celui du texte qui
 t'a lancé. MetaTrader 5 : toujours par le lanceur du projet.
@@ -17,8 +17,8 @@ attendu « élevé » ou « moyen »). Sans ces primitives, la réserve d'occasi
 loi) ; `rapports/etape3/preparation/socle_portable.md` ; tout `labo/portable/` (`primitives.py` et `Primitives.mqh`,
 `variables.py`, `generer.py`, `essai_variables.py` et ses `MUTATIONS`, `essais.py`, `mutation.py`) ; le rapport de M0
 (`rapports/etape3/preparation/construction/m0.md` : boucles du socle compilées et gardées, `occ_formats.py`) ; les fiches
-des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etape3.md`) ; les décisions D116, D117, D127, D137
-et D139.
+des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etape3.md`) ; les décisions D116, D117, D127, D137,
+D139 et D141.
 
 ## Règles (elles priment)
 
@@ -47,21 +47,31 @@ et D139.
    les arguments chiffrés viennent de la fiche (cités dans le rapport), ou sont les plus petits choix qui couvrent les
    hypothèses du lot. Pas de variable « au cas où ».
 7. Tu ne touches ni au langage des règles, ni à la table des signaux (c'est M2b qui traduira), ni aux juges, ni à
-   `labo/banc/`. `occ_formats.py` : seulement si une liste de variables y est écrite en dur, et tu le dis.
-   `occ_essais_socle.py` : seulement les comptes de variables qu'il attend (103 en tout, 91 jouables aujourd'hui), s'ils y
-   sont encore écrits en dur, et tu le dis.
+   `labo/banc/`. **Seule exception dans `occ_regles.py`** : si ta primitive manque par construction à des minutes connues
+   d'avance (première ligne de son bloc, hors de sa séance), ajoute sa ligne à la table des absences normales (fiche de
+   M2, définition 2) ; l'essai de M2 la contrôle. `occ_formats.py` : seulement si une liste de variables y est écrite en
+   dur, et tu le dis. `occ_essais_socle.py` (batterie de M0) : seulement ce qui t'empêche de passer, sans rien prouver de
+   moins, et tu le dis — les comptes de variables encore écrits en dur ; le contrôle « MQL5 et primitives : pas un octet
+   changé », qui devient « aucune ligne d'avant n'a été changée ni retirée » (depuis `c61c796`, `primitives.py` et
+   `Primitives.mqh` ne montrent que des ajouts ; les fichiers de `genere/` sont jugés par leur régénération) ; la longueur
+   du petit marché de cette batterie, si elle est encore sous 60 jours civils (une primitive de 30 journées n'y aurait
+   jamais de valeur). Si le réparateur de M0 l'a déjà fait (quatrième ajout à sa fiche), tu n'y touches pas.
 
 ## Ce que tu livres
 
 Les primitives du lot dans `labo/portable/primitives.py` et `Primitives.mqh` ; leurs lignes dans `variables.py` ; une
-contre-épreuve par primitive dans `essai_variables.MUTATIONS` ; les fichiers produits par `generer.py` ;
+contre-épreuve par primitive dans `essai_variables.MUTATIONS` ; si une primitive demande plus de 14 journées, une série
+d'essai d'au moins 60 journées ajoutée à `labo/portable/series.py` ; les fichiers produits par `generer.py` ;
 `rapports/etape3/preparation/socle_portable.json`, que la batterie du socle récrit (tu l'enregistres avec ton lot) ; ton
 rapport `rapports/etape3/preparation/construction/m2c_<lot>.md`.
 
 ## À prouver
 
 1. **Égalité Python = MQL5** dans le vrai MT5 du laboratoire, au bit près, pour chaque variable nouvelle, sur les séries
-   d'essai du socle (pauses, trous, valeurs manquantes, changement d'heure, début d'historique compris).
+   d'essai du socle (pauses, trous, valeurs manquantes, changement d'heure, début d'historique compris). Ces séries ont
+   21 à 37 journées : si une primitive demande plus de 14 journées, ajoute une série d'au moins 60 journées. Le rapport
+   donne, pour chaque variable nouvelle, **le nombre de valeurs présentes comparées** ; zéro sur une variable est un échec
+   (deux valeurs manquantes égales ne prouvent rien). Même règle pour les 100 séries de la preuve 4.
 2. **Contre-épreuve** : chaque primitive abîmée exprès fait échouer son essai.
 3. **Elle ne lit pas l'avenir** : la série coupée, ou changée au hasard, après la bougie `j` donne les mêmes valeurs jusqu'à
    `j`. Et elle n'a pas d'état caché : calculée d'un bloc ou par morceaux avec son historique, mêmes valeurs.

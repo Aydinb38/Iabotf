@@ -15,7 +15,7 @@ priment sur le plan) ; les rapports de M0, M1 et M2 et leur code (`occ_formats.p
 `outils/boucle.py` en entier, `outils/comparer.py`, `outils/essais.py`, `outils/score.py`, `outils/causalite.py` et
 `outils/temoin.py` (leurs minimums de décisions) ; `labo/banc/tour_etape2.py` et le rapport du banc B2b (la mécanique d'un
 tour qui survit aux coupures) ; `docs/recherche/catalogue_etape3.json` et, s'ils existent, le rapport de M2b et
-`m2b_traduction.json` ; les décisions D109, D110, D114, D119, D120, D129 à D131, D133, D135 à D139.
+`m2b_traduction.json` ; les décisions D109, D110, D114, D119, D120, D129 à D131, D133, D135 à D139, D141.
 
 ## Tes fichiers
 
@@ -28,7 +28,7 @@ fabriqué.
 ## Le bac à sable
 
 Tous tes essais tournent dans la **copie provisoire du projet** de M2 (`occ_bac.py` : un dépôt git à elle, avec `docs/` en
-entier ; tu ne modifies pas ce fichier) : données fabriquées par M0 aux vraies dates, compteur d'essais, journal des boucles
+entier sauf les registres d'empreintes, que le gel de la copie refait ; tu ne modifies pas ce fichier) : données fabriquées par M0 aux vraies dates, compteur d'essais, journal des boucles
 et `rapports/` de la copie. Les juges y lancent le bot dans des processus
 neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
 
@@ -39,7 +39,9 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
    contrôle « jugeable » sans aucun gain, liste produite par le bot sur la fenêtre jugée, comparaison par le juge, fermeture,
    rapport du tour, et, à la fermeture, **le résultat et la leçon de chaque hypothèse écrits dans `docs/IDEES.md`**.
    - L'ordre est imposé par M1 : tour ouvert → grille écrite et inscrite par `inscrire_la_grille` (fonction de M1, que tu
-     appelles) → mesure. `occ_mesures` refuse autrement. Tu lui passes aussi `p_connues`, `taux` et `generable` : l'état
+     appelles) → mesure. `occ_mesures` refuse autrement. Tu lui passes aussi `p_connues` (`{(alias, indice): p_ecart_corrigee}` des
+     autres vrais signaux déjà mesurés, jamais la mesure jugée : m1, livrable 4), `taux` et `generable`, et, pour un masque
+     de bruit, ses journées de départ (m1, définition 9) : l'état
      écrit dans un fichier de mesure est celui du jour de la mesure, et ce fichier n'est plus jamais récrit. **L'état qui
      vit est dans la réserve et la couverture.**
    - C'est ici que la règle de M2 rencontre la mesure de M1 (D135) : `occ_tour.py` donne à `occ_mesures` la fonction
@@ -48,14 +50,17 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
    - **Tri rapide** (section 8), avant d'inscrire une grille, sans aucune issue, sur trois mois d'amorce tirés avec une
      graine écrite : jamais vrai, toujours vrai, trop rare, doublon, et la règle des 20 %
      (`occ_regles.condition_de_prix_utile`). **Trop rare** : le compte des trois mois, ramené à la durée de l'amorce, est
-     sous la moitié du minimum d'occasions du critère de M1. **Doublon** : plus de 80 % de minutes communes (la part du
-     critère) avec un signal admis ou placé avant lui dans le tour. En cas de doute, le signal est mesuré. Un signal
+     sous la moitié du minimum d'occasions du critère de M1. **Doublon** : la part du critère (m1, définition 14 : situations de même sens à 300 s
+     près) dépasse 80 % avec un signal admis ; avec un signal placé avant lui dans le tour, il n'est écarté que si **les
+     deux** parts dépassent 80 % (c'est une copie : sinon, si l'autre était refusé, celui-ci ne serait jamais mesuré). Pour
+     « trop rare » et « doublon », on compte la variante la plus fréquente de la grille. En cas de doute, le signal est
+     mesuré. Un signal
      écarté ici a son état et sa raison, et rien n'est compté.
    - `--frequence` : la règle des reculs (6.1, avec le changement D131), sans aucun gain. `--premier` : la reprise du champion
      de l'étape 2. Le tour « ensemble » en mode réserve. Le tour d'information d'une famille sans rien de jouable.
 2. **`occ_reserve.py`** (6.4) : la réserve et `signaux_admis.json` (un signal tout en constantes y figure avec `seuils`
-   vide ; **réserve A vide** : `reserve.json` écrit à zéro, `signaux_admis.json` pas écrit, tour « ensemble » pas ouvert, et
-   la raison est dite) ; il appelle le critère de `occ_critere.py`, recalcule le taux à chaque tour sur les valeurs p de tous les vrais
+   vide ; **réserve A vide** : `reserve.json` écrit à zéro, `signaux_admis.json` pas écrit — et retiré s'il existe d'un tour d'avant, ce qui est dit : son format refuse une liste
+   vide, et le bot de réserve lirait un fichier périmé —, tour « ensemble » pas ouvert, et la raison est dite) ; il appelle le critère de `occ_critere.py`, recalcule le taux à chaque tour sur les valeurs p de tous les vrais
    signaux jouables mesurés, gère les deux cas de doublon (D137), pose « suspendu » et « non essayée », range le niveau B à
    part ; refuse tout nom `bruit_…`.
 3. **`occ_couverture.py`** (6.6, 5.4) :
@@ -67,14 +72,24 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
      correspondante, les lots de primitives encore attendus, le tableau famille × tranche, la règle des reculs, le taux
      retenu (10 %, ou 5 % si l'étalonnage dit `durci`) et la table de pause du bruit (calculée avec le plus grand `q_pause`
      des formes de grille que le plan emploie).
-   - **Budget.** Un tour mesure 120 variantes au plus, bruit compris (12 ; les signaux de bruit sont tirés, avec une graine
-     écrite, parmi les vrais signaux du tour et gardent leur grille). Le plan fait autant de tours qu'il en faut ;
-     remplissage dans l'ordre « élevé », « moyen », « faible ». Une famille qui dépasse un tour continue dans des tours de
-     contenu « complément », jamais juste après son tour de famille. Si le total dépasse 3 000 variantes : (1) les
-     hypothèses « faible » passent à une seule rareté (10 %), donc 3 variantes ; (2) si cela ne suffit pas, les « moyen »
-     aussi (plan, 5.4) ; (3) si cela ne suffit toujours pas, le plafond monte à ce que demandent « élevé » et « moyen », le
-     plan écrit la nouvelle barre, et les hypothèses « faible » qui dépassent sont « non essayée, faute de budget », les
-     moins fréquentes d'abord. Le plan écrit ce qu'il a fait, étape par étape.
+   - **Budget (D141).** Un tour mesure 120 variantes au plus, dont 12 réservées au bruit (les signaux de bruit sont
+     tirés, avec une graine écrite, parmi les vrais signaux du tour et gardent leur grille). Remplissage dans l'ordre
+     « élevé », « moyen », « faible ». Chaque famille de la fiche a son tour de famille ; ce qui dépasse va dans des tours
+     de contenu « complément », qui **peuvent réunir plusieurs familles**, jamais juste après le tour de la même famille.
+     **Le total de l'étape = 120 × le nombre de tours qui mesurent** (familles, compléments, challenger et défi compris) :
+     c'est le plafond que le format du plan exige. Si ce total dépasse 3 000 : (1) les hypothèses « faible » passent à une
+     seule rareté (10 %), donc 3 variantes ; (2) si cela ne suffit pas, **le plafond monte à ce total, jusqu'à 4 200**, et
+     le plan écrit la nouvelle barre (la correction suit le logarithme du nombre : 4,15 écarts-types pour 3 000, 4,23 pour
+     4 200) ; (3) au-delà de 4 200, des hypothèses « faible » deviennent « non essayée, faute de budget », les moins
+     fréquentes d'abord, puis par identifiant à rebours, en gardant au moins un signal dans chacune des treize familles qui
+     en a un ; (4) seulement si « élevé » et « moyen » dépassent à eux seuls 4 200 : les « moyen » passent à une rareté, et
+     si cela ne suffit pas le plafond monte à leur total, avec la barre écrite. Le plan écrit ce qu'il a fait, marche par
+     marche (clé `budget`).
+   - **Nom d'approche d'un tour** : il se déduit de la ligne du tour dans le plan, par une seule fonction de
+     `occ_couverture.py` : « <famille, ou complément n> : <premier alias> à <dernier alias>, <indice> ». Il est donc fixé
+     avant le premier tour et ne change plus. Refaire les mêmes signaux garde le même nom (la machine à boucles interdit
+     une approche après deux échecs identiques : une famille de plusieurs tours ne doit pas se bloquer elle-même, et un nom
+     qui changerait pour y échapper serait une fuite).
    - Ce que le plan fait de chaque état de la traduction : `traduite` → mesurée au tour de sa famille ; `information
      seulement` → mesurée pour information, état « non générable » ; `non testable` → « non essayée », avec sa raison ;
      `attend une primitive` → « non essayée : primitive absente », et **la fin est refusée** si son gain attendu est « élevé »
@@ -95,9 +110,9 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
    `python3 -m labo.experiences.occasions.occ_pieces --juges-du-jour` (programme de M3b ; dans ta batterie, un remplaçant
    qui écrit ce qu'on lui a demandé suffit). **Le contrat de cette commande, écrit de la même façon dans la fiche de M3b** :
    sans argument ; elle lit le champion de l'étape 3 dans l'état de la machine à boucles et les pièces du tour qui l'a
-   couronné, dont le fichier de décisions que `occ_tour.py` garde dans `rapports/etape3/tours/` (même format et même
-   extension que le fichier de décisions du banc de l'étape 2, celui que `outils/temoin.py` et `outils/causalite.py`
-   lisent) ; elle écrit `temoin.json`, `causalite.json` et `rejeu_ticks.json` dans
+   couronné, dont le fichier de décisions que `occ_tour.py` garde sous le nom
+   `rapports/etape3/tours/t<tour>_decisions.npz` (pièce « decisions » du format commun ; même format que celui du banc de
+   l'étape 2 : `rejouer_ticks.lire_decisions` le relit) ; elle écrit `temoin.json`, `causalite.json` et `rejeu_ticks.json` dans
    `rapports/etape3/juges_du_jour/t<tour>/`, **sans** la zone de contrôle. Code 0 : les trois juges acceptent ; 3 : un
    juge refuse (c'est écrit au rapport du tour, le champion reste, la marche continue) ; 1 : panne, à refaire. Elle n'est
    appelée qu'après « AMÉLIORÉ », jamais après la reprise du champion de l'étape 2. La causalité et le témoin sont les
@@ -114,7 +129,8 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
 5. Bruit tenu dehors : jamais dans la réserve, la table des seuils ni une liste ; pause du tour au seuil écrit ; chaîne
    « fautive » : signaux suspendus, puis mêmes grilles remesurées sans rien recompter.
 6. Réserve : planté gagnant en A, porteur en A porteur, bruit dehors, les deux cas de doublon, A qui redescend en B ;
-   **réserve A vide** : `reserve.json` à zéro, pas de `signaux_admis.json`, pas de tour « ensemble », sans erreur. Une
+   **réserve A vide** : `reserve.json` à zéro, pas de `signaux_admis.json`, pas de tour « ensemble », sans erreur ; une
+   réserve qui se vide après avoir été pleine : l'ancien `signaux_admis.json` est retiré. Une
    hypothèse à plusieurs alias a dans la couverture l'état du meilleur.
 7. Tri rapide : un essai par refus (jamais vrai, toujours vrai, trop rare au seuil écrit, doublon au seuil écrit, condition
    de prix vraie plus de 80 % du temps) ; un signal juste au-dessus de chaque seuil est mesuré ; aucun essai compté,

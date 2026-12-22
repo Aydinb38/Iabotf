@@ -10,7 +10,7 @@ Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m3c`, branche `etape3/m
 `rapports/etape3/preparation/missions/CONSIGNES.md` ; `rapports/etape3/preparation/conception_labo.md` en entier (sections
 6.5, 6.6, 8 et 9 surtout : le tableau des essais et les quatre répétitions) ; les rapports de construction `m0.md` à
 `m3b.md` et tout le code de `labo/experiences/occasions/` ; `outils/porte.py` en entier ; `labo/banc/repetition_porte.py` et
-le rapport du banc B2b ; les décisions D099, D118, D120, D124, D130, D132, D133, D135 à D137.
+le rapport du banc B2b ; les décisions D099, D118, D120, D124, D130, D132, D133, D135 à D139, D141.
 
 ## Tes fichiers
 
@@ -22,11 +22,13 @@ elles va dans ton rapport, section « À faire ailleurs », avec l'essai qui le 
 
 Deux copies provisoires du projet, jamais le vrai dépôt.
 
-**Copie A, aux vraies dates.** Elle part de `occ_bac.py` (un dépôt git à elle, `docs/` en entier, `donnees/` neuf), puis :
+**Copie A, aux vraies dates.** Elle part de `occ_bac.py` (un dépôt git à elle, `docs/` sans les registres d'empreintes, `donnees/` neuf
+avec ses petits fichiers factices pour le gel), puis :
 marché fabriqué de M0 aux vraies dates (amorce, fenêtre jugée, zone de contrôle de décembre 2025 à mai 2026, ticks de tous les
 mois jugés, deux indices), écrit depuis le programme appelant ; juges et données gelés **dans la copie** ; portes 1 et 2
 passées **avec enregistrement** sur une étape 2 légère et fabriquée (modèles à suivre : `_pieces_de_l_etape_1`,
-`_etape_2_honnete` et `_franchir` de `outils/tests_pieges.py`) ; `rapports/portes/porte_2.json` enregistré dans le git de la
+`_etape_2_honnete` et `_franchir` de `outils/tests_pieges.py` ; **reprends leur forme, pas leurs dates**, qui sont écrites
+en dur : ici le classement et la qualité couvrent les 13 indices sur les vraies fenêtres) ; `rapports/portes/porte_2.json` enregistré dans le git de la
 copie (la porte 3 le relit et exige la même empreinte des juges). Les tours jugés dont une preuve a besoin (douze tours,
 quatre familles, deux indices pour la limite atteinte) sont ouverts et fermés par `outils/boucle.py` avec des listes du
 moteur : ils n'ont pas besoin des programmes de M3a.

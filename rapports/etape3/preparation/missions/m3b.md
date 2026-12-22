@@ -17,7 +17,7 @@ D124), `outils/stabilite.py`, `outils/reproduire.py`, `outils/rejouer_ticks.py`,
 `outils/scelle.py` (regards sur la zone de contrôle) ; `labo/banc/pieces.py`, les programmes et le rapport du banc B2b
 (fiche du champion, `labo/banc/repetition_porte.py`, lancement d'une porte de plus de deux heures) ; les rapports
 `rapports/etape1/corrections/derniere.md`, `ultime.md` et `limite.md` (changements d'interface) ; les décisions D099, D106,
-D108, D118, D120, D124, D130, D132, D133, D135 à D139.
+D108, D118, D120, D124, D130, D132, D133, D135 à D139, D141.
 
 ## Tes fichiers
 
@@ -26,16 +26,20 @@ batterie), et ton rapport `rapports/etape3/preparation/construction/m3b.md`.
 
 ## Le bac à sable
 
-**Copie A, aux vraies dates.** Elle part de `occ_bac.py` (un dépôt git à elle, `docs/` en entier, `donnees/` neuf), puis :
+**Copie A, aux vraies dates.** Elle part de `occ_bac.py` (un dépôt git à elle, `docs/` sans les registres d'empreintes, `donnees/` neuf
+avec ses petits fichiers factices pour le gel), puis :
 marché fabriqué de M0 aux vraies dates (amorce, fenêtre jugée, zone de contrôle de décembre 2025 à mai 2026, ticks de tous les
 mois jugés, deux indices), écrit depuis le programme appelant ; juges et données gelés **dans la copie** ; portes 1 et 2
 passées **avec enregistrement** sur une étape 2 légère et fabriquée (modèles à suivre : `_pieces_de_l_etape_1`,
-`_etape_2_honnete` et `_franchir` de `outils/tests_pieges.py`) ; `rapports/portes/porte_2.json` enregistré dans le git de la
+`_etape_2_honnete` et `_franchir` de `outils/tests_pieges.py` ; **reprends leur forme, pas leurs dates**, qui sont écrites
+en dur : ici le classement et la qualité couvrent les 13 indices sur les vraies fenêtres) ; `rapports/portes/porte_2.json` enregistré dans le git de la
 copie (la porte 3 le relit et exige la même empreinte des juges). Les tours jugés dont une preuve a besoin (douze tours,
 quatre familles, deux indices pour la limite atteinte) sont ouverts et fermés par `outils/boucle.py` avec des listes du
 moteur : ils n'ont pas besoin des programmes de M3a.
 C'est **toi** qui écris la fabrique de cette copie, dans `occ_essais_pieces.py` (une fonction nommée : M3c la reprendra) ; tu
-ne modifies pas `occ_bac.py`. Dans cette copie, la porte et les juges tournent en vrai, **avec** enregistrement, et le
+ne modifies pas `occ_bac.py`. La fabrique avance par étapes reprenables (une tâche de fond meurt à deux heures), avec des
+chemins relatifs ; la copie, une fois la porte 2 franchie, est **gardée** dans le dossier provisoire et recopiée pour chaque
+essai, puis effacée à la fin de la mission ; ton rapport donne la durée mesurée de la porte 2 dans cette copie. Dans cette copie, la porte et les juges tournent en vrai, **avec** enregistrement, et le
 registre des regards est celui de la copie. Dans le vrai dépôt, `outils/porte.py` ne se lance jamais, même avec
 `--sans-enregistrer` (pour les portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle).
 
@@ -46,9 +50,9 @@ registre des regards est celui de la copie. Dans le vrai dépôt, `outils/porte.
    regardée **une fois**, après le défi) et pour un champion **hérité** (`--herite` : fiche de l'étape 2 recopiée, `etape` à 3,
    rien de réappris, refus si un octet a changé).
    `--juges-du-jour` (la marche de M3a l'appelle ; **même contrat que dans sa fiche**) : sans argument ; elle lit le
-   champion de l'étape 3 dans l'état de la machine à boucles et les pièces du tour qui l'a couronné, dont le fichier de
-   décisions que `occ_tour.py` garde dans `rapports/etape3/tours/` (même format et même extension que le fichier de
-   décisions du banc de l'étape 2, celui que `outils/temoin.py` et `outils/causalite.py` lisent) ; elle écrit
+   champion de l'étape 3 dans l'état de la machine à boucles et les pièces du tour qui l'a couronné, dont le fichier de décisions que `occ_tour.py` garde sous le nom
+   `rapports/etape3/tours/t<tour>_decisions.npz` (pièce « decisions » du format commun ; même format que celui du banc de
+   l'étape 2 : `rejouer_ticks.lire_decisions` le relit) ; elle écrit
    `temoin.json`, `causalite.json` et `rejeu_ticks.json` dans `rapports/etape3/juges_du_jour/t<tour>/`, **sans** la zone de
    contrôle. Code 0 : les trois juges acceptent ; 3 : un juge refuse (c'est écrit au rapport du tour, le champion reste,
    la marche continue) ; 1 : panne, à refaire. Elle n'est appelée qu'après « AMÉLIORÉ », jamais après la reprise du
