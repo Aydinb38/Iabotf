@@ -1,2 +1,11 @@
+# Gros artefacts recalculables : non suivis par git (les scripts les régénèrent).
+*.parquet
+*.npz
+*.npy
+*.pkl
+*.joblib
+*.feather
+*.bin
+*.tmp
 # Coffre de secours de outils/reproduire.py : fichiers retirés le temps d'une relance.
 .hors_d_atteinte/

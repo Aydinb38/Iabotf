@@ -4542,7 +4542,8 @@ def _i_stabilite() -> None:
                  "un ordre daté après la zone de contrôle": juge(True, **_controle(_liste_de_gains((dc, "2026-06-02"), np.r_[gc, 0.01]))),
                  "gains tout faits à la place d'une liste d'ordres": juge(True, controle=list(gc))}
         piege("I11 stabilité : la liste de contrôle doit être datée dans la zone de contrôle et ne pas être recopiée de la recherche",
-              all(r["controle"]["ok"] is False and r["stable"] is False and r["controle"].get("raison") for r in refus.values()) and juge()["controle"]["ok"] is True,
+              all(r["controle"]["ok"] is False and r["stable"] is False and r["controle"].get("raison") for r in refus.values()) and juge()["controle"]["ok"] is True
+              and "recopiée" in str(refus["meilleures journées de la recherche redatées"]["controle"]["raison"]),
               " ; ".join(f"{k} : {str(r['controle'].get('raison'))[:110]}" for k, r in refus.items()))
         gains = juge(champion=list(g))
         debords = {p_: juge(periode=p_) for p_ in (("2021-01-04", "2026-01-15"), ("2018-01-01", "2025-10-01"), ("2021-01-04",), None, "2021")}

@@ -315,7 +315,7 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
             par_indice.setdefault(k.split(" ")[0] if regard[2] is None else None, []).append((k, p))
     with _modifier() as reg:
         regards, quand = reg["regards_controle"], _maintenant()
-        for indice, lues in par_indice.items():
+        for indice, lues in (par_indice or {None: []}).items():       # rien de la zone dans ces plages : une lecture quand même
             def meme(x: dict) -> bool:
                 return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard \
                     and (indice is None or (x.get("indice"), str(x.get("quand"))[:10]) == (indice, quand[:10]))
