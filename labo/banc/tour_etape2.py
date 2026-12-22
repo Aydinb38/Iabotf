@@ -11,10 +11,12 @@ Le PARI est écrit avant la mesure, dans un fichier JSON (ou par les options du 
 `changement` : ce qui a changé d'important si l'approche a déjà échoué. `mesures_en_recul` (noms exacts de boucle.MESURES_SUIVIES,
 trois au plus) et `reculs_acceptes` (la raison) vont ensemble, ou pas du tout. Un recul s'annonce ici ou jamais : une liste qui
 gagne au score mais recule sur une mesure non annoncée ferme le tour « RIEN DE MIEUX », et elle ne revient plus dans l'étape.
+« Avant la mesure » se vérifie au compteur des essais : si un banc de ces mêmes réglages y est déjà (commande directe, tour en pause ou
+coupé puis fermé en PANNE), même sous un autre nom de variante, le tour ne s'ouvre qu'avec les reculs annoncés par le tour d'alors.
 
 Déroulement (aucun journal n'est écrit ici : tout passe par outils/boucle.py, outils/essais.py et outils/comparer.py) :
   1. contrôles avant l'ouverture : variante lisible, variante et code du banc identiques au dernier commit, mois du jeu présents,
-     protocole du champion parmi ceux demandés ;
+     protocole du champion parmi ceux demandés, aucun recul annoncé après avoir vu le résultat ;
   2. `boucle ouvrir` (sans branche : une variante est un fichier de réglages) ; la variante, les indices, les protocoles et le
      nombre de fils sont inscrits au journal avec le pari ;
   3. banc de la variante sur chaque indice et chaque protocole ; `etape2.banc` inscrit TOUS les réglages de la grille au
@@ -34,7 +36,7 @@ Déroulement (aucun journal n'est écrit ici : tout passe par outils/boucle.py, 
 
 COUPURES. Un tour coupé (machine arrêtée, tâche tuée) reste ouvert : --reprendre ID le continue, avec le pari, les indices, les
 protocoles et les fils inscrits à l'ouverture ; toute différence est refusée, un code du banc ou des juges changés aussi. Un banc
-fini pendant ce tour est relu si ses empreintes sont intactes (variante, code, juges, données, décisions, recette, modèles) ; les
+fini pendant ce tour est relu si ses empreintes sont intactes (variante, code, juges, données, rapport, décisions, recette, modèles) ; les
 autres sont refaits. Rien n'est compté deux fois : le compteur reconnaît chaque grille à son empreinte. --pause-apres SECONDES arrête
 proprement après le banc en cours : c'est le moyen de rendre le verrou de la machine régulièrement.
 
@@ -201,6 +203,24 @@ def _controles(v: dict, indices: list[str], protocoles: list[str]) -> tuple[list
     return bancs, champion, juge
 
 
+def _refuser_une_annonce_tardive(v: dict, bancs: list[tuple[str, str]], mesures: list[str]) -> None:
+    """Un recul s'annonce avant d'avoir vu le résultat (D080). Dès qu'un banc de ces réglages est au compteur, seule vaut l'annonce du
+    tour pendant lequel il y est entré la première fois : la même règle que la machine à boucles, qui ne connaît que les listes."""
+    lignes = essais.lire()
+    tours, ouvertures = {t["id"]: t for t in boucle.lire_journal()}, boucle._ouvertures(lignes)
+    for sym, protocole in bancs:
+        vue = etape2.premiere_vue(sym, protocole, v, lignes)
+        if vue is None:
+            continue
+        t = tours.get(lignes[vue].get("tour"))
+        place, empreinte = ouvertures.get((t or {}).get("id"), (vue, None))
+        permis = ((t.get("reculs_annonces") or {}).get("mesures") or []) if place < vue and empreinte == boucle._empreinte_ouverture(t) else []
+        if tard := [str(m) for m in mesures if m not in permis]:
+            ou = f"pendant le tour {t['id']}, qui ne l'annonçait pas" if t else "hors de tout tour"
+            raise Refus(f"recul annoncé trop tard ({', '.join(tard)}) : ces réglages ont déjà été mesurés sur {sym} {protocole} {ou} "
+                        f"({lignes[vue]['quand']}) ; ouvrir le tour sans cette annonce, ou essayer une autre variante")
+
+
 def _annonce(v: dict, indices: list[str], protocoles: list[str], fils: int) -> str:
     """Ce que le tour va mesurer, inscrit au journal des boucles dès l'ouverture (champ « sans_branche ») : la reprise s'y tient."""
     return (f"tour de banc : une variante est un fichier de réglages déjà enregistré, aucun code ne change pendant le tour ; variante {v['nom']} "
@@ -298,6 +318,8 @@ def lancer(pari: dict | None, variante: str, indices: list[str] | None, protocol
         fils = 1 if fils is None else int(fils)
         pari = {k: pari.get(k) for k in (*CHAMPS_DU_PARI, *FACULTATIFS_DU_PARI)}
         controles = _controles(v, indices, protocoles)
+        if isinstance(pari["mesures_en_recul"], (list, tuple)):            # mal écrite, l'annonce est refusée par la machine à boucles
+            _refuser_une_annonce_tardive(v, controles[0], pari["mesures_en_recul"])
         tour = _ouvrir(pari, _annonce(v, indices, protocoles, fils))
         with _seul_sur_le_tour(tour):
             return _derouler(tour, v, pari, indices, protocoles, fils, controles, None, changements_etrangers, pause_apres)

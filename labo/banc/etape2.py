@@ -32,7 +32,9 @@ indice et par protocole. TOUS les réglages de la grille sont pourtant des essai
 (`n_reglages_essayes`) et leurs Sharpe journaliers, rangés du plus petit au plus grand et sans nom (on ne peut donc pas s'en
 servir pour choisir). `banc` les inscrit lui-même au compteur (outils/essais.py), qu'il soit lancé par un tour
 (labo/banc/tour_etape2.py) ou par la commande directe : la grille entière AVANT la mesure, puis une ligne de plus, qui compte
-pour un essai, avec les Sharpe. Le protocole « essai » est refusé quand le compteur est le vrai.
+pour un essai, avec les Sharpe. `officiel` inscrit de même la liste d'ordres qu'il note, avant d'en écrire ou d'en montrer le score :
+la machine à boucles sait ainsi qu'elle a été vue, et refuse un recul annoncé après coup (D080). Le protocole « essai » est refusé
+quand le compteur est le vrai.
 Le score officiel vient du moteur (labo/moteur.py) et du juge (outils/score.py). Tailles : celles que le compte permet
 (`score.plafonner_tailles`, avec le levier de l'indice, D065), écrites dans la liste d'ordres ET dans le fichier des décisions, que relisent le rejeu au tick et
 le témoin au hasard. Les données sont lues par morceaux de trois mois au plus, dans la zone de recherche seulement
@@ -660,8 +662,27 @@ def calculer(sym: str, protocole: str, v: dict, fils: int, dossier: Path) -> tup
     return x["res"], {k: y[ordre] for k, y in x["dec"].items()}
 
 
+def _refuser_le_vrai_compteur(protocole: str) -> None:
+    if protocole == "essai" and essais.JOURNAL.resolve() == VRAI_COMPTEUR.resolve():
+        raise ValueError("le protocole « essai » ne sert qu'à la mise au point : ses chiffres n'entrent pas dans le vrai compteur des "
+                         "essais ; le lancer dans un bac à sable (python3 -m labo.banc.essais_banc --reel)")
+
+
+def _reglages_essayes(sym: str, protocole: str, v: dict) -> str:
+    """Ce qu'un banc essaie, sans le nom de la variante ni ses textes, et sans l'empreinte du code : une variante renommée, ou un
+    commentaire changé dans le code, n'efface pas ce qui a déjà été vu."""
+    x = {k: y for k, y in v.items() if k not in ("nom", "famille", "description")}
+    return f"{sym} {protocole} (réglages {empreinte_variante(x)[:16]})"
+
+
 def _origine(sym: str, protocole: str, v: dict) -> str:
-    return f"banc {v['nom']} {sym} {protocole}"
+    return f"banc {v['nom']} {_reglages_essayes(sym, protocole, v)}"
+
+
+def premiere_vue(sym: str, protocole: str, v: dict, lignes: list[dict]) -> int | None:
+    """Place, dans les lignes du compteur, du premier banc de ces réglages sur cet indice et ce protocole (None : jamais fait)."""
+    return next((i for i, x in enumerate(lignes) if x["genre"] == "variantes" and str(x.get("origine")).startswith("banc ")
+                 and str(x["origine"]).endswith(_reglages_essayes(sym, protocole, v))), None)
 
 
 def _inscrire_la_grille(sym: str, protocole: str, v: dict, empreinte: str, tour: int | None) -> int:
@@ -677,6 +698,18 @@ def _inscrire_les_sharpes(sym: str, protocole: str, v: dict, res: dict, tour: in
         essais.noter(ETAPE, f"{_origine(sym, protocole, v)} : Sharpe des {res['n_reglages_essayes']} réglages", 1, sharpes=res["sharpes_des_reglages"],
                      jours=res["hors_echantillon"]["n_jours"] or None, tour=tour,
                      empreinte=hashlib.sha256(f"{res['empreinte_essai']}|{res['sha256_proposees']}".encode()).hexdigest())
+
+
+def _sans_duree(x):
+    if isinstance(x, dict):
+        return {k: _sans_duree(y) for k, y in x.items() if k not in ("duree_s", "temps_calcul_s", "sha256_contenu")}
+    return [_sans_duree(y) for y in x] if isinstance(x, list) else x
+
+
+def empreinte_du_contenu(rapport: dict) -> str:
+    """Empreinte de tout ce que dit le rapport d'un banc, durées mises à part (elles changent d'un passage à l'autre)."""
+    x = _sans_duree(json.loads(json.dumps(rapport, default=float)))
+    return hashlib.sha256(json.dumps(x, sort_keys=True).encode("utf-8")).hexdigest()
 
 
 @contextlib.contextmanager
@@ -700,11 +733,13 @@ def seul_sur_le_banc(nom_variante: str, sym: str, protocole: str, attendre: bool
 def banc_fini(sym: str, protocole: str, v: dict, fils: int, tour: int) -> dict | None:
     """Rapport d'un banc déjà fini pendant CE tour (avant une coupure, ou par un second programme) ; None s'il est à faire.
 
-    Il n'est relu que si rien n'a changé : variante, code, juges et données (`empreinte_essai`), nombre de fils, décisions, recette et
-    chacun de ses modèles. Ses deux lignes du compteur sont redemandées : déjà là, elles ne sont pas comptées deux fois."""
+    Il n'est relu que si rien n'a changé : variante, code, juges et données (`empreinte_essai`), nombre de fils, chiffres du rapport
+    (`empreinte_du_contenu`), décisions, recette et chacun de ses modèles. Ses deux lignes du compteur sont redemandées : déjà là, elles ne sont pas comptées deux fois."""
     ch = chemins(v["nom"], sym, protocole)
     res = _lire(ch["rapport"])
     if not res or res.get("tour") != tour or res.get("fils") != fils or res.get("empreinte_essai") != empreinte_essai(sym, protocole, v):
+        return None
+    if res.get("sha256_contenu") != empreinte_du_contenu(res):
         return None
     try:
         if _sha256(ch["proposees"]) != res["sha256_proposees"]:
@@ -723,9 +758,7 @@ def banc(sym: str, protocole: str, v: dict, fils: int = 2, tour: int | None = No
     La grille entière est inscrite au compteur des essais AVANT la mesure (une panne ou une coupure ne l'efface pas), puis une
     ligne de plus avec les Sharpe, avant que le résultat soit écrit. `tour` : tour de boucle ouvert, s'il y en a un."""
     t0 = time.time()
-    if protocole == "essai" and essais.JOURNAL.resolve() == VRAI_COMPTEUR.resolve():
-        raise ValueError("le protocole « essai » ne sert qu'à la mise au point : ses chiffres n'entrent pas dans le vrai compteur des "
-                         "essais ; le lancer dans un bac à sable (python3 -m labo.banc.essais_banc --reel)")
+    _refuser_le_vrai_compteur(protocole)
     empreinte = empreinte_essai(sym, protocole, v)
     n = _inscrire_la_grille(sym, protocole, v, empreinte, tour)
     ch = chemins(v["nom"], sym, protocole)
@@ -738,6 +771,7 @@ def banc(sym: str, protocole: str, v: dict, fils: int = 2, tour: int | None = No
                 "sha256_proposees": _sha256(ch["proposees"]), "recette": str(ch["recette"].relative_to(RACINE)),
                 "sha256_recette": _sha256(ch["recette"]), "fils": int(fils), "mois_lus": list(mois_a_lire(sym, protocole)), "n_decisions": int(dec["t_dec"].shape[0]),
                 "empreinte_juges": empreintes.empreinte_globale(), "empreinte_essai": empreinte, "tour": tour, "temps_calcul_s": round(time.time() - t0, 1)})
+    res["sha256_contenu"] = empreinte_du_contenu(res)
     _inscrire_les_sharpes(sym, protocole, v, res, tour)
     _ecrire(ch["rapport"], res)
     return res
@@ -866,26 +900,34 @@ def refaire_la_liste(sym: str, protocole: str, v: dict, sortie: Path, fils: int)
 
 
 def rapport_a_jour(sym: str, protocole: str, v: dict) -> dict:
-    """Rapport du banc de cette version de la variante. Refusé si les décisions ou la recette ont changé depuis qu'il est écrit."""
+    """Rapport du banc de cette version de la variante. Refusé si ses chiffres, les décisions ou la recette ont changé depuis qu'il est écrit."""
     ch = chemins(v["nom"], sym, protocole)
     rapport = _lire(ch["rapport"])
     if not rapport or rapport.get("sha256_variante") != empreinte_variante(v) or rapport.get("sha256_proposees") != _sha256(ch["proposees"]):
         raise ValueError(f"{sym} {protocole} : pas de banc à jour pour cette version de la variante {v['nom']} (relancer la commande « banc »)")
+    if rapport.get("sha256_contenu") != empreinte_du_contenu(rapport):
+        raise ValueError(f"{sym} {protocole} : le rapport du banc a été changé depuis qu'il est écrit (relancer la commande « banc »)")
     recettes.lire(ch["recette"], rapport["sha256_recette"])
     return rapport
 
 
 def officiel(sym: str, protocole: str, v: dict) -> dict:
-    """Liste d'ordres officielle (moteur) et score du juge pour la variante sur un indice, avec le levier de cet indice (D065)."""
+    """Liste d'ordres officielle (moteur) et score du juge pour la variante sur un indice, avec le levier de cet indice (D065).
+
+    La liste est inscrite au compteur (genre « score », avec son empreinte et son Sharpe) avant que rien ne soit écrit ni rendu :
+    dans un tour ou hors d'un tour, coupé ou non, qui a pu voir ce score laisse une trace. Une même liste n'y est qu'une fois."""
+    _refuser_le_vrai_compteur(protocole)
     ch = chemins(v["nom"], sym, protocole)
     rapport_a_jour(sym, protocole, v)
     z = np.load(ch["proposees"])
     dec = {key: z[key] for key in z.files}
     periode = periode_du_juge(sym, protocole)
     table, gardees, infos = table_officielle(sym, dec, periode, f"étape 2 : table officielle {v['nom']} {sym} {protocole}")
+    sc = score.calculer(table, periode, detail=True, levier_max=score.levier_du_compte(sym))
+    essais.noter(ETAPE, f"liste officielle {v['nom']} {sym} {protocole}", 1, sharpes=sc.get("sharpe_jour"), jours=sc.get("n_jours") or None,
+                 empreinte=score.empreinte_table(table), genre="score")
     table.to_parquet(ch["table"], index=False)
     np.savez_compressed(ch["decisions"], **gardees)
-    sc = score.calculer(table, periode, detail=True, levier_max=score.levier_du_compte(sym))
     ok = sc.get("verdict") == "OK"
     res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "protocole": protocole, "variante": v["nom"],
            "sha256_variante": empreinte_variante(v), "periode": list(periode), "table": str(ch["table"].relative_to(RACINE)),

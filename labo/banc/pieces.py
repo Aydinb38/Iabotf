@@ -23,7 +23,7 @@ Avant chaque étape, le rapport du banc, ses décisions et sa recette doivent ê
 
 Code retour. 0 : toutes les pièces sont faites et chaque juge a pu juger, même si sa réponse est non (« ne bat pas le hasard ») ; ces
 réponses sont nommées. 1 : une étape est EN PANNE, nommée avec sa raison : elle a planté, un juge a refusé l'entrée ou n'a pas reconnu
-la liste ou les décisions, le générateur ou la relance ne redonnent pas la liste (`panne`, aussi dans pieces.json). 5 : en pause.
+la liste ou les décisions, un juge n'a pas pu noter (liste rejetée ou trop courte, trop peu de coupes), le générateur ou la relance ne redonnent pas la liste (`panne`, aussi dans pieces.json). 5 : en pause.
 Chaque étape écrit aussi sa durée et sa mémoire au plus haut, programmes lancés par le juge compris (`memoire_go`).
 
 Les réglages voisins. Le champion est une marche en avant : son trade, sa sévérité et son modèle changent d'un pli à l'autre. Ses
@@ -160,7 +160,7 @@ def faire_banc(c: Champion) -> dict:
         raise ValueError("le banc du vrai champion se fait dans un tour de boucle (labo/banc/tour_etape2.py), pas ici")
     etape2.banc(c.sym, c.protocole, c.v, c.fils)
     off = etape2.officiel(c.sym, c.protocole, c.v)
-    return {"ordres": off["moteur"]["ordres"], "verdict": off["score"]["verdict"], "score": off["score"].get("score"), "moteur": off["moteur"]}
+    return {"ordres": off["moteur"]["ordres"], "verdict": off["score"]["verdict"], "raisons": off["score"].get("raisons") or [], "score": off["score"].get("score"), "moteur": off["moteur"]}
 
 
 def faire_generateur(c: Champion) -> dict:
@@ -403,7 +403,7 @@ def en_clair(etape: str, r: dict) -> dict:
             "rejeu": ("tient_au_tick", "memes_ordres_que_le_champion", "score_rapide", "score_au_tick", "raisons"),
             "reproduction": ("identique", "n_ecarts", "raison", "erreur", "duree_s")}
     if etape == "stabilite":
-        return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "controle": r["controle"].get("raison"), "voisins_sans_ordre": r.get("voisins_sans_ordre") or [],
+        return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "raison_des_periodes": r["periodes"].get("raison"), "controle": r["controle"].get("raison"), "voisins_sans_ordre": r.get("voisins_sans_ordre") or [],
                 "voisins": {k: r["voisins"].get(k) for k in ("ok", "raison", "n_voisins", "reglages_sans_les_deux_cotes", "reglages_qui_ne_tiennent_pas", "voisins_invalides", "voisins_perdants")}}
     if etape == "temoin":                                                  # « trades_moyens » ne se compare à rien (outils/temoin.py)
         return {k: r.get(k) for k in cles[etape]} | {"ordres_moyens_des_temoins": {t: (r.get(t) or {}).get("ordres_moyens") for t in ("jour_et_sens", "jour_seul")}}
@@ -412,25 +412,28 @@ def en_clair(etape: str, r: dict) -> dict:
     return {k: r.get(k) for k in cles[etape]} if etape in cles else r
 
 
+COUPES_MANQUANTES = "coupes seulement"               # outils/causalite.py : trop peu de coupes pour conclure
 REPONSES = {"temoin": "bat_le_hasard", "causalite": "causal", "rejeu": "tient_au_tick", "stabilite": "stable"}
 
 
 def panne(etape: str, r: dict) -> str | None:
     """Pourquoi cette étape n'a pas donné sa pièce, None si elle l'a donnée. `r` : réponse de l'étape (`en_clair`). Un juge qui a
-    jugé et répond non n'est pas en panne ; un juge qui a refusé l'entrée, ou qui n'a pas reconnu le champion, l'est."""
+    jugé et répond non n'est pas en panne ; un juge qui a refusé l'entrée, qui n'a pas pu noter, ou qui n'a pas reconnu le champion, l'est."""
+    if etape == "banc" and r["verdict"] != "OK":
+        return f"la liste du banc n'est pas notée par le juge du score : {r['verdict']} {r.get('raisons') or ''}".strip()
     if etape == "generateur" and not (r["memes_decisions_au_bit_pres"] and r["meme_liste_d_ordres"]):
         return f"le générateur ne redonne pas la liste du champion : {r['ecarts'] or 'les ordres diffèrent'}"
     if etape == "temoin" and (r["raison"] or not r["memes_ordres_que_le_champion"]):
         return r["raison"] or "liste non reconnue"
-    if etape == "causalite" and ((r["raison"] or "").startswith("entrée refusée") or not r["memes_decisions_que_le_champion"]):
+    if etape == "causalite" and ((r["raison"] or "").startswith("entrée refusée") or COUPES_MANQUANTES in (r["raison"] or "") or not r["memes_decisions_que_le_champion"]):
         return r["raison"] or "décisions non reconnues"
-    if etape == "rejeu":                                                   # seul un refus sur le score est un verdict
-        autres = [x for x in r["raisons"] or [] if "score au tick" not in x]
+    if etape == "rejeu":                                                   # deux vrais non : le score au tick est négatif, ou bien plus petit que le rapide
+        autres = [x for x in r["raisons"] or [] if not (x.startswith("score au tick négatif ou nul") or (" garde moins de " in x and r.get("score_rapide") is not None))]
         return " ; ".join(autres) or (None if r["memes_ordres_que_le_champion"] else "liste non reconnue")
     if etape == "stabilite":
         v, vides = r["voisins"], r.get("voisins_sans_ordre") or []        # deux voisins qui ne jouent plus se ressemblent : c'est un non
         refuses = [x for x in v["voisins_invalides"] or [] if not any(x.startswith(f"{y} : exactement les gains de « {z} »") for y in vides for z in vides)]
-        return r["raison"] or (v["raison"] if not v["ok"] else None) or (f"voisins invalides : {refuses}" if refuses else None)
+        return r["raison"] or r.get("raison_des_periodes") or (v["raison"] if not v["ok"] else None) or (f"voisins invalides : {refuses}" if refuses else None)
     if etape == "reproduction" and not r["identique"]:
         return f"la relance ne redonne pas la liste : {r['raison'] or r['n_ecarts']}"
     return None

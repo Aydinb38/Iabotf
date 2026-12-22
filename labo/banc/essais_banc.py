@@ -527,7 +527,14 @@ def essai_pannes() -> None:
     refus = "entrée refusée : KeyError : 'iso_b'"
     cas = [("temoin", oui | {"bat_le_hasard": False}, False), ("temoin", oui | {"raison": refus}, True), ("temoin", oui | {"memes_ordres_que_le_champion": False}, True),
            ("causalite", oui | {"causal": False, "raison": "la sortie ne change pas"}, False), ("causalite", oui | {"memes_decisions_que_le_champion": False, "raison": "du 1 au 2 : 3 décisions"}, True),
-           ("causalite", oui | {"raison": refus}, True), ("rejeu", oui | {"raisons": ["score au tick négatif ou nul : -57.600 pb/j"]}, False), ("rejeu", oui | {"raisons": ["mois sans ticks : ['2020-03']"]}, True),
+           ("causalite", oui | {"raison": refus}, True),
+           # relecture B2a, D2 : un juge qui n'a pas pu noter n'a pas répondu non
+           ("banc", {"verdict": "OK"}, False), ("banc", {"verdict": "REJET", "raisons": ["ordres répétés"]}, True), ("banc", {"verdict": "TROP_COURT"}, True),
+           ("causalite", oui | {"causal": False, "raison": "12 coupes seulement (minimum 50)"}, True),
+           ("rejeu", oui | {"raisons": ["score au tick : REJET ['ordres répétés']"], "score_rapide": 1.0}, True), ("rejeu", oui | {"raisons": ["score au tick : TROP_COURT"], "score_rapide": None}, True),
+           ("rejeu", oui | {"raisons": ["le score au tick (0.100 pb/j) garde moins de 50% du score rapide (2.0 pb/j)"], "score_rapide": 2.0}, False),
+           ("rejeu", oui | {"raisons": ["le score au tick (0.100 pb/j) garde moins de 50% du score rapide (None pb/j)"], "score_rapide": None}, True),
+           ("stabilite", oui | {"stable": False, "raison_des_periodes": "trop peu de journées (9) pour 6 périodes", "voisins": voisins}, True), ("rejeu", oui | {"raisons": ["score au tick négatif ou nul : -57.600 pb/j"]}, False), ("rejeu", oui | {"raisons": ["mois sans ticks : ['2020-03']"]}, True),
            ("rejeu", oui | {"memes_ordres_que_le_champion": None}, True), ("stabilite", oui | {"stable": False, "voisins": voisins}, False), ("stabilite", oui | {"raison": refus, "voisins": voisins}, True),
            ("stabilite", oui | {"voisins": voisins | {"voisins_invalides": ["x"]}}, True),
            ("stabilite", oui | {"voisins_sans_ordre": ["a=1", "b=2"], "voisins": voisins | {"voisins_invalides": ["b=2 : exactement les gains de « a=1 » (liste recopiée)"]}}, False),
@@ -565,6 +572,15 @@ def essai_pannes() -> None:
     dire("générateur avec une seule décision de trop : code 1", code == 1 and "décisions contre" in lu["generateur"]["panne"], lu["generateur"]["panne"])
     code, dit = pieces.bilan({"generateur": 1, "temoin": 0, "relances": -9}, {"generateur": lu["generateur"], "temoin": {"bat_le_hasard": False, "panne": None}, "relances": {}})
     dire("la dernière phrase nomme les pannes et les réponses négatives", code == 1 and dit.startswith("EN PANNE : generateur (") and "relances (code -9)" in dit and dit.endswith("non : temoin"), dit)
+    vrai = score.calculer
+    score.calculer = lambda *a, **k: vrai(*a, **k) | {"verdict": "TROP_COURT", "score": None}
+    try:
+        code = lancer("banc")
+    finally:
+        score.calculer = vrai
+    lu = json.loads((c.dossier / "pieces.json").read_text())["etapes"]
+    dire("liste du banc trop courte pour être notée : code 1", code == 1 and "TROP_COURT" in lu["banc"]["panne"], lu["banc"]["panne"])
+    pieces.faire(c, "banc")
     dire("sans panne : PIÈCES FAITES, code 0, et le non est dit", pieces.bilan({"temoin": 0}, {"temoin": {"bat_le_hasard": False}}) == (0, "PIÈCES FAITES. Le juge a répondu non : temoin"))
 
     vus, calculer = [], etape2.calculer
@@ -771,6 +787,7 @@ PARI = {"idee": "B-03", "famille": "mise au point", "approche": "essai du banc s
         "abandon": "une étape du tour échoue", "changement": None, "mesures_en_recul": None, "reculs_acceptes": None}
 
 
+NEUTRE = {"remarque": "champ sans aucun effet : la même liste d'ordres sort de réglages écrits autrement"}
 APPROCHES = {"t1": "contre la hausse hors séance", "t2": "grille répétée sans rien de neuf", "t3": "grille élargie aux trois durées", "t3b": "annonce venue trop tard",
              "t3c": "risque plus petit, prix annoncé d'avance", "t7": "séance principale seulement, durée longue", "t8": "tailles au-dessus du plafond",
              "t4": "position énorme voulue", "t9": "marche aléatoire seule", "t5": "panne provoquée exprès", "t6": "machine arrêtée puis relancée",
@@ -849,8 +866,11 @@ def essai_tour() -> None:
         code = tour_etape2._dire(r3)
     dire("la ligne affichée dit RIEN DE MIEUX, code 0", code == 0 and json.loads(dit.getvalue())["verdict"] == "RIEN DE MIEUX", dit.getvalue().strip()[:200])
     annonce = {"mesures_en_recul": reculs, "reculs_acceptes": "essai de mise au point : gagner plus par jour vaut ce prix"}
-    r3 = _tour("t3b", v, pari=annonce)
-    dire("la même liste représentée avec l'annonce : trop tard, RIEN DE MIEUX", r3["ferme"] and r3["verdict"] == "RIEN DE MIEUX" and r3["decision_du_juge"] is None
+    ouverts = len(boucle.lire_journal())
+    dit = leve(lambda: _tour("t3b", v, pari=annonce), tour_etape2.Refus)
+    dire("les mêmes réglages représentés avec l'annonce : tour non ouvert, trop tard", dit is not None and "trop tard" in dit and len(boucle.lire_journal()) == ouverts, dit)
+    r3 = _tour("t3b", v | NEUTRE, pari=annonce)
+    dire("la même liste venue d'une variante réécrite, avec l'annonce : trop tard, RIEN DE MIEUX", r3["ferme"] and r3["verdict"] == "RIEN DE MIEUX" and r3["decision_du_juge"] is None
          and "déjà été jugée" in boucle.lire_journal()[-1]["sans_candidat"], r3["fermeture"])
     autre = v | {"risque": 0.0045}
     r3 = _tour("t3c", autre, pari=annonce)
@@ -914,6 +934,81 @@ def essai_tour() -> None:
         dire(f"coupure {nom}, tour fermé à la main : grille comptée", coupe is not None and code == 0 and essais.compte(2, tour=t)["n_variantes"] in (n, n + 1), essais.compte(2, tour=t))
     _commande_directe(petite | {"nom": "directe", "risque": 0.002}, n)
     dire("un rapport par tour", sorted(int(f.stem) for f in (etape2.DOSSIER / "tours").glob("*.json")) == [t["id"] for t in boucle.lire_journal()])
+
+
+def essai_apres_coup(t: Path) -> None:
+    """Relecture B2a, D1. Un recul ne s'annonce plus dès que le résultat a pu être vu, par quelque chemin que ce soit."""
+    print("Relecture B2a, D1. Aucun recul accepté après avoir vu le résultat")
+    v = variante("essai_signaux")
+    annonce = {"mesures_en_recul": ["win_rate"], "reculs_acceptes": "essai de mise au point : gagner plus par jour vaut ce prix"}
+    base = t / "bac_apres_coup"
+    with _dans(base):
+        _tour("t1", v | {"trades": [[8.0, 8.0, 7200]], "filtres": ["hors_seance"]}, indices=(BON,))
+
+    def bac(nom: str):
+        return _dans(Path(shutil.copytree(base, t / f"bac_apres_coup_{nom}")))
+
+    def refuse(nom: str, w: dict = v, pari: dict = annonce, **plus) -> None:
+        avant = boucle.JOURNAL.read_bytes(), essais.compte(2)
+        dit = leve(lambda: _tour("t3", w, pari=pari, **plus), tour_etape2.Refus)
+        dire(f"{nom} : tour non ouvert, rien au compteur", dit is not None and "trop tard" in dit and (boucle.JOURNAL.read_bytes(), essais.compte(2)) == avant, dit)
+
+    def couper(cible, nom: str, **plus) -> int:
+        """Tour coupé à l'appel de `cible.nom`, puis fermé en PANNE à la main ; rend son numéro."""
+        sauve = getattr(cible, nom)
+        setattr(cible, nom, lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+        try:
+            leve(lambda: _tour("t3", v, indices=(BON,), **plus), KeyboardInterrupt)
+        finally:
+            setattr(cible, nom, sauve)
+        n = boucle.lire_journal()[-1]["id"]
+        tour_etape2._fermer(n, "PANNE", tour_etape2.chemin_rapport(n), "coupure de la machine")
+        return n
+
+    with bac("commandes"):                                                # chemin 1 : « banc » puis « officiel », hors de tout tour
+        w = v | {"nom": "t3"}
+        etape2.banc(BON, "essai", w, 1)
+        refuse("« banc » lancé avant l'ouverture, puis recul annoncé", indices=(BON,))
+        refuse("les mêmes réglages sous un autre nom et d'autres textes", v | {"famille": "autre", "description": "autre"}, indices=(BON,))
+        sauve, etape2.empreinte_du_code = etape2.empreinte_du_code, lambda: "un commentaire changé dans le code"
+        try:
+            refuse("code du banc changé entre-temps", indices=(BON,))
+        finally:
+            etape2.empreinte_du_code = sauve
+        avant = essais.compte(2)["n_scores"]
+        off = etape2.officiel(BON, "essai", w)
+        etape2.officiel(BON, "essai", w)
+        lignes = [x for x in essais.lire() if x["genre"] == "score" and str(x["origine"]).startswith("liste officielle")]
+        vraie = score.empreinte_table(score.lire_table(etape2.RACINE / off["table"]))
+        dire("« officiel » inscrit la liste au compteur, une seule fois, avec l'empreinte que lit la machine à boucles", [x["empreinte"] for x in lignes[-1:]] == [vraie]
+             and essais.compte(2)["n_scores"] == avant + 1 and abs(lignes[-1]["sharpes"][0] - off["score"]["sharpe_jour"]) < 1e-12, lignes[-1]["origine"])
+        r = _tour("t3", v | NEUTRE, indices=(BON,), pari=annonce)         # réglages réécrits : le tour s'ouvre, la machine reconnaît la liste
+        dire("score vu par « officiel », puis recul annoncé : demandé AMÉLIORÉ, inscrit RIEN DE MIEUX", (r["verdict_demande"], r["verdict"]) == ("AMÉLIORÉ", "RIEN DE MIEUX"), r["raison_de_la_fermeture"])
+        vrai, essais.JOURNAL = essais.JOURNAL, etape2.VRAI_COMPTEUR
+        try:
+            dit = leve(lambda: etape2.officiel(BON, "essai", w), ValueError)
+        finally:
+            essais.JOURNAL = vrai
+        dire("« officiel » : protocole « essai » refusé avec le vrai compteur", dit is not None and "essai" in dit, dit)
+
+    with bac("pause"):                                                    # chemin 2 : pause, lecture du banc, PANNE, réouverture
+        r = _tour("t3", v, pause_apres=0)
+        tour_etape2._fermer(r["tour"], "PANNE", tour_etape2.chemin_rapport(r["tour"]), "coupure de la machine")
+        refuse("tour en pause, win rate lu, fermé en PANNE, puis recul annoncé", indices=(BON, HASARD))
+        r = _tour("t3", v, indices=(BON,))
+        dire("sans annonce, le même tour s'ouvre ; son recul l'annule", (r["verdict_demande"], r["verdict"]) == ("AMÉLIORÉ", "RIEN DE MIEUX"), r["raison_de_la_fermeture"])
+
+    with bac("coupe"):                                                    # chemin 3 : coupé entre la liste officielle et le juge
+        couper(tour_etape2, "juger")
+        refuse("tour coupé après la liste officielle, fermé en PANNE, puis recul annoncé", indices=(BON,))
+        r = _tour("t3", v | NEUTRE, indices=(BON,), pari=annonce)
+        dire("la même liste par des réglages réécrits : RIEN DE MIEUX", (r["verdict_demande"], r["verdict"]) == ("AMÉLIORÉ", "RIEN DE MIEUX"), r["raison_de_la_fermeture"])
+
+    with bac("honnete"):                                                  # une vraie panne ne doit pas coûter son annonce à un tour honnête
+        couper(tour_etape2, "juger", pari=annonce)
+        refuse("une mesure de plus que le premier tour", pari=annonce | {"mesures_en_recul": ["win_rate", "trades_par_jour"]}, indices=(BON,))
+        r = _tour("t3", v, indices=(BON,), pari=annonce)
+        dire("recul annoncé dès le premier tour, coupé par une panne : la même annonce vaut toujours, AMÉLIORÉ", r["verdict"] == "AMÉLIORÉ", r["fermeture"])
 
 
 def _ouvertures_retouchees(petite: dict) -> None:
@@ -1114,6 +1209,16 @@ def essai_coupures(t: Path) -> None:
             dire(f"{nom} : le programme est bien mort, seul ce qui manquait est refait", os.WIFSIGNALED(statut) and refaits == attendus and r["ferme"], (refaits, r["fermeture"]))
             comparer(nom, b)
 
+    # relecture B2a, D4 : des lignes du compteur perdues dans la coupure (compteur remis par git, par exemple) sont remises
+    with _dans(bac("lignes_perdues")) as b:
+        mener(pause_apres=0)
+        lignes = essais.JOURNAL.read_text(encoding="utf-8").splitlines(keepends=True)
+        gardees = [x for x in lignes if f"banc t6 {BON}" not in x]
+        essais.JOURNAL.write_text("".join(gardees), encoding="utf-8")
+        mener(reprendre=2)
+        dire("deux lignes du compteur effacées pendant la coupure : elles sont remises", len(lignes) - len(gardees) == 2, len(lignes) - len(gardees))
+        comparer("lignes du compteur perdues puis remises", b, dans_l_ordre=False)
+
     with _dans(bac("pauses")) as b:
         r, n = mener(pause_apres=0), 1
         dire("pause demandée : tour ouvert, code 5", tour_etape2._dire(r) == 5 and not r["ferme"] and not (boucle.lire_journal()[-1].get("verdict")), r["fermeture"])
@@ -1153,6 +1258,22 @@ def essai_coupures(t: Path) -> None:
             f.write_bytes(sauve + b"\n")
             dire(f"{nom} retouché pendant la coupure : banc refait", etape2.banc_fini(BON, "essai", v, 1, 2) is None)
             f.write_bytes(sauve)
+        texte = ch["rapport"].read_text(encoding="utf-8")                  # relecture B2a, D3 : un chiffre du rapport retouché
+        for nom, cle, faux in (("score", "score_pb", -5.0), ("nombre de trades", "n_trades", 0)):
+            x = json.loads(texte)
+            x["hors_echantillon"][cle] = faux
+            etape2._ecrire(ch["rapport"], x)
+            dire(f"{nom} retouché dans le rapport du banc : banc refait, liste officielle refusée", etape2.banc_fini(BON, "essai", v, 1, 2) is None
+                 and "changé" in (leve(lambda: etape2.rapport_a_jour(BON, "essai", v), ValueError) or ""))
+        ch["rapport"].write_text(texte, encoding="utf-8")
+        mois = jeu.chemin(BON, 2020, 3)                                    # relecture B2a, D4 : les données ont changé pendant la coupure
+        octets = mois.read_bytes()
+        try:
+            mois.write_bytes(octets + b"x")
+            dire("un mois du jeu de données changé pendant la coupure : banc refait", etape2.banc_fini(BON, "essai", v, 1, 2) is None)
+        finally:
+            mois.write_bytes(octets)
+        dire("tout est remis comme avant : relu", etape2.banc_fini(BON, "essai", v, 1, 2) is not None)
         # coupé entre l'inscription du champion et celle du tour : la machine ne peut pas le voir, la reprise le dit
         etat = boucle.lire_etat()
         etat["champions"]["2"]["tour"] = 2
@@ -1290,7 +1411,7 @@ def main() -> int:
             tous = {"coupures": lambda: essai_coupures(t), "liste": essai_liste_officielle, "ia": essai_ia, "journees": essai_journees, "levier": essai_petit_levier,
                     "spread": essai_spread, "silence": essai_silence, "fin_de_source": lambda: essai_fin_de_source(t), "recette": lambda: essai_recette(t),
                     "pieces": essai_pieces, "pannes": essai_pannes, "familles": essai_familles, "duree": essai_duree, "capital": essai_capital,
-                    "classement": essai_classement, "tour": essai_tour, "git": lambda: essai_git(t)}
+                    "classement": essai_classement, "tour": essai_tour, "apres_coup": lambda: essai_apres_coup(t), "git": lambda: essai_git(t)}
             for nom in sys.argv[2:] if sys.argv[1:2] == ["--seulement"] else tous:
                 debut = time.time()
                 tous[nom]()
