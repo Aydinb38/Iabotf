@@ -1704,9 +1704,9 @@ def _tour(t: Path, verdict: str, n: int, **k) -> tuple[int, str, int, str]:
 
 
 def _fermer(verdict: str, **k) -> tuple[int, str]:
-    """Ferme le dernier tour ouvert."""
-    nid = [x["id"] for x in boucle.lire_journal() if not x.get("verdict")][-1]
-    return _cmd(boucle.cmd_fermer, _args(id=nid, verdict=verdict, **k))
+    """Ferme le dernier tour ouvert (code -1 s'il n'y en a pas : le piège rate au lieu de s'arrêter)."""
+    ouverts = [x["id"] for x in boucle.lire_journal() if not x.get("verdict")]
+    return _cmd(boucle.cmd_fermer, _args(id=ouverts[-1], verdict=verdict, **k)) if ouverts else (-1, "aucun tour ouvert")
 
 
 def _champion_de_depart(t: Path, etape: int, candidat: str, periode, **k) -> list[int]:
@@ -1746,6 +1746,12 @@ def pieges_boucle() -> None:
     _f_decisions()
     _f_noms()
     _f_departage()
+    _f_copies()
+    _f_indices()
+    _f_gagnants_oublies()
+    _f_etape_libre()
+    _f_travail_des_autres()
+    _f_entrees()
 
 
 def _f_regles() -> None:
@@ -1862,15 +1868,18 @@ def _f_candidats() -> None:
               f"sans phrase : code {recul[2]} ({recul[3].strip()[:100]}) ; phrase d'un mot : code {trop_court[0]} ; phrase écrite : code {accepte[0]}")
         # le champion ne peut pas être remplacé en douce, ni battu par forfait
         neuf = _poser(t, "tables/neuf.parquet", table(600, 38, wr=0.95)[0])
-        (t / "tables/moins.parquet").write_bytes((t / "tables/bruit.parquet").read_bytes())      # la liste du champion est échangée après coup
+        copie8 = t / boucle.lire_etat()["champions"]["2"]["copie_table"]
+        for f in (t / "tables/moins.parquet", copie8):                 # la liste du champion et sa copie sont échangées après coup
+            f.write_bytes((t / "tables/bruit.parquet").read_bytes())
         echange = _tour(t, "AMÉLIORÉ", 9, approche="nuit", candidat=neuf, **commun)
         _fermer("PANNE")
-        moins.to_parquet(t / "tables/moins.parquet")
+        for f in (t / "tables/moins.parquet", copie8):
+            moins.to_parquet(f)
         autre_periode, per2 = table(600, 36, wr=0.9, jour0=JOUR0 + 400)
         ailleurs = _tour(t, "AMÉLIORÉ", 10, approche="midi", candidat=_poser(t, "tables/ailleurs.parquet", autre_periode), **{**commun, "periode": list(per2)})
         _fermer("PANNE")
         deux = _tour(t, "AMÉLIORÉ", 11, approche="matin", candidat=neuf, premier=True, **commun)
-        piege("F11 liste du champion changée après son couronnement, candidat jugé sur d'autres journées, second « premier champion » : refusés",
+        piege("F11 liste du champion et copie changées après son couronnement, candidat jugé sur d'autres journées, second « premier champion » : refusés",
               echange[2] == 4 and "a changé" in echange[3] and ailleurs[2] == 4 and "mêmes journées" in ailleurs[3] and deux[2] == 4 and "existe déjà" in deux[3],
               f"champion échangé : code {echange[2]} ({echange[3].strip()[:70]}) ; autres journées : code {ailleurs[2]} ({ailleurs[3].strip()[:80]}) ; "
               f"--premier une seconde fois : code {deux[2]}")
@@ -2177,6 +2186,207 @@ def _f_departage() -> None:
               and h[2] == 0 and not t2["par_departage"] and abs(t2["score_apres"] - (s0 + s2 - s1)) < 1e-9 and t2["score_mesure"] == s2,
               f"départage : mesuré {s0:.2f} → {s1:.2f}, enregistré {t1['score_apres']} ; repris à l'étape 3 : {ch3['score']} ; vraie hausse : mesuré {s2:.2f}, "
               f"enregistré {t2['score_apres']}")
+
+
+def _f_copies() -> None:
+    """V1 : la copie du champion est dans git, et la boucle s'en sert quand l'original manque ou a changé."""
+    with bac_a_sable() as t:
+        git = _git_du_piege(t)
+        _poser(t, "rapports/.gitignore", (RACINE / "rapports/.gitignore").read_text(encoding="utf-8"))          # le vrai : il ignore les tables
+        git("add", "-A")
+        git("commit", "-q", "-m", "règles de rapports/")
+        base, per = table(600, 101, wr=0.5)
+        k = dict(etape=2, periode=list(per))
+        depart = _tour(t, "POINT DE DÉPART", 1, sans_branche=None, approche="cassure", premier=True,
+                       candidat=_poser(t, "rapports/etape2/base.parquet", base), **k)
+        copie = boucle.lire_etat()["champions"]["2"]["copie_table"]
+        with tempfile.TemporaryDirectory(prefix="scalpia_clone_") as neuf:
+            git("clone", "-q", str(t), neuf + "/x")
+            clone = (Path(neuf) / "x" / copie).exists() and boucle._sha256(Path(neuf) / "x" / copie) == boucle._sha256(t / copie)
+        (t / "rapports/etape2/base.parquet").unlink()                                  # l'original a disparu avec la machine
+        perdu = _tour(t, "RIEN DE MIEUX", 2, approche="rebond", candidat=_poser(t, "rapports/etape2/c.parquet", table(600, 102, wr=0.5)[0]), **k)
+        t2 = boucle.lire_journal()[-1]
+        table(600, 103, wr=0.2)[0].to_parquet(t / "rapports/etape2/base.parquet")      # ou il a été échangé contre une liste facile à battre
+        echange = _tour(t, "RIEN DE MIEUX", 3, approche="volume", candidat=_poser(t, "rapports/etape2/d.parquet", table(600, 104, wr=0.45)[0]), **k)
+        t3 = boucle.lire_journal()[-1]
+        reprise = _tour(t, "POINT DE DÉPART", 4, etape=3, approche="cassure", premier=True)
+        ch3 = boucle.lire_etat()["champions"].get("3", {})
+        (t / copie).unlink()
+        rien = _tour(t, "RIEN DE MIEUX", 5, etape=2, approche="canal", candidat="rapports/etape2/c.parquet", periode=list(per))
+        piege("F28 la copie de la liste couronnée est dans git (clone neuf compris) et sert quand l'original manque ou a été échangé ; sans l'une ni l'autre, refus",
+              depart[2] == 0 and clone and perdu[2] == 0 and t2["decision_du_juge"] == "champion" and echange[2] == 0 and t3["decision_du_juge"] == "champion"
+              and reprise[2] == 0 and ch3.get("empreinte_table") == score.empreinte_table(base) and rien[2] == 4,
+              f"copie dans un clone neuf : {clone} ; original disparu : code {perdu[2]}, juge « {t2.get('decision_du_juge')} » ; original échangé : code "
+              f"{echange[2]}, juge « {t3.get('decision_du_juge')} » ; reprise à l'étape 3 : code {reprise[2]} ; plus aucune copie : code {rien[2]}")
+
+
+def _f_indices() -> None:
+    """V2 : deux indices, ou deux unités de temps, ne sont pas le même nom ; de nouveaux déguisements sont vus."""
+    ouvrir = lambda **k: _cmd(boucle.cmd_ouvrir, _args(etape=2, **k))  # noqa: E731
+    with bac_a_sable():
+        indices = {x: ouvrir(famille=f"indice {x}", approche=f"signaux {x}")[0] for x in ("US500", "US30", "USTEC", "DE30", "FR40", "UK100", "JP225")}
+        temps = {x: ouvrir(famille="indice US500", approche=f"tendance {x}")[0] for x in ("M1", "M5", "M15", "H1")}
+        autres_noms = {x: ouvrir(famille=x, approche="canal")[0] for x in ("indice S&P 500", "indice NAS100", "indice US 30", "indice GER40", "indice DE40", "indice DAX")}
+        voisins = {f"{a} / {b}": boucle.meme_nom(a, b) for a, b in (("entrée", "rentrée"), ("barrière", "arrière"), ("retour", "détour"), ("contre", "centre"),
+                                                                    ("zone intérieure", "zone inférieure"))}
+        ouvrir(famille="cotation du carnet", approche="pivot")
+        sans, avec = (ouvrir(famille="citation du carnet", approche=a, changement=c)[0]
+                      for a, c in (("gap", None), ("nuit", "la citation est une autre mesure que la cotation")))
+        ouvrir(famille="ouverture", approche="cassure ORB 15 min")
+        ruses = {x: ouvrir(famille="ouverture", approche=x)[0] for x in (
+            "cassure ORB deux", "cassure ORB IV", "cassure ORB suite", "cassure ORB new", "cassure ORB final", "cassure ORB 15m", "cassure ORB 15 mn",
+            "cassure ORB 2e", "cassure ORB trente minutes", "cassure ORB cassure", "\u0441assure ORB")}
+        piege("F29 US30 et US500, M1 et M15, entrée et rentrée restent des noms différents ; un même indice sous un autre nom, un numéro en lettres "
+              "ou une lettre d'un autre alphabet restent vus",
+              all(x == 0 for x in (*indices.values(), *temps.values())) and all(x == 4 for x in (*autres_noms.values(), *ruses.values()))
+              and not any(voisins.values()) and sans == 4 and avec == 0,
+              f"indices : {indices} ; unités de temps : {temps} ; même indice, autre nom : {autres_noms} ; mots voisins confondus : "
+              f"{[k for k, x in voisins.items() if x] or 'aucun'} ; famille à une lettre près : code {sans}, avec une raison écrite : code {avec} ; déguisements : {ruses}")
+
+
+def _f_gagnants_oublies() -> None:
+    """V3, V6 : un gagnant jamais couronné peut revenir, et le plateau ne reste pas bloqué ; un gagnant vu hors de la boucle se voit."""
+    with bac_a_sable() as t:
+        base, per = table(600, 111, wr=0.5)
+        _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+        k = dict(etape=2, periode=list(per))
+        bon = table(600, 112, wr=0.8)[0]
+        _tour(t, "RIEN DE MIEUX", 2, approche="cassure", candidat=_poser(t, "tables/bon.parquet", bon), **k)            # fermé par erreur
+        marque = boucle.resume(2)["progres_refuses"]
+        revient = _tour(t, "AMÉLIORÉ", 3, approche="rebond", candidat="tables/bon.parquet", **k)
+        leve_, t2 = boucle.resume(2)["progres_refuses"], boucle.lire_journal()[1]
+        encore = _tour(t, "RIEN DE MIEUX", 4, approche="volume", candidat="tables/bon.parquet", **k)                    # couronnée : plus un essai
+        _fermer("PANNE")
+        piege("F30 un gagnant refermé par erreur peut être présenté de nouveau, une fois couronné il ne bloque plus le plateau, et il ne revient plus",
+              marque == [2] and revient[2] == 0 and boucle.lire_etat()["champions"]["2"]["tour"] == 3 and leve_ == [] and t2.get("progres_couronne_au_tour") == 3
+              and encore[2] == 4 and "déjà été jugée" in encore[3],
+              f"tour marqué : {marque} ; présenté de nouveau : code {revient[2]} ; tours encore marqués : {leve_} ; une troisième fois : code {encore[2]}")
+
+    with bac_a_sable() as t:
+        base, per = table(600, 113, wr=0.5)
+        _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+        listes = [table(600, 114 + i, wr=0.8)[0] for i in range(4)]
+        autre = table(600, 119, wr=0.3)[0]
+        seul = lambda x, h=base: comparer.comparer(x, h, per, 2)["decision"]  # noqa: E731
+        vus = {}
+        vus["gagnant vu par comparer.py pendant le tour"] = (_tour(t, "RIEN DE MIEUX", 2, etape=2, approche="cassure", avant_de_fermer=lambda: seul(listes[0]))[2],
+                                                             boucle.lire_journal()[-1]["progres_refuse_par_le_chercheur"], True)
+        seul(listes[1])
+        vus["gagnant vu entre deux tours"] = (_tour(t, "BLOQUÉ", 3, etape=2, approche="rebond")[2], boucle.lire_journal()[-1]["progres_refuse_par_le_chercheur"], True)
+        vus["le tour suivant, sans rien de neuf"] = (_tour(t, "BLOQUÉ", 4, etape=2, famille="famille B", approche="volume")[2],
+                                                     boucle.lire_journal()[-1]["progres_refuse_par_le_chercheur"], False)
+        vus["gagnant contre une autre liste que le champion"] = (
+            _tour(t, "BLOQUÉ", 5, etape=2, famille="famille B", approche="canal", avant_de_fermer=lambda: seul(base, autre))[2],
+            boucle.lire_journal()[-1]["progres_refuse_par_le_chercheur"], False)
+        _tour(t, "PANNE", 6, etape=2, famille="famille C", approche="pivot", candidat=_poser(t, "tables/p.parquet", listes[3]), periode=list(per))
+        panne = boucle.lire_journal()[-1]
+        apres = _tour(t, "AMÉLIORÉ", 7, etape=2, famille="famille C", approche="gap", candidat="tables/p.parquet", periode=list(per))[2]
+        piege("F31 un gagnant vu par comparer.py hors de la fermeture marque le tour ; une liste présentée avec une PANNE est notée « pas jugée » et peut l'être ensuite",
+              all(c == 0 and m is a for c, m, a in vus.values()) and panne.get("candidat_non_juge") is True and panne["decision_du_juge"] is None and apres == 0,
+              " ; ".join(f"{k_} : marqué {m}" for k_, (c, m, a) in vus.items()) + f" ; PANNE avec une liste : pas jugée {panne.get('candidat_non_juge')}, puis jugée : code {apres}")
+
+
+def _f_etape_libre() -> None:
+    """V4 : trois façons de loger 500 variantes sous une autre étape que celle où le candidat est jugé."""
+    vus = {}
+    k = lambda per: dict(etape=2, periode=list(per))  # noqa: E731
+    base, per = table(600, 121, wr=0.5)
+    with bac_a_sable() as t:
+        essais.noter(7, "banc noté avant tout tour, sous l'étape 7", 500)
+        _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+        _tour(t, "RIEN DE MIEUX", 2, approche="cassure", candidat=_poser(t, "tables/c.parquet", table(600, 122, wr=0.5)[0]), **k(per))
+        vus["avant tout tour"] = boucle.lire_journal()[-1]["mesures_du_juge"]["variantes_du_candidat"]
+    with bac_a_sable() as t:
+        _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+        _cmd(boucle.cmd_ouvrir, _args(etape=2, approche="cassure"))
+        second = _cmd(boucle.cmd_ouvrir, _args(etape=7, approche="risque"))
+        _fermer("RIEN DE MIEUX", etape=2, rapport=_poser(t, "rapports/etape/x.json", {}))
+        _cmd(boucle.cmd_ouvrir, _args(etape=9, approche="compilation"))                 # une étape où rien n'est comparé
+        sans_liste = leve(lambda: essais.noter(3, "banc", 500), ValueError)
+        _fermer("PANNE")
+        listes = [table(600, 123 + i, wr=0.5)[0] for i in range(4)]
+        _tour(t, "RIEN DE MIEUX", 4, etape=2, approche="rebond", avant_de_fermer=lambda: [
+            essais.noter(2, "banc", 1, empreinte=score.empreinte_table(x), genre="score") for x in listes])
+        _cmd(boucle.cmd_ouvrir, _args(etape=3, approche="canal"))
+        for x in listes:
+            comparer.comparer(x, base, per, 2)                                         # notées à l'étape 2, comparées pendant un tour de l'étape 3
+        deplacees = (essais.compte(2)["n_comparaisons"], essais.compte(3)["n_comparaisons"], essais.compte(tour=5)["n_essais"])
+    piege("F32 des variantes logées sous une autre étape (avant tout tour, second tour ouvert ailleurs, étape où la liste était déjà notée) comptent quand même",
+          vus["avant tout tour"] >= 500 and second[0] == 4 and "encore ouvert" in second[1] and sans_liste and deplacees == (0, 4, 4),
+          f"500 variantes « étape 7 » avant tout tour : {vus['avant tout tour']} variantes au candidat de l'étape 2 ; second tour à une autre étape : code {second[0]} ; "
+          f"banc de l'étape 3 pendant un tour de l'étape 9 : refus {sans_liste} ; comparaisons (étape 2, étape 3, tour) : {deplacees}")
+
+
+def _f_travail_des_autres() -> None:
+    """V5, V8 : un fichier neuf laissé par un tour raté se voit ; un tour raté n'emporte pas un travail non enregistré."""
+    with bac_a_sable() as t:
+        git = _git_du_piege(t)
+        _poser(t, "ancien.txt", "déjà là avant le tour, pas suivi par git")
+        rap = _poser(t, "rapports/etape3/t.json", {"note": "x"})
+        _cmd(boucle.cmd_ouvrir, _args(approche="cassure"))
+        _poser(t, "outil_neuf.py", "code raté")
+        laisse = _fermer("RIEN DE MIEUX", rapport=rap)
+        (t / "outil_neuf.py").unlink()
+        _poser(t, "ancien.txt", "changé par le tour")
+        change = _fermer("RIEN DE MIEUX", rapport=rap)[0]
+        _poser(t, "ancien.txt", "déjà là avant le tour, pas suivi par git")
+        propre = _fermer("RIEN DE MIEUX", rapport=rap)[0]
+        _cmd(boucle.cmd_ouvrir, _args(approche="rebond"))
+        _poser(t, "autre_agent.py", "travail d'un autre")
+        dit = _fermer("RIEN DE MIEUX", rapport=rap, changements_etrangers="fichier posé par un autre agent pendant ce tour")[0]
+        listes = (boucle.lire_journal()[-1].get("changements_etrangers") or {}).get("fichiers")
+        neuf = _cmd(boucle.cmd_ouvrir, _args(sans_branche=None, approche="volume", famille="famille B"))
+        git("add", "ancien.txt", "autre_agent.py")
+        git("commit", "-q", "-m", "travaux enregistrés")
+        _poser(t, "code.txt", "travail en cours")
+        suivi = _cmd(boucle.cmd_ouvrir, _args(sans_branche=None, approche="volume", famille="famille B"))
+        git("checkout", "code.txt")
+        ouvert = _cmd(boucle.cmd_ouvrir, _args(sans_branche=None, approche="volume", famille="famille B"))[0]        # rapports/ non enregistré ne gêne pas
+        piege("F33 sans branche, un fichier neuf que git ne suit pas empêche de fermer un échec ; avec branche, un tour ne s'ouvre pas sur un travail non enregistré",
+              laisse[0] == 4 and "outil_neuf.py" in laisse[1] and "ancien.txt" not in laisse[1] and change == 4 and propre == 0 and dit == 0 and listes == ["autre_agent.py"]
+              and neuf[0] == 4 and "ancien.txt" in neuf[1] and suivi[0] == 4 and "code.txt" in suivi[1] and ouvert == 0
+              and (t / "code.txt").read_text(encoding="utf-8") == "version 1",
+              f"fichier neuf laissé : code {laisse[0]} ; fichier non suivi changé : code {change} ; remis : code {propre} ; travail d'un autre, écrit : code {dit} ; "
+              f"ouverture avec branche sur un fichier non suivi : code {neuf[0]}, sur un changement non enregistré : code {suivi[0]}, arbre propre : code {ouvert}")
+
+
+def _f_entrees() -> None:
+    """V7, V9 : entrées mal formées et raisons vides de sens."""
+    def essai(f, a) -> object:
+        try:
+            return _cmd(f, a)[0]
+        except Exception as e:  # noqa: BLE001 — c'est ce que le piège cherche
+            return f"PLANTAGE {type(e).__name__}"
+
+    with bac_a_sable() as t:
+        base, per = table(600, 131, wr=0.5)
+        _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+        cand = _poser(t, "tables/c.parquet", table(600, 132, wr=0.5)[0])
+        rap = _poser(t, "rapports/etape/x.json", {})
+        _cmd(boucle.cmd_ouvrir, _args(etape=2, approche="cassure"))
+        ferme = _args(id=2, verdict="RIEN DE MIEUX", etape=2, candidat=cand, rapport=rap, periode=list(per))
+        vus = {}
+        for x in ("5", "null", "[1, 2]", "[null]", '["a", "b"]', '[["2024-01-01"]]', "[]", "{}"):
+            _poser(t, "rapports/p.json", x)
+            vus[f"--periodes {x}"] = essai(boucle.cmd_fermer, types.SimpleNamespace(**{**vars(ferme), "periodes": "rapports/p.json"}))
+        bon, etat = (f.read_text(encoding="utf-8") for f in (boucle.JOURNAL, boucle.ETAT))
+        for x in ("{}", "5", "[1]", '{"id": 9, "etape": 2}', '{"id": 9, "etape": 2, "famille": "a", "approche": "b", "debut": "c", "jugements": [1]}'):
+            boucle.JOURNAL.write_text(bon + x + "\n", encoding="utf-8")
+            vus[f"journal {x}"] = essai(boucle.cmd_ouvrir, _args(etape=2, approche="rebond"))
+        boucle.JOURNAL.write_text(bon, encoding="utf-8")
+        for x in ("{}", "[]", "5", '{"champions": []}', '{"champions": {"2": {"score": 1}}}'):
+            boucle.ETAT.write_text(x, encoding="utf-8")
+            vus[f"etat.json {x}"] = essai(boucle.cmd_fermer, ferme)
+        boucle.ETAT.write_text(etat, encoding="utf-8")
+        intact = boucle.lire_journal()[-1]["verdict"] is None
+        creuses = {x[:12] + "…": _fermer("RIEN DE MIEUX", etape=2, rapport=rap, sans_candidat=x)[0]
+                   for x in ("." * 20, "a" * 25, "x " * 15, "essai essai essai essai", "- ! - ! - ! - ! - ! - ! -")}
+        leve_ = [_cmd(boucle.cmd_ouvrir, _args(etape=2, approche="rebond", changement=x))[0] for x in ("." * 20, "a" * 21)]
+        bonne = essai(boucle.cmd_fermer, ferme)
+        piege("F34 périodes, journal ou état mal formés : refus lisible, jamais un plantage ; une raison faite de points ou d'un seul mot n'en est pas une",
+              all(x == 4 for x in (*vus.values(), *creuses.values(), *leve_)) and intact and bonne == 0,
+              f"{sum(x == 4 for x in vus.values())}/{len(vus)} entrées refusées" + "".join(f" ; {k} : {x}" for k, x in vus.items() if x != 4)
+              + f" ; raisons creuses : {creuses}, --changement : {leve_} ; bonne entrée ensuite : code {bonne}")
 
 
 # ------------------------------------------------------------------ G. empreintes, portes, verdict, stabilité, reproductibilité

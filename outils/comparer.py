@@ -131,7 +131,8 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         return res
 
     try:
-        etape = res["etape"] = essais.etape_du_tour(etape, tour, _empreinte(tr_candidat), _empreinte(tr_champion))[0]
+        etape, tour_ouvert = essais.etape_du_tour(etape, tour, _empreinte(tr_candidat), _empreinte(tr_champion))
+        res["etape"] = etape
         essais.lire()
         annonce = None if score_officiel is None else float(score_officiel)
         if annonce is not None and not np.isfinite(annonce):
@@ -192,7 +193,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         res["par_departage"] = True
     else:
         rendre("champion", "pas d'amélioration au-delà du bruit")
-    essais.inscrire_decision(etape, sc["empreinte_table"], sh["empreinte_table"], res["decision"], res["par_departage"])
+    essais.inscrire_decision(etape, sc["empreinte_table"], sh["empreinte_table"], res["decision"], res["par_departage"], tour=tour_ouvert)
     res.update({
         "comparaison": {"ecart_croissance_pb": cmp_["ecart_moyen"] * score.PB, "borne_basse_pb": cmp_["borne_basse"] * score.PB,
                         "p_valeur": cmp_["p_valeur"], "p_ajustee": cmp_["p_ajustee"], "seuil": cmp_["seuil"],
