@@ -1075,6 +1075,9 @@ def _classement(d: Path, m: dict, racine: Path):
     _exiger(premier in rangs and second in rangs and premier != second, f"premier {premier!r} et challenger {second!r} doivent être deux indices classés")
     _exiger(horaires.nom_fusion(m["symbole"]) == premier, f"le champion joue {m['symbole']}, le premier du classement est {premier}")
     notes = {i: _refaire_l_indice(x, j.get("periodes") or {}, racine) for i, x in rangs.items()}
+    courts = [i for i, x in notes.items() if "long" not in x]
+    muets = [i for i, x in notes.items() if "court" not in x] if courts else []
+    _exiger(not muets, f"{', '.join(courts)} n'ont que le protocole court : il faut la liste d'ordres du même protocole pour tous les indices ; absente : {muets}")
     ordre = [i for i in _ordre_des_indices(lignes, notes) if _peut_etre_premier(rangs[i], notes[i])]
     _exiger(ordre[:2] == [premier, second], f"scores refaits : les deux meilleurs sont {ordre[:2]}, annoncés {premier} et {second}")
     exclus = sorted(set(rangs) - set(ordre))

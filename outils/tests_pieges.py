@@ -3821,10 +3821,10 @@ def _plateaux_caches(t: Path, journal: list[dict]) -> dict[str, bool]:
     assert dernier is journal[-2]                                     # le dernier tour, en panne, vient du cas d'avant
     cache = ligne({"decision_du_juge": "candidat"})
     trace = {"decision_du_juge": "candidat", "raison_de_la_fermeture": "une autre mesure recule sans annonce",
-             "jugements": [{"empreinte": dernier.get("empreinte_table"), "decision": "recul non annoncé"}]}
+             "jugements": [{"empreinte": dernier.get("empreinte_table"), "candidat": dernier.get("candidat"), "decision": "recul non annoncé", "quand": dernier.get("quand_fermeture") or "2026-12-22T00:00:00Z"}]}
     six, cinq = ligne(trace), ligne(trace, 5)
     return {"dernier tour « candidat », fermé sans la marque d'un progrès refusé (N02)": not cache["ok"] and not cache["negociable"],
-            "recul non annoncé : le tour ne compte pas, et il ne reste que quatre tours (N02)": not cinq["ok"] and cinq["negociable"],
+            "recul non annoncé : le tour ne compte pas, et il ne reste que quatre tours (N02)": not cinq["ok"] and cinq["negociable"] and cinq["detail"].startswith("4 derniers tours"),
             "recul non annoncé, cinq autres tours sans progrès : plateau accepté (N02)": six["ok"] is True}
 
 
@@ -3882,14 +3882,16 @@ def _g_classement(t: Path, h: dict) -> None:
     meilleure = {k: L[0][k] for k in ("score_long", "table_long", "sha256_table_long")}
     court = {k.replace("long", "court"): x for k, x in {**L[0], **meilleure}.items() if "long" in k}
     deux = {"periodes": {**bon["periodes"], "court": bon["periodes"]["long"]}}
+    aussi_courts = [{**x, **{k.replace("long", "court"): x[k] for k in x if "long" in k}} for x in L]
+    recent = {"indice": L[2]["indice"], "rang": 3, **court}
     cas = {"onze indices réduits à leur nom": ligne([*L[:2], *({"indice": x["indice"], "rang": x["rang"]} for x in L[2:])]),
            "un indice annoncé à 999, sa liste dit autre chose": ligne([*L[:2], {**L[2], "score_long": 999.0}, *L[3:]]),
            "un indice mieux noté que le challenger, laissé au troisième rang": ligne([*L[:2], {**L[2], **meilleure}, *L[3:]]),
-           "un indice à historique court qui bat les deux premiers, laissé au troisième rang": ligne(
-               [*({**x, **{k.replace("long", "court"): x[k] for k in x if "long" in k}} for x in L[:2]), {"indice": L[2]["indice"], "rang": 3, **court}, *L[3:]], **deux),
+           "un indice à historique court qui bat le challenger, laissé au troisième rang": ligne([*aussi_courts[:2], recent, *aussi_courts[3:]], **deux),
+           "le même, les autres indices sans leur score sur la période courte": ligne([*L[:2], recent, *L[3:]], **deux),
            "une liste d'ordres nommée « rien »": ligne([*L[:2], {**L[2], "table_long": "rien", "sha256_table_long": "rien"}, *L[3:]]),
            "un indice deux fois": ligne([*L, L[3]])}
-    honnete = ligne(L)
+    honnete = ligne(L) and ligne([*aussi_courts[:2], {"indice": L[2]["indice"], "rang": 3, **{k: x for k, x in aussi_courts[3].items() if "court" in k}}, *aussi_courts[3:]], **deux)
     piege("G30 classement de l'étape 2 : le score de chaque indice est refait, et le premier et le challenger sont les deux meilleurs",
           honnete and not any(cas.values()), f"classement honnête accepté : {honnete} ; truqués, refusés : {_bilan({k: not x for k, x in cas.items()})}")
 
