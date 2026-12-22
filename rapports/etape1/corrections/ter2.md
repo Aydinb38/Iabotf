@@ -32,6 +32,7 @@ Part des candidats **neufs** (bruit) dont le Sharpe tombe par hasard sur un de c
 | 1 260 | 10 000 | 17,9 % | 0,20 % | 0,020 % | **0,002 %** | 0,0004 % |
 | 1 260 | 50 000 | 59,9 % | 1,0 % | 0,10 % | **0,010 %** | 0,002 % |
 
+Ces taux valent pour des gains qui varient d'un trade à l'autre ; voir la limite sur les gains tous égaux.
 Une erreur de ce genre rend le juge plus sévère pour ce candidat ; elle ne couronne jamais de bruit.
 
 Écart entre le Sharpe calculé par le banc sur ses gains et celui du vrai juge sur la liste d'ordres, au pire (20 à 40 listes par cas ;
@@ -93,9 +94,15 @@ le fichier a été remis à sa version de base, car il n'est pas dans la mission
 
 ## Limites
 
-- Une liste dont on change assez d'ordres pour bouger son Sharpe n'est pas reconnue.
+- Un seul ordre dont le gain change suffit pour qu'une liste de banc ne soit plus reconnue (un prix de sortie déplacé de 0,0001 point bouge le
+  Sharpe de 4e-9, plus que 1e-10). Une liste notée ou comparée seule l'est encore jusqu'à 1e-6 d'écart de Sharpe (0,1 point : 4e-6, perdue).
+- Si tous les trades gagnent ou perdent exactement la même part du prix, le Sharpe ne dépend que du nombre de gagnants : 68 % à 99,98 % des idées
+  neuves sont alors prises pour une liste du banc (mesure du contre-vérificateur). L'erreur est prudente, mais elle fait payer une idée neuve.
+  Avec un objectif et un stop fixes en points et des prix qui bougent, le taux reste à 0,009 % au plus. Un piège qui s'appuie sur cette
+  reconnaissance ne doit donc pas fabriquer ses listes à gains égaux.
 - Un banc inscrit sans Sharpe ni empreinte ne permet aucune reconnaissance ; un banc sans son nombre de journées non plus (par le Sharpe).
-- Une liste de banc rejugée sur une autre période (autre nombre de journées ou autres dates) n'est pas reconnue par son Sharpe.
+- Une liste de banc jugée pour la première fois sur une autre période (autre nombre de journées ou autres dates) n'est pas reconnue par son Sharpe.
+  Si elle a d'abord été notée ou comparée sur la période du banc, elle est suivie (voir « Après la contre-vérification »).
 - Un banc qui calcule en 32 bits, qui arrondit ses Sharpe, ou qui les mesure par une simulation plus simple que le moteur, n'est pas reconnu.
 - Seules les étapes de numéro plus petit comptent : une liste vue à l'étape 5 puis représentée à l'étape 3 passe pour neuve.
 
@@ -117,3 +124,39 @@ Les trois autres équipes n'ont rien à changer pour que cette correction marche
 - Une liste est reconnue dans un banc si un des Sharpe du banc est le sien à 1e-10 près, sur autant de journées.
 - Une liste reconnue porte le rang et les variantes de toutes ses étapes d'origine ; les idées neuves présentées après elle n'en paient rien.
 - Tout banc doit inscrire les Sharpe du juge et leur nombre de journées, sinon ses listes ne sont pas suivies d'une étape à l'autre.
+
+## Après la contre-vérification
+
+Le point unique a été jugé corrigé. Trois défauts mineurs, tous fondés, tous repris.
+
+**N1, trace non suivie : CORRIGÉ** (`essais._etapes_d_origine`). Quand une ligne porte sur la liste seule, la recherche reprend avec l'empreinte, le
+Sharpe et la durée de cette ligne, de proche en proche. C'est plus large que la correction proposée (relire `etapes_d_origine`), qui laissait passer
+deux cas : une liste seulement **notée** par le juge du score (sa ligne n'a pas ce champ), et une liste rejugée **dans la même étape** face à un
+autre champion. Une ligne sans empreinte ne fait jamais chercher « sans empreinte » : cela aurait relié tous les bancs.
+
+| Variantes et étapes | avant (cd432dd) | après |
+|---|---|---|
+| banc de 1 000 (étape 2), comparée à l'étape 3, puis étape 4 sur une journée de plus : variantes comptées | 1 | 1 000 |
+| même cas : étapes couronnées | 2 / 40 | 0 / 40 |
+| B27, banc de 40 : comparée puis rejugée, notée puis rejugée | 2, 2 | 42, 42 |
+| B27 : réécrite deux fois, rejugée dans la même étape | 1, 1 | 42, 41 |
+| B27 : deux idées neuves dans le même journal | 1, 1 | 1, 1 |
+
+Les 2 / 40 sont la mesure du contre-vérificateur ; le reste a été mesuré ici.
+
+*Prix pour une idée neuve.* 400 suites d'opérations au hasard, comparées au compteur d'avant D078 : 6 572 listes neuves, aucun écart de rang ni de variantes ;
+2 523 reconnues, toutes bien comptées. Une idée neuve peut maintenant croiser à 1e-6 près une liste de banc déjà jugée seule dans l'étape en
+cours : 71 fois sur 20 000 (0,36 %) quand 300 listes du banc y ont été jugées, 1 fois sur 20 000 quand il y en a 20. C'est exactement le taux déjà
+admis pour des listes jugées seules à une étape antérieure (71 sur 20 000 avec l'ancien code). L'erreur rend le juge plus sévère.
+
+*Piège.* B27 reçoit sept cas. Le nouveau `tests_pieges.py` lancé sur une copie des juges de cd432dd : B27 RATÉ. Sur le code corrigé : ATTRAPÉ.
+Un cas de B27 a changé de valeur : « voisine d'un banc, neuve » prend le Sharpe 0,03 + 1e-8 au lieu de 0,02 + 1e-8. À 0,02, une liste du banc est
+jugée seule juste avant dans la même étape : la voisine est maintenant une réécriture de cette liste, et doit payer. La propriété contrôlée reste la même.
+
+**N2, limite écrite trop doucement : CORRIGÉ**, dans le texte de `_etapes_d_origine` et dans « Limites ».
+
+**N3, fausses rencontres quand les gains sont tous égaux : CORRIGÉ**, écrit aux mêmes endroits. Aucun changement de code.
+
+Pas de changement d'interface. `etapes_d_origine` peut seulement nommer plus d'étapes (par exemple [2, 3] au lieu de [3]).
+
+Familles relancées en entier sur le code final : A, F, B et J en cours (chiffres ajoutés à la fin).
