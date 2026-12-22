@@ -18,6 +18,11 @@ ce qui n'est pas corrigé maintenant ne pourra plus l'être sans tout recalculer
   `score.py`, `interdits.py`, `empreintes.py`, `verif_mt5.py`) et `outils/tests_pieges.py` (pièges nouveaux ; retouche d'un piège
   existant seulement si tu prouves qu'il attrape toujours le défaut qu'il visait). Plus aucune autre équipe ne travaille sur ces fichiers.
 - Rapport : `rapports/etape1/corrections/derniere.md`.
+- À ne pas toucher sans défaut prouvé : les fichiers du groupe « moteur » d'`outils/empreintes.py` (`labo/moteur.py`, `labo/moteur_ticks.py`,
+  `labo/marche.py`, `labo/couts.py`, `labo/horaires.py`, `labo/donnees/acces.py`, `outils/temps.py`, `outils/verif_moteur.py`,
+  `outils/calibrer_moteur.py`, les fichiers de `labo/config/`…), ni `outils/stats.py`, ni `labo/mesures/niveau_prudent.py` : le calibrage
+  du moteur (plusieurs heures de calcul) et le niveau de prudence sont liés à leur empreinte et viennent d'être refaits. Si l'un d'eux a
+  un vrai défaut, corrige-le, et écris en tête de ton rapport « PIÈCES À REFAIRE » avec le fichier et la raison.
 - Pas à toi : `labo/banc/` (équipe du banc), `labo/portable/`, `labo/experiences/`, `docs/`. Ce qui les concerne va dans
   « À faire ailleurs », avec le nom exact de la fonction et du champ.
 - Ne valide jamais dans git un journal ou un registre modifié par tes essais (`rapports/scelle/registre.json`, `rapports/essais/`,
