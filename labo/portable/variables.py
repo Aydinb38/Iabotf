@@ -225,7 +225,7 @@ def evaluer(S: Serie, T: Serie | None = None, j0: int = 0, j1: int | None = None
         if v.nom not in besoin:
             continue
         nb, second, _ = PRIMITIVES[v.primitive]
-        cle = (id(module), v.primitive)
+        cle = (module, v.primitive)                       # le module, pas son id() : un id est repris par un autre module une fois efface
         if cle not in _boucles:
             _boucles[cle] = _boucle(getattr(module, v.primitive), nb, second)
         r = np.empty(j1 - j0)

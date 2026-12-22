@@ -192,7 +192,7 @@ def contre_epreuves(liste: dict, recu: dict) -> dict:
             r[nom]["valeurs_differentes"] += sum(mt5.comparer(py[n], recu[serie_][:, LIGNES.index(n)])["differentes"] for n in lignes)
             if r[nom]["valeurs_differentes"]:
                 break
-        for cle in [c for c in variables._boucles if c[0] == id(faux)]:
+        for cle in [c for c in variables._boucles if c[0] is faux]:
             del variables._boucles[cle]
     return r
 
