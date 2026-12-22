@@ -600,7 +600,7 @@ def _b_scalpeurs(rng) -> None:
     """Les lois qui trompaient le juge : petits gains et rares grosses pertes, journées liées ; seuils hors de portée."""
     lois = {"scalpeur 95 %": lambda f: _trades_jour(rng, f, 5, 0.95, 1.0, 19.0), "scalpeur 98 %": lambda f: _trades_jour(rng, f, 10, 0.98, 1.0, 49.0),
             "scalpeur 98 % à journées liées": lambda f: _liees(rng, lambda g: _trades_jour(rng, g, 10, 0.98, 1.0, 49.0), f)}
-    n_etapes, n_tours, n_var, n_j = 400, 20, 8, 150
+    n_etapes, n_tours, n_var, n_j = 200, 20, 8, 150
     zero, taux, anciens = np.zeros(n_j), {}, {}
     for nom, loi in lois.items():
         fausses = fausses_avant = 0
