@@ -1,6 +1,6 @@
 # Idées de l'étape 3 : liste courte du complément
 
-Projet ScalpIA. 258 idées gardées par la recherche complémentaire, mises en forme le 22 décembre 2026 : 219 aux tours 1 à 6 (N001 à N219), 37 aux tours 7 à 18 (N220 à N256) et 2 à la reprise, tours 19 à 23 (N257 et N258).
+Projet ScalpIA. 239 idées de la recherche complémentaire, mises en forme le 22 décembre 2026. La recherche en avait gardé 258 : 219 aux tours 1 à 6 (N001 à N219), 37 aux tours 7 à 18 (N220 à N256) et 2 à la reprise, tours 19 à 23 (N257 et N258). 18 des 219 premières, puis une des 37 (N233), ont été retirées ensuite, parce que leur source n'était pas permise (décision D134) : leur ligne garde son numéro, sans rien d'autre. Tous les comptes ci-dessous sont faits sans elles.
 
 - Le détail, les chiffres des auteurs, les limites et les sources sont dans `docs/recherche/sources/complement_etape3.md`, section 3, à la fiche indiquée.
 - La recherche s'est arrêtée au tour 23 sur sa règle d'épuisement : deux tours de suite sans idée nouvelle confirmée. Ces deux tours n'avaient que deux angles, puis un : ce n'est pas une preuve qu'il ne reste rien (section 7 du même fichier).
@@ -14,14 +14,14 @@ Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les 
 
 | Tranche | Retour, contre-pied | Suite, cassure | Repli dans la tendance | Calendrier, annonces | Autre marché ou autre indice | Flux, enchères, options | Nouvelles, chocs | Modèle appris, étiquette | Total | dont fréquentes (bloc B) | État |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Nuit américaine (18:00-03:00 New York) | 7 | 3 | – | 5 | 5 | – | 3 | – | 23 | 2 | Maigre. Beaucoup de cas rares. Le spread de nuit n'est compté par aucune source sur CFD. |
-| Asie (séances de Tokyo, Sydney, Hong Kong) | 6 | 8 | 1 | 9 | 9 | 3 | 1 | 2 | 39 | 3 | Des idées, mais surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
-| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 12 | 10 | 2 | 3 | 6 | – | 3 | 2 | 38 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
-| Midi européen (11:30-14:30 Francfort) | 4 | 6 | 1 | 2 | 2 | 1 | 3 | – | 19 | 2 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; deux fréquentes : l'une connue sur DAX seulement, l'autre sur JP225 et sans aucun chiffre (N232). |
-| Ouverture et matin des États-Unis (08:30-11:30 New York) | 30 | 26 | 3 | 14 | 6 | 4 | 4 | 10 | 97 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
-| Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 7 | 51 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
+| Nuit américaine (18:00-03:00 New York) | 6 | 3 | – | 3 | 3 | – | 3 | – | 18 | 2 | Maigre. Beaucoup de cas rares. Le spread de nuit n'est compté par aucune source sur CFD. |
+| Asie (séances de Tokyo, Sydney, Hong Kong) | 5 | 7 | 1 | 7 | 7 | 3 | 1 | 2 | 33 | 3 | Des idées, mais surtout JP225 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
+| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 12 | 9 | 2 | 2 | 3 | – | 3 | 2 | 33 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
+| Midi européen (11:30-14:30 Francfort) | 4 | 6 | 1 | 2 | 1 | 1 | 3 | – | 18 | 2 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; deux fréquentes : l'une connue sur DAX seulement, l'autre sur JP225 et sans aucun chiffre (N232). |
+| Ouverture et matin des États-Unis (08:30-11:30 New York) | 30 | 26 | 3 | 12 | 6 | 4 | 4 | 10 | 95 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
+| Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 6 | 50 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
 | Clôture (dernière demi-heure locale) | 2 | 2 | – | 2 | – | 4 | 1 | – | 11 | 0 | Peu d'idées, au plus une par jour. Aucune fréquente. |
-| Après clôture (jusqu'à la reprise de nuit) | 1 | 2 | – | 5 | 2 | 3 | – | – | 13 | 0 | **Presque vide.** Aucune idée fréquente. Deux idées de plus sur GER40, à l'achat et rares (N220, N237). Rien de solide pour Londres, Tokyo et Hong Kong. |
+| Après clôture (jusqu'à la reprise de nuit) | – | 2 | – | 3 | 2 | 3 | – | – | 10 | 0 | **Presque vide.** Aucune idée fréquente. Deux idées de plus sur GER40, à l'achat et rares (N220, N237). Rien de solide pour Londres, Tokyo et Hong Kong. |
 | Toutes les heures | 25 | 10 | 4 | 2 | 1 | – | 7 | 12 | 61 | 25 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
 
 **Tranches qui restent vides ou presque** : le midi européen, l'heure après la clôture du comptant hors États-Unis et la soirée du GER40. Aucune idée n'y est à la fois fréquente et chiffrée après frais. Ni les tours 7 à 18, ni la reprise (tours 19 à 23) n'ont changé ce constat. La colonne « Repli » reste vide la nuit américaine, à la clôture et après, hors idées « toutes les heures ». En Asie et à midi, elle ne tient qu'à une seule idée, le repli de JP225 en soirée (N232), que sa source ne chiffre pas. Pour remplir ces trous, le plus sûr est de mesurer nous-mêmes les idées fréquentes « toutes les heures » dans chaque tranche, avec le vrai spread de l'heure.
@@ -30,9 +30,9 @@ Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les 
 |---|---|
 | A. Mesures et décision | 16 |
 | B. Réservoirs d'occasions fréquentes | 41 |
-| C. Contexte | 36 |
-| D. Règles à peu de trades par jour | 154 |
-| E. Témoins négatifs | 5 |
+| C. Contexte | 34 |
+| D. Règles à peu de trades par jour | 138 |
+| E. Témoins négatifs | 4 |
 | F. Garde-fous | 6 |
 
 ## Bloc A. Mesures et décision
@@ -112,7 +112,7 @@ Elles ne donnent pas d'entrée seules. Elles servent de variables ou de filtres.
 
 | Fiche | Idée | Famille | Occasions par jour | Heures | Données nécessaires |
 |---|---|---|---|---|---|
-| N014 | US500 : la chute d'après-clôture à Sydney comme alerte de vente | Autre marché ou autre indice | environ 0,1 (estimation) | 16:30 Sydney jusqu'à la séance américaine | ticks de plusieurs indices |
+| N014 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N028 | Mercredi : la clôture de mardi annonce le premier bord cassé de la plage lundi-mardi | Calendrier, annonces | environ 0,6 par semaine | mercredi, séance au comptant | ticks de l'indice |
 | N033 | Jours calmes : la fin de matinée annonce la dernière demi-heure | Suite, cassure | environ 0,5 | signal 11:30-12:30 ; trade 15:30-16:00 New York | ticks de l'indice |
 | N044 | Trier les chocs : contrer le mouvement progressif, refuser le saut d'une seule barre | Retour, contre-pied | ~2 à 3 par jour (calcul sur DAX) | Toutes | ticks de l'indice |
@@ -143,7 +143,7 @@ Elles ne donnent pas d'entrée seules. Elles servent de variables ou de filtres.
 | N211 | Contrer le lundi après-midi américain du mardi au vendredi | Calendrier, annonces | 1 biais par semaine | Mardi à vendredi, séance américaine | ticks de l'indice |
 | N212 | Foule remise en gain : le mouvement freine, 2 à 45 min | Retour, contre-pied | non donné par la source | non précisées | ticks de l'indice |
 | N224 | US500/NAS100 : range de nuit intact à 10:00, la journée finit plus souvent dedans (contexte) | Retour, contre-pied | Environ 0,44 jour sur 1 marqué (ES) | 10:00-16:00 New York | ticks de l'indice |
-| N233 | Signe du matin : taille de l'après-midi (variable de taille, pas une entrée) | Modèle appris, étiquette | Aucune en plus : c'est un filtre, une fois par jour | 13:00 à la clôture américaine ; autres séances à vérifier | ticks de l'indice |
+| N233 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N240 | Barres isolées (points de bruit d'un regroupement) comme points d'entrée, triées selon les frais | Modèle appris, étiquette | Non dit | Non dites | ticks de l'indice |
 | N244 | Occasion de nuit vraie ou fabriquée : mesurer quelle part du prix n'est que l'US500 | Autre marché ou autre indice | Aucune ajoutée : filtre | Après-clôture et nuit, surtout GER40, UK100, FRA40, EUSTX50, NETH25, JP225, HK50 | ticks de plusieurs indices |
 | N246 | Contrer seulement dans une fenêtre : ni trop près du bord, ni trop près du stop | Retour, contre-pied | Filtre : n'ajoute pas d'occasion, en retire | Heures calmes visées (la source n'en parle pas) | ticks de l'indice |
@@ -165,22 +165,22 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N008 | US500 : première séance du trimestre, achat de 15:00 à 16:00 | Calendrier, annonces | 4 dates par an | 15:00-16:00 New York | ticks de l'indice, calendrier daté |
 | N009 | Gap relatif aux autres indices : contrer la part propre à l'indice | Autre marché ou autre indice | 0 à 1 par indice | 09:30 New York pour NAS100, US500, US30 ; ouverture de Tokyo pour JP225, à part | ticks de plusieurs indices |
 | N010 | GER40 17:00-20:00 : suivre la force horaire après la clôture de Francfort | Suite, cassure | environ 0,2 pour l'achat | 17:00-20:00 Francfort | ticks de l'indice |
-| N011 | AUS200 : achat 9:50-10:00 après une nuit de baisse | Retour, contre-pied | environ 0,05 (estimation) | 9:50-10:00 Sydney | ticks de l'indice |
-| N012 | AUS200 : vente 10:00-10:15 après nuit et veille faibles | Suite, cassure | moins de 0,02 avec ces seuils | 10:00-11:00 Sydney | ticks de l'indice |
-| N013 | AUS200 : fin de mois vendue dans l'enchère, premier jour acheté | Calendrier, annonces | environ 3 par an et par indice | 17:10 Sydney, puis 10:00-16:00 | ticks de l'indice, calendrier daté |
+| N011 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N012 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N013 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N015 | GER40 : achat à 17:30 après une journée faible et un S&P qui ouvre en hausse | Autre marché ou autre indice | environ 0,25 par sens (estimation) | 17:30-22:00 Francfort | ticks de plusieurs indices |
-| N016 | UK100 : vente le lendemain d'un jour férié britannique | Calendrier, annonces | environ 8 par an (estimation) | 8:00-12:00 Londres | ticks de l'indice, calendrier daté |
-| N018 | AUS200, lundi soir : achat sous le prix de 16:00 | Retour, contre-pied | environ 0,1 | 16:00-22:00 Sydney | ticks de l'indice |
+| N016 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N018 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N019 | Dernière minute du comptant : aller contre une tendance sans pause pendant 5 à 11 minutes | Retour, contre-pied | Moins de 1 par indice ; l'auteur dit que le cas est très rare | 17:29 à 17:41 à Francfort (16:29 à 16:41 à Londres) ; dernière minute de New York pour US30 | ticks de l'indice |
 | N020 | GER40 : cassure de l'extrême de la veille après un excès du stochastique du jour | Suite, cassure | Environ 3 trades par mois selon la source | 9:00 à 17:30 à Francfort ; la source peut tenir plusieurs jours | ticks de l'indice |
-| N021 | US500 : l'Asie vend, Londres ouvre en hausse, achat à 08:15 Londres | Autre marché ou autre indice | environ 2 par an aux seuils de la source ; plus avec des seuils bas | 08:15-10:15 Londres | ticks de plusieurs indices |
-| N022 | US500 : veille du CPI, suivre la première heure de réouverture du soir | Calendrier, annonces | environ 10 par an | 19:00-02:00 New York | ticks de l'indice, calendrier daté |
-| N023 | US500 : jour baissier fini loin de son creux, achat à la réouverture de 18:00 | Retour, contre-pied | environ 6 par an, les trois réunies | 18:00-07:00 New York | ticks de l'indice |
-| N024 | AUS200 : soir d'un CPI américain, achat après la clôture de Sydney | Calendrier, annonces | environ 4 par an | 16:00-07:00 Sydney | ticks de l'indice, calendrier daté |
-| N025 | US500 : vente du soir quand Londres a chuté mais Wall Street a fini en hausse | Autre marché ou autre indice | environ 2 par an ; plus avec un seuil bas | 18:00-10:00 New York | ticks de plusieurs indices |
-| N026 | AUS200 : vente de la première heure quand bitcoin et or ont chuté et que les futures ont peu réagi | Autre marché ou autre indice | environ 2 à 3 par an | 10:00-11:00 Sydney | ticks et donnée extérieure à trouver |
-| N027 | US500, vendredi d'emploi après une veille à −40 points : préférer la vente | Calendrier, annonces | environ 2 par an | nuit du jeudi et vendredi 08:30-16:00 New York | ticks de l'indice, calendrier daté |
-| N029 | US500 : New York perd 100 points, l'Asie tient, achat à la fin de l'Asie | Autre marché ou autre indice | environ 5 par an | 02:00-09:25 New York | ticks de plusieurs indices |
+| N021 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N022 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N023 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N024 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N025 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N026 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N027 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
+| N029 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N030 | Mardi : achat de séance si lundi a clos sous vendredi | Calendrier, annonces | Environ 0,07 | 9:35-16:00 New York, mardi | ticks de l'indice |
 | N031 | Cassure M5 à cinq conditions : zone de bruit + plus haut de 8 barres + chemin propre | Suite, cassure | environ 0,6 par indice | 09:40 à 15:00 New York ; sortie 15:55 | ticks de l'indice |
 | N034 | Relais de nuit à 06:00 NY : suivre le côté cassé si le prix est du bon côté du milieu | Suite, cassure | 0,9 avant filtre du milieu | 06:00 à 12:00 NY (12:00 à 18:00 Paris) | ticks de l'indice |
@@ -191,7 +191,7 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N039 | Retournement horaire 2-2, côté vente d'abord (US500) | Retour, contre-pied | Environ 0,33 (569 trades sur 1 737 jours, déduit) | 09:31-15:00 New York | ticks de l'indice |
 | N040 | Contrer un excès monté en dérive régulière (drift burst) sur 5 minutes | Retour, contre-pied | ~0,27 par jour sur ES au seuil 4 (calcul : 549 / 2 053 jours) ; plus à seuil plus bas | Source : 01:00-15:15 Chicago. À mesurer sur toutes les heures. | ticks de l'indice |
 | N049 | CHINAH : vente courte à 14:40-14:45, heure de Pékin | Suite, cassure | Une | 14:40-14:45 Hong Kong | ticks de l'indice |
-| N050 | AUS200 : vendre à 10:00 quand le S&P a monté mais que Globex rouvre en baisse | Autre marché ou autre indice | environ 3 par an aux seuils de la source, plus avec des seuils relatifs | signal au début de Globex ; entrée 10:00 Sydney | ticks de plusieurs indices |
+| N050 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N053 | AUS200, jours de banque centrale : hausse des 10 dernières minutes suivie, puis vente le lendemain après la première heure | Calendrier, annonces | huit à onze réunions par an, moins après filtre | 10:00-14:30 le mardi, 11:00-16:00 le mercredi (Sydney) | ticks, taux court, calendrier daté |
 | N054 | Vendre la cassure du VWAP après une forte avant-séance en hausse | Suite, cassure | environ 0,15 (58 en 401 séances) | séance US, premier contact après 09:30 New York | ticks de l'indice |
 | N059 | Cassure des niveaux H4/L4 de Camarilla sur NAS100 | Suite, cassure | 0,6 | 09:30-15:00 New York | ticks de l'indice |
@@ -223,7 +223,7 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N105 | Production industrielle à 09:15 NY : mesurer la baisse qui suit | Calendrier, annonces | 12 cas par an | 09:10 à 10:10 NY | ticks de l'indice, calendrier daté |
 | N106 | Jour de la Fed : vendre la séance à partir de l'ouverture | Calendrier, annonces | 8 par an | 09:30-13:00 ou 09:30-16:00 New York | ticks de l'indice, calendrier daté |
 | N107 | Ancien haut tout juste dépassé : jouer les allers-retours autour du niveau | Retour, contre-pied | plusieurs les jours concernés | séance au comptant | ticks de l'indice |
-| N108 | Jour de BCE : retour au prix d'avant l'annonce | Calendrier, annonces | environ 8 jours par an | 14:15 à 16:15 CET, jours de décision de la BCE | ticks de l'indice, calendrier daté |
+| N108 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N109 | DAX : écart fixe depuis 08:00 et 22:00, entrée au retour | Retour, contre-pied | Environ 1 (181 trades du matin en 7 mois) | 08:00-13:00 Francfort | ticks de l'indice |
 | N110 | DAX : contre-pied sur les corps de bougies du matin après 14:45 | Retour, contre-pied | Environ 0,6 (89 trades en 7 mois) | 14:45-22:00 Francfort, surtout avant et après 15:30 | ticks de l'indice |
 | N111 | DAX : grand gap comblé, puis retour vers l'ouverture de 08:00 | Retour, contre-pied | Rare : seulement les jours de grand gap comblé | 08:00-13:00 Francfort | ticks de l'indice |
@@ -231,7 +231,7 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N116 | GER40 à midi : contrer la cassure d'une petite bougie | Retour, contre-pied | Une par bougie choisie, dans la fenêtre | 11:50-12:55 Francfort | ticks de l'indice |
 | N117 | FRA40 : entrer juste avant l'extrême du jour, après un repli | Suite, cassure | 0 à 2 | 09:15-17:15 Paris | ticks de l'indice |
 | N118 | HK50 : jour déjà plus ample que la veille, suivre le nouvel extrême | Suite, cassure | 0 à 1 | 09:15-16:00 Hong Kong | ticks de l'indice |
-| N121 | AUS200 : achat le jour de l'inflation australienne après une baisse du S&P | Calendrier, annonces | quelques-unes par an | 10:00-16:00 Sydney, surtout après 11:30 | ticks de l'indice, calendrier daté |
+| N121 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N127 | Acheter la contre-attaque après une forte vague de baisse, seulement les jours lus comme hausse | Retour, contre-pied | Environ 0,4 sur QQQ d'après 784 trades en huit ans (ordre de grandeur) | Séance américaine. La séance asiatique a été testée et rejetée par la source | ticks de l'indice |
 | N129 | NAS100 de 10:01 à midi : le sens dépend de la veille et du calme du matin | Modèle appris, étiquette | 0 à 1 (299 trades sur 334 séances) | 10:01-12:00, New York | ticks de l'indice |
 | N131 | EUSTX50 : retour à 12:00 CET les jours d'expiration | Flux, enchères, options | environ 12 par an | 12:00-13:00 CET, 3e vendredi | ticks de l'indice, calendrier daté |
@@ -316,7 +316,7 @@ La source les voit perdre, les contredit ou s'appuie sur une erreur. Elles serve
 
 | Fiche | Idée | Famille | Occasions par jour | Heures | Données nécessaires |
 |---|---|---|---|---|---|
-| N017 | US500 : vente quand Londres ouvre en chute | Suite, cassure | environ 0,1 (estimation) | 8:15-12:00 Londres | ticks de l'indice |
+| N017 | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) | retirée (D134) |
 | N045 | Choc avec volatilité en expansion et rendements 1 min asymétriques | Retour, contre-pied | ~1,6 par jour (calcul : 132 trades / 82 jours) | Séance 09:00-20:00 Berlin dans la source | ticks de l'indice |
 | N052 | CAC40 et UK100 : vente après cinq bougies très pleines à la hausse | Retour, contre-pied | très rare en 1 heure, plus fréquent en M5 | séance européenne, heures non précisées | ticks de l'indice |
 | N115 | Accélération en courbe sur 60 minutes : contrer ou suivre | Retour, contre-pied | 0 à 2 (estimation) | Toute la séance | ticks de l'indice |

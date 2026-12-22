@@ -5,7 +5,12 @@
 Controle : chaque fiche du complement (section 3) est rangee ; fiches et hypotheses se citent dans les deux sens ; les noms de variables
 existent dans la table du socle ; listes fermees ; identifiants uniques ; chaque hypothese a sa ligne dans docs/IDEES.md et chaque ligne
 venue du catalogue a son hypothese ; IDEES.md dit la meme chose que le catalogue (ecrire_idees.py n'y changerait rien ; titre, etape, gain
-et cout des lignes existantes) ; gain et cout suivent les regles de rangement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+et cout des lignes existantes) ; gain et cout suivent les regles de rangement.
+
+Format 2 : la cle « retirees » nomme les fiches et les hypotheses retirees par une decision (source non permise). Un identifiant retire ne
+revient nulle part : ni hypothese, ni ligne d'IDEES.md, ni texte du catalogue ; la fiche retiree est vide et marquee ici et dans le
+complement. La liste exacte des retraits et le nombre de variables sont ecrits dans ce script : en oter un du catalogue se voit. Les echecs
+et les sources retires gardent leur marque dans le complement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
 """
 from __future__ import annotations
 
@@ -43,6 +48,25 @@ DONNEES = ["ticks de l'indice", "second indice", "calendrier daté"]      # ou �
 INDICES = ["tous", "NAS100", "US500", "US30", "GER40", "UK100", "FRA40", "EUSTX50", "AUS200", "JP225", "HK50", "NETH25", "E35", "CHINAH"]
 SANS_TICKS = ["CA60"]                                # indice d'une fiche, mais pas d'une hypothese
 
+DECISION = "D134"
+MARQUE_RETRAIT = f"fiche retirée ({DECISION})"          # titre de la fiche, ici et dans le complement
+RAISON_RETRAIT = f"retirée : source non permise ({DECISION})"
+
+# Ce qui a ete retire, ecrit ici une fois pour toutes : un retrait efface du catalogue ou un ancien texte revenu (reunion de branches) est
+# une faute. Un nouveau retrait s'ajoute ici et dans la cle « retirees ».
+FICHES_RETIREES = {f"N{n:03d}" for n in (11, 12, 13, 14, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 29, 50, 108, 121, 233)}
+HYPOTHESES_RETIREES = {
+    "OUV-8", "OUV-16", "GAP-4", "EXT-20", "EXT-22", "AVR-5", "AVR-7", "AVR-8", "AVR-9", "AVR-10", "AVR-11", "AVR-12", "NEG-12", "ANN-5",
+    "ANN-6", "ANN-7", "ANN-8", "ANN-9", "ANN-10", "ANN-25", "ANN-26", "REG-14"}
+ECHECS_RETIRES = {34, 35, 41, *range(392, 398), 455, 456, 457, 1167}
+SOURCES_RETIREES = {f"{prefixe}-{n}" for prefixe, numeros in {
+    "FABRICATION_PRIX-T16": [13], "OUVERTURES-T3": [*range(1, 13), 31], "OUVERTURES-T5": range(3, 16), "OUVERTURES-T6": [38],
+    "OUVERTURES-T17": [10], "PRATIQUE-T3": [3], "PRATIQUE-T5": [*range(1, 15), 18, 22], "VWAP_EXCES-T3": [1, *range(3, 9), 15],
+    "SAISONNALITE_REGIMES-T6": range(1, 6), "SAISONNALITE_REGIMES-T8": [1], "SAISONNALITE_REGIMES-T10": range(1, 5)}.items() for n in numeros}
+SITE_REFUSE = "sywbdt.substack.com"                   # son robots.txt refuse les robots : aucune ligne de source sans la marque
+NOMBRE_VARIABLES = 638                                # a changer ici quand une variable entre au catalogue ou en sort
+LIGNE_RETRAIT = f"Lignes retirées ({DECISION}) : "      # sous le tableau d'IDEES.md, ecrite par ecrire_idees.py
+
 CHAMPS_FICHE = {"titre", "bloc", "famille", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees",
                 "testable", "raison_non_testable", "hypotheses"}
 CHAMPS_HYPOTHESE = {"id", "ligne_existante", "etape", "famille", "titre", "regle", "sens", "tranches", "indices", "fiches",
@@ -54,6 +78,55 @@ def fiches_du_complement(texte: str) -> list[str]:
     """Les fiches de la section 3 : un titre « #### N » suivi de trois chiffres."""
     m = re.search(r"^## 3\).*?(?=^## 4\)|\Z)", texte, re.M | re.S)
     return re.findall(r"^#### (N\d{3})\b", m.group(0), re.M) if m else []
+
+
+def textes_du_complement(texte: str) -> dict[str, tuple[str, list[str]]]:
+    """{fiche: (suite de sa ligne de titre, lignes non vides de son texte)}, section 3 seulement."""
+    m = re.search(r"^## 3\).*?(?=^## 4\)|\Z)", texte, re.M | re.S)
+    s = {}
+    for bloc in re.split(r"^(?=#{3,4} )", m.group(0), flags=re.M) if m else []:
+        t = re.match(r"#### (N\d{3})\b *(.*)\n?", bloc)
+        if t:
+            s[t[1]] = (t[2].strip(), [l for l in bloc[t.end():].splitlines() if l.strip() and l.strip() != "---"])
+    return s
+
+
+def retraits_du_complement(texte: str) -> list[str]:
+    """Les fautes de la table des sources (section 1) et des echecs (section 4) : la marque du retrait doit y etre, et le texte non."""
+    fautes, vues, echecs = [], set(), {}
+    source = re.compile(r"[A-Z][A-Z_]+-T\d+-[A-Z]*\d+")
+    for l in texte.splitlines():
+        if l.startswith("| ") and source.match(l[2:]):
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            ids = set(c[0].split(" ; "))
+            retirees = ids & SOURCES_RETIREES
+            vues |= retirees
+            if ids == retirees and c[-1] != f"retirée ({DECISION})":
+                fautes.append(f"source {c[0]} : retiree, mais sans la seule marque « retirée ({DECISION}) »")
+            for i in sorted(retirees) if ids != retirees else []:    # ligne melee : la marque nomme la lecture retiree
+                if f"retirée ({DECISION}) pour {i}" not in c[-1]:
+                    fautes.append(f"source {i} : retiree, sans sa marque dans une ligne qui garde d'autres lectures")
+            if SITE_REFUSE in l and not retirees:
+                fautes.append(f"source {c[0]} : site qui refuse les robots, absente des sources retirees")
+        elif l.startswith("- **Sources** :"):
+            for i in sorted(set(source.findall(l)) & SOURCES_RETIREES):
+                fautes.append(f"source {i} : retiree, citee par une fiche en place")
+        elif m := re.match(r"(\d+)\. (.*?)(?: \[([^\[\]]*)\])?$", l):
+            if m[3] and source.match(m[3]):
+                n, sources = int(m[1]), set(m[3].split(" ; "))
+                echecs[n] = m[2]
+                if n not in ECHECS_RETIRES and sources & SOURCES_RETIREES:
+                    fautes.append(f"echec {n} : cite une source retiree ({', '.join(sorted(sources & SOURCES_RETIREES))})")
+    for i in sorted(SOURCES_RETIREES - vues):
+        fautes.append(f"source {i} : retiree, absente de la table des sources (l'adresse doit rester)")
+    for n in sorted(ECHECS_RETIRES):
+        if echecs.get(n) != f"retiré ({DECISION})":
+            fautes.append(f"echec {n} : retire, mais son texte n'est pas la seule marque « retiré ({DECISION}) »")
+    return fautes
+
+
+def ligne_retrait(cat: dict) -> str:
+    return LIGNE_RETRAIT + ", ".join(cat["retirees"]["hypotheses"]) + "."
 
 
 def cellules(ligne: str) -> list[str] | None:
@@ -94,9 +167,32 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
             return False
         return True
 
-    if cat.get("format") != 1:
+    if cat.get("format") != 2:
         faute("format inconnu")
     fiches, hypotheses, variables = cat.get("fiches", {}), cat.get("hypotheses", []), cat.get("variables", [])
+    retirees = cat.get("retirees")
+    if not isinstance(retirees, dict) or set(retirees) != {"decision", "fiches", "hypotheses"} or retirees["decision"] != DECISION:
+        faute(f"cle « retirees » absente ou mal formee (decision {DECISION}, fiches, hypotheses)")
+        retirees = {"decision": DECISION, "fiches": [], "hypotheses": []}
+    f_ret, h_ret = set(retirees["fiches"]), set(retirees["hypotheses"])
+    for champ in ("fiches", "hypotheses"):
+        for i, n in Counter(retirees[champ]).items():
+            if n > 1:
+                faute(f"{i} : nomme {n} fois dans retirees")
+    for quoi, attendu, ecrit in (("fiche", FICHES_RETIREES, f_ret), ("hypothese", HYPOTHESES_RETIREES, h_ret)):
+        for i in sorted(attendu - ecrit):
+            faute(f"{i} : {quoi} retiree, absente de la cle « retirees »")
+        for i in sorted(ecrit - attendu):
+            faute(f"{i} : {quoi} dite retiree, absente de la liste fixe de verifier.py")
+    fautes += retraits_du_complement(complement)
+    interdits = re.compile(r"\b(" + "|".join(map(re.escape, sorted(f_ret | h_ret))) + r")\b") if f_ret | h_ret else re.compile(r"(?!)")
+
+    def sans_retiree(ou, objet):
+        for i in sorted(set(interdites_dans(objet)) - {ou}):
+            faute(f"{ou} : cite {i}, qui est retiree")
+
+    def interdites_dans(objet):
+        return interdits.findall(json.dumps(objet, ensure_ascii=False))
 
     # --- fiches du complement
     attendues = fiches_du_complement(complement)
@@ -109,6 +205,22 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         if n not in attendues:
             faute(f"{n} : fiche du catalogue absente du complement")
 
+    # --- fiches retirees
+    marquees = {n for n, (titre, _) in textes_du_complement(complement).items() if "retirée" in titre}
+    for n in sorted(f_ret | marquees | {n for n, f in fiches.items() if "retiree" in f}):
+        titre, texte = textes_du_complement(complement).get(n, ("", []))
+        if n not in f_ret:
+            faute(f"{n} : fiche marquee retiree, absente de la cle « retirees »")
+        if titre != f"— {MARQUE_RETRAIT}":
+            faute(f"{n} : fiche retiree sans la marque « {MARQUE_RETRAIT} » dans le complement")
+        elif len(texte) != 1 or not texte[0].startswith("Retirée : "):
+            faute(f"{n} : fiche retiree qui garde du texte dans le complement (une seule ligne « Retirée : … » permise)")
+        f = fiches.get(n)
+        if f is None:
+            faute(f"{n} : fiche retiree absente du catalogue")
+        elif f.get("retiree") is not True or f.get("titre") != MARQUE_RETRAIT or f.get("raison_non_testable") != RAISON_RETRAIT:
+            faute(f"{n} : identifiant retire reutilise, ou fiche retiree mal marquee dans le catalogue")
+
     # --- hypotheses
     ids = Counter(h.get("id") for h in hypotheses)
     for i, n in ids.items():
@@ -120,6 +232,9 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         if not champs(ou, h, CHAMPS_HYPOTHESE):
             continue
         cite.setdefault(h["id"], set()).update(h["fiches"])
+        if ou in h_ret:
+            faute(f"{ou} : identifiant retire, present dans les hypotheses")
+        sans_retiree(ou, h)
         if not re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", ou):
             faute(f"{ou} : identifiant mal forme")
         for champ in ("titre", "regle", "raison_gain", "raison_cout"):
@@ -156,8 +271,20 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
 
     # --- fiches
     for n, f in fiches.items():
+        if n in f_ret or "retiree" in f:
+            if not champs(n, f, CHAMPS_FICHE | {"retiree"}):
+                continue
+            dans(n, "bloc", f["bloc"], list("ABCDEF"))
+            dans(n, "famille", f["famille"], FAMILLES)
+            if f["testable"] is not False:
+                faute(f"{n} : fiche retiree dite testable")
+            for champ in ("hypotheses", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees"):
+                if f[champ]:
+                    faute(f"{n} : fiche retiree avec un champ rempli ({champ})")
+            continue
         if not champs(n, f, CHAMPS_FICHE):
             continue
+        sans_retiree(n, f)
         dans(n, "bloc", f["bloc"], list("ABCDEF"))
         dans(n, "famille", f["famille"], FAMILLES)
         dans(n, "sens", f["sens"], SENS)
@@ -181,6 +308,8 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
                 faute(f"{n} : cite {i}, qui ne la cite pas en retour ou n'existe pas")
 
     # --- variables
+    if len(variables) != NOMBRE_VARIABLES:
+        faute(f"{len(variables)} variables au catalogue, {NOMBRE_VARIABLES} attendues (NOMBRE_VARIABLES dans verifier.py)")
     for nom, n in Counter(v.get("nom") for v in variables).items():
         if n > 1:
             faute(f"variable {nom} : nom ecrit {n} fois")
@@ -188,6 +317,9 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         ou = f"variable {v.get('nom')}"
         if not champs(ou, v, CHAMPS_VARIABLE):
             continue
+        sans_retiree(ou, v)
+        if not v["fiches"]:
+            faute(f"{ou} : aucune fiche")
         if v["dans_la_table"] is not None and v["dans_la_table"] not in PAR_NOM:
             faute(f"{ou} : inconnue de la table du socle ({v['dans_la_table']})")
         for n in v["fiches"]:
@@ -199,6 +331,12 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
     for i, n in Counter(c[0] for c in lignes).items():
         if n > 1:
             faute(f"{i} : {n} lignes dans IDEES.md")
+    for c in lignes:
+        if c[0] in h_ret:
+            faute(f"{c[0]} : identifiant retire, present dans une ligne d'IDEES.md")
+        sans_retiree(c[0], c)
+    if [l for l in idees.splitlines() if l.startswith(LIGNE_RETRAIT)] != ([ligne_retrait({"retirees": retirees})] if h_ret else []):
+        faute("IDEES.md : la ligne « Lignes retirées » ne dit pas la meme chose que le catalogue")
     par_id = {c[0]: c for c in lignes}
     for h in hypotheses:
         c = par_id.get(h.get("id"))
@@ -239,8 +377,11 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
 
 def comptes(cat: dict) -> str:
     fiches, hyp = cat["fiches"], cat["hypotheses"]
-    s = [f"fiches : {len(fiches)}, dont testables {sum(f['testable'] for f in fiches.values())} ; hypotheses : {len(hyp)}, dont lignes "
-         f"existantes {sum(h['ligne_existante'] for h in hyp)} ; variables : {len(cat['variables'])}, dont dans la table "
+    ret = cat["retirees"]
+    s = [f"fiches : {len(fiches)}, dont retirees {len(ret['fiches'])} ({ret['decision']}), testables {sum(f['testable'] for f in fiches.values())} ; "
+         f"hypotheses retirees : {len(ret['hypotheses'])}",
+         f"hypotheses : {len(hyp)}, dont lignes existantes {sum(h['ligne_existante'] for h in hyp)} ; "
+         f"variables : {len(cat['variables'])}, dont dans la table "
          f"{sum(v['dans_la_table'] is not None for v in cat['variables'])}, avec une primitive existante seulement "
          f"{sum(v['dans_la_table'] is None and v['primitive_existante'] for v in cat['variables'])}"]
 

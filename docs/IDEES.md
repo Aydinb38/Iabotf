@@ -115,7 +115,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | CAS-7 | 3 | Cassure après compression | Point et Figure : cassure d'un double sommet ou d'un double creux | complément de recherche, `docs/recherche/catalogue_etape3.json` : N252 | moyen | élevé | à tester | |
 | LIQ-3 | 3 | Faux départ et prise de liquidité | GER40 de 11:50 à 12:55 : contrer la sortie de la bougie de 5 minutes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N116 | faible | faible | à tester | |
 | OUV-7 | 3 | Ouvertures et fermetures de séance | Indices américains : vendre à 11:30 New York après une baisse de 1 à 2 % | complément de recherche, `docs/recherche/catalogue_etape3.json` : N006 | faible | faible | à tester | |
-| OUV-8 | 3 | Ouvertures et fermetures de séance | AUS200 : achat 9:50-10:00 Sydney après une nuit de baisse | complément de recherche, `docs/recherche/catalogue_etape3.json` : N011 | faible | faible | à tester | |
 | OUV-9 | 3 | Ouvertures et fermetures de séance | 16:08 New York : contrer une poussée née pendant les sorties forcées | complément de recherche, `docs/recherche/catalogue_etape3.json` : N114 | faible | faible | à tester | |
 | OUV-10 | 3 | Ouvertures et fermetures de séance | 16:07 New York : suivre la sortie supposée de la foule après une forte dernière heure | complément de recherche, `docs/recherche/catalogue_etape3.json` : N114 | faible | faible | à tester | |
 | OUV-11 | 3 | Ouvertures et fermetures de séance | JP225 : suivre ou contrer le saut de la réouverture du soir | complément de recherche, `docs/recherche/catalogue_etape3.json` : N193 | faible | faible | à tester | |
@@ -127,7 +126,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | NIV-6 | 3 | Niveaux de la veille, de la nuit et de la séance précédente | Jour à range de nuit intact : contrer l'approche d'un bord | complément de recherche, `docs/recherche/catalogue_etape3.json` : N224 | faible | faible | à tester | |
 | GAP-2 | 3 | Gaps | Pause quotidienne : viser le prix d'avant la pause dans l'heure qui suit la reprise | complément de recherche, `docs/recherche/catalogue_etape3.json` : N003 | faible | faible | à tester | |
 | GAP-3 | 3 | Gaps | Oops avec grand écart seulement : retour à l'extrême de la séance précédente | complément de recherche, `docs/recherche/catalogue_etape3.json` : N007 | faible | faible | à tester | |
-| GAP-4 | 3 | Gaps | AUS200 : lundi avec un écart d'ouverture sous -20 points, vente | complément de recherche, `docs/recherche/catalogue_etape3.json` : N012 | faible | faible | à tester | |
 | GAP-5 | 3 | Gaps | Tokyo : suivre le gap de 09:00 à 09:05-09:10 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N140 | faible | faible | à tester | |
 | GAP-6 | 3 | Gaps | Écart de week-end : le suivre une fois le spread redevenu normal | complément de recherche, `docs/recherche/catalogue_etape3.json` : N197 | faible | faible | à tester | |
 | GAP-7 | 3 | Gaps | Grand gap d'ouverture : achat dans le dernier quart d'heure | complément de recherche, `docs/recherche/catalogue_etape3.json` : N226 | faible | faible | à tester | |
@@ -161,7 +159,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | NEG-10 | 3 | Témoin négatif | GER40 à midi : suivre la cassure d'une bougie de 5 minutes (échec attendu) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N116 | faible | moyen | à tester | |
 | OUV-14 | 3 | Ouvertures et fermetures de séance | GER40 et UK100 : suivre une forte poussée d'avant ouverture | complément de recherche, `docs/recherche/catalogue_etape3.json` : N004 | faible | moyen | à tester | |
 | OUV-15 | 3 | Ouvertures et fermetures de séance | GER40 17:00-20:00 : suivre la force horaire après la clôture de Francfort | complément de recherche, `docs/recherche/catalogue_etape3.json` : N010 | faible | moyen | à tester | |
-| OUV-16 | 3 | Ouvertures et fermetures de séance | AUS200 : vente 10:00-10:15 Sydney après nuit et veille faibles | complément de recherche, `docs/recherche/catalogue_etape3.json` : N012 | faible | moyen | à tester | |
 | OUV-17 | 3 | Ouvertures et fermetures de séance | Jour calme : suivre 11:30-12:30 dans la dernière demi-heure | complément de recherche, `docs/recherche/catalogue_etape3.json` : N033 | faible | moyen | à tester | |
 | OUV-18 | 3 | Ouvertures et fermetures de séance | Lendemain d'une nuit plus grande que la séance : vente de l'ouverture à la clôture (sens non étayé) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N037 | faible | moyen | à tester | |
 | OUV-19 | 3 | Ouvertures et fermetures de séance | Contrer la cassure d'ouverture quand deux niveaux ou plus barrent le chemin | complément de recherche, `docs/recherche/catalogue_etape3.json` : N062 | faible | moyen | à tester | |
@@ -210,9 +207,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | NIV-23 | 3 | Niveaux de la veille, de la nuit et de la séance précédente | Bord de la fourchette 20:00-00:00 cassé entre 00:00 et 02:00 : le reprendre à Londres | complément de recherche, `docs/recherche/catalogue_etape3.json` : N188 | faible | moyen | à tester | |
 | GAP-8 | 3 | Gaps | GER40 : grand gap comblé, parier sur le retour vers l'ouverture de 08:00 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N111 | faible | moyen | à tester | |
 | GAP-9 | 3 | Gaps | Gap local moins nuit américaine : suivre la différence | complément de recherche, `docs/recherche/catalogue_etape3.json` : N152 | faible | moyen | à tester | |
-| EXT-20 | 3 | Excès puis retour | AUS200, lundi soir : achat 10 points sous le prix de 16:00 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N018 | faible | moyen | à tester | |
 | EXT-21 | 3 | Excès puis retour | Dernière minute du comptant : contrer une tendance sans croisement depuis 60 à 70 minutes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N019 | faible | moyen | à tester | |
-| EXT-22 | 3 | Excès puis retour | US500 : jour baissier fini loin de son creux, achat à la réouverture de 18:00 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N023 | faible | moyen | à tester | |
 | EXT-23 | 3 | Excès puis retour | Barre d'excès contredite en deux barres (retournement en V) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N072 | faible | moyen | à tester | |
 | EXT-24 | 3 | Excès puis retour | Achat après une vente générale extrême | complément de recherche, `docs/recherche/catalogue_etape3.json` : N087 | faible | moyen | à tester | |
 | EXT-25 | 3 | Excès puis retour | JP225 contre la séance de jour, pendant la séance de nuit de Tokyo | complément de recherche, `docs/recherche/catalogue_etape3.json` : N090 | faible | moyen | à tester | |
@@ -229,14 +224,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | EXT-37 | 3 | Excès puis retour | Contrer les dépassements quand ils sont récemment courts (R bas) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N248 | faible | moyen | à tester | |
 | EXT-38 | 3 | Excès puis retour | Saturation à la baisse : trois baisses dépassent, les deux hausses non, acheter le retour | complément de recherche, `docs/recherche/catalogue_etape3.json` : N253 | faible | moyen | à tester | |
 | AVR-4 | 3 | Avance ou retard face aux autres indices | Gap relatif : contrer à l'ouverture la part de la nuit propre à l'indice | complément de recherche, `docs/recherche/catalogue_etape3.json` : N009 | faible | moyen | à tester | |
-| AVR-5 | 3 | Avance ou retard face aux autres indices | US500 : vente après une chute d'AUS200 dans la demi-heure qui suit la clôture de Sydney | complément de recherche, `docs/recherche/catalogue_etape3.json` : N014 | faible | moyen | à tester | |
 | AVR-6 | 3 | Avance ou retard face aux autres indices | GER40 : achat à 17:30 après une journée faible et un S&P qui ouvre en hausse | complément de recherche, `docs/recherche/catalogue_etape3.json` : N015 | faible | moyen | à tester | |
-| AVR-7 | 3 | Avance ou retard face aux autres indices | US500 : l'Asie vend, Londres ouvre en hausse, achat à 08:15 Londres | complément de recherche, `docs/recherche/catalogue_etape3.json` : N021 | faible | moyen | à tester | |
-| AVR-8 | 3 | Avance ou retard face aux autres indices | US500 : vente du soir quand Londres a chuté mais Wall Street a fini en hausse | complément de recherche, `docs/recherche/catalogue_etape3.json` : N025 | faible | moyen | à tester | |
-| AVR-9 | 3 | Avance ou retard face aux autres indices | New York a chuté, l'Asie finit en hausse : achat d'US500 à la fin de l'Asie | complément de recherche, `docs/recherche/catalogue_etape3.json` : N029 | faible | moyen | à tester | |
-| AVR-10 | 3 | Avance ou retard face aux autres indices | New York a monté, l'Asie baisse : vente d'US500 à la fin de l'Asie (miroir non étayé) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N029 | faible | moyen | à tester | |
-| AVR-11 | 3 | Avance ou retard face aux autres indices | AUS200 : vente à 10:00 quand le S&P a monté mais que la réouverture du soir baisse | complément de recherche, `docs/recherche/catalogue_etape3.json` : N050 | faible | moyen | à tester | |
-| AVR-12 | 3 | Avance ou retard face aux autres indices | AUS200 : achat à 10:00 quand le S&P a baissé mais que la réouverture du soir monte (miroir non étayé) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N050 | faible | moyen | à tester | |
 | AVR-13 | 3 | Avance ou retard face aux autres indices | JP225 contre la séance américaine à l'ouverture de Tokyo | complément de recherche, `docs/recherche/catalogue_etape3.json` : N084 | faible | moyen | à tester | |
 | AVR-14 | 3 | Avance ou retard face aux autres indices | Suivre la dernière demi-heure américaine à l'ouverture locale | complément de recherche, `docs/recherche/catalogue_etape3.json` : N085 | faible | moyen | à tester | |
 | AVR-15 | 3 | Avance ou retard face aux autres indices | Suivre la largeur entre indices en début de séance | complément de recherche, `docs/recherche/catalogue_etape3.json` : N086 | faible | moyen | à tester | |
@@ -268,7 +256,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | CHOC-1 | 3 | Nouvelles et chocs | Vente à la reprise des cotations d'EUSTX50 après une chute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N091 | faible | moyen | à tester | |
 | CHOC-2 | 3 | Nouvelles et chocs | Achat à la reprise des cotations d'EUSTX50 après une hausse (miroir) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N091 | faible | moyen | à tester | |
 | CHOC-3 | 3 | Nouvelles et chocs | Attendre la deuxième vague pour entrer après un choc | complément de recherche, `docs/recherche/catalogue_etape3.json` : N207 | faible | moyen | à tester | |
-| NEG-12 | 3 | Témoin négatif | Témoin : vente de US500 quand Londres ouvre en chute, sans information future | complément de recherche, `docs/recherche/catalogue_etape3.json` : N017 | faible | moyen | à tester | |
 | NEG-13 | 3 | Témoin négatif | Témoin : choc, volatilité en expansion et asymétrie des rendements d'une minute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N045 | faible | moyen | à tester | |
 | NEG-14 | 3 | Témoin négatif | Vente après cinq bougies très pleines à la hausse, FRA40 et UK100 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N052 | faible | moyen | à tester | |
 | NEG-15 | 3 | Témoin négatif | Achat au premier contact d'une bande centrale vierge : échec attendu | complément de recherche, `docs/recherche/catalogue_etape3.json` : N077 | faible | moyen | à tester | |
@@ -280,16 +267,11 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | GAP-10 | 3 | Gaps | Jour de Fed : contrer le gap d'ouverture jusqu'à la clôture de la veille | complément de recherche, `docs/recherche/catalogue_etape3.json` : N223 | faible | élevé | à tester | |
 | EXT-39 | 3 | Excès puis retour | Contrer une dérive anormale de 5 minutes (statistique T) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N040 | faible | élevé | à tester | |
 | EXT-40 | 3 | Excès puis retour | Acheter 30 minutes après une chute imprévue commune, sortie avant 120 minutes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N206 | faible | élevé | à tester | |
+| EXT-44 | 3 | Excès puis retour | Jour d'expiration ouvert très bas : vendre quand la pointe des premières minutes échoue | complément de recherche, `docs/recherche/catalogue_etape3.json` : N257 | faible | élevé | à tester | |
 | TICK-7 | 3 | Vitesse et déséquilibre des ticks | Suivre le côté qui referme le spread après une ouverture brusque | complément de recherche, `docs/recherche/catalogue_etape3.json` : N092 | faible | élevé | à tester | |
 | TICK-8 | 3 | Vitesse et déséquilibre des ticks | Suivre la poussée cumulée autour de la seconde 0 de chaque minute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N210 | faible | élevé | à tester | |
 | TICK-9 | 3 | Vitesse et déséquilibre des ticks | Première demi-heure : suivre le mouvement des dernières secondes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N254 | faible | élevé | à tester | |
 | ANN-4 | 3 | Calendrier et annonces | UK100 : vendre avant l'enchère de clôture les jours de révision d'indices | complément de recherche, `docs/recherche/catalogue_etape3.json` : N001 | faible | élevé | à tester | |
-| ANN-5 | 3 | Calendrier et annonces | AUS200 : fin de mois vendue dans l'enchère, achat le premier jour du mois | complément de recherche, `docs/recherche/catalogue_etape3.json` : N013 | faible | élevé | à tester | |
-| ANN-6 | 3 | Calendrier et annonces | UK100 : vente le lendemain d'un jour férié britannique | complément de recherche, `docs/recherche/catalogue_etape3.json` : N016 | faible | élevé | à tester | |
-| ANN-7 | 3 | Calendrier et annonces | US500 : veille du CPI, suivre la première heure de réouverture du soir | complément de recherche, `docs/recherche/catalogue_etape3.json` : N022 | faible | élevé | à tester | |
-| ANN-8 | 3 | Calendrier et annonces | US500 : jour de Fed fini en baisse loin de son creux, achat à 18:00 jusqu'à midi à Londres | complément de recherche, `docs/recherche/catalogue_etape3.json` : N023 | faible | élevé | à tester | |
-| ANN-9 | 3 | Calendrier et annonces | AUS200 : soir d'un CPI américain, achat après la clôture de Sydney | complément de recherche, `docs/recherche/catalogue_etape3.json` : N024 | faible | élevé | à tester | |
-| ANN-10 | 3 | Calendrier et annonces | Vendredi d'emploi américain après une forte baisse la veille : vente | complément de recherche, `docs/recherche/catalogue_etape3.json` : N027 | faible | élevé | à tester | |
 | ANN-11 | 3 | Calendrier et annonces | AUS200, mardi de banque centrale : suivre la hausse de 9:50 à 10:00 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N053 | faible | élevé | à tester | |
 | ANN-12 | 3 | Calendrier et annonces | AUS200, lendemain de décision : vente après la première heure | complément de recherche, `docs/recherche/catalogue_etape3.json` : N053 | faible | élevé | à tester | |
 | ANN-13 | 3 | Calendrier et annonces | Contrer après 09:30 le mouvement de 08:30 à 09:30, jours de CPI et d'emploi | complément de recherche, `docs/recherche/catalogue_etape3.json` : N095 | faible | élevé | à tester | |
@@ -304,8 +286,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | ANN-22 | 3 | Calendrier et annonces | US500 : acheter la nuit avant NFP, PIB et ISM manufacturier | complément de recherche, `docs/recherche/catalogue_etape3.json` : N103 | faible | élevé | à tester | |
 | ANN-23 | 3 | Calendrier et annonces | Production industrielle américaine de 09:15 : vendre jusqu'à 10:10 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N105 | faible | élevé | à tester | |
 | ANN-24 | 3 | Calendrier et annonces | Jour de la Fed : vendre à l'ouverture de 09:30 | complément de recherche, `docs/recherche/catalogue_etape3.json` : N106 | faible | élevé | à tester | |
-| ANN-25 | 3 | Calendrier et annonces | Jour de BCE : contrer la première réaction, cible le prix d'avant l'annonce | complément de recherche, `docs/recherche/catalogue_etape3.json` : N108 | faible | élevé | à tester | |
-| ANN-26 | 3 | Calendrier et annonces | AUS200 : acheter le jour de l'inflation australienne après une baisse du S&P | complément de recherche, `docs/recherche/catalogue_etape3.json` : N121 | faible | élevé | à tester | |
 | ANN-27 | 3 | Calendrier et annonces | Arrêté des ETF : vente de l'après-midi | complément de recherche, `docs/recherche/catalogue_etape3.json` : N133 | faible | élevé | à tester | |
 | ANN-28 | 3 | Calendrier et annonces | Après l'arrêté des ETF : achat du rebond | complément de recherche, `docs/recherche/catalogue_etape3.json` : N133 | faible | élevé | à tester | |
 | ANN-29 | 3 | Calendrier et annonces | Dernier jour avec droit : achat de l'après-midi | complément de recherche, `docs/recherche/catalogue_etape3.json` : N136 | faible | élevé | à tester | |
@@ -350,7 +330,6 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | REG-11 | 4 | Régimes de marché | Recouvrement avec le profil des trois jours comme variable d'amplitude du jour | complément de recherche, `docs/recherche/catalogue_etape3.json` : N083 | faible | moyen | à tester | |
 | REG-12 | 4 | Régimes de marché | Choc soudain ou choc préparé : la pente de la volatilité avant le saut trie la suite | complément de recherche, `docs/recherche/catalogue_etape3.json` : N202 | faible | moyen | à tester | |
 | REG-13 | 4 | Régimes de marché | Suivre ou contrer : garder l'après-midi le style gagnant du matin | complément de recherche, `docs/recherche/catalogue_etape3.json` : N216 | faible | moyen | à tester | |
-| REG-14 | 4 | Régimes de marché | Signe du matin : taille de l'après-midi (variable de taille, pas une entrée) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N233 | faible | moyen | à tester | |
 | CHOC-8 | 4 | Nouvelles et chocs | Trier un choc par le nombre d'indices qui sautent dans la même minute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N199 | faible | moyen | à tester | |
 | IA-16 | 4 | Modèle appris et étiquettes | Chemins semblables du passé à heure fixe | complément de recherche, `docs/recherche/catalogue_etape3.json` : N214, N239 | faible | moyen | à tester | |
 | IA-17 | 4 | Modèle appris et étiquettes | Le modèle choisit lui-même la minute de sa décision (attendre ou agir) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N241 | faible | moyen | à tester | |
@@ -360,6 +339,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | SOR-1 | 5 | Sorties et gestion | Zone neutre : garder la position au lieu de sortir quand la prévision est trop petite | complément de recherche, `docs/recherche/catalogue_etape3.json` : N122 | moyen | faible | à tester | |
 | SOR-2 | 5 | Sorties et gestion | Entrée confirmée : attendre un départ de 0,15 à 0,25 R avant d'entrer | complément de recherche, `docs/recherche/catalogue_etape3.json` : N119 | moyen | faible | à tester | |
 | SOR-3 | 5 | Sorties et gestion | Sortie recalculée selon la part du chemin faite vers le stop | complément de recherche, `docs/recherche/catalogue_etape3.json` : N126 | moyen | moyen | à tester | |
+| REP-23 | 5 | Repli dans la tendance | Ordre de repli gardé même si le prix a déjà fait +2 R sans nous | complément de recherche, `docs/recherche/catalogue_etape3.json` : N258 | faible | moyen | à tester | |
 | SOR-4 | 5 | Sorties et gestion | Sorties différentes à l'achat et à la vente après 20 minutes calmes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N093 | faible | moyen | à tester | |
 | SOR-5 | 5 | Sorties et gestion | Prendre le gain quand l'oscillateur M5 est à l'extrême du côté du trade | complément de recherche, `docs/recherche/catalogue_etape3.json` : N094 | faible | moyen | à tester | |
 | SOR-6 | 5 | Sorties et gestion | Stop hors de portée de la deuxième vague, objectif qu'elle peut toucher | complément de recherche, `docs/recherche/catalogue_etape3.json` : N207 | faible | moyen | à tester | |
@@ -376,6 +356,8 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | GF-15 | 7 | Garde-fou | Refuser le troisième signal de même sens en 60 minutes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N120 | faible | moyen | à tester | |
 | GF-16 | 7 | Garde-fou | Garde-fou : pas d'achat dans les premières minutes après un coupe-circuit américain | complément de recherche, `docs/recherche/catalogue_etape3.json` : N048 | faible | élevé | à tester | |
 | GF-17 | 7 | Garde-fou | Garde-fou : marches de prix aux jours de changement d'échéance et de dividende | complément de recherche, `docs/recherche/catalogue_etape3.json` : N245 | faible | élevé | à tester | |
+
+Lignes retirées (D134) : OUV-8, GAP-4, OUV-16, EXT-20, EXT-22, AVR-5, AVR-7, AVR-8, AVR-9, AVR-10, AVR-11, AVR-12, NEG-12, ANN-5, ANN-6, ANN-7, ANN-8, ANN-9, ANN-10, ANN-25, ANN-26, REG-14.
 
 ## Notes
 
