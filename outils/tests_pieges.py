@@ -629,7 +629,7 @@ def _avec_sorties(d: dict, tp, sl, duree: int) -> dict:
 
 def _admises(m: dict, o: dict, periode) -> dict:
     """Règles d'admission du laboratoire : décisions des journées de la période dont le trade tient avant la fin
-    utilisable (courtier ouvert, source qui cote encore) ; ajoute l'heure limite de sortie."""
+    utilisable (courtier ouvert, source qui cote d'habitude à cette heure) ; ajoute l'heure limite de sortie."""
     lim = marche.limites(m, o["t_dec"])
     ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(periode)) & (o["t_dec"] > m["sec"][0] + 3600)
     o = {k: v[ok] for k, v in o.items()}
@@ -789,7 +789,7 @@ def pieges_hasard_et_futur() -> None:
           not any("stop caché" in x for x in inf) and score.calculer(tab, per_agite).get("verdict") != "REJET",
           f"{len(tab)} trades ; spread moyen à la décision {spread_dec.mean():.2f} points ; pire dépassement du stop : {np.nanmax(au_dela):.1f} spreads ; infractions : {inf or 'aucune'}")
 
-    # la source cesse de coter avant la fin de séance du courtier : la limite officielle ferme avant l'arrêt
+    # la fin utilisable vient de l'horaire HABITUEL de la source, connu la veille : rien du futur n'est lu
     sem = marche.charger(SYMBOLE, "2022-03-07", "2022-03-12", motif="pièges")
     sec = sem["sec"]
     arrets = sec[:-1][np.diff(sec) >= 600]                                 # dernière seconde cotée avant chaque silence
@@ -801,13 +801,51 @@ def pieges_hasard_et_futur() -> None:
     o = {"t_dec": t_dec, "sens": np.ones(n_o, dtype=np.int64), "tp": np.full(n_o, 5000.0), "sl": np.full(n_o, 5000.0),
          "duree_max": np.zeros(n_o, dtype=np.int64), "t_limite": lim["t_limite"]}
     r = moteur.simuler(sem, o, **pm)
-    piege("D5 décision à 15:45 à New York un jour où la source s'arrête vers 16:00 : la limite officielle ferme avant l'arrêt",
-          n_o >= 3 and bool(np.all(secondes_ny(t_dec) == 15 * 3600 + 45 * 60)) and bool(np.all(lim["fin"] <= arret_du_jour))
+    # (a) on efface tout ce qui suit chaque décision : la fin utilisable et l'heure limite ne bougent pas
+    sans_futur = True
+    for k, t in enumerate(t_dec.tolist()):
+        i = int(np.searchsorted(sec, t + 60, side="right"))
+        coupe = {c: (v[:i] if c in marche.COLONNES else v) for c, v in sem.items()}
+        lc = marche.limites(coupe, t_dec[k:k + 1])
+        sans_futur &= int(lc["fin"][0]) == int(lim["fin"][k]) and int(lc["t_limite"][0]) == int(lim["t_limite"][k])
+    # (b) l'horaire d'une journée, recalculé avec les seules cotations d'avant son début, est le même
+    passe = acces.charger_s1(SYMBOLE, "2022-02-01", "2022-03-12", motif="pièges")["sec"]
+    veille = all(np.array_equal(marche._habitudes(passe[passe < int(debut_journee(int(j)))], int(j), int(j))[1][0],
+                                sem["hab_fin"][int(np.searchsorted(sem["hab_jour"], j))]) for j in jd.tolist())
+    piege("D5 fin utilisable d'une décision (15:45 à New York, quand la source s'arrête d'habitude vers 16:00) : elle vient de l'horaire "
+          "habituel, connu la veille, et ne change pas quand on efface le futur",
+          n_o >= 3 and bool(np.all(secondes_ny(t_dec) == 15 * 3600 + 45 * 60)) and bool(np.all(lim["fin"] >= 0)) and sans_futur and veille
           and bool(np.all(lim["t_limite"] < arret_du_jour)) and not lim["admis"](1800).any() and bool(lim["admis"](300).all())
           and bool(np.all(r["etat"] == moteur.FIN_SEANCE)) and bool(np.all(r["t_sortie"] <= arret_du_jour)),
           f"{n_o} jours ; la source s'arrête {int((arret_du_jour - t_dec).mean())} s après la décision ; fin utilisable "
           f"{int((lim['fin'] - t_dec).mean())} s après, sortie forcée {int((r['t_sortie'] - t_dec).mean())} s après (issues : "
-          f"{sorted({moteur.MOTIFS[int(e)] for e in r['etat']})}) ; un trade de 30 minutes n'est pas admis, un trade de 5 minutes l'est")
+          f"{sorted({moteur.MOTIFS[int(e)] for e in r['etat']})}) ; futur effacé : fin {'inchangée' if sans_futur else 'CHANGÉE'} ; horaire "
+          f"recalculé la veille : {'identique' if veille else 'DIFFÉRENT'} ; un trade de 30 minutes n'est pas admis, un trade de 5 minutes l'est")
+
+    # silence imprévu : la source se tait trois heures en pleine séance, puis rouvre 400 points plus bas
+    t0 = int(jd[1] * 86400 + 11 * 3600 - decalage_local("NY", np.array([jd[1] * 86400 + 20 * 3600]))[0])      # 11:00 à New York
+    t0 = int(sec[np.searchsorted(sec, t0)])
+    i_a, i_b = (int(x) for x in np.searchsorted(sec, [t0 + 120, t0 + 120 + 3 * 3600]))
+    muet = dict(sem)
+    for c in marche.COLONNES:
+        muet[c] = np.concatenate([sem[c][:i_a], sem[c][i_b:]])
+    for c in ("mo", "mh", "ml", "mc"):
+        muet[c][i_a:] -= 400.0
+    lim_m, lim_s = marche.limites(muet, np.array([t0])), marche.limites(sem, np.array([t0]))
+    o1 = {"t_dec": np.array([t0]), "sens": np.array([1]), "tp": np.array([500.0]), "sl": np.array([100.0]), "duree_max": np.array([1800]),
+          "t_limite": lim_m["t_limite"]}
+    r1 = moteur.simuler(muet, o1, **pm)
+    perte = float(r1["prix_sortie"][0] - r1["prix_entree"][0])
+    ech1 = etiquettes.echelle(muet, np.array([t0]), 1.0, np.array([500.0]), np.array([100.0]), np.array([1800]), trou_s=600, marge_s=180)
+    pnl1, code1, _ = etiquettes.issue(ech1, 0, 0, 0, 1)
+    traverse = bool(marche.traverse_silence(muet["sec"], r1["t_entree"], r1["t_sortie"])[0])
+    piege("D28 silence imprévu de la source en pleine séance (trois heures, reprise 400 points plus bas) : l'ordre est admis comme les autres, "
+          "traverse le silence, et son stop est payé au prix de la reprise — la perte est comptée, pas écartée",
+          bool(lim_m["admis"](1800)[0]) and int(lim_m["fin"][0]) == int(lim_s["fin"][0]) and int(r1["etat"][0]) == moteur.STOP_GAP
+          and int(r1["t_sortie"][0]) >= t0 + 120 + 3 * 3600 and perte < -300.0 and traverse and abs(float(pnl1[0]) - perte) < 1e-3
+          and int(code1[0]) in (2, 3) and int(ech1["t_trou"][0]) < 1800,
+          f"ordre admis : {bool(lim_m['admis'](1800)[0])} ; issue du moteur : {moteur.MOTIFS[int(r1['etat'][0])]} {int(r1['t_sortie'][0]) - t0} s après la "
+          f"décision, résultat {perte:+.1f} points pour un stop à 100 ; échelle : {float(pnl1[0]):+.1f} ; silence traversé compté : {traverse}")
 
     # --- lecture du futur
     a, b = np.searchsorted(m["sec"], [acces._s("2024-03-04"), acces._s("2024-03-09")])
@@ -1031,7 +1069,10 @@ def pieges_hasard_et_futur() -> None:
     def _memes(a: dict, b: dict) -> tuple[bool, int]:
         lo, hi = max(a["sec"][0], b["sec"][0]), min(a["sec"][-1], b["sec"][-1])
         qa, qb = (a["sec"] >= lo) & (a["sec"] <= hi), (b["sec"] >= lo) & (b["sec"] <= hi)
-        return all(np.array_equal(a[c][qa], b[c][qb]) for c in marche.COLONNES), int(qa.sum())
+        communs = np.intersect1d(a["hab_jour"], b["hab_jour"])                # journées de séance des deux périodes : même horaire habituel
+        hab = communs.shape[0] > 0 and np.array_equal(a["hab_fin"][np.searchsorted(a["hab_jour"], communs)],
+                                                      b["hab_fin"][np.searchsorted(b["hab_jour"], communs)])
+        return all(np.array_equal(a[c][qa], b[c][qb]) for c in marche.COLONNES) and bool(hab), int(qa.sum())
 
     autres = [marche.charger(SYMBOLE, a, b, motif="pièges") for a, b in (("2024-03-01", "2024-03-09"), ("2024-02-27", "2024-04-03"),
                                                                               ("2024-03-04", "2024-03-06"), ("2024-04-01", "2024-05-01"))]
@@ -1039,8 +1080,8 @@ def pieges_hasard_et_futur() -> None:
     # témoin : sans l'ancrage (moyennes de coûts amorcées au début du tableau lu), les coûts dépendraient de la période lue
     brut = acces.charger_milieu(SYMBOLE, "2024-03-01", "2024-03-09", "pièges")
     sans_ancre = marche.habiller(dict(brut), SYMBOLE)
-    piege("D26 le marché d'un instant ne dépend pas de la période demandée (prix, spreads, glissements identiques au bit près) ; sans l'ancrage "
-          "mensuel des moyennes de coûts, il en dépendrait",
+    piege("D26 le marché d'un instant ne dépend pas de la période demandée (prix, spreads, glissements, horaire habituel identiques au bit près) ; "
+          "sans l'ancrage mensuel des moyennes de coûts, il en dépendrait",
           all(ok for ok, _ in cmp_) and min(nb for _, nb in cmp_) > 50_000 and not _memes(m, sans_ancre)[0],
           f"quatre périodes relues contre les trois mois : {[('identique' if ok else 'DIFFÉRENT', nb) for ok, nb in cmp_]} (secondes communes) ; "
           f"moyennes amorcées au début du tableau lu : {'différent' if not _memes(m, sans_ancre)[0] else 'IDENTIQUE'}")

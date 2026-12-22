@@ -1,0 +1,4150 @@
+{
+ "quand": "2026-12-22T03:23:00+00:00",
+ "critere": "on retient le réglage dont la part de trades piégés (durée 1 800 s, moyenne simple\ndes indices) est la plus basse parmi ceux qui admettent au moins 97 % de ce qu'admet le plus accueillant ;\nà égalité (écart de moins d'un dixième en valeur relative), le plus simple (moins de fuseaux, pas de jour de semaine).",
+ "durees_s": [
+  600,
+  1800,
+  7200
+ ],
+ "indices": [
+  "USTEC",
+  "US500",
+  "US30",
+  "DE30",
+  "UK100",
+  "FR40",
+  "STOXX50",
+  "AUS200",
+  "JP225",
+  "HK50",
+  "NETH25",
+  "SPN35",
+  "CHINAH"
+ ],
+ "reperes_moyens": {
+  "600": {
+   "part_piegee_fenetre_seule": 0.003399146685794062,
+   "part_admise_ancienne_regle": 0.9955855281642806
+  },
+  "1800": {
+   "part_piegee_fenetre_seule": 0.009673865761962507,
+   "part_admise_ancienne_regle": 0.9893300570128883
+  },
+  "7200": {
+   "part_piegee_fenetre_seule": 0.024284342897273475,
+   "part_admise_ancienne_regle": 0.9746055645408906
+  }
+ },
+ "moyennes": {
+  "5j_80%_sans-semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9916219505183993,
+    "part_piegee": 0.0012821885038036289,
+    "part_de_l_ancienne_regle_gardee": 0.9944520028737697
+   },
+   "1800": {
+    "part_admise": 0.986769340696193,
+    "part_piegee": 0.003334308531909987,
+    "part_de_l_ancienne_regle_gardee": 0.9938161247828169
+   },
+   "7200": {
+    "part_admise": 0.976469951769646,
+    "part_piegee": 0.009189774970640776,
+    "part_de_l_ancienne_regle_gardee": 0.992453640589048
+   }
+  },
+  "5j_80%_sans-semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9890287909294853,
+    "part_piegee": 0.0012533223708041821,
+    "part_de_l_ancienne_regle_gardee": 0.9918872018243081
+   },
+   "1800": {
+    "part_admise": 0.9839577784583652,
+    "part_piegee": 0.0032558466222275925,
+    "part_de_l_ancienne_regle_gardee": 0.9910662286497585
+   },
+   "7200": {
+    "part_admise": 0.9731426341212442,
+    "part_piegee": 0.009030272354540424,
+    "part_de_l_ancienne_regle_gardee": 0.9892316721287179
+   }
+  },
+  "5j_80%_semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9882745722949908,
+    "part_piegee": 0.0009664031210761422,
+    "part_de_l_ancienne_regle_gardee": 0.9915019330206463
+   },
+   "1800": {
+    "part_admise": 0.9826809178146475,
+    "part_piegee": 0.0024588144303326035,
+    "part_de_l_ancienne_regle_gardee": 0.9906565921892696
+   },
+   "7200": {
+    "part_admise": 0.9711248557868297,
+    "part_piegee": 0.007428676013037585,
+    "part_de_l_ancienne_regle_gardee": 0.9888501281624568
+   }
+  },
+  "5j_80%_semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9819755032319292,
+    "part_piegee": 0.0009333644527024862,
+    "part_de_l_ancienne_regle_gardee": 0.9852167901030562
+   },
+   "1800": {
+    "part_admise": 0.9759684596828444,
+    "part_piegee": 0.0023700754884773394,
+    "part_de_l_ancienne_regle_gardee": 0.9839681769404963
+   },
+   "7200": {
+    "part_admise": 0.9634556339189639,
+    "part_piegee": 0.007255704012676052,
+    "part_de_l_ancienne_regle_gardee": 0.9811806945499413
+   }
+  },
+  "10j_70%_sans-semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9947626568765688,
+    "part_piegee": 0.0014250537178295522,
+    "part_de_l_ancienne_regle_gardee": 0.9974283787347235
+   },
+   "1800": {
+    "part_admise": 0.9904749247107463,
+    "part_piegee": 0.0037867327429410283,
+    "part_de_l_ancienne_regle_gardee": 0.9970631482243492
+   },
+   "7200": {
+    "part_admise": 0.9816003936381057,
+    "part_piegee": 0.010528987088562343,
+    "part_de_l_ancienne_regle_gardee": 0.9962761057411882
+   }
+  },
+  "10j_70%_sans-semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9905225626770732,
+    "part_piegee": 0.0013504228685746477,
+    "part_de_l_ancienne_regle_gardee": 0.9932673905268552
+   },
+   "1800": {
+    "part_admise": 0.9858370809241018,
+    "part_piegee": 0.0035729759098425285,
+    "part_de_l_ancienne_regle_gardee": 0.9926131312277428
+   },
+   "7200": {
+    "part_admise": 0.9761187764258352,
+    "part_piegee": 0.010084998915698648,
+    "part_de_l_ancienne_regle_gardee": 0.9911472316574046
+   }
+  },
+  "10j_70%_semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9915111853422738,
+    "part_piegee": 0.0010732299185929862,
+    "part_de_l_ancienne_regle_gardee": 0.9946209196390163
+   },
+   "1800": {
+    "part_admise": 0.9863689006142795,
+    "part_piegee": 0.0027642701007297263,
+    "part_de_l_ancienne_regle_gardee": 0.9940538167509202
+   },
+   "7200": {
+    "part_admise": 0.975842696755627,
+    "part_piegee": 0.008308210928563096,
+    "part_de_l_ancienne_regle_gardee": 0.9927662200887875
+   }
+  },
+  "10j_70%_semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9852636223054207,
+    "part_piegee": 0.0010123797054715322,
+    "part_de_l_ancienne_regle_gardee": 0.9884220497238219
+   },
+   "1800": {
+    "part_admise": 0.9796574647501086,
+    "part_piegee": 0.002597134029935137,
+    "part_de_l_ancienne_regle_gardee": 0.9874493112227998
+   },
+   "7200": {
+    "part_admise": 0.9681278603323076,
+    "part_piegee": 0.007980166154606448,
+    "part_de_l_ancienne_regle_gardee": 0.9852093422315603
+   }
+  },
+  "10j_90%_sans-semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9792461975785385,
+    "part_piegee": 0.0008397403158410174,
+    "part_de_l_ancienne_regle_gardee": 0.9825819325924434
+   },
+   "1800": {
+    "part_admise": 0.9730267504144484,
+    "part_piegee": 0.0021589230191629044,
+    "part_de_l_ancienne_regle_gardee": 0.9812118460811388
+   },
+   "7200": {
+    "part_admise": 0.9598742879393177,
+    "part_piegee": 0.006731271977193067,
+    "part_de_l_ancienne_regle_gardee": 0.9780271839429423
+   }
+  },
+  "10j_90%_sans-semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9731220264299512,
+    "part_piegee": 0.0008024755364259745,
+    "part_de_l_ancienne_regle_gardee": 0.9764799847290345
+   },
+   "1800": {
+    "part_admise": 0.966503332760445,
+    "part_piegee": 0.0020525111010602313,
+    "part_de_l_ancienne_regle_gardee": 0.9747359312368284
+   },
+   "7200": {
+    "part_admise": 0.9524459503459392,
+    "part_piegee": 0.006549592238879092,
+    "part_de_l_ancienne_regle_gardee": 0.9706207129805436
+   }
+  },
+  "10j_90%_semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9776699151569208,
+    "part_piegee": 0.000820571616036419,
+    "part_de_l_ancienne_regle_gardee": 0.9810234875464787
+   },
+   "1800": {
+    "part_admise": 0.97138907353715,
+    "part_piegee": 0.002110682110217898,
+    "part_de_l_ancienne_regle_gardee": 0.979610547972963
+   },
+   "7200": {
+    "part_admise": 0.9581083972605062,
+    "part_piegee": 0.006639142340449396,
+    "part_de_l_ancienne_regle_gardee": 0.9763073063557163
+   }
+  },
+  "10j_90%_semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9708047837654197,
+    "part_piegee": 0.0007854665981515245,
+    "part_de_l_ancienne_regle_gardee": 0.9741739631723979
+   },
+   "1800": {
+    "part_admise": 0.9640904248509765,
+    "part_piegee": 0.00201099145329145,
+    "part_de_l_ancienne_regle_gardee": 0.9723430493894528
+   },
+   "7200": {
+    "part_admise": 0.949799226227648,
+    "part_piegee": 0.006467890044084706,
+    "part_de_l_ancienne_regle_gardee": 0.9679855813088036
+   }
+  },
+  "20j_70%_sans-semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9937366135218835,
+    "part_piegee": 0.0014552497606825335,
+    "part_de_l_ancienne_regle_gardee": 0.9963619901519729
+   },
+   "1800": {
+    "part_admise": 0.9894284607151117,
+    "part_piegee": 0.003885808152861718,
+    "part_de_l_ancienne_regle_gardee": 0.9959067064819652
+   },
+   "7200": {
+    "part_admise": 0.9806448095020629,
+    "part_piegee": 0.010918800634123059,
+    "part_de_l_ancienne_regle_gardee": 0.9949063748750958
+   }
+  },
+  "20j_70%_sans-semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.9854817593903353,
+    "part_piegee": 0.0013051133468170316,
+    "part_de_l_ancienne_regle_gardee": 0.9882663187988519
+   },
+   "1800": {
+    "part_admise": 0.9804657974335308,
+    "part_piegee": 0.0034539079486659405,
+    "part_de_l_ancienne_regle_gardee": 0.9873204602087419
+   },
+   "7200": {
+    "part_admise": 0.9701685282524198,
+    "part_piegee": 0.009993998158149671,
+    "part_de_l_ancienne_regle_gardee": 0.9851615359587489
+   }
+  },
+  "20j_70%_semaine_1fuseaux": {
+   "600": {
+    "part_admise": 0.9911524327707587,
+    "part_piegee": 0.0011110249640656205,
+    "part_de_l_ancienne_regle_gardee": 0.9942131185826191
+   },
+   "1800": {
+    "part_admise": 0.9860429124231671,
+    "part_piegee": 0.0028899573587529764,
+    "part_de_l_ancienne_regle_gardee": 0.9935937191123012
+   },
+   "7200": {
+    "part_admise": 0.9756782809715007,
+    "part_piegee": 0.008679276810603959,
+    "part_de_l_ancienne_regle_gardee": 0.9922289802313393
+   }
+  },
+  "20j_70%_semaine_4fuseaux": {
+   "600": {
+    "part_admise": 0.982389631036058,
+    "part_piegee": 0.0010082694816983605,
+    "part_de_l_ancienne_regle_gardee": 0.9855398466907377
+   },
+   "1800": {
+    "part_admise": 0.9766463359549044,
+    "part_piegee": 0.002600690925864189,
+    "part_de_l_ancienne_regle_gardee": 0.984401541312927
+   },
+   "7200": {
+    "part_admise": 0.9649093144454542,
+    "part_piegee": 0.008074741511175616,
+    "part_de_l_ancienne_regle_gardee": 0.9818190158289137
+   }
+  }
+ },
+ "choix": "10j_90%_sans-semaine_1fuseaux",
+ "reglage_choisi": {
+  "jours": 10,
+  "part": 0.9,
+  "jours_min": 5,
+  "meme_jour": 0,
+  "meme_jour_min": 0,
+  "secondes_min": 3600,
+  "fuseaux": [
+   "NY"
+  ]
+ },
+ "reglage_en_vigueur": {
+  "jours": 10,
+  "part": 0.7,
+  "jours_min": 5,
+  "meme_jour": 3,
+  "meme_jour_min": 2,
+  "secondes_min": 3600,
+  "fuseaux": [
+   "NY",
+   "UTC",
+   "UE",
+   "SYD"
+  ]
+ },
+ "par_indice": {
+  "USTEC": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1336784,
+     "part_piegee_fenetre_seule": 0.0037163820033752648,
+     "part_admise_ancienne_regle": 0.9954106272965565
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1325743,
+     "part_piegee_fenetre_seule": 0.01111904796027586,
+     "part_admise_ancienne_regle": 0.9880021995213251
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1248259,
+     "part_piegee_fenetre_seule": 0.023878858474082703,
+     "part_admise_ancienne_regle": 0.9751557969940533
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9894754874385091,
+      "part_piegee": 0.0008474992723300182,
+      "part_de_l_ancienne_regle_gardee": 0.9929801172209952
+     },
+     "1800": {
+      "part_admise": 0.9835216931185004,
+      "part_piegee": 0.0024626178294757943,
+      "part_de_l_ancienne_regle_gardee": 0.9927937598342389
+     },
+     "7200": {
+      "part_admise": 0.973467846015931,
+      "part_piegee": 0.005858584196059714,
+      "part_de_l_ancienne_regle_gardee": 0.9921922173560501
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9851763635710781,
+      "part_piegee": 0.0008511975993342283,
+      "part_de_l_ancienne_regle_gardee": 0.9886611721047399
+     },
+     "1800": {
+      "part_admise": 0.9791837482830382,
+      "part_piegee": 0.002473527630944439,
+      "part_de_l_ancienne_regle_gardee": 0.9884031371842451
+     },
+     "7200": {
+      "part_admise": 0.9688542201578358,
+      "part_piegee": 0.005886482423653092,
+      "part_de_l_ancienne_regle_gardee": 0.98746104940082
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9880758596751607,
+      "part_piegee": 0.00017185981084821524,
+      "part_de_l_ancienne_regle_gardee": 0.9924044582756234
+     },
+     "1800": {
+      "part_admise": 0.9808167948086469,
+      "part_piegee": 0.0005068018343304025,
+      "part_de_l_ancienne_regle_gardee": 0.9921654373788494
+     },
+     "7200": {
+      "part_admise": 0.9686659579462275,
+      "part_piegee": 0.0018525471696552774,
+      "part_de_l_ancienne_regle_gardee": 0.9914495578958091
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9782694885635974,
+      "part_piegee": 0.0001735825683337985,
+      "part_de_l_ancienne_regle_gardee": 0.9825536260877211
+     },
+     "1800": {
+      "part_admise": 0.9710117270089301,
+      "part_piegee": 0.0005119194103682713,
+      "part_de_l_ancienne_regle_gardee": 0.9822420652340711
+     },
+     "7200": {
+      "part_admise": 0.9583804322660602,
+      "part_piegee": 0.0018724290671207307,
+      "part_de_l_ancienne_regle_gardee": 0.9809019862032932
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9945690552849226,
+      "part_piegee": 0.0009161173472611251,
+      "part_de_l_ancienne_regle_gardee": 0.9980047330287701
+     },
+     "1800": {
+      "part_admise": 0.9887165159461525,
+      "part_piegee": 0.0026625286851227965,
+      "part_de_l_ancienne_regle_gardee": 0.9978195760235815
+     },
+     "7200": {
+      "part_admise": 0.9790804632692414,
+      "part_piegee": 0.006261117738797165,
+      "part_de_l_ancienne_regle_gardee": 0.9974902382178802
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9873868927216364,
+      "part_piegee": 0.0008674748451235413,
+      "part_de_l_ancienne_regle_gardee": 0.990858596068535
+     },
+     "1800": {
+      "part_admise": 0.9814700134188904,
+      "part_piegee": 0.0025184890295478633,
+      "part_de_l_ancienne_regle_gardee": 0.9906621968993089
+     },
+     "7200": {
+      "part_admise": 0.9713801382565638,
+      "part_piegee": 0.005970141868186789,
+      "part_de_l_ancienne_regle_gardee": 0.9899461654043921
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9927475194197417,
+      "part_piegee": 0.00017858636459197537,
+      "part_de_l_ancienne_regle_gardee": 0.9970871356758995
+     },
+     "1800": {
+      "part_admise": 0.9854798403612163,
+      "part_piegee": 0.0005273660096150535,
+      "part_de_l_ancienne_regle_gardee": 0.9968599146305991
+     },
+     "7200": {
+      "part_admise": 0.9735591732164559,
+      "part_piegee": 0.0018942542052937082,
+      "part_de_l_ancienne_regle_gardee": 0.9964148607472436
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9829635902284887,
+      "part_piegee": 0.00017427569044375614,
+      "part_de_l_ancienne_regle_gardee": 0.9872663640073378
+     },
+     "1800": {
+      "part_admise": 0.9757419047281412,
+      "part_piegee": 0.0005109838332754837,
+      "part_de_l_ancienne_regle_gardee": 0.9870273934848381
+     },
+     "7200": {
+      "part_admise": 0.9634154450318404,
+      "part_piegee": 0.00186430643144142,
+      "part_de_l_ancienne_regle_gardee": 0.9860619907052554
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9697520317418521,
+      "part_piegee": 0.00020596305470209025,
+      "part_de_l_ancienne_regle_gardee": 0.9739615781472049
+     },
+     "1800": {
+      "part_admise": 0.9624572786731667,
+      "part_piegee": 0.0006105154427490907,
+      "part_de_l_ancienne_regle_gardee": 0.9734867773623741
+     },
+     "7200": {
+      "part_admise": 0.9492645356452467,
+      "part_piegee": 0.0020617286451159902,
+      "part_de_l_ancienne_regle_gardee": 0.9713813219502697
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9617873942237489,
+      "part_piegee": 0.00019211294685704774,
+      "part_de_l_ancienne_regle_gardee": 0.965978255723335
+     },
+     "1800": {
+      "part_admise": 0.9543931214420894,
+      "part_piegee": 0.0005682536671724836,
+      "part_de_l_ancienne_regle_gardee": 0.9653735541139852
+     },
+     "7200": {
+      "part_admise": 0.9406541430904964,
+      "part_piegee": 0.0019826602394862796,
+      "part_de_l_ancienne_regle_gardee": 0.9626493226107766
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9694221355132916,
+      "part_piegee": 0.00017516675566475398,
+      "part_de_l_ancienne_regle_gardee": 0.9736662335446838
+     },
+     "1800": {
+      "part_admise": 0.962048451321259,
+      "part_piegee": 0.0005166888944817783,
+      "part_de_l_ancienne_regle_gardee": 0.9731707075002463
+     },
+     "7200": {
+      "part_admise": 0.9487181746736855,
+      "part_piegee": 0.0018678551584721417,
+      "part_de_l_ancienne_regle_gardee": 0.9710173859537136
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9605418676465308,
+      "part_piegee": 0.00017678618295267193,
+      "part_de_l_ancienne_regle_gardee": 0.9647450229173884
+     },
+     "1800": {
+      "part_admise": 0.95310629586579,
+      "part_piegee": 0.0005215365305079085,
+      "part_de_l_ancienne_regle_gardee": 0.9641199630182993
+     },
+     "7200": {
+      "part_admise": 0.9392401737139487,
+      "part_piegee": 0.0018867039401577086,
+      "part_de_l_ancienne_regle_gardee": 0.9612979124204044
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9940244646853942,
+      "part_piegee": 0.0009241448649755117,
+      "part_de_l_ancienne_regle_gardee": 0.9974478619079863
+     },
+     "1800": {
+      "part_admise": 0.9881055378003127,
+      "part_piegee": 0.0026870762320473536,
+      "part_de_l_ancienne_regle_gardee": 0.9971759844927269
+     },
+     "7200": {
+      "part_admise": 0.9783346244649548,
+      "part_piegee": 0.006318297760836544,
+      "part_de_l_ancienne_regle_gardee": 0.9966761059998505
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9804979712504039,
+      "part_piegee": 0.000775912975675853,
+      "part_de_l_ancienne_regle_gardee": 0.9840581550807163
+     },
+     "1800": {
+      "part_admise": 0.9743751239870775,
+      "part_piegee": 0.002253495395081636,
+      "part_de_l_ancienne_regle_gardee": 0.9837857687635942
+     },
+     "7200": {
+      "part_admise": 0.9636293429488592,
+      "part_piegee": 0.005429564063618429,
+      "part_de_l_ancienne_regle_gardee": 0.9826058310268992
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9923862045027468,
+      "part_piegee": 0.00020126548500459067,
+      "part_de_l_ancienne_regle_gardee": 0.9966963489244722
+     },
+     "1800": {
+      "part_admise": 0.9850996761815827,
+      "part_piegee": 0.0005964828187679988,
+      "part_de_l_ancienne_regle_gardee": 0.9964010789128723
+     },
+     "7200": {
+      "part_admise": 0.9731281729192419,
+      "part_piegee": 0.002046568909934503,
+      "part_de_l_ancienne_regle_gardee": 0.9958217190101927
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9784737100384205,
+      "part_piegee": 0.0001781334670735959,
+      "part_de_l_ancienne_regle_gardee": 0.9827527770283523
+     },
+     "1800": {
+      "part_admise": 0.9712184035669055,
+      "part_piegee": 0.000516470356154851,
+      "part_de_l_ancienne_regle_gardee": 0.9824466708453037
+     },
+     "7200": {
+      "part_admise": 0.9586215681200776,
+      "part_piegee": 0.0018761365459699416,
+      "part_de_l_ancienne_regle_gardee": 0.9811435148330618
+     }
+    }
+   }
+  },
+  "US500": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1316674,
+     "part_piegee_fenetre_seule": 0.003811118014026251,
+     "part_admise_ancienne_regle": 0.9953405322805797
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1306410,
+     "part_piegee_fenetre_seule": 0.011373152379421467,
+     "part_admise_ancienne_regle": 0.9877626472546903
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1229372,
+     "part_piegee_fenetre_seule": 0.024705296688065127,
+     "part_admise_ancienne_regle": 0.9743584529336929
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9886813288634848,
+      "part_piegee": 0.0009233574876072674,
+      "part_de_l_ancienne_regle_gardee": 0.9921681079311642
+     },
+     "1800": {
+      "part_admise": 0.98260806331856,
+      "part_piegee": 0.002677439784870011,
+      "part_de_l_ancienne_regle_gardee": 0.9918871563820546
+     },
+     "7200": {
+      "part_admise": 0.9724843253303312,
+      "part_piegee": 0.006649686962849579,
+      "part_de_l_ancienne_regle_gardee": 0.9912000594398793
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9844570485936533,
+      "part_piegee": 0.000926548110682768,
+      "part_de_l_ancienne_regle_gardee": 0.9879255787122703
+     },
+     "1800": {
+      "part_admise": 0.9783306925084775,
+      "part_piegee": 0.00268836343919612,
+      "part_de_l_ancienne_regle_gardee": 0.9875583432719348
+     },
+     "7200": {
+      "part_admise": 0.9679202064143319,
+      "part_piegee": 0.0066810428141392715,
+      "part_de_l_ancienne_regle_gardee": 0.9865166644543678
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9873772854935998,
+      "part_piegee": 0.0002584508028128062,
+      "part_de_l_ancienne_regle_gardee": 0.9916751809751561
+     },
+     "1800": {
+      "part_admise": 0.9800300058940149,
+      "part_piegee": 0.0007435635282089414,
+      "part_de_l_ancienne_regle_gardee": 0.9913625222117088
+     },
+     "7200": {
+      "part_admise": 0.96793728830655,
+      "part_piegee": 0.0027379186607896936,
+      "part_de_l_ancienne_regle_gardee": 0.9906231920717887
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9778115159864932,
+      "part_piegee": 0.0002594257370525974,
+      "part_de_l_ancienne_regle_gardee": 0.982069209691585
+     },
+     "1800": {
+      "part_admise": 0.9703439195964514,
+      "part_piegee": 0.0007494081647625126,
+      "part_de_l_ancienne_regle_gardee": 0.9815603100688689
+     },
+     "7200": {
+      "part_admise": 0.9576515489209124,
+      "part_piegee": 0.0027605303615870075,
+      "part_de_l_ancienne_regle_gardee": 0.980076787641848
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9943592719230424,
+      "part_piegee": 0.0010021027353891206,
+      "part_de_l_ancienne_regle_gardee": 0.9977658047566689
+     },
+     "1800": {
+      "part_admise": 0.9884178780015462,
+      "part_piegee": 0.0029025485584447666,
+      "part_de_l_ancienne_regle_gardee": 0.9975031443177935
+     },
+     "7200": {
+      "part_admise": 0.9786500749976411,
+      "part_piegee": 0.007125610389610389,
+      "part_de_l_ancienne_regle_gardee": 0.9969837600565681
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.987263362077477,
+      "part_piegee": 0.0009608401851213628,
+      "part_de_l_ancienne_regle_gardee": 0.9906992466458457
+     },
+     "1800": {
+      "part_admise": 0.9811483378112538,
+      "part_piegee": 0.002789865983451164,
+      "part_de_l_ancienne_regle_gardee": 0.9902907806199982
+     },
+     "7200": {
+      "part_admise": 0.9708843214258988,
+      "part_piegee": 0.006935449547495011,
+      "part_de_l_ancienne_regle_gardee": 0.989274942000202
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9925334593073153,
+      "part_piegee": 0.0002685862035454909,
+      "part_de_l_ancienne_regle_gardee": 0.9968379422512417
+     },
+     "1800": {
+      "part_admise": 0.9851853552866252,
+      "part_piegee": 0.0007653124650364864,
+      "part_de_l_ancienne_regle_gardee": 0.9965491935590113
+     },
+     "7200": {
+      "part_admise": 0.9732074587675659,
+      "part_piegee": 0.0027832709535168675,
+      "part_de_l_ancienne_regle_gardee": 0.9959669374019596
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9828674371940207,
+      "part_piegee": 0.0002650457918764624,
+      "part_de_l_ancienne_regle_gardee": 0.9871365903647278
+     },
+     "1800": {
+      "part_admise": 0.9754127724068248,
+      "part_piegee": 0.0007604240482339563,
+      "part_de_l_ancienne_regle_gardee": 0.9866710373265201
+     },
+     "7200": {
+      "part_admise": 0.9629314804631959,
+      "part_piegee": 0.002806214895915783,
+      "part_de_l_ancienne_regle_gardee": 0.9854305509292073
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9693530820840998,
+      "part_piegee": 0.0002703079630375407,
+      "part_de_l_ancienne_regle_gardee": 0.973564312088385
+     },
+     "1800": {
+      "part_admise": 0.9616108266164527,
+      "part_piegee": 0.000796810846179686,
+      "part_de_l_ancienne_regle_gardee": 0.9726818260368887
+     },
+     "7200": {
+      "part_admise": 0.9483736411761452,
+      "part_piegee": 0.0028835993357943708,
+      "part_de_l_ancienne_regle_gardee": 0.9704662273792439
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9613852783604749,
+      "part_piegee": 0.000264648282432647,
+      "part_de_l_ancienne_regle_gardee": 0.9655683653824877
+     },
+     "1800": {
+      "part_admise": 0.9535421498610697,
+      "part_piegee": 0.0007794707786760556,
+      "part_de_l_ancienne_regle_gardee": 0.9645379848313305
+     },
+     "7200": {
+      "part_admise": 0.939772501732592,
+      "part_piegee": 0.002859788978040906,
+      "part_de_l_ancienne_regle_gardee": 0.9616888272227969
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9690804253748461,
+      "part_piegee": 0.0002468723622863672,
+      "part_de_l_ancienne_regle_gardee": 0.973317848610381
+     },
+     "1800": {
+      "part_admise": 0.9612893348948646,
+      "part_piegee": 0.0007254120356287992,
+      "part_de_l_ancienne_regle_gardee": 0.9724307455772254
+     },
+     "7200": {
+      "part_admise": 0.9479628623394709,
+      "part_piegee": 0.002735543792297745,
+      "part_de_l_ancienne_regle_gardee": 0.9701949077053953
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9602270569632271,
+      "part_piegee": 0.00024914854473521444,
+      "part_de_l_ancienne_regle_gardee": 0.9644230351023511
+     },
+     "1800": {
+      "part_admise": 0.9523419141004739,
+      "part_piegee": 0.0007322274100610136,
+      "part_de_l_ancienne_regle_gardee": 0.9633724755370914
+     },
+     "7200": {
+      "part_admise": 0.9384482483739666,
+      "part_piegee": 0.0027572111342443716,
+      "part_de_l_ancienne_regle_gardee": 0.9604357477444987
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9939195275368087,
+      "part_piegee": 0.0009903199283546322,
+      "part_de_l_ancienne_regle_gardee": 0.9973392627003088
+     },
+     "1800": {
+      "part_admise": 0.9879180349201246,
+      "part_piegee": 0.0028823222219295135,
+      "part_de_l_ancienne_regle_gardee": 0.9970226817097959
+     },
+     "7200": {
+      "part_admise": 0.9780457013824945,
+      "part_piegee": 0.007100904704162238,
+      "part_de_l_ancienne_regle_gardee": 0.9963993792205862
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9806033991709413,
+      "part_piegee": 0.0008659048046873487,
+      "part_de_l_ancienne_regle_gardee": 0.9841340089840898
+     },
+     "1800": {
+      "part_admise": 0.9742952059460659,
+      "part_piegee": 0.002511727812612692,
+      "part_de_l_ancienne_regle_gardee": 0.9836758954234387
+     },
+     "7200": {
+      "part_admise": 0.9634138405624986,
+      "part_piegee": 0.006332352240892811,
+      "part_de_l_ancienne_regle_gardee": 0.9822874168613908
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9922273850626655,
+      "part_piegee": 0.00027173081044671015,
+      "part_de_l_ancienne_regle_gardee": 0.9965273830080601
+     },
+     "1800": {
+      "part_admise": 0.9848431962400778,
+      "part_piegee": 0.0007834548025079881,
+      "part_de_l_ancienne_regle_gardee": 0.9961857468442519
+     },
+     "7200": {
+      "part_admise": 0.9727974933543305,
+      "part_piegee": 0.00282541620328949,
+      "part_de_l_ancienne_regle_gardee": 0.9955086158605968
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9784760692472092,
+      "part_piegee": 0.0002646829160761107,
+      "part_de_l_ancienne_regle_gardee": 0.9827277173743018
+     },
+     "1800": {
+      "part_admise": 0.9710091012775469,
+      "part_piegee": 0.0007552012713868586,
+      "part_de_l_ancienne_regle_gardee": 0.9822259832628526
+     },
+     "7200": {
+      "part_admise": 0.9583112353299083,
+      "part_piegee": 0.0027756062407851144,
+      "part_de_l_ancienne_regle_gardee": 0.9807354683269761
+     }
+    }
+   }
+  },
+  "US30": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1330157,
+     "part_piegee_fenetre_seule": 0.003703322239404822,
+     "part_admise_ancienne_regle": 0.995461438010701
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1319277,
+     "part_piegee_fenetre_seule": 0.011089407304152199,
+     "part_admise_ancienne_regle": 0.9880730127183298
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1242132,
+     "part_piegee_fenetre_seule": 0.02388232490588762,
+     "part_admise_ancienne_regle": 0.9751628651383267
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9889471693942895,
+      "part_piegee": 0.0008384931449574482,
+      "part_de_l_ancienne_regle_gardee": 0.9924108086880343
+     },
+     "1800": {
+      "part_admise": 0.9829573319325661,
+      "part_piegee": 0.002459143440780448,
+      "part_de_l_ancienne_regle_gardee": 0.9921613572865317
+     },
+     "7200": {
+      "part_admise": 0.9727943567994384,
+      "part_piegee": 0.005903972312405708,
+      "part_de_l_ancienne_regle_gardee": 0.9914520247572611
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9848326175030466,
+      "part_piegee": 0.0008343626095625742,
+      "part_de_l_ancienne_regle_gardee": 0.9882865601305018
+     },
+     "1800": {
+      "part_admise": 0.9787906557910128,
+      "part_piegee": 0.0024463794513419077,
+      "part_de_l_ancienne_regle_gardee": 0.9879689338740141
+     },
+     "7200": {
+      "part_admise": 0.9682843691330713,
+      "part_piegee": 0.005834193177727134,
+      "part_de_l_ancienne_regle_gardee": 0.9869254120224786
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9875074897173792,
+      "part_piegee": 0.0001712928422430988,
+      "part_de_l_ancienne_regle_gardee": 0.9917854877201462
+     },
+     "1800": {
+      "part_admise": 0.9802293225759261,
+      "part_piegee": 0.000518870331906891,
+      "part_de_l_ancienne_regle_gardee": 0.9914931778185897
+     },
+     "7200": {
+      "part_admise": 0.9680162816834281,
+      "part_piegee": 0.0019336263019750434,
+      "part_de_l_ancienne_regle_gardee": 0.9906949749892882
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9780883008547111,
+      "part_piegee": 0.00017294242708170798,
+      "part_de_l_ancienne_regle_gardee": 0.9823241095973174
+     },
+     "1800": {
+      "part_admise": 0.9707976414354226,
+      "part_piegee": 0.0005239113613809398,
+      "part_de_l_ancienne_regle_gardee": 0.9819484143970811
+     },
+     "7200": {
+      "part_admise": 0.9580463267994062,
+      "part_piegee": 0.001903329355809146,
+      "part_de_l_ancienne_regle_gardee": 0.9805206223824199
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9940713765367547,
+      "part_piegee": 0.0009105546442446366,
+      "part_de_l_ancienne_regle_gardee": 0.9974632208561157
+     },
+     "1800": {
+      "part_admise": 0.9883117798612422,
+      "part_piegee": 0.0026605678383442356,
+      "part_de_l_ancienne_regle_gardee": 0.9973479949245978
+     },
+     "7200": {
+      "part_admise": 0.9787913039837957,
+      "part_piegee": 0.006355548829236676,
+      "part_de_l_ancienne_regle_gardee": 0.9970906833344203
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9872127876634111,
+      "part_piegee": 0.0008574814110823761,
+      "part_de_l_ancienne_regle_gardee": 0.9906458629127269
+     },
+     "1800": {
+      "part_admise": 0.9812753500591612,
+      "part_piegee": 0.0025104783504071608,
+      "part_de_l_ancienne_regle_gardee": 0.9904084410015174
+     },
+     "7200": {
+      "part_admise": 0.9710505807756341,
+      "part_piegee": 0.005964318551318923,
+      "part_de_l_ancienne_regle_gardee": 0.9896076963148931
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9921806222874443,
+      "part_piegee": 0.0001727592070049312,
+      "part_de_l_ancienne_regle_gardee": 0.9964769054164275
+     },
+     "1800": {
+      "part_admise": 0.9849781357516276,
+      "part_piegee": 0.0005186773880514891,
+      "part_de_l_ancienne_regle_gardee": 0.9962970122941953
+     },
+     "7200": {
+      "part_admise": 0.9731413408558832,
+      "part_piegee": 0.001976389222101806,
+      "part_de_l_ancienne_regle_gardee": 0.995896080265438
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9827809799895801,
+      "part_piegee": 0.000172116644597488,
+      "part_de_l_ancienne_regle_gardee": 0.9870366734132858
+     },
+     "1800": {
+      "part_admise": 0.9755328107743862,
+      "part_piegee": 0.0005213683315747189,
+      "part_de_l_ancienne_regle_gardee": 0.9867399746229888
+     },
+     "7200": {
+      "part_admise": 0.963063506938071,
+      "part_piegee": 0.0018934137623176387,
+      "part_de_l_ancienne_regle_gardee": 0.9856639375999459
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9690916185081911,
+      "part_piegee": 0.00019006333375742022,
+      "part_de_l_ancienne_regle_gardee": 0.9732690390599039
+     },
+     "1800": {
+      "part_admise": 0.9616653667122219,
+      "part_piegee": 0.0005761789796351076,
+      "part_de_l_ancienne_regle_gardee": 0.9726575745162028
+     },
+     "7200": {
+      "part_admise": 0.9482985705222955,
+      "part_piegee": 0.002048540128634397,
+      "part_de_l_ancienne_regle_gardee": 0.9703999319728452
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9613955345120915,
+      "part_piegee": 0.00019158481303277195,
+      "part_de_l_ancienne_regle_gardee": 0.965537866658611
+     },
+     "1800": {
+      "part_admise": 0.9539042975811751,
+      "part_piegee": 0.0005808668344902993,
+      "part_de_l_ancienne_regle_gardee": 0.9648028218500057
+     },
+     "7200": {
+      "part_admise": 0.939998325459774,
+      "part_piegee": 0.002015241494961468,
+      "part_de_l_ancienne_regle_gardee": 0.9619378162457761
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9687796252622811,
+      "part_piegee": 0.00017460417234130228,
+      "part_de_l_ancienne_regle_gardee": 0.9729737486028457
+     },
+     "1800": {
+      "part_admise": 0.9613030470477391,
+      "part_piegee": 0.0005290859271816909,
+      "part_de_l_ancienne_regle_gardee": 0.9723399783052636
+     },
+     "7200": {
+      "part_admise": 0.9478493429039748,
+      "part_piegee": 0.0019509850053594756,
+      "part_de_l_ancienne_regle_gardee": 0.9700383313203129
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9602355210700692,
+      "part_piegee": 0.00017615778727029025,
+      "part_de_l_ancienne_regle_gardee": 0.9643906896655893
+     },
+     "1800": {
+      "part_admise": 0.9527006079845248,
+      "part_piegee": 0.0005338633246239088,
+      "part_de_l_ancienne_regle_gardee": 0.9636336995662587
+     },
+     "7200": {
+      "part_admise": 0.9386804300992165,
+      "part_piegee": 0.0019185824617377022,
+      "part_de_l_ancienne_regle_gardee": 0.96068542311817
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9939540971479307,
+      "part_piegee": 0.0009038548083941261,
+      "part_de_l_ancienne_regle_gardee": 0.997352958946319
+     },
+     "1800": {
+      "part_admise": 0.9880184373713784,
+      "part_piegee": 0.0026391094539958727,
+      "part_de_l_ancienne_regle_gardee": 0.997073358587602
+     },
+     "7200": {
+      "part_admise": 0.9782044098372797,
+      "part_piegee": 0.006315742692330166,
+      "part_de_l_ancienne_regle_gardee": 0.9965358987716311
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9804820032522477,
+      "part_piegee": 0.000772890557010263,
+      "part_de_l_ancienne_regle_gardee": 0.983996163489714
+     },
+     "1800": {
+      "part_admise": 0.9743382170688946,
+      "part_piegee": 0.0022654038907067094,
+      "part_de_l_ancienne_regle_gardee": 0.9836698779172439
+     },
+     "7200": {
+      "part_admise": 0.9634571849046639,
+      "part_piegee": 0.005470690817812709,
+      "part_de_l_ancienne_regle_gardee": 0.9823798111255769
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9922189636260983,
+      "part_piegee": 0.00018108708318716296,
+      "part_de_l_ancienne_regle_gardee": 0.9965048485031568
+     },
+     "1800": {
+      "part_admise": 0.9849296243321153,
+      "part_piegee": 0.0005425601914737243,
+      "part_de_l_ancienne_regle_gardee": 0.9962210653741882
+     },
+     "7200": {
+      "part_admise": 0.9729529550804584,
+      "part_piegee": 0.0020289010836251464,
+      "part_de_l_ancienne_regle_gardee": 0.9956508853024195
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9784416426030912,
+      "part_piegee": 0.0001744166837625751,
+      "part_de_l_ancienne_regle_gardee": 0.9826760414463945
+     },
+     "1800": {
+      "part_admise": 0.9711667830182744,
+      "part_piegee": 0.0005252732123149642,
+      "part_de_l_ancienne_regle_gardee": 0.9823197104504496
+     },
+     "7200": {
+      "part_admise": 0.9584544959794933,
+      "part_piegee": 0.0019033587646479248,
+      "part_de_l_ancienne_regle_gardee": 0.980936710804512
+     }
+    }
+   }
+  },
+  "DE30": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1168027,
+     "part_piegee_fenetre_seule": 0.0004263600070888772,
+     "part_admise_ancienne_regle": 0.9989229701025747
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1148230,
+     "part_piegee_fenetre_seule": 0.0012323315015284394,
+     "part_admise_ancienne_regle": 0.9981118765404143
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1059872,
+     "part_piegee_fenetre_seule": 0.005049666374807524,
+     "part_admise_ancienne_regle": 0.9942728933305154
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9992431681801877,
+      "part_piegee": 0.0004266829343105344,
+      "part_de_l_ancienne_regle_gardee": 0.9997274524777399
+     },
+     "1800": {
+      "part_admise": 0.9992161849106886,
+      "part_piegee": 0.0012332981792509566,
+      "part_de_l_ancienne_regle_gardee": 0.999698969165717
+     },
+     "7200": {
+      "part_admise": 0.9991678240391293,
+      "part_piegee": 0.005047262013805607,
+      "part_de_l_ancienne_regle_gardee": 0.9996726140204706
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9982705879230531,
+      "part_piegee": 0.00042709863662911113,
+      "part_de_l_ancienne_regle_gardee": 0.9987538235931877
+     },
+     "1800": {
+      "part_admise": 0.9982329324264303,
+      "part_piegee": 0.001234512969365757,
+      "part_de_l_ancienne_regle_gardee": 0.9987138566674403
+     },
+     "7200": {
+      "part_admise": 0.9981016575586485,
+      "part_piegee": 0.005050762860870059,
+      "part_de_l_ancienne_regle_gardee": 0.9986022042091398
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9991019043224172,
+      "part_piegee": 0.00042674326336914663,
+      "part_de_l_ancienne_regle_gardee": 0.9996674577401353
+     },
+     "1800": {
+      "part_admise": 0.9990585509871716,
+      "part_piegee": 0.0012334927720810461,
+      "part_de_l_ancienne_regle_gardee": 0.9996248021485749
+     },
+     "7200": {
+      "part_admise": 0.9990055402916579,
+      "part_piegee": 0.005048081917761126,
+      "part_de_l_ancienne_regle_gardee": 0.9995966984310145
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9960351943919105,
+      "part_piegee": 0.00042805717055929366,
+      "part_de_l_ancienne_regle_gardee": 0.9965974413101479
+     },
+     "1800": {
+      "part_admise": 0.9959415796486767,
+      "part_piegee": 0.001237353200940913,
+      "part_de_l_ancienne_regle_gardee": 0.9965019344503177
+     },
+     "7200": {
+      "part_admise": 0.9956353220011473,
+      "part_piegee": 0.005057588467523213,
+      "part_de_l_ancienne_regle_gardee": 0.996214658920746
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9993536108326263,
+      "part_piegee": 0.00042663577983537685,
+      "part_de_l_ancienne_regle_gardee": 0.9998371571407879
+     },
+     "1800": {
+      "part_admise": 0.9993328862684305,
+      "part_piegee": 0.0012331541555987812,
+      "part_de_l_ancienne_regle_gardee": 0.9998141461805732
+     },
+     "7200": {
+      "part_admise": 0.999292367380212,
+      "part_piegee": 0.005049465500669422,
+      "part_de_l_ancienne_regle_gardee": 0.9997931300187322
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9978288173132984,
+      "part_piegee": 0.0004272877268035532,
+      "part_de_l_ancienne_regle_gardee": 0.9983167190763553
+     },
+     "1800": {
+      "part_admise": 0.9977774487689749,
+      "part_piegee": 0.0012350765223736512,
+      "part_de_l_ancienne_regle_gardee": 0.9982601290331587
+     },
+     "7200": {
+      "part_admise": 0.9976214108873525,
+      "part_piegee": 0.0050560315354125545,
+      "part_de_l_ancienne_regle_gardee": 0.9981210891609619
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.999215771553226,
+      "part_piegee": 0.0004266946331582857,
+      "part_de_l_ancienne_regle_gardee": 0.9997814477415838
+     },
+     "1800": {
+      "part_admise": 0.9991787359675326,
+      "part_piegee": 0.0012333444029262077,
+      "part_de_l_ancienne_regle_gardee": 0.999745214482288
+     },
+     "7200": {
+      "part_admise": 0.99913197065306,
+      "part_piegee": 0.005050276122052747,
+      "part_de_l_ancienne_regle_gardee": 0.9997210102087489
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9962535112630102,
+      "part_piegee": 0.00042796336702327414,
+      "part_de_l_ancienne_regle_gardee": 0.9968159935685641
+     },
+     "1800": {
+      "part_admise": 0.996164531496303,
+      "part_piegee": 0.0012370762685933,
+      "part_de_l_ancienne_regle_gardee": 0.9967253080548871
+     },
+     "7200": {
+      "part_admise": 0.9958749735817155,
+      "part_piegee": 0.005059213642823307,
+      "part_de_l_ancienne_regle_gardee": 0.9964528440826644
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9983347987674942,
+      "part_piegee": 0.0004270711665217369,
+      "part_de_l_ancienne_regle_gardee": 0.9989012392341586
+     },
+     "1800": {
+      "part_admise": 0.9982764777091697,
+      "part_piegee": 0.0012344591193377368,
+      "part_de_l_ancienne_regle_gardee": 0.998842994532582
+     },
+     "7200": {
+      "part_admise": 0.9981592116783914,
+      "part_piegee": 0.0050485811322395525,
+      "part_de_l_ancienne_regle_gardee": 0.9987511885534475
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9942715365312617,
+      "part_piegee": 0.0004202056941315864,
+      "part_de_l_ancienne_regle_gardee": 0.994843880836738
+     },
+     "1800": {
+      "part_admise": 0.994128354075403,
+      "part_piegee": 0.0012133285676240136,
+      "part_de_l_ancienne_regle_gardee": 0.9947149456137626
+     },
+     "7200": {
+      "part_admise": 0.993646402584463,
+      "part_piegee": 0.005019285221879753,
+      "part_de_l_ancienne_regle_gardee": 0.9942664751063293
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9983322303337167,
+      "part_piegee": 0.00042707226525818577,
+      "part_de_l_ancienne_regle_gardee": 0.9988986680311184
+     },
+     "1800": {
+      "part_admise": 0.9982738649922054,
+      "part_piegee": 0.0012344623502069361,
+      "part_de_l_ancienne_regle_gardee": 0.9988403768731534
+     },
+     "7200": {
+      "part_admise": 0.9981573246580719,
+      "part_piegee": 0.005048590676601895,
+      "part_de_l_ancienne_regle_gardee": 0.998749290663711
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9936508317016645,
+      "part_piegee": 0.00042046818443044223,
+      "part_de_l_ancienne_regle_gardee": 0.994222506768692
+     },
+     "1800": {
+      "part_admise": 0.9934986892869896,
+      "part_piegee": 0.0012140975573409073,
+      "part_de_l_ancienne_regle_gardee": 0.9940840896914827
+     },
+     "7200": {
+      "part_admise": 0.9929642447389874,
+      "part_piegee": 0.00501893264539179,
+      "part_de_l_ancienne_regle_gardee": 0.9935841837460927
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9993330633624051,
+      "part_piegee": 0.0004266445519718175,
+      "part_de_l_ancienne_regle_gardee": 0.9998191587195066
+     },
+     "1800": {
+      "part_admise": 0.9993215644949183,
+      "part_piegee": 0.0012331681265692392,
+      "part_de_l_ancienne_regle_gardee": 0.9998054206491447
+     },
+     "7200": {
+      "part_admise": 0.9992753841973371,
+      "part_piegee": 0.005049551318850651,
+      "part_de_l_ancienne_regle_gardee": 0.999777946900841
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9963177221074513,
+      "part_piegee": 0.00042793578557151767,
+      "part_de_l_ancienne_regle_gardee": 0.9968168506362441
+     },
+     "1800": {
+      "part_admise": 0.9962472675335081,
+      "part_piegee": 0.0012369735322631545,
+      "part_de_l_ancienne_regle_gardee": 0.9967366512457442
+     },
+     "7200": {
+      "part_admise": 0.9959655505570484,
+      "part_piegee": 0.005062542866778578,
+      "part_de_l_ancienne_regle_gardee": 0.9964699250902921
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9992020732397453,
+      "part_piegee": 0.0004267004828227351,
+      "part_de_l_ancienne_regle_gardee": 0.9997668775910228
+     },
+     "1800": {
+      "part_admise": 0.9991752523449134,
+      "part_piegee": 0.0012333487029791254,
+      "part_de_l_ancienne_regle_gardee": 0.9997408517165738
+     },
+     "7200": {
+      "part_admise": 0.9991206485311434,
+      "part_piegee": 0.005050333352220144,
+      "part_de_l_ancienne_regle_gardee": 0.9997096228703305
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.995392229802907,
+      "part_piegee": 0.00042833367020887715,
+      "part_de_l_ancienne_regle_gardee": 0.9959529264147402
+     },
+     "1800": {
+      "part_admise": 0.9952936258415126,
+      "part_piegee": 0.0012381587398256602,
+      "part_de_l_ancienne_regle_gardee": 0.995852754912038
+     },
+     "7200": {
+      "part_admise": 0.9949305199118385,
+      "part_piegee": 0.005062119546817968,
+      "part_de_l_ancienne_regle_gardee": 0.9955048481593316
+     }
+    }
+   }
+  },
+  "UK100": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1150195,
+     "part_piegee_fenetre_seule": 0.0003790661583470629,
+     "part_admise_ancienne_regle": 0.9990149496389743
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1130731,
+     "part_piegee_fenetre_seule": 0.0010798324269874974,
+     "part_admise_ancienne_regle": 0.9983338212183093
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1044028,
+     "part_piegee_fenetre_seule": 0.004692402885746359,
+     "part_admise_ancienne_regle": 0.99466393621627
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9966901264568182,
+      "part_piegee": 0.0003803249859558893,
+      "part_de_l_ancienne_regle_gardee": 0.9971498491813322
+     },
+     "1800": {
+      "part_admise": 0.996602198047104,
+      "part_piegee": 0.0010835139929487288,
+      "part_de_l_ancienne_regle_gardee": 0.997044772232198
+     },
+     "7200": {
+      "part_admise": 0.9962069982797396,
+      "part_piegee": 0.004648734505820773,
+      "part_de_l_ancienne_regle_gardee": 0.996729763485633
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9957120314381475,
+      "part_piegee": 0.0003806985818977824,
+      "part_de_l_ancienne_regle_gardee": 0.9961725302899235
+     },
+     "1800": {
+      "part_admise": 0.9956028445315465,
+      "part_piegee": 0.0010846015887947598,
+      "part_de_l_ancienne_regle_gardee": 0.9960446366956727
+     },
+     "7200": {
+      "part_admise": 0.9951294409728475,
+      "part_piegee": 0.004653768301052127,
+      "part_de_l_ancienne_regle_gardee": 0.9956473883848825
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9939940618764644,
+      "part_piegee": 0.0003813565622630188,
+      "part_de_l_ancienne_regle_gardee": 0.9945250996029805
+     },
+     "1800": {
+      "part_admise": 0.9938181583418161,
+      "part_piegee": 0.0010865493027307895,
+      "part_de_l_ancienne_regle_gardee": 0.9943207538311215
+     },
+     "7200": {
+      "part_admise": 0.993118958495366,
+      "part_piegee": 0.004663189447978674,
+      "part_de_l_ancienne_regle_gardee": 0.9937060465671664
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9908963262751098,
+      "part_piegee": 0.0003825487574184627,
+      "part_de_l_ancienne_regle_gardee": 0.9914243095672818
+     },
+     "1800": {
+      "part_admise": 0.9906732901105568,
+      "part_piegee": 0.0010899985270290174,
+      "part_de_l_ancienne_regle_gardee": 0.9911706369419416
+     },
+     "7200": {
+      "part_admise": 0.9897052569471317,
+      "part_piegee": 0.004679273768968721,
+      "part_de_l_ancienne_regle_gardee": 0.9902740315679898
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9993531531609857,
+      "part_piegee": 0.0003793115148014139,
+      "part_de_l_ancienne_regle_gardee": 0.9998155016874634
+     },
+     "1800": {
+      "part_admise": 0.9993605906267715,
+      "part_piegee": 0.0010805233237286816,
+      "part_de_l_ancienne_regle_gardee": 0.9998059967382648
+     },
+     "7200": {
+      "part_admise": 0.9992892910918098,
+      "part_piegee": 0.004692864660313663,
+      "part_de_l_ancienne_regle_gardee": 0.9997688878788433
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.997809936575972,
+      "part_piegee": 0.00037989815941084416,
+      "part_de_l_ancienne_regle_gardee": 0.9982768553829123
+     },
+     "1800": {
+      "part_admise": 0.997789040894784,
+      "part_piegee": 0.0010822251826088807,
+      "part_de_l_ancienne_regle_gardee": 0.9982362534515307
+     },
+     "7200": {
+      "part_admise": 0.9975853138038443,
+      "part_piegee": 0.0047008805509708524,
+      "part_de_l_ancienne_regle_gardee": 0.9980625100509698
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9966605662518094,
+      "part_piegee": 0.0003803362661097706,
+      "part_de_l_ancienne_regle_gardee": 0.9971942332093482
+     },
+     "1800": {
+      "part_admise": 0.996581857223336,
+      "part_piegee": 0.0010835361081086836,
+      "part_de_l_ancienne_regle_gardee": 0.9970881793546866
+     },
+     "7200": {
+      "part_admise": 0.9962031669648707,
+      "part_piegee": 0.004707402621377146,
+      "part_de_l_ancienne_regle_gardee": 0.9967480598618913
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.993662813696808,
+      "part_piegee": 0.00038148369157218527,
+      "part_de_l_ancienne_regle_gardee": 0.99419352480545
+     },
+     "1800": {
+      "part_admise": 0.9935395774945588,
+      "part_piegee": 0.0010868539627888263,
+      "part_de_l_ancienne_regle_gardee": 0.9940408221840515
+     },
+     "7200": {
+      "part_admise": 0.9928996157191187,
+      "part_piegee": 0.00472306497590716,
+      "part_de_l_ancienne_regle_gardee": 0.9934267860874355
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9895452510226527,
+      "part_piegee": 0.0003830710702267675,
+      "part_de_l_ancienne_regle_gardee": 0.9900710318503266
+     },
+     "1800": {
+      "part_admise": 0.9892388198430927,
+      "part_piegee": 0.0010915791064070597,
+      "part_de_l_ancienne_regle_gardee": 0.9897320008823162
+     },
+     "7200": {
+      "part_admise": 0.9880491710950281,
+      "part_piegee": 0.004684208536465962,
+      "part_de_l_ancienne_regle_gardee": 0.9886100242956617
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.985426818930703,
+      "part_piegee": 0.00038467205383997113,
+      "part_de_l_ancienne_regle_gardee": 0.9859511497203807
+     },
+     "1800": {
+      "part_admise": 0.9850556852160239,
+      "part_piegee": 0.0010962146030868182,
+      "part_de_l_ancienne_regle_gardee": 0.9855445423516207
+     },
+     "7200": {
+      "part_admise": 0.9835090629753225,
+      "part_piegee": 0.004705831939860403,
+      "part_de_l_ancienne_regle_gardee": 0.9840474858371603
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9882506879268298,
+      "part_piegee": 0.00038357287576725575,
+      "part_de_l_ancienne_regle_gardee": 0.9887778031124517
+     },
+     "1800": {
+      "part_admise": 0.9879051693108264,
+      "part_piegee": 0.001093052714503762,
+      "part_de_l_ancienne_regle_gardee": 0.9883987821201633
+     },
+     "7200": {
+      "part_admise": 0.9865367595505101,
+      "part_piegee": 0.004691389668845367,
+      "part_de_l_ancienne_regle_gardee": 0.987091425066228
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.983460195879829,
+      "part_piegee": 0.00038544128164530385,
+      "part_de_l_ancienne_regle_gardee": 0.9839825875366168
+     },
+     "1800": {
+      "part_admise": 0.9830437124302774,
+      "part_piegee": 0.001098458200111915,
+      "part_de_l_ancienne_regle_gardee": 0.9835292116646455
+     },
+     "7200": {
+      "part_admise": 0.9812552920036627,
+      "part_piegee": 0.004716640408879622,
+      "part_de_l_ancienne_regle_gardee": 0.9817816240826533
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.999337503640687,
+      "part_piegee": 0.0003793174547798784,
+      "part_de_l_ancienne_regle_gardee": 0.9998015772865172
+     },
+     "1800": {
+      "part_admise": 0.9993526311739928,
+      "part_piegee": 0.001080531929674274,
+      "part_de_l_ancienne_regle_gardee": 0.9997989098611237
+     },
+     "7200": {
+      "part_admise": 0.9992768393184858,
+      "part_piegee": 0.004692923137088758,
+      "part_de_l_ancienne_regle_gardee": 0.999756369305614
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9962649811553693,
+      "part_piegee": 0.0003804872855286548,
+      "part_de_l_ancienne_regle_gardee": 0.9967434307287161
+     },
+     "1800": {
+      "part_admise": 0.9962272193828594,
+      "part_piegee": 0.0010839218262440465,
+      "part_de_l_ancienne_regle_gardee": 0.9966851132172916
+     },
+     "7200": {
+      "part_admise": 0.9959091135486787,
+      "part_piegee": 0.004708792535178892,
+      "part_de_l_ancienne_regle_gardee": 0.9963917620084414
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.996650133238277,
+      "part_piegee": 0.0003803402475003097,
+      "part_de_l_ancienne_regle_gardee": 0.9971837899086385
+     },
+     "1800": {
+      "part_admise": 0.9965756665378415,
+      "part_piegee": 0.0010835428389887288,
+      "part_de_l_ancienne_regle_gardee": 0.9970819783371883
+     },
+     "7200": {
+      "part_admise": 0.9961945465064156,
+      "part_piegee": 0.004707443356360962,
+      "part_de_l_ancienne_regle_gardee": 0.9967393931573478
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9927707910397802,
+      "part_piegee": 0.0003818264616246891,
+      "part_de_l_ancienne_regle_gardee": 0.9933023631448956
+     },
+     "1800": {
+      "part_admise": 0.9926436968651253,
+      "part_piegee": 0.001087834870052289,
+      "part_de_l_ancienne_regle_gardee": 0.9931452180853562
+     },
+     "7200": {
+      "part_admise": 0.9919446604880329,
+      "part_piegee": 0.00472761191868044,
+      "part_de_l_ancienne_regle_gardee": 0.9924667078174638
+     }
+    }
+   }
+  },
+  "FR40": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 822359,
+     "part_piegee_fenetre_seule": 0.0004937016558461694,
+     "part_admise_ancienne_regle": 0.9986356323698045
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 802824,
+     "part_piegee_fenetre_seule": 0.0013601984992974798,
+     "part_admise_ancienne_regle": 0.9977903002401523
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 715593,
+     "part_piegee_fenetre_seule": 0.005322858105096053,
+     "part_admise_ancienne_regle": 0.9937590222375009
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9976360689188055,
+      "part_piegee": 0.0004948714979613976,
+      "part_de_l_ancienne_regle_gardee": 0.9982903838964878
+     },
+     "1800": {
+      "part_admise": 0.997472671469712,
+      "part_piegee": 0.0013636448779025844,
+      "part_de_l_ancienne_regle_gardee": 0.9981349478809063
+     },
+     "7200": {
+      "part_admise": 0.9972358589309845,
+      "part_piegee": 0.005252131751714861,
+      "part_de_l_ancienne_regle_gardee": 0.9979919198680405
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.996412758904566,
+      "part_piegee": 0.0004954790586874198,
+      "part_de_l_ancienne_regle_gardee": 0.9970654025573616
+     },
+     "1800": {
+      "part_admise": 0.9962245772423346,
+      "part_piegee": 0.0013653532851625359,
+      "part_de_l_ancienne_regle_gardee": 0.9968840896323575
+     },
+     "7200": {
+      "part_admise": 0.9958314293180621,
+      "part_piegee": 0.005259538878208276,
+      "part_de_l_ancienne_regle_gardee": 0.9965786701953379
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9962400849264129,
+      "part_piegee": 0.0004955649379262194,
+      "part_de_l_ancienne_regle_gardee": 0.9970093894941412
+     },
+     "1800": {
+      "part_admise": 0.996014070331729,
+      "part_piegee": 0.001365641851670285,
+      "part_de_l_ancienne_regle_gardee": 0.9967754821796392
+     },
+     "7200": {
+      "part_admise": 0.9955421587410721,
+      "part_piegee": 0.005261067120716785,
+      "part_de_l_ancienne_regle_gardee": 0.9964042990914421
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9920521329492351,
+      "part_piegee": 0.0004976569672588294,
+      "part_de_l_ancienne_regle_gardee": 0.9928157158043294
+     },
+     "1800": {
+      "part_admise": 0.9917329327474017,
+      "part_piegee": 0.0013715370886487723,
+      "part_de_l_ancienne_regle_gardee": 0.9924848636165033
+     },
+     "7200": {
+      "part_admise": 0.9907363543243156,
+      "part_piegee": 0.0052767136272081515,
+      "part_de_l_ancienne_regle_gardee": 0.9915781569255562
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9990904215798696,
+      "part_piegee": 0.0004941511250457942,
+      "part_de_l_ancienne_regle_gardee": 0.9997479412155078
+     },
+     "1800": {
+      "part_admise": 0.9990483592917003,
+      "part_piegee": 0.0013614941525571652,
+      "part_de_l_ancienne_regle_gardee": 0.9997128768491355
+     },
+     "7200": {
+      "part_admise": 0.9989407386601042,
+      "part_piegee": 0.005311715290941267,
+      "part_de_l_ancienne_regle_gardee": 0.9996400080435702
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9969344288808173,
+      "part_piegee": 0.0004952197873238372,
+      "part_de_l_ancienne_regle_gardee": 0.9975963089826688
+     },
+     "1800": {
+      "part_admise": 0.9968498699590446,
+      "part_piegee": 0.00136449684178959,
+      "part_de_l_ancienne_regle_gardee": 0.9975157605642594
+     },
+     "7200": {
+      "part_admise": 0.9964812400344889,
+      "part_piegee": 0.00532482557935701,
+      "part_de_l_ancienne_regle_gardee": 0.9971735006545948
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9976956536014077,
+      "part_piegee": 0.0004948419430956142,
+      "part_de_l_ancienne_regle_gardee": 0.9984669468131612
+     },
+     "1800": {
+      "part_admise": 0.9975910037567387,
+      "part_piegee": 0.0013634831250234115,
+      "part_de_l_ancienne_regle_gardee": 0.9983559078709194
+     },
+     "7200": {
+      "part_admise": 0.9972512307973946,
+      "part_piegee": 0.005320714211645876,
+      "part_de_l_ancienne_regle_gardee": 0.9980551997041316
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9935040535824379,
+      "part_piegee": 0.0004969296844496504,
+      "part_de_l_ancienne_regle_gardee": 0.9942696200974871
+     },
+     "1800": {
+      "part_admise": 0.9933061293633474,
+      "part_piegee": 0.001369364850460844,
+      "part_de_l_ancienne_regle_gardee": 0.994061544223207
+     },
+     "7200": {
+      "part_admise": 0.9924440289382372,
+      "part_piegee": 0.005336630122249665,
+      "part_de_l_ancienne_regle_gardee": 0.9932276513196658
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9928170057116175,
+      "part_piegee": 0.0004972735690524367,
+      "part_de_l_ancienne_regle_gardee": 0.9935828512353925
+     },
+     "1800": {
+      "part_admise": 0.9921439817444421,
+      "part_piegee": 0.001369713389670277,
+      "part_de_l_ancienne_regle_gardee": 0.9928993196429686
+     },
+     "7200": {
+      "part_admise": 0.9909431757996515,
+      "part_piegee": 0.005275612315120883,
+      "part_de_l_ancienne_regle_gardee": 0.9917862772753672
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9874215519012985,
+      "part_piegee": 0.000499990763717419,
+      "part_de_l_ancienne_regle_gardee": 0.988181243660478
+     },
+     "1800": {
+      "part_admise": 0.9866222235508655,
+      "part_piegee": 0.0013773791668560405,
+      "part_de_l_ancienne_regle_gardee": 0.9873678297234879
+     },
+     "7200": {
+      "part_admise": 0.9847566982907882,
+      "part_piegee": 0.005308754975627408,
+      "part_de_l_ancienne_regle_gardee": 0.9855637600597361
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9922029186766363,
+      "part_piegee": 0.0004975813380035713,
+      "part_de_l_ancienne_regle_gardee": 0.992969142890542
+     },
+     "1800": {
+      "part_admise": 0.9914863033491774,
+      "part_piegee": 0.0013706219558310478,
+      "part_de_l_ancienne_regle_gardee": 0.9922426814805567
+     },
+     "7200": {
+      "part_admise": 0.9901256719951146,
+      "part_piegee": 0.005279968159293859,
+      "part_de_l_ancienne_regle_gardee": 0.9909664518433416
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9858638380561288,
+      "part_piegee": 0.0005007807739653204,
+      "part_de_l_ancienne_regle_gardee": 0.9866214016173163
+     },
+     "1800": {
+      "part_admise": 0.9850041852261516,
+      "part_piegee": 0.0013796417483892588,
+      "part_de_l_ancienne_regle_gardee": 0.9857462081018663
+     },
+     "7200": {
+      "part_admise": 0.9828533817407381,
+      "part_piegee": 0.005309082740078172,
+      "part_de_l_ancienne_regle_gardee": 0.9836583338841023
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9990746133987711,
+      "part_piegee": 0.0004941589439117427,
+      "part_de_l_ancienne_regle_gardee": 0.9997357644626338
+     },
+     "1800": {
+      "part_admise": 0.9990446224826363,
+      "part_piegee": 0.0013614992450661238,
+      "part_de_l_ancienne_regle_gardee": 0.999709131764559
+     },
+     "7200": {
+      "part_admise": 0.9989309565632979,
+      "part_piegee": 0.0053103683683347605,
+      "part_de_l_ancienne_regle_gardee": 0.9996329769506712
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9947820842235569,
+      "part_piegee": 0.0004865121236865395,
+      "part_de_l_ancienne_regle_gardee": 0.9954678125802905
+     },
+     "1800": {
+      "part_admise": 0.9946003109025141,
+      "part_piegee": 0.0013337691564943286,
+      "part_de_l_ancienne_regle_gardee": 0.9953086573871793
+     },
+     "7200": {
+      "part_admise": 0.9939602539432331,
+      "part_piegee": 0.005273658000958847,
+      "part_de_l_ancienne_regle_gardee": 0.9947224616699971
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.997687141503893,
+      "part_piegee": 0.0004948461650031629,
+      "part_de_l_ancienne_regle_gardee": 0.9984584230861493
+     },
+     "1800": {
+      "part_admise": 0.997588512550696,
+      "part_piegee": 0.0013634865299517536,
+      "part_de_l_ancienne_regle_gardee": 0.9983534111478685
+     },
+     "7200": {
+      "part_admise": 0.9972470384701918,
+      "part_piegee": 0.005319335279272109,
+      "part_de_l_ancienne_regle_gardee": 0.998052387266972
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9922661514010305,
+      "part_piegee": 0.000487745695766784,
+      "part_de_l_ancienne_regle_gardee": 0.993042203407786
+     },
+     "1800": {
+      "part_admise": 0.99200198300001,
+      "part_piegee": 0.0013372626672677023,
+      "part_de_l_ancienne_regle_gardee": 0.9927907121902503
+     },
+     "7200": {
+      "part_admise": 0.9909739195324717,
+      "part_piegee": 0.005279679157958863,
+      "part_de_l_ancienne_regle_gardee": 0.9918172140841228
+     }
+    }
+   }
+  },
+  "STOXX50": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1002260,
+     "part_piegee_fenetre_seule": 0.008902879492347296,
+     "part_admise_ancienne_regle": 0.9891036258056791
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 985489,
+     "part_piegee_fenetre_seule": 0.022483254506138577,
+     "part_admise_ancienne_regle": 0.9757572129166333
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 911459,
+     "part_piegee_fenetre_seule": 0.0678362932397398,
+     "part_admise_ancienne_regle": 0.9308109306068622
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9858559655179295,
+      "part_piegee": 0.007207889207800146,
+      "part_de_l_ancienne_regle_gardee": 0.9882764624412033
+     },
+     "1800": {
+      "part_admise": 0.97841376210186,
+      "part_piegee": 0.016828179578019863,
+      "part_de_l_ancienne_regle_gardee": 0.9848231797487099
+     },
+     "7200": {
+      "part_admise": 0.9514942526213467,
+      "part_piegee": 0.04297847905097504,
+      "part_de_l_ancienne_regle_gardee": 0.9775600073550559
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9839622453255642,
+      "part_piegee": 0.007161934969671035,
+      "part_de_l_ancienne_regle_gardee": 0.9864294656015753
+     },
+     "1800": {
+      "part_admise": 0.9763690918924514,
+      "part_piegee": 0.016683624315501647,
+      "part_de_l_ancienne_regle_gardee": 0.982918017716343
+     },
+     "7200": {
+      "part_admise": 0.9492462085513446,
+      "part_piegee": 0.04261794107482787,
+      "part_de_l_ancienne_regle_gardee": 0.9756198756241189
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9708478837826512,
+      "part_piegee": 0.006678026231139046,
+      "part_de_l_ancienne_regle_gardee": 0.9738767465014491
+     },
+     "1800": {
+      "part_admise": 0.9617469094023373,
+      "part_piegee": 0.015553006939293578,
+      "part_de_l_ancienne_regle_gardee": 0.9694394123115897
+     },
+     "7200": {
+      "part_admise": 0.9314911586807525,
+      "part_piegee": 0.03957169240626796,
+      "part_de_l_ancienne_regle_gardee": 0.9605266880089015
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9660976193802008,
+      "part_piegee": 0.006607586021000102,
+      "part_de_l_ancienne_regle_gardee": 0.9691841035205918
+     },
+     "1800": {
+      "part_admise": 0.9566651682565711,
+      "part_piegee": 0.01537681523744064,
+      "part_de_l_ancienne_regle_gardee": 0.9644934785638073
+     },
+     "7200": {
+      "part_admise": 0.9259911855607329,
+      "part_piegee": 0.03920839143936692,
+      "part_de_l_ancienne_regle_gardee": 0.9552237398573308
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9947418833436433,
+      "part_piegee": 0.008207705192629816,
+      "part_de_l_ancienne_regle_gardee": 0.9960134726869416
+     },
+     "1800": {
+      "part_admise": 0.991748258986148,
+      "part_piegee": 0.020162540402329957,
+      "part_de_l_ancienne_regle_gardee": 0.9946994482101669
+     },
+     "7200": {
+      "part_admise": 0.9773560851338349,
+      "part_piegee": 0.05499988774387643,
+      "part_de_l_ancienne_regle_gardee": 0.9914179227624835
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9922145950152655,
+      "part_piegee": 0.008175315775342725,
+      "part_de_l_ancienne_regle_gardee": 0.9935239105896166
+     },
+     "1800": {
+      "part_admise": 0.9889699428405594,
+      "part_piegee": 0.019988323642366915,
+      "part_de_l_ancienne_regle_gardee": 0.9920985692565917
+     },
+     "7200": {
+      "part_admise": 0.9739384876335633,
+      "part_piegee": 0.05432885924941281,
+      "part_de_l_ancienne_regle_gardee": 0.9886574194126327
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9785395007283539,
+      "part_piegee": 0.007569709334989207,
+      "part_de_l_ancienne_regle_gardee": 0.9805757667155232
+     },
+     "1800": {
+      "part_admise": 0.9728581445353525,
+      "part_piegee": 0.01820929740148799,
+      "part_de_l_ancienne_regle_gardee": 0.9778784897639138
+     },
+     "7200": {
+      "part_admise": 0.9506439675289837,
+      "part_piegee": 0.04833618589384782,
+      "part_de_l_ancienne_regle_gardee": 0.9712528111872286
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9737772633847505,
+      "part_piegee": 0.007469430663396101,
+      "part_de_l_ancienne_regle_gardee": 0.9759113683613779
+     },
+     "1800": {
+      "part_admise": 0.967601870746401,
+      "part_piegee": 0.017950608298787387,
+      "part_de_l_ancienne_regle_gardee": 0.9728597605236283
+     },
+     "7200": {
+      "part_admise": 0.9448016860879096,
+      "part_piegee": 0.047754857469331634,
+      "part_de_l_ancienne_regle_gardee": 0.9658814987340817
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.965474028695149,
+      "part_piegee": 0.005281835693676265,
+      "part_de_l_ancienne_regle_gardee": 0.9700465733719746
+     },
+     "1800": {
+      "part_admise": 0.9526955653487761,
+      "part_piegee": 0.012205084617588572,
+      "part_de_l_ancienne_regle_gardee": 0.9637332856349535
+     },
+     "7200": {
+      "part_admise": 0.9147026909603174,
+      "part_piegee": 0.03134168311915117,
+      "part_de_l_ancienne_regle_gardee": 0.9513811946308092
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.95876718615928,
+      "part_piegee": 0.005157482199609963,
+      "part_de_l_ancienne_regle_gardee": 0.9634645666114215
+     },
+     "1800": {
+      "part_admise": 0.9454128863944702,
+      "part_piegee": 0.01186333710424238,
+      "part_de_l_ancienne_regle_gardee": 0.9567168400932614
+     },
+     "7200": {
+      "part_admise": 0.9073913363080511,
+      "part_piegee": 0.030966688833806905,
+      "part_de_l_ancienne_regle_gardee": 0.9441581525608325
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9541396444036477,
+      "part_piegee": 0.0051249822230773736,
+      "part_de_l_ancienne_regle_gardee": 0.9588485876173539
+     },
+     "1800": {
+      "part_admise": 0.9411459691584584,
+      "part_piegee": 0.011859978932364696,
+      "part_de_l_ancienne_regle_gardee": 0.952409426808292
+     },
+     "7200": {
+      "part_admise": 0.9028996367362657,
+      "part_piegee": 0.030736758708849562,
+      "part_de_l_ancienne_regle_gardee": 0.9397097581789636
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9467423622612895,
+      "part_piegee": 0.005003783399832645,
+      "part_de_l_ancienne_regle_gardee": 0.9515624826623386
+     },
+     "1800": {
+      "part_admise": 0.9331215264706151,
+      "part_piegee": 0.011533513632839304,
+      "part_de_l_ancienne_regle_gardee": 0.9446161493680312
+     },
+     "7200": {
+      "part_admise": 0.8946579056216462,
+      "part_piegee": 0.030335620839689787,
+      "part_de_l_ancienne_regle_gardee": 0.9315296158869207
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9896683495300621,
+      "part_piegee": 0.008230626924957532,
+      "part_de_l_ancienne_regle_gardee": 0.99090018651541
+     },
+     "1800": {
+      "part_admise": 0.9874326349659915,
+      "part_piegee": 0.020315403081273945,
+      "part_de_l_ancienne_regle_gardee": 0.9902027666446893
+     },
+     "7200": {
+      "part_admise": 0.9764158343929897,
+      "part_piegee": 0.05751475061322774,
+      "part_de_l_ancienne_regle_gardee": 0.9877828278304
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9849021212060742,
+      "part_piegee": 0.008164088142571177,
+      "part_de_l_ancienne_regle_gardee": 0.9862236833212453
+     },
+     "1800": {
+      "part_admise": 0.9822849367166959,
+      "part_piegee": 0.020051010763085065,
+      "part_de_l_ancienne_regle_gardee": 0.9853317082606246
+     },
+     "7200": {
+      "part_admise": 0.9696749936091476,
+      "part_piegee": 0.05611895648317133,
+      "part_de_l_ancienne_regle_gardee": 0.9824456975280411
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9773382156326702,
+      "part_piegee": 0.007619848766827931,
+      "part_de_l_ancienne_regle_gardee": 0.9793017323034805
+     },
+     "1800": {
+      "part_admise": 0.972311207938394,
+      "part_piegee": 0.018454355135973415,
+      "part_de_l_ancienne_regle_gardee": 0.9770559006986287
+     },
+     "7200": {
+      "part_admise": 0.9527428002795518,
+      "part_piegee": 0.050104446640088625,
+      "part_de_l_ancienne_regle_gardee": 0.9715604505443213
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9712479795661805,
+      "part_piegee": 0.0074991550609537485,
+      "part_de_l_ancienne_regle_gardee": 0.9733350549105806
+     },
+     "1800": {
+      "part_admise": 0.965625187089861,
+      "part_piegee": 0.018134472732087518,
+      "part_de_l_ancienne_regle_gardee": 0.9706696561348921
+     },
+     "7200": {
+      "part_admise": 0.9448817774578999,
+      "part_piegee": 0.049074511652642004,
+      "part_de_l_ancienne_regle_gardee": 0.9646002574269563
+     }
+    }
+   }
+  },
+  "AUS200": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1092764,
+     "part_piegee_fenetre_seule": 0.006532059987334868,
+     "part_admise_ancienne_regle": 0.9914729987444681
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1066930,
+     "part_piegee_fenetre_seule": 0.01910340884594116,
+     "part_admise_ancienne_regle": 0.9789405115612083
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 922233,
+     "part_piegee_fenetre_seule": 0.04670294817036476,
+     "part_admise_ancienne_regle": 0.951011295410162
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9842491150879787,
+      "part_piegee": 0.001932960935408051,
+      "part_de_l_ancienne_regle_gardee": 0.9903410045355283
+     },
+     "1800": {
+      "part_admise": 0.9729401179083914,
+      "part_piegee": 0.004965999042443638,
+      "part_de_l_ancienne_regle_gardee": 0.9885290116146032
+     },
+     "7200": {
+      "part_admise": 0.9492416775370216,
+      "part_piegee": 0.012351757209665738,
+      "part_de_l_ancienne_regle_gardee": 0.9853475384639943
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.981544963047831,
+      "part_piegee": 0.0017769954605504211,
+      "part_de_l_ancienne_regle_gardee": 0.9878129597598773
+     },
+     "1800": {
+      "part_admise": 0.9698368215346836,
+      "part_piegee": 0.0045750269630866645,
+      "part_de_l_ancienne_regle_gardee": 0.9857888422832447
+     },
+     "7200": {
+      "part_admise": 0.9454085898032276,
+      "part_piegee": 0.01172514328118208,
+      "part_de_l_ancienne_regle_gardee": 0.9820159306040449
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9788993780907863,
+      "part_piegee": 0.0012330490807754655,
+      "part_de_l_ancienne_regle_gardee": 0.9858110141160704
+     },
+     "1800": {
+      "part_admise": 0.9661749130683362,
+      "part_piegee": 0.0031760475184824818,
+      "part_de_l_ancienne_regle_gardee": 0.9835704731914355
+     },
+     "7200": {
+      "part_admise": 0.9405237071325793,
+      "part_piegee": 0.009285412886133215,
+      "part_de_l_ancienne_regle_gardee": 0.9795189349800583
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.972755325029009,
+      "part_piegee": 0.0010686816081400424,
+      "part_de_l_ancienne_regle_gardee": 0.9798291746889093
+     },
+     "1800": {
+      "part_admise": 0.9594097082282811,
+      "part_piegee": 0.0027431974467162228,
+      "part_de_l_ancienne_regle_gardee": 0.9771365326230467
+     },
+     "7200": {
+      "part_admise": 0.9322893455341545,
+      "part_piegee": 0.008525357413688026,
+      "part_de_l_ancienne_regle_gardee": 0.9717200993325382
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9868763978315538,
+      "part_piegee": 0.0022421628618825825,
+      "part_de_l_ancienne_regle_gardee": 0.9926050767643242
+     },
+     "1800": {
+      "part_admise": 0.9767257458314978,
+      "part_piegee": 0.0059130715153469255,
+      "part_de_l_ancienne_regle_gardee": 0.991371626130607
+     },
+     "7200": {
+      "part_admise": 0.9548541420660506,
+      "part_piegee": 0.014173323128147008,
+      "part_de_l_ancienne_regle_gardee": 0.9892617786362071
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9824426866185196,
+      "part_piegee": 0.0018778328169914062,
+      "part_de_l_ancienne_regle_gardee": 0.9886002624957774
+     },
+     "1800": {
+      "part_admise": 0.97148547702286,
+      "part_piegee": 0.00495606879644807,
+      "part_de_l_ancienne_regle_gardee": 0.987064141217336
+     },
+     "7200": {
+      "part_admise": 0.9481540998858206,
+      "part_piegee": 0.012505446473601328,
+      "part_de_l_ancienne_regle_gardee": 0.9840557137872925
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9830420841096522,
+      "part_piegee": 0.001476402233035105,
+      "part_de_l_ancienne_regle_gardee": 0.9896755352827922
+     },
+     "1800": {
+      "part_admise": 0.9714039346536324,
+      "part_piegee": 0.003830493429304722,
+      "part_de_l_ancienne_regle_gardee": 0.9881929531117006
+     },
+     "7200": {
+      "part_admise": 0.947490493183393,
+      "part_piegee": 0.010433654113551391,
+      "part_de_l_ancienne_regle_gardee": 0.9855573317036351
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9766683382688303,
+      "part_piegee": 0.0011609080380935249,
+      "part_de_l_ancienne_regle_gardee": 0.9836540076755095
+     },
+     "1800": {
+      "part_admise": 0.9642169589382621,
+      "part_piegee": 0.0030016952579436052,
+      "part_de_l_ancienne_regle_gardee": 0.981750395658622
+     },
+     "7200": {
+      "part_admise": 0.9385773443370602,
+      "part_piegee": 0.009011225907967657,
+      "part_de_l_ancienne_regle_gardee": 0.9777505147915636
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9632894202224817,
+      "part_piegee": 0.0010392837871729202,
+      "part_de_l_ancienne_regle_gardee": 0.9703483145445181
+     },
+     "1800": {
+      "part_admise": 0.9490369565013638,
+      "part_piegee": 0.0027079983724356974,
+      "part_de_l_ancienne_regle_gardee": 0.9666603157035064
+     },
+     "7200": {
+      "part_admise": 0.9202229805266131,
+      "part_piegee": 0.008546414347324017,
+      "part_de_l_ancienne_regle_gardee": 0.9591746916381432
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9575022603233635,
+      "part_piegee": 0.0008783130273223208,
+      "part_de_l_ancienne_regle_gardee": 0.9647135159481875
+     },
+     "1800": {
+      "part_admise": 0.9428134929189357,
+      "part_piegee": 0.0022735496800925722,
+      "part_de_l_ancienne_regle_gardee": 0.9607644517124143
+     },
+     "7200": {
+      "part_admise": 0.9127747543191362,
+      "part_piegee": 0.00782023091242363,
+      "part_de_l_ancienne_regle_gardee": 0.9521363564843214
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9620521905919301,
+      "part_piegee": 0.001033010683955803,
+      "part_de_l_ancienne_regle_gardee": 0.9691115200942179
+     },
+     "1800": {
+      "part_admise": 0.9477257177134395,
+      "part_piegee": 0.0026830650433117705,
+      "part_de_l_ancienne_regle_gardee": 0.965351506662288
+     },
+     "7200": {
+      "part_admise": 0.9187591422124344,
+      "part_piegee": 0.008496300055469664,
+      "part_de_l_ancienne_regle_gardee": 0.9577004380574058
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9555118946085339,
+      "part_piegee": 0.0008724808432512985,
+      "part_de_l_ancienne_regle_gardee": 0.962717108189979
+     },
+     "1800": {
+      "part_admise": 0.9407327566007142,
+      "part_piegee": 0.0022506814812453175,
+      "part_de_l_ancienne_regle_gardee": 0.9586686338695269
+     },
+     "7200": {
+      "part_admise": 0.9103881557046863,
+      "part_piegee": 0.007776414678593123,
+      "part_de_l_ancienne_regle_gardee": 0.949691809170245
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9828059855558932,
+      "part_piegee": 0.0024507088153821084,
+      "part_de_l_ancienne_regle_gardee": 0.9882522986840138
+     },
+     "1800": {
+      "part_admise": 0.972400251187988,
+      "part_piegee": 0.006458901013317808,
+      "part_de_l_ancienne_regle_gardee": 0.9864073431176463
+     },
+     "7200": {
+      "part_admise": 0.9500137167071662,
+      "part_piegee": 0.01524880897214353,
+      "part_de_l_ancienne_regle_gardee": 0.9831378683638635
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9745846312653053,
+      "part_piegee": 0.001758700308265516,
+      "part_de_l_ancienne_regle_gardee": 0.9808361468868776
+     },
+     "1800": {
+      "part_admise": 0.9626001705828874,
+      "part_piegee": 0.004592868541917593,
+      "part_de_l_ancienne_regle_gardee": 0.9784204484418279
+     },
+     "7200": {
+      "part_admise": 0.9373694066466934,
+      "part_piegee": 0.01186503222194331,
+      "part_de_l_ancienne_regle_gardee": 0.9735318463857413
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9806902496787961,
+      "part_piegee": 0.0016973619505385555,
+      "part_de_l_ancienne_regle_gardee": 0.9870311949095756
+     },
+     "1800": {
+      "part_admise": 0.9690729476160573,
+      "part_piegee": 0.0044790136304770235,
+      "part_de_l_ancienne_regle_gardee": 0.9851435333631414
+     },
+     "7200": {
+      "part_admise": 0.9450822080753996,
+      "part_piegee": 0.011675267845054876,
+      "part_de_l_ancienne_regle_gardee": 0.9817810533900991
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9718649223437082,
+      "part_piegee": 0.001136514506802609,
+      "part_de_l_ancienne_regle_gardee": 0.9788378931668029
+     },
+     "1800": {
+      "part_admise": 0.9588942104917848,
+      "part_piegee": 0.0029636203868150172,
+      "part_de_l_ancienne_regle_gardee": 0.9763715447489183
+     },
+     "7200": {
+      "part_admise": 0.9322481411964222,
+      "part_piegee": 0.008949113114277407,
+      "part_de_l_ancienne_regle_gardee": 0.9712286814722925
+     }
+    }
+   }
+  },
+  "JP225": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 1253292,
+     "part_piegee_fenetre_seule": 0.005256556333240777,
+     "part_admise_ancienne_regle": 0.9935904801115781
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 1246029,
+     "part_piegee_fenetre_seule": 0.015299804418677255,
+     "part_admise_ancienne_regle": 0.9835942823160617
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 1175683,
+     "part_piegee_fenetre_seule": 0.03579536320589819,
+     "part_admise_ancienne_regle": 0.9629432423535936
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9872144719666287,
+      "part_piegee": 0.0021377745161113033,
+      "part_de_l_ancienne_regle_gardee": 0.9910460394183057
+     },
+     "1800": {
+      "part_admise": 0.9799932425328785,
+      "part_piegee": 0.0060347227909262145,
+      "part_de_l_ancienne_regle_gardee": 0.9899191163091645
+     },
+     "7200": {
+      "part_admise": 0.968212519871428,
+      "part_piegee": 0.01694967368320257,
+      "part_de_l_ancienne_regle_gardee": 0.9880047627628264
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9832664694261194,
+      "part_piegee": 0.002099292391586601,
+      "part_de_l_ancienne_regle_gardee": 0.9871255698613702
+     },
+     "1800": {
+      "part_admise": 0.9759130806746873,
+      "part_piegee": 0.005971960895251378,
+      "part_de_l_ancienne_regle_gardee": 0.9858647325730446
+     },
+     "7200": {
+      "part_admise": 0.9637963634755287,
+      "part_piegee": 0.016882604563157093,
+      "part_de_l_ancienne_regle_gardee": 0.9835714714746545
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9853354206362125,
+      "part_piegee": 0.001265676205530268,
+      "part_de_l_ancienne_regle_gardee": 0.9901988261076612
+     },
+     "1800": {
+      "part_admise": 0.9764499863165303,
+      "part_piegee": 0.0035350152257979674,
+      "part_de_l_ancienne_regle_gardee": 0.9889889497848786
+     },
+     "7200": {
+      "part_admise": 0.96244736038541,
+      "part_piegee": 0.012360222812768164,
+      "part_de_l_ancienne_regle_gardee": 0.9868918026068
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9765457690625967,
+      "part_piegee": 0.0012272274545978951,
+      "part_de_l_ancienne_regle_gardee": 0.9814094899133433
+     },
+     "1800": {
+      "part_admise": 0.9674566161782752,
+      "part_piegee": 0.003481603578328615,
+      "part_de_l_ancienne_regle_gardee": 0.979941040497329
+     },
+     "7200": {
+      "part_admise": 0.952871649926043,
+      "part_piegee": 0.01235143156814175,
+      "part_de_l_ancienne_regle_gardee": 0.9770906868200785
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9927965709507441,
+      "part_piegee": 0.0023106028945625687,
+      "part_de_l_ancienne_regle_gardee": 0.9964368858205401
+     },
+     "1800": {
+      "part_admise": 0.9865147600898534,
+      "part_piegee": 0.006583004264472115,
+      "part_de_l_ancienne_regle_gardee": 0.9959252178751896
+     },
+     "7200": {
+      "part_admise": 0.9765532035421113,
+      "part_piegee": 0.018120104484124877,
+      "part_de_l_ancienne_regle_gardee": 0.9952937684830883
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.986316835980761,
+      "part_piegee": 0.0021906850582820918,
+      "part_de_l_ancienne_regle_gardee": 0.9900719448725125
+     },
+     "1800": {
+      "part_admise": 0.9796890762574547,
+      "part_piegee": 0.0063102051984032384,
+      "part_de_l_ancienne_regle_gardee": 0.9893275630371405
+     },
+     "7200": {
+      "part_admise": 0.9690120551203003,
+      "part_piegee": 0.017691448153216455,
+      "part_de_l_ancienne_regle_gardee": 0.9880630606757611
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9906079349425353,
+      "part_piegee": 0.0013459297104116644,
+      "part_de_l_ancienne_regle_gardee": 0.995393729336628
+     },
+     "1800": {
+      "part_admise": 0.9823695917189729,
+      "part_piegee": 0.0037302062560607683,
+      "part_de_l_ancienne_regle_gardee": 0.994778012495237
+     },
+     "7200": {
+      "part_admise": 0.9696984646371514,
+      "part_piegee": 0.012694091002387598,
+      "part_de_l_ancienne_regle_gardee": 0.9939767656317904
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9817520577806289,
+      "part_piegee": 0.0012849250094682963,
+      "part_de_l_ancienne_regle_gardee": 0.9865642408527061
+     },
+     "1800": {
+      "part_admise": 0.9732542340507324,
+      "part_piegee": 0.0036175386718759663,
+      "part_de_l_ancienne_regle_gardee": 0.985668908041616
+     },
+     "7200": {
+      "part_admise": 0.9599135141020156,
+      "part_piegee": 0.012609055481616298,
+      "part_de_l_ancienne_regle_gardee": 0.984042271286688
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9660206879163036,
+      "part_piegee": 0.00113735291639754,
+      "part_de_l_ancienne_regle_gardee": 0.9709353636472413
+     },
+     "1800": {
+      "part_admise": 0.9557105011199579,
+      "part_piegee": 0.0032817088398722585,
+      "part_de_l_ancienne_regle_gardee": 0.9682592912620647
+     },
+     "7200": {
+      "part_admise": 0.9384664063357214,
+      "part_piegee": 0.011994500330360841,
+      "part_de_l_ancienne_regle_gardee": 0.9626866858166477
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9589744449019063,
+      "part_piegee": 0.0011249089963598544,
+      "part_de_l_ancienne_regle_gardee": 0.9638693637227276
+     },
+     "1800": {
+      "part_admise": 0.9486199759395648,
+      "part_piegee": 0.003262245263991445,
+      "part_de_l_ancienne_regle_gardee": 0.9610978249606107
+     },
+     "7200": {
+      "part_admise": 0.9309720392316636,
+      "part_piegee": 0.01202162027833002,
+      "part_de_l_ancienne_regle_gardee": 0.9549763451801759
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.96577892462411,
+      "part_piegee": 0.0011194618651804399,
+      "part_de_l_ancienne_regle_gardee": 0.9707161321460034
+     },
+     "1800": {
+      "part_admise": 0.9554175705380854,
+      "part_piegee": 0.003232315086881068,
+      "part_de_l_ancienne_regle_gardee": 0.9680169584044217
+     },
+     "7200": {
+      "part_admise": 0.9380504778924251,
+      "part_piegee": 0.011871061341070861,
+      "part_de_l_ancienne_regle_gardee": 0.9623881298382851
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9578757384552044,
+      "part_piegee": 0.0011062075905166023,
+      "part_de_l_ancienne_regle_gardee": 0.9627868579950034
+     },
+     "1800": {
+      "part_admise": 0.9474659097019411,
+      "part_piegee": 0.0032060784197463937,
+      "part_de_l_ancienne_regle_gardee": 0.9599865207447533
+     },
+     "7200": {
+      "part_admise": 0.9296460015157147,
+      "part_piegee": 0.011897867185620086,
+      "part_de_l_ancienne_regle_gardee": 0.953739722784591
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9924383144550512,
+      "part_piegee": 0.0022656102394648723,
+      "part_de_l_ancienne_regle_gardee": 0.9961325314653418
+     },
+     "1800": {
+      "part_admise": 0.9860958292302988,
+      "part_piegee": 0.006475115243378389,
+      "part_de_l_ancienne_regle_gardee": 0.9956208739159277
+     },
+     "7200": {
+      "part_admise": 0.9759739657713856,
+      "part_piegee": 0.01798183079492015,
+      "part_de_l_ancienne_regle_gardee": 0.9948547675326557
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9801594520670363,
+      "part_piegee": 0.002018843625908276,
+      "part_de_l_ancienne_regle_gardee": 0.9840988902710199
+     },
+     "1800": {
+      "part_admise": 0.9731450873133771,
+      "part_piegee": 0.00580586474809227,
+      "part_de_l_ancienne_regle_gardee": 0.9832553706917583
+     },
+     "7200": {
+      "part_admise": 0.9616316643176774,
+      "part_piegee": 0.016753436749827964,
+      "part_de_l_ancienne_regle_gardee": 0.9815116118842946
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9904507489076767,
+      "part_piegee": 0.0013163364278786199,
+      "part_de_l_ancienne_regle_gardee": 0.9952716663762318
+     },
+     "1800": {
+      "part_admise": 0.9821521007938018,
+      "part_piegee": 0.0036476846517784914,
+      "part_de_l_ancienne_regle_gardee": 0.994647462807618
+     },
+     "7200": {
+      "part_admise": 0.9694084204670816,
+      "part_piegee": 0.01264875403279937,
+      "part_de_l_ancienne_regle_gardee": 0.9937303244543846
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9776452734079528,
+      "part_piegee": 0.0012405378384444307,
+      "part_de_l_ancienne_regle_gardee": 0.9824927986868596
+     },
+     "1800": {
+      "part_admise": 0.9689983138434177,
+      "part_piegee": 0.003481861851913202,
+      "part_de_l_ancienne_regle_gardee": 0.9815051889421151
+     },
+     "7200": {
+      "part_admise": 0.9552940716162435,
+      "part_piegee": 0.012403806172609768,
+      "part_de_l_ancienne_regle_gardee": 0.9795188832239806
+     }
+    }
+   }
+  },
+  "HK50": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 862134,
+     "part_piegee_fenetre_seule": 0.00031781602395915254,
+     "part_admise_ancienne_regle": 0.9988806844411657
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 805162,
+     "part_piegee_fenetre_seule": 0.0008209528020448059,
+     "part_admise_ancienne_regle": 0.9982848172169079
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 547825,
+     "part_piegee_fenetre_seule": 0.0022799251585816638,
+     "part_admise_ancienne_regle": 0.9964331675261261
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.993414016846569,
+      "part_piegee": 0.00013310666280579505,
+      "part_de_l_ancienne_regle_gardee": 0.9943228332650154
+     },
+     "1800": {
+      "part_admise": 0.9924648704235918,
+      "part_piegee": 0.0004042072594622667,
+      "part_de_l_ancienne_regle_gardee": 0.9936935558317502
+     },
+     "7200": {
+      "part_admise": 0.9902614886140647,
+      "part_piegee": 0.001509705248023005,
+      "part_de_l_ancienne_regle_gardee": 0.9921922945164701
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.98687327028049,
+      "part_piegee": 0.00013398886011915605,
+      "part_de_l_ancienne_regle_gardee": 0.9877805633969639
+     },
+     "1800": {
+      "part_admise": 0.9843311035543157,
+      "part_piegee": 0.0004075473221743596,
+      "part_de_l_ancienne_regle_gardee": 0.985548302336084
+     },
+     "7200": {
+      "part_admise": 0.9791137680828732,
+      "part_piegee": 0.0014560491290738148,
+      "part_de_l_ancienne_regle_gardee": 0.9810797789221263
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9860555319706681,
+      "part_piegee": 0.00013409997741474063,
+      "part_de_l_ancienne_regle_gardee": 0.9869561026929673
+     },
+     "1800": {
+      "part_admise": 0.9843199256795527,
+      "part_piegee": 0.0004075519502559502,
+      "part_de_l_ancienne_regle_gardee": 0.9855346170163266
+     },
+     "7200": {
+      "part_admise": 0.9805339296308128,
+      "part_piegee": 0.001524682543967265,
+      "part_de_l_ancienne_regle_gardee": 0.9824299147600807
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9724509183027232,
+      "part_piegee": 0.0001300121782049493,
+      "part_de_l_ancienne_regle_gardee": 0.9733513398647652
+     },
+     "1800": {
+      "part_admise": 0.967570501340103,
+      "part_piegee": 0.00038380029035326314,
+      "part_de_l_ancienne_regle_gardee": 0.9687937385929749
+     },
+     "7200": {
+      "part_admise": 0.9593738876466025,
+      "part_piegee": 0.0014327329047185051,
+      "part_de_l_ancienne_regle_gardee": 0.9613278595125955
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9946725219049475,
+      "part_piegee": 0.0001445995001988243,
+      "part_de_l_ancienne_regle_gardee": 0.9955560406842328
+     },
+     "1800": {
+      "part_admise": 0.9934932349017962,
+      "part_piegee": 0.00044129247440066104,
+      "part_de_l_ancienne_regle_gardee": 0.9946714341344222
+     },
+     "7200": {
+      "part_admise": 0.9911614110345457,
+      "part_piegee": 0.0017293359092273607,
+      "part_de_l_ancienne_regle_gardee": 0.9928591187295167
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9844792108883306,
+      "part_piegee": 0.00014020568999461563,
+      "part_de_l_ancienne_regle_gardee": 0.9853768540205232
+     },
+     "1800": {
+      "part_admise": 0.9808013791013486,
+      "part_piegee": 0.00041661179378602617,
+      "part_de_l_ancienne_regle_gardee": 0.9820013162789367
+     },
+     "7200": {
+      "part_admise": 0.9746159813809154,
+      "part_piegee": 0.0016350794783478392,
+      "part_de_l_ancienne_regle_gardee": 0.9763955220189385
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9890098290984928,
+      "part_piegee": 0.0001454274217477327,
+      "part_de_l_ancienne_regle_gardee": 0.9898870024350621
+     },
+     "1800": {
+      "part_admise": 0.9873888732950636,
+      "part_piegee": 0.0004440206890999839,
+      "part_de_l_ancienne_regle_gardee": 0.9885565844427773
+     },
+     "7200": {
+      "part_admise": 0.9840021904805367,
+      "part_piegee": 0.0017419178905541302,
+      "part_de_l_ancienne_regle_gardee": 0.9856742710274039
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9754446524554188,
+      "part_piegee": 0.00014150427366688704,
+      "part_de_l_ancienne_regle_gardee": 0.9763321717340034
+     },
+     "1800": {
+      "part_admise": 0.9706195771782573,
+      "part_piegee": 0.0004209820526010037,
+      "part_de_l_ancienne_regle_gardee": 0.9718020206996681
+     },
+     "7200": {
+      "part_admise": 0.9628202436909598,
+      "part_piegee": 0.0016551112223366076,
+      "part_de_l_ancienne_regle_gardee": 0.9645575603027089
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9815214340230173,
+      "part_piegee": 0.00013471944675213867,
+      "part_de_l_ancienne_regle_gardee": 0.9824180851842089
+     },
+     "1800": {
+      "part_admise": 0.9797978543448399,
+      "part_piegee": 0.0004094329290552874,
+      "part_de_l_ancienne_regle_gardee": 0.9810060202965734
+     },
+     "7200": {
+      "part_admise": 0.9759886825172273,
+      "part_piegee": 0.0015317830965210382,
+      "part_de_l_ancienne_regle_gardee": 0.9778702294131764
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9689015860643473,
+      "part_piegee": 0.00013048844578683933,
+      "part_de_l_ancienne_regle_gardee": 0.9698015139885435
+     },
+     "1800": {
+      "part_admise": 0.9643885329908763,
+      "part_piegee": 0.00038506662682922746,
+      "part_de_l_ancienne_regle_gardee": 0.9656100355693902
+     },
+     "7200": {
+      "part_admise": 0.9563145164970566,
+      "part_piegee": 0.001437316398577572,
+      "part_de_l_ancienne_regle_gardee": 0.958266696710395
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.978874513706686,
+      "part_piegee": 0.00013508373414099188,
+      "part_de_l_ancienne_regle_gardee": 0.9797681988088285
+     },
+     "1800": {
+      "part_admise": 0.9770108375705758,
+      "part_piegee": 0.00041060087560954527,
+      "part_de_l_ancienne_regle_gardee": 0.9782142150660441
+     },
+     "7200": {
+      "part_admise": 0.9729256605667869,
+      "part_piegee": 0.0015366055464143056,
+      "part_de_l_ancienne_regle_gardee": 0.9747962430684173
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9648650905775669,
+      "part_piegee": 0.00013103434181690535,
+      "part_de_l_ancienne_regle_gardee": 0.9657604953267013
+     },
+     "1800": {
+      "part_admise": 0.9599099311691311,
+      "part_piegee": 0.00038686321215500926,
+      "part_de_l_ancienne_regle_gardee": 0.9611237389288874
+     },
+     "7200": {
+      "part_admise": 0.9513987130926848,
+      "part_piegee": 0.0014447429009976976,
+      "part_de_l_ancienne_regle_gardee": 0.9533332966946403
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9905757109683645,
+      "part_piegee": 0.00014519753304707562,
+      "part_de_l_ancienne_regle_gardee": 0.9914360595887682
+     },
+     "1800": {
+      "part_admise": 0.9885377104234924,
+      "part_piegee": 0.0004435046668500992,
+      "part_de_l_ancienne_regle_gardee": 0.9896937101026274
+     },
+     "7200": {
+      "part_admise": 0.9844786199972619,
+      "part_piegee": 0.0017410749051586993,
+      "part_de_l_ancienne_regle_gardee": 0.986126758886257
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.97270841887688,
+      "part_piegee": 0.00014190232588644235,
+      "part_de_l_ancienne_regle_gardee": 0.973589388377891
+     },
+     "1800": {
+      "part_admise": 0.9665582826810009,
+      "part_piegee": 0.00042275093930375875,
+      "part_de_l_ancienne_regle_gardee": 0.9677262836518903
+     },
+     "7200": {
+      "part_admise": 0.9572929311367682,
+      "part_piegee": 0.001664667667119858,
+      "part_de_l_ancienne_regle_gardee": 0.9590031344401883
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9866842045436093,
+      "part_piegee": 0.00014577019563770933,
+      "part_de_l_ancienne_regle_gardee": 0.9875401924593198
+     },
+     "1800": {
+      "part_admise": 0.9845658389243407,
+      "part_piegee": 0.0004452938245441415,
+      "part_de_l_ancienne_regle_gardee": 0.9857162585331078
+     },
+     "7200": {
+      "part_admise": 0.980199881348971,
+      "part_piegee": 0.0017486749922715642,
+      "part_de_l_ancienne_regle_gardee": 0.9818345359984318
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9686649639151222,
+      "part_piegee": 0.00014249466243732928,
+      "part_de_l_ancienne_regle_gardee": 0.9695414024424939
+     },
+     "1800": {
+      "part_admise": 0.9624162590882331,
+      "part_piegee": 0.00042457036447236487,
+      "part_de_l_ancienne_regle_gardee": 0.9635783876453909
+     },
+     "7200": {
+      "part_admise": 0.9529375256696938,
+      "part_piegee": 0.0016722760385638731,
+      "part_de_l_ancienne_regle_gardee": 0.9546339702970116
+     }
+    }
+   }
+  },
+  "NETH25": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 348561,
+     "part_piegee_fenetre_seule": 0.00046189906501301064,
+     "part_admise_ancienne_regle": 0.9994319502181828
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 340354,
+     "part_piegee_fenetre_seule": 0.001333905286848399,
+     "part_admise_ancienne_regle": 0.9985926417788538
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 303848,
+     "part_piegee_fenetre_seule": 0.004884020957847345,
+     "part_admise_ancienne_regle": 0.9950238277033253
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9997561402451794,
+      "part_piegee": 0.0004620117310804761,
+      "part_de_l_ancienne_regle_gardee": 0.9997560016419654
+     },
+     "1800": {
+      "part_admise": 0.9997443837886436,
+      "part_piegee": 0.0013342463418433172,
+      "part_de_l_ancienne_regle_gardee": 0.9997440235380655
+     },
+     "7200": {
+      "part_admise": 0.9997103815065428,
+      "part_piegee": 0.004885435870424019,
+      "part_de_l_ancienne_regle_gardee": 0.999708933107536
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9996098243922872,
+      "part_piegee": 0.0004620793571069814,
+      "part_de_l_ancienne_regle_gardee": 0.9996096026271447
+     },
+     "1800": {
+      "part_admise": 0.9996092303895356,
+      "part_piegee": 0.001334426740265886,
+      "part_de_l_ancienne_regle_gardee": 0.9996086796616404
+     },
+     "7200": {
+      "part_admise": 0.9995556989020826,
+      "part_piegee": 0.0048861918982723825,
+      "part_de_l_ancienne_regle_gardee": 0.9995534769263336
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9997561402451794,
+      "part_piegee": 0.0004620117310804761,
+      "part_de_l_ancienne_regle_gardee": 0.9997560016419654
+     },
+     "1800": {
+      "part_admise": 0.9997443837886436,
+      "part_piegee": 0.0013342463418433172,
+      "part_de_l_ancienne_regle_gardee": 0.9997440235380655
+     },
+     "7200": {
+      "part_admise": 0.9997103815065428,
+      "part_piegee": 0.004885435870424019,
+      "part_de_l_ancienne_regle_gardee": 0.999708933107536
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9992712896738304,
+      "part_piegee": 0.00046223590108725925,
+      "part_de_l_ancienne_regle_gardee": 0.9992708754948143
+     },
+     "1800": {
+      "part_admise": 0.9992654706570218,
+      "part_piegee": 0.0013348857996377578,
+      "part_de_l_ancienne_regle_gardee": 0.9992644354542111
+     },
+     "7200": {
+      "part_admise": 0.9991476001158474,
+      "part_piegee": 0.004888187648432585,
+      "part_de_l_ancienne_regle_gardee": 0.9991433372142252
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00046189906501301064,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.001333905286848399,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.004884020957847345,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9997532713068875,
+      "part_piegee": 0.0004620130568907382,
+      "part_de_l_ancienne_regle_gardee": 0.9997531310730474
+     },
+     "1800": {
+      "part_admise": 0.9997855174318504,
+      "part_piegee": 0.0013341914476564956,
+      "part_de_l_ancienne_regle_gardee": 0.9997852151526296
+     },
+     "7200": {
+      "part_admise": 0.9997301282220057,
+      "part_piegee": 0.004885339373070061,
+      "part_de_l_ancienne_regle_gardee": 0.9997287785774767
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00046189906501301064,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.001333905286848399,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.004884020957847345,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.999518018366943,
+      "part_piegee": 0.00046212179923247595,
+      "part_de_l_ancienne_regle_gardee": 0.999517744421767
+     },
+     "1800": {
+      "part_admise": 0.9995269631031221,
+      "part_piegee": 0.0013345365718871348,
+      "part_de_l_ancienne_regle_gardee": 0.999526296432512
+     },
+     "7200": {
+      "part_admise": 0.9994405097285485,
+      "part_piegee": 0.00488675504975665,
+      "part_de_l_ancienne_regle_gardee": 0.9994377116850127
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9983589672969724,
+      "part_piegee": 0.00046265830241760513,
+      "part_de_l_ancienne_regle_gardee": 0.9983580345788732
+     },
+     "1800": {
+      "part_admise": 0.998113728647232,
+      "part_piegee": 0.0013364261492087414,
+      "part_de_l_ancienne_regle_gardee": 0.9981110702464141
+     },
+     "7200": {
+      "part_admise": 0.9970017903688686,
+      "part_piegee": 0.004898708312289354,
+      "part_de_l_ancienne_regle_gardee": 0.9969867961473328
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9977536213173591,
+      "part_piegee": 0.00046293900131693207,
+      "part_de_l_ancienne_regle_gardee": 0.9977523445371638
+     },
+     "1800": {
+      "part_admise": 0.9974908477643865,
+      "part_piegee": 0.001337260677466863,
+      "part_de_l_ancienne_regle_gardee": 0.9974873115115851
+     },
+     "7200": {
+      "part_admise": 0.9963007819699323,
+      "part_piegee": 0.004902155098373436,
+      "part_de_l_ancienne_regle_gardee": 0.9962822819644369
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9983589672969724,
+      "part_piegee": 0.00046265830241760513,
+      "part_de_l_ancienne_regle_gardee": 0.9983580345788732
+     },
+     "1800": {
+      "part_admise": 0.998113728647232,
+      "part_piegee": 0.0013364261492087414,
+      "part_de_l_ancienne_regle_gardee": 0.9981110702464141
+     },
+     "7200": {
+      "part_admise": 0.9970017903688686,
+      "part_piegee": 0.004898708312289354,
+      "part_de_l_ancienne_regle_gardee": 0.9969867961473328
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9976417327239708,
+      "part_piegee": 0.0004629909213519335,
+      "part_de_l_ancienne_regle_gardee": 0.9976403923493598
+     },
+     "1800": {
+      "part_admise": 0.9973821374216257,
+      "part_piegee": 0.001337406433101693,
+      "part_de_l_ancienne_regle_gardee": 0.9973784479588084
+     },
+     "7200": {
+      "part_admise": 0.9961691372001791,
+      "part_piegee": 0.0049028029231806105,
+      "part_de_l_ancienne_regle_gardee": 0.9961499788314987
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00046189906501301064,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.001333905286848399,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.004884020957847345,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.999523756243527,
+      "part_piegee": 0.00046211914637121656,
+      "part_de_l_ancienne_regle_gardee": 0.9995263561285211
+     },
+     "1800": {
+      "part_admise": 0.9995387155726096,
+      "part_piegee": 0.0013345208805486232,
+      "part_de_l_ancienne_regle_gardee": 0.9995380654652446
+     },
+     "7200": {
+      "part_admise": 0.9994536742055238,
+      "part_piegee": 0.004886690683017104,
+      "part_de_l_ancienne_regle_gardee": 0.9994509419983065
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00046189906501301064,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.001333905286848399,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.004884020957847345,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9993831782672187,
+      "part_piegee": 0.00046218415024142665,
+      "part_de_l_ancienne_regle_gardee": 0.9993856982515364
+     },
+     "1800": {
+      "part_admise": 0.9993888715866421,
+      "part_piegee": 0.0013347209727587565,
+      "part_de_l_ancienne_regle_gardee": 0.9993880102979037
+     },
+     "7200": {
+      "part_admise": 0.9992792448856007,
+      "part_piegee": 0.00488754367995152,
+      "part_de_l_ancienne_regle_gardee": 0.9992756403471634
+     }
+    }
+   }
+  },
+  "SPN35": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 280750,
+     "part_piegee_fenetre_seule": 0.010133570792520035,
+     "part_admise_ancienne_regle": 0.9874407836153161
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 278454,
+     "part_piegee_fenetre_seule": 0.029293886961580726,
+     "part_admise_ancienne_regle": 0.9682532842049315
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 252269,
+     "part_piegee_fenetre_seule": 0.07007995433446043,
+     "part_admise_ancienne_regle": 0.926927208654254
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9838147818343722,
+      "part_piegee": 0.000829091330383844,
+      "part_de_l_ancienne_regle_gardee": 0.9952998297405709
+     },
+     "1800": {
+      "part_admise": 0.9660015657882451,
+      "part_piegee": 0.00232725001580002,
+      "part_de_l_ancienne_regle_gardee": 0.9951152388229098
+     },
+     "7200": {
+      "part_admise": 0.9280609190982642,
+      "part_piegee": 0.006842615570581024,
+      "part_de_l_ancienne_regle_gardee": 0.9940770201210255
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.982126447016919,
+      "part_piegee": 0.0006890748988147912,
+      "part_de_l_ancienne_regle_gardee": 0.9937812022047153
+     },
+     "1800": {
+      "part_admise": 0.9640048266500032,
+      "part_piegee": 0.0018887535344278418,
+      "part_de_l_ancienne_regle_gardee": 0.9935389111841373
+     },
+     "7200": {
+      "part_admise": 0.9251632186277347,
+      "part_piegee": 0.005870002999271606,
+      "part_de_l_ancienne_regle_gardee": 0.991994354993906
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9821335707925201,
+      "part_piegee": 0.0008305105645295828,
+      "part_de_l_ancienne_regle_gardee": 0.9936152714050731
+     },
+     "1800": {
+      "part_admise": 0.9642921272454337,
+      "part_piegee": 0.0023313756233450398,
+      "part_de_l_ancienne_regle_gardee": 0.9933608788861112
+     },
+     "7200": {
+      "part_admise": 0.9260630517423861,
+      "part_piegee": 0.0068573776737138135,
+      "part_de_l_ancienne_regle_gardee": 0.9919387602369192
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9741406945681211,
+      "part_piegee": 0.0006691286701524736,
+      "part_de_l_ancienne_regle_gardee": 0.9857227368481806
+     },
+     "1800": {
+      "part_admise": 0.9556084667485474,
+      "part_piegee": 0.001833945274772354,
+      "part_de_l_ancienne_regle_gardee": 0.984937725785753
+     },
+     "7200": {
+      "part_admise": 0.9148488320007611,
+      "part_piegee": 0.005775863563096868,
+      "part_de_l_ancienne_regle_gardee": 0.9810379113477452
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9820302760463046,
+      "part_piegee": 0.0009756805281006873,
+      "part_de_l_ancienne_regle_gardee": 0.993323088910051
+     },
+     "1800": {
+      "part_admise": 0.9645040114345637,
+      "part_piegee": 0.0027218229884201513,
+      "part_de_l_ancienne_regle_gardee": 0.9931494655322053
+     },
+     "7200": {
+      "part_admise": 0.9268360361360294,
+      "part_piegee": 0.0075872923545412555,
+      "part_de_l_ancienne_regle_gardee": 0.9919900784741378
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9771504897595725,
+      "part_piegee": 0.0006670676362841052,
+      "part_de_l_ancienne_regle_gardee": 0.988756384728595
+     },
+     "1800": {
+      "part_admise": 0.9588405984471403,
+      "part_piegee": 0.0017715820264950766,
+      "part_de_l_ancienne_regle_gardee": 0.9883203394482483
+     },
+     "7200": {
+      "part_admise": 0.9190903361094704,
+      "part_piegee": 0.00552062037971517,
+      "part_de_l_ancienne_regle_gardee": 0.9858276134881433
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9812751558325913,
+      "part_piegee": 0.0009764313430831274,
+      "part_de_l_ancienne_regle_gardee": 0.9925583643551785
+     },
+     "1800": {
+      "part_admise": 0.9636887959950297,
+      "part_piegee": 0.00272412546628755,
+      "part_de_l_ancienne_regle_gardee": 0.9923075211227904
+     },
+     "7200": {
+      "part_admise": 0.9258291744130274,
+      "part_piegee": 0.007595543719333099,
+      "part_de_l_ancienne_regle_gardee": 0.9909038424530118
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9730970614425646,
+      "part_piegee": 0.0006698463013869113,
+      "part_de_l_ancienne_regle_gardee": 0.9846514010330996
+     },
+     "1800": {
+      "part_admise": 0.9545382720305687,
+      "part_piegee": 0.0017795669594988619,
+      "part_de_l_ancienne_regle_gardee": 0.9838769500100143
+     },
+     "7200": {
+      "part_admise": 0.913683409376499,
+      "part_piegee": 0.005553289890409295,
+      "part_de_l_ancienne_regle_gardee": 0.9799944405243013
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9802564559216385,
+      "part_piegee": 0.0008321009276653573,
+      "part_de_l_ancienne_regle_gardee": 0.9917214959743745
+     },
+     "1800": {
+      "part_admise": 0.962352848226278,
+      "part_piegee": 0.0022726339790499718,
+      "part_de_l_ancienne_regle_gardee": 0.9914359046637045
+     },
+     "7200": {
+      "part_admise": 0.9237242784487987,
+      "part_piegee": 0.006595802203178173,
+      "part_de_l_ancienne_regle_gardee": 0.9896978638783758
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9732110418521817,
+      "part_piegee": 0.0006697678504111935,
+      "part_de_l_ancienne_regle_gardee": 0.9847884743023692
+     },
+     "1800": {
+      "part_admise": 0.954710652387827,
+      "part_piegee": 0.0017717224075864326,
+      "part_de_l_ancienne_regle_gardee": 0.9840883633639202
+     },
+     "7200": {
+      "part_admise": 0.9140639555395232,
+      "part_piegee": 0.005507610911140986,
+      "part_de_l_ancienne_regle_gardee": 0.9804648576988048
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9799821905609973,
+      "part_piegee": 0.0008323338058372406,
+      "part_de_l_ancienne_regle_gardee": 0.9914437422445387
+     },
+     "1800": {
+      "part_admise": 0.962047591343633,
+      "part_piegee": 0.0022733550838789636,
+      "part_de_l_ancienne_regle_gardee": 0.9911206391359499
+     },
+     "7200": {
+      "part_admise": 0.9233556243533688,
+      "part_piegee": 0.006598435608369753,
+      "part_de_l_ancienne_regle_gardee": 0.989300147539932
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9719893143365984,
+      "part_piegee": 0.0006706097051516018,
+      "part_de_l_ancienne_regle_gardee": 0.9835512076876461
+     },
+     "1800": {
+      "part_admise": 0.9533639308467466,
+      "part_piegee": 0.00177422514201335,
+      "part_de_l_ancienne_regle_gardee": 0.9826974860355916
+     },
+     "7200": {
+      "part_admise": 0.9121493326568069,
+      "part_piegee": 0.005519171515860013,
+      "part_de_l_ancienne_regle_gardee": 0.978399298650758
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9834443455031167,
+      "part_piegee": 0.0011915886158014068,
+      "part_de_l_ancienne_regle_gardee": 0.9944882116988428
+     },
+     "1800": {
+      "part_admise": 0.9663427352453188,
+      "part_piegee": 0.003433897473632573,
+      "part_de_l_ancienne_regle_gardee": 0.9942770034197037
+     },
+     "7200": {
+      "part_admise": 0.9294324708941646,
+      "part_piegee": 0.00919958885472156,
+      "part_de_l_ancienne_regle_gardee": 0.993101973613873
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9704363312555655,
+      "part_piegee": 0.0006570012846393834,
+      "part_de_l_ancienne_regle_gardee": 0.9819712578997489
+     },
+     "1800": {
+      "part_admise": 0.951844828948408,
+      "part_piegee": 0.001837423833688619,
+      "part_de_l_ancienne_regle_gardee": 0.9810321422478061
+     },
+     "7200": {
+      "part_admise": 0.9104329109006656,
+      "part_piegee": 0.0057690465616482495,
+      "part_de_l_ancienne_regle_gardee": 0.9762995274445656
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9833089937666963,
+      "part_piegee": 0.001191752637069665,
+      "part_de_l_ancienne_regle_gardee": 0.9943511384295732
+     },
+     "1800": {
+      "part_admise": 0.9661523986008461,
+      "part_piegee": 0.0034345739678622008,
+      "part_de_l_ancienne_regle_gardee": 0.9940804260906333
+     },
+     "7200": {
+      "part_admise": 0.9291470612718963,
+      "part_piegee": 0.009202414727276606,
+      "part_de_l_ancienne_regle_gardee": 0.9927940641905617
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9703009795191452,
+      "part_piegee": 0.0006570929327636081,
+      "part_de_l_ancienne_regle_gardee": 0.9818341846304793
+     },
+     "1800": {
+      "part_admise": 0.9516544923039353,
+      "part_piegee": 0.0018377913295495713,
+      "part_de_l_ancienne_regle_gardee": 0.9808355649187357
+     },
+     "7200": {
+      "part_admise": 0.9101475012783973,
+      "part_piegee": 0.005770855654567469,
+      "part_de_l_ancienne_regle_gardee": 0.9759916180212543
+     }
+    }
+   }
+  },
+  "CHINAH": {
+   "reperes": {
+    "600": {
+     "decisions_fenetre_officielle": 369173,
+     "part_piegee_fenetre_seule": 5.417514281922026e-05,
+     "part_admise_ancienne_regle": 0.9999051935000663
+    },
+    "1800": {
+     "decisions_fenetre_officielle": 344884,
+     "part_piegee_fenetre_seule": 0.00017107201261873557,
+     "part_admise_ancienne_regle": 0.99979413367973
+    },
+    "7200": {
+     "decisions_fenetre_officielle": 235276,
+     "part_piegee_fenetre_seule": 0.0005865451639776262,
+     "part_admise_ancienne_regle": 0.9993496999268944
+    }
+   },
+   "reglages": {
+    "5j_80%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.996107515988439,
+      "part_piegee": 5.438684273500555e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9961071469206638
+     },
+     "1800": {
+      "part_admise": 0.9960653437097691,
+      "part_piegee": 0.0001717477811059975,
+      "part_de_l_ancienne_regle_gardee": 0.9960645335297683
+     },
+     "7200": {
+      "part_admise": 0.9957709243611758,
+      "part_piegee": 0.0005890362428024466,
+      "part_de_l_ancienne_regle_gardee": 0.9957681724033803
+     }
+    },
+    "5j_80%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9951296546605521,
+      "part_piegee": 5.444028581150051e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9951291928763769
+     },
+     "1800": {
+      "part_admise": 0.995021514480231,
+      "part_piegee": 0.00017192795344540704,
+      "part_de_l_ancienne_regle_gardee": 0.9950204893667002
+     },
+     "7200": {
+      "part_admise": 0.9944490725785885,
+      "part_piegee": 0.0005898192075907168,
+      "part_de_l_ancienne_regle_gardee": 0.9944454604611204
+     }
+    },
+    "5j_80%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9922448283054286,
+      "part_piegee": 5.459856405776528e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9922440929950317
+     },
+     "1800": {
+      "part_admise": 0.9921567831502767,
+      "part_piegee": 0.00017242437437715348,
+      "part_de_l_ancienne_regle_gardee": 0.9921551681636133
+     },
+     "7200": {
+      "part_admise": 0.9915673506860028,
+      "part_piegee": 0.0005915333573375855,
+      "part_de_l_ancienne_regle_gardee": 0.9915618633651323
+     }
+    },
+    "5j_80%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9912669669775417,
+      "part_piegee": 5.465242424490844e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9912661389507447
+     },
+     "1800": {
+      "part_admise": 0.9911129539207386,
+      "part_piegee": 0.00017260596982613606,
+      "part_de_l_ancienne_regle_gardee": 0.9911111240005452
+     },
+     "7200": {
+      "part_admise": 0.9902454989034155,
+      "part_piegee": 0.0005923229791270533,
+      "part_de_l_ancienne_regle_gardee": 0.9902391514228723
+     }
+    },
+    "10j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 5.417514281922026e-05,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00017107201261873557,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.0005865451639776262,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "10j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 5.417514281922026e-05,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00017107201261873557,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.0005865451639776262,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "10j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9961373123169895,
+      "part_piegee": 5.4385215922903515e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9961369460743679
+     },
+     "1800": {
+      "part_admise": 0.9960914394405075,
+      "part_piegee": 0.00017174328163569466,
+      "part_de_l_ancienne_regle_gardee": 0.9960906346338451
+     },
+     "7200": {
+      "part_admise": 0.995796426324827,
+      "part_piegee": 0.0005890211578107194,
+      "part_de_l_ancienne_regle_gardee": 0.995793690961752
+     }
+    },
+    "10j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9961373123169895,
+      "part_piegee": 5.4385215922903515e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9961369460743679
+     },
+     "1800": {
+      "part_admise": 0.9960914394405075,
+      "part_piegee": 0.00017174328163569466,
+      "part_de_l_ancienne_regle_gardee": 0.9960906346338451
+     },
+     "7200": {
+      "part_admise": 0.995796426324827,
+      "part_piegee": 0.0005890211578107194,
+      "part_de_l_ancienne_regle_gardee": 0.995793690961752
+     }
+    },
+    "10j_90%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9863857866095299,
+      "part_piegee": 5.492287455340838e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9863872047852023
+     },
+     "1800": {
+      "part_admise": 0.9862475499008362,
+      "part_piegee": 0.00017345747792827092,
+      "part_de_l_ancienne_regle_gardee": 0.986247618274253
+     },
+     "7200": {
+      "part_admise": 0.9851706081368266,
+      "part_piegee": 0.0005953742013141375,
+      "part_de_l_ancienne_regle_gardee": 0.9851609583069287
+     }
+    },
+    "10j_90%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9837880885113484,
+      "part_piegee": 5.5067898719120675e-05,
+      "part_de_l_ancienne_regle_gardee": 0.983789260385005
+     },
+     "1800": {
+      "part_admise": 0.9834611057630972,
+      "part_piegee": 0.00017394893566837668,
+      "part_de_l_ancienne_regle_gardee": 0.9834606003833962
+     },
+     "7200": {
+      "part_admise": 0.9816428364984103,
+      "part_piegee": 0.0005975138229194179,
+      "part_de_l_ancienne_regle_gardee": 0.9816308910655274
+     }
+    },
+    "10j_90%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9844544427680247,
+      "part_piegee": 5.5030624542557935e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9844556778223862
+     },
+     "1800": {
+      "part_admise": 0.9842903700954524,
+      "part_piegee": 0.0001738023837438801,
+      "part_de_l_ancienne_regle_gardee": 0.9842900354685004
+     },
+     "7200": {
+      "part_admise": 0.9830666961356025,
+      "part_piegee": 0.0005966483925081714,
+      "part_de_l_ancienne_regle_gardee": 0.9830556772412737
+     }
+    },
+    "10j_90%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9818567446698432,
+      "part_piegee": 5.5176219049589626e-05,
+      "part_de_l_ancienne_regle_gardee": 0.981857733422189
+     },
+     "1800": {
+      "part_admise": 0.9815039259577133,
+      "part_piegee": 0.0001742958006528707,
+      "part_de_l_ancienne_regle_gardee": 0.9815030175776436
+     },
+     "7200": {
+      "part_admise": 0.9795389244971863,
+      "part_piegee": 0.0005987971986704967,
+      "part_de_l_ancienne_regle_gardee": 0.9795256099998724
+     }
+    },
+    "20j_70%_sans-semaine_1fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 5.417514281922026e-05,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00017107201261873557,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.0005865451639776262,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "20j_70%_sans-semaine_4fuseaux": {
+     "600": {
+      "part_admise": 1.0,
+      "part_piegee": 5.417514281922026e-05,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "1800": {
+      "part_admise": 1.0,
+      "part_piegee": 0.00017107201261873557,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     },
+     "7200": {
+      "part_admise": 1.0,
+      "part_piegee": 0.0005865451639776262,
+      "part_de_l_ancienne_regle_gardee": 1.0
+     }
+    },
+    "20j_70%_semaine_1fuseaux": {
+     "600": {
+      "part_admise": 0.9961373123169895,
+      "part_piegee": 5.4385215922903515e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9961369460743679
+     },
+     "1800": {
+      "part_admise": 0.9960914394405075,
+      "part_piegee": 0.00017174328163569466,
+      "part_de_l_ancienne_regle_gardee": 0.9960906346338451
+     },
+     "7200": {
+      "part_admise": 0.995796426324827,
+      "part_piegee": 0.0005890211578107194,
+      "part_de_l_ancienne_regle_gardee": 0.995793690961752
+     }
+    },
+    "20j_70%_semaine_4fuseaux": {
+     "600": {
+      "part_admise": 0.9961373123169895,
+      "part_piegee": 5.4385215922903515e-05,
+      "part_de_l_ancienne_regle_gardee": 0.9961369460743679
+     },
+     "1800": {
+      "part_admise": 0.9960914394405075,
+      "part_piegee": 0.00017174328163569466,
+      "part_de_l_ancienne_regle_gardee": 0.9960906346338451
+     },
+     "7200": {
+      "part_admise": 0.995796426324827,
+      "part_piegee": 0.0005890211578107194,
+      "part_de_l_ancienne_regle_gardee": 0.995793690961752
+     }
+    }
+   }
+  }
+ },
+ "duree_s": 1687.2
+}

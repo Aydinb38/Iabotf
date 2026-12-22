@@ -123,7 +123,9 @@ def _habitudes_bloc(sec: np.ndarray, ancre: int, jours: np.ndarray, r: dict, tro
     sec = sec[(sec >= ancre) & (sec < fin_bloc)]
     if sec.shape[0] == 0:
         return res
-    js = jour_de_seance(sec)
+    # journée de séance de chaque cotation : par les débuts de journée (quelques dizaines), bien plus vite que seconde par seconde
+    j_bloc = np.arange(int(jour_de_seance(sec[:1])[0]), int(jour_de_seance(sec[-1:])[0]) + 2, dtype=np.int64)
+    js = j_bloc[np.searchsorted(debut_journee(j_bloc), sec, side="right") - 1]
     m0 = ancre // 60
     n_min = (fin_bloc - ancre) // 60 + 1
     couv = _couverture(sec, js, m0, n_min, trou_s)
@@ -150,6 +152,8 @@ def _habitudes_bloc(sec: np.ndarray, ancre: int, jours: np.ndarray, r: dict, tro
         for z in fuseaux:
             dec_j = int(decalage_local(z, np.array([d0 + 12 * 3600]))[0]) // 60
             for refs, seuil in ((ref_g, seuil_g), (ref_s, seuil_s)):
+                if seuil <= 0:
+                    continue
                 vus = np.zeros(MINUTES, np.int64)
                 for k in refs.tolist():
                     idx = base + (int(bons[k]) - j) * MINUTES + (dec_j - int(dec_bons[z][k]))
@@ -176,10 +180,13 @@ def _habitudes(sec: np.ndarray, j_a: int, j_b: int, reglages: dict | None = None
 
     RÈGLE (figée, labo/config/moteur.json, « habitudes ») — pour une journée J, on regarde les journées précédentes
     qui ont assez coté (au moins `secondes_min` secondes) depuis le début du mois civil qui précède celui de J :
-    une minute est « habituelle » si la source la couvrait pendant au moins `part` des `jours` dernières journées ET
-    pendant au moins `meme_jour_min` des `meme_jour` dernières journées du même jour de la semaine (fermeture du
-    vendredi), la minute étant repérée tour à tour dans chacun des fuseaux de `fuseaux` (une pause qui suit l'heure
-    d'une autre place se décale d'une heure aux changements d'heure : la minute doit être habituelle dans tous).
+    une minute est « habituelle » si la source la couvrait pendant au moins `part` des `jours` dernières journées.
+    Réglage retenu par la mesure labo/mesures/horaire_habituel.py : 9 journées sur les 10 dernières, minute repérée
+    en heure de New York. Une minute que la source ne cote pas le vendredi (fermeture avancée) est ainsi écartée tous
+    les jours : c'est le prix de la simplicité. Deux raffinements existent et restent éteints, parce que la mesure
+    ne les a pas départagés de la règle simple (moins d'un dixième d'écart sur la part de trades piégés) : exiger
+    aussi `meme_jour_min` des `meme_jour` dernières journées du même jour de la semaine, et repérer la minute dans
+    plusieurs fuseaux (`fuseaux`) pour suivre les pauses qui se décalent aux changements d'heure d'une autre place.
     Rien de la journée J ni de ses suivantes n'est lu : l'horaire d'une journée est connu la veille. Il ne dépend pas
     non plus de la période demandée (ancrage au mois civil, comme les coûts)."""
     c = config()

@@ -1,7 +1,7 @@
 # L'IA qui choisit les trades : méta-étiquetage, validation sans fuite, calibration, choix du modèle et du seuil — recherche documentaire
 
 Projet ScalpIA. Fichier de sources pour l'étape 3 (réserve d'occasions de scalping) et l'étape 4 (modèle d'IA).
-Recherche faite le 18 décembre 2026.
+Recherche faite le 18 décembre 2026, contrôlée et complétée le 22 décembre 2026 (voir « Contrôle des citations » à la fin de la partie 1).
 
 Famille étudiée : l'IA pour sélectionner des trades intrajournaliers. Méta-étiquetage et méthode des trois barrières (López de Prado), validation croisée purgée avec embargo, Deflated Sharpe Ratio et probabilité de sur-optimisation (PBO/CSCV), calibration des probabilités, arbres boostés (LightGBM, XGBoost, CatBoost) contre réseaux de neurones et modèles de séquences (LSTM, TCN, Transformers) pour la prévision à court terme sur indices, apprentissage sensible aux coûts, choix du seuil de décision, dérive des modèles et fréquence de ré-entraînement, et comparaisons honnêtes où l'IA n'apporte rien.
 
@@ -31,20 +31,22 @@ Famille étudiée : l'IA pour sélectionner des trades intrajournaliers. Méta-�
   - « Graine » (*seed*) : le nombre qui fixe le hasard d'un modèle. Deux graines donnent deux modèles un peu différents.
   - « Hors échantillon » : sur des données que le modèle n'a jamais vues. « pp » = point de pourcentage. « pb » = point de base = 0,01 %.
   - « Brut » = avant frais. « Net » = après frais. « Win rate » = part des trades gagnants.
-- Recherche faite : une vingtaine de requêtes variées (alphaXiv, Exa, Tavily, documentation par Context7), puis lecture directe des PDF et des pages. 38 sources lues en entier ou en grande partie (dont 5 retours de praticiens et 3 documentations), plus 19 résumés ou extraits. Les dernières requêtes ne ramenaient plus que des sources déjà vues.
+- Recherche faite : une vingtaine de requêtes variées (alphaXiv, Exa, Tavily, documentation par Context7), puis lecture directe des PDF et des pages ; à la reprise du 22 décembre, plusieurs requêtes de plus. En tout 43 sources lues en entier ou en partie importante (S1 à S43), plus 27 résumés ou extraits (E1 à E27). Ces dernières requêtes ont encore apporté des sources utiles (S39 à S43) : la famille est bien couverte, mais on ne peut pas dire qu'elle est épuisée.
 
-## L'essentiel en dix points
+## L'essentiel en douze points
 
-1. **Prévoir le sens sur un indice en intrajournalier ne marche pas dans les tests propres.** 50,0 à 50,9 % de bonnes réponses sur le micro-future Nasdaq, arbres boostés comme LSTM (S1). 0 case gagnante sur 160 pour cinq grands modèles pré-entraînés sur les futures Nasdaq et S&P, de 5 à 120 minutes (S3). Sur 16 ans de future Nasdaq et 5 013 tests, aucun avantage de sens ne survit (S4).
+1. **Prévoir le sens sur un indice en intrajournalier ne marche pas dans les tests propres.** 50,0 à 50,9 % de bonnes réponses sur le micro-future Nasdaq, arbres boostés comme LSTM (S1). 0 case gagnante sur 160 pour cinq grands modèles pré-entraînés sur les futures Nasdaq et S&P, de 5 à 120 minutes (S3). Sur 16 ans de future Nasdaq et 5 013 tests, aucun avantage de sens ne survit (S4). **Sur des CFD d'indices à la minute, notre cas exact, deux tests disent la même chose** : LightGBM sur US100 gagne +0,26 pb par trade (t = 0,16), pas mieux qu'un tirage au hasard (S41) ; ridge et XGBoost sur dix marchés, dont sept indices, perdent 1,4 à 1,6 pb par trade après frais, 0 combinaison sur 79 avec un t net au-dessus de 2 (S42).
 2. **Un filtre d'IA ne crée pas d'avantage : il multiplie celui du signal de base.** Sans avantage au départ, le meilleur filtre donne zéro avec moins de trades (S31, S7). Les AUC mesurées hors échantillon sur des filtres de trades tournent autour de 0,50 à 0,56 : 0,48 à 0,52 (S5), 0,535 (S6), 0,49 à 0,51 (S31), 0,564 avec un IC de 0,498 à 0,630 sur CFD d'indices (S34), 0,50 à 0,52 (S33).
 3. **Le filtre coupe beaucoup de trades pour un petit gain de win rate.** Sur le future de l'indice brésilien : 36 % de trades en moins, win rate de 68,55 % à 70,43 % (+1,88 pp), mais 37 % de gain total en moins (S6). Sur des futures chinois en 15 minutes, le méta-modèle ne garde que 1,4 à 6,8 % des occasions (S5). Un filtre peut même faire baisser le win rate tout en améliorant le résultat (S27). C'est contraire au souhait « beaucoup de trades et un win rate élevé » : il faut le savoir avant de commencer.
-4. **Aucune famille de modèles ne gagne nettement.** Arbres boostés, régression logistique, LSTM et Transformers donnent des écarts que les tests ne distinguent pas du hasard (S1, S6, S8, S11, S34). Les références simples (régression ridge, « pas de changement », AR(1), modèle linéaire) sont souvent devant les modèles lourds (S3, S26, S30, E7). Seule exception lue : un réseau ResNet-LSTM sur cryptomonnaies (S10).
+4. **Aucune famille de modèles ne gagne nettement.** Arbres boostés, régression logistique, LSTM et Transformers donnent des écarts que les tests ne distinguent pas du hasard (S1, S6, S8, S11, S34). Les références simples (régression ridge, « pas de changement », AR(1), modèle linéaire) sont souvent devant les modèles lourds (S3, S26, S30, E7). Seule exception lue : un réseau ResNet-LSTM sur cryptomonnaies (S10). Dans S39, quatre familles placées derrière la même règle de seuil finissent souvent à quelques points l'une de l'autre : le seuil compte plus que le modèle.
 5. **La probabilité naïve `1 / (1 + rr)` est très dure à battre.** Sur le future Nasdaq, LightGBM a exactement le même score de Brier que cette formule (0,1820) et une AUC un peu plus basse (0,7555 contre 0,7569) (S4). Une AUC de 0,75 peut donc ne rien dire du tout.
 6. **L'étiquette compte plus que le modèle.** Compter −1 R une sortie à la limite de temps qui valait en moyenne +0,605 R fausse le résultat de 0,13 R par trade (S4). Étiqueter « la prochaine bougie » donne environ 50 % de bonnes réponses, et même 58,8 % de réussite ne paie pas les frais (S10).
 7. **La validation classique ment.** Sur du bruit pur, des plis mélangés annoncent une corrélation de +0,318 au lieu de 0 ; il faut un trou au moins égal à l'horizon de l'étiquette plus la mémoire des variables (S15). Et le meilleur de 50 essais sur du bruit paraît « significatif » 92 % du temps (S14).
 8. **Les frais décident de tout.** La même prévision passe de +73,5 % par an à −64 % par an une fois les frais comptés ; ne trader que si la prévision dépasse deux fois le coût ramène 10 619 trades à 251 et rend le résultat positif (S11). Moins de trades, donc, mais c'est la condition pour gagner.
 9. **Les probabilités doivent être traitées avec soin.** Pas de calibration isotonique avec moins d'environ 1 000 exemples (S19, S36) : sur le future Nasdaq elle a abîmé le score (S4). Ré-équilibrer les classes (poids, SMOTE) abîme les probabilités (S37, E16). Le seuil se règle sur l'espérance en R, frais compris, pas à 50 % (S20, S4, S9).
 10. **Pour ScalpIA** : cette famille ne donne aucune règle d'entrée. Elle donne (a) l'ordre du travail : d'abord des signaux de base positifs, ensuite seulement le filtre ; (b) un protocole de preuve : témoins (filtre au hasard gardant la même part de trades, étiquettes mélangées, variable « canari »), puissance calculée avant chaque test, compte de tous les essais ; (c) des règles pratiques sur l'étiquette, la calibration, le seuil et le ré-entraînement ; (d) une liste de variables de contexte ; (e) un avertissement : l'export ONNX vers MT5 ne se construit qu'après la preuve (S31, S38).
+11. **Le résultat le plus encourageant de cette recherche porte sur des cryptomonnaies, pas sur des indices (S39).** Un modèle presque nul en moyenne (AUC 0,529 à 0,535) devient utile quand il ne trade que ses scores extrêmes : 0,75 % des minutes, 10 à 11 trades par jour, 57,8 à 63,3 % de réussite à 5 et 10 minutes. La règle de seuil (un quantile des 14 à 28 derniers jours) tient le nombre de trades par jour à peu près constant. C'est la seule source lue qui vise exactement l'objectif du projet (beaucoup de trades **et** un win rate élevé). Elle utilise du volume et du flux d'ordres que nous n'avons pas, et ne paie pas de spread à l'entrée : à tester (H23), pas à croire.
+12. **Un backtest d'IA trop beau est presque toujours une fuite (S43, E21).** Une quarantaine de robots Python + MT5 : facteurs de profit de 1,55 à 13,65 en test, 0,20 à 1,04 en réel, ou aucun trade. Cause n° 1 : une donnée d'une unité de temps plus grande ou d'un autre marché, mal alignée dans le temps.
 
 ---
 
@@ -93,6 +95,12 @@ Fiabilité : « élevée » = article publié dans une revue ou une conférence 
 | S37 | Documentation LightGBM (version stable) : paramètres `is_unbalance`, `scale_pos_weight`, `class_weight`, `init_score`, `weight` | Équipe LightGBM | https://lightgbm.readthedocs.io/en/stable/Parameters.html | Passages utiles, lus par Context7. Le texte sur les contraintes monotones n'a pas été renvoyé | Élevée (documentation officielle) |
 | S38 | Référence MQL5 : « ONNX models », « Creating a Model », « Validation in the Strategy Tester » | MetaQuotes | https://www.mql5.com/en/docs/onnx , https://www.mql5.com/en/docs/onnx/onnx_prepare , https://www.mql5.com/en/docs/onnx/onnx_test | Les trois pages en entier | Élevée pour la technique |
 
+| S39 | Coverage-Constrained Selective Prediction for Short-Horizon Cryptocurrency Event Contracts via Adaptive Quantile Thresholds | Z. Hao, H. Chen, R. Qi, Algorithms 19(8), 21 août 2026 | https://www.mdpi.com/1999-4893/19/8/704 | Article presque en entier (jusqu'au début de la conclusion) ; les tableaux n'ont pas été rendus par l'extraction, les chiffres viennent du texte | Moyenne à élevée (revue, protocole soigné, résultats négatifs publiés). Bitcoin et Ether, contrats à gain fixe simulés |
+| S40 | Trading via Selective Classification | N. Chalkidis, R. Savani (Université de Liverpool), ICAIF 2021 | https://dl.acm.org/doi/abs/10.1145/3490354.3494379 (aussi arXiv 2110.14914) | Résumé, parties 1 à 4.1, extraits de 5.1 et 5.2, tableau 4 | Moyenne à élevée. Cinq futures de métaux, barres de 30 minutes, 2011-2019 |
+| S41 | Machine learning on indices and gold: volatility yes, direction no | WICKVIPER (laboratoire de trading sur CFD), 23 octobre 2026 | https://wickviper.com/en/lab/machine-learning-volatility-not-direction/ | Page en entier | Moyenne-faible : pas de relecture humaine (texte écrit et relu par des IA, dit par la page), mais plan déposé avant calcul, frais mesurés sur compte réel, témoins. **CFD d'indices à la minute** |
+| S42 | Machine learning for intraday trading: out-of-sample test | T. Krüger (KruegerAlgorithms), 27 septembre 2026 | https://kruegeralgorithms.com/en/research/machine-learning-intraday-out-of-sample | Page en entier (pas le PDF en allemand) | Moyenne-faible à moyenne. **CFD d'indices à la minute** (DAX, FTSE, NQ, SPX, Dow, HK50, JPN225), or et devises |
+| S43 | Backtest vs live: why our best backtests failed when the bots went live | WICKVIPER, 20 octobre 2026 | https://wickviper.com/en/lab/how-much-of-a-backtest-survives-live-trading/ | Page en entier | Moyenne-faible. Échecs racontés par leurs auteurs ; petits échantillons en réel |
+
 ### Extraits courts et résumés (non lus en entier)
 
 | N° | Titre | Auteurs, année | URL | Lu | Fiabilité |
@@ -117,6 +125,25 @@ Fiabilité : « élevée » = article publié dans une revue ou une conférence 
 | E18 | Lookahead Bias: From 3 Strategies to 1 | K. Iyer, mathandmarkets.com, novembre 2025 | https://mathandmarkets.com/p/lookahead-bias-from-3-strategies | Extrait | Faible |
 | E19 | Articles MQL5 n° 12373 et n° 13451 (modèles ONNX dans MQL5 ; export de classifieurs scikit-learn) | MetaQuotes | https://www.mql5.com/en/articles/12373 et https://www.mql5.com/en/articles/13451 | Extraits renvoyés par la recherche | Faible (extraits) |
 
+| E20 | Articles MQL5 n° 14926 et n° 15013 (« Data Science and Machine Learning », parties 23 et 24) : export de LightGBM et XGBoost en ONNX, chargement dans un Expert Advisor | O. J. Msigwa, 2024 | https://www.mql5.com/en/articles/14926 et https://www.mql5.com/en/articles/15013 | Longs extraits (code d'export et de chargement, journal d'exécution) | Moyenne pour la technique |
+| E21 | The graveyard: case files (dossier « backtest-coroner ») | Compte GitHub « Cezart3 », date non relevée | https://github.com/Cezart3/backtest-coroner/blob/main/skills/backtest-coroner/references/graveyard.md | Fichier en entier (14 cas courts) | Faible à moyenne-faible : cas résumés, sans données jointes |
+| E22 | ONNX usage on MQL5 (message de forum) | « Sei Tetsu He », 13 janvier 2025 | https://www.mql5.com/en/forum/479516 | Message en entier, sans réponse visible | Faible (un seul cas) |
+| E23 | onnxmltools, `convert/lightgbm/convert.py` | Projet onnx | https://github.com/onnx/onnxmltools/blob/main/onnxmltools/convert/lightgbm/convert.py | Extrait du code et de sa documentation | Élevée pour la technique |
+| E24 | High-Frequency Financial Time Series Return Prediction Oriented Towards Transaction Costs (future CSI 300, 1 minute) | H. You, 2025 | https://doi.org/10.62517/jse.202511612 | Résumé et extraits | Très faible : chiffres qui se contredisent (voir partie 4) |
+| E25 | Neural Architecture Search with Intelligent Lock-up Strategy for Sub-millisecond Futures Trading (future CSI 300, ticks) | Auteurs non relevés | https://dl.acm.org/doi/pdf/10.1145/3772900.3772960 | Extraits, tableaux 1 et 2 | Faible à moyenne |
+| E26 | I Was Certain Stopping After Two Losses Would Help. 3,447 Trades Proved Me Wrong. | Blog « level62 », 25 août 2026 | https://level62.substack.com/p/i-was-certain-stopping-after-two | Long extrait | Faible : ses propres trades, non vérifiables |
+| E27 | A Validated Volatility-Volume-Gap Classifier for Regime Identification in MNQ Intraday Data | M. Mesfin, mai 2026 | https://arxiv.org/abs/2605.11423 | Résumé et début de l'introduction | Moyenne |
+
+### Contrôle des citations (22 décembre 2026)
+
+Le texte de départ a été écrit par un premier agent, coupé avant la fin. Ce qui a été contrôlé en rouvrant les sources :
+
+- **Chiffres principaux recherchés un par un et retrouvés dans le PDF ou la page** : S1, S2, S3, S4, S11, S12, S13, S14, S15, S16, S17, S18, S19, S24, S25, S26, S31, S33, S34, E5, E9.
+- **Relus en grande partie** : S6 (parties 2 à 4) et S10 (protocole, résultats, sensibilité, conclusion).
+- **Relus par le résumé ou de longs extraits** : S5, S8, S9, S32.
+- **Non rouverts** : S7, S20, S22, S23, S27 à S30, S35 à S38, et les autres sources E. Leurs chiffres viennent du premier passage seulement. S21 : seuls le nombre de jeux de données et le point sur les variables inutiles ont été recontrôlés.
+- **Corrigé** : (a) S10 : les « 4 cas sur 4 » et « 3 sur 4 » mélangent les deux étiquettes et les deux monnaies, ce n'est pas le seul effet de la triple barrière (2.4, H5) ; (b) S34 : le verdict qui bascule entre 2 000 et 20 000 tirages concerne l'intervalle de l'AUC, pas les filtres au hasard, qui sont au nombre de 200 (2.7, H16) ; (c) S18 : le nombre de combinaisons imprimé dans l'article (12 780) semble être une coquille (2.7) ; (d) S6 : réserves ajoutées (2.2).
+
 ---
 
 ## 2) Ce qu'on y apprend
@@ -131,6 +158,18 @@ Fiabilité : « élevée » = article publié dans une revue ou une conférence 
 - **Future Nasdaq, 16 ans, laboratoire à plan déposé d'avance (S4).** Données à la minute de septembre 2016 à septembre 2026, plus les transactions au tick sur 498 jours. Partie I : un filtre LightGBM sur une configuration de retour dans la zone de valeur (19 210 occasions, 7,7 par jour). Aucun des trois jalons ne bat la référence (détails en 2.3). Partie II : 24 familles d'hypothèses, 5 013 tests consignés, 480 181 règles générées. Le meilleur t réel (4,18) ne se distingue pas du meilleur t de 700 mondes placebo (médiane 4,01 ; p corrigé 0,31). La seule stratégie qui avait passé la validation (+12,1 points nets par trade) rend −2,59 points en confirmation, avec un IC de −15,77 à +12,13.
 - **Micro-future Nasdaq, 14 familles de signaux de momentum sur bougies de 5 minutes (S2).** 947 jours, frais de 2,0 points l'aller-retour, entrée à l'ouverture de la barre suivante. Cinq critères à passer ensemble (t d'au moins 2 sur les gains nets hors échantillon, au moins 30 trades par pli, gain net positif, même sens sur les trois années de test, test par permutation). Aucune famille ne passe. Onze échouent parce que leur gain brut maximal (0,07 à 1,50 point par trade) est sous les frais. L'auteur en tire un « plafond » : sur des barres de 5 minutes, le gain brut d'un signal visible de tous se situe vers 1 à 2 points.
   - Deux « témoins positifs » passent : ils utilisent une classification de régime (mélange de gaussiennes) et tiennent la position 60 à 75 minutes. Hors échantillon : t = 3,11 (196 trades, +11,82 points nets) et t = 4,30 (247 trades, +4,09 points nets, win rate 61,54 %). L'auteur donne lui-même les réserves : au moins 53 combinaisons de réglages essayées avant de figer le premier, un pli contaminé, pas de comparaison pli par pli avec « toujours acheter ».
+- **CFD US100, US500 et or, minute, 37 variables (S41).** Décision toutes les 30 minutes en séance américaine ; entrée à l'ouverture de la minute suivante ; sortie quand la prévision change de signe, à un stop de 0,5 ATR ou en fin de séance. LightGBM (régression et classification qui doivent être d'accord), réglages figés, ré-entraînement chaque année sur tout le passé, un jour de trou, test 2015-2020. Frais mesurés sur le compte, puis multipliés par 1,5 pour décider.
+
+| Modèle | Trades | Brut (pb) | Net, frais mesurés (pb) | Net, frais prudents (pb) | t | Années positives | Win rate |
+|---|---|---|---|---|---|---|---|
+| US100, réglage A (test principal) | 1 975 | +1,89 | +0,81 | +0,26 | 0,16 | 3 sur 6 | 46 % |
+| US100, réglage B | 2 299 | +2,14 | +1,06 | +0,52 | 0,38 | 3 sur 6 | 49 % |
+| US100, modèle linéaire | 2 146 | +0,83 | −0,26 | −0,80 | −0,52 | 3 sur 6 | 47 % |
+| US500, réglage A | 1 779 | −1,21 | −2,80 | −3,60 | −2,40 | 1 sur 6 | 43 % |
+
+  « Être acheteur pendant la séance », sans modèle, gagne +0,93 pb par trade aux frais mesurés : autant que le modèle. Un choix de trades au hasard fait aussi bien (p = 0,22). Le test ne pouvait voir qu'un avantage d'au moins 4,5 pb sur US100 : là, « échec » veut dire « non prouvé ». Le déséquilibre du carnet et l'écart future-CFD n'ont rien apporté.
+- **Dix marchés dont sept CFD d'indices, minute, 98 variables (S42).** Ridge et petit XGBoost (profondeur 2, 150 arbres), 79 combinaisons marché × heure × horizon (60 minutes ou clôture), test 2018-2022. Corrélation de rang hors échantillon : +0,0037 et +0,0064 (marché rendu aléatoire : −0,0050 et −0,0070). Il y a donc une structure réelle mais minuscule. Règle tirée des prévisions : −1,37 et −1,64 pb net par trade. Meilleures cases : dernière heure de la séance américaine (SPX +0,082, NQ +0,066), seulement +0,8 à +2,2 pb net, t sous 1,3.
+- **Future CSI 300 au tick (E25, extraits).** Sept réseaux, dont un TCN : 51,3 à 53,5 % de bonnes directions (TCN 52,5 %, LSTM 52,8 %, Transformer 53,2 %). C'est la seule mesure d'un TCN trouvée sur un future d'indice ; elle ne le met pas devant.
 - **Devises, 5 minutes (E4, résumé seul).** Aucune avance sur une référence naïve après frais et après correction du nombre d'essais. Selon l'auteur, la prévision de la volatilité est déjà presque entièrement captée par un modèle simple (HAR), et l'avantage restant est probablement dans le carnet d'ordres, que les barres d'un particulier ne montrent pas.
 - **En journalier, même constat.** Sur le S&P 500 de 2006 à 2025, la prévision « demain = aujourd'hui » a une erreur de 53,16, contre 54,63 à 55,19 pour cinq régressions linéaires ; le meilleur LSTM est environ 0,90 point au-dessus de la référence naïve, donc moins bon (S26). Sur des futures en journalier, les Transformers génériques et les modèles à espace d'état font moins bien qu'un AR(1) (S30).
 
@@ -148,6 +187,8 @@ Le principe (S7, S9) : on garde un signal de base qui donne le sens ; un second 
 | S34 | CFD d'indices (SP500, NAS100, US30, DAX40), 2021-2026 | Stratégie à règles, 653 trades | 0,564 (IC 0,498 à 0,630) : échec au critère fixé d'avance | Garder les trades de probabilité ≥ 0,50 améliore le rapport rendement/perte maximale (1,68 → 2,15 et 3,24 → 4,15), mais sauter au hasard la même part (35 %) fait aussi bien dans les deux moitiés 12 % du temps |
 | S31 | Un instrument non nommé | Stratégie à règles | 0,49 à 0,51 pour toutes les variantes | Aucun |
 | S35 | Cryptomonnaies | Signaux divers | 0,58 | +9 pp de précision dans le quart supérieur ; aucun avantage comme générateur d'entrées seul. Pas de tailles d'échantillon |
+
+Réserves sur S6, vues à la relecture (lecture faite ici) : le signal de base gagne 69 % du temps avec un rapport objectif/stop de 1 pour 1, sans frais ni glissement ; il reste gagnant en moyenne même sur des marchés fabriqués par tirage de blocs (77 299 points en moyenne) ; le nombre de trades n'est pas le même d'une partie à l'autre (2 774 puis 2 903) ; et la dernière fenêtre va jusqu'à septembre 2026 alors que les données s'arrêtent en mai 2026. Une entrée supposée au prix exact de la cassure peut expliquer une partie du gain (l'auteur prévient lui-même que cela surestime le résultat). Ne retenir de S6 que la **comparaison** avant/après filtre. Le modèle était aussi entraîné avec un poids de classes, d'où un seuil de 0,4804 : ses sorties ne sont pas des probabilités honnêtes (S37).
 
 Ce qu'il faut en retenir :
 
@@ -179,7 +220,7 @@ Ce qu'il faut en retenir :
 - **Test du miroir (S4).** Pour chaque occasion, on calcule aussi le trade inverse (sens opposé, mêmes distances). Dérive = (espérance du trade − espérance du miroir) / 2. Effet symétrique, propre à la position des barrières = (espérance du trade + espérance du miroir) / 2. Cela sépare « le prix allait dans ce sens » de « la barrière la plus proche est touchée plus souvent que prévu ». Exemple de S4 : trade +0,0381 R, miroir −0,0238 R, donc dérive +0,031 R et effet symétrique +0,007 R.
 - **Unité de mesure (S4).** Le verdict peut changer selon l'unité. En R (chaque occasion pèse 1 / stop, ce qui suppose un risque constant par trade), le gain moyen vaut +0,003 avec un IC qui contient zéro ; en dollars à taille fixe, +30 par trade avec un IC qui exclut zéro. Il faut fixer l'unité avant le test, en accord avec la façon dont le bot règle sa taille.
 - **Profondeur de l'excursion (S4 ; mesure faite après coup, non déposée d'avance).** L'espérance brute monte avec la profondeur du mouvement qui précède le retour. Du cinquième le moins profond au plus profond : −0,070 R ; −0,013 R ; +0,003 R ; +0,001 R ; +0,024 R (de −0,91 à +2,05 points). L'auteur précise que c'est une hypothèse à déposer, pas un résultat.
-- **Triple barrière contre « prochaine bougie » (S10, cryptomonnaies).** Avec l'étiquette « sens de la prochaine barre », tous les modèles restent vers 50 % ; le meilleur atteint 54,94 % sans être rentable ; 29 expériences positives sur 210 ; un cas à 58,8 % de réussite reste perdant à cause des frais (0,1 % à l'ouverture et à la fermeture). Avec la triple barrière (limite de 24 périodes, barrières symétriques), un filtre d'événements CUSUM et un réseau ResNet-LSTM : résultats positifs dans 4 configurations sur 4 et 3 sur 4, Sharpe jusqu'à 2,0. Les seuils de décision étaient fixés d'avance : achat si la probabilité dépasse 60 %, vente si elle est sous 40 %.
+- **Triple barrière contre « prochaine bougie » (S10, cryptomonnaies).** Avec l'étiquette « sens de la prochaine barre », tous les modèles restent vers 50 % ; le meilleur atteint 54,94 % sans être rentable ; 29 expériences positives sur 210 ; un cas à 58,8 % de réussite reste perdant à cause des frais (0,1 % à l'ouverture et à la fermeture). Avec la triple barrière (limite de 24 périodes, barrières symétriques), un filtre d'événements CUSUM et un réseau ResNet-LSTM : le filtre CUSUM à 2 % est positif dans les 4 configurations (deux monnaies × deux étiquettes) et celui à 3 % dans 3 sur 4 ; Sharpe jusqu'à 2,0 dans la grille de sensibilité sur l'Ether. L'échelle n'est pas celle d'un scalp : barrières de 2,5 à 5 %, quelques barres par jour, frais de 0,1 % par côté. Les seuils de décision étaient fixés d'avance : achat si la probabilité dépasse 60 %, vente si elle est sous 40 %.
   - Les barrières réglées sur la volatilité n'ont pas amélioré les résultats et ont dégradé ceux du filtre CUSUM (S10).
   - Lecture faite ici : la grille de sensibilité est jugée sur la période de test elle-même, et les auteurs disent que le choix des réglages est « critique ». Ces résultats positifs sont donc à prendre avec prudence.
 - **Filtre d'événements CUSUM (S7).** On cumule les écarts du rendement à sa valeur attendue : `S+(t) = max(0, S+(t−1) + y(t) − E[y(t)])`, `S−(t) = min(0, S−(t−1) + y(t) − E[y(t)])`. Un événement est déclenché quand `max(S+, −S−)` dépasse un seuil (dans S7 : la volatilité du moment). Avantages donnés : on n'étudie que les moments où il se passe quelque chose, et on évite les déclenchements à répétition quand le prix oscille autour d'un seuil.
@@ -238,7 +279,7 @@ Ce qu'il faut en retenir :
 ### 2.7 Compter les essais : DSR, PBO, témoins
 
 - **Un test sans le nombre d'essais ne vaut rien (S17).** Le meilleur Sharpe attendu sous le pur hasard monte avec le nombre d'essais indépendants et avec la dispersion entre essais. Le DSR est la probabilité que le vrai Sharpe soit positif, calculée avec un seuil de rejet égal à ce « meilleur Sharpe attendu par hasard », et en tenant compte de la longueur de l'échantillon, de l'asymétrie et des queues épaisses. Exemple de l'article : un Sharpe annualisé de 2,5 sur 5 ans en journalier n'est pas significatif à 95 % une fois les essais comptés (environ 90 %) ; il l'aurait été avec seulement 46 essais indépendants. Une période gardée de côté ne protège plus quand on la regarde plusieurs fois : 20 regards à 95 % suffisent pour attendre un faux positif.
-- **PBO par le calcul CSCV (S18).** On range dans un tableau les gains de chaque essai (une colonne par essai, une ligne par période). On coupe les lignes en S blocs. Pour chaque façon de choisir la moitié des blocs comme « entraînement » (avec S = 16 : 12 780 façons), on prend l'essai qui gagne à l'entraînement et on regarde son rang sur l'autre moitié. Le PBO est la part des cas où ce gagnant finit sous la médiane. Seuil habituel proposé : rejeter si le PBO dépasse 0,05. Exemples de l'article : 74 % (sur-optimisé) et 0,04 %. Limites dites par les auteurs : il faut **tous** les essais (en cacher fait sous-estimer le risque) ; le PBO ne dit rien sur la justesse du test lui-même (frais faux, fuite) ; il faut beaucoup plus de 10 essais ; l'échantillon doit faire le double de celui qui sert à choisir.
+- **PBO par le calcul CSCV (S18).** On range dans un tableau les gains de chaque essai (une colonne par essai, une ligne par période). On coupe les lignes en S blocs. Pour chaque façon de choisir la moitié des blocs comme « entraînement » (avec S = 16 : 12 780 façons d'après l'article ; le calcul fait ici donne 12 870, sans conséquence), on prend l'essai qui gagne à l'entraînement et on regarde son rang sur l'autre moitié. Le PBO est la part des cas où ce gagnant finit sous la médiane. Seuil habituel proposé : rejeter si le PBO dépasse 0,05. Exemples de l'article : 74 % (sur-optimisé) et 0,04 %. Limites dites par les auteurs : il faut **tous** les essais (en cacher fait sous-estimer le risque) ; le PBO ne dit rien sur la justesse du test lui-même (frais faux, fuite) ; il faut beaucoup plus de 10 essais ; l'échantillon doit faire le double de celui qui sert à choisir.
 - **Combien d'essais « valent » vraiment ?** 100 candidats générés par une IA ne valent que 6 à 8 séries de gains réellement indépendantes (S16). 53 tests très liés entre eux valent environ 16 essais (S4). 400 réglages d'un même modèle valent 1,73 essai (S14). Le nombre brut d'essais surestime donc la correction ; le nombre « effectif » la donne mieux.
 - **Faux positifs selon le nombre d'essais, sur du bruit (S14, 2 520 points).**
 
@@ -253,7 +294,7 @@ Ce qu'il faut en retenir :
   La même mesure en marche en avant reste à environ 0,80 : elle ne se laisse pas gonfler. Les signaux à seuil (on trade ou non) ont une multiplicité effective plus forte que les scores bruts (S14).
 - **Mettre la barre dans la boucle de recherche (S16).** Barre `B = racine(max(V, V_plancher)) × K(N)`, où V est la dispersion des scores des essais, N leur nombre, et `K(N) = (1 − γ) × Φ⁻¹(1 − 1/N) + γ × Φ⁻¹(1 − 1/(N × e))` (Φ⁻¹ : fonction inverse de la loi normale ; γ : constante d'Euler-Mascheroni). Piège : des essais médiocres presque identiques font baisser V, donc la barre (« dilution de variance »). Défenses : un plancher de variance fixé d'avance, une barre qui ne redescend jamais, le rejet des doublons. Résultat : sur 37 recherches avec barrière, 36 concluent « aucune découverte certifiable » ; les 16 recherches sans barrière annoncent toutes une stratégie.
 - **Règles placebo (S4).** 1 266 règles sans aucun sens (phases de la lune, heures tirées au hasard) passent par la même chaîne. Tant que des placebos passent les critères, les critères sont trop faibles. Avec le premier critère, des placebos passaient « tout » ; après correction : 0 placebo sur 300.
-- **Filtres au hasard (S33, S34).** Pour juger un filtre, on tire 2 000 filtres au hasard qui gardent la même part des trades et on regarde où se place le vrai filtre. Dans S34, un critère « réussi/raté » a basculé selon le nombre de tirages (2 000 contre 20 000) : le verdict tenait au bruit du calcul.
+- **Filtres au hasard (S33, S34, S41).** Pour juger un filtre, on tire des filtres au hasard qui gardent la même part des trades et on regarde où se place le vrai filtre (2 000 tirages dans S33, 999 dans S41, 200 seulement dans S34). À part : dans S34, l'intervalle de confiance de l'AUC passait au-dessus de 0,50 avec 2 000 tirages de bootstrap (0,501) et en dessous avec 20 000 (0,498) : le verdict tenait au bruit du calcul.
 - **Regarder en continu (E9, résumé seul).** Tester à répétition sans correction fait franchir le seuil dans 94,5 % des cas où il n'y a rien, contre 0,0 % avec un protocole fait pour cela.
 - **Dégonfler le gagnant (E11, résumé seul ; S4).** Pour estimer le vrai Sharpe du meilleur d'une sélection, un rétrécissement de type James-Stein donne les meilleurs résultats en simulation (E11). Dans S4, les effets trouvés en fouillant se réduisent à 0,35 à 0,7 fois leur taille dès qu'ils sortent de l'échantillon où ils ont été choisis ; les vraies régularités restent entre 0,8 et 1,2. Dans S33, l'effet sur la période gardée de côté fait à peu près la moitié de l'effet en développement.
 - **Un score tout-en-un ne remplace pas le jugement (E10, résumé seul).** Un score qui combine DSR, PBO, test de supériorité, durée minimale de suivi et stabilité par régime sépare très bien le vrai du faux sur des marchés simulés (0,989), mais ne montre aucun lien avec la suite sur de vraies données non vues (corrélation 0,013 ; p = 0,40), et reste proche du DSR seul.
@@ -269,6 +310,8 @@ Ce qu'il faut en retenir :
 - **Calibration et méta-étiquetage (S9, données simulées).** Après calibration isotonique, pour la règle « tout ou rien » : Sharpe +25,90 %, perte maximale −25,21 %. Le nombre de sorties au-dessus de 0,5 passe de 2 078 à 1 604 : la calibration réduit le nombre de trades. Pour les méthodes de taille apprises sur l'entraînement (fonction de répartition empirique, sigmoïde optimale), la calibration ne change presque rien (+1,59 % et +2,18 %).
 - **Calibration et classement sont deux questions (S31).** Un modèle peut avoir une AUC modeste et des probabilités utiles, ou une forte AUC et des probabilités inutilisables. Pour régler une taille, c'est la calibration qui compte : courbe de fiabilité et score de Brier.
 - **La calibration peut s'inverser d'un pli à l'autre (S1).** Dans un pli, le modèle donnait en moyenne 0,578 aux cas négatifs et 0,547 aux cas positifs. Le LSTM, lui, donnait presque la même valeur à tous (0,501 contre 0,506).
+
+- **Calibré en moyenne, moins bien dans les extrêmes (S39).** Erreur de calibration de 0,007 à 0,011 sur toutes les minutes, mais trois à cinq fois plus grande (0,026 à 0,037) sur les 0,75 % de minutes où le modèle propose un trade. Il faut mesurer la calibration **sur les trades pris**, pas seulement sur tout l'échantillon.
 
 ### 2.9 Coûts et seuil de décision
 
@@ -290,6 +333,17 @@ Ce qu'il faut en retenir :
   Référence « acheter et garder » : 56,30 %, Sharpe 0,82. Aucune stratégie ne la bat de façon significative. 16 plis sur 27 sont gagnants ; la médiane est de 4 trades par pli ; 74 % des plis ont moins de 20 trades. Sensibilité aux frais : à 0 pb, 82,51 % (5 327 trades) ; à 10 pb, 65,34 % (197 trades) ; à 25 pb, 34,54 % (35 trades).
   - Lecture faite ici : la courbe n'est pas régulière (34 %, puis 65 %, puis 43 %, puis 63 %). Le pic à λ = 2 n'est pas entouré de voisins semblables : c'est le signe d'un résultat fragile, porté par peu de trades.
 - **Le bon seuil n'est pas 0,5 (S9, S36, S10).** Sur données simulées, le meilleur seuil « tout ou rien » sur probabilités brutes est 0,57 ; les probabilités calibrées donnent un Sharpe plus stable et une perte maximale plus faible d'un seuil à l'autre, mais le Sharpe maximal était plus haut avec les probabilités brutes (S9). scikit-learn a un outil qui règle le seuil après coup sur un gain « métier » (`TunedThresholdClassifierCV`) ; dans son exemple, le seuil réglé vaut 0,03 à 0,05 et non 0,5. Attention : par défaut, cet outil utilise 5 plis stratifiés, qui ne respectent pas l'ordre du temps (le modèle y est entraîné sur des données postérieures à celles du test) ; pour une série temporelle, il faut lui passer un découpage temporel ou un modèle déjà entraîné (S36). S10 fixe ses seuils d'avance (60 % et 40 %).
+- **Ne trader que les scores extrêmes, avec un seuil mobile (S39).** Moyenne de 5 LightGBM (600 arbres, 15 feuilles au plus, 8 000 exemples au moins par feuille) sur 90 variables, Bitcoin et Ether, chaque minute, horizon 5 et 10 minutes. Seuil du jour = quantile `q` des scores des `ℓ` jours précédents (haut pour acheter, bas pour vendre), `ℓ` = 14 ou 28 jours, `1 − q` entre 0,0015 et 0,0065. Période gardée de côté : 161 jours en 2026.
+  - Résultat : 10,4 à 11,0 trades par jour ; win rate 58,58 %, 57,81 % (Bitcoin), 63,34 % et 62,75 % (Ether), pour un seuil de rentabilité de 55,56 % (gain fixe de 0,8 pour 1). En refaisant tout chaque trimestre sur 7 trimestres : 59,00 %, 59,84 %, 62,03 %, 61,93 % sur plus de 6 400 trades chacun. Après correction pour 32 tests, seuls les deux résultats sur l'Ether tiennent.
+  - Un seuil fixe en probabilité est fragile : 0,55 donne 163 à 170 trades par jour, 0,60 en donne 6,5 à 10,8. Un seuil fixe calé sur l'entraînement tombe à 7,0-8,6 trades par jour dans le pire mois, contre 9,6 à 11,3 par mois avec le seuil mobile.
+  - Moins de trades, meilleur win rate, mais pas partout : Ether à 10 minutes, 62,8 % à 10,4 trades par jour, 66,8 % à 4,8, 70,5 % à 1,9 (analyse faite après coup) ; Bitcoin plafonne vers 60 %.
+  - Si les scores sautent d'un coup, le nombre de trades peut être multiplié par quatre ou cinq ; retour à la normale en 20 jours (médiane), 64 au pire. Les auteurs conseillent un plafond de trades indépendant.
+  - Viser directement un win rate (60 %) en resserrant le seuil après chaque perte étouffe le robot : 0,6 à 0,8 trade par jour.
+  - N'ont rien apporté : arbres plus profonds, poids plus forts pour le récent ou pour les grands mouvements, étiquettes qui ignorent les petits mouvements (−1,7 à −2,9 points sur Bitcoin 5 minutes).
+  - **Limite forte pour nous, dite par les auteurs** : avec les seules variables de prix et un entraînement par monnaie, l'écart entre Ether et Bitcoin tombe de 4,76 à 0,15 point (5 minutes) et de 4,94 à 1,63 point (10 minutes). L'avantage de l'Ether vient donc surtout du flux d'ordres, que nous n'avons pas. Sur Bitcoin, ils disent être « près du point mort ». Ils parlent d'une preuve de principe de la **règle de seuil**, pas d'une preuve que le marché est prévisible ; la règle de seuil, elle, devrait se transférer.
+  - Le nombre de trades est tenu au mois, pas au jour : environ deux jours sur trois sortent de la bande de 10 à 12.
+  - Lecture faite ici : l'entrée se fait au prix de clôture, sans spread, et un gain d'un millième compte comme un gain entier. Sur un CFD, si gains et pertes ont la même taille moyenne `A`, un win rate de 63 % laisse `0,26 × A` avant frais : il faut que le mouvement moyen dépasse environ 4 fois le spread. À 58 %, il faut plus de 6 fois le spread.
+- **S'abstenir aide surtout à moins perdre (S40).** Futures de métaux, barres de 30 minutes. Avec 0,3 tick de glissement, autoriser le modèle à s'abstenir améliore presque toujours le Sharpe (par exemple de −0,35 à 0,33 pour un réseau simple, de −0,03 à 0,28 pour une logistique), mais les meilleurs restent faibles (0,57 au plus) et les LSTM sont négatifs partout.
 - **Seuil et volatilité (S14).** Avec un seuil fixé sur l'échantillon d'entraînement, le taux de déclenchement passe de 69,4 % en période calme à 88,7 % en forte volatilité. Le même effet apparaît sur un marché simulé sans aucun avantage (68,9 % → 79,1 %). « Le modèle trade plus quand ça bouge » est donc un effet mécanique, pas une preuve de savoir-faire.
 - **Monter le seuil n'améliore pas forcément les trades complets (S23).** Sur le carnet d'ordres d'actions, quand on monte le seuil de probabilité, la mesure de classification monte, mais la probabilité de réussir une transaction complète (ouverture puis fermeture correctes) baisse ; elle vaut environ 0,06 à 0,12 pour les actions à petit tick.
 - **Frais et rentabilité, autres chiffres.** Dans S8, la stratégie passe d'un Sharpe de 2,06 à 1,84 avec 1 pb de frais, à 0,97 avec 5 pb, et perd de l'argent à 10 pb. Dans S29, après frais, le portefeuille à poids égaux peut battre tous les portefeuilles fondés sur des prévisions à 10 minutes : « prévisibilité statistique » et « exploitabilité économique » sont deux choses.
@@ -308,6 +362,8 @@ Ce qu'il faut en retenir :
 - **Dépendance au régime de volatilité, sens contraire selon les sources.** S12 : la prévision de direction marche en régime calme. S10 (cryptomonnaies) : la stratégie marche quand la volatilité est forte et cale quand elle est faible. E8 : positif en forte volatilité. Ce point doit être mesuré, pas supposé.
 - **Heure de la journée (S10).** Sur cryptomonnaies, pas d'effet significatif de la séance (test du khi-deux 0,40 ; p = 0,82).
 
+- **Ré-entraîner change un peu les chiffres, même sans raison (S39).** Le même modèle ré-entraîné en retirant 5 à 20 lignes sur plus d'un million bouge de 0,1 à 1 point de win rate. Deux win rates à moins d'un point l'un de l'autre ne se distinguent pas.
+
 ### 2.11 Taille d'échantillon et puissance
 
 - **Calculer ce que le test peut voir, avant de le lancer (S4).** Règle ajoutée au protocole : chaque plan de test déclare d'abord un effet plausible et calcule l'effet minimal détectable avec 80 % de puissance (« MDE80 ») ; si le test ne peut pas voir l'effet, il n'est pas lancé. Exemple : la stratégie la plus prometteuse avait un écart-type d'environ 100 points par trade et environ 77 trades par an ; l'IC en confirmation allait de −15,8 à +12,1 points sur 190 trades. Le bloc de confirmation « ne pouvait ni la promouvoir ni l'acquitter ».
@@ -323,11 +379,13 @@ Ce qu'il faut en retenir :
 - **Calendrier (S4).** Un calendrier d'annonces connu d'avance porte une information réelle mais petite sur l'amplitude, presque seulement les jours où l'annonce tombe pendant la séance.
 - **Piège de mesure (S3).** La corrélation de rang calculée à l'intérieur de chaque journée récompense une règle triviale de retour vers la moyenne du jour : +0,348 à 30 minutes et +0,604 à 120 minutes sur le Nasdaq, alors qu'une marche au hasard donne déjà +0,303 et +0,515. Et une corrélation positive ne fait pas un gain : un modèle journalier avec une corrélation de +0,116 (p = 0,015) gagne 4 682 dollars, moins que « toujours acheter » (13 587 dollars) et moins que le 95e centile de sens tirés au hasard (16 219 dollars) ; sur la période suivante, sa corrélation est de −0,008.
 
+- **Même constat sur le CFD US100 (S41).** Volatilité de la séance suivante, test 2014-2020 : R² 0,65 pour le HAR, 0,63 pour LightGBM avec le VIX et le calendrier. S'en servir pour régler la taille des positions n'a pas amélioré le résultat après frais (dit par les auteurs, sans détail).
+
 ### 2.13 Mettre le modèle dans MetaTrader 5
 
 - **Chemin officiel (S38).** Trois étapes : entraîner le modèle hors de MT5 (par exemple en Python), le convertir au format ONNX, l'inclure dans l'Expert Advisor. Le modèle peut être embarqué comme ressource dans le fichier compilé (`#resource "…model.onnx" as uchar ExtModel[]`), puis chargé avec `OnnxCreateFromBuffer` (ou `OnnxCreate` depuis un fichier), configuré avec `OnnxSetInputShape` et `OnnxSetOutputShape`, exécuté avec `OnnxRun`, libéré avec `OnnxRelease`. Le modèle se teste dans le testeur de stratégie « sans outil tiers ». Dans l'exemple officiel, la normalisation des entrées (moyenne et écart-type) est refaite dans le code MQL5 avant d'appeler le modèle : la préparation des variables doit donc être réécrite à l'identique dans l'EA.
 - **Résultat de l'exemple officiel (S38).** Sur EURUSD en barres d'une heure, « un peu plus de 50 % » de prévisions de direction correctes sur l'année testée. D'après un extrait d'article MQL5 (E19), appliquer un modèle est la partie facile ; obtenir un modèle valable est bien plus difficile.
-- **Export des modèles (E19, extraits).** Un article MQL5 traite de l'export en ONNX de classifieurs scikit-learn, dont un gradient boosting. L'export d'un modèle LightGBM vers MQL5 n'a pas été confirmé pendant cette session.
+- **Export des modèles (E19, extraits).** Un article MQL5 traite de l'export en ONNX de classifieurs scikit-learn, dont un gradient boosting. L'export d'un LightGBM ou d'un XGBoost vers MQL5 est montré avec code et journal d'exécution (E20) ; le convertisseur officiel accepte `LGBMClassifier`, `LGBMRegressor` et `Booster` (E23). Pièges : par défaut la sortie des probabilités est une liste de dictionnaires (« ZipMap ») que MQL5 gère mal (erreur 5802 dans E20) : le convertisseur a une option `zipmap` pour la retirer (E23) ; LightGBM calcule en double précision et ONNX en simple, l'écart grandit avec le nombre d'arbres et l'option `split` le limite (E23) ; un utilisateur a obtenu dans MT5 des valeurs absurdes (2,4 × 10^26 pour une probabilité) alors que Python donnait des valeurs normales (E22). Règle à en tirer : comparer Python et MT5 ligne par ligne sur les mêmes entrées avant tout usage.
 - **Ordre du travail (S31).** Le praticien avait construit l'export ONNX, l'exécution dans la plateforme et la gestion des versions avant de savoir si le modèle avait quelque chose à dire. « L'ordre correct : montrer un signal hors échantillon, ensuite construire le déploiement. »
 - Fait du projet : le bot doit fonctionner seul dans MT5, sans appel à un service extérieur. Le chemin ONNX embarqué en ressource répond à cette contrainte ; un petit modèle (logistique, petits arbres) peut aussi être recopié directement en code MQL5.
 
@@ -362,7 +420,7 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 - **Validation** : marche en avant, plis de test contigus (3 à 6 mois), fenêtre d'entraînement croissante par défaut. Trou entre entraînement et test = `H + c × τ`, avec `τ` la plus longue fenêtre de calcul des variables et `c` = 2 ou 3 (S15), et au moins un jour (S4). Réglages choisis à l'intérieur de l'entraînement seulement. Normalisation apprise sur l'entraînement seul (S14).
 - **Mesures affichées pour chaque essai** : `R` net moyen par trade avec IC à 95 % par bootstrap par blocs de jours (10 000 tirages, S4) ; gain net total ; win rate et `p_min` ; nombre de trades par jour ; score de Brier du modèle, de `p0` et de `p0c` ; AUC ; pente de calibration.
 - **Témoins**, lancés avec le même code que l'essai :
-  - T1 : 2 000 filtres tirés au hasard qui gardent la même part des occasions (S33, S34) ;
+  - T1 : 2 000 filtres tirés au hasard qui gardent la même part des occasions (nombre de S33 ; S34 et S41 utilisent le même principe) ;
   - T2 : étiquettes mélangées, 200 fois (S1, S33, S34) : tout doit retomber au hasard ;
   - T3 : variable « canari » fabriquée avec le futur : le modèle doit la trouver, sinon la chaîne est cassée (S31, S34) ;
   - T4 : trade miroir (sens opposé, mêmes distances) (S4) ;
@@ -432,7 +490,7 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 
 ### H5 — L'IA trouve elle-même ses entrées : triple barrière sur événements CUSUM, contre « prochaine bougie »
 
-- **Sources** : S10, S7 ; contre-exemples sur indices : S1, S2, S3.
+- **Sources** : S10, S7 ; contre-exemples sur indices : S1, S2, S3, S41, S42.
 - **Signal** :
   - événements : filtre CUSUM (formule de S7) sur les rendements à 1 minute du prix milieu `r(t)`, en prenant zéro comme valeur attendue d'un rendement d'une minute : `S+(t) = max(0, S+(t−1) + r(t))`, `S−(t) = min(0, S−(t−1) + r(t))` ; événement quand `max(S+, −S−) > k_c × σ(t)`, puis remise à zéro ; `σ(t)` = écart-type glissant de `r` (dans S7, le seuil est la volatilité du moment) ;
   - à chaque événement, étiquette à triple barrière avec deux barrières symétriques (haute et basse) et une limite de temps `H` ;
@@ -443,7 +501,7 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 - **Horizon** : `H` ∈ {10, 15, 30, 60 minutes}.
 - **Heures** : toutes ; sur cryptomonnaies, aucun effet de séance (S10) ; sur indice, à mesurer par séance.
 - **À balayer** : `k_c` ∈ {2, 3, 4, 6} ; barrières fixes ∈ {4, 6, 8, 12, 16 fois le spread} et barrières réglées sur la volatilité ∈ {1 ; 1,5 ; 2 fois l'écart-type attendu sur `H`} ; seuils ∈ {0,55/0,45 ; 0,60/0,40 ; 0,65/0,35}.
-- **Annoncé** : cryptomonnaies : « prochaine barre » ≈ 50 %, 29 expériences positives sur 210 ; triple barrière + CUSUM + ResNet-LSTM positive dans 4 cas sur 4 et 3 sur 4, Sharpe jusqu'à 2,0 ; barrières réglées sur la volatilité : pas mieux, et pire avec CUSUM (S10). Sur indices : 50,0 à 50,9 % (S1), 0 sur 160 (S3), 14 familles sur 14 en échec (S2).
+- **Annoncé** : cryptomonnaies : « prochaine barre » ≈ 50 %, 29 expériences positives sur 210 ; ResNet-LSTM sur événements CUSUM : positif dans 4 cas sur 4 (seuil 2 %) et 3 sur 4 (seuil 3 %), les deux étiquettes confondues, Sharpe jusqu'à 2,0 avec la triple barrière, à une échelle de plusieurs heures à plusieurs jours ; barrières réglées sur la volatilité : pas mieux, et pire avec CUSUM (S10). Sur indices : 50,0 à 50,9 % (S1), 0 sur 160 (S3), 14 familles sur 14 en échec (S2), US100 +0,26 pb par trade avec t = 0,16 (S41), 0 combinaison sur 79 (S42).
 - **Échecs connus** : sens imprévisible sur indices (S1, S3) ; dans S10 la grille est jugée sur la période de test ; la stratégie ne marche qu'en forte volatilité (S10) ; frais (58,8 % de réussite et pourtant perdant, S10).
 - **Coût de test** : moyen à élevé.
 - **Gain attendu** : faible à moyen. La fiche de l'étape 4 demande cette comparaison ; les sources sur indices annoncent zéro.
@@ -590,7 +648,7 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 - **Heures** : toutes.
 - **À balayer** : seuil de Jaccard ∈ {0,5 ; 0,6 ; 0,7 ; 0,8} ; K ∈ {10, 30}.
 - **Annoncé** : Jaccard de 0,370 à 0,408 : la règle change environ la moitié des trades quand la graine change (S4). AUC de 0,564 à 0,529 avec d'autres graines (S34). Deux contrats sur cinq changent de signe avec une autre graine (S5). La variable la plus importante change à chaque pli (S1). Les variables liées au sens changent de signe (S8). Le meilleur de plusieurs entraînements gonfle de 1 à 3 points (S26).
-- **Échecs connus** : un verdict « réussi/raté » qui bascule avec le nombre de tirages du bootstrap (S34).
+- **Échecs connus** : un verdict « réussi/raté » qui bascule entre 2 000 et 20 000 tirages du bootstrap (S34) : fixer au moins 10 000 tirages d'avance.
 - **Coût de test** : moyen.
 - **Gain attendu** : moyen (garde-fou).
 
@@ -631,7 +689,7 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 
 ### H20 — Audit de falsification : la chaîne entière sur des marchés fabriqués sans avantage
 
-- **Sources** : S14, S4, S3.
+- **Sources** : S14, S4, S3, S42 (qui utilise la variante (e) : chaque bougie d'une minute retournée au hasard).
 - **Mesure** : construire des séries d'une minute sans avantage possible : (a) bruit blanc ; (b) volatilité à régimes ; (c) rebond bid/ask (prix milieu au hasard, transactions tantôt au bid, tantôt à l'ask) ; (d) volatilité en grappes de type GARCH ; (e) vraies bougies retournées au hasard, qui gardent les heures, la volatilité et le spread réels. Lancer la recherche complète K fois (K ∈ {1, 10, 50, 100}) et compter combien de fois elle annonce une découverte.
 - **Sens. Sortie. Horizon. Heures** : sans objet.
 - **Règle** : le taux de fausses découvertes doit rester au niveau annoncé (5 %). Sinon, durcir les critères jusqu'à ce que ce soit le cas, avant de regarder les vraies données.
@@ -668,15 +726,187 @@ Avertissement honnête : cette famille ne donne **aucune règle d'entrée**. Les
 - **Coût de test** : faible.
 - **Gain attendu** : élevé. C'est aussi un argument pour beaucoup de trades par jour : plus de trades indépendants, des tests qui voient plus fin.
 
+### H23 — Seuil mobile par quantile : tenir un nombre de trades par jour et ne prendre que les scores extrêmes
+
+- **Sources** : S39 (résultat positif), S40, S14 ; prudence : S41, S42.
+- **Signal** : un modèle donne un score `p(t)` à chaque occasion (ou à chaque clôture de minute). Chaque jour `D`, calculer `haut(D)` = quantile `q` et `bas(D)` = quantile `1 − q` des scores des `ℓ` jours de cotation précédents (jamais ceux du jour). Achat si `p ≥ haut(D)`, vente si `p ≤ bas(D)`, sinon rien. Pas de trade s'il y a moins de 10 jours ou 1 000 scores d'historique.
+- **Pour un filtre de signaux (H1)** : un seul quantile, sur `EV_R(p)` : on prend les meilleurs `x %` des occasions, à condition que `EV_R(p) > 0`.
+- **Sortie** : deux versions : (a) sortie au temps, 5 ou 10 minutes (celle de S39) ; (b) triple barrière en multiples du spread (H5).
+- **Sens** : les deux ; résultats séparés achat / vente.
+- **Horizon** : 5, 10, 15, 30 minutes.
+- **Heures** : séance américaine et séance européenne à part, avec un quantile calculé par séance ; sur un indice, les scores d'une nuit calme ne se comparent pas à ceux de l'ouverture (choix fait ici, S39 porte sur un marché ouvert en continu).
+- **À balayer** : `ℓ` ∈ {14, 21, 28, 60 jours} ; objectif de trades par jour ∈ {3, 5, 10, 20, 40}, qui fixe `q` sur l'entraînement ; témoin : seuil fixe donnant le même nombre de trades sur l'entraînement.
+- **À afficher** : la courbe « trades par jour → win rate, R net, gain total », avec IC par blocs de jours ; c'est elle qui répond à la question du projet.
+- **Annoncé** : 10,4 à 11,0 trades par jour, win rate 57,8 à 63,3 % avec une AUC générale de seulement 0,53 ; nombre de trades stable dans 26 trimestres sur 28 ; choisir `q` d'après le win rate d'entraînement n'apporte au plus que 0,26 point de mieux que de viser seulement le nombre de trades (S39).
+- **Échecs connus** : cryptomonnaies avec volume et flux d'ordres, et l'avantage de l'Ether sur Bitcoin disparaît presque sans ce flux ; pas de spread à l'entrée ; un gain minuscule compte comme un gain ; sur US100, un LightGBM très surveillé ne bat pas le hasard (S41) ; saut des scores → trop de trades pendant 1 à 2 mois (S39), donc plafond de trades par jour obligatoire ; piloter le seuil sur le win rate récent tue l'activité (S39).
+- **Coût de test** : faible pour la règle de seuil, moyen avec le modèle.
+- **Gain attendu** : moyen pour la règle de seuil (nombre de trades stable), incertain pour le win rate. C'est la seule piste lue qui vise à la fois beaucoup de trades et un win rate élevé ; la preuve manque sur indices.
+
+### H24 — Une troisième réponse : « le mouvement ne paiera pas les frais »
+
+- **Sources** : S40, S39 (résultat contraire), S11, E24.
+- **Essai** : étiquette à trois classes sur l'horizon `H` : hausse si le mouvement dépasse `+k × spread`, baisse s'il est sous `−k × spread`, sinon « rien ». Trade seulement si la classe hausse (ou baisse) dépasse le seuil. Comparer à deux classes, avec et sans abstention.
+- **Sortie** : au temps `H`, ou triple barrière.
+- **Sens** : les deux. **Horizon** : 5 à 30 minutes. **Heures** : toutes, par séance.
+- **À balayer** : `k` ∈ {1, 2, 3, 4} ; `H` ∈ {5, 10, 15, 30 minutes}.
+- **Annoncé** : à 0,3 tick de glissement, les forêts à trois classes avec abstention sont les meilleures du tableau (Sharpe 0,57 et 0,35), les mêmes sans abstention sont entre −0,10 et −1,46 (S40). À l'inverse, retirer les petits mouvements de l'entraînement a fait perdre 0 à 2,9 points de win rate (S39).
+- **Échecs connus** : le modèle peut apprendre surtout la volatilité (la classe « rien » est facile à prévoir) sans rien savoir du sens (2.12) ; toutes les LSTM négatives (S40).
+- **Coût de test** : faible.
+- **Gain attendu** : faible à moyen ; les deux sources se contredisent.
+
+### H25 — Les pertes se suivent-elles ? Trades et journées perdantes
+
+- **Sources** : E26 ; demande de la fiche de l'étape 4.
+- **Mesure** : (a) part de trades perdants après une perte, après deux pertes, contre la part générale, avec IC par blocs de jours ; (b) après la n-ième perte de la journée, R net moyen des trades restants ; (c) les mêmes mesures après avoir mélangé l'ordre des trades à l'intérieur d'une même heure et d'un même niveau de volatilité ; (d) ajouter au modèle les variables « résultat récent du signal » (partie 5) et mesurer le gain de Brier.
+- **Règle à tester ensuite seulement si (a) ou (b) montre un effet** : arrêt après `n` pertes ou après `−X` R dans la journée.
+- **Sens. Sortie. Horizon** : ceux du signal. **Heures** : toutes ; donner l'heure où la journée bascule.
+- **À balayer** : `n` ∈ {2, 3, 4, 5} ; `X` ∈ {2, 3, 5} R.
+- **Annoncé** : sur 3 447 trades et 1 493 jours, 43,0 % de pertes en général, 41,3 à 44,6 % après une perte ; les trades suivant la deuxième perte du jour restent gagnants en moyenne (E26 ; source faible).
+- **Échecs connus** : sur petit échantillon, on voit des séries partout (E26) ; une règle d'arrêt se juge contre un arrêt au hasard de même fréquence (T1), et reste une protection du compte même si elle ne rapporte rien.
+- **Coût de test** : faible.
+- **Gain attendu** : faible pour le gain, utile pour le risque.
+
+### H26 — Entraîner sur plusieurs indices, trader un seul
+
+- **Sources** : S39 ; S42 dit ne pas l'avoir testé ; S24 pour la perte sur de nouvelles données.
+- **Essai** : (a) modèle entraîné sur l'indice choisi seul ; (b) entraîné sur plusieurs indices avec des variables sans unité (multiples du spread, de l'ATR, de l'écart habituel à la même heure) ; (c) comme (b), avec un poids plus fort pour l'indice choisi. Test toujours sur l'indice choisi, avec ses propres frais.
+- **Sens. Sortie. Horizon. Heures** : ceux du signal.
+- **À balayer** : nombre d'indices ∈ {1, 3, 6} ; poids de l'indice choisi ∈ {1, 3}.
+- **Annoncé** : l'entraînement commun Bitcoin + Ether a donné +0,5 à +0,7 point à l'Ether et a dégradé Bitcoin (S39).
+- **Échecs connus** : deux indices qui bougent ensemble ne doublent pas l'information : la purge et les IC doivent se faire par jour, tous indices ensemble (déduit de S8 et S15) ; horaires d'ouverture différents.
+- **Coût de test** : moyen.
+- **Gain attendu** : moyen : c'est le moyen le moins cher d'avoir plus d'exemples, alors que le manque de données revient dans S1, S8 et S31.
+
+### H27 — Audit des horodatages : décaler toutes les variables d'une minute
+
+- **Sources** : S43, S41, E21.
+- **Mesure** : (a) refaire le test avec toutes les variables retardées d'une minute, puis avec chaque groupe retardé seul (unité de temps plus grande, autres indices, calendrier) ; (b) modifier les prix **après** `t` et vérifier que les variables à `t` ne changent pas ; (c) vérifier l'heure du serveur contre les horaires officiels, y compris les semaines où l'heure d'été n'est pas la même aux États-Unis et en Europe ; (d) alarme : win rate au-dessus de 65 % **et** facteur de profit au-dessus de 2,5 → recherche de fuite avant toute autre chose (seuils de S41 et S43 ; à lire avec `p_min`, car un petit `rr` donne un win rate élevé sans fuite).
+- **Sens. Sortie. Horizon. Heures** : sans objet.
+- **Lecture** : un résultat qui s'effondre avec une minute de retard est soit une fuite, soit un avantage de vitesse (H15). Dans les deux cas, on ne peut pas compter dessus.
+- **Annoncé** : une variable mal alignée de trois heures : AUC 0,75, puis 0,482 une fois alignée ; modèle US30 : AUC 0,64 → 0,50, et de 6 fenêtres réussies sur 6 à 0 sur 6 (S43). Filtre XGBoost de cassures : win rate 58,6 % et +0,597 R, puis 35,1 % et −0,020 R quand les bougies d'unité supérieure non terminées sont retirées (E21).
+- **Échecs connus** : corriger le jeu de données sans ré-entraîner le modèle déjà déployé (E21).
+- **Coût de test** : faible.
+- **Gain attendu** : élevé (garde-fou, à lancer avec H19).
+
 ### Ordre de test conseillé
 
-1. **Avant tout** : H19 (fuite sur bruit pur, canari) et H20 (marchés fabriqués). Tant que la chaîne « trouve » quelque chose là où il n'y a rien, rien d'autre n'a de valeur.
+1. **Avant tout** : H19 (fuite sur bruit pur, canari), H27 (horodatages) et H20 (marchés fabriqués). Tant que la chaîne « trouve » quelque chose là où il n'y a rien, rien d'autre n'a de valeur.
 2. **Sur chaque signal de base de l'étape 3** : H3 (étiquette, test sans paramètre, miroir, dérive) puis H2 (référence naïve). Un signal dont le gain brut n'est pas au-dessus de zéro ne reçoit pas de filtre.
 3. **Avant chaque test** : H22 (puissance). **Pendant tout le travail** : H21 (journal et compte des essais).
-4. **Le filtre** : H1, avec H8 (calibration) et H9 (seuil). Commencer par une régression logistique et un petit LightGBM parti de la probabilité naïve corrigée.
+4. **Le filtre** : H1, avec H8 (calibration), H9 (seuil) et H23 (seuil mobile, courbe trades par jour contre win rate). Commencer par une régression logistique et un petit LightGBM parti de la probabilité naïve corrigée.
 5. **Solidité** : H16 (graines), H10 (volatilité), H15 (délai), H4 (entrée ou sortie ?).
-6. **Comparaisons demandées par la fiche de l'étape 4** : H7 (familles de modèles), H6 (bout en bout), H5 (l'IA trouve ses entrées), H12 (modèle par régime).
-7. **Réglages de second rang** : H13 (amplitude), H11 (poids), H14 (horizon d'étiquette), H17 (ré-entraînement), H18 (taille).
+6. **Comparaisons demandées par la fiche de l'étape 4** : H7 (familles de modèles), H6 (bout en bout), H5 (l'IA trouve ses entrées), H12 (modèle par régime), H25 (journées perdantes).
+7. **Réglages de second rang** : H26 (plusieurs indices), H24 (trois classes), H13 (amplitude), H11 (poids), H14 (horizon d'étiquette), H17 (ré-entraînement), H18 (taille).
 8. **En dernier, seulement si un filtre passe tout ce qui précède** : export ONNX et exécution dans MT5 (2.13).
 
-<!-- SUITE -->
+---
+
+## 4) Échecs et pièges documentés
+
+### 4.1 L'IA n'apporte rien (comparaisons honnêtes)
+
+| Ce qui a été essayé | Résultat | Source |
+|---|---|---|
+| Prévoir le sens de la séance, micro-future Nasdaq, arbres et LSTM | 50,0 à 50,9 %, aucun test significatif | S1 |
+| Cinq grands modèles pré-entraînés, futures Nasdaq et S&P | 0 case sur 160 | S3 |
+| LightGBM sur occasions de retour en zone de valeur, future Nasdaq | Pas mieux que `1 / (1 + rr)` | S4 |
+| LightGBM, 37 variables, CFD US100 et US500 | +0,26 pb (t = 0,16) et −3,60 pb par trade | S41 |
+| Ridge et XGBoost, 98 variables, sept CFD d'indices + trois marchés | −1,4 à −1,6 pb net par trade ; 0 sur 79 | S42 |
+| Méta-étiquetage, cinq futures chinois | AUC autour de 0,5 ; aucun IC n'exclut zéro | S5 |
+| Méta-étiquetage, onze futures en journalier | Sharpe de 4,62 à 0,74 : le filtre a retiré les bons trades | S8 |
+| Filtre LightGBM sur trois signaux simples | +0,035 à +0,067 R, tous les IC contiennent zéro | S33 |
+| Filtre sur stratégie à règles, CFD d'indices | AUC 0,564 (IC 0,498 à 0,630), 0,529 avec d'autres graines | S34 |
+| XGBoost et CatBoost en filtre, un instrument | AUC 0,49 à 0,51 | S31 |
+| Classifieur de journées agitées, micro-future Nasdaq | Repère de vraies journées à part (4,4 % des jours), mais 0 stratégie sur 8 passe | E27 |
+
+### 4.2 Pièges qui fabriquent un faux bon résultat
+
+1. **Donnée du futur par mauvais alignement** : bougie d'une unité de temps plus grande pas encore fermée, autre marché décalé de quelques heures (S43, E21). C'est la cause la plus citée par les praticiens. Garde-fou : H27.
+2. **Plis mélangés, étiquettes qui débordent, normalisation sur tout l'échantillon** (S15, S14). Garde-fou : H19.
+3. **Entrée et sortie dans la même bougie** : sur des bougies de 5 minutes, 78,6 % des trades d'une stratégie VWAP se dénouaient dans la bougie d'entrée, et 71,7 % de ces gains avaient l'objectif touché **avant** l'entrée ; au vrai chemin des prix, plus rien (E21). Le test sur marché mélangé ne voit pas ce défaut. Garde-fou : simulation au tick, déjà prévue au projet.
+4. **Le meilleur de beaucoup d'essais** : 92,3 % de faux « significatifs » avec 50 essais (S14) ; une règle à t = 3,31 après 7 343 tests tombe à t = 0,61 sur la période gardée de côté (S42) ; environ 155 000 faux survivants sur 621 000 variantes (S43). Garde-fou : H21.
+5. **La géométrie prise pour de l'intelligence** : AUC de 0,75 sans aucun savoir (S4). Garde-fou : H2.
+6. **La hausse de l'indice prise pour de l'intelligence** : « toujours acheteur » égale ou bat le modèle (S41, S43, S3). Garde-fou : H3.
+7. **Win rate lu sans son seuil de rentabilité** : un robot UK100 gagnait 64,5 à 66,3 % du temps en réel et perdait, car avec un rapport gain/perte de 0,48 il fallait 68 % (S43).
+8. **Ré-équilibrage des classes** : probabilités faussées (S37, E16). **Isotonique sur trop peu de points** : Brier dégradé (S4).
+9. **Meilleure graine, meilleure cadence, meilleur λ** : résultats qui n'existent qu'à un réglage (S8, S12, S11, S34).
+10. **Frais oubliés ou faux** : de +73,5 % à −64 % par an (S11). L'erreur inverse existe : un modèle de spread 29 fois trop cher aurait tué de bonnes idées (E21).
+11. **Chiffres trop beaux dans un article** : E24 annonce sur le future CSI 300 à la minute un R² hors échantillon de 0,982, 96,2 % de bonnes directions et un Sharpe de 10 dans son résumé, puis 59,2 % et un Sharpe de 1,21 dans son test de trading. Un tel R² apparaît d'habitude quand on prévoit le niveau du prix, pas son changement (lecture faite ici). Source non utilisée.
+
+### 4.3 Pièges propres à la mise en service
+
+- **Le robot ne trade plus** : un modèle propre et un seuil réglé sur un modèle qui fuyait → 0 trade (S43 : de 213 trades à 0). Le nombre de trades par jour attendu doit être surveillé comme le gain.
+- **Le robot trade trop** : quand la volatilité ou les scores sautent (S14, S39). Garde-fou : plafond de trades.
+- **Écart entre Python et MT5** : valeurs absurdes après export (E22), précision simple contre double (E23), variables recalculées autrement (S38). Garde-fou : test d'égalité ligne par ligne.
+- **Avantage qui vit une minute** : −35 % après une minute de retard, −76 % après deux (S4).
+- **Plus de trades n'arrange pas un signal nul** : 245 000 trades de scalping, meilleur cas brut +0,0198 R sans aucun frais, t = 1,87 (E21).
+
+---
+
+## 5) Variables utiles pour le modèle d'IA (features)
+
+Règles : chaque variable est connue à la clôture de la minute **avant** la décision ; elle est écrite sans unité (multiple du spread, de l'ATR, ou rang par rapport aux jours passés à la même heure) ; elle est tournée dans le sens du trade quand elle a un sens. Toutes sont calculables avec les ticks bid/ask, sauf mention. Aucune source ne prouve que l'une d'elles donne le sens sur un indice : la liste sert à tester, par groupes, du plus simple au plus riche.
+
+**A. Géométrie et coût (toujours présentes)**
+1. `rr`, et `logit(p0c)` comme point de départ du modèle (S4, S37).
+2. Distance du stop en spreads et en ATR ; `coût_R` (S4).
+3. Limite de temps `H` rapportée à la volatilité : distance de l'objectif / (écart-type 1 minute × racine de `H`) (déduit de S4).
+
+**B. Volatilité et amplitude (le mieux prévu)**
+4. Volatilité réalisée sur 5, 15, 30, 60 minutes, et depuis l'ouverture, rapportée à la valeur habituelle à la même heure (S41, S14).
+5. Moyenne mobile exponentielle des rendements au carré, poids 0,05 (S3).
+6. Prévision HAR de la séance ; amplitude de la nuit (S4, S12).
+7. Rapport ATR court / ATR long ; ATR de la séance précédente (S1, S41).
+
+**C. Mouvement récent**
+8. Rendements sur 1, 5, 15, 30, 60, 120 minutes, divisés par la volatilité (S3, S41).
+9. RSI sur 14, 30, 60, 120 minutes : variables les plus utilisées sur les trades pris de S39 (cryptomonnaies).
+10. Somme des 20 derniers rendements d'une minute (ridge de S3).
+
+**D. Position**
+11. Place dans l'amplitude du jour ; distance au plus haut, au plus bas, à l'ouverture (S1, S41).
+12. Distance à la moyenne pondérée par le temps (TWAP) ; le VWAP demande un volume que nous n'avons pas (S41).
+13. Distance entre le prix d'entrée et la moyenne mobile 20, pente de cette moyenne, taille du repli : les trois premières variables du filtre de S6.
+14. Profondeur et durée de l'excursion avant un retour (S4 : l'espérance monte avec la profondeur, constat fait après coup).
+15. Écart d'ouverture (gap), rendement des 30 premières minutes (S1, E27, S41).
+
+**E. Temps et calendrier**
+16. Heure en sinus/cosinus ou minutes depuis l'ouverture, jour de la semaine (S10, S4, S41).
+17. Minutes depuis et avant la prochaine grande annonce ; jour de décision de la Fed, d'inflation, d'emploi (S41, S4). Demande un calendrier embarqué dans le robot.
+
+**F. Autres indices**
+18. Rendement sur 5 et 30 minutes d'un second indice, et écart normalisé entre les deux (S41 : US500 pour US100, 5e plus utile ; S39 : variable croisée parmi les premières). Demande un alignement strict des heures (S43).
+
+**G. Ticks et spread**
+19. Spread du moment / spread habituel à cette heure ; nombre de ticks par minute rapporté à l'habitude (demandé par la fiche de l'étape 4 ; aucune source de cette famille ne l'a testé sur CFD ; S42 prévient que le volume de ticks est souvent absent ou peu fiable dans ses données).
+20. Part des ticks à la hausse sur 1 et 5 minutes (remplaçant très approché du flux d'ordres ; non testé dans les sources lues).
+
+**H. Le signal lui-même**
+21. Type du signal de base, sens, nombre de signaux déjà donnés dans la journée.
+22. Résultat des derniers trades du signal, **clos avant `t`** seulement (H25 ; E26 n'y trouve rien).
+
+**I. Régime**
+23. Tiers de volatilité, ou classe d'un mélange de gaussiennes appris sur l'entraînement (S2, S12). À utiliser comme variable, pas comme règle de sens.
+
+**À écarter ou à surveiller** : numéro du jour ou niveau brut du prix (le modèle apprend la période) ; variables dont l'effet change de signe d'un pli à l'autre (S8) ; toute variable qui domine soudain le modèle (S43, E21) ; volume réel, carnet d'ordres, positions ouvertes, VIX en direct (non disponibles dans nos données, et sans apport dans S41 pour le carnet du future et l'écart future-CFD).
+
+**Témoins à ajouter au modèle** : une colonne de bruit pur (toute variable classée dessous est retirée) et, dans un essai séparé, la variable canari (S31, S34).
+
+---
+
+## 6) Pistes non trouvées ou non vérifiées
+
+- **Aucune source lue ne montre un filtre d'IA qui améliore de façon prouvée un scalping sur CFD d'indice.** S34, S41 et S42 sont les plus proches ; toutes les trois sont négatives ou non concluantes. Aucune ne descend sous 30 minutes entre deux décisions, sauf erreur : le vrai scalping de 1 à 10 minutes sur CFD d'indice reste **non testé** dans ce que nous avons lu.
+- **S39 sur un indice** : aucune réplication trouvée de sa règle hors cryptomonnaies.
+- **TCN** : un seul chiffre sur un future d'indice (E25, extraits). Un article sur les actions du CSI 300 existe (https://doi.org/10.1109/mlccim60412.2023.00048), résumé seul, sans chiffre lu.
+- **CatBoost** : pas de comparaison trouvée sur indices en intrajournalier ; seulement S22 (données générales) et S31 (résultat nul).
+- **Livre de López de Prado** (*Advances in Financial Machine Learning*) : non lu ; ses méthodes sont décrites ici à travers S7, S9, S10, S17 et S18. Embargo et CPCV : S15 et E15 (en partie).
+- **CPCV contre marche en avant** : désaccord non tranché (E15 contre S15).
+- **Bon régime de volatilité** : les sources se contredisent (S12 et S39 plutôt calme, S10 et E8 plutôt agité).
+- **Calibration en ligne, seuil conforme** : vu seulement à travers S39. Un article sur l'abstention pour la rotation de facteurs (Y. Guo, https://doi.org/10.2139/ssrn.7021298) n'a été vu qu'en résumé : Sharpe de 0,55 à 0,78 quand le modèle a le droit de ne pas trader ; pas de l'intrajournalier.
+- **Fréquence de ré-entraînement pour un horizon de quelques minutes sur indice** : rien trouvé de direct ; S13 (actions) et S39 (chaque trimestre) sont les plus proches.
+- **Formules du DSR (S17) et de S20** : abîmées à l'extraction ; à reprendre dans une version lisible avant de coder.
+- **Tableaux de S7 et de S39** : non lisibles ; seuls les chiffres cités dans le texte sont repris.
+- **Relevés de compte réels** d'un scalping avec IA sur CFD d'indice : aucun trouvé, sauf les échecs racontés par S43.
+- **Exécution chez Fusion** (glissement, taille minimale, vitesse du modèle ONNX dans MT5) : non traité par les sources ; à mesurer sur le compte.
+
