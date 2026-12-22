@@ -1,36 +1,37 @@
 # Idées de l'étape 3 : liste courte du complément
 
-Projet ScalpIA. 256 idées gardées par la recherche complémentaire, mises en forme le 22 décembre 2026 : 219 aux tours 1 à 6 (N001 à N219) et 37 aux tours 7 à 18 (N220 à N256).
+Projet ScalpIA. 258 idées gardées par la recherche complémentaire, mises en forme le 22 décembre 2026 : 219 aux tours 1 à 6 (N001 à N219), 37 aux tours 7 à 18 (N220 à N256) et 2 à la reprise, tours 19 à 23 (N257 et N258).
 
 - Le détail, les chiffres des auteurs, les limites et les sources sont dans `docs/recherche/sources/complement_etape3.md`, section 3, à la fiche indiquée.
+- La recherche s'est arrêtée au tour 23 sur sa règle d'épuisement : deux tours de suite sans idée nouvelle confirmée. Ces deux tours n'avaient que deux angles, puis un : ce n'est pas une preuve qu'il ne reste rien (section 7 du même fichier).
 - Aucune idée n'est prouvée pour nos indices. Ce sont des situations à mesurer sur nos ticks bid/ask.
 - Le classement en blocs, familles et tranches d'heures est le nôtre. « Occasions par jour » vient de la source ou d'une estimation du chercheur, par indice sauf mention contraire.
 - Une idée « fréquente » a, selon la source ou l'estimation, plus d'une occasion certains jours. Cela ne dit rien de son gain.
 
 ## Heures d'ouverture × familles d'occasions
 
-Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les deux. La ligne « Toutes les heures » n'est pas répétée dans les autres.
+Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les deux. La ligne « Toutes les heures » n'est pas répétée dans les autres. N257 vise la matinée locale de n'importe quel indice : elle compte en Asie, en Europe et aux États-Unis.
 
 | Tranche | Retour, contre-pied | Suite, cassure | Repli dans la tendance | Calendrier, annonces | Autre marché ou autre indice | Flux, enchères, options | Nouvelles, chocs | Modèle appris, étiquette | Total | dont fréquentes (bloc B) | État |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Nuit américaine (18:00-03:00 New York) | 7 | 3 | – | 5 | 5 | – | 3 | – | 23 | 2 | Maigre. Beaucoup de cas rares. Le spread de nuit n'est compté par aucune source sur CFD. |
-| Asie (séances de Tokyo, Sydney, Hong Kong) | 5 | 8 | 1 | 9 | 9 | 3 | 1 | 2 | 38 | 3 | Des idées, mais surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
-| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 11 | 10 | 2 | 3 | 6 | – | 3 | 2 | 37 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
+| Asie (séances de Tokyo, Sydney, Hong Kong) | 6 | 8 | 1 | 9 | 9 | 3 | 1 | 2 | 39 | 3 | Des idées, mais surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
+| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 12 | 10 | 2 | 3 | 6 | – | 3 | 2 | 38 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
 | Midi européen (11:30-14:30 Francfort) | 4 | 6 | 1 | 2 | 2 | 1 | 3 | – | 19 | 2 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; deux fréquentes : l'une connue sur DAX seulement, l'autre sur JP225 et sans aucun chiffre (N232). |
-| Ouverture et matin des États-Unis (08:30-11:30 New York) | 29 | 26 | 3 | 14 | 6 | 4 | 4 | 10 | 96 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
+| Ouverture et matin des États-Unis (08:30-11:30 New York) | 30 | 26 | 3 | 14 | 6 | 4 | 4 | 10 | 97 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
 | Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 7 | 51 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
 | Clôture (dernière demi-heure locale) | 2 | 2 | – | 2 | – | 4 | 1 | – | 11 | 0 | Peu d'idées, au plus une par jour. Aucune fréquente. |
 | Après clôture (jusqu'à la reprise de nuit) | 1 | 2 | – | 5 | 2 | 3 | – | – | 13 | 0 | **Presque vide.** Aucune idée fréquente. Deux idées de plus sur GER40, à l'achat et rares (N220, N237). Rien de solide pour Londres, Tokyo et Hong Kong. |
-| Toutes les heures | 25 | 10 | 3 | 2 | 1 | – | 7 | 12 | 60 | 25 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
+| Toutes les heures | 25 | 10 | 4 | 2 | 1 | – | 7 | 12 | 61 | 25 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
 
-**Tranches qui restent vides ou presque** : le midi européen, l'heure après la clôture du comptant hors États-Unis et la soirée du GER40. Aucune idée n'y est à la fois fréquente et chiffrée après frais. Les tours 7 à 18 n'ont pas changé ce constat. La colonne « Repli » reste vide la nuit américaine, à la clôture et après, hors idées « toutes les heures ». En Asie et à midi, elle ne tient qu'à une seule idée, le repli de JP225 en soirée (N232), que sa source ne chiffre pas. Pour remplir ces trous, le plus sûr est de mesurer nous-mêmes les idées fréquentes « toutes les heures » dans chaque tranche, avec le vrai spread de l'heure.
+**Tranches qui restent vides ou presque** : le midi européen, l'heure après la clôture du comptant hors États-Unis et la soirée du GER40. Aucune idée n'y est à la fois fréquente et chiffrée après frais. Ni les tours 7 à 18, ni la reprise (tours 19 à 23) n'ont changé ce constat. La colonne « Repli » reste vide la nuit américaine, à la clôture et après, hors idées « toutes les heures ». En Asie et à midi, elle ne tient qu'à une seule idée, le repli de JP225 en soirée (N232), que sa source ne chiffre pas. Pour remplir ces trous, le plus sûr est de mesurer nous-mêmes les idées fréquentes « toutes les heures » dans chaque tranche, avec le vrai spread de l'heure.
 
 | Bloc | Nombre |
 |---|---|
-| A. Mesures et décision | 15 |
+| A. Mesures et décision | 16 |
 | B. Réservoirs d'occasions fréquentes | 41 |
 | C. Contexte | 36 |
-| D. Règles à peu de trades par jour | 153 |
+| D. Règles à peu de trades par jour | 154 |
 | E. Témoins négatifs | 5 |
 | F. Garde-fous | 6 |
 
@@ -55,6 +56,7 @@ Elles aident tous les trades : étiquettes, prévision, confirmation, sortie.
 | N239 | Sortie propre à chaque cas, tirée des matins semblables | Modèle appris, étiquette | 1 au plus par indice | Après-midi de chaque séance | ticks de l'indice |
 | N241 | Le modèle choisit lui-même la minute de sa décision (attendre ou agir) | Modèle appris, étiquette | Au plus 1 par séance et par indice | Première heure ou premières heures de chaque séance | ticks de l'indice |
 | N249 | Sortie au temps comptée en durées d'événements | Modèle appris, étiquette | Aucune entrée ajoutée | Toutes | ticks de l'indice |
+| N258 | Ordre de repli gardé après un départ manqué : entrer au retour même si +2 R a déjà été fait sans nous | Repli dans la tendance | Dépend de la règle de signal ; inconnu | Toutes (transposition) | ticks de l'indice |
 
 ## Bloc B. Réservoirs d'occasions fréquentes
 
@@ -306,6 +308,7 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N237 | GER40, vendredi soir : achat vers 20:00, sortie avant la clôture de 22:00 | Calendrier, annonces | Environ 1 par semaine | 20:00-22:00 Francfort, vendredi | ticks de l'indice |
 | N253 | Saturation : trois dépassements du même côté, aucun de l'autre | Suite, cassure | Inconnu en ticks ; rare en journalier | Toutes | ticks de l'indice |
 | N255 | Pente ajustée sur les dernières minutes, avec seuil, dans les deux sens | Suite, cassure | Moins de 1 (2 à 3 ordres par semaine active sur ES, 19 au plus) | Source : séance de New York ; autres tranches à tester (transposition) | ticks de l'indice |
+| N257 | Jour d'expiration : grand écart baissier, pointe contraire dans les premières minutes, puis repli jusqu'à la clôture | Retour, contre-pied | Bien moins de 1 ; au plus les jours d'expiration | Matinée locale, sortie à la clôture | ticks de l'indice, calendrier daté |
 
 ## Bloc E. Témoins négatifs
 
