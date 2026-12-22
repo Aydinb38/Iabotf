@@ -4803,6 +4803,15 @@ def _j_marques_impossibles() -> None:
     piege("J25 plafonds des silences comptés aussi en part de l'exposition : ni des ordres poussières, ni de grosses tailles ne cachent des positions "
           "gardées ou des stops dépassés", ok, detail)
 
+    def finir(k: int) -> pd.DataFrame:
+        """Les `k` derniers trades perdants sont restés ouverts à la fin du test, en perte."""
+        return tr.assign(ouvert_fin=np.isin(un, np.flatnonzero(perdants(tr))[-k:]))
+    ok, detail = juger({"8 ouvertes en perte": (finir(8), "encore ouvertes"), "8 ouvertes et 9 000 poussières": (poussieres(finir(8)), "encore ouvertes"),
+                        "8 ouvertes, tailles variables, et 9 000 poussières": (poussieres(finir(8).assign(fraction=varie)), "encore ouvertes"),
+                        "honnête, 2 ouvertes": (finir(2), None), "honnête, 2 ouvertes, tailles variables": (finir(2).assign(fraction=varie), None),
+                        "honnête, 2 ouvertes et 9 000 poussières": (poussieres(finir(2)), None)})
+    piege("J26 pertes encore ouvertes à la fin comptées aussi en part de l'exposition : des ordres poussières ne les cachent pas", ok, detail)
+
 
 def pieges_interdits() -> None:
     print("J. Les pratiques interdites")
