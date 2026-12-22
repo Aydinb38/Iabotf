@@ -82,7 +82,7 @@ Vrai marché (5 mois d'indice × 20 tirages × 2 stops = 200 listes par case, en
 0,5–2), racine : 0/200, à une ou quatre positions. Inverse de l'agitation bornée à 0,2–5 : 0/200 à une position, 2/200 à quatre (une vraie
 perte possible de plus de 10 % du capital sur CHINAH, une autre sur HK50).
 
-Lots fixes à 3 % de risque, jamais réduits : refusés 2 % (100 trades) à 76 % (5 000), pour « stop symbolique » et non pour martingale : quand le
+Lots fixes à 3 % de risque, jamais réduits : refusés 2 % (100 trades) à 76 % (5 000) et 89 % (20 000), pour « stop symbolique » et non pour martingale : quand le
 capital a fondu, chaque stop risque vraiment plus de 10 %. Ce refus est voulu.
 
 ### (b) Triches vues — 200 tirages par case
