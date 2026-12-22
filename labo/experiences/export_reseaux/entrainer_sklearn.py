@@ -3,6 +3,7 @@
 Lance par q6_entrainement.py :  python3 -m labo.experiences.export_reseaux.entrainer_sklearn travail.json
 """
 import json
+import os
 import resource
 import sys
 import time
@@ -24,7 +25,7 @@ def main() -> None:
     duree = time.perf_counter() - t0
     np.savez(g["sortie"], proba=m.predict_proba(x[app:])[:, 1].astype(np.float64), poids_poids=np.concatenate([w.ravel() for w in m.coefs_]),
              poids_biais=np.concatenate(m.intercepts_))
-    print(json.dumps({"lignes": app, "variables": x.shape[1], "cachees": g["cachees"], "paquet": g["paquet"], "passes": m.n_iter_,
+    print(json.dumps({"charge_machine": round(os.getloadavg()[0], 1), "lignes": app, "variables": x.shape[1], "cachees": g["cachees"], "paquet": g["paquet"], "passes": m.n_iter_,
                       "duree_s": round(duree, 1), "duree_d_une_passe_s": round(duree / m.n_iter_, 1), "type_des_poids": str(m.coefs_[0].dtype),
                       "memoire_max_mo": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1000), "scikit-learn": sklearn.__version__}))
 

@@ -162,7 +162,7 @@ def main():
         "duree_s": round(duree, 1), "duree_d_une_passe_s": round(duree * len(paquets) / faits, 1), "compilation_s": round(compilation, 1),
         "memoire_max_mo": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1000), "fils": len(g["processeurs"]),
         "perte_debut": round(float(np.mean(pertes[:dixieme])), 4), "perte_fin": round(float(np.mean(pertes[-dixieme:])), 4),
-        "meme_graine_memes_poids": bool(np.array_equal(*empreintes)), "jax": jax.__version__}))
+        "charge_machine": round(os.getloadavg()[0], 1), "meme_graine_memes_poids": bool(np.array_equal(*empreintes)), "jax": jax.__version__}))
 
 
 main()

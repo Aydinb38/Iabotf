@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -31,26 +32,31 @@ JAX = {
     "convolutions_64": ("convolutions", {"T": T, "F": F, "C": 64, "K": 3, "dil": [1, 2, 4, 8, 16]}, 512),
     "attention_32": ("attention", {"T": T, "F": F, "D": 32, "M": 4}, 512),
 }
+GROUPES = (("sklearn_64x32", "sklearn_64x32_grand_paquet", "sklearn_256x128", "couches_64x64", "couches_256x256x256", "gru_32", "lstm_32"),
+           ("gru_64", "convolutions_32", "convolutions_64", "attention_32"))          # deux passages sous le verrou
 CHAINE_TOUJOURS = ("sklearn_64x32",)               # entraine -> boucle portable -> MT5 (n'a pas besoin de la bibliotheque facultative)
 CHAINE_BIBLIOTHEQUE = ("couches_64x64", "gru_32", "lstm_32", "convolutions_32", "attention_32")
 PYTHON_ENV = "bin/python"
 
 
-def _lancer(cmd: list, nom: str) -> dict:
-    """Un entrainement dans son propre processus, deux fils, derriere le verrou de la machine s'il est donne (VERROU_LOURD)."""
+def _lancer(groupe: dict, travail: Path) -> dict:
+    """Les entrainements d'un groupe {nom: commande}, l'un apres l'autre, chacun dans son processus, deux fils. Le groupe entier passe derriere le
+    verrou de la machine s'il est donne (VERROU_LOURD) : une seule attente, moins de dix minutes sous le verrou."""
     env = os.environ | {k: str(FILS) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS")}
-    verrou = os.environ.get("VERROU_LOURD")
+    verrou, script = os.environ.get("VERROU_LOURD"), travail / "groupe.sh"
+    script.write_text("set -e\n" + "".join(f"{shlex.join(map(str, c))} > {shlex.quote(str(travail / nom))}.sortie\n" for nom, c in groupe.items()))
     avant = ["flock", "-E", "99", "-w", "3000", verrou] if verrou else []
-    for _ in range(3):                                 # 99 : le verrou n'est pas venu en 3000 s ; on redemande, sans jamais passer outre
-        r = subprocess.run(avant + [str(c) for c in cmd], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
+    for _ in range(4):                                 # 99 : le verrou n'est pas venu en 3000 s ; on redemande, sans jamais passer outre
+        r = subprocess.run(avant + ["bash", str(script)], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
         if r.returncode != 99:
             break
     if r.returncode != 0:
-        raise mt5.Echec(f"entrainement {nom} : code {r.returncode} {r.stderr[-1200:]}")
-    e = json.loads(r.stdout.strip().splitlines()[-1])
-    e["charge_machine"] = round(os.getloadavg()[0], 1)       # la machine est partagee : une charge au-dessus de 4 allonge les durees
-    print(f"   {nom} : une passe en {e['duree_d_une_passe_s']} s, {e['memoire_max_mo']} Mo", flush=True)
-    return e
+        raise mt5.Echec(f"entrainements {list(groupe)} : code {r.returncode} {r.stderr[-1200:]}")
+    res = {}
+    for nom in groupe:
+        res[nom] = e = json.loads((travail / f"{nom}.sortie").read_text().strip().splitlines()[-1])
+        print(f"   {nom} : une passe en {e['duree_d_une_passe_s']} s, {e['memoire_max_mo']} Mo, charge {e['charge_machine']}", flush=True)
+    return res
 
 
 def donnees_tableau(travail: Path) -> tuple:
@@ -124,36 +130,42 @@ def lancer(travail: Path, noter=None, env: Path | None = None) -> dict:
         return d, {k[6:]: d[k] for k in d.files if k.startswith("poids_")}
 
     x, centre, echelle = donnees_tableau(travail)
-    commun = {"donnees": str(travail / "tableau_z.npy"), "cible": str(travail / "tableau_y.npy"), "graine": 1}
+    groupe = {}
     for nom, (cachees, paquet) in SKLEARN.items():
-        sortie, reglage = travail / f"{nom}.npz", travail / f"{nom}.json"
-        reglage.write_text(json.dumps(commun | {"lignes": LIGNES, "cachees": cachees, "paquet": paquet, "passes": 1, "sortie": str(sortie)}))
-        res["scikit_learn"][nom] = _lancer([sys.executable, "-m", "labo.experiences.export_reseaux.entrainer_sklearn", reglage], nom)
-        if nom in CHAINE_TOUJOURS:
-            d, poids = lire(sortie)
-            res["scikit_learn"][nom]["type_des_poids"] = str(poids["poids"].dtype)
-            chaine(nom, Modele("couches", {"tailles": [VARIABLES, *cachees, 1]}, poids), x, centre, echelle, CONTROLE, d["proba"])
-        if noter:
-            noter(res)
-    if not python.exists():
+        reglage = travail / f"{nom}.json"
+        reglage.write_text(json.dumps({
+            "donnees": str(travail / "tableau_z.npy"), "cible": str(travail / "tableau_y.npy"), "graine": 1, "lignes": LIGNES, "cachees": cachees,
+            "paquet": paquet, "passes": 1, "sortie": str(travail / f"{nom}.npz")}))
+        groupe[nom] = [sys.executable, "-m", "labo.experiences.export_reseaux.entrainer_sklearn", reglage]
+    presente = python.exists()
+    res["bibliotheque_presente"] = presente
+    if presente:
+        xs, cs, es, debut = donnees_series(travail)
+        processeurs = sorted(os.sched_getaffinity(0))[-FILS:]
+        for nom, (famille, dims, paquet) in JAX.items():
+            plat, reglage = famille == "couches", travail / f"{nom}.json"
+            reglage.write_text(json.dumps({
+                "famille": famille, "dims": dims, "donnees": str(travail / ("tableau_z.npy" if plat else "series_z.npy")),
+                "cible": str(travail / ("tableau_y.npy" if plat else "series_y.npy")), "sequences": LIGNES if plat else SEQUENCES, "paquet": paquet,
+                "pas": 1e-3, "graine": 1, "duree_max_s": DUREE_MAX_S, "premier_controle": LIGNES if plat else debut, "controle": CONTROLE,
+                "sortie": str(travail / f"{nom}.npz"), "processeurs": processeurs}))
+            groupe[nom] = [python, Path(__file__).with_name("entrainer_jax.py"), reglage]
+    else:
         res["sautes"].append(f"bibliotheque de reseaux profonds absente ({python}) : lancer labo/experiences/export_reseaux/installer.sh ; "
                              "GRU, LSTM, convolutions et attention ne sont pas entraines ici")
-        return res
-    res["bibliotheque_presente"] = True
-    xs, cs, es, debut = donnees_series(travail)
-    processeurs = sorted(os.sched_getaffinity(0))[-FILS:]
-    for nom, (famille, dims, paquet) in JAX.items():
-        plat = famille == "couches"
-        sortie, reglage = travail / f"{nom}.npz", travail / f"{nom}.json"
-        reglage.write_text(json.dumps({
-            "famille": famille, "dims": dims, "donnees": str(travail / ("tableau_z.npy" if plat else "series_z.npy")),
-            "cible": str(travail / ("tableau_y.npy" if plat else "series_y.npy")), "sequences": LIGNES if plat else SEQUENCES, "paquet": paquet, "pas": 1e-3,
-            "graine": 1, "duree_max_s": DUREE_MAX_S, "premier_controle": LIGNES if plat else debut, "controle": CONTROLE, "sortie": str(sortie),
-            "processeurs": processeurs}))
-        res["bibliotheque"][nom] = _lancer([python, Path(__file__).with_name("entrainer_jax.py"), reglage], nom)
-        d, poids = lire(sortie)
-        if nom in CHAINE_BIBLIOTHEQUE:
-            chaine(nom, Modele(famille, dims, poids), x if plat else xs, *((centre, echelle) if plat else (cs, es)), CONTROLE, d["scores"])
+    for membres in GROUPES:
+        noms = [n for n in groupe if n in membres]
+        for nom, e in (_lancer({n: groupe[n] for n in noms}, travail) if noms else {}).items():
+            res["scikit_learn" if nom in SKLEARN else "bibliotheque"][nom] = e
         if noter:
             noter(res)
+    for nom in SKLEARN:
+        if nom in CHAINE_TOUJOURS:
+            d, poids = lire(travail / f"{nom}.npz")
+            chaine(nom, Modele("couches", {"tailles": [VARIABLES, *SKLEARN[nom][0], 1]}, poids), x, centre, echelle, CONTROLE, d["proba"])
+    for nom in CHAINE_BIBLIOTHEQUE if presente else ():
+        d, poids = lire(travail / f"{nom}.npz")
+        famille, dims, _ = JAX[nom]
+        plat = famille == "couches"
+        chaine(nom, Modele(famille, dims, poids), x if plat else xs, *((centre, echelle) if plat else (cs, es)), CONTROLE, d["scores"])
     return res
