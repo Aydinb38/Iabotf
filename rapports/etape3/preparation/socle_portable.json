@@ -13,8 +13,8 @@
    "derniere": "2027-12-31",
    "graine": 20261230,
    "build_mt5": 6415,
-   "duree_mt5_s": 29.4,
-   "compilation": "Result: 0 errors, 0 warnings, 1305 ms elapsed, cpu='X64 Regular'",
+   "duree_mt5_s": 29.1,
+   "compilation": "Result: 0 errors, 0 warnings, 1453 ms elapsed, cpu='X64 Regular'",
    "indices": {
     "NAS100": {
      "minutes_ouvertes": 3214625,
@@ -323,9 +323,9 @@
     "calendrier plus long d'un jour": 356,
     "serveur : l'autre heure doublee": 17360
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 16:33",
-   "duree_totale_s": 300
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:33",
+   "duree_totale_s": 301
   },
   "variables": {
    "graines": {
@@ -341,30 +341,30 @@
    ],
    "mt5": {
     "build_mt5": 6415,
-    "duree_mt5_s": 46.6,
-    "compilation": "Result: 0 errors, 0 warnings, 2445 ms elapsed, cpu='X64 Regular'",
+    "duree_mt5_s": 46.9,
+    "compilation": "Result: 0 errors, 0 warnings, 1571 ms elapsed, cpu='X64 Regular'",
     "avertissements": 0,
-    "ex5_octets": 55528,
+    "ex5_octets": 55726,
     "ecarts_entre_bloc_du_robot_et_bloc_d_essai": 0,
     "us_par_bougie": {
-     "hasard USTEC 2024-02-20": 38.23852059648605,
-     "hasard DE30 2023-10-10": 36.80710700342602,
-     "hasard HK50 2022-03-01": 40.80928224500809,
-     "hasard AUS200 2021-09-20": 32.6521300731031,
-     "hasard USTEC 2024-10-14": 31.954458953999605,
-     "peu de ticks UK100": 24.789224664224665,
-     "pas de seance principale CA60": 29.32520582647245,
-     "hors du calendrier embarque": 33.96118331476668,
-     "prix constant": 26.907641561297417,
-     "presque constant": 38.718244190894964,
-     "zeros": 33.9106456855792,
-     "enormes": 32.72691428120811,
-     "minuscules": 44.041753180565514,
-     "ordres de grandeur melanges": 36.209976347654184,
-     "historique de 1 bougies": 4.0,
-     "historique de 2 bougies": 3.5,
-     "historique de 16 bougies": 1.5,
-     "historique de 400 bougies": 5.7175
+     "hasard USTEC 2024-02-20": 27.58389930606821,
+     "hasard DE30 2023-10-10": 33.61596685523066,
+     "hasard HK50 2022-03-01": 35.64069077172153,
+     "hasard AUS200 2021-09-20": 34.95101251995631,
+     "hasard USTEC 2024-10-14": 29.266126386245816,
+     "peu de ticks UK100": 22.43192918192918,
+     "pas de seance principale CA60": 23.065706143128562,
+     "hors du calendrier embarque": 36.511548458967695,
+     "prix constant": 33.16362993795649,
+     "presque constant": 33.55286001288806,
+     "zeros": 34.8095079787234,
+     "enormes": 35.49791025944326,
+     "minuscules": 46.26014572086527,
+     "ordres de grandeur melanges": 36.022946305644794,
+     "historique de 1 bougies": 6.0,
+     "historique de 2 bougies": 3.0,
+     "historique de 16 bougies": 1.5625,
+     "historique de 400 bougies": 5.5025
     }
    },
    "series": {
@@ -1252,14 +1252,40 @@
     "trou_min": 350633,
     "perdu60": 349732,
     "perdu240": 347032,
-    "autre1": 230113,
-    "autre5": 229486,
-    "autre15": 227989,
-    "autre60": 222234,
-    "avance1": 216062,
-    "avance5": 214742,
-    "avance15": 211799,
+    "autre1": 231454,
+    "autre5": 230815,
+    "autre15": 229304,
+    "autre60": 223499,
+    "avance1": 216156,
+    "avance5": 214827,
+    "avance15": 211880,
     "journees_connues": 1
+   },
+   "table_refusee": {
+    "nom deja pris": "refusee : table des variables, ligne z0 : une autre ligne porte deja ce nom",
+    "nom avec un espace": "refusee : table des variables, ligne ma var : nom impossible en MQL5 : lettres sans accent, chiffres et _, une lettre d'abord, 40 signes au plus",
+    "nom accentue": "refusee : table des variables, ligne ete_é : nom impossible en MQL5 : lettres sans accent, chiffres et _, une lettre d'abord, 40 signes au plus",
+    "nom qui commence par un chiffre": "refusee : table des variables, ligne 1a : nom impossible en MQL5 : lettres sans accent, chiffres et _, une lettre d'abord, 40 signes au plus",
+    "primitive inconnue": "refusee : table des variables, ligne a : primitive inconnue : rien",
+    "fenetre nulle, moyenne": "refusee : table des variables, ligne a : argument 0 : entre 1 et 100000",
+    "fenetre nulle, plus haut": "refusee : table des variables, ligne a : argument 0 : entre 1 et 100000",
+    "fenetre nulle, place": "refusee : table des variables, ligne a : argument 0 : entre 1 et 100000",
+    "fenetre negative, plus bas": "refusee : table des variables, ligne a : argument -5 : entre 1 et 100000",
+    "variation d'avance": "refusee : table des variables, ligne a : argument -1 : entre 0 et 100000",
+    "second indice d'avance": "refusee : table des variables, ligne a : argument 0 : entre 1 et 100000",
+    "pente sur une bougie": "refusee : table des variables, ligne a : argument 1 : entre 2 et 100000",
+    "fenetre demesuree": "refusee : table des variables, ligne a : argument 300000000 : entre 1 et 100000",
+    "argument a virgule": "refusee : table des variables, ligne a : argument 2.5 : un entier est attendu",
+    "argument vrai ou faux": "refusee : table des variables, ligne a : argument True : un entier est attendu",
+    "argument manquant": "refusee : table des variables, ligne a : 1 arguments au lieu de 2",
+    "argument en trop": "refusee : table des variables, ligne a : 2 arguments au lieu de 1",
+    "code inconnu, forme": "refusee : table des variables, ligne a : code 7 : pris dans (0, 1, 2)",
+    "code inconnu, rang": "refusee : table des variables, ligne a : code 9 : pris dans (0, 1, 2, 3)",
+    "code inconnu, niveau": "refusee : table des variables, ligne a : code 5 : pris dans (1, 2, 3)",
+    "unite manquante": "refusee : table des variables, ligne a : 0 unites au lieu de 1",
+    "unite inconnue": "refusee : table des variables, ligne a : unite u46 : a definir plus haut dans la table",
+    "unite nulle": "refusee : table des variables, ligne a : unite 0.0 : un nom, ou un nombre a virgule fini et positif",
+    "unite infinie": "refusee : table des variables, ligne a : unite inf : un nom, ou un nombre a virgule fini et positif"
    },
    "contre_epreuves": {
     "moyenne": {
@@ -1427,11 +1453,11 @@
      "series_essayees": 1
     },
     "autre_variation": {
-     "valeurs_differentes": 94905,
+     "valeurs_differentes": 94748,
      "series_essayees": 1
     },
     "avance_autre": {
-     "valeurs_differentes": 72497,
+     "valeurs_differentes": 70935,
      "series_essayees": 1
     },
     "regle : age maximal d'une bougie connue": {
@@ -1439,7 +1465,15 @@
      "series_essayees": 1
     },
     "regle : trou maximal d'une variation": {
-     "valeurs_differentes": 18573,
+     "valeurs_differentes": 18495,
+     "series_essayees": 1
+    },
+    "regle : cloture provisoire du second indice": {
+     "valeurs_differentes": 7618,
+     "series_essayees": 1
+    },
+    "regle : bougie du second indice qui n'existe pas encore": {
+     "valeurs_differentes": 2636,
      "series_essayees": 1
     },
     "regle : recul maximal": {
@@ -3437,8 +3471,8 @@
       }
      },
      "une_bougie_de_moins": {
-      "meme_valeur": 3245,
-      "manquante": 13096,
+      "meme_valeur": 3227,
+      "manquante": 13114,
       "autre_valeur": 0
      },
      "depart_quelconque": {
@@ -3968,13 +4002,13 @@
       }
      },
      "une_bougie_de_moins": {
-      "meme_valeur": 3885,
-      "manquante": 14257,
+      "meme_valeur": 3869,
+      "manquante": 14273,
       "autre_valeur": 0
      },
      "depart_quelconque": {
-      "meme_valeur": 2206,
-      "manquante": 15936,
+      "meme_valeur": 2205,
+      "manquante": 15937,
       "autre_valeur": 0
      }
     },
@@ -4513,530 +4547,531 @@
    "avenir": {
     "egalites": {
      "z0": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z2": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z3": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z10": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z30": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pos15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pos60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pos240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "larg15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "larg60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "larg240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "comp5_60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "comp15_120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "comp30_240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "score_z20": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "score_z60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "score_z240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_expo20": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_expo60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_expo240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pente15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pente60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "pente240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "etendue_moy14": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "rang_prix240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "rang_etendue120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "rang_ticks60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_moy_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_moyt_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_ouv_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_haut_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_bas_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_clot_veille": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_haut_veille": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_bas_veille": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "gap_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_ouv_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_haut_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_bas_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_moy_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_moyt_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_haut_sp": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_bas_sp": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_clot_sp": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_haut_nuit": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_bas_nuit": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "d_ouv_nuit": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "gap_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z_bruit": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "z_bruit_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "lv_10_45": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "lv_45_360": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "lv_15_360": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "l_sigma_pb": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "cout_sigma": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "corps1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "meche_h1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "meche_b1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "corps5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "meche_h5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "meche_b5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "etendue1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "etendue5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "eff10": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "eff30": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "eff120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "hausses5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "hausses10": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "suite10": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "faux_haut3_30": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "faux_bas3_30": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "faux_haut10_120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "faux_bas10_120": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "vitesse3": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "vitesse15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "etendue_hab5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "spread_hab3": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "deseq1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "deseq5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "deseq15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "min_jour": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "min_heure": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "jour_sem": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "phase": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "min_seance": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "min_depuis_ouv": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "min_avant_ferm": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "trou_min": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "perdu60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "perdu240": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "autre1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "autre5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "autre15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "autre60": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "avance1": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "avance5": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      },
      "avance15": {
-      "valeurs": 1144,
+      "valeurs": 1398,
       "differentes": 0,
       "identique": true
      }
     },
     "triches_vues": {
-     "moyenne qui compte la bougie en cours": 217,
-     "second indice lu dans la minute en cours": 154,
-     "plus haut de la seance, bougie en cours comprise": 48
+     "moyenne qui compte la bougie en cours": 266,
+     "second indice lu avec un tick que l'avenir a juge": 58,
+     "second indice lu dans la minute en cours": 61,
+     "plus haut de la seance, bougie en cours comprise": 53
     }
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 16:41",
-   "duree_totale_s": 497
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:43",
+   "duree_totale_s": 567
   },
   "ticks": {
    "graine": 20270102,
@@ -5051,10 +5086,10 @@
    },
    "mt5": {
     "build_mt5": 6415,
-    "duree_mt5_s": 23.1,
+    "duree_mt5_s": 32.2,
     "avertissements": 0,
     "us_par_bougie_table_entiere": 0.0,
-    "us_par_tick": 0.07973
+    "us_par_tick": 0.04333
    },
    "decision": {
     "decisions": 4152,
@@ -5188,6 +5223,16 @@
      "differentes": 0,
      "identique": true
     },
+    "Python contre MQL5, cp": {
+     "valeurs": 4153,
+     "differentes": 0,
+     "identique": true
+    },
+    "Python contre MQL5, tj": {
+     "valeurs": 4153,
+     "differentes": 0,
+     "identique": true
+    },
     "Python contre MQL5, decision t": {
      "valeurs": 4152,
      "differentes": 0,
@@ -5213,27 +5258,1097 @@
     "plus haut du milieu au tick (pas celui de la seconde)": 1106,
     "doublon garde": 6665,
     "retour du pic juge deux fois plus large": 11,
-    "pic juge sur 60 s": 731,
-    "spread nul accepte": 3143,
-    "prix entier coupe au lieu d'arrondi": 8288,
+    "pic juge sur 60 s": 737,
+    "spread nul accepte": 3152,
+    "prix entier coupe au lieu d'arrondi": 8904,
     "premier tick compare a la bougie d'avant": 4129,
     "spread moyen en deux divisions": 889,
     "decision prise sur un tick suspect": 1,
     "tick suspect juge au double du seuil": 66,
-    "minute comptee en temps ecoule": 45
+    "cloture provisoire oubliee": 18,
+    "cloture provisoire avec le tick suspect": 18,
+    "minute comptee en temps ecoule": 49
    },
    "depart_quelconque": {
     "departs": 400,
     "deuxieme_bougie_differente": 0,
+    "premiere_bougie_absente_du_calcul_entier": 0,
     "a_partir_de_la_troisieme": {
      "valeurs": 80931,
      "differentes": 0,
      "identique": true
     }
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 16:42",
-   "duree_totale_s": 54
+   "second_indice": {
+    "bougies": 15829,
+    "bougies_second_indice": 15936,
+    "pics_du_second_indice": 742,
+    "decisions": 15829,
+    "mt5": {
+     "build_mt5": 6415,
+     "duree_mt5_s": 30.8,
+     "avertissements": 0,
+     "us_par_bougie_table_entiere": 29.073599090277337,
+     "us_par_tick": 0.35756666666666664
+    },
+    "second_indice_provisoire": {
+     "decisions": 4330,
+     "dont_la_cloture_connue_n_est_pas_la_definitive": 4119,
+     "dont_la_bougie_n_existait_pas_encore": 1589
+    },
+    "chaine_complete": {
+     "z0": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z2": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z3": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z10": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z30": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp5_60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp15_120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp30_240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z20": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo20": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_moy14": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_prix240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_etendue120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_ticks60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_veille": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_veille": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_veille": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_sp": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_sp": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_sp": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_nuit": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_nuit": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_nuit": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_10_45": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_45_360": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_15_360": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "l_sigma_pb": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "cout_sigma": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff10": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff30": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses10": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "suite10": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut3_30": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas3_30": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut10_120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas10_120": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse3": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_hab5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "spread_hab3": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_jour": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_heure": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "jour_sem": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "phase": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_seance": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_depuis_ouv": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_avant_ferm": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "trou_min": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu240": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre60": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance1": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance5": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance15": {
+      "valeurs": 15829,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "avenir_des_ticks": {
+     "z0": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z2": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z3": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z10": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z30": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp5_60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp15_120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp30_240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z20": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo20": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_moy14": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_prix240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_etendue120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_ticks60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_veille": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_veille": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_veille": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_sp": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_sp": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_sp": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_nuit": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_nuit": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_nuit": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_10_45": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_45_360": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_15_360": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "l_sigma_pb": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "cout_sigma": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff10": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff30": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses10": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "suite10": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut3_30": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas3_30": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut10_120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas10_120": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse3": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_hab5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "spread_hab3": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_jour": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_heure": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "jour_sem": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "phase": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_seance": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_depuis_ouv": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_avant_ferm": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "trou_min": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu240": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre60": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance1": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance5": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance15": {
+      "valeurs": 240,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "contre_epreuves": {
+     "dernier tick du second indice juge par l'avenir": 18927,
+     "bougie d'un seul tick suspect lue quand meme": 18927,
+     "avenir des ticks : cloture definitive du second indice": 106
+    },
+    "depart_sur_un_pic": {
+     "departs": 119,
+     "deuxieme_bougie_differente": 35,
+     "premiere_bougie_absente_du_calcul_entier": 119,
+     "a_partir_de_la_troisieme": {
+      "valeurs": 298929,
+      "differentes": 0,
+      "identique": true
+     }
+    }
+   },
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:45",
+   "duree_totale_s": 160
   },
   "vrais": {
    "USTEC": {
@@ -5255,10 +6370,10 @@
     },
     "mt5": {
      "build_mt5": 6415,
-     "duree_mt5_s": 21.1,
+     "duree_mt5_s": 18.0,
      "avertissements": 0,
-     "us_par_bougie_table_entiere": 49.18263222632226,
-     "us_par_tick": 0.12485743050904584
+     "us_par_bougie_table_entiere": 36.3960475604756,
+     "us_par_tick": 0.09131686288340299
     },
     "egalites": {
      "laboratoire contre Python, t": {
@@ -5407,6 +6522,16 @@
       "identique": true
      },
      "Python contre MQL5, sd": {
+      "valeurs": 60975,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, cp": {
+      "valeurs": 60975,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, tj": {
       "valeurs": 60975,
       "differentes": 0,
       "identique": true
@@ -5953,6 +7078,11 @@
       "differentes": 0,
       "identique": true
      }
+    },
+    "second_indice_provisoire": {
+     "decisions": 0,
+     "dont_la_cloture_connue_n_est_pas_la_definitive": 0,
+     "dont_la_bougie_n_existait_pas_encore": 0
     },
     "valeurs_presentes": {
      "z0": 59674,
@@ -6087,10 +7217,10 @@
     },
     "mt5": {
      "build_mt5": 6415,
-     "duree_mt5_s": 17.8,
+     "duree_mt5_s": 18.0,
      "avertissements": 0,
-     "us_par_bougie_table_entiere": 37.07784524097009,
-     "us_par_tick": 0.2140427664121353
+     "us_par_bougie_table_entiere": 35.4649153068617,
+     "us_par_tick": 0.22437591273699042
     },
     "egalites": {
      "laboratoire contre Python, t": {
@@ -6239,6 +7369,16 @@
       "identique": true
      },
      "Python contre MQL5, sd": {
+      "valeurs": 57974,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, cp": {
+      "valeurs": 57974,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, tj": {
       "valeurs": 57974,
       "differentes": 0,
       "identique": true
@@ -6785,6 +7925,11 @@
       "differentes": 0,
       "identique": true
      }
+    },
+    "second_indice_provisoire": {
+     "decisions": 0,
+     "dont_la_cloture_connue_n_est_pas_la_definitive": 0,
+     "dont_la_bougie_n_existait_pas_encore": 0
     },
     "valeurs_presentes": {
      "z0": 56673,
@@ -6919,10 +8064,10 @@
     },
     "mt5": {
      "build_mt5": 6415,
-     "duree_mt5_s": 16.7,
+     "duree_mt5_s": 20.3,
      "avertissements": 0,
-     "us_par_bougie_table_entiere": 32.80975259135961,
-     "us_par_tick": 0.2444594950144709
+     "us_par_bougie_table_entiere": 41.103313913898766,
+     "us_par_tick": 0.3377504644390267
     },
     "egalites": {
      "laboratoire contre Python, t": {
@@ -7071,6 +8216,16 @@
       "identique": true
      },
      "Python contre MQL5, sd": {
+      "valeurs": 52869,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, cp": {
+      "valeurs": 52869,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, tj": {
       "valeurs": 52869,
       "differentes": 0,
       "identique": true
@@ -7618,6 +8773,11 @@
       "identique": true
      }
     },
+    "second_indice_provisoire": {
+     "decisions": 0,
+     "dont_la_cloture_connue_n_est_pas_la_definitive": 0,
+     "dont_la_bougie_n_existait_pas_encore": 0
+    },
     "valeurs_presentes": {
      "z0": 51568,
      "z1": 51568,
@@ -7731,6 +8891,852 @@
     },
     "bougies_dont_le_haut_ou_le_bas_n_est_pas_celui_du_milieu_au_tick": 90,
     "ecart_max_points": 0.09500000000025466
+   },
+   "UK100": {
+    "indice": "UK100",
+    "mois": [
+     "2020-03"
+    ],
+    "second_indice": "AUS200",
+    "ticks": 946208,
+    "ticks_second_indice": 650266,
+    "bougies": 29562,
+    "comptes": {
+     "doublons": 0,
+     "spreads_invalides": 0,
+     "pics": 0,
+     "desordre": 0,
+     "decisions_retardees": 7
+    },
+    "mt5": {
+     "build_mt5": 6415,
+     "duree_mt5_s": 18.1,
+     "avertissements": 0,
+     "us_par_bougie_table_entiere": 39.34747310736757,
+     "us_par_tick": 0.16419328519733506
+    },
+    "egalites": {
+     "laboratoire contre Python, t": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python, o": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python, h": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python, l": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python, c": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python, n": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, t": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, o": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, h": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, l": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, c": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "laboratoire contre Python mois par mois, n": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, t": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, n": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, hau": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, bai": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, sm": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, sx": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "seconde ecriture contre Python, sd": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, t": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, o": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, h": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, l": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, c": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, n": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, hau": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, bai": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, sm": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, sx": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, sd": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, cp": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, tj": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, decision t": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, decision o": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, decision ms": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "Python contre MQL5, comptes": {
+      "valeurs": 5,
+      "differentes": 0,
+      "identique": true
+     },
+     "decision du robot = ouverture de la bougie du laboratoire": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "chaine_complete": {
+     "z0": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z2": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z3": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z10": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z30": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pos240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "larg240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp5_60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp15_120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "comp30_240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z20": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_z240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo20": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_expo240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "pente240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_moy14": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_prix240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_etendue120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "rang_ticks60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_veille": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_veille": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_veille": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moy_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_moyt_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_sp": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_sp": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_clot_sp": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_haut_nuit": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_bas_nuit": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "d_ouv_nuit": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "gap_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "z_bruit_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_10_45": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_45_360": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "lv_15_360": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "l_sigma_pb": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "cout_sigma": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "corps5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_h5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "meche_b5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff10": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff30": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "eff120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "hausses10": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "suite10": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut3_30": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas3_30": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_haut10_120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "faux_bas10_120": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse3": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "vitesse15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "etendue_hab5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "spread_hab3": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "deseq15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_jour": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_heure": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "jour_sem": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "phase": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_seance": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_depuis_ouv": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "min_avant_ferm": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "trou_min": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "perdu240": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "autre60": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance1": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance5": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     },
+     "avance15": {
+      "valeurs": 29562,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "second_indice_provisoire": {
+     "decisions": 19,
+     "dont_la_cloture_connue_n_est_pas_la_definitive": 14,
+     "dont_la_bougie_n_existait_pas_encore": 1
+    },
+    "valeurs_presentes": {
+     "z0": 28261,
+     "z1": 28261,
+     "z2": 28261,
+     "z3": 28261,
+     "z5": 28261,
+     "z10": 28261,
+     "z15": 28261,
+     "z30": 28261,
+     "z60": 28261,
+     "z120": 28261,
+     "z240": 28261,
+     "pos15": 29547,
+     "pos60": 29502,
+     "pos240": 29322,
+     "larg15": 28261,
+     "larg60": 28261,
+     "larg240": 28261,
+     "comp5_60": 29502,
+     "comp15_120": 29442,
+     "comp30_240": 29322,
+     "score_z20": 29542,
+     "score_z60": 29502,
+     "score_z240": 29322,
+     "d_expo20": 28261,
+     "d_expo60": 28261,
+     "d_expo240": 27162,
+     "pente15": 28261,
+     "pente60": 28261,
+     "pente240": 28261,
+     "etendue_moy14": 28261,
+     "rang_prix240": 29321,
+     "rang_etendue120": 29441,
+     "rang_ticks60": 29501,
+     "d_moy_jour": 28208,
+     "d_moyt_jour": 28208,
+     "d_ouv_jour": 28208,
+     "d_haut_jour": 28208,
+     "d_bas_jour": 28208,
+     "d_clot_veille": 26846,
+     "d_haut_veille": 26846,
+     "d_bas_veille": 26846,
+     "gap_jour": 28208,
+     "d_ouv_seance": 10704,
+     "d_haut_seance": 10704,
+     "d_bas_seance": 10704,
+     "d_moy_seance": 10704,
+     "d_moyt_seance": 10704,
+     "d_haut_sp": 27160,
+     "d_bas_sp": 27160,
+     "d_clot_sp": 27160,
+     "d_haut_nuit": 27139,
+     "d_bas_nuit": 27139,
+     "d_ouv_nuit": 27139,
+     "gap_seance": 10194,
+     "z_bruit": 3557,
+     "z_bruit_jour": 9397,
+     "lv_10_45": 28261,
+     "lv_45_360": 28261,
+     "lv_15_360": 28521,
+     "l_sigma_pb": 28261,
+     "cout_sigma": 28261,
+     "corps1": 29561,
+     "meche_h1": 29561,
+     "meche_b1": 29561,
+     "corps5": 29557,
+     "meche_h5": 29557,
+     "meche_b5": 29557,
+     "etendue1": 28261,
+     "etendue5": 28261,
+     "eff10": 29551,
+     "eff30": 29531,
+     "eff120": 29441,
+     "hausses5": 29557,
+     "hausses10": 29552,
+     "suite10": 29552,
+     "faux_haut3_30": 28261,
+     "faux_bas3_30": 28261,
+     "faux_haut10_120": 28261,
+     "faux_bas10_120": 28261,
+     "vitesse3": 14747,
+     "vitesse15": 14747,
+     "etendue_hab5": 14747,
+     "spread_hab3": 14747,
+     "deseq1": 29561,
+     "deseq5": 29557,
+     "deseq15": 29547,
+     "min_jour": 29562,
+     "min_heure": 29562,
+     "jour_sem": 29562,
+     "phase": 29562,
+     "min_seance": 11214,
+     "min_depuis_ouv": 26019,
+     "min_avant_ferm": 26019,
+     "trou_min": 29561,
+     "perdu60": 29502,
+     "perdu240": 29322,
+     "autre1": 27801,
+     "autre5": 27638,
+     "autre15": 27211,
+     "autre60": 25866,
+     "avance1": 27742,
+     "avance5": 27495,
+     "avance15": 27050
+    },
+    "decision": {
+     "decisions": 29562,
+     "bougies_sans_decision": 0,
+     "retard_le_plus_grand_ms": 2287,
+     "decisions_plus_d_une_seconde_apres_le_premier_tick": 1
+    },
+    "bougies_dont_le_haut_ou_le_bas_n_est_pas_celui_du_milieu_au_tick": 18,
+    "ecart_max_points": 0.07000000000061846
    },
    "filtre_du_laboratoire_sur_toute_la_zone_de_recherche": {
     "AUS200": {
@@ -7864,9 +9870,9 @@
      ]
     }
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 17:00",
-   "duree_totale_s": 1030
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:49",
+   "duree_totale_s": 216
   },
   "annees": {
    "indice": "DE30",
@@ -7912,7 +9918,7 @@
    "bougies": 985931,
    "bougies_second_indice": 1004040,
    "journees": 766,
-   "duree_s": 170,
+   "duree_s": 178,
    "depart_a_froid": {
     "instants": 350,
     "valeurs_presentes": 32977,
@@ -8963,49 +10969,53 @@
      }
     }
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 17:03",
-   "duree_totale_s": 181
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:52",
+   "duree_totale_s": 208
   },
   "vitesse": {
-   "compilation_s": 10.1,
+   "compilation_s": 13.9,
    "mois": {
     "bougies": 28249,
-    "secondes": 2.21,
-    "us_par_bougie": 78.3,
+    "secondes": 2.14,
+    "us_par_bougie": 75.6,
     "memoire_des_colonnes_mo": 23.3
    },
    "six_ans": {
     "bougies": 2098555,
-    "secondes": 179.9,
-    "us_par_bougie": 85.7,
+    "secondes": 182.7,
+    "us_par_bougie": 87.1,
     "memoire_si_toutes_les_colonnes_sont_gardees_mo": 1729,
     "memoire_ajoutee_par_le_calcul_mo": 71,
-    "bougies_des_deux_indices_mo": 537,
+    "bougies_des_deux_indices_mo": 604,
     "bougies_par_morceau": 100000
    },
    "lignes_les_plus_lentes_us_par_bougie": {
-    "n_expo240": 6.1,
-    "z_bruit_jour": 4.21,
-    "u45": 3.39,
-    "vitesse3": 3.37,
-    "etendue_hab5": 3.3,
-    "vitesse15": 3.28,
-    "spread_hab3": 3.26,
-    "avance15": 2.46,
-    "avance1": 2.45,
-    "avance5": 2.37,
-    "n_bas_veille": 2.31,
-    "n_haut_veille": 2.27
+    "n_expo240": 5.6,
+    "z_bruit_jour": 4.31,
+    "vitesse15": 3.59,
+    "etendue_hab5": 3.51,
+    "vitesse3": 3.47,
+    "spread_hab3": 3.44,
+    "u45": 3.22,
+    "avance15": 2.55,
+    "avance5": 2.54,
+    "avance1": 2.5,
+    "n_haut_veille": 2.3,
+    "n_bas_veille": 2.28
    },
-   "code": "ed6f1053d79165d9",
-   "date": "2026-12-22 17:06",
-   "duree_totale_s": 204
+   "code": "0b04e770719060f9",
+   "date": "2026-12-22 18:56",
+   "duree_totale_s": 211
   }
  },
  "controle_du_juge": {
-  "mesures_jugees": 1447,
-  "abimees_et_effacees": 1447,
+  "mesures_jugees": 1802,
+  "abimees_reduites_et_effacees": 1802,
+  "autres_exigences_abimees": [
+   20,
+   20
+  ],
   "non_vues": []
  },
  "ne_tient_pas": [],
