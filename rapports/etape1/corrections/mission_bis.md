@@ -14,7 +14,7 @@ leurs fichiers ni à leurs familles de pièges ; dans `outils/rejouer_ticks.py`,
 `outils/causalite.py`, `labo/marche.py` (textes d'explication et, si c'est indispensable, une petite fonction d'accès ; aucun calcul
 existant ne change), `outils/reproduire.py`, `outils/temoin.py`, `outils/stabilite.py`, `outils/rejouer_ticks.py` (point 3 seulement),
 `outils/boucle.py`, `outils/score.py` (commande et notice seulement), `labo/banc/jeu.py`, `outils/qualite_donnees.py`,
-`rapports/.gitignore` (à créer), `outils/tests_pieges.py` (pièges des familles D, F et I liés à tes points), et ton rapport
+`rapports/.gitignore` (à créer), `outils/tests_pieges.py` (pièges des familles A, D, F et I liés à tes points), et ton rapport
 `rapports/etape1/corrections/bis.md`.
 
 ## Points à traiter
@@ -53,6 +53,23 @@ existant ne change), `outils/reproduire.py`, `outils/temoin.py`, `outils/stabili
 7. **Témoin et pertes rares** (note du correcteur « compteur ») : vérifie par un essai que le témoin au hasard couvre le cas d'une
    stratégie dont les pertes sont trop rares pour figurer dans les journées jugées ; si ce n'est pas le cas, propose la correction
    la plus simple dans `outils/temoin.py`, avec son piège.
+
+8. **Levier par indice (décision D065, écrit par le chef de projet : à relire et à piéger).** `score.levier_du_compte(indice)`
+   et `score.levier_de_taille(indice)` lisent `levier_retenu` dans `labo/config/indices_fusion.json` (20 pour les neuf
+   grands indices, 10 pour HK50, NETH25, CA60, E35, CHINAH). Relis ces deux fonctions, ajoute à la commande
+   `outils/score.py` une option `--indice` (le levier du juge devient celui de l'indice) et écris le piège en famille A :
+   les 14 indices et les symboles du laboratoire rendent la bonne valeur ; un indice inconnu, un levier absent, en texte,
+   en booléen, nul ou au-dessus de 20 est une erreur ; une liste d'un petit indice exposée à 15 fois le capital est refusée
+   avec `levier_max=score.levier_du_compte("HK50")` et acceptée sur NAS100.
+9. **Témoin (`outils/temoin.py`), note de l'équipe « silence ».** Le rapport donne aussi le nombre d'ordres exécutés des
+   témoins ; `trades_moyens` ne se compare plus au nombre d'ordres de la stratégie (des ordres simultanés sont réunis en un
+   trade). Vérifie par un essai, corrige si c'est fondé.
+10. **Machine à boucles, note du réparateur « pièces ».** `boucle.compte_essais` compte encore la relance, un autre jour, d'un
+    regard déjà inscrit sur la zone de contrôle : un même jugement refait ne doit pas compter un regard de plus.
+
+Précisions : le point 4 est à moitié fait (`labo/banc/jeu.py` passe déjà `indice=sym`, reste `outils/qualite_donnees.py`).
+Pour la famille D, pars de ce que l'équipe « silence » a déjà réparé dans ta base (constante `FIN_JUGEE`, pièges D8 et D17 à
+D19, fonction `_ordres_des_temoins`) : ne le refais pas.
 
 ## Limites
 - Chaque point a son piège, qui RATE sur le code d'avant. Familles à garder entièrement attrapées : D, F, I (lourdes : derrière

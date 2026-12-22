@@ -141,6 +141,33 @@ Rapports à lire en plus des six premiers : `silence.md` et `bis.md` s'ils sont 
 **Fichiers en plus dans ta liste** : `outils/verif_mt5.py` et `outils/empreintes.py`, pour les deux retouches dites ci-dessus
 seulement. Tout le reste des juges de la vague 1 reste hors de ta liste.
 
+## Compléments après la réunion de « pièces » et le rapport « silence » (font partie de ta mission)
+
+Lis d'abord `rapports/etape1/corrections/pieces.md` (section « Après la contre-vérification ») et `silence.md` : ils disent
+ce que leurs juges exigent maintenant de la porte.
+
+- **Levier par indice (décision D065).** `score.levier_du_compte(indice)` rend 20 pour les neuf grands indices et 10 pour
+  HK50, NETH25, CA60, E35 et CHINAH (champ `levier_retenu` de `labo/config/indices_fusion.json`). La fiche du champion
+  nomme son indice ; la porte, le verdict final et la vérification de livraison relancent `score.calculer` avec
+  `levier_max=score.levier_du_compte(indice)`. Piège G : un champion d'un petit indice dont l'exposition dépasse 10 fois le
+  capital est refusé, le même sur un grand indice passe.
+- **Stabilité.** `stabilite.juger` exige maintenant `symbole` et `decisions_controle` (.npz) dans son entrée : la fiche du
+  champion les donne. La porte inscrit le regard une seule fois, puis relance avec `noter_regard=False` ; elle exige
+  `regard_inscrit`, `memes_ordres_que_ses_decisions`, et lance aussi la causalité sur la zone de contrôle pour exiger
+  `sha256_decisions` = `sha256_decisions_controle` (c'est ce qui prouve que la liste de contrôle vient du bot).
+- **Voisins et liste de contrôle.** La fiche du champion donne la commande qui refait chaque liste de voisin et la liste de
+  contrôle ; la porte les fait relancer par `outils/reproduire.py` (un voisin recopié et à peine retouché ne se voit que là).
+- **Reproductibilité.** Pendant une relance, `reproduire.py` déplace le dossier `.git` et le coffre : la porte appelle
+  toujours la remise en place (même après une erreur), refuse de commencer si une relance précédente n'a pas tout remis, et
+  ne lance rien d'autre dans le projet pendant ce temps.
+- **Silences.** La porte compare le nombre d'ordres marqués `silence` dans la liste du champion au champ
+  `silences_imprevus_traverses.moteur_rapide.ordres` du rapport de rejeu au tick. `outils/verdict_final.py` : la liste du
+  testeur MT5 doit porter la colonne `silence` calculée à partir des cotations du testeur (sinon un arrêt de la source
+  ferait refuser la liste finale) ; dis dans ton rapport ce que l'export de l'EA devra écrire pour cela (étape 9).
+- **Même décisions partout.** La même `sha256_decisions` dans le témoin, la causalité et le rejeu au tick ; `n_variantes`
+  au moins égal au compteur (`essais.nombre_variantes`) ; `tirages_du_juge` exigé par `outils/verdict_final.py` ; bornes
+  des réglages au format `{cote, raison}`.
+
 ## Limites
 
 - Tu ne modifies pas les juges de la vague 1 (score, stats, comparer, essais, boucle, interdits, scellé, empreintes, témoin,
