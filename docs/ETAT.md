@@ -1,8 +1,8 @@
 # ÉTAT DU PROJET ScalpIA — à relire après chaque coupure ou compaction
 
-**Dernière mise à jour : 2026-12-19, vers 05:40 UTC (session 1, suite)**
+**Dernière mise à jour : 2026-12-22, vers 03:15 UTC (session 1, reprise après la limite d'usage et un redémarrage de la machine)**
 
-## Étape en cours : 1 (fin : dernière relecture, gel des juges, porte 1) — étape 2 préparée en avance
+## Étape en cours : 1 (fin : corrections demandées par la relecture finale, puis gel des juges et porte 1) — étape 2 préparée en avance
 
 ### Rituel de reprise
 1. Relire `docs/REGLES.md`, puis les fiches `docs/fiches/etape_01.md` et `etape_02.md`.
@@ -17,16 +17,26 @@
 - MT5 build 6415 sous Wine (`/opt/mt5_scalpia`) : compilation réelle par MetaEditor ; testeur en mode « calculs mathématiques ». Miroir MQL5 du moteur au tick (version 1.10) : **300 000 ordres identiques au bit près** sur 25 essais, 26 règles changées exprès toutes vues (`rapports/etape1/verif_mt5_rejeu.json`). Testeur d'ordres officiel : 4 modes refusés sans compte (`rapports/etape1/mt5_tentatives/`) → pièce `rapports/etape1/verif_mt5.json` = `NON_VERIFIE_DANS_MT5`.
 - 33 juges (liste dans `outils/empreintes.py`), dont le nouveau `outils/rejouer_ticks.py` (rejeu au tick des champions, exigé par les portes 4 à 8).
 - Pièges : 121 erreurs volontaires, toutes attrapées (`rapports/etape1/pieges.json`, à refaire après chaque retouche d'un juge).
-- Porte 1 aujourd'hui : 6 lignes vraies sur 9. Restent : pièges avec les juges définitifs, relecture finale, gel des empreintes.
+- Relecture finale faite (six rapports dans `rapports/etape1/relecture/`) : **avis unanime « ne pas geler en l'état »**. Défauts à corriger : A01–A23 et N01–N04 (machine), N101–N109 et N201–N208 (moteur), T101–T114 et T201–T207 (statistiques), plus les remarques S/M/P restées « partielles ».
+- Déjà corrigé et enregistré : marché ancré au mois (D055, pièges D26-D27), rejeu au tick mois par mois, fin utilisable d'une décision par l'horaire habituel de la source (D056, N104/N206 ; pièges D5, D28), jeu de données v3 (D057, à reconstruire).
 
-### En route
-- Relecture finale par sous-agents (lecture seule) : critique « machine » (boucles, portes, scellé, interdits, empreintes) + contre-vérification, et vérification que chaque remarque S01–S23 et M01–M22 est bien corrigée. Rapports attendus dans `rapports/etape1/relecture/`. **Ne pas modifier les juges avant la fin de cette relecture.**
+### En route — campagne de corrections (sous-agents correcteurs sur Opus, chacun dans son espace git)
+- Consignes et missions : `rapports/etape1/corrections/CONSIGNES.md`, `mission_<nom>.md`. Rapports attendus : `rapports/etape1/corrections/<nom>.md`.
+- Espaces de travail (dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/wt/<nom>`, branches locales `corr/<nom>`, base `e15591f`) :
+  `compteur` (score, stats, comparer, essais, puis `boucles` pour la machine à boucles), `interdits`, `scelle` (gardien, empreintes), `pieces` (témoin, causalité, stabilité, reproductibilité), `moteur` (rejeu au tick, calibrage, pièges C ; à lancer après l'enregistrement de D056).
+- Chaque mission : correcteur → contre-vérificateur au contexte neuf → réparateur. Les calculs lourds passent par le verrou `flock /tmp/claude-0/s/414212951476/scratchpad/lourd.lock` (la machine a redémarré une fois par saturation de la mémoire).
+- Si la machine redémarre : le travail non enregistré des correcteurs reste dans leurs espaces (`git status`) ; relancer le flux avec les mêmes consignes « REPRISE » (script du flux : `scalpia-corrections-juges-vague-1-reprise`).
 
 ### Prochaines actions
-1. Appliquer ce que la relecture finale trouve ; écrire `rapports/etape1/relecture_juges.json` (liste des rapports, statut et preuve de chaque remarque).
-2. Relancer les pièges ; `python outils/empreintes.py geler --motif "fin de l'étape 1"` ; `python outils/porte.py 1` doit rendre 0 ; écrire `docs/ETAPES.md`.
-3. Étape 2 : brancher le compteur d'essais et le regard déclaré dans les bancs (`labo/banc/`), relancer `python3 -m labo.banc.etape2 mesures|signaux|ia` sur le jeu de données version 2 pour les 13 indices, écrire le classement (`rapports/etape2/classement.json`), tours dans `outils/boucle.py`, stabilité, défi, reproductibilité, porte 2.
-4. Reprendre la bibliographie (2 familles + `docs/recherche/SYNTHESE.md`) pour l'étape 3 et remplir `docs/IDEES.md`.
+1. Réunir les branches `corr/*` dans la branche de travail (conflits attendus dans `outils/tests_pieges.py` : une famille de pièges par correcteur) ; ajouter les nouveaux fichiers à la liste des juges.
+2. Vague 2 : les portes (`outils/porte.py`, `verifier_livraison.py`, `verdict_final.py`, pièges G) — la porte relance elle-même les juges à partir de `rapports/etape<N>/champion.json` au lieu de croire des pièces écrites ; mission à écrire d'après les rubriques « à faire ailleurs » des rapports de la vague 1.
+3. Tout relancer avec les juges définitifs : batterie complète des pièges (`python3 outils/tests_pieges.py`, environ 12 minutes), les deux calibrages du moteur (environ 40 minutes), `python3 outils/verif_mt5.py` (puis `git checkout outils/mt5/essai/EssaiMinimal.ex5`), `labo/mesures/stop_cache.py`, `labo/mesures/niveau_prudent.py`, jeu de données v3 (`python3 -m labo.banc.jeu construire ...`) et sa vérification contre le moteur.
+4. Écrire `rapports/etape1/relecture_juges.json` (chaque remarque : `corrigee` ou `ecartee`, avec sa preuve) ; `python3 outils/empreintes.py geler --motif "fin de l'étape 1"` ; `python3 outils/porte.py 1` doit rendre 0 ; écrire `docs/ETAPES.md`, `docs/DECISIONS.md` (D052 et suivantes), `docs/TABLEAU_DE_BORD.md`.
+5. Étape 2 : adapter le banc (`labo/banc/etape2.py`, variantes dans `labo/banc/variantes/`) aux juges corrigés (compteur d'essais, « point de départ », même période), écrire `labo/banc/tour_etape2.py`, mesures + tours de boucle (au moins 5 tours et 3 familles), classement, stabilité, défi par un sous-agent, porte 2.
+6. Reprendre la bibliographie (2 familles + `docs/recherche/SYNTHESE.md`, flux `scalpia-recherche-bibliographique`, sur Opus) pour l'étape 3 et remplir `docs/IDEES.md`.
+
+### Économie d'usage
+- La limite hebdomadaire du modèle principal a été atteinte le 2026-12-19 (reprise le 2026-12-22). Règle depuis : le travail bien spécifié et toutes les relectures vont à des sous-agents Opus ; le fil principal décide, réunit et vérifie.
 
 ### Promis au propriétaire, à construire aux étapes 9 à 11
 - `MesureCompte.mq5` (caractéristiques réelles, spread par heure, ping), `ExporterTicks.mq5` (ticks du courtier, utile pour le CA60), outil de comparaison « testeur officiel MT5 contre moteur » : voir `docs/A_FAIRE_PAR_MOI.md`.
