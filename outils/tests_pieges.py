@@ -1277,6 +1277,26 @@ def _liste(m: dict, o: dict, pm: dict, fraction: float = 1.0) -> tuple[dict, pd.
     return {k: v[pris] for k, v in o.items()}, moteur.vers_table(res, o, fraction=fraction, selection=pris, sec=m["sec"])
 
 
+def _ordres_des_temoins(m: dict, op: dict, periode, jours: np.ndarray, pm: dict, n_tirages: int = 10) -> list[float]:
+    """Ordres exécutés en moyenne par les deux témoins. Leurs positions peuvent se chevaucher, et le juge réunit alors plusieurs
+    ordres en un seul trade : on compte les ordres reçus par le juge du score, pas les trades."""
+    moyennes, vrai = [], score.calculer
+    for i, mode in enumerate(("jour_et_sens", "jour_seul")):
+        vus = []
+
+        def compter(tab, *a, **k):
+            vus.append(len(tab))
+            return vrai(tab, *a, **k)
+
+        score.calculer = compter
+        try:
+            temoin.tirer(m, op, jours, mode=mode, graine=GRAINE + i, fraction=1.0, parametres_moteur=pm, periode=periode, n_tirages=n_tirages)
+        finally:
+            score.calculer = vrai
+        moyennes.append(float(np.mean(vus)) if len(vus) == n_tirages else 0.0)
+    return moyennes
+
+
 def _jouer(m: dict, o: dict, periode, jours: np.ndarray, pm: dict, fraction: float = 1.0, n_tirages: int = 200):
     """Note la liste avec le juge du score et la compare aux deux témoins au hasard."""
     op, tab = _liste(m, o, pm, fraction)
@@ -1355,7 +1375,7 @@ def gen_variables_honnetes(m: dict) -> dict:
     return {"t": b["t"], "x": x}
 
 
-def _marche_qui_monte(n_jours: int = 80, graine: int = 11) -> tuple[dict, np.ndarray]:
+def _marche_qui_monte(n_jours: int = 140, graine: int = 11) -> tuple[dict, np.ndarray]:
     """Marché inventé qui monte tous les jours : séance de deux heures (15:00–17:00 UTC), +100 points par séance."""
     rng = np.random.default_rng(GRAINE + graine)
     jours = score._ouvrables(JOUR0, JOUR0 + 2 * n_jours)[:n_jours]
@@ -1856,9 +1876,9 @@ def pieges_hasard_et_futur() -> None:
     piege("D7 le témoin reconnaît un vrai avantage d'entrée (il n'est pas aveugle)", v["bat_le_hasard"] is True and v["avantage_win_rate"] > 0.05,
           f"p = {v['p_valeur']:.4f}, win rate {so.get('win_rate', float('nan')):.3f} contre {v.get('win_rate_temoin_moyen', float('nan')):.3f} au hasard ; "
           f"gain {v.get('gain_strategie_pb', float('nan')):.1f} pb/j contre {v.get('gain_temoin_q95_pb', float('nan')):.1f} pour le meilleur vingtième des témoins")
-    trades_temoin = v["jour_et_sens"]["trades_moyens"], v["jour_seul"]["trades_moyens"]
-    piege("D8 les témoins rejouent à peu près autant de trades que la stratégie", all(abs(x / max(1, so["n_ordres"]) - 1) < 0.10 for x in trades_temoin),
-          f"trades des témoins : {trades_temoin[0]:.0f} et {trades_temoin[1]:.0f} contre {so['n_ordres']} ordres de la stratégie ; "
+    ordres_temoin = _ordres_des_temoins(m, op, periode, jours, pm)
+    piege("D8 les témoins rejouent à peu près autant d'ordres que la stratégie", all(abs(x / max(1, so["n_ordres"]) - 1) < 0.10 for x in ordres_temoin),
+          f"ordres des témoins : {ordres_temoin[0]:.0f} et {ordres_temoin[1]:.0f} contre {so['n_ordres']} ordres de la stratégie ; "
           f"ordres tombés hors des heures admises : {v['jour_et_sens']['ordres_hors_fenetre_moyens']:.0f} en moyenne")
     rh = causalite.verifier(gen_momentum, court)
     piege("D9 une stratégie honnête n'est pas accusée à tort", rh["causal"] is True, f"{rh['n_lignes']} décisions, {rh.get('essais')} essais, {rh.get('n_ecarts')} écart")
@@ -1927,7 +1947,7 @@ def pieges_hasard_et_futur() -> None:
     # --- acheter toujours dans un marché qui monte : aucun talent, le témoin « jour seul » le montre
     mm, jm = _marche_qui_monte()
     per_m = (date_iso(jm[0]), date_iso(jm[-1] + 1))
-    jt = np.sort(np.random.default_rng(GRAINE + 12).choice(jm, size=60, replace=False))       # la stratégie trade 60 journées sur 80
+    jt = np.sort(np.random.default_rng(GRAINE + 12).choice(jm, size=105, replace=False))      # la stratégie trade 105 journées sur 140
     t_dec = (jt[:, None] * 86400 + 15 * 3600 + 300 + 600 * np.arange(11)[None, :]).ravel().astype(np.int64)
     om = {"t_dec": t_dec, "sens": np.ones(t_dec.shape[0], dtype=np.int64), "tp": np.full(t_dec.shape[0], 60.0),
           "sl": np.full(t_dec.shape[0], 60.0), "duree_max": np.full(t_dec.shape[0], 540, dtype=np.int64),
