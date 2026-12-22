@@ -1,6 +1,6 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 20:11 UTC.*
+*Mis à jour : 2026-12-22, vers 20:20 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
@@ -18,7 +18,7 @@
 - Les outils de mesure sont relus par des relecteurs indépendants, puis chaque correction est attaquée par un autre relecteur qui ne l'a pas écrite. Exemples de ce qui a été fermé : gonfler le score en grossissant les ordres ; fabriquer un faux progrès en essayant vingt fois ; cacher un stop ; lire le futur ; garder une perte ouverte.
 - Ces outils sont eux-mêmes testés par environ **300 pièges** (tricheries volontaires). Toute la batterie sera relancée d'un seul tenant sur le code final, juste avant de figer les outils.
 - Un progrès n'est gardé que s'il dépasse ce que le hasard peut fabriquer : plus j'essaie de variantes dans une étape, plus la barre monte. Une idée déjà essayée à une étape précédente ne peut pas revenir comme une idée neuve.
-- La recherche d'idées de l'étape 3 a fini une première passe : **219 idées** d'occasions gardées, tirées de 1 786 pages et études réellement lues, chaque citation rouverte par un vérificateur. Ce qu'elle dit sans fard : aucune source ne montre un scalping fréquent sur CFD d'indice qui gagne après frais sur des données jamais vues ; la taille d'un mouvement se prévoit, son sens très peu ; les occasions se serrent sur le matin et l'après-midi des États-Unis. La recherche continue jusqu'à ce que de nouvelles sources n'apportent plus rien.
+- La recherche d'idées de l'étape 3 a fait dix-huit tours : **256 idées** d'occasions gardées, tirées d'environ 2 760 pages et études réellement lues, chaque citation rouverte par un vérificateur (sur les 37 dernières idées, 7 avaient un chiffre faux : corrigé d'après la source). Ce qu'elle dit sans fard : aucune source ne montre un scalping fréquent sur CFD d'indice qui gagne après frais sur des données jamais vues ; la taille d'un mouvement se prévoit, son sens très peu ; les occasions se serrent sur le matin et l'après-midi des États-Unis. Elle n'est pas encore épuisée : son dernier tour s'est fait sans moteur de recherche (deux moteurs n'ont plus de crédit, et je n'achète rien), donc elle reprend avec le moteur qui répond, jusqu'à deux tours de suite sans idée nouvelle. En parallèle, les 256 idées sont rangées dans un catalogue relié aux mesures du robot, pour choisir à chaque essai l'idée au meilleur gain attendu pour son coût.
 - **Le modèle d'IA pourra être mis dans le fichier du robot sans rien perdre** : essai fait dans le vrai MetaTrader 5, 8 modèles, 240 000 calculs chacun, résultats identiques au dernier chiffre près entre le laboratoire et MT5. Limite : essayé sur une seule machine, et les prix de votre courtier ne sont pas encore comparés à ceux du laboratoire.
 - **Les calculs du robot seront les mêmes que ceux du laboratoire** : les heures de marché, les bougies d'une minute et 103 mesures du marché ont été écrites deux fois (pour le laboratoire et pour MetaTrader 5) et comparées dans le vrai MT5 : 1 802 comparaisons, aucune différence, même au dernier chiffre. Un relecteur indépendant y a trouvé un vrai défaut (une mesure qui lisait un prix arrivé après la décision) : corrigé. Limite : sans compte, je n'ai pas pu vérifier l'heure du serveur de votre courtier ni le retard possible des prix d'un second indice.
 - Les essais faits pendant les répétitions (40 384) sont comptés comme les autres : la barre à passer en tient compte.
@@ -31,7 +31,7 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (122 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (123 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête. En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas) bloque toujours.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.
