@@ -15,25 +15,17 @@ ANNEES = ("DE30", [(y, m) for y in (2022, 2023, 2024) for m in range(1, 13)], "U
 SIX_ANS_JOURS = 2192
 
 
-def second_indice(sym: str, debut: str, fin: str) -> dict:
-    """Bougies du laboratoire du second indice (les variables « autre » ne lisent que les heures et les clotures)."""
-    from labo import barres
-    from labo.donnees import acces
-    m = barres.bougies_m1(acces.charger_milieu(sym, debut, fin, "socle portable : second indice"))
-    n = len(m["t"])
-    return {"t": m["t"], "o": m["o"], "h": m["h"], "l": m["l"], "c": m["c"], "n": m["nt"], "hau": np.zeros(n, np.int64),
-            "bai": np.zeros(n, np.int64), "sm": np.zeros(n), "sx": np.zeros(n), "sd": np.zeros(n)}
-
-
-def lire_annees():
-    """Trois ans de vraies bougies (zone de recherche), un mois de ticks a la fois ; second indice par blocs de trois mois."""
+def lire_annees(verrou):
+    """Trois ans de vraies bougies des deux indices (zone de recherche), un mois de ticks a la fois ; le verrou est rendu tous les six mois."""
     sym, mois, autre = ANNEES
-    b = bougies.du_laboratoire(sym, mois)
-    T = []
-    for q in range(0, len(mois), 3):
-        (y0, m0), (y1, m1) = mois[q], mois[q + 2]
-        T.append(second_indice(autre, f"{y0}-{m0:02d}-01", f"{y1 + (m1 == 12):04d}-{m1 % 12 + 1:02d}-01"))
-    return b, bougies.assembler(T)
+    r = []
+    for s in (sym, autre):
+        morceaux = []
+        for q in range(0, len(mois), 6):
+            with verrou():
+                morceaux.append(bougies.du_laboratoire(s, mois[q:q + 6]))
+        r.append(bougies.assembler(morceaux))
+    return r
 
 
 def annees(b: dict, bT: dict, n_froid: int = 200, n_avenir: int = 60) -> dict:

@@ -14,13 +14,15 @@ Les colonnes sont en float64 des deux cotes. Le second indice (T) est facultatif
 """
 from __future__ import annotations
 
+import math
+import re
 from dataclasses import dataclass
 
 import numpy as np
 from numba import njit
 
 from . import primitives
-from .primitives import PRIMITIVES, Serie
+from .primitives import ARGUMENTS, PRIMITIVES, Serie
 
 
 @dataclass(frozen=True)
@@ -125,18 +127,49 @@ PAR_NOM = {v.nom: v for v in TABLE}
 NOMS = [v.nom for v in TABLE if not v.interne]
 
 
-def _verifier() -> None:
-    if len(PAR_NOM) != len(TABLE):
-        raise ValueError("deux lignes de la table portent le meme nom")
+def _faute(v: Variable, vus: set) -> str:
+    """Ce qui ne va pas dans une ligne de la table (vide : rien). `vus` : les noms des lignes placees au-dessus."""
+    if not isinstance(v.nom, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,39}", v.nom):
+        return "nom impossible en MQL5 : lettres sans accent, chiffres et _, une lettre d'abord, 40 signes au plus"
+    if v.nom in vus:
+        return "une autre ligne porte deja ce nom"
+    if v.primitive not in PRIMITIVES:
+        return f"primitive inconnue : {v.primitive}"
+    nb, _, _ = PRIMITIVES[v.primitive]
+    if len(v.unites) != nb:
+        return f"{len(v.unites)} unites au lieu de {nb}"
+    for u in v.unites:
+        if isinstance(u, str) and u not in vus:
+            return f"unite {u} : a definir plus haut dans la table"
+        if not isinstance(u, str) and not (type(u) is float and math.isfinite(u) and u > 0.0):
+            return f"unite {u!r} : un nom, ou un nombre a virgule fini et positif"
+    permis = ARGUMENTS[v.primitive]
+    if len(v.args) != len(permis):
+        return f"{len(v.args)} arguments au lieu de {len(permis)}"
+    for a, p in zip(v.args, permis):
+        if type(a) is not int:
+            return f"argument {a!r} : un entier est attendu"
+        if isinstance(p, tuple) and a not in p:
+            return f"code {a} : pris dans {p}"
+        if not isinstance(p, tuple) and not p <= a <= ARGUMENT_MAX:
+            return f"argument {a} : entre {p} et {ARGUMENT_MAX}"
+    return ""
+
+
+ARGUMENT_MAX = 100_000              # une fenetre plus longue est une faute de frappe (et 10 fois elle doit tenir dans un int de MQL5)
+
+
+def verifier(table: list) -> None:
+    """Refuse une table dont une ligne lirait la bougie en cours ou l'avenir (fenetre nulle ou negative), un code inconnu, un nom impossible."""
     vus = set()
-    for v in TABLE:
-        nb, _, _ = PRIMITIVES[v.primitive]
-        if len(v.unites) != nb or any(isinstance(u, str) and u not in vus for u in v.unites) or any(type(a) is not int for a in v.args):
-            raise ValueError(f"ligne {v.nom} : unites ou arguments incorrects (une unite doit etre definie plus haut)")
+    for v in table:
+        faute = _faute(v, vus)
+        if faute:
+            raise ValueError(f"table des variables, ligne {v.nom} : {faute}")
         vus.add(v.nom)
 
 
-_verifier()
+verifier(TABLE)
 
 
 # ------------------------------------------------------------------------------------------------------------ Python

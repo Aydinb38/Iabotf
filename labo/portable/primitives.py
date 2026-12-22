@@ -9,7 +9,8 @@ REGLE DES TROUS (une seule, pour toutes les primitives).
   2. Une variation entre deux bougies voisines separees de plus de TROU_MAX_S secondes n'est pas une variation d'une minute : elle ne
      compte pas dans une volatilite (primitives vol_*). Il faut au moins la moitie de variations comptees, sinon valeur manquante.
   3. Quand il faut un prix « a telle heure » (veille a la meme minute, second indice), c'est la derniere bougie connue a cette heure,
-     vieille d'au plus AGE_MAX minutes ; sinon elle manque.
+     vieille d'au plus AGE_MAX minutes ; sinon elle manque. Pour le second indice, « connue » veut dire connue a l'instant de decision : son
+     dernier tick ne compte pas s'il est suspect et pas encore juge par un tick suivant (colonnes cp et tj, voir bougies.py et `vue`).
   4. Une « journee precedente » est une journee de seance qui a au moins une bougie ; les jours sans cotation ne comptent pas.
 
 HISTORIQUE. Quand l'historique manque, la valeur est manquante (NaN), jamais calculee sur moins. La journee de la toute premiere
@@ -38,9 +39,11 @@ PLAFOND = 25.0           # carre d'une variation : au plus PLAFOND fois la varia
 RECUL = 6                # recherche de la derniere seance principale : au plus RECUL journees
 
 # bougies : t debut de la minute (UTC, s) ; o h l c prix milieu ; n ticks ; hau, bai hausses et baisses du prix milieu dans la minute ;
-# sm, sx, sd spread moyen, plus grand, dernier (points). Le reste se deduit de la bougie i et de la bougie i-1 seulement :
+# sm, sx, sd spread moyen, plus grand, dernier (points) ; cp, tj cloture provisoire et minute ou elle cesse de l'etre (bougies.py), lues
+# seulement dans le second indice. Le reste se deduit de la bougie i et de la bougie i-1 seulement :
 # r variation logarithmique c[i-1] -> c[i] ; jour, mj journee et minute de seance ; ph, ms phase et minute de la seance principale.
-BRUTES = ("t", "o", "h", "l", "c", "n", "hau", "bai", "sm", "sx", "sd")
+BRUTES = ("t", "o", "h", "l", "c", "n", "hau", "bai", "sm", "sx", "sd", "cp", "tj")
+ENTIERES = ("t", "n", "hau", "bai", "tj")
 Serie = namedtuple("Serie", ("ind", *BRUTES, "r", "jour", "mj", "ph", "ms"))
 
 
@@ -73,7 +76,7 @@ def _completer(ind, t, c, r, jour, mj, ph, ms):
 def serie(ind: int, b: dict) -> Serie:
     """b : les colonnes BRUTES (bougies.py). ind : heures.numero(indice)."""
     n = len(b["t"])
-    col = {k: np.ascontiguousarray(b[k], np.int64 if k in ("t", "n", "hau", "bai") else np.float64) for k in BRUTES}
+    col = {k: np.ascontiguousarray(b[k], np.int64 if k in ENTIERES else np.float64) for k in BRUTES}
     d = [np.empty(n), *(np.empty(n, np.int64) for _ in range(4))]
     _completer(ind, col["t"], col["c"], *d)
     return Serie(ind, *(col[k] for k in BRUTES), *d)
@@ -284,10 +287,19 @@ def vol_realisee(S, j, K):
     """Racine de la moyenne des carres des variations d'une bougie a la suivante, sur K variations."""
     if j - K - 1 < 0:
         return NAN
+    return vol_jusqu_a(S, j, K, S.r[j - 1])
+
+
+@portable
+def vol_jusqu_a(S, j, K, derniere):
+    """vol_realisee dont la derniere variation est donnee : celle du second indice peut etre provisoire."""
+    if j - K - 1 < 0:
+        return NAN
     s, n = 0.0, 0
     for i in range(j - K, j):
-        if S.t[i] - S.t[i - 1] <= TROU_MAX_S and S.r[i] == S.r[i]:
-            s += S.r[i] * S.r[i]
+        r = S.r[i] if i < j - 1 else derniere
+        if S.t[i] - S.t[i - 1] <= TROU_MAX_S and r == r:
+            s += r * r
             n += 1
     if n * 2 < K:
         return NAN
@@ -673,29 +685,51 @@ def derniere_connue(T, n, limite):
 
 
 @portable
-def variation_horloge(T, n, limite, k, K):
-    """Variation sur k minutes d'horloge jusqu'a la bougie connue a `limite`, en ecarts-types (volatilite realisee sur K x racine(k))."""
-    p = derniere_connue(T, n, limite)
-    q = derniere_connue(T, n, limite - k * 60)
-    if p < 0 or q < 0:
+def vue(T, limite):
+    """Derniere bougie du second indice telle qu'on la connait a l'instant de decision (`limite` : debut de la derniere minute finie) : (son rang,
+    sa cloture). Si son dernier tick est encore suspect, c'est la cloture sans lui ; si la bougie n'existe pas sans lui, la bougie d'avant."""
+    p = premier(T.t, 0, T.t.shape[0], limite + 1) - 1
+    if p < 0:
+        return -1, NAN
+    if T.tj[p] <= limite:
+        return p, T.c[p]
+    if T.cp[p] == T.cp[p]:
+        return p, T.cp[p]
+    return p - 1, (T.c[p - 1] if p > 0 else NAN)
+
+
+@portable
+def variation_horloge(T, p, prix, limite, k, K):
+    """Variation sur k minutes d'horloge jusqu'a la bougie p (cloture `prix`), connue a `limite` et vieille d'au plus AGE_MAX minutes, en
+    ecarts-types (volatilite realisee sur K x racine(k))."""
+    if p < 0 or limite - T.t[p] > AGE_MAX * 60:
         return NAN
-    v = vol_realisee(T, p + 1, K)
+    q = derniere_connue(T, p + 1, limite - k * 60)
+    if q < 0:
+        return NAN
+    v = vol_jusqu_a(T, p + 1, K, ecart_log(prix, T.c[p - 1]) if p > 0 else NAN)
     if not v > 0.0:
         return NAN
-    return propre(ecart_log(T.c[p], T.c[q]) / (v * np.sqrt(float(k))))
+    return propre(ecart_log(prix, T.c[q] if q < p else prix) / (v * np.sqrt(float(k))))
 
 
 @portable
 def autre_variation(S, j, T, k, K):
     """Second indice, REGLE D'ALIGNEMENT : a l'ouverture de la bougie j (minute t[j]), la derniere bougie connue du second indice est la
-    derniere commencee avant t[j], c'est-a-dire a t[j] - 60 au plus tard, et vieille d'au plus AGE_MAX minutes."""
-    return variation_horloge(T, T.t.shape[0], S.t[j] - 60, k, K)
+    derniere commencee avant t[j], c'est-a-dire a t[j] - 60 au plus tard, vieille d'au plus AGE_MAX minutes, et telle qu'on la connait avant
+    t[j] (`vue`)."""
+    limite = S.t[j] - 60
+    p, prix = vue(T, limite)
+    return variation_horloge(T, p, prix, limite, k, K)
 
 
 @portable
 def avance_autre(S, j, T, k, K):
     """Variation du second indice moins celle du premier, memes instants, memes unites : positif si le second a de l'avance."""
-    return propre(variation_horloge(T, T.t.shape[0], S.t[j] - 60, k, K) - variation_horloge(S, j, S.t[j] - 60, k, K))
+    limite = S.t[j] - 60
+    p, prix = vue(T, limite)
+    x = variation_horloge(T, p, prix, limite, k, K)
+    return propre(x - variation_horloge(S, j - 1, S.c[j - 1] if j > 0 else NAN, limite, k, K))
 
 
 # --------------------------------------------------------------------------------------------------------- declarations
@@ -729,7 +763,21 @@ PRIMITIVES = {
     "minute_jour": (0, False, lambda: (-1, 0)), "minute_heure": (0, False, lambda: (-1, 0)), "jour_de_semaine": (0, False, lambda: (-1, 0)),
     "phase": (0, False, lambda: (-1, 0)), "minute_de_seance": (0, False, lambda: (-1, 0)), "fenetre_courtier": (0, False, lambda quoi: (-1, 0)),
     "trou": (0, False, lambda: (-1, 1)), "temps_perdu": (0, False, _k(0)),
-    # second indice : les memes nombres de bougies, comptes avant l'instant de decision dans chaque serie
+    # second indice : les memes nombres de bougies, comptes avant l'instant de decision dans chaque serie ; deux de plus que la fenetre : la
+    # premiere variation, et la derniere bougie du second indice quand elle n'existe pas encore sans son tick suspect
     "autre_variation": (0, True, lambda k, K: (-1, max(K, k + AGE_MAX) + 2)),
     "avance_autre": (0, True, lambda k, K: (-1, max(K, k + AGE_MAX) + 2)),
+}
+
+# ce que chaque argument a le droit d'etre : un entier au moins egal a ce nombre, ou un code pris dans cette liste
+_F, _G, _COL = 1, (0, 1), (0, 1, 2, 3)               # fenetre ; genre de bloc, cote ou « oui/non » ; colonne de `valeur`
+ARGUMENTS = {
+    "moyenne": (_F,), "ecart_type": (_F,), "score_z": (_F,), "variation": (0,), "plus_haut": (_F,), "plus_bas": (_F,), "place": (_F,),
+    "largeur": (_F,), "etendue_moyenne": (_F,), "compression": (_F, _F), "expo_prix": (_F,), "pente": (2,), "rang": (_COL, _F),
+    "vol_realisee": (_F,), "vol_expo": (_F,), "rapport_log": (), "ouverture_bloc": (_G,), "haut_bloc": (_G,), "bas_bloc": (_G,),
+    "moyenne_bloc": (_G, _G), "unite_bloc": (_G,), "distance": (), "niveau_passe": ((1, 2, 3), (0, 1, 2, 3)), "ecart_ouverture": (_G,),
+    "bruit": (_G, _F, _F), "rapport_habitude": (_COL, _F, _F, _F), "forme": (_F, (0, 1, 2)), "suite": (_F,), "part_hausses": (_F,),
+    "efficacite": (_F,), "fausse_cassure": (_F, _F, _G), "desequilibre": (_F,), "cout": (_F,), "minute_jour": (), "minute_heure": (),
+    "jour_de_semaine": (), "phase": (), "minute_de_seance": (), "fenetre_courtier": (_G,), "trou": (), "temps_perdu": (_F,),
+    "autre_variation": (_F, _F), "avance_autre": (_F, _F),
 }

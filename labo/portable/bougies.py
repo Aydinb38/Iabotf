@@ -19,6 +19,14 @@ laboratoire a retire, et l'ouverture lue est toujours celle du laboratoire. Prix
 
 Avec chaque bougie : n ticks gardes ; hau et bai, nombre de fois ou le prix milieu a monte ou baisse d'un tick au suivant DANS la minute (le
 premier tick n'est compare a rien : la bougie ne depend que de ses propres ticks) ; sm, sx, sd spread moyen, plus grand, dernier (points).
+
+LA CLOTURE PROVISOIRE (cp, tj), pour le SECOND INDICE. A l'instant de decision, le dernier tick recu du second indice n'a pas encore de suivant.
+S'il est suspect (meme regle : plus de 0,3 % d'ecart avec le dernier tick garde, vieux de moins de 120 s), le laboratoire saura plus tard s'il faut
+le garder ; le robot ne le sait pas. UNE SEULE REGLE DES DEUX COTES : ce tick ne compte pas tant qu'un tick suivant ne l'a pas juge.
+    tj  debut de la minute du tick qui a juge le dernier tick de la bougie, s'il etait suspect ; sinon l'heure de la bougie (rien a attendre) ;
+        JAMAIS si les ticks finissent avant ce jugement ;
+    cp  cloture sans ce tick suspect : celle que l'on connaissait avant le jugement ; manquante si la bougie n'existait pas encore sans lui.
+Une decision a l'ouverture de la minute m lit donc c si tj < m, et cp sinon (primitives.vue). Dans le robot, `Apercu` applique la regle aux ticks.
 """
 from __future__ import annotations
 
@@ -31,12 +39,13 @@ from .primitives import BRUTES
 
 SEUIL_PIC = 0.003
 PIC_MAX_MS = 120000
+JAMAIS = 1 << 40           # une heure tres lointaine, exacte en float64
 COMPTES = ("doublons", "spreads_invalides", "pics", "desordre", "decisions_retardees")
 
 
 @njit(error_model="numpy")
 def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, I, X):
-    """B (m, 4) entiers t n hau bai ; P (m, 7) prix o h l c et spreads sm sx sd ; D, Q, I minutes, prix (x 2 x echelle) et heures
+    """B (m, 5) entiers t n hau bai tj ; P (m, 8) prix o h l c, spreads sm sx sd, cloture provisoire cp ; D, Q, I minutes, prix (x 2 x echelle) et heures
     vraies (ms) des decisions ; X comptes. Rend (nombre de bougies, nombre de decisions)."""
     a_brut, bt, bb, ba, bgarde = False, 0, 0.0, 0.0, False                # dernier tick recu
     a_attente, at, ab, aa = False, 0, 0.0, 0.0                            # tick qui attend le suivant
@@ -45,6 +54,7 @@ def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, I, X):
     so = sh = sl = sc = bh = ah = bl = al = 0
     n = hau = bai = som = smax = sder = 0
     nb = nd = 0
+    doute, avant, juge = False, 0, 0                                      # dernier tick de la bougie : suspect ? cloture sans lui, qui le juge
     double_echelle = 2.0 * echelle
     N = t.shape[0]
     for i in range(N + 1):
@@ -68,6 +78,9 @@ def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, I, X):
         if a_attente and (valable or fin):
             pic = False
             m1 = 0.5 * (ab + aa)
+            juge = JAMAIS if fin else t[i] // 60000 * 60
+            doute = juge != at // 60000 * 60 and a_prec and at - pt < PIC_MAX_MS and abs(m1 - pm) / pm > SEUIL_PIC
+            avant = sc if minute >= 0 else -1
             if a_prec and valable:
                 m2 = 0.5 * (bid[i] + ask[i])
                 d1 = abs(m1 - pm) / pm
@@ -114,9 +127,10 @@ def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, I, X):
         if minute >= 0 and (fin or (valable and nouvelle != minute)):     # --- la bougie est finie
             sh = bh + ah if bh + ah > sh else sh
             sl = bl + al if bl + al < sl else sl
-            B[nb, 0], B[nb, 1], B[nb, 2], B[nb, 3] = minute * 60, n, hau, bai
+            B[nb, 0], B[nb, 1], B[nb, 2], B[nb, 3], B[nb, 4] = minute * 60, n, hau, bai, juge if doute else minute * 60
             P[nb, 0], P[nb, 1], P[nb, 2], P[nb, 3] = so / double_echelle, sh / double_echelle, sl / double_echelle, sc / double_echelle
             P[nb, 4], P[nb, 5], P[nb, 6] = som / (n * echelle), smax / echelle, sder / echelle
+            P[nb, 7] = sc / double_echelle if not doute else (avant / double_echelle if avant >= 0 else np.nan)
             nb += 1
             minute = -1
         if valable and nouvelle != derniere_minute:                       # --- pas encore de decision dans cette minute
@@ -139,20 +153,25 @@ def depuis_ticks(t_ms, bid, ask, echelle: float = 100.0, fermer: bool = True, fo
     """(bougies : colonnes BRUTES ; decisions : minute, ouverture, et heure vraie en ms du tick qui la declenche ; comptes)."""
     t_ms = np.ascontiguousarray(t_ms, np.int64)
     m = int((np.diff(t_ms // 60000) != 0).sum()) + 2 if t_ms.size else 1
-    B, P, X = np.zeros((m, 4), np.int64), np.zeros((m, 7)), np.zeros(len(COMPTES), np.int64)
+    B, P, X = np.zeros((m, 5), np.int64), np.zeros((m, 8)), np.zeros(len(COMPTES), np.int64)
     D, Q, I = (np.zeros(m, np.int64) for _ in range(3))
     nb, nd = fonction(t_ms, np.ascontiguousarray(bid, np.float64), np.ascontiguousarray(ask, np.float64), float(echelle), fermer, B, P, D, Q, I, X)
-    b = {k: B[:nb, i].copy() for i, k in enumerate(("t", "n", "hau", "bai"))} | {k: P[:nb, i].copy() for i, k in enumerate(("o", "h", "l", "c", "sm", "sx", "sd"))}
+    b = {k: B[:nb, i].copy() for i, k in enumerate(("t", "n", "hau", "bai", "tj"))} | {k: P[:nb, i].copy() for i, k in enumerate(("o", "h", "l", "c", "sm", "sx", "sd", "cp"))}
     return {k: b[k] for k in BRUTES}, {"t": D[:nd].copy(), "o": Q[:nd] / (2.0 * echelle), "ms": I[:nd].copy()}, dict(zip(COMPTES, map(int, X)))
 
 
 def assembler(morceaux: list) -> dict:
-    return {k: np.concatenate([m[k] for m in morceaux]) for k in BRUTES}
+    """Met des mois bout a bout. Un tick suspect en toute fin de mois est juge par le mois suivant : au plus tard a sa premiere bougie."""
+    b = {k: np.concatenate([m[k] for m in morceaux]) for k in BRUTES}
+    attente = np.flatnonzero(b["tj"][:-1] == JAMAIS)
+    b["tj"][attente] = b["t"][attente + 1]
+    return b
 
 
 def du_laboratoire(sym: str, mois: list, motif: str = "") -> dict:
     """Bougies completes (spreads, hausses et baisses comprises) de vrais mois [(annee, mois), ...], lues par labo/donnees/acces.py, un mois
-    a la fois. La couche d'une seconde du laboratoire ne garde ni les hausses ni les baisses : il faut relire les ticks."""
+    a la fois. La couche d'une seconde du laboratoire ne garde ni les hausses, ni les baisses, ni les clotures provisoires : il faut relire les
+    ticks, pour le second indice aussi."""
     from labo.donnees import acces
     r = []
     for y, m in mois:

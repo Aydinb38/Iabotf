@@ -10,17 +10,18 @@ import numpy as np
 
 from labo.experiences.export_modele import mt5
 
-from . import bougies, generer, mutation, variables
+from . import bougies, generer, mutation, primitives, variables
+from .essai_variables import MUTATIONS as MUTATIONS_VARIABLES
 from .essai_variables import cumuler
 from .heures import numero
 from .primitives import BRUTES, serie
 
 GRAINE = 20270102
 ECHELLE = 100.0
-# trois indices, deux mois chacun, zone de recherche ; second indice : celui dont les variables « autre » se servent. Mois choisis parce
+# trois indices, deux mois chacun, et un quatrieme sur un mois, zone de recherche ; second indice : celui dont les variables « autre » se servent. Mois choisis parce
 # qu'ils sont difficiles : doublons et forte agitation (USTEC), changements d'heure decales (DE30), pics retires par le laboratoire (AUS200)
-VRAIS = (("USTEC", ((2024, 7), (2024, 8)), "US500"), ("DE30", ((2023, 10), (2023, 11)), "USTEC"), ("AUS200", ((2020, 3), (2020, 4)), "US500"))
-COLONNES_BOUGIES = 11
+VRAIS = (("USTEC", ((2024, 7), (2024, 8)), "US500"), ("DE30", ((2023, 10), (2023, 11)), "USTEC"), ("AUS200", ((2020, 3), (2020, 4)), "US500"),
+         ("UK100", ((2020, 3),), "AUS200"))              # un SECOND indice a pics : son dernier tick avant la decision est parfois suspect
 
 PROGRAMME = r"""
 double OnTester()
@@ -59,7 +60,7 @@ double OnTester()
         {
          SerieTaille(S,nb+1);                       // la bougie qui s'ouvre : heure et ouverture seulement
          Bougie v;
-         v.t=debut; v.n=0; v.hau=0; v.bai=0; v.o=ouverture; v.h=0.0; v.l=0.0; v.c=0.0; v.sm=0.0; v.sx=0.0; v.sd=0.0;
+         v.t=debut; v.n=0; v.hau=0; v.bai=0; v.o=ouverture; v.h=0.0; v.l=0.0; v.c=0.0; v.sm=0.0; v.sx=0.0; v.sd=0.0; v.cp=0.0; v.tj=debut;
          Poser(S,nb,v);
          while(i2<ArraySize(tms2) && tms2[i2]<debut*1000)      // second indice : tous ses ticks d'avant la minute qui s'ouvre, rien d'apres
            {
@@ -83,12 +84,13 @@ double OnTester()
      }
    Bougie f;
    if(C.Fermer(f)) { SerieTaille(S,nb+1); Poser(S,nb,f); nb++; }
-   ArrayResize(bougies,11*nb);
+   ArrayResize(bougies,13*nb);
    for(int i=0;i<nb;i++)
      {
       bougies[i]=(double)S.t[i]; bougies[nb+i]=S.o[i]; bougies[2*nb+i]=S.h[i]; bougies[3*nb+i]=S.l[i]; bougies[4*nb+i]=S.c[i];
       bougies[5*nb+i]=(double)S.n[i]; bougies[6*nb+i]=(double)S.hau[i]; bougies[7*nb+i]=(double)S.bai[i];
       bougies[8*nb+i]=S.sm[i]; bougies[9*nb+i]=S.sx[i]; bougies[10*nb+i]=S.sd[i];
+      bougies[11*nb+i]=S.cp[i]; bougies[12*nb+i]=(double)S.tj[i];
      }
    long comptes[5];
    comptes[0]=C.doublons; comptes[1]=C.spreads_invalides; comptes[2]=C.pics; comptes[3]=C.desordre; comptes[4]=C.decisions_retardees;
@@ -101,7 +103,7 @@ double OnTester()
 void Poser(Serie &S,const int i,const Bougie &f)
   {
    S.t[i]=f.t; S.o[i]=f.o; S.h[i]=f.h; S.l[i]=f.l; S.c[i]=f.c; S.n[i]=f.n; S.hau[i]=f.hau; S.bai[i]=f.bai;
-   S.sm[i]=f.sm; S.sx[i]=f.sx; S.sd[i]=f.sd;
+   S.sm[i]=f.sm; S.sx[i]=f.sx; S.sd[i]=f.sd; S.cp[i]=f.cp; S.tj[i]=f.tj;
    SerieDeduire(S,i);
   }
 """
@@ -113,7 +115,7 @@ def passer_mt5(nom, ticks, ind, seconds, ind2, avec: bool, travail: Path):
     entrees |= dict(zip(("tms", "bid", "ask", "tms2", "bid2", "ask2"), (*ticks, *seconds)))
     lus, comp, passe = mt5.faire(nom, generer.tout() + PROGRAMME, entrees,
                                  {"bougies": np.float64, "decisions": np.float64, "comptes": np.int64, "x": np.float64}, travail)
-    b = lus["bougies"].reshape(COLONNES_BOUGIES, -1)
+    b = lus["bougies"].reshape(len(BRUTES), -1)
     d = lus["decisions"].reshape(-1, 3)
     return ({k: b[i] for i, k in enumerate(BRUTES)}, {"t": d[:, 0], "o": d[:, 1], "ms": d[:, 2]}, dict(zip(bougies.COMPTES, map(int, lus["comptes"]))),
             lus["x"].reshape(-1, len(variables.NOMS)) if avec else None,
@@ -199,10 +201,19 @@ def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
     h_vrai, b_vrai = plus_haut_au_tick(t, bid, ask)
     memes = len(h_vrai) == len(py["t"])
     return {"indice": sym, "mois": [f"{y}-{m:02d}" for y, m in mois], "second_indice": autre, "ticks": int(t.size), "ticks_second_indice": n_seconds, "bougies": len(py["t"]), "comptes": comptes,
-            "mt5": mesures, "egalites": juges, "chaine_complete": chaine,
+            "mt5": mesures, "egalites": juges, "chaine_complete": chaine, "second_indice_provisoire": provisoires(S, T),
             "valeurs_presentes": {n: int((c == c).sum()) for n, c in col.items()}, "decision": ecarts,
             "bougies_dont_le_haut_ou_le_bas_n_est_pas_celui_du_milieu_au_tick": int(((h_vrai != py["h"]) | (b_vrai != py["l"])).sum()) if memes else None,
             "ecart_max_points": float(np.maximum(py["h"] - h_vrai, b_vrai - py["l"]).max()) if memes else None}
+
+
+def provisoires(S, T) -> dict:
+    """Combien de decisions lisent une derniere bougie du second indice dont un tick suspect n'est pas encore juge."""
+    p = np.searchsorted(T.t, S.t) - 1
+    q = np.maximum(p, 0)
+    lues = (p >= 0) & (T.tj[q] >= S.t) & (S.t - 60 - T.t[q] <= 600)
+    return {"decisions": int(lues.sum()), "dont_la_cloture_connue_n_est_pas_la_definitive": int((lues & (T.cp[q] != T.c[q])).sum()),
+            "dont_la_bougie_n_existait_pas_encore": int((lues & np.isnan(T.cp[q])).sum())}
 
 
 def plus_haut_au_tick(t, bid, ask):
@@ -271,32 +282,134 @@ MUTATIONS = {"plus haut du milieu au tick (pas celui de la seconde)": ("        
              "premier tick compare a la bougie d'avant": ("                if n > 0:\n", "                if n > 0 or sc > 0:\n"),
              "spread moyen en deux divisions": ("som / (n * echelle)", "som / n / echelle"),
              "decision prise sur un tick suspect": ("                if not suspect:", "                if True:"),
-             "tick suspect juge au double du seuil": ("- pm) / pm > SEUIL_PIC", "- pm) / pm > 2 * SEUIL_PIC"),
+             "tick suspect juge au double du seuil": ("ask[i]) - pm) / pm > SEUIL_PIC", "ask[i]) - pm) / pm > 2 * SEUIL_PIC"),
+             "cloture provisoire oubliee": ("juge if doute else minute * 60", "minute * 60"),
+             "cloture provisoire avec le tick suspect": ("avant = sc if minute >= 0 else -1", "avant = int(math.floor(ab * echelle + 0.5)) + int(math.floor(aa * echelle + 0.5))"),
              "minute comptee en temps ecoule": ("t[i] // 60000 if valable", "(t[i] - 1) // 60000 if valable")}
 
 
-def depart_quelconque(t, bid, ask, entier: dict, n: int = 400) -> dict:
+def depart_quelconque(t, bid, ask, entier: dict, n: int = 400, departs=None) -> dict:
     """Le robot commence a recevoir les ticks n'importe ou : a partir de quelle bougie retrouve-t-il celles du laboratoire ? La premiere est
-    incomplete ; la deuxieme peut dependre d'un tick recu avant le depart (jugement d'un pic) ; les suivantes doivent etre identiques."""
+    incomplete ; la deuxieme peut dependre d'un tick recu avant le depart (jugement d'un pic) ; les suivantes doivent etre identiques. Chaque
+    bougie est cherchee par son HEURE dans le calcul entier : la premiere peut ne pas y exister (minute faite d'un seul pic)."""
     g = np.random.default_rng([GRAINE, 1])
-    deuxieme, suite = 0, {"valeurs": 0, "differentes": 0, "identique": True}
-    for i in g.integers(0, t.size - 1000, n):
+    deuxieme, absente, suite = 0, 0, {"valeurs": 0, "differentes": 0, "identique": True}
+    departs = g.integers(0, t.size - 1000, n) if departs is None else departs
+    for i in departs:
         fin = min(t.size, int(i) + 20_000)
         b = bougies.depuis_ticks(t[i:fin], bid[i:fin], ask[i:fin], ECHELLE, fermer=False)[0]
         if len(b["t"]) < 3:
             continue
-        a = int(np.searchsorted(entier["t"], b["t"][0]))
         k = len(b["t"])
+        a = np.minimum(np.searchsorted(entier["t"], b["t"]), len(entier["t"]) - 1)
+        absente += int(entier["t"][a[0]] != b["t"][0])
         meme = np.ones(k, bool)
         for c in BRUTES:
-            x = np.zeros(k, entier[c].dtype)
-            x[:max(0, len(entier[c][a:a + k]))] = entier[c][a:a + k]
-            meme &= x == b[c]
+            x, y = entier[c][a], b[c]
+            meme &= (x == y) | ((x != x) & (y != y))
+        voisines = np.diff(a) == 1                                  # une bougie du calcul entier oubliee par le depart est une difference aussi
+        voisines[0] |= entier["t"][a[0]] != b["t"][0]
+        meme[1:] &= voisines
         deuxieme += int(not meme[1])
         suite["valeurs"] += k - 2
         suite["differentes"] += int((~meme[2:]).sum())
     suite["identique"] = suite["differentes"] == 0
-    return {"departs": n, "deuxieme_bougie_differente": deuxieme, "a_partir_de_la_troisieme": suite}
+    return {"departs": len(departs), "deuxieme_bougie_differente": deuxieme, "premiere_bougie_absente_du_calcul_entier": absente, "a_partir_de_la_troisieme": suite}
+
+
+def departs_sur_un_pic(t, bid, ask, entier: dict) -> np.ndarray:
+    """Departs poses sur une minute que le laboratoire n'a pas : tous ses ticks sont des pics. Le robot qui demarre la ne peut pas le savoir, et
+    sa premiere bougie n'existe pas dans le calcul entier."""
+    rang = np.flatnonzero(~np.isin(t // 60000 * 60, entier["t"]))
+    return rang[rang < t.size - 1000]
+
+
+# ------------------------------------------------------------------------------------- second indice dont les minutes finissent sur un saut
+def ticks_a_pics(depart: float, n: int, graine: int, evenements: float):
+    """Marche au hasard ; une partie des minutes finit par un ecart de 0,3 a 1 % : pic isole, ou vrai saut qui reste. Passages lents (une
+    minute n'a souvent qu'un tick) et silences de 1 a 15 minutes, souvent juste apres l'ecart."""
+    g = np.random.default_rng([GRAINE, 2, graine])
+    lent = (np.arange(n) // 2000) % 4 == 3
+    t = 1_709_510_400_000 + np.cumsum(np.floor(g.exponential(np.where(lent, 35_000, 1_000))).astype(np.int64) + 1)
+    der = np.flatnonzero(np.diff(t // 60000) != 0)
+    der = der[(der > 0) & (g.random(der.size) < evenements)]
+    pause = np.zeros(n, np.int64)
+    pause[der + 1] = np.where(g.random(der.size) < 0.3, g.integers(60_000, 900_000, der.size), 0)
+    t = t + np.cumsum(pause)
+    m = depart + np.cumsum(np.round(g.standard_normal(n) * depart * 1e-5, 2))
+    saut = g.choice([-1, 1], der.size) * g.uniform(0.003, 0.01, der.size) * depart
+    reste = g.random(der.size) < 0.4
+    m[der[~reste]] += saut[~reste]
+    niveau = np.zeros(n)
+    niveau[der[reste]] = saut[reste]
+    bid = np.round(m + np.cumsum(niveau), 2)
+    return t, bid, np.round(bid + 0.5, 2)
+
+
+CONTRE_EPREUVES_SECOND = {"dernier tick du second indice juge par l'avenir": "regle : cloture provisoire du second indice",
+                          "bougie d'un seul tick suspect lue quand meme": "regle : bougie du second indice qui n'existe pas encore",
+                          "avenir des ticks : cloture definitive du second indice": "regle : cloture provisoire du second indice"}
+
+
+def second_indice_a_pics(travail: Path) -> dict:
+    """La chaine complete dans MT5 avec un second indice dont 15 % des minutes finissent par un ecart suspect ; puis l'essai d'avenir sur les
+    TICKS (celui des bougies ne voit pas le jugement d'un pic)."""
+    ticks, seconds = ticks_a_pics(18000.0, 120_000, 1, 0.0), ticks_a_pics(5000.0, 120_000, 2, 0.15)
+    py, dec, _ = bougies.depuis_ticks(*ticks, ECHELLE)
+    pyT, _, comptes = bougies.depuis_ticks(*seconds, ECHELLE)
+    S, T = serie(0, py), serie(1, pyT)
+    _, _, _, x, mesures = passer_mt5("socle_second", ticks, 0, seconds, 1, True, travail)
+    i = np.searchsorted(S.t, dec["t"])
+    col, chaine = variables.evaluer(S, T), {}
+    for q, nom in enumerate(variables.NOMS):
+        cumuler(chaine, nom, mt5.comparer(col[nom][i], x[:, q]), "second indice a pics")
+    autres = [v.nom for v in variables.TABLE if primitives.PRIMITIVES[v.primitive][1]]
+    vus = {}
+    for nom, cle in list(CONTRE_EPREUVES_SECOND.items())[:2]:
+        faux = variables.evaluer(S, T, noms=autres, module=mutation.module(primitives, *MUTATIONS_VARIABLES[cle]))
+        vus[nom] = sum(mt5.comparer(faux[n][i], x[:, variables.NOMS.index(n)])["differentes"] for n in autres)
+    juges = avenir_des_ticks(ticks, seconds, S, T, dec, col)
+    triche = mutation.module(primitives, *MUTATIONS_VARIABLES[list(CONTRE_EPREUVES_SECOND.values())[2]])
+    vus[list(CONTRE_EPREUVES_SECOND)[2]] = sum(
+        c["differentes"] for c in avenir_des_ticks(ticks, seconds, S, T, dec, variables.evaluer(S, T, noms=autres, module=triche), autres, triche).values())
+    return {"bougies": len(S.t), "bougies_second_indice": len(T.t), "pics_du_second_indice": comptes["pics"], "decisions": int(dec["t"].size), "mt5": mesures,
+            "second_indice_provisoire": provisoires(S, T), "chaine_complete": chaine, "avenir_des_ticks": juges, "contre_epreuves": vus,
+            "depart_sur_un_pic": depart_quelconque(*seconds, pyT, departs=departs_sur_un_pic(*seconds, pyT))}
+
+
+def _changer(ticks, a: int, g):
+    """Tous les ticks a partir du rang a sont changes : heures, prix ; le premier revient pres du dernier tick d'avant, s'en ecarte, ou suit le
+    dernier tick recu : c'est lui qui juge si ce dernier tick etait un pic."""
+    t, bid, ask = (x.copy() for x in ticks)
+    n = t.size - a
+    if n > 0:
+        t[a:] = max(t[a - 1], t[a] // 60000 * 60000) + np.cumsum(g.integers(1, 3000, n))
+        ref = (bid[max(0, a - 2)], bid[a - 1], bid[a - 1] * g.uniform(0.98, 1.02))[int(g.integers(0, 3))]
+        bid[a:] = np.round(ref + np.cumsum(g.standard_normal(n)), 2)
+        ask[a:] = np.round(bid[a:] + 0.5, 2)
+    return t, bid, ask
+
+
+def avenir_des_ticks(ticks, seconds, S, T, dec, col, noms=None, module=primitives, n: int = 240) -> dict:
+    """A l'instant de decision le robot a recu : tous les ticks de l'indice jusqu'a celui qui declenche la decision, et tous ceux du second indice
+    d'avant la minute qui s'ouvre. Tout le reste est change au hasard, les bougies sont refaites : aucune variable ne doit bouger. La moitie des
+    instants suit un tick suspect du second indice."""
+    g = np.random.default_rng([GRAINE, 3])
+    i = np.searchsorted(S.t, dec["t"])
+    p = np.searchsorted(T.t, dec["t"]) - 1
+    attente = np.flatnonzero((p >= 0) & (T.tj[np.maximum(p, 0)] >= dec["t"]) & (i > 200))
+    choix = np.unique(np.concatenate([g.choice(attente, min(n // 2, attente.size), replace=False), g.integers(200, i.size, n // 2)]))
+    juges = {}
+    for d in choix:
+        a, b = int(np.searchsorted(ticks[0], dec["ms"][d], "right")), int(np.searchsorted(seconds[0], dec["t"][d] * 1000))
+        # quelques heures de ticks changes suffisent : au-dela, rien ne peut plus toucher la decision
+        S2 = serie(S.ind, bougies.depuis_ticks(*_changer([x[:a + 3000] for x in ticks], a, g), ECHELLE)[0])
+        T2 = serie(T.ind, bougies.depuis_ticks(*_changer([x[:b + 3000] for x in seconds], b, g), ECHELLE)[0])
+        j = int(np.searchsorted(S2.t, dec["t"][d]))
+        neuf = variables.evaluer(S2, T2, j, j + 1, noms, module)
+        for nom, v in neuf.items():
+            cumuler(juges, nom, mt5.comparer(col[nom][i[d]:i[d] + 1], v), f"decision {d}")
+    return juges
 
 
 def frequence_des_pics() -> dict:
@@ -335,8 +448,4 @@ def fabriques(travail: Path) -> dict:
         vus[nom] = sum(m["differentes"] for m in comparer_bougies(b, mq).values())
         vus[nom] += sum(mt5.comparer(np.asarray(d[k], np.float64), dmq[k])["differentes"] for k in d) if len(d["t"]) == len(dmq["t"]) else abs(len(d["t"]) - len(dmq["t"]))
     return {"graine": GRAINE, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes, "mt5": mesures, "decision": ecarts, "egalites": juges, "contre_epreuves": vus,
-            "depart_quelconque": depart_quelconque(t, bid, ask, py)}
-
-
-def lancer_vrais(travail: Path) -> dict:
-    return {sym: vrai_indice(sym, mois, autre, travail) for sym, mois, autre in VRAIS}
+            "depart_quelconque": depart_quelconque(t, bid, ask, py), "second_indice": second_indice_a_pics(travail)}

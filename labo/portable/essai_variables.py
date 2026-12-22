@@ -23,7 +23,7 @@ void Remplir(Serie &S,const double &a[],const int n,const int ind)
      {
       S.t[i]=(long)a[i]; S.o[i]=a[n+i]; S.h[i]=a[2*n+i]; S.l[i]=a[3*n+i]; S.c[i]=a[4*n+i];
       S.n[i]=(long)a[5*n+i]; S.hau[i]=(long)a[6*n+i]; S.bai[i]=(long)a[7*n+i];
-      S.sm[i]=a[8*n+i]; S.sx[i]=a[9*n+i]; S.sd[i]=a[10*n+i];
+      S.sm[i]=a[8*n+i]; S.sx[i]=a[9*n+i]; S.sd[i]=a[10*n+i]; S.cp[i]=a[11*n+i]; S.tj[i]=(long)a[12*n+i];
       SerieDeduire(S,i);
      }
   }
@@ -139,7 +139,7 @@ MUTATIONS = {
     "expo_prix": ("e += k * (S.c[i] - e)", "e = k * S.c[i] + (1.0 - k) * e"),
     "pente": ("s += (float(q) - m) * (S.c[j - K + q] - c0)", "s += (float(q) - m) * S.c[j - K + q]"),
     "rang": ("elif x == v:", "elif x == v and i > j - K:"),
-    "vol_realisee": ("if S.t[i] - S.t[i - 1] <= TROU_MAX_S and S.r[i] == S.r[i]:\n            s +=", "if S.r[i] == S.r[i]:\n            s +="),
+    "vol_realisee": ("if S.t[i] - S.t[i - 1] <= TROU_MAX_S and r == r:\n            s +=", "if r == r:\n            s +="),
     "vol_expo": ("if e > 0.0 and x > PLAFOND * e:", "if e > 0.0 and x > 2.0 * PLAFOND * e:"),
     "rapport_log": ("return propre(ecart_log(a, b))\n", "return propre(ecart_log(a, 1.0) - ecart_log(b, 1.0))\n"),
     "ouverture_bloc": ("return S.o[a] if a >= 0 else NAN", "return S.o[a + 1] if a >= 0 and a + 1 < j else NAN"),
@@ -167,11 +167,13 @@ MUTATIONS = {
     "fenetre_courtier": ("float((f - S.t[j]) // 60)", "float((f - S.t[j]) // 60 - 1)"),
     "trou": ("float(m if m < 1000 else 1000)", "float(m if m < 999 else 999)"),
     "temps_perdu": ("float(m if m < 10000 else 10000)", "float(m if m <= 1000 else 1000)"),
-    "autre_variation": ("return variation_horloge(T, T.t.shape[0], S.t[j] - 60, k, K)\n", "return variation_horloge(T, T.t.shape[0], S.t[j], k, K)\n"),
-    "avance_autre": ("- variation_horloge(S, j, S.t[j] - 60, k, K))", "- variation_horloge(S, j, S.t[j] - 120, k, K))"),
+    "autre_variation": ("    limite = S.t[j] - 60\n    p, prix = vue(T, limite)\n    return", "    limite = S.t[j]\n    p, prix = vue(T, limite)\n    return"),
+    "avance_autre": ("if j > 0 else NAN, limite, k, K))", "if j > 0 else NAN, limite - 60, k, K))"),
     # regles communes
     "regle : age maximal d'une bougie connue": ("AGE_MAX = 10  ", "AGE_MAX = 11  "),
     "regle : trou maximal d'une variation": ("TROU_MAX_S = 180", "TROU_MAX_S = 240"),
+    "regle : cloture provisoire du second indice": ("if T.tj[p] <= limite:", "if True:"),
+    "regle : bougie du second indice qui n'existe pas encore": ("return p - 1, (T.c[p - 1] if p > 0 else NAN)", "return p, T.c[p]"),
     "regle : recul maximal": ("RECUL = 6  ", "RECUL = 1  "),
     "regle : premiere journee du tableau": ("    if a == 0:\n        return -1\n    if genre == 0:", "    if a < 0:\n        return -1\n    if genre == 0:"),
 }
@@ -266,7 +268,8 @@ def depart_a_froid(S: Serie, T: Serie, n: int, graine: int, entier: dict | None 
 
 def abimer_avenir(S: Serie, j: int, g, limite: int | None = None) -> Serie:
     """Toutes les bougies apres j changees au hasard (heures comprises), et de la bougie j tout sauf l'heure et l'ouverture.
-    limite (second indice) : toutes les bougies commencees a partir de cette heure sont changees."""
+    limite (second indice) : toutes les bougies commencees a partir de cette heure sont changees ; et la derniere bougie d'avant, si son dernier
+    tick n'est juge qu'a partir de cette heure : tout y change, sauf sa cloture provisoire."""
     b = {k: getattr(S, k).copy() for k in BRUTES}
     n = len(S.t)
     a = j + 1 if limite is None else int(np.searchsorted(S.t, limite))
@@ -279,18 +282,29 @@ def abimer_avenir(S: Serie, j: int, g, limite: int | None = None) -> Serie:
         b["o"][a:] = g.uniform(1, 1e5, m)
     debut = a - 1 if limite is None else a
     m = n - debut
-    for k in ("h", "l", "c", "sm", "sx", "sd"):
+    for k in ("h", "l", "c", "sm", "sx", "sd", "cp"):
         b[k][debut:] = g.uniform(1, 1e5, m)
     for k in ("n", "hau", "bai"):
         b[k][debut:] = g.integers(0, 1000, m)
+    b["tj"][debut:] = b["t"][debut:] + 60 * g.integers(0, 3, m)
+    if limite is not None and a > 0 and b["tj"][a - 1] >= limite:
+        for k in ("o", "h", "l", "c", "sm", "sx", "sd"):
+            b[k][a - 1] = g.uniform(1, 1e5)
+        for k in ("n", "hau", "bai"):
+            b[k][a - 1] = g.integers(0, 1000)
+        b["tj"][a - 1] = limite + 60 * int(g.integers(0, 1000))
     return serie(S.ind, b)
 
 
 def avenir(S: Serie, T: Serie, n: int, graine: int, module=primitives, noms=None) -> dict:
-    """Les bougies posterieures a l'instant de decision sont changees au hasard : aucune variable ne doit bouger."""
+    """Les bougies posterieures a l'instant de decision sont changees au hasard : aucune variable ne doit bouger. Aux instants tires au sort
+    s'ajoutent des instants ou la derniere bougie du second indice est encore provisoire."""
     g = np.random.default_rng([GRAINE, 7, graine])
     juges = {}
-    for j in instants(S, n, g):
+    p = np.searchsorted(T.t, S.t) - 1
+    attente = np.flatnonzero((p >= 0) & (T.tj[np.maximum(p, 0)] >= S.t)) if len(T.t) else np.zeros(0, np.int64)
+    choix = g.choice(attente, min(n // 3 + 1, attente.size), replace=False) if attente.size else attente
+    for j in np.unique(np.concatenate([instants(S, n, g), choix])):
         j = int(j)
         avant = variables.evaluer(S, T, j, j + 1, noms, module)
         apres = variables.evaluer(abimer_avenir(S, j, g), abimer_avenir(T, 0, g, int(S.t[j])), j, j + 1, noms, module)
@@ -301,6 +315,7 @@ def avenir(S: Serie, T: Serie, n: int, graine: int, module=primitives, noms=None
 
 # lectures de l'avenir fabriquees expres : l'essai doit les voir
 TRICHES = {"moyenne qui compte la bougie en cours": ("score_z20", "    for i in range(j - K, j):\n        s += S.c[i]\n", "    for i in range(j - K + 1, j + 1):\n        s += S.c[i]\n"),
+           "second indice lu avec un tick que l'avenir a juge": ("autre5", *MUTATIONS["regle : cloture provisoire du second indice"]),
            "second indice lu dans la minute en cours": ("autre5", MUTATIONS["autre_variation"][0], MUTATIONS["autre_variation"][1]),
            "plus haut de la seance, bougie en cours comprise": ("d_haut_seance", "    for i in range(a, j):\n        m = S.h[i]", "    for i in range(a, j + 1):\n        m = S.h[i]")}
 
@@ -331,6 +346,36 @@ def contre_aujourd_hui(S: Serie, T: Serie, sym: str) -> dict:
     return r
 
 
+# ---------------------------------------------------------------------------------------------------- table mal ecrite
+_V = variables.Variable
+LIGNES_INTERDITES = {
+    "nom deja pris": _V("z0", "trou"), "nom avec un espace": _V("ma var", "trou"), "nom accentue": _V("ete_\u00e9", "trou"), "nom qui commence par un chiffre": _V("1a", "trou"),
+    "primitive inconnue": _V("a", "rien"), "fenetre nulle, moyenne": _V("a", "moyenne", (0,)), "fenetre nulle, plus haut": _V("a", "plus_haut", (0,)),
+    "fenetre nulle, place": _V("a", "place", (0,)), "fenetre negative, plus bas": _V("a", "plus_bas", (-5,)), "variation d'avance": _V("a", "variation", (-1,), ("u45",)),
+    "second indice d'avance": _V("a", "autre_variation", (0, 120)), "pente sur une bougie": _V("a", "pente", (1,), ("u45",)),
+    "fenetre demesuree": _V("a", "expo_prix", (300_000_000,)), "argument a virgule": _V("a", "moyenne", (2.5,)), "argument vrai ou faux": _V("a", "moyenne", (True,)),
+    "argument manquant": _V("a", "compression", (5,)), "argument en trop": _V("a", "moyenne", (5, 6)), "code inconnu, forme": _V("a", "forme", (5, 7)),
+    "code inconnu, rang": _V("a", "rang", (9, 20)), "code inconnu, niveau": _V("a", "niveau_passe", (5, 0)), "unite manquante": _V("a", "variation", (5,)),
+    "unite inconnue": _V("a", "variation", (5,), ("u46",)), "unite nulle": _V("a", "variation", (5,), (0.0,)), "unite infinie": _V("a", "variation", (5,), (float("inf"),))}
+
+
+def table_refusee() -> dict:
+    """Chaque ligne interdite, ajoutee a la vraie table, doit etre refusee. Les listes d'arguments permis doivent suivre les fonctions."""
+    import inspect
+    r = {}
+    for nom, ligne in LIGNES_INTERDITES.items():
+        try:
+            variables.verifier([*TABLE, ligne])
+            r[nom] = "ACCEPTEE"
+        except ValueError as e:
+            r[nom] = f"refusee : {e}"
+    for nom, (nb, second, _) in primitives.PRIMITIVES.items():
+        n = len(inspect.signature(getattr(primitives, nom).py_func).parameters) - 2 - nb - int(second)
+        if n != len(primitives.ARGUMENTS[nom]):
+            r[f"arguments declares de {nom}"] = f"{len(primitives.ARGUMENTS[nom])} au lieu de {n}"
+    return r
+
+
 # -------------------------------------------------------------------------------------------------------------- essai
 def lancer(travail: Path, n_froid: int = 120, n_avenir: int = 150) -> dict:
     manquent = set(primitives.PRIMITIVES) - set(MUTATIONS) | set(primitives.PRIMITIVES) - {v.primitive for v in TABLE}
@@ -341,7 +386,7 @@ def lancer(travail: Path, n_froid: int = 120, n_avenir: int = 150) -> dict:
     juges, presentes, par_serie = egalite(liste, recu)
     res = {"graines": {"series": series.GRAINE, "instants": GRAINE}, "variables": len(NOMS), "lignes_de_la_table": len(TABLE),
            "primitives": len(primitives.PRIMITIVES), "historique_journees_bougies": variables.historique(), "mt5": mesures, "series": par_serie,
-           "egalites": juges, "valeurs_presentes": presentes, "contre_epreuves": contre_epreuves(liste, recu)}
+           "egalites": juges, "valeurs_presentes": presentes, "table_refusee": table_refusee(), "contre_epreuves": contre_epreuves(liste, recu)}
     res["aujourd_hui"] = contre_aujourd_hui(*liste["hasard USTEC 2024-02-20"], "USTEC")
     del recu
     froid, futur = {}, {}

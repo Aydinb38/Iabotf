@@ -13,7 +13,8 @@ struct Serie
    long              t[];
    double            o[],h[],l[],c[];
    long              n[],hau[],bai[];
-   double            sm[],sx[],sd[];
+   double            sm[],sx[],sd[],cp[];
+   long              tj[];
    double            r[];                           // colonnes deduites (SerieDeduire)
    long              jour[],mj[],ph[],ms[];
   };
@@ -33,6 +34,7 @@ void SerieTaille(Serie &S,const int n)
    ArrayResize(S.t,n,res); ArrayResize(S.o,n,res); ArrayResize(S.h,n,res); ArrayResize(S.l,n,res); ArrayResize(S.c,n,res);
    ArrayResize(S.n,n,res); ArrayResize(S.hau,n,res); ArrayResize(S.bai,n,res);
    ArrayResize(S.sm,n,res); ArrayResize(S.sx,n,res); ArrayResize(S.sd,n,res);
+   ArrayResize(S.cp,n,res); ArrayResize(S.tj,n,res);
    ArrayResize(S.r,n,res); ArrayResize(S.jour,n,res); ArrayResize(S.mj,n,res); ArrayResize(S.ph,n,res); ArrayResize(S.ms,n,res);
   }
 void SerieDeduire(Serie &S,const int i)
@@ -188,14 +190,22 @@ double rang(const Serie &S,const int j,const int col,const int K)
 double vol_realisee(const Serie &S,const int j,const int K)
   {
    if(j-K-1<0) return(Manquant());
+   return(vol_jusqu_a(S,j,K,S.r[j-1]));
+  }
+double vol_jusqu_a(const Serie &S,const int j,const int K,const double derniere)
+  {
+   if(j-K-1<0) return(Manquant());
    double s=0.0;
    int n=0;
    for(int i=j-K;i<j;i++)
-      if(S.t[i]-S.t[i-1]<=TROU_MAX_S && S.r[i]==S.r[i])
+     {
+      const double r=(i<j-1) ? S.r[i] : derniere;
+      if(S.t[i]-S.t[i-1]<=TROU_MAX_S && r==r)
         {
-         s+=S.r[i]*S.r[i];
+         s+=r*r;
          n++;
         }
+     }
    if(n*2<K) return(Manquant());
    return(propre(MathSqrt(s/(double)n)));
   }
@@ -492,20 +502,38 @@ int derniere_connue(const Serie &T,const int n,const long limite)
    if(p<0 || limite-T.t[p]>AGE_MAX*60) return(-1);
    return(p);
   }
-double variation_horloge(const Serie &T,const int n,const long limite,const int k,const int K)
+int vue(const Serie &T,const long limite,double &prix)
   {
-   const int p=derniere_connue(T,n,limite);
-   const int q=derniere_connue(T,n,limite-k*60);
-   if(p<0 || q<0) return(Manquant());
-   const double v=vol_realisee(T,p+1,K);
+   const int p=premier(T.t,0,T.nb,limite+1)-1;
+   prix=Manquant();
+   if(p<0) return(-1);
+   if(T.tj[p]<=limite) { prix=T.c[p]; return(p); }
+   if(T.cp[p]==T.cp[p]) { prix=T.cp[p]; return(p); }
+   if(p>0) prix=T.c[p-1];
+   return(p-1);
+  }
+double variation_horloge(const Serie &T,const int p,const double prix,const long limite,const int k,const int K)
+  {
+   if(p<0) return(Manquant());
+   if(limite-T.t[p]>AGE_MAX*60) return(Manquant());
+   const int q=derniere_connue(T,p+1,limite-k*60);
+   if(q<0) return(Manquant());
+   const double v=vol_jusqu_a(T,p+1,K,(p>0) ? ecart_log(prix,T.c[p-1]) : Manquant());
    if(!(v>0.0)) return(Manquant());
-   return(propre(ecart_log(T.c[p],T.c[q])/(v*MathSqrt((double)k))));
+   return(propre(ecart_log(prix,(q<p) ? T.c[q] : prix)/(v*MathSqrt((double)k))));
   }
 double autre_variation(const Serie &S,const int j,const Serie &T,const int k,const int K)
   {
-   return(variation_horloge(T,T.nb,S.t[j]-60,k,K));
+   const long limite=S.t[j]-60;
+   double prix;
+   const int p=vue(T,limite,prix);
+   return(variation_horloge(T,p,prix,limite,k,K));
   }
 double avance_autre(const Serie &S,const int j,const Serie &T,const int k,const int K)
   {
-   return(propre(variation_horloge(T,T.nb,S.t[j]-60,k,K)-variation_horloge(S,j,S.t[j]-60,k,K)));
+   const long limite=S.t[j]-60;
+   double prix;
+   const int p=vue(T,limite,prix);
+   const double x=variation_horloge(T,p,prix,limite,k,K);
+   return(propre(x-variation_horloge(S,j-1,(j>0) ? S.c[j-1] : Manquant(),limite,k,K)));
   }

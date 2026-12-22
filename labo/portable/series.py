@@ -6,6 +6,7 @@ import numpy as np
 from labo import horaires
 from outils import temps
 
+from .bougies import JAMAIS
 from .heures import numero
 from .primitives import BRUTES, serie
 
@@ -45,7 +46,20 @@ def _ticks(g, n: int, spread: float) -> dict:
 def fabriquer(sym: str, debut: str, jours: int, graine: int, depart=18000.0, pas=2e-4, grille=0.005, absentes=0.02, longs_trous=6) -> dict:
     g = np.random.default_rng([GRAINE, graine])
     t = _heures(g, sym, debut, jours, absentes, longs_trous)
-    return {"t": t} | _prix(g, t.size, depart, pas, grille) | _ticks(g, t.size, depart * 1e-4)
+    return provisoires({"t": t} | _prix(g, t.size, depart, pas, grille) | _ticks(g, t.size, depart * 1e-4), graine)
+
+
+def provisoires(b: dict, graine: int) -> dict:
+    """Clotures provisoires (bougies.py) sur une bougie sur vingt : le dernier tick est suspect et ne sera juge que par un tick de la bougie
+    suivante, ou d'une minute d'avant elle (tick retire, minute sans bougie). Une sur trois n'existait pas encore sans ce tick."""
+    g = np.random.default_rng([GRAINE, graine, 2])
+    t, n = b["t"], b["t"].size
+    ecart = np.concatenate([np.diff(t) // 60, [1]])
+    tj = t + 60 * (1 + np.floor(g.random(n) * ecart).astype(np.int64))
+    tj[-1:] = JAMAIS
+    cp = np.where(g.random(n) < 1 / 3, np.nan, b["c"] * np.where(g.random(n) < 0.5, 0.996, 1.004))
+    doute = g.random(n) < 0.05
+    return b | {"cp": np.where(doute, cp, b["c"]), "tj": np.where(doute, tj, t)}
 
 
 def difficile(genre: str, graine: int) -> dict:
@@ -78,7 +92,7 @@ def difficile(genre: str, graine: int) -> dict:
             b[k] = 10.0 ** g.uniform(-300, 300, n)
     else:
         raise ValueError(genre)
-    return b
+    return provisoires(b, graine)
 
 
 GENRES = ("prix constant", "presque constant", "zeros", "enormes", "minuscules", "ordres de grandeur melanges")
@@ -109,4 +123,4 @@ def toutes() -> dict:
     return r
 
 
-assert set(BRUTES) == {"t", "o", "h", "l", "c", "n", "hau", "bai", "sm", "sx", "sd"}
+assert set(BRUTES) == {"t", "o", "h", "l", "c", "n", "hau", "bai", "sm", "sx", "sd", "cp", "tj"}

@@ -1,11 +1,12 @@
 //--- Bougies d'une minute, tick par tick. Jumeau de labo/portable/bougies.py (regles et sens des colonnes : voir son en-tete).
 const double SEUIL_PIC=0.003;
 const long   PIC_MAX_MS=120000;
+const long   JAMAIS=1099511627776;       // 2 puissance 40
 
 struct Bougie
   {
-   long              t,n,hau,bai;
-   double            o,h,l,c,sm,sx,sd;
+   long              t,n,hau,bai,tj;
+   double            o,h,l,c,sm,sx,sd,cp;
   };
 struct Constructeur
   {
@@ -22,6 +23,8 @@ struct Constructeur
    long              minute,seconde,derniere_minute;
    long              so,sh,sl,sc,bh,ah,bl,al;
    long              n,hau,bai,som,smax,sder;
+   bool              doute;                         // dernier tick de la bougie : suspect ? cloture sans lui, minute qui le juge
+   long              avant,juge;
    long              doublons,spreads_invalides,pics,desordre,decisions_retardees;
 
    void              Vider(const double ech)
@@ -32,7 +35,18 @@ struct Constructeur
       minute=-1; seconde=-1; derniere_minute=-1;
       so=0; sh=0; sl=0; sc=0; bh=0; ah=0; bl=0; al=0;
       n=0; hau=0; bai=0; som=0; smax=0; sder=0;
+      doute=false; avant=0; juge=0;
       doublons=0; spreads_invalides=0; pics=0; desordre=0; decisions_retardees=0;
+     }
+   bool              Suspect() const                // le tick en attente s'ecarte-t-il trop du dernier tick garde ?
+     {
+      return(a_prec && at-pt<PIC_MAX_MS && MathAbs(0.5*(ab+aa)-pm)/pm>SEUIL_PIC);
+     }
+   void              Juger(const long minute_du_juge)
+     {
+      juge=minute_du_juge;
+      doute=(juge!=at/60000*60 && Suspect());
+      avant=(minute>=0) ? sc : -1;
      }
    void              Entrer()                       // le tick en attente entre dans sa bougie
      {
@@ -82,6 +96,8 @@ struct Constructeur
       f.t=minute*60; f.n=n; f.hau=hau; f.bai=bai;
       f.o=(double)so/double_echelle; f.h=(double)sh/double_echelle; f.l=(double)sl/double_echelle; f.c=(double)sc/double_echelle;
       f.sm=(double)som/((double)n*echelle); f.sx=(double)smax/echelle; f.sd=(double)sder/echelle;
+      f.tj=doute ? juge : minute*60;
+      f.cp=!doute ? (double)sc/double_echelle : ((avant>=0) ? (double)avant/double_echelle : Manquant());
       minute=-1;
      }
    //--- un tick (heure UTC en millisecondes). finie : la bougie f vient de finir. Rend vrai a l'instant de decision : la
@@ -102,6 +118,7 @@ struct Constructeur
       if(!garde) return(false);
       if(a_attente)
         {
+         Juger(t/60000*60);
          bool pic=false;
          const double m1=0.5*(ab+aa);
          if(a_prec)
@@ -138,15 +155,22 @@ struct Constructeur
      }
    //--- la bougie en cours telle qu'elle est, sans rien changer a l'etat. Pour le SECOND indice : a l'instant de decision du premier (minute
    //--- `debut`), sa derniere bougie a commence avant `debut` et ne recevra plus de tick, mais aucun tick ne l'a encore fermee.
+   //--- Son dernier tick ne compte pas s'il est suspect : seul le tick suivant, pas encore recu, dira si c'est un pic. Faux : pas de bougie en
+   //--- cours (sans ce tick) ; la derniere bougie connue est alors la derniere bougie finie.
    bool              Apercu(Bougie &f)
      {
       Constructeur copie=this;
-      return(copie.Fermer(f));
+      if(copie.a_attente && !copie.Suspect()) copie.Entrer();
+      copie.a_attente=false;
+      if(copie.minute<0) return(false);
+      copie.doute=false;
+      copie.Finir(f);
+      return(true);
      }
    //--- fin des ticks : dans les essais seulement, jamais dans le robot
    bool              Fermer(Bougie &f)
      {
-      if(a_attente) { Entrer(); a_attente=false; }
+      if(a_attente) { Juger(JAMAIS); Entrer(); a_attente=false; }
       if(minute<0) return(false);
       Finir(f);
       return(true);
