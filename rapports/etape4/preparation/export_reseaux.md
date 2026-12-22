@@ -19,7 +19,7 @@ Commande qui refait tout : `python3 -m labo.experiences.export_reseaux.essais` (
 | GRU | 128 × 64, mémoire 128 | 64 × 32, mémoire 32 à 64 | 0,7 à 1,6 ms | 53 à 121 s |
 | LSTM | 128 × 64, mémoire 128 | 64 × 32, mémoire 32 | 0,9 ms | 89 s |
 | Bloc d'attention | 128 × 64, largeur 128, 8 têtes | 64 × 32, largeur 32 | 1,3 ms | 121 s |
-| Ensemble (moyenne, moyenne pondérée, vote) | 2 LightGBM + réseau + GRU | la somme des durées de ses membres | 0,08 ms dans l'essai | - |
+| Ensemble (moyenne, moyenne pondérée, vote) | 2 LightGBM + réseau + GRU | la somme des durées de ses membres | moins de 0,1 ms dans l’essai | - |
 | ONNX | **rien de prouvé** | ne pas s'en servir | non mesuré | - |
 
 - **Les durées ne gênent pas le robot.** Une décision par bougie : même le plus gros modèle essayé (25 ms) passe largement. La vraie limite est ailleurs :
@@ -137,7 +137,7 @@ petits modèles, moins pour les gros (pour rester sous cinq minutes dans MT5). H
 ## 4. Ensembles
 
 Deux modèles LightGBM de 200 arbres, un réseau à couches et un GRU, dans un seul programme (0,30 Mo). 200 000 vecteurs. **0 différence** pour chaque modèle, pour la moyenne
-des scores, la moyenne pondérée, la moyenne des probabilités (exponentielle portable) et le vote. Environ 80 µs par prédiction.
+des scores, la moyenne pondérée, la moyenne des probabilités (exponentielle portable) et le vote. 55 µs par prédiction (79 au passage précédent, machine plus chargée).
 Additionner les quatre modèles à l'envers change 9 040 moyennes sur 20 000, 8 930 moyennes pondérées et 6 388 moyennes de probabilités : l'ordre fait partie du modèle.
 
 ## 5. La voie ONNX
