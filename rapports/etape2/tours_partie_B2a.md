@@ -1,7 +1,7 @@
 # Étape 2, banc d'essai — partie B2a : le banc suit la nouvelle machine à boucles et les juges réunis
 
 Code : `labo/banc/` seulement. Aucun juge n'a été modifié. Tout ce qui suit est de la mise au point (protocole « essai », bacs à
-sable) : **aucun chiffre de gain de ce rapport n'est un résultat du projet**.
+sable) : **aucun chiffre de gain de ce rapport n'est un résultat du projet**. Les corrections faites après la relecture indépendante sont à la fin.
 
 ## Ce qui a changé
 
@@ -17,7 +17,7 @@ sable) : **aucun chiffre de gain de ce rapport n'est un résultat du projet**.
 
 **2. Coupures, pauses, deux programmes (`tour_etape2.py`, `etape2.py`, `recettes.py`).**
 - Un banc fini pendant ce tour est relu seulement si tout est intact : variante, code du banc, juges, données, nombre de fils,
-  décisions, recette et chaque fichier de modèle. Sinon il est refait. Ses lignes du compteur sont redemandées : le compteur les
+  chiffres du rapport, décisions, recette et chaque fichier de modèle. Sinon il est refait. Ses lignes du compteur sont redemandées : le compteur les
   reconnaît, rien n'est compté deux fois, et une ligne perdue dans la coupure est remise.
 - La reprise est refusée si le pari, les indices, les protocoles, les fils, le code du banc ou les juges ont changé.
 - `--pause-apres SECONDES` : s'arrête proprement après le banc en cours (code retour 5), pour rendre le verrou de la machine.
@@ -141,3 +141,63 @@ appeler le mode par morceaux (`faire_causalite`, une ligne) quand son interface 
 5. Les voisins de l'apprentissage ne sont pas inscrits au compteur (ils ne sont jamais candidats) : choix déjà signalé en B1, à confirmer.
 6. Le protocole « essai » des indices courts a changé (août à fin décembre 2024) : les anciens chiffres « essai » de NETH25, SPN35 et CHINAH
    ne se comparent plus aux nouveaux.
+
+## Après la relecture
+
+Le relecteur a classé les points 1 et 6 « partiel » et trouvé six défauts. Aucun n'est infondé. D1 à D4 sont corrigés ; D5 et D6 sont dans
+des juges, que cette mission n'a pas le droit de modifier : ils restent à trancher.
+
+**D1 (important) : un recul pouvait encore s'annoncer après avoir vu le résultat.** Deux barrières :
+- `etape2.officiel` inscrit la liste au compteur (genre « score », empreinte et Sharpe) avant d'écrire ou de rendre son score. La machine à
+  boucles sait donc qu'elle a été vue, dans un tour ou non. La même liste n'est inscrite qu'une fois.
+- À l'ouverture, un pari qui annonce un recul est comparé au compteur. Si un banc des mêmes réglages y est déjà, sur un des indices et
+  protocoles demandés, seuls valent les reculs annoncés par le tour qui l'a mesuré la première fois ; sinon le tour ne s'ouvre pas (code 4).
+  La comparaison ne tient compte ni du nom ni des textes de la variante, ni de l'empreinte du code : renommer ne suffit pas.
+- Différence avec le remède proposé (refuser toute annonce dès qu'un banc est au compteur) : un tour honnête, qui avait annoncé son recul et
+  qu'une panne a fermé, garde son annonce au tour suivant. C'est la règle que la machine à boucles applique déjà aux listes.
+
+| Chemin du relecteur | Avant | Maintenant |
+|---|---|---|
+| « banc » puis « officiel » hors de tout tour, puis annonce | AMÉLIORÉ | tour non ouvert ; par des réglages réécrits : RIEN DE MIEUX |
+| pause, lecture du banc, PANNE, puis annonce | AMÉLIORÉ | tour non ouvert ; sans l'annonce : RIEN DE MIEUX |
+| coupé avant le juge, PANNE, puis annonce | AMÉLIORÉ | tour non ouvert ; par des réglages réécrits : RIEN DE MIEUX |
+| recul annoncé dès le premier tour, coupé par une panne, même annonce | AMÉLIORÉ | AMÉLIORÉ |
+
+**D2 : un juge qui n'a pas pu noter est une panne.** Rejeu au tick : seuls « score négatif ou nul » et « garde moins de … du score rapide » (avec
+un score rapide) sont de vrais non. Causalité : « N coupes seulement » est une panne. Banc : une liste dont le verdict n'est pas OK aussi.
+Ajouté de moi-même : la stabilité quand les périodes n'ont pas pu être jugées (trop peu de journées).
+
+**D3 : les chiffres du rapport d'un banc ont leur empreinte** (`sha256_contenu`, durées mises à part). Un chiffre retouché : le banc est refait
+à la reprise, et la liste officielle comme les pièces le refusent. C'est une protection contre un fichier abîmé ou retouché, pas contre
+quelqu'un qui recalculerait aussi l'empreinte.
+
+**D4 : essais ajoutés** : deux lignes du compteur effacées pendant une pause sont remises, et tout est identique à l'octet près ; un mois du
+jeu de données changé fait refaire le banc.
+
+**Essais relancés**
+- `essais_banc` : TOUT EST VERT (226 vérifications, 637 s). `--reel` : TOUT EST VERT (157 s).
+- Onze fautes remises exprès dans une copie, dont les deux que le relecteur voyait rester vertes : les onze font échouer le script.
+- Essais du relecteur rejoués sur ce code. Ses trois chemins d'acceptation sont fermés (la suite de ce script, points 9 et 10, s'arrête sur un
+  dossier que le script crée deux fois ; elle n'a pas été rejouée). Neuf tours tués au hasard et deux programmes tués : tous identiques,
+  compte égal, aucun double.
+- Réel, DE30 + SPN35 par la ligne de commande : tué par `kill -9` à trois moments puis repris, et mené par deux programmes : 18 fichiers
+  identiques et 51 essais à chaque fois.
+- Réel, trousse entière sur SPN35 : neuf étapes en code 0, dont la causalité (causal, 89 coupes, 131 s) et la reproduction (identique).
+  La trousse d'USTEC et de NETH25, et les voisins de l'apprentissage, n'ont pas été relancés : leur calcul n'a pas changé.
+
+**Ce que cela change à l'usage**
+- Ouvrir le tour d'abord, toujours. Un banc lancé à la main avant l'ouverture interdit d'annoncer un recul pour ces réglages.
+- `officiel` lancé à la main compte désormais un essai par liste, par exemple pour le classement des treize indices. Le témoin reçoit donc
+  un essai de plus par liste notée hors comparaison : un peu plus sévère.
+- Le protocole « essai » est refusé aussi par `officiel` quand le compteur est le vrai.
+
+**Limites qui restent, trouvées en corrigeant (lues dans le code, non essayées)**
+- Un bac à sable a son propre compteur : un banc « long » répété dans un bac à sable montre un résultat que le vrai compteur ignore. De même,
+  `officiel --sortie` et les voisins de la stabilité ne comptent rien, exprès (D087). La règle à tenir : jamais de protocole « long » ou « court » dans
+  un bac à sable avant le vrai tour de la même variante.
+
+**À voir par le chef de projet, en plus de la liste ci-dessus**
+- D5 : une liste refusée pour un recul non annoncé revient comme neuve si le risque passe de 0,005 à 0,00499. À décider avant le gel : le juge
+  reconnaît-il une même suite d'ordres quelle que soit la taille ? Le banc pourrait le faire de son côté (ne pas compter `risque` dans les
+  réglages comparés, une ligne), mais un vrai changement de risque ne pourrait alors plus annoncer son recul.
+- D6 : confirmé par le relecteur sur SPN35 (`min_trades` 4 au lieu de 5). C'est le point 1 ci-dessus, à trancher avant le gel.
