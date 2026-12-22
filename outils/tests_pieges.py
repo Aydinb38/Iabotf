@@ -1169,6 +1169,7 @@ def _b_etape_suivante(rng) -> None:
         encore = essais.enregistrer_comparaison(4, e[1], e[0], sharpe=0.5, jours=200)
         traces = {x["empreinte"]: tuple(x.get(k) for k in ("etapes_d_origine", "variantes_d_origine", "comparaisons_d_origine"))
                   for x in essais.lire() if x["genre"] == "comparaison" and x["etape"] == 4}
+        origines = {str(x["origine"]) for x in essais.lire() if x["genre"] == "comparaison"}
         texte = essais.JOURNAL.read_text(encoding="utf-8")
         abimes = []
         for mauvais in ({"etapes_d_origine": [4]}, {"etapes_d_origine": "3"}, {"etapes_d_origine": [3], "variantes_d_origine": 51, "comparaisons_d_origine": 99},
@@ -1178,11 +1179,11 @@ def _b_etape_suivante(rng) -> None:
             abimes.append(leve(essais.lire, essais.JournalAbime))
     justes = {k: rendus[k] == cas[k][3] for k in cas}
     piege("B27 les suivantes d'un banc de 1 000 variantes de bruit, présentées à l'étape d'après, gardent le compte de leur étape ; une idée neuve n'en paie rien et le vrai progrès passe",
-          faux <= 3 and couronnes == n_etapes and comptes == {(n_var,) * 3} and neuves == {(4, 1)} and all(justes.values()) and all(abimes)
+          faux <= 3 and couronnes == n_etapes and comptes == {(n_var,) * 3} and neuves == {(4, 1)} and all(justes.values()) and all(abimes) and origines == {"outils/comparer.py"}
           and (encore["rang"], encore["variantes"], encore["deja_vue"]) == (*cas["notée à deux étapes"][3], True)
           and traces[e[5]] == ([3], 51, 1) and traces[e[1]] == ([2, 3], 552, 1) and traces[e[4]] == traces[e[9]] == (None, None, None),
           f"{faux}/{n_etapes} étapes couronnent une suivante du banc, variantes comptées {sorted(comptes)[:3]} ; vrai progrès neuf couronné {couronnes}/{n_etapes}, "
-          f"(rang, variantes) {sorted(neuves)} ; (rang, variantes) selon la reconnaissance : {rendus} ; traces abîmées refusées : {abimes}")
+          f"(rang, variantes) {sorted(neuves)} ; (rang, variantes) selon la reconnaissance : {rendus} ; traces abîmées refusées : {abimes} ; origine des lignes : {sorted(origines)}")
 
 
 def _b_departage(rng) -> None:

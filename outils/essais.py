@@ -408,10 +408,10 @@ def _inscrire_comparaison(declaree: int, empreinte_candidat: str, empreinte_cham
         if x["genre"] == "comparaison" and x.get("empreinte") == empreinte_candidat and x.get("champion") == empreinte_champion:
             return {"rang": x["rang"], "variantes": x["variantes"], "deja_vue": True}
     rang, variantes, trace = 1 + _nombre_comparaisons(lignes), _variantes(lignes), {}      # toute l'étape, couronnements compris
-    origine = _etapes_d_origine(toutes, etape, empreinte_candidat, sharpes[0] if len(sharpes) == 1 else None, jours)
-    if origine:
-        avant = [_de_l_etape(toutes, e) for e in origine]
-        trace = {"etapes_d_origine": origine, "variantes_d_origine": sum(_variantes(x) for x in avant),
+    etapes = _etapes_d_origine(toutes, etape, empreinte_candidat, sharpes[0] if len(sharpes) == 1 else None, jours)
+    if etapes:
+        avant = [_de_l_etape(toutes, e) for e in etapes]
+        trace = {"etapes_d_origine": etapes, "variantes_d_origine": sum(_variantes(x) for x in avant),
                  "comparaisons_d_origine": sum(_nombre_comparaisons(x) for x in avant)}
         rang, variantes = rang + trace["comparaisons_d_origine"], variantes + trace["variantes_d_origine"]
     variantes = max(1, variantes)
