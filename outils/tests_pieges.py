@@ -557,6 +557,24 @@ def pieges_moteur() -> None:
         + _sim_miroir([100.0] * 10 + [(100.0, 100.0, 100.0, 130.0)] + [130.0] * 50, 5.0, 50.0, 10)        # barre incohérente
     piege("C11 sortie au temps au-delà de l'objectif : plafonnée à l'objectif", all(abs(r["prix_sortie"] - 105.5) < 1e-9 for r in rs),
           f"objectif 105,5, cotation 129,5 à l'échéance : sorties à {[float(r['prix_sortie']) for r in rs]}")
+    # position encore ouverte à la fin des données : valorisée au prix où elle serait fermée (bid pour un achat, ask pour une vente)
+    prix21 = [100.0] * 10 + [103.0] * 20
+    rs = _sim_miroir(prix21, 50.0, 50.0, 0)
+    au_tick21 = []
+    for sens in (1, -1):
+        m = _marche_cote(prix21, sens)
+        rt = moteur_ticks.simuler_ticks(m["sec"] * 1000, m["mc"], m["demi"], {"t_dec": np.array([T0]), "sens": np.array([sens]), "tp": np.array([50.0]),
+                                        "sl": np.array([50.0]), "duree_max": np.array([0])}, latence_ms=250, sans_limite=True)
+        au_tick21.append({"etat": rt["etat"][0], "prix_sortie": rt["prix_sortie"][0] if sens > 0 else _miroir(rt["prix_sortie"][0])})
+    piege("C21 position encore ouverte à la fin des données : valorisée côté clôture, spread payé, à l'achat et à la vente, dans les deux moteurs",
+          deux(rs, moteur.OUVERT, 102.5) and deux(au_tick21, moteur.OUVERT, 102.5) and all(int(r["t_sortie"]) == T0 + 29 for r in rs),
+          f"milieu 103, spread 1,0 ; moteur rapide : {_issues(rs)} ; au tick : {_issues(au_tick21)}")
+    # glissement des ordres au marché (réglage à 0 aujourd'hui) : payé à l'entrée et à la sortie au temps
+    rs = _sim_miroir([100.0] * 300, 50.0, 50.0, 60, gliss_marche=0.3)
+    pertes = [float(r["prix_sortie"] - r["prix_entree"]) for r in rs]
+    piege("C22 glissement des ordres au marché : payé à l'entrée et à la sortie, à l'achat et à la vente",
+          deux(rs, moteur.TEMPS, 99.2) and all(abs(r["prix_entree"] - 100.8) < 1e-9 for r in rs),
+          f"glissement 0,3, spread 1,0 : entrées {[float(r['prix_entree']) for r in rs]}, résultats {pertes} (attendu −1,6)")
     # marché incomplet ou ordres sans heure limite : erreur, pas de valeur par défaut silencieuse
     plat = _marche_synth([100.0] * 50)
     ordre = {"t_dec": np.array([T0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([5.0]), "duree_max": np.array([0])}
@@ -663,7 +681,8 @@ def pieges_moteur() -> None:
           and agite > 1.0,
           f"{t.shape[0]} instants : {faux_syd} décalage(s) faux ; {int(plein.sum())} instants cotés : {faux_f} facteur(s) horaire(s) faux ; "
           f"spread × {agite:.2f} pour une agitation de 3")
-    # jours spéciaux des indices américains : le spread est élargi avant l'arrêt réel, plus tôt que l'heure officielle
+    # jours spéciaux des indices américains : le spread est élargi avant l'arrêt le plus tôt observé. Les demi-séances de 2019 à 2025, la
+    # source s'arrête deux fois à 13:00 (29 novembre 2019, 24 décembre 2020) et sinon vers 13:15, l'heure officielle, élargie elle aussi
     def ny(*a) -> np.ndarray:
         t_ = calendar.timegm((*a, 0))
         return np.array([t_ - int(decalage_ny(np.array([t_ + 5 * 3600]))[0])])
@@ -673,8 +692,8 @@ def pieges_moteur() -> None:
            "24 décembre 2020, 12:50": (ny(2020, 12, 24, 12, 50), False), "24 décembre 2020, 13:12": (ny(2020, 12, 24, 13, 12), True)}
     elargi = {nom: bool(couts.facteur_horaire("USTEC", x)[0] >= sc["facteur_bord"] * sc["multiplicateur"] - 1e-12) for nom, (x, _) in cas.items()}
     ailleurs = bool(couts.facteur_horaire("AUS200", cas["vendredi saint 2021, 9:12"][0])[0] <= couts.facteur_horaire("AUS200", ny(2021, 4, 9, 9, 12))[0])
-    piege("C20 jours spéciaux américains : le spread est élargi dans les cinq minutes qui précèdent l'arrêt réel (9:15 le vendredi saint, 13:00 les "
-          "demi-séances), et nulle part ailleurs", all(elargi[k] == v for k, (_, v) in cas.items()) and ailleurs, f"spread élargi : {elargi}")
+    piege("C20 jours spéciaux américains : le spread est élargi dans les cinq minutes qui précèdent l'arrêt le plus tôt observé (9:15 le vendredi "
+          "saint, 13:00 les demi-séances) et l'arrêt officiel, et nulle part ailleurs", all(elargi[k] == v for k, (_, v) in cas.items()) and ailleurs, f"spread élargi : {elargi}")
     # mois absent : une erreur qui nomme le mois (l'archive de USTEC commence en 2019-08), ou la liste des absents si on l'accepte
     try:
         marche.charger("USTEC", "2019-07-30", "2019-08-31", motif="pièges")
@@ -954,6 +973,65 @@ def _d_rejeu_refus() -> None:
                 issues[nom] = f"PLANTAGE {type(x).__name__}"
     piege("D33 rejeu au tick : une entrée mal formée est un refus écrit, jamais un plantage", all(x is True for x in issues.values()), f"{issues}")
 
+    # heure limite plus tôt que celle du laboratoire : elle change la liste, le refus dit pourquoi ; sans effet, elle n'accuse personne
+    o_p = o_h | {"t_limite": o_h["t_dec"] + 90}
+    r_p = juge(o_p, moteur.vers_table(moteur.simuler(m, o_p, **pm), o_p))
+    r_s = juge(o_h | {"t_limite": o_h["t_limite"] - 1}, tab_h)
+    piege("D39 rejeu au tick : une heure limite plus tôt que celle du laboratoire qui change la liste est un refus qui la nomme ; si elle ne change "
+          "aucun ordre, la liste honnête est reconnue",
+          dit(r_p, f"{n_h} heures limites", "plus tôt", "duree_max") and r_s["memes_ordres_que_le_champion"] is True and r_s.get("limites_plus_tot") == n_h
+          and all("score" in x for x in r_s["raisons"]),
+          f"sortie forcée 90 s après la décision : {r_p['raisons'][:1]} ; limite avancée d'une seconde sans effet : {r_s['raisons']}")
+
+    # ordre en deux paliers (deux objectifs) : les deux morceaux sortis ensemble ne diffèrent que par l'objectif
+    o_d = {k: np.repeat(v, 2) for k, v in o_h.items()}
+    o_d["tp"][1::2] *= 1.7
+    tab_d = moteur.vers_table(moteur.simuler(m, o_d, **pm), o_d, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2))
+    melangee = tab_d.sample(frac=1.0, random_state=3)
+    ensemble = int((tab_d["t_sortie"].to_numpy()[::2] == tab_d["t_sortie"].to_numpy()[1::2]).sum())
+    listes = {"ordre d'origine": tab_d, "lignes mélangées": melangee, "triée par sortie": tab_d.sort_values("t_sortie"),
+              "relue d'un fichier texte": pd.read_csv(io.StringIO(melangee.to_csv(index=False)))}
+    r_d = {nom: juge(o_d, x, moitie, max_positions=3) for nom, x in listes.items()}
+    observees = {x.get("positions_simultanees_observees") for x in r_d.values()}
+    triche = melangee.copy()
+    triche.iloc[5, triche.columns.get_loc("tp")] += 0.5
+    r_dt = juge(o_d, triche, moitie, max_positions=3)
+    piege("D40 rejeu au tick : un ordre à deux objectifs est reconnu quel que soit l'ordre des lignes, avec les mêmes positions ; un seul objectif "
+          "changé reste un refus", ensemble > 500 and all(x["memes_ordres_que_le_champion"] is True for x in r_d.values()) and len(observees) == 1
+          and r_dt["memes_ordres_que_le_champion"] is False and dit(r_dt, "« tp » différente sur 1 ordres"),
+          f"{n_h} ordres à deux paliers, dont {ensemble} sortis ensemble : { {k: x['detail_champion'] for k, x in r_d.items()} } ; positions observées "
+          f"{observees} ; un objectif changé : {r_dt['detail_champion']}")
+
+    # réglages et colonnes mal formés : refus écrit, qui nomme le défaut (par la fonction et par les fichiers)
+    def avec_periode(p) -> dict:
+        return rejouer_ticks.juger(sym, p, o_h, uns, tab_h)[0]
+
+    cas = {"période en toutes lettres": ("période", lambda: avec_periode(("fevrier", "mars"))), "mois 13": ("période", lambda: avec_periode(("2024-13-01", "2024-14-01"))),
+           "période à l'envers": ("période", lambda: avec_periode(("2024-03-01", "2024-02-01"))), "période absente": ("période", lambda: avec_periode(None)),
+           "scénario inconnu": ("scénario", lambda: juge(o_h, tab_h, scenario="gratuit")), "délai négatif": ("délai", lambda: juge(o_h, tab_h, latence_ms=-250)),
+           **{f"max_positions = {x}": ("max_positions", lambda x=x: juge(o_h, tab_h, max_positions=x)) for x in (float("nan"), INFINI, None, "deux", 1.5)},
+           "tailles trop courtes": ("fraction", lambda: juge(o_h, tab_h, uns[:-1])), "stops trop longs": ("« sl »", lambda: juge(o_h | {"sl": np.ones(n_h + 3)}, tab_h)),
+           "sens en toutes lettres": ("« sens »", lambda: juge(o_h | {"sens": np.full(n_h, "achat")}, tab_h)),
+           "sans objectif": ("tp", lambda: juge({k: v for k, v in o_h.items() if k != "tp"}, tab_h)),
+           "durée qui déborde": ("durée", lambda: juge(o_h | {"duree_max": np.full(n_h, np.iinfo(np.int64).max)}, tab_h)),
+           "liste absente": ("liste", lambda: juge(o_h, None))}
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        d = Path(tmp)
+        np.savez(d / "d.npz", fraction=uns, **o_h)
+        tab_h.to_parquet(d / "t.parquet", index=False)
+        cas["mois 13, par les fichiers"] = ("période", lambda: rejouer_ticks.juger_fichiers(sym, ("2024-13-01", "2024-14-01"), d / "d.npz", d / "t.parquet")[0])
+        cas["tout est faux, par les fichiers"] = ("illisible", lambda: rejouer_ticks.juger_fichiers(sym, ("fevrier", "mars"), d / "rien.npz", d / "t.parquet",
+                                                                                                    max_positions=None, scenario="gratuit")[0])
+        issues = {}
+        for nom, (mot, f) in cas.items():
+            try:
+                r = f()
+                issues[nom] = dit(r, mot) and bool(json.dumps(r, default=float))
+            except Exception as x:  # noqa: BLE001 — un plantage est justement ce que le piège cherche
+                issues[nom] = f"PLANTAGE {type(x).__name__}"
+    piege("D41 rejeu au tick : période, scénario, délai, nombre de positions ou colonnes mal formés sont un refus écrit qui nomme le défaut",
+          all(x is True for x in issues.values()), f"{sum(x is True for x in issues.values())}/{len(issues)} refusés avec la bonne raison ; {issues}")
+
 
 def _d_rejeu_blocs() -> None:
     """Bord des blocs mensuels et vrai silence imprévu (USTEC)."""
@@ -1050,6 +1128,38 @@ def _d_calibrage() -> None:
           and profils.get("objectif_serre_stop_large", {}).get("n", 0) >= 200 and "objectif_serre_stop_large" in calibrer_moteur.PROFILS_JUGES,
           f"vrai moteur : {sain['ecart']:+.4f} spread par ordre ; truqué : {truque['ecart']:+.4f}, motifs du mois {truque['mois']}, de l'indice "
           f"{truque['indice']} ; silences traversés : {profils.get('silence_traverse')} ; objectif serré et stop large : {profils.get('objectif_serre_stop_large')}")
+
+    # indice où le moteur sain est prudent (USTEC : −0,034) : les fautes ne se voient que contre l'écart de référence de l'indice
+    def stops_effaces(M, o, **k) -> dict:
+        r = vrai(M, o, **k)
+        efface = np.isin(r["etat"], (moteur.STOP, moteur.STOP_GAP)) & (np.random.default_rng(5).random(r["etat"].shape[0]) < 0.01)
+        return r | {"prix_sortie": np.where(efface, r["prix_entree"], r["prix_sortie"])}
+
+    references = getattr(calibrer_moteur, "ECART_DE_REFERENCE", {}).get("USTEC", {})
+    vus = {}
+    for nom, simuler in (("vrai moteur", vrai), ("spread sous-payé de 4 %", lambda M, o, **k: vrai(M | {"demi": 0.96 * M["demi"]}, o, **k)),
+                         ("1 % des stops effacés", stops_effaces)):
+        moteur.simuler = simuler
+        try:
+            v = verif_moteur.verifier("USTEC", "2024-08")
+        finally:
+            moteur.simuler = vrai
+        l = v["latence_250ms"]
+        ligne = {"mois": "2024-08", "n_ordres": v["n_ordres"], "ecart_par_ordre_envoye_en_spreads": l["ecart_par_ordre_envoye_en_spreads"],
+                 "erreur_type_en_spreads": l["erreur_type_par_ordre_envoye_en_spreads"]}
+        sans = calibrer_moteur.juger_indice([ligne])["motifs"]
+        try:
+            avec = calibrer_moteur.juger_indice([ligne], references)["motifs"]
+            orphelin = calibrer_moteur.juger_indice([ligne | {"mois": "2024-02"}], references)["motifs"]
+        except TypeError:                                     # ancien juge : pas de référence
+            avec, orphelin = sans, []
+        vus[nom] = (ligne["ecart_par_ordre_envoye_en_spreads"], sans, avec, orphelin)
+    fautes = [vus[k] for k in vus if k != "vrai moteur"]
+    complet = set(getattr(calibrer_moteur, "ECART_DE_REFERENCE", {})) == set(couts.config()["symboles"])
+    piege("D42 calibrage : sur un indice où le moteur est prudent, un spread sous-payé de 4 % et 1 % des stops effacés restent sous la moyenne permise mais "
+          "dépassent l'écart de référence de l'indice ; le vrai moteur passe ; un indice sans mois de référence est refusé",
+          not vus["vrai moteur"][2] and all(not sans and len(avec) == 1 for _, sans, avec, _ in fautes) and all(len(x[3]) >= 1 for x in vus.values())
+          and complet, " ; ".join(f"{k} : {e:+.4f}, sans référence {sans}, avec {avec}" for k, (e, sans, avec, _) in vus.items()))
 
     # le tirage « comme verif_moteur.py » de outils/verif_mt5.py : mêmes ordres, et le recoupement dit pourquoi quand il est impossible
     t, mid, _ = verif_mt5.lire_ticks(sym, mois)

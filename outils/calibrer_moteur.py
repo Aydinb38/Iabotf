@@ -12,7 +12,9 @@ Critère À UN SEUL CÔTÉ, au délai de référence (250 ms), en spreads par or
   3. chaque mois : dépassement moyen du stop du moteur rapide >= celui du moteur au tick − tolérance ;
   4. chaque mois : l'échelle de passages redonne les trades du moteur rapide rejoué sans heure limite (aucun code
      différent, mêmes silences vus), et l'heure limite ne change aucun ordre admis ;
-  5. chaque indice : moyenne de ses mois <= +TOLERANCE_INDICE (un biais limité à un indice serait dilué dans l'ensemble) ;
+  5. chaque indice : moyenne de ses mois <= +TOLERANCE_INDICE (un biais limité à un indice serait dilué dans l'ensemble),
+     et au plus +TOLERANCE_DERIVE au-dessus de l'écart déjà mesuré sur cet indice avec le moteur sain (ECART_DE_REFERENCE) ;
+     un indice sans aucun mois de référence est refusé ;
   6. ensemble des mois de tous les indices : écart moyen de chaque profil jugé <= +tolérance, et écart moyen général
      <= +tolérance / 5.
 Le profil « fermé aussitôt » est écrit mais non jugé : il est défini par l'issue du moteur rapide lui-même (la
@@ -45,8 +47,28 @@ PROFILS_JUGES = ("stop_serre", "stop_large", "objectif_serre", "objectif_large",
                  "court_120s", "long_3600s", "serre_et_agite", "objectif_serre_stop_large")
 PROFILS_ECRITS = ("ferme_aussitot_s1", "silence_traverse")      # écrits dans le rapport, non jugés
 TOLERANCE_INDICE = 0.02     # spread par ordre ; mesure : rapports/etape1/corrections/moteur.md (N108)
+TOLERANCE_DERIVE = 0.01     # spread par ordre au-dessus de l'écart de référence du même indice ; même rapport, « Après la contre-vérification »
+# Écart du moteur sain (moteur rapide − tick, spreads par ordre envoyé, 250 ms), par indice et par mois du calibrage : premier
+# calibrage complet, accepté, de l'étape 1. Un moteur prudent au départ sur un indice (USTEC : −0,04) pourrait devenir plus
+# favorable de 0,05 sans dépasser les autres critères : on compare donc aussi chaque indice à lui-même. Un changement voulu
+# du moteur qui déplace ces écarts oblige à remesurer la table en le disant.
+ECART_DE_REFERENCE = {
+    "AUS200": {"2022-03": -0.0001, "2024-08": +0.0001, "2025-10": +0.0036},
+    "CHINAH": {"2024-04": +0.0003, "2024-08": -0.0043, "2025-10": +0.0020},
+    "DE30": {"2022-03": -0.0100, "2024-08": -0.0151, "2025-10": -0.0091},
+    "FR40": {"2022-03": -0.0082, "2024-08": -0.0033, "2025-10": +0.0069},
+    "HK50": {"2022-03": +0.0009, "2024-08": +0.0002, "2025-10": -0.0012},
+    "JP225": {"2022-03": +0.0008, "2024-08": +0.0092, "2025-10": +0.0001},
+    "NETH25": {"2024-04": -0.0029, "2024-08": -0.0025, "2025-10": -0.0014},
+    "SPN35": {"2024-04": +0.0006, "2024-08": +0.0022, "2025-10": -0.0016},
+    "STOXX50": {"2022-03": -0.0007, "2024-08": -0.0011, "2025-10": +0.0021},
+    "UK100": {"2022-03": -0.0009, "2024-08": +0.0020, "2025-10": -0.0004},
+    "US30": {"2022-03": -0.0066, "2024-08": -0.0088, "2025-10": -0.0045},
+    "US500": {"2022-03": -0.0027, "2024-08": -0.0086, "2025-10": +0.0105},
+    "USTEC": {"2022-03": -0.0115, "2024-08": -0.0375, "2025-10": -0.0151},
+}
 LATENCE = "latence_250ms"
-VERSION = 4          # format du rapport (4 : silences imprévus compris, critère par indice, profil « objectif serré, stop large »)
+VERSION = 5          # format du rapport (5 : critère par indice comparé aussi à l'écart de référence de l'indice)
 
 
 def juger_mois(v: dict, tol: float) -> dict:
@@ -73,15 +95,26 @@ def juger_mois(v: dict, tol: float) -> dict:
     return {"ok": not motifs, "motifs": motifs, "alertes": alertes}
 
 
-def juger_indice(lignes: list[dict]) -> dict:
-    """Moyenne des mois d'un indice, pondérée par le nombre d'ordres : au plus +TOLERANCE_INDICE."""
+def _derive(lignes: list[dict], reference: dict) -> tuple[float | None, list[str]]:
+    """Écart moyen au-dessus de la référence de l'indice, sur les mois qui en ont une (pondéré par les ordres)."""
+    connus = [x for x in lignes if x["mois"] in reference]
+    if not connus:
+        return None, ["aucun mois n'a d'écart de référence pour cet indice (ECART_DE_REFERENCE) : dérive non jugée, donc refusée"]
+    d = float(np.average([x["ecart_par_ordre_envoye_en_spreads"] - reference[x["mois"]] for x in connus], weights=[x["n_ordres"] for x in connus]))
+    return d, [] if d <= TOLERANCE_DERIVE else [f"dérive de l'indice {d:+.4f} > +{TOLERANCE_DERIVE} au-dessus du moteur sain de référence"]
+
+
+def juger_indice(lignes: list[dict], reference: dict | None = None) -> dict:
+    """Moyenne des mois d'un indice, pondérée par le nombre d'ordres : au plus +TOLERANCE_INDICE. Avec `reference`
+    ({mois : écart du moteur sain}), la moyenne ne doit pas non plus dépasser cette référence de plus de TOLERANCE_DERIVE."""
     if not lignes:
-        return {"ecart_moyen_en_spreads": None, "erreur_type_en_spreads": None, "motifs": ["aucune vérification"]}
+        return {"ecart_moyen_en_spreads": None, "erreur_type_en_spreads": None, "derive_en_spreads": None, "motifs": ["aucune vérification"]}
     w = np.array([x["n_ordres"] for x in lignes], dtype=float)
     moy = float(np.sum(w * np.array([x["ecart_par_ordre_envoye_en_spreads"] for x in lignes])) / w.sum())
     et = float(np.sqrt(np.sum((w * np.array([x["erreur_type_en_spreads"] for x in lignes])) ** 2)) / w.sum())
     motifs = [] if moy <= TOLERANCE_INDICE else [f"moyenne de l'indice {moy:+.4f} > +{TOLERANCE_INDICE}"]
-    return {"ecart_moyen_en_spreads": moy, "erreur_type_en_spreads": et, "motifs": motifs}
+    derive, plus = (None, []) if reference is None else _derive(lignes, reference)
+    return {"ecart_moyen_en_spreads": moy, "erreur_type_en_spreads": et, "derive_en_spreads": derive, "motifs": motifs + plus}
 
 
 def controler(sym: str, mois: list[str], n: int) -> dict:
@@ -106,9 +139,10 @@ def controler(sym: str, mois: list[str], n: int) -> dict:
                        "echelle_codes_differents": v["echelle_vs_moteur_s1"]["codes_differents"],
                        "ok": j["ok"], "motifs": j["motifs"], "alertes": j["alertes"],
                        "rapport": str(ch.relative_to(RACINE))})
-    indice = juger_indice(lignes)
+    indice = juger_indice(lignes, ECART_DE_REFERENCE.get(sym, {}))
     return {"symbole": sym, "spread_annonce": couts.spread_annonce(sym), "k_gliss": marche.config()["k_gliss"],
-            "tolerance_en_spreads": tol, "tolerance_indice_en_spreads": TOLERANCE_INDICE, "indice": indice, "verifications": lignes,
+            "tolerance_en_spreads": tol, "tolerance_indice_en_spreads": TOLERANCE_INDICE,
+            "tolerance_derive_en_spreads": TOLERANCE_DERIVE, "indice": indice, "verifications": lignes,
             "ok": all(x["ok"] for x in lignes) and not indice["motifs"]}
 
 
