@@ -646,8 +646,9 @@ def un_seul_regard():
 
     Le témoin note 400 tirages sur la même période : sans cela, chacun ouvrait un regard, donc un essai de plus au compteur. Le
     gardien reste devant chaque lecture (tous ses refus demeurent) ; seule l'inscription d'une plage que ce jugement a déjà fait
-    inscrire est omise. Un regard sans empreinte de champion est toujours inscrit, et le jugement suivant repart de zéro."""
-    inscrire, deja = scelle.noter_regard_controle, {}
+    inscrire est omise. Un jugement qui passe minuit garde le jour où il a commencé. Un regard sans empreinte de champion est toujours
+    inscrit, et le jugement suivant repart de zéro."""
+    inscrire, deja, jours = scelle.noter_regard_controle, {}, {}
 
     def une_fois(etape, motif, empreinte=None, plages=None) -> int:
         if empreinte is None or plages is None:
@@ -656,7 +657,8 @@ def un_seul_regard():
         reste = {k: r for k, p in plages.items() if (r := _plages_restantes(p, (lues or {}).get(k, [])))}
         if lues is not None and not reste:
             return len(scelle.lire_registre()["regards_controle"])
-        n = inscrire(etape, motif, empreinte, reste or plages)
+        jour = jours.setdefault((etape, motif, empreinte), scelle._maintenant()[:10])
+        n = inscrire(etape, motif, empreinte, reste or plages, jour)
         lues = deja.setdefault((etape, motif, empreinte), {})      # noté après l'inscription : une inscription refusée ne compte pas
         for k, r in reste.items():
             lues.setdefault(k, []).extend(r)

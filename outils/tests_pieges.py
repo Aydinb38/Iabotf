@@ -3535,26 +3535,32 @@ def _f_noms() -> None:
               f"quatre ouvertures : codes {pannes} ; réparation écrite : code {repare}")
 
 
+def _listes_au_departage() -> tuple:
+    """(liste de base, la même qui ne gagne qu'au départage, puis une vraie hausse, période)."""
+    base, per = table(480, 72, wr=0.55)
+    jours = np.unique(base["t_entree"].to_numpy() // 86400)
+    n = jours.shape[0]
+    fastes = np.argsort(-score.calculer(base, per, detail=True)["_gains"], kind="stable")[:n // 10]
+
+    def plus(tr, gain: float, perte: float, jours_perte, heure: int) -> pd.DataFrame:
+        """Trois petits trades de plus par jour : +gain, sauf −perte au premier trade des journées `jours_perte`."""
+        j, r_ = np.repeat(jours, 3), np.tile(np.arange(3), n)
+        perd = (r_ == 0) & np.isin(np.repeat(np.arange(n), 3), jours_perte)
+        te = j * 86400 + heure * 3600 + r_ * 600
+        x = pd.DataFrame({"groupe": 10 ** 7 * heure + np.arange(3 * n), "t_entree": te, "t_sortie": te + 300, "sens": 1, "prix_entree": 20000.0,
+                          "prix_sortie": 20000.0 + np.where(perd, -perte, gain), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": 20000.0 - perte,
+                          "sl_final": 20000.0 - perte, "tp": 20000.0 + gain, "ouvert_fin": False, "motif": "objectif", "cout_spread_frac": 4e-5})
+        return pd.concat([tr, x], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
+
+    egal = plus(base, 2.0, 45.0, fastes, 17)                                        # plus de gagnants, gain à peine plus haut
+    hausse = plus(egal, 4.0, 4.0, [], 19)                                           # une vraie hausse ensuite
+    return base, egal, hausse, per
+
+
 def _f_departage() -> None:
     """T102 : le score enregistré et affiché est le score officiel ; un départage ne le change pas."""
     with bac_a_sable() as t:
-        base, per = table(480, 72, wr=0.55)
-        jours = np.unique(base["t_entree"].to_numpy() // 86400)
-        n = jours.shape[0]
-        fastes = np.argsort(-score.calculer(base, per, detail=True)["_gains"], kind="stable")[:n // 10]
-
-        def plus(tr, gain: float, perte: float, jours_perte, heure: int) -> pd.DataFrame:
-            """Trois petits trades de plus par jour : +gain, sauf −perte au premier trade des journées `jours_perte`."""
-            j, r_ = np.repeat(jours, 3), np.tile(np.arange(3), n)
-            perd = (r_ == 0) & np.isin(np.repeat(np.arange(n), 3), jours_perte)
-            te = j * 86400 + heure * 3600 + r_ * 600
-            x = pd.DataFrame({"groupe": 10 ** 7 * heure + np.arange(3 * n), "t_entree": te, "t_sortie": te + 300, "sens": 1, "prix_entree": 20000.0,
-                              "prix_sortie": 20000.0 + np.where(perd, -perte, gain), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": 20000.0 - perte,
-                              "sl_final": 20000.0 - perte, "tp": 20000.0 + gain, "ouvert_fin": False, "motif": "objectif", "cout_spread_frac": 4e-5})
-            return pd.concat([tr, x], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
-
-        egal = plus(base, 2.0, 45.0, fastes, 17)                                        # plus de gagnants, gain à peine plus haut
-        hausse = plus(egal, 4.0, 4.0, [], 19)                                           # une vraie hausse ensuite
+        base, egal, hausse, per = _listes_au_departage()
         s0, s1, s2 = (score.calculer(x, per)["score"] for x in (base, egal, hausse))
         _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
         k = dict(etape=2, periode=list(per), mesures_en_recul=["win_rate", "part_journees_gagnantes", "perte_max"], reculs_acceptes="win rate, journées gagnantes, perte maximale et meilleurs jours peuvent reculer : le départage du §3 le demande")
@@ -3823,10 +3829,37 @@ def _f_levier_par_indice() -> None:
         depart(t, petite, "HK50")
         autre = _tour(t, "POINT DE DÉPART", 2, etape=3, premier=True, indice="USTEC")
         _fermer("PANNE", etape=3)
-        reprise = _tour(t, "POINT DE DÉPART", 3, etape=3, premier=True)
-        vus["reprise du champion à l'étape 3"] = autre[2] == 4 and "HK50" in autre[3] and reprise[2] == 0 and _levier_dit(boucle.lire_etat()["champions"].get("3"), "HK50", 10.0)
+        sans = _tour(t, "POINT DE DÉPART", 3, etape=3, premier=True)
+        _fermer("PANNE", etape=3)
+        reprise = _tour(t, "POINT DE DÉPART", 4, etape=3, premier=True, indice="HK50")
+        vus["reprise du champion à l'étape 3 : son indice exigé"] = autre[2] == 4 and "HK50" in autre[3] and sans[2] == 4 and "sans indice" in sans[3] and reprise[2] == 0 \
+            and all(_levier_dit(x, "HK50", 10.0) for x in (boucle.lire_etat()["champions"].get("3"), *lignes()[:2]))
+    # un tour sans indice ne juge aucune liste contre un champion qui en a un, à son étape ou à la suivante, quel que soit le verdict demandé
+    for etape, premier in ((2, False), (3, False), (3, True)):
+        with bac_a_sable() as t:
+            depart(t, petite, "HK50")
+            avant, k = boucle.lire_etat(), dict(etape=etape, periode=list(per), candidat=_poser(t, "tables/m.parquet", mieux))
+            r = _tour(t, "POINT DE DÉPART" if premier else "AMÉLIORÉ", 2, approche="rebond", premier=premier, **k)
+            r2 = _fermer("RIEN DE MIEUX", rapport="rapports/etape/t002.json", **k)
+            vus[f"champion HK50, 15 × dans un tour sans indice, étape {etape}{', --premier' if premier else ''}"] = (
+                [r[2], r2[0]] == [4, 4] and all("sans indice" in x for x in (r[3], r2[1])) and "aucune liste d'ordres n'y sera jugée" in r[1]
+                and boucle.lire_etat() == avant and not lignes()[0].get("jugements") and _fermer("PANNE", etape=etape)[0] == 0)
+    # après une victoire au départage, la référence du score officiel garde l'indice sous lequel elle a été couronnée
+    with bac_a_sable() as t:
+        base, egal, hausse, per_d = _listes_au_departage()
+        k = dict(etape=2, periode=list(per_d), mesures_en_recul=["win_rate", "part_journees_gagnantes", "perte_max"],
+                 reculs_acceptes="win rate, journées gagnantes et perte maximale peuvent reculer : le départage du §3 le demande")
+        _tour(t, "POINT DE DÉPART", 1, etape=2, approche="cassure", premier=True, periode=list(per_d), candidat=_poser(t, "tables/base.parquet", base), indice="HK50")
+        _tour(t, "AMÉLIORÉ", 2, approche="rebond", candidat=_poser(t, "tables/egal.parquet", egal), indice="USTEC", **k)
+        au_departage = lignes()[0].get("par_departage") is True
+        _tour(t, "AMÉLIORÉ", 3, approche="volume", candidat=_poser(t, "tables/hausse.parquet", hausse), indice="GER40", **k)
+        f = t / "rapports/boucles/comparaisons/t003.json"
+        rapport = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        vus["trois indices : candidat, champion au départage, référence"] = au_departage and all(
+            _levier_dit(rapport, *x) for x in (("GER40", 20.0), ("NAS100", 20.0, "_champion"), ("HK50", 10.0, "_reference")))
     piege("F43 levier par indice à la boucle : l'indice donné à l'ouverture (nom du courtier ou du laboratoire) fixe le levier des listes du tour ; 15 × est refusé sur HK50 et E35, accepté sur "
-          "NAS100 et sans indice (écrit « indice : null, 20 ») ; changé après l'ouverture, le tour ne se ferme qu'en panne ; le champion garde le sien",
+          "NAS100 et sans indice (écrit « indice : null, 20 ») ; changé après l'ouverture, le tour ne se ferme qu'en panne ; le champion et sa référence gardent le leur ; "
+          "contre un champion qui a un indice, un tour sans indice ne juge aucune liste",
           all(vus.values()), f"{sum(vus.values())}/{len(vus)} bons" + "".join(f" ; {k} : NON" for k, x in vus.items() if not x))
 
 
@@ -3867,7 +3900,10 @@ def _f_comparer_par_indice() -> None:
 def _f_regards_des_juges() -> None:
     """Les juges de mérite lisent la zone de contrôle au nom du champion : combien d'essais de plus au compteur ?"""
     per_c = _zone_controle_piege()
-    horloge, compteur = scelle._maintenant, {}
+    horloges, compteur = (scelle._maintenant, boucle._maintenant), {}
+
+    def il_est(jour: int, heure: str = "10:00:00") -> None:
+        scelle._maintenant = boucle._maintenant = lambda: f"2027-02-{jour:02d}T{heure}Z"
 
     def charger(sym, debut, fin, *_, motif="", regard_controle=None, **__):
         scelle.verifier(acces._s(debut), acces._s(fin), motif, regard_controle, indice=sym)
@@ -3875,7 +3911,7 @@ def _f_regards_des_juges() -> None:
 
     def quatre_juges(t: Path, nom: str, etape: int, jour: int) -> None:
         """Témoin, causalité, rejeu au tick puis stabilité, au nom de la même liste, le même jour. Aucun cours n'est lu."""
-        scelle._maintenant = lambda: f"2027-02-{jour:02d}T10:00:00Z"
+        il_est(jour)
         regard, f = (etape, "épreuve de la porte"), (t / "tables/decisions.npz", t / nom)
         temoin.juger_fichiers(SYMBOLE, per_c, *f, regard_controle=regard, n_variantes=1)
         causalite.juger_fichiers("outils.tests_pieges:champion_momentum", SYMBOLE, per_c, *f, regard_controle=regard)
@@ -3890,6 +3926,7 @@ def _f_regards_des_juges() -> None:
     sauve, marche.charger = marche.charger, charger
     try:
         with bac_a_sable() as t, _cours_fictifs():
+            il_est(1, "09:00:00")
             (t / "tables").mkdir()
             o, fraction = _controle(_liste_de_gains(per_c, base["_gc"]))["decisions_controle"]
             np.savez(t / "tables/decisions.npz", fraction=fraction, **o)
@@ -3917,13 +3954,32 @@ def _f_regards_des_juges() -> None:
                 for r in regards:
                     scelle.noter_regard_controle(*r)
                 compteur[titre] = compte() - avant
+            # la liste c, regardée trois fois avant d'être jugée : la juger ensuite n'efface rien, et ce qui suit se compte par journée
+            avant = compte()
+            il_est(3)
+            juge_c = _tour(t, "RIEN DE MIEUX", 3, approche="volume", candidat="tables/c.parquet", **k)[2]
+            compteur["la liste inconnue, jugée ensuite par la boucle"] = compte() - avant
+            quatre_juges(t, "tables/c.parquet", 2, 3)
+            compteur["les quatre juges sur elle, le même jour"] = compte() - avant
+            # chaque jour, sous le même motif, une plage encore jamais lue : autant de journées de lecture
+            avant, dc, regard = compte(), scelle.debut_controle(), (2, f"champion {sha['a'][:12]} : lecture par morceaux", sha["a"])
+            for i in range(3):
+                il_est(4 + i)
+                scelle.verifier(dc + i * 86400, dc + (i + 1) * 86400, "piège", regard, indice=SYMBOLE)
+            compteur["trois jours, trois plages nouvelles"] = compte() - avant
+            avant = compte()
+            with rejouer_ticks.un_seul_regard():                        # commencé avant minuit, fini après
+                for i, (jour, heure) in enumerate(((7, "23:59:00"), (8, "00:01:00"), (8, "00:02:00"))):
+                    il_est(jour, heure)
+                    scelle.verifier(dc + (10 + i) * 86400, dc + (11 + i) * 86400, "piège", regard, indice=SYMBOLE)
+            compteur["un jugement qui passe minuit"] = compte() - avant
             meme_regle = scelle.compter_regards(registre) == stabilite.rang_du_regard(registre, "un autre motif") - 1 == 3 if hasattr(scelle, "compter_regards") else False
     finally:
-        marche.charger, scelle._maintenant = sauve, horloge
-    attendu = [0, 1, 1, 2, 3, 3, 3, 3, 3, 3]
+        marche.charger, (scelle._maintenant, boucle._maintenant) = sauve, horloges
+    attendu = [0, 1, 1, 2, 3, 3, 3, 3, 3, 3, 0, 1, 3, 1]
     piege("F45 regards des juges de mérite au compteur des essais : témoin, causalité, rejeu et stabilité sur le même champion le même jour comptent un regard ; un autre jour ou un autre "
-          "champion, un de plus ; au nom d'une liste que la boucle n'a pas jugée à cette étape, chacun compte ; même règle que le rang de la stabilité",
-          (a, b) == (0, 0) and list(compteur.values()) == attendu and lignes > 3 and meme_regle, f"{compteur} ; {lignes} lignes au registre ; même règle que la stabilité : {meme_regle}")
+          "champion, un de plus ; au nom d'une liste que la boucle n'a pas (ou pas encore) jugée à cette étape, chacun compte, et le reste après son jugement ; même règle que le rang de la stabilité",
+          (a, b, juge_c) == (0, 0, 0) and list(compteur.values()) == attendu and lignes > 3 and meme_regle, f"{compteur} ; {lignes} lignes au registre ; même règle que la stabilité : {meme_regle}")
 
 
 def _f_lecteurs() -> None:
@@ -6800,7 +6856,8 @@ def _i_levier_par_indice() -> None:
                 for s, courtier, levier in (("USTEC", "NAS100", 20.0), ("HK50", "HK50", 10.0), ("SPN35", "E35", 10.0), ("US2000", None, None)):
                     r = juge(s)
                     dit = str(r.get("raison")) + str(r.get("raisons")) + str(r.get("raisons_du_score"))
-                    attendu = {20.0: r[bon] is True, 10.0: r[bon] is False and "levier du compte (10)" in dit, None: r[bon] is False and "inconnu" in dit}[levier]
+                    attendu = {20.0: r[bon] is True, 10.0: r[bon] is False and "levier du compte (10)" in dit
+                               and (nom != "rejeu au tick" or all("levier du compte (10)" in str((r.get(x) or {}).get("raisons")) for x in ("rapide", "au_tick"))), None: r[bon] is False and "inconnu" in dit}[levier]
                     vus[f"{nom}, {s}"], dits[f"{nom}, {s}"] = attendu and _levier_dit(r, courtier, levier), dit[:160]
         finally:
             for k, x in sauve.items():
@@ -7701,6 +7758,9 @@ def _j_marques_impossibles() -> None:
     piege("J27 des ordres poussières ne relèvent pas le nombre permis de pertes ouvertes à la fin : les ordres de taille normale sont comptés entre eux", ok, detail)
 
 
+FACTEURS_FAUX = (0.5, 0, -1, float("nan"), INFINI, "1.5", None, True, 2.01, 50, 1e300)              # au-dessus de 2, le facteur éteindrait la garde
+
+
 def _j_frais_durs() -> None:
     """D093 : une liste gagnante à coût réel, rejugée avec des spreads gonflés de moitié, n'est pas refusée pour ce seul gonflage."""
     tr, per = table(600, 731, wr=0.7)
@@ -7722,15 +7782,20 @@ def _j_frais_durs() -> None:
     cache = tr.assign(prix_sortie=tr["prix_sortie"].where(~perdants(tr), loin), cout_spread_frac=15e-4)
     try:
         stop = score.calculer(cache, per, spread_x=1.5)
-        faux = [score.calculer(tr, per, spread_x=x)["verdict"] for x in (0.5, 0, -1, float("nan"), INFINI, "1.5", None, True)]
+        faux = [score.calculer(tr, per, spread_x=x)["verdict"] for x in FACTEURS_FAUX]
+        directs = [any("facteur des spreads invalide" in y for y in interdits.controler(tr, x)) for x in FACTEURS_FAUX] + [interdits.controler(tr, x) == [] for x in (1, 1.5, 2.0)]
     except TypeError:
-        stop, faux = {}, []
+        stop, faux, directs = {}, [], []
     tolerance = any("stop caché" in x for x in stop.get("raisons", []))
+    # pertes 135 pb au-delà du stop, spread déclaré 25 pb (sous le plafond gonflé de 30) : 6 spreads de 20 pb au plus font 120, le facteur n'y ajoute rien
+    x = tr.assign(prix_sortie=tr["prix_sortie"].where(~perdants(tr), tr["sl_final"] - tr["sens"] * tr["prix_entree"] * 135e-4), cout_spread_frac=np.where(perdants(tr), 25e-4, 2e-4))
+    ecart = interdits.controler(x, 1.5) if stop else []
+    tolerance = tolerance and any(y.startswith("stop caché") and "sorties au-delà du stop" in y for y in ecart) and not any("spread déclaré" in y for y in ecart)
     commande = _commande_score("x.parquet", "--etape", 2, "--spread-x", "1.5")[0]
     piege("J28 frais durs (D093) : le facteur donné au juge multiplie les deux plafonds de vraisemblance du spread et rien d'autre : une liste à 7 pb gonflée à 10,5 est acceptée avec "
-          "1,5 et refusée sans lui ; une liste à 12 pb réels est refusée dans tous les cas ; un stop caché reste vu ; la commande du score n'offre pas ce facteur",
-          all(x == y for x, y in cas.values()) and tolerance and faux == ["REJET"] * 8 and commande == "PLANTAGE SystemExit",
-          " ; ".join(f"{k} : {x}" for k, (x, _) in cas.items()) + f" ; stop caché : {str(stop.get('raisons'))[:90]} ; facteurs invalides refusés : {faux.count('REJET')}/8")
+          "1,5 et refusée sans lui ; une liste à 12 pb réels est refusée dans tous les cas ; un stop caché reste vu ; un facteur hors de 1 à 2 est refusé ; la commande du score n'offre pas ce facteur",
+          all(x == y for x, y in cas.values()) and tolerance and faux == ["REJET"] * len(FACTEURS_FAUX) and directs and all(directs) and commande == "PLANTAGE SystemExit",
+          " ; ".join(f"{k} : {x}" for k, (x, _) in cas.items()) + f" ; stop caché : {str(stop.get('raisons'))[:90]} ; facteurs invalides refusés : {faux.count('REJET')}/{len(FACTEURS_FAUX)}, par les interdits seuls : {sum(directs)}/{len(directs)}")
 
 
 def pieges_interdits() -> None:

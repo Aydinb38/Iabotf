@@ -37,6 +37,7 @@ Le juge avait raison, seul le piège a changé : il a son dossier temporaire à 
 - Comparaison : un indice par liste (candidat, champion, référence).
 - Boucle : `ouvrir --indice` est gardé dans le tour et dans l'empreinte d'ouverture. Le changer ensuite : le tour ne se ferme plus
   qu'en `PANNE`. Le champion couronné garde son indice, et reste comparé avec lui.
+  Contre un champion qui a un indice, un tour sans indice ne juge aucune liste (ajouté après la contre-vérification).
 - L'empreinte d'un tour sans indice est la même qu'avant : les tours déjà ouverts restent valides.
 
 | Piège | avant | après |
@@ -61,12 +62,12 @@ Le juge avait raison, seul le piège a changé : il a son dossier temporaire à 
 | A47 indice écrit au registre par la commande du score | « ? » | l'indice donné |
 
 (« +3 » et non « +4 » avant : les quatre juges lisent bien la zone, mais dans ce piège le rejeu au tick lit d'autres journées que la
-causalité sous le même motif ; le gardien prolonge alors la ligne au lieu d'en ouvrir une. C'est sa règle, elle n'a pas changé.)
+causalité sous le même motif, le même jour ; le gardien prolonge alors la ligne au lieu d'en ouvrir une.)
 
 ## 3. Spread déclaré et frais gonflés (D093) — CORRIGÉE
 
 - `score.calculer(..., spread_x=1.0)` et `interdits.controler(..., spread_x=1.0)` : seuls les deux plafonds de vraisemblance (10 pb en
-  médiane, 20 pb par ordre) sont multipliés. Facteur absent, nul, infini, texte ou inférieur à 1 : refus. La commande ne l'offre pas.
+  médiane, 20 pb par ordre) sont multipliés. Facteur absent, texte, inférieur à 1 ou supérieur à 2 : refus. La commande ne l'offre pas.
 - Piège J28 : 7 pb gonflés à 10,5 acceptés avec 1,5, refusés sans ; 12 pb gonflés à 18 refusés dans tous les cas ; un stop caché reste vu.
 
 ## 4. Durées sur une longue période
@@ -97,10 +98,11 @@ temps de processeur, qui dépend moins des voisins.
 ## Interface : ce qui change
 
 - `score.compte_de(indice)` : nouveau. `score.calculer(..., indice=None, spread_x=1.0)` : `indice` ne sert qu'au registre du gardien.
-- `interdits.controler(tr, spread_x=1.0)`.
+- `interdits.controler(tr, spread_x=1.0)`, `interdits.facteur_refuse(spread_x)`, `interdits.SPREAD_X_MAX = 2.0`.
+- `scelle.noter_regard_controle(..., jour=None)` : jour où le jugement en cours a commencé (donné par `rejouer_ticks.un_seul_regard`).
 - `comparer.comparer(..., indice=None, indice_champion=None, indice_reference=None)` ; commande `--indice`, `--indice-champion`,
   `--indice-reference`. Rapport : `indice`, `levier_max`, `indice_champion`, `levier_max_champion`, `indice_reference`, `levier_max_reference`.
-- `boucle.py ouvrir --indice`. Tour, jugement et champion : `indice` et `levier_max` ; référence du champion : `indice`.
+- `boucle.py ouvrir --indice` : facultatif, mais exigé pour juger une liste dès que le champion a un indice, reprise comprise. Tour, jugement et champion : `indice` et `levier_max` ; référence du champion : `indice`.
 - Rapports de `temoin`, `causalite`, `rejouer_ticks`, `stabilite` : `indice` et `levier_max` (tous deux `null` si l'indice est inconnu).
 - `scelle.MOTIF_STABILITE`, `scelle.champion_du_motif`, `scelle.compter_regards` : nouveaux.
 
@@ -110,7 +112,8 @@ temps de processeur, qui dépend moins des voisins.
 - Ligne 122, le score du champion est recalculé avec un levier de 20. Mettre
   `score.calculer(score.lire_table(chemin), boucle._vers_periode(c["periode"]), levier_max=score.compte_de(c.get("indice"))["levier_max"])`.
 - Refuser un champion, un tour ou un rapport de juge (témoin, causalité, rejeu, stabilité) dont `indice` est `null`, ou dont `indice` et
-  `levier_max` ne sont pas ceux du champion.
+  `levier_max` ne sont pas ceux du champion. Cette règle vaut pour tous les tours qui ont couronné : depuis la contre-vérification, un
+  tour de reprise écrit lui aussi l'indice du champion (V6). Un échec fermé sans liste peut garder `indice: null`.
 
 **`outils/verdict_final.py` (équipe « portes »)**
 - Ligne 94, dans `frais_durs` : `fd = score.calculer(table_durs, periode, levier_max=levier, spread_x=FACTEUR_FRAIS_DURS)`, avec la constante
@@ -122,6 +125,7 @@ temps de processeur, qui dépend moins des voisins.
   aurait `indice: null`. **À décider** : ouvrir un tour par indice (la voie la plus sûre : le levier est fixé avant le test), ou
   annoncer l'indice par un tour final. Je n'ai pas permis de donner l'indice à la fermeture : la boucle ne peut pas
   savoir de quel marché vient une liste, et un petit indice jugé comme un grand passerait à 15 fois le capital.
+  **Urgent dès qu'un champion a un indice** : un tour ouvert par `_ouvrir` sans `indice=` ne pourra plus lui opposer aucune liste.
 - `tour_etape2.juger`, ligne 148 : ajouter `indice=<indice du candidat>`, `indice_champion=champion.get("indice")`,
   `indice_reference=(champion.get("reference") or {}).get("indice")` à `comparer.comparer`.
 
@@ -129,8 +133,11 @@ temps de processeur, qui dépend moins des voisins.
 
 ## Décisions à noter
 
-- Un champion repris d'une étape à l'autre garde son indice. Le tour qui le reprend sans indice adopte le sien ; un tour ouvert
-  sur un autre indice est refusé.
+- Un champion repris d'une étape à l'autre garde son indice. Le tour qui le reprend doit être ouvert sur ce même indice.
+- Un tour sans indice ne juge aucune liste contre un champion qui a un indice.
+- Une lecture de la zone de contrôle un autre jour est toujours un regard de plus ; un jugement qui passe minuit reste un seul regard.
+- Les regards inscrits avant que la boucle juge une liste comptent un par un, pour toujours.
+- Le facteur des spreads gonflés va de 1 à 2.
 - Les juges de mérite ne passent pas `indice` à `score.calculer` : dans un jugement, le gardien réunit les regards par plage, et un nom de
   plage de plus aurait ouvert un regard de plus.
 
@@ -140,7 +147,38 @@ temps de processeur, qui dépend moins des voisins.
 - La boucle croit l'indice écrit à l'ouverture. Que la liste vienne bien de ce marché est prouvé par les juges de mérite, qui
   rejouent les décisions ; c'est à la porte de vérifier que leurs indices sont les mêmes.
 
+## Après la contre-vérification
+
+Le contre-vérificateur a classé les points 0, 2, 3 et 4 « corrigés », le point 1 « en partie », et trouvé six défauts nouveaux (V1 à V6).
+Tous étaient fondés, tous sont corrigés. Ses essais ont été rejoués avant et après.
+
+| Défaut | Correction | Avant | Après |
+|---|---|---|---|
+| V1 un tour sans indice détrône un champion HK50 avec 15 fois le capital | `boucle._juger_candidat` refuse : « ouvrir un tour avec --indice » ; `ouvrir` prévient déjà | score 3,44 → 103,96, champion sans indice | refus, champion inchangé |
+| V2 une plage nouvelle lue un autre jour ne compte pas | `scelle.noter_regard_controle` : un autre jour ouvre toujours une ligne | 1, 1, 1, 2 | 1, 2, 3, 4 |
+| V3 le compte baisse quand la boucle juge la liste après coup | `boucle._regards_distincts` ne regroupe que les regards inscrits après le premier jugement | 3 regards deviennent 1 | ils restent 3 |
+| V4 facteur des spreads sans plafond | `interdits.facteur_refuse`, appelé par `score.calculer` et par `interdits.controler` : de 1 à 2 | 1e300 accepté | refusé |
+| V5 trois retraits de code invisibles | I31, F43 et J28 resserrés | « PAS VU » trois fois | vus tous les trois |
+| V6 un tour de reprise garde `indice: null` | `--indice` exigé aussi à la reprise (F43) | tour `null`, champion HK50 | tour, jugement et champion disent HK50 |
+
+- **V2 et minuit.** Compter chaque journée aurait fait payer deux regards à un jugement commencé à 23 h 59. `un_seul_regard` garde donc le jour
+  où le jugement a commencé (D089 : un jugement entier = un regard).
+- **V4, le choix de 2.** Le projet n'emploie qu'un facteur, 1,5 (`verdict_final.FACTEUR_FRAIS_DURS`) : aucune liste honnête n'est donc touchée
+  par ce plafond. Le juge du score ne reçoit qu'une liste, il ne peut pas prouver qu'elle a été gonflée : c'est `verdict_final.frais_durs` qui le
+  vérifie, en comparant les deux listes ordre par ordre (rapport d'au moins 1,49).
+- **Pièges.** Le nouveau `tests_pieges.py` lancé sur les juges d'avant cette reprise (95d4732) : F43, F45 et J28 ratent. I31 y passe,
+  car le rejeu au tick était déjà juste : seul le piège a été resserré. Vingt-cinq retraits de code, un par un, sur une copie : tous sont vus.
+- F27 et F43 partagent maintenant la même fabrique de listes « au départage » ; F27 fait les mêmes contrôles qu'avant.
+
+Ce qui n'a pas été repris :
+- I23 ne voit pas le retrait de l'arrêt des processus détachés dans `reproduire.py`. L'ancien I23 ne le voyait pas non plus, et le code est juste.
+- Les regards de la boucle elle-même gardent leur règle (consigne de la mission) : deux lectures d'un jugement interrompu, puis repris dans le
+  même tour, redeviennent un seul regard une fois la liste jugée.
+- La causalité avec un générateur lent et la stabilité avec sa liste de contrôle restent à mesurer aux étapes où elles servent.
+
 ## Familles entières à la fin
+
+Relancées en entier sur le commit d0234d1, après la contre-vérification.
 
 | Famille | A | B | D | E | F | I | J |
 |---|---|---|---|---|---|---|---|
