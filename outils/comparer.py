@@ -36,8 +36,8 @@ machine le vérifie, et écrit au journal la période du champion (`champion_bat
   poussière à côté d'un seul vrai stop comptent pour une. Une journée gagnante où des trades ont perdu compte : on y a vu des
   stops. De même on compte des stops entiers équivalents, Σ (perte / stop)² : le nombre de stops entiers qui agiteraient
   autant le résultat ; une perte d'un dixième de stop en vaut un centième. Le stop est la plus grande perte possible si tous
-  les stops ouverts en même temps sont touchés (couper un ordre en dix ne le réduit pas) ; pour l'écart, celui des ordres du
-  candidat que le champion n'a pas. Seuils choisis par la mesure (rapports/etape1/corrections/ter.md, point 8). Une période
+  les stops ouverts en même temps sont touchés (couper un ordre en dix ne le réduit pas) ; pour l'écart, celui de ce que le
+  candidat a en plus (ordres nouveaux, surplus de taille). Seuils choisis par la mesure (rapports/etape1/corrections/ter.md, point 8). Une période
   plus longue lève le doute.
 * SCORE OFFICIEL du champion : celui de la dernière vraie hausse. Il est rendu dans `score_officiel` (après la décision)
   et `score_officiel_avant` ; le score mesuré de chaque table est dans `candidat` et `champion`. C'est le score officiel
@@ -88,7 +88,7 @@ JOURS_DIFFERENTS_MIN = 30
 JOURNEES_DE_PERTE_MIN = 5                            # journées de pertes équivalentes : en dessous, le risque n'a pas été vu
 STOPS_ENTIERS_MIN = 5                                # stops entiers équivalents : en dessous, seules de petites pertes ont été vues
 AVANCE_MIN_EN_STOPS = 15                             # avance sur le champion, en stops, qui se passe de pertes vues face à lui
-ORDRE = ["t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction", "sl_initial"]      # ce qui fait qu'un ordre est le même
+ORDRE = ["t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "sl_initial"]                  # ce qui fait qu'un ordre est le même (à la taille près)
 NIVEAU_PAR_TEST = stats.NIVEAU_BRUIT / 2.0
 RESUME = ["score", "croissance_jour_pb", "gain_jour_moyen_pb", "trades_par_jour", "gagnants_par_jour", "win_rate",
           "win_rate_equilibre", "part_journees_gagnantes", "perte_max", "sharpe_jour", "n_trades", "n_jours",
@@ -149,12 +149,19 @@ def _stop(tr: pd.DataFrame) -> float:
     return interdits._somme_ouverte_max(te, ts, taille * np.abs(pe - sl) / pe)
 
 
+def _ajoute(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame) -> pd.DataFrame:
+    """Ce que le candidat a en plus : ses ordres que le champion n'a pas, et le surplus de taille de ceux qu'ils ont tous les deux."""
+    a, b = (tr[[*ORDRE, "fraction"]].astype(np.float64).groupby(ORDRE)["fraction"].sum() for tr in (tr_candidat, tr_champion))
+    surplus = a - b.reindex(a.index).fillna(0.0)
+    return surplus[surplus > 1e-9 * a].reset_index()
+
+
 def _pertes_rares(sc: dict, sh: dict, tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, gagnant: bool) -> tuple[dict, str | None]:
     """(mesures, raison de ne pas conclure ou None) : a-t-on vu assez de pertes pour connaître le risque ? `gagnant` : le
     candidat l'emporterait sans cette garde."""
     ecart, stop = sc["_gains"] - sh["_gains"], _stop(tr_candidat)
-    neufs = ~pd.MultiIndex.from_frame(tr_candidat[ORDRE].astype(float)).isin(pd.MultiIndex.from_frame(tr_champion[ORDRE].astype(float)))
-    stop_neuf = _stop(tr_candidat[neufs]) if neufs.any() else None                 # None : des ordres retirés, rien de neuf
+    neufs = _ajoute(tr_candidat, tr_champion)
+    stop_neuf = _stop(neufs) if len(neufs) else None                               # None : des ordres retirés ou réduits, rien de neuf
     perdu, avance = np.maximum(0.0, -ecart), float(ecart.sum())
     vues = {"candidat": _equivalentes(_pertes_par_jour(sc)), "champion": _equivalentes(_pertes_par_jour(sh)), "ecart": _equivalentes(perdu),
             "minimum": JOURNEES_DE_PERTE_MIN, "avance_en_stops": avance / stop, "avance_min_en_stops": AVANCE_MIN_EN_STOPS,

@@ -942,7 +942,7 @@ def _ordres_de(gains: np.ndarray, jours: np.ndarray) -> pd.DataFrame:
     n = gains.shape[0]
     pe = np.full(n, 20000.0)
     return pd.DataFrame({"t_entree": jours * 86400 + 15 * 3600, "t_sortie": jours * 86400 + 16 * 3600, "sens": 1, "prix_entree": pe,
-                         "prix_sortie": pe * (1.0 + gains), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe * 0.97, "sl_final": pe * 0.97,
+                         "prix_sortie": pe * (1.0 + gains), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe * 0.985, "sl_final": pe * 0.985,      # assez près pour que les pertes comptent en stops
                          "motif": "temps", "cout_spread_frac": 4e-5})
 
 
@@ -1016,7 +1016,8 @@ def _b_compteur(rng) -> None:
     for _ in range(n_etapes):
         with bac_a_sable():
             v, h = rng.normal(0.0, 0.004, size=(1000, n_j)), rng.normal(0.0, 0.004, size=n_j)
-            champion, mieux = _ordres_de(h, jours), _ordres_de(h + rng.normal(1e-4, 1e-4, size=n_j), jours)       # un petit progrès, vrai et régulier
+            champion, petits = _ordres_de(h, jours), np.argsort(np.abs(h))       # un petit progrès, vrai et régulier : 80 petites pertes évitées, 10 petits gains perdus
+            mieux = champion.drop(index=np.r_[petits[h[petits] < 0][:80], petits[h[petits] > 0][20:30]]).reset_index(drop=True)
             essais.couronner(3, score.empreinte_table(champion))
             essais.noter(3, "banc de bruit", 1000, jours=n_j)
             couronnes += comparer.comparer(mieux, champion, per, 3)["decision"] == "candidat"
@@ -1118,10 +1119,13 @@ def _b_petites_pertes(rng) -> None:
         mondes = [monde(*a, 4, 8) for _ in range(n_etapes)]
         faux[nom] = sum(m[-1]["decision"] == "candidat" for m in mondes)
         raisons += [r["raison"] for m in mondes for r in m if r["decision"] == "indeterminee"]
+    base, per_t = table(600, 61, wr=0.6)
+    with bac_a_sable():                                                # la même stratégie en un peu plus gros : c'est le surplus de taille qui compte, pas l'ordre entier
+        plus_gros = comparer.comparer(base.assign(fraction=1.05), base, per_t, 3)["decision"]
     vus = sum(monde(300, 0.40, 0.02, 1, 1, gain=0.2)[0]["decision"] == "candidat" for _ in range(10))
     piege("B26 beaucoup de petites pertes ne remplacent pas le stop entier qu'on n'a pas vu : au plus 10 % des étapes de bruit voient un faux progrès ; "
-          "un vrai avantage dont les stops ont été vus passe", sum(faux.values()) <= 3 and max(faux.values()) <= 1 and any("stop(s) entier(s)" in r for r in raisons) and vus >= 9,
-          " ; ".join(f"{k} : {x}/{n_etapes}" for k, x in faux.items()) + f" ; vrai avantage, 2 % de stops, 300 journées : {vus}/10")
+          "un vrai avantage dont les stops ont été vus passe", sum(faux.values()) <= 3 and max(faux.values()) <= 1 and any("stop(s) entier(s)" in r for r in raisons) and vus >= 9 and plus_gros == "candidat",
+          " ; ".join(f"{k} : {x}/{n_etapes}" for k, x in faux.items()) + f" ; vrai avantage, 2 % de stops, 300 journées : {vus}/10 ; tailles + 5 % : {plus_gros}")
 
 
 def _b_departage(rng) -> None:

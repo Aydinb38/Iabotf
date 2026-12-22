@@ -230,7 +230,7 @@ Dix sont corrigés ; V8 est une décision du chef de projet. Aucun seuil existan
 **Comment les nouveaux pièges ont été vérifiés** : le nouveau `tests_pieges.py` a été lancé sur une copie des juges de a40f0be. Y ratent :
 A44, B26, F10, F12, F40, F41, F42, J27 (et F11, par contrecoup de F10). Tous sont attrapés sur le code corrigé.
 
-**Familles entières sur le code corrigé** : @@FAMILLES@@ C, D, G et I n'ont pas été lancées (consigne).
+**Familles entières sur le code corrigé** : A 46/46, B 26/26 (20 minutes), F 42/42, J 27/27. C, D, G et I n'ont pas été lancées (consigne).
 
 ### V1 (point 8). Petites pertes fréquentes, stop entier jamais vu — CORRIGÉ
 
@@ -239,7 +239,8 @@ risque n'a pas été vu. Nouvelle mesure : les **stops entiers équivalents**, �
 candidat et pour l'écart avec le champion, sauf avance de plus de 15 stops (seuil inchangé).
 
 - Le stop est la plus grande perte possible si tous les stops ouverts ensemble sont touchés : couper un ordre en dix n'aide pas. Pour
-  l'écart, c'est celui des ordres du candidat que le champion n'a pas. S'il a seulement retiré des ordres, cette mesure ne s'applique pas.
+  l'écart, c'est celui de ce que le candidat a en plus : ses ordres nouveaux et le surplus de taille des ordres communs (`_ajoute`). S'il a
+  seulement retiré ou réduit des ordres, cette mesure ne s'applique pas.
 - La formule proposée par le contre-vérificateur (Σ pertes / stop ≥ 5) ne suffit pas, voir la colonne « somme ».
 
 Part des étapes de bruit (20 tours × 8 variantes, espérance nulle, 60 étapes par case) avec un faux progrès, champion sans trade :
@@ -265,6 +266,15 @@ Puissance (une comparaison, une variante, 200 tirages, avantage de 5 petits gain
 
 **Prix à connaître** : une stratégie avec un stop de secours très loin, presque jamais touché, aura souvent « indéterminée ». Si ses pertes
 valent un dixième du stop, il en faut 500. C'est voulu : le risque déclaré n'a pas été vu. Un stop plus proche des vraies pertes suffit.
+Autre cas touché : une sortie modifiée sur tous les trades, qui rapporte un peu et régulièrement sans jamais montrer de perte d'un stop face au
+champion. Tant que l'avance ne dépasse pas 15 stops, on ne peut pas la distinguer d'un risque rare pas encore vu.
+
+**B24 modifié** : son « petit progrès vrai » était justement ce dernier cas, avec un stop à 3 % pour des journées de 0,4 % ; la nouvelle garde le
+bloquait (0 progrès couronné sur 30) et le piège ratait. Le progrès retire maintenant 80 petites pertes et 10 petits gains, et les listes d'un
+trade par jour de la famille B ont leur stop à 1,5 %, pour que la garde ne fasse pas le travail à la place du compte des variantes. Le piège
+garde sa force : sur 56e1454, 15 étapes de bruit sur 30 passent encore ; 0 sur 30 maintenant, avec 30 vrais progrès couronnés. Ce même passage a
+montré qu'une simple hausse de taille de 5 % était bloquée à tort : corrigé (surplus de taille), et vérifié par B26.
+
 Les départages honnêtes gardent leurs décisions (B19, F27). Les dix listes de G15 et G16, recopiées
 dans un essai à part, aussi. Piège B26.
 
@@ -304,7 +314,14 @@ de 3 avant, 3 maintenant. **Limite** : un motif qui recopie un vrai tour et une 
 
 D071 dit « dans une étape » : le code fait ce qui est écrit. Prix d'un compte cumulé, au vrai test (8 variantes, 400 tirages) :
 
-@@RANG@@
+| Journées | Gain vrai par jour, en écarts-types | rang 1 | 10 | 30 | 60 | 120 | 210 |
+|---|---|---|---|---|---|---|---|
+| 300 | 0,20 | 64 % | 13 % | 4 % | 0 % | 0 % | 0 % |
+| 300 | 0,30 | 96 % | 62 % | 33 % | 21 % | 12 % | 6 % |
+| 500 | 0,20 | 92 % | 48 % | 23 % | 15 % | 7 % | 4 % |
+| 500 | 0,30 | 100 % | 97 % | 89 % | 78 % | 63 % | 51 % |
+
+Sept étapes de 30 comparaisons font un rang 210 au lieu de 30 au plus.
 
 **Recommandation** : garder le compte par étape. Cumuler sur les étapes 2 à 8 rendrait presque tout progrès moyen impossible à voir, et
 l'épreuve finale scellée compte déjà tous les essais du projet (Deflated Sharpe Ratio). En contrepartie, l'écrire : le risque de 5 % vaut
