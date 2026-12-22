@@ -59,7 +59,7 @@ def lancer(travail: Path, noter=None) -> dict:
     for f in FEUILLES:
         chemin = travail / f"modele_taille_{f}.txt"
         boosters[f] = lgb.Booster(model_file=str(chemin)) if chemin.exists() else \
-            modeles.entrainer(chemin, {"objective": "binary", "num_leaves": f}, max(ARBRES))
+            modeles.entrainer(chemin, {"objective": "regression", "num_leaves": f}, max(ARBRES))
     for forme in exporter.FORMES:
         rates, faits = [], []                 # tailles (en feuilles) deja refusees ; (feuilles, memoire) deja compilees
         for a in ARBRES:

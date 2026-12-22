@@ -1,7 +1,8 @@
 """Question 3 (suite) : les options de compilation de MetaEditor changent-elles les resultats ?
 
-Par defaut MetaEditor compile pour « X64 Regular ». Avec /avx2 ou /avx512 il peut utiliser l'instruction qui fait a*b+c avec un seul
-arrondi (FMA) : le resultat n'est alors plus celui de Python."""
+Par defaut MetaEditor compile pour « X64 Regular ». Avec /avx2 ou /avx512 il a le droit d'utiliser l'instruction qui fait a*b+c
+avec un seul arrondi (FMA), ce qui changerait les derniers bits : on regarde s'il le fait sur nos calculs. /fast compile sans
+optimisation : on regarde si l'optimiseur change l'ordre des operations."""
 from __future__ import annotations
 
 from pathlib import Path
