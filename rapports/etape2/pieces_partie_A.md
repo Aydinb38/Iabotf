@@ -45,7 +45,7 @@ Réglages voisins : l'objectif, le stop, la durée, l'exigence du modèle (dans 
 sans réapprendre. Avec `--apprentissage`, aussi ceux du modèle et du choix : le banc entier est alors refait pour chaque voisin.
 
 **7. Les paris des deux familles.**
-- `ia_filtre_regles` (80 réglages) : une règle simple perd surtout parce qu'elle joue aussi les mauvais moments. Si un modèle apprend
+- `ia_filtre_regles` (120 réglages ; 80 avant la relecture, voir D5) : une règle simple perd surtout parce qu'elle joue aussi les mauvais moments. Si un modèle apprend
   dans quel état du marché cette règle paie ses frais, ne garder que ses meilleurs signaux doit faire passer le gain par trade au-dessus du coût.
 - `ia_choix_du_trade` (16 réglages) : le bon objectif et le bon stop changent avec l'agitation et l'heure. Si le bot choisit à chaque
   minute le trade dont le gain attendu est le plus grand pour le risque pris, il doit gagner plus qu'avec un seul couple fixe.
@@ -105,7 +105,7 @@ La commande `duree` s'arrête avant les journées de test et ne montre aucun gai
 |---|---|---|---|
 | `ia_direction` | long | 263 s | 1,69 Go |
 | `ia_direction` | court | 66 s | 0,72 Go |
-| `ia_filtre_regles` | long | 167 s | 1,13 Go |
+| `ia_filtre_regles` (12 règles, après la relecture) | long | 212 s (167 s avec 8 règles) | 1,12 Go |
 | `ia_choix_du_trade` | long | 474 s | 1,87 Go |
 
 - Estimation pour les 13 indices avec `ia_direction` (10 ont le protocole « long », tous le « court ») : **environ 1 heure** l'un après
@@ -135,8 +135,8 @@ La commande `duree` s'arrête avant les journées de test et ne montre aucun gai
 4. Les **réglages voisins ne sont pas inscrits au compteur** : ils ne servent qu'à juger le champion, jamais à le remplacer. À confirmer.
 5. Les trades, les quantiles et les seuils des règles sont dans le fichier de la variante. Le juge n'en voit que les facteurs
    (objectif, stop, durée, exigence) : la fiche le dit, mais c'est un choix à valider.
-6. Les voisins de l'apprentissage (`--apprentissage`) **n'ont pas été lancés** : deux bancs entiers par réglage.
-7. La règle `observee` du banc (échéance absente des données lues) n'existe pas dans le générateur. Elle n'a rien changé dans les bancs essayés.
+6. Les voisins de l'apprentissage (`--apprentissage`) n'ont tourné que sur marché fabriqué (relecteur : 30 voisins, aucun invalide) : deux bancs entiers par réglage.
+7. ~~La règle `observee` du banc n'a rien changé~~ : c'était **faux** sur JP225 le 28 novembre 2025. La règle est retirée (D1 plus bas).
 8. SPN35 est le seul indice que des coûts × 1,5 feraient refuser ; STOXX50 est le suivant.
 
 ## Ce qui reste pour la partie B2
@@ -144,5 +144,49 @@ La commande `duree` s'arrête avant les journées de test et ne montre aucun gai
 - Fiche du champion au format de la porte (`champion.json`), copie des pièces dans `rapports/etape2/` sous les noms que lit `outils/porte.py`.
 - Liste de contrôle et ses décisions (zone de contrôle, une seule fois, avec le regard inscrit), puis la stabilité complète.
 - Défi (`defi.json`).
-- Relancer la répétition avec les juges réunis, causalité sur toute la période.
+- Relancer la répétition avec les juges réunis ; causalité d'un seul tenant sur une période « long » (hors des 10 minutes du verrou).
 - Bancs « long » et « court » des quatre familles, dans des tours de boucle.
+
+## Après la relecture
+
+Un relecteur indépendant a trouvé sept défauts. Tous étaient fondés et sont corrigés, chacun avec son essai (`essais_banc.py`).
+
+| Défaut | Correction | Preuve |
+|---|---|---|
+| **D1** Le banc écartait les décisions dont l'échéance n'était pas dans les données lues ; le générateur, non | La règle est **retirée du banc** (`calculs.eligibles`) : elle lisait l'avenir. Ces trades sont gardés et valorisés à la dernière cotation, par l'échelle comme par le moteur | Voir plus bas |
+| **D2** Dates d'apprentissage et de validation absentes de la recette | Elles y sont (`ajust`, `valid`, `test`, fins exclues). Chaque lecture de la recette vérifie un jour d'isolement | 36 bancs (tous indices et protocoles) isolés ; trois recettes fausses refusées |
+| **D3** Recette retouchée jouée sans refus | Son empreinte est comparée à celle du rapport du banc (`officiel`, toutes les étapes de la trousse) et écrite dans le module du champion | Seuil divisé par deux : refusé aux trois endroits |
+| **D4** « PIÈCES FAITES » malgré un juge en panne | Code 1, étape et raison nommées, aussi dans `pieces.json`, quand un juge refuse l'entrée ou ne reconnaît pas la liste, ou quand le générateur ou la relance ne redonnent pas la liste. Un vrai « non » garde le code 0 et il est nommé | Sur cette base : « EN PANNE : temoin (… 'iso_b') ; causalite (…) », code 1. Avec les juges réunis : « PIÈCES FAITES. Le juge a répondu non : rejeu, temoin », code 0 |
+| **D5** Choix des huit règles non expliqué | Chaque règle est dans **ses deux sens** : 12 règles, 120 réglages | Essai sur le fichier |
+| **D6** L'en-tête de `duree` promettait trop | Il dit : chaque pli s'arrête avant **son propre** test ; sa validation peut être le test d'un pli précédent ; aucun gain montré | Deux plis fabriqués |
+| **D7** Voisins de l'apprentissage appris avec les fils de la commande | Ils prennent les fils du banc jugé | Commande à 2 fils, banc à 1 : les voisins ont 1 fil |
+
+**D1, sur les vraies données** (novembre 2025, règle « toujours acheter », aucun gain regardé) :
+
+| Indice, durée | Banc avant | Banc après | Générateur |
+|---|---|---|---|
+| JP225, 10 min | non mesuré | 4 596 | 4 596 |
+| JP225, 30 min | 1 550 | 1 551 | 1 551 |
+| JP225, 2 h | 428 | 431 | 431 |
+| SPN35, 30 min | non mesuré | 1 052 | 1 052 |
+| SPN35, 2 h | 227 | 227 | 227 |
+| DE30, 2 h | non mesuré | 431 | 431 |
+
+- Égalité au bit près partout. Il reste au plus **un** ordre ouvert à la fin, sur JP225 ; le juge des interdits l'accepte.
+- Juge de causalité sur JP225 à 2 h, dans une copie réunie avec corr/bis : **causal**, mêmes décisions, 118 coupes, 196 essais, 0 écart, 28 novembre
+  compris. Le rejeu au tick et le témoin reconnaissent la liste (mais 20 journées sont trop peu pour un score).
+- Ancienne règle remise exprès : le nouvel essai devient rouge.
+
+**La causalité sur une période entière est maintenant vérifiée** : US500, `essai_ia`, six mois, 1 396 ordres, copie réunie. Les six mois
+donnent les mêmes décisions (39 s), et les 29 journées tirées par le juge donnent 212 coupes, 361 essais, **0 écart** (251, 293 et 340 s). Ce sont les
+fonctions du juge, lancées en quatre morceaux pour tenir sous le verrou. D'un seul tenant : environ 15 minutes ; une période « long » n'a pas été jugée.
+
+**Essais** : `essais_banc` tout est vert (160 contrôles, 464 s) ; `--reel` tout est vert (194 s) ; `--silence-reel STOXX50 2023-05` vert.
+
+**À savoir**
+- **D5** : je n'ai pas écrit les huit règles d'origine et je ne peux pas dire pourquoi elles avaient été prises. Les deux sens enlèvent le choix du sens,
+  pas celui des six règles : les niveaux de la veille, la compression et le rejet de mèche n'y sont pas. Une des quatre règles ajoutées,
+  `moyenne_jour_1_suivre`, est celle que les bancs provisoires retenaient le plus : elle vient de la symétrie, mais il faut le savoir.
+- Les bancs faits avant ce changement sont à refaire : l'empreinte du code et le format de la recette ont changé.
+- `--fils` de la trousse ne sert plus qu'à l'étape « banc ».
+- Les juges du témoin et de la causalité restent en panne sur cette branche seule : réunir corr/bis avant toute porte.
