@@ -182,7 +182,8 @@ def verdict(rep: dict, parties) -> list:
         exiger(any((_trouver(rep.get("vrais"), (x[0], "second_indice_provisoire", "dont_la_cloture_connue_n_est_pas_la_definitive")) or 0) > 0
                    for x in essai_bougies.VRAIS), "vrais : aucun second indice a tick suspect")
         filtre = _trouver(rep.get("vrais"), ("filtre_du_laboratoire_sur_toute_la_zone_de_recherche",)) or {}
-        exiger(len(filtre) == len(heures.INDICES) and all(x.get("ticks_gardes") for x in filtre.values()), "vrais : comptes du filtre des pics absents")
+        # tous les indices sauf CA60, dont le laboratoire n'a pas de ticks
+        exiger(len(filtre) == len(heures.INDICES) - 1 and all(x.get("ticks_gardes") for x in filtre.values()), "vrais : comptes du filtre des pics absents")
     if "vitesse" in parties:
         exiger((_trouver(rep.get("vitesse"), ("six_ans", "secondes")) or 0) > 0, "vitesse : mesure absente")
     return rate
@@ -322,6 +323,8 @@ def refaire(o, demandees, travail: Path) -> int:
     rate += [f"{p} : mesure faite avec un autre etat de labo/portable, a refaire" for p in toutes if p in rep and rep[p].get("code") != empreinte()]
     rap["controle_du_juge"] = controle = controle_du_juge(rep, toutes)
     rate += [f"juge aveugle : {x}" for x in controle["non_vues"]]
+    if len(set(controle["autres_exigences_abimees"])) != 1:
+        rate.append("juge : des exigences n'ont pas pu etre abimees, leur mesure est absente")
     rap["ne_tient_pas"] = rate
     rap["verdict"] = "TOUT TIENT" if not rate and not code else "NE TIENT PAS"
     ecrire(sortie, rap)
