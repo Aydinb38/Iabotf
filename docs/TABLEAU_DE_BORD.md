@@ -1,6 +1,6 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 19:47 UTC.*
+*Mis à jour : 2026-12-22, vers 19:56 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
@@ -31,7 +31,7 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (117 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (120 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête. En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas) bloque toujours.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.

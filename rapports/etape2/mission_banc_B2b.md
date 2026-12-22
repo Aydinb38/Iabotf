@@ -1,6 +1,9 @@
 # Étape 2, banc d'essai — partie B2b : du banc à la porte 2
 
-**Brouillon du chef de projet (2026-12-22). Le point 0 se complète à la réunion du banc B2a ; la mission part ensuite.**
+**Base de ton espace** : la branche principale (banc B2a et socle réunis), plus deux réunions **provisoires** : la branche `corr/derniere`
+(dernière passe sur les juges, encore en cours de vérification) et la tête finale de `corr/quater` (levier par indice, `ouvrir --indice`).
+Les juges que tu vois peuvent donc encore bouger un peu : le réparateur de cette mission réunira leur version finale et refera la
+répétition du point 8. Si un juge te paraît faux, ne le corrige pas : écris-le dans « à voir par le chef de projet », avec l'essai.
 
 Tu travailles dans ton espace git (branche `etape2/porte`). Code de recherche seulement : `labo/banc/`, `labo/mesures/`,
 `rapports/etape2/`. **Aucun juge n'est modifié** (les juges sont la liste `JUGES` de `outils/empreintes.py`) ; si un juge te bloque,
@@ -10,7 +13,7 @@ Tu travailles dans ton espace git (branche `etape2/porte`). Code de recherche se
 `rapports/etape2/pieces_partie_A.md`, `rapports/etape2/tours_partie_B2a.md`, la notice des portes dans
 `rapports/etape1/corrections/portes.md` (formats de `champion.json`, `classement.json`, `defi.json`, `limite_atteinte.json`), puis
 dans `outils/porte.py` : `criteres` de l'étape 2, `LIGNES_DU_BOT`, `_classement`, `_refaire_l_indice`, `_defi`, `limite_atteinte`,
-`_essais_inscrits`. Décisions : `docs/DECISIONS.md`, D052, D058, D085, D093 à D112.
+`_essais_inscrits`. Décisions : `docs/DECISIONS.md`, D052, D058, D085, D093 à D120.
 
 ## Pourquoi cette mission
 
@@ -21,8 +24,32 @@ dans son dossier ; il ne sait pas encore donner à la porte ce qu'elle lit, ni d
 
 ## Point 0 — restes du banc B2a
 
-(À compléter par le chef de projet à la réunion du banc B2a : sa section « ce qui reste pour la partie B2b » et « à voir par le
-chef de projet ».)
+Décisions à lire avant : D114 et D118 à D120.
+
+0.1 **L'indice à l'ouverture du tour (D114, équipe « quater »).** `tour_etape2._ouvrir` donne `indice=` à `boucle.cmd_ouvrir` ;
+    `tour_etape2.juger` passe `indice`, `indice_champion=champion.get("indice")` et
+    `indice_reference=(champion.get("reference") or {}).get("indice")` à `comparer.comparer`. Depuis « quater », un tour ouvert sans
+    indice ne juge plus aucune liste contre un champion qui en a un, et le tour qui reprend un champion s'ouvre sur son indice.
+0.2 **Noms des tours (D120 a).** Famille = la famille du banc ; approche = « <famille> sur <indice> » ; les tours vont indice par
+    indice en faisant tourner les familles (la machine impose une autre famille après trois tours de la même sans progrès, et
+    interdit une approche après deux échecs identiques : montre sur marché fabriqué que la marche entière passe sans refus
+    d'ouverture). Le pari de chaque tour s'écrit avant son banc ; l'annonce d'un recul se décide par famille, avant son premier
+    tour, et elle est la même pour tous les indices de la famille.
+0.3 **Règles d'usage (D120 b et c)**, à faire respecter par la marche elle-même : le tour s'ouvre avant tout banc de ses
+    réglages ; aucun protocole jugé (« long », « court ») dans un bac à sable avant le vrai tour de la même variante ; une liste
+    notée par « officiel » hors d'un tour compte un essai (c'est le cas des bancs « court » du classement : dis combien d'essais
+    le classement ajoute).
+0.4 **Stabilité : réglage sans effet d'un seul côté (D118).** Le juge changera (équipe « ultime ») : un voisin égal au champion sera
+    accepté d'un seul côté, à 15 % au moins ou à la valeur entière d'à côté, si l'autre côté change la liste. La trousse présente
+    donc, pour un tel réglage, la valeur la plus éloignée qu'elle a essayée, et la nomme ; elle ne déclare jamais `bornes` pour
+    ce cas. D'ici là, l'étape stabilité sort en code 1 pour ce cas : c'est attendu, écris-le sans le contourner.
+0.5 **Causalité d'un champion « long »** : pas de mode par morceaux (mesure de « quater » : 23,6 minutes au plus sur 59 mois) ;
+    la commande d'un seul tenant de la trousse reste, et c'est une exception admise à la règle des dix minutes sous le verrou.
+    Répète la trousse entière sur un champion « long » d'USTEC fabriqué par le banc dans un bac à sable **seulement si** la règle
+    0.3 le permet (sinon sur le protocole « essai », et donne l'estimation).
+0.6 **Voisins de l'apprentissage** : ils ne sont pas inscrits au compteur (D087 confirmé, D120 d).
+0.7 **Coupure entre l'inscription du champion et celle du tour** : elle est vue et refusée avec son remède (rapport B2a). Écris ce
+    remède dans la marche (message clair, commande à lancer), sans toucher au juge.
 
 ## Points à traiter
 
@@ -93,8 +120,8 @@ chef de projet ».)
    marche puis `python3 outils/porte.py 2 --sans-enregistrer` : chaque ligne doit avoir une vraie réponse, et chaque « non » doit
    être un vrai non (le marché fabriqué n'a rien à gagner), jamais une pièce absente, mal nommée ou illisible. Refais-la avec
    un champion fabriqué qui gagne vraiment : la porte doit alors s'ouvrir. Donne la durée de chaque ligne de la porte.
-   Une autre équipe (« dernière ») change en ce moment la porte pour les décisions D099 et D108 à D110 ; le chef de projet
-   refera cette répétition sur le code réuni : écris la commande exacte.
+   Les juges de ton espace sont ceux de la dernière passe, pas encore vérifiés : note la tête de `corr/derniere` avec laquelle la
+   répétition a été faite, et écris la commande exacte pour la refaire sur le code final.
 
 9. **Durées et plan de marche.** D'après tes mesures : la durée de chaque partie de la marche officielle sur les treize indices,
    ce qui peut tourner à deux en même temps, et l'ordre qui donne le classement le plus tôt.
