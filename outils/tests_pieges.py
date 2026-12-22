@@ -4178,7 +4178,10 @@ def _redate(m: dict, semaines: int) -> dict:
 
 def _i_silence(m: dict, periode, pm: dict, t: Path) -> None:
     """Un champion honnête dont un ordre est piégé par un arrêt de la source jusqu'à la séance suivante."""
-    a, b = np.searchsorted(m["sec"], [calendar.timegm((2024, 3, 12, 17, 3, 0)), calendar.timegm((2024, 3, 13, 13, 0, 0))])
+    midi, lendemain = calendar.timegm((2024, 3, 12, 17, 0, 0)), calendar.timegm((2024, 3, 13, 13, 0, 0))
+    tous = _liste(m, _admises(m, champion_momentum(m), periode), pm)[1]
+    vise = tous[(tous["t_entree"] >= midi) & (tous["t_entree"] < midi + 7200) & (tous["t_sortie"] > tous["t_entree"] + 10)].iloc[0]
+    a, b = np.searchsorted(m["sec"], [int(vise["t_entree"]) + 5, lendemain])                 # la source se tait 5 s après une entrée
     garde = np.r_[np.arange(a), np.arange(b, m["sec"].shape[0])]
     muet = m | {c: m[c][garde] for c in marche.COLONNES if c in m}
 
@@ -4428,7 +4431,8 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     piege("I19 causalité : un oracle complet qui lit les fichiers de cours, ou qui garde ses réponses par instant et passé récent, est refusé ; toute "
           "lecture d'un fichier non déclaré aussi, un modèle déclaré est accepté",
           o_fic["causal"] is False and "relit les données" in str(o_fic.get("raison")) and o_mem["causal"] is False and o_mem["n_ecarts"] > 0
-          and all(x[1] > 50 for x in oracles.values()) and all(r["causal"] is False and r.get("raison") for r in lus.values()) and declare["causal"] is True
+          and all(x[1] * score.journees(periode).shape[0] > 50 * score.journees((DEBUT, FIN)).shape[0] for x in oracles.values())      # muet après FIN
+          and all(r["causal"] is False and r.get("raison") for r in lus.values()) and declare["causal"] is True
           and a_l_import["causal"] is False and "import" in str(a_l_import.get("raison")),
           f"scores apparents : {[round(x[1], 1) for x in oracles.values()]} pb/j ; fichier : {str(o_fic.get('raison'))[:120]} ; mémoire : {o_mem.get('n_ecarts')} écart(s) {o_mem['ecarts'][:1]} "
           f"{o_mem.get('raison') or ''} ; " + " ; ".join(f"{k} : {'refusé' if r['causal'] is False else 'ACCEPTÉ'}" for k, r in lus.items()) + f" ; modèle déclaré : causal {declare['causal']} ; "
