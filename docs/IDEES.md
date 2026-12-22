@@ -267,6 +267,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | GAP-10 | 3 | Gaps | Jour de Fed : contrer le gap d'ouverture jusqu'à la clôture de la veille | complément de recherche, `docs/recherche/catalogue_etape3.json` : N223 | faible | élevé | à tester | |
 | EXT-39 | 3 | Excès puis retour | Contrer une dérive anormale de 5 minutes (statistique T) | complément de recherche, `docs/recherche/catalogue_etape3.json` : N040 | faible | élevé | à tester | |
 | EXT-40 | 3 | Excès puis retour | Acheter 30 minutes après une chute imprévue commune, sortie avant 120 minutes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N206 | faible | élevé | à tester | |
+| EXT-44 | 3 | Excès puis retour | Jour d'expiration ouvert très bas : vendre quand la pointe des premières minutes échoue | complément de recherche, `docs/recherche/catalogue_etape3.json` : N257 | faible | élevé | à tester | |
 | TICK-7 | 3 | Vitesse et déséquilibre des ticks | Suivre le côté qui referme le spread après une ouverture brusque | complément de recherche, `docs/recherche/catalogue_etape3.json` : N092 | faible | élevé | à tester | |
 | TICK-8 | 3 | Vitesse et déséquilibre des ticks | Suivre la poussée cumulée autour de la seconde 0 de chaque minute | complément de recherche, `docs/recherche/catalogue_etape3.json` : N210 | faible | élevé | à tester | |
 | TICK-9 | 3 | Vitesse et déséquilibre des ticks | Première demi-heure : suivre le mouvement des dernières secondes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N254 | faible | élevé | à tester | |
@@ -339,6 +340,7 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | SOR-1 | 5 | Sorties et gestion | Zone neutre : garder la position au lieu de sortir quand la prévision est trop petite | complément de recherche, `docs/recherche/catalogue_etape3.json` : N122 | moyen | faible | à tester | |
 | SOR-2 | 5 | Sorties et gestion | Entrée confirmée : attendre un départ de 0,15 à 0,25 R avant d'entrer | complément de recherche, `docs/recherche/catalogue_etape3.json` : N119 | moyen | faible | à tester | |
 | SOR-3 | 5 | Sorties et gestion | Sortie recalculée selon la part du chemin faite vers le stop | complément de recherche, `docs/recherche/catalogue_etape3.json` : N126 | moyen | moyen | à tester | |
+| REP-23 | 5 | Repli dans la tendance | Ordre de repli gardé même si le prix a déjà fait +2 R sans nous | complément de recherche, `docs/recherche/catalogue_etape3.json` : N258 | faible | moyen | à tester | |
 | SOR-4 | 5 | Sorties et gestion | Sorties différentes à l'achat et à la vente après 20 minutes calmes | complément de recherche, `docs/recherche/catalogue_etape3.json` : N093 | faible | moyen | à tester | |
 | SOR-5 | 5 | Sorties et gestion | Prendre le gain quand l'oscillateur M5 est à l'extrême du côté du trade | complément de recherche, `docs/recherche/catalogue_etape3.json` : N094 | faible | moyen | à tester | |
 | SOR-6 | 5 | Sorties et gestion | Stop hors de portée de la deuxième vague, objectif qu'elle peut toucher | complément de recherche, `docs/recherche/catalogue_etape3.json` : N207 | faible | moyen | à tester | |
