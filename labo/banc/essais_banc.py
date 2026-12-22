@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import hashlib
+import importlib.util
 import inspect
 import json
 import resource
@@ -36,7 +37,7 @@ from labo import horaires, marche, moteur  # noqa: E402
 from labo.banc import calculs, etape2, generateur, jeu, modele, pieces, recettes, tour_etape2, zones  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.mesures import capital  # noqa: E402
-from outils import boucle, causalite, essais, interdits, rejouer_ticks, scelle, score, stabilite, stats  # noqa: E402
+from outils import boucle, causalite, essais, interdits, rejouer_ticks, scelle, score, stabilite, stats, temoin  # noqa: E402
 from outils.temps import date_iso  # noqa: E402
 from outils.tests_pieges import bac_a_sable  # noqa: E402
 
@@ -338,6 +339,45 @@ def essai_spread() -> None:
     dire("le générateur suit la même règle", o["t_dec"].shape[0] > 50 and not heure_chere(o["t_dec"]).any(), o["t_dec"].shape[0])
 
 
+def essai_fin_de_source(t: Path) -> None:
+    print("Relecture B1, D1. La source s'arrête avant la fin de la période (JP225, 28 novembre 2025)")
+    periode, vrai = etape2.periode_du_juge(BON, "essai"), acces.charger_milieu
+    _, fin_f = horaires.bornes(BON, np.array([acces._s("2020-06-30") + 14 * 3600]))[1:]
+    arret = int(fin_f[0]) - 2 * 3600                                      # plus une cotation après, jusqu'au bout des données
+
+    def coupe(*a, **o):
+        m = vrai(*a, **o)
+        g = m["sec"] < arret
+        return {c: x[g] if isinstance(x, np.ndarray) else x for c, x in m.items()}
+
+    trade = (8.0, 8.0, 3600)
+    v = {"symbole": BON, "protocole": "essai", "variante": "fin de source", "genre": "signaux", "risque": 0.005, "periode": list(periode)}
+    jeu_du_pli = {"genre": "signaux", "regle": "toujours_acheter", "filtre": "toutes_heures", "trades": [list(trade)], "seuil": 1.0}
+    j = etape2._j
+    pli = {"nom": "juin", "ajust": (j("2020-01-01"), j("2020-03-01")), "valid": (j("2020-03-02"), j("2020-05-31")), "test": (j("2020-06-01"), j("2020-07-01")), "jeu": jeu_du_pli}
+    ch = recettes.ecrire(t / "fin_de_source", v, [pli])
+    acces.charger_milieu = coupe
+    try:
+        jeu.construire_mois(BON, 2020, 6, ecraser=True)
+        d, cib = etape2.lire_jeu(BON, "2020-05", "2020-06", [trade])      # le 1er juin commence le 31 mai au soir
+        dec = etape2._concat([etape2._decisions(d, y, 0.005, calculs.levier_de(BON)) for y in recettes.refaire(ch, d, cib)])
+        table, gardees, inf = etape2.table_officielle(BON, dec, periode, "essai : fin de source")
+        m = zones.charger_marche(BON, "2020-04-20", periode[1], "essai : fin de source")
+        o, liste = pieces.listes_du_generateur(BON, periode, ch, {"champion": {}}, "essai : fin de source", table)["champion"]
+        seul = generateur.pour(ch)(m)
+        limite = int(seul["t_dec"][-2]) + 60                               # le marché tel que le bot le voit, son avant-dernier ordre ouvert
+        court = generateur.pour(ch)({c: x[m["sec"] < limite] if isinstance(x, np.ndarray) and x.shape == m["sec"].shape else x for c, x in m.items()})
+    finally:
+        acces.charger_milieu = vrai
+        jeu.construire_mois(BON, 2020, 6, ecraser=True)
+    dire("des décisions sans échéance observée sont gardées par le banc", int(gardees["t_dec"][-1]) + trade[2] > arret and inf["encore_ouverts_a_la_fin"] == 1, inf)
+    dire("le générateur prend exactement les mêmes, et la même liste", not (e := generateur.ecarts(o, gardees) + generateur.ecarts(seul, gardees))
+         and score.empreinte_table(liste) == score.empreinte_table(table), e)
+    dire("le moteur et l'échelle valorisent pareil l'ordre resté ouvert", inf["ecarts_avec_l_echelle"] == 0, inf["ecart_max_avec_l_echelle_points"])
+    dire("le juge accepte la liste", score.calculer(table, periode)["verdict"] == "OK")
+    dire("couper le marché plus tôt ne change aucune décision déjà prise", not (e := generateur.ecarts(court, {c: x[:-1] for c, x in seul.items()})), e or court["t_dec"].shape[0])
+
+
 def essai_silence() -> None:
     print("B1, point 3. Ordre piégé par un arrêt imprévu de la source")
     periode = etape2.periode_du_juge(BON, "essai")
@@ -390,7 +430,7 @@ def essai_recette(t: Path) -> None:
     ch = etape2.chemins(v["nom"], BON, "essai")
     rec = recettes.lire(ch["recette"])
     modeles = sorted(ch["recette"].parent.glob("*.txt"))
-    dire("recette complète : dates, réglage, modèle et empreintes", [p["test"] for p in rec["plis"]] == [["2020-01-01", "2020-07-01"]] and rec["plis"][0]["jeu"]["seuil"] is not None
+    dire("recette complète : dates, réglage, modèle et empreintes", [[p[c] for c in recettes.DATES] for p in rec["plis"]] == [[["2019-08-01", "2019-11-15"], ["2019-11-16", "2019-12-31"], ["2020-01-01", "2020-07-01"]]] and rec["plis"][0]["jeu"]["seuil"] is not None
          and {f.name: etape2._sha256(f) for f in modeles} == rec["fichiers"] and len(modeles) == 1, rec["fichiers"])
     textes = {}
     for fils in (1, 2):
@@ -412,6 +452,35 @@ def essai_recette(t: Path) -> None:
     modeles[0].write_text(texte + "\n")
     dire("modèle retouché : refusé", leve(lambda: _exact(v), ValueError) is not None)
     modeles[0].write_text(texte)
+    _recette_retouchee(t, v, ch)
+
+
+def _recette_retouchee(t: Path, v: dict, ch: dict) -> None:
+    """Relecture B1, D2 et D3 : l'isolement se vérifie sur la recette seule, et une recette changée n'est jamais jouée."""
+    texte = ch["recette"].read_text(encoding="utf-8")
+    faux = json.loads(texte)
+    faux["plis"][0]["jeu"]["seuil"] /= 2
+    try:
+        etape2._ecrire(ch["recette"], faux)
+        c = pieces.Champion(BON, "essai", v)
+        spec = importlib.util.spec_from_file_location("etape2_retouche", t / "champions" / "etape2_essai_causal.py")
+        for nom, f in {"commande « officiel »": lambda: etape2.officiel(BON, "essai", v), "trousse des pièces": lambda: pieces.faire(c, "generateur"),
+                       "module du champion": lambda: spec.loader.exec_module(importlib.util.module_from_spec(spec))}.items():
+            dit = leve(f, ValueError)
+            dire(f"seuil changé dans la recette, {nom} : refusé", dit is not None and "recette changée" in dit, dit)
+        dire("la trousse garde la trace de l'étape manquée", "jamais finie" in json.loads((c.dossier / "pieces.json").read_text())["etapes"]["generateur"]["panne"])
+    finally:
+        ch["recette"].write_text(texte, encoding="utf-8")
+    dire("recette remise : acceptée", leve(lambda: etape2.rapport_a_jour(BON, "essai", v), ValueError) is None)
+    plis = json.loads(texte)["plis"]
+    mauvais = {"validation collée au test": {"valid": ["2019-11-16", "2020-01-01"]}, "apprentissage collé à la validation": {"ajust": ["2019-08-01", "2019-11-16"]},
+               "journées jouées hors du test écrit": {"jours": [0, 1]}}
+    dire("isolement d'un jour vérifié à la lecture de la recette", leve(lambda: recettes.exiger_isolement(plis), ValueError) is None
+         and all(leve(lambda x=x: recettes.exiger_isolement([plis[0] | x]), ValueError) for x in mauvais.values())
+         and leve(lambda: recettes.exiger_isolement(plis * 2), ValueError) is not None, list(mauvais))
+    tous = [[{"nom": p["nom"], "jours": list(p["test"]), **{c: [recettes._iso(x) for x in p[c]] for c in recettes.DATES}} for p in etape2.plis(s, q)]
+            for s in etape2.symboles() for q in (*etape2.protocoles(s), "essai")]
+    dire("les plis de tous les indices et protocoles sont isolés", not [x for x in tous if leve(lambda x=x: recettes.exiger_isolement(x), ValueError)], f"{len(tous)} bancs")
 
 
 def essai_pieces() -> None:
@@ -442,10 +511,68 @@ def essai_pieces() -> None:
     dire("configuration sans aucun chiffre caché", not [k for k, y in stabilite.reglages_chiffres(tout, etape2.RACINE)[0].items() if y != y], len(tout["modele"]))
 
 
+def essai_pannes() -> None:
+    print("Relecture B1, D4 et D7. Une panne ne compte jamais comme une réussite ; les voisins ont les fils du banc jugé")
+    v = _petite_ia("essai_pieces")                                         # son banc et ses voisins sont faits par l'essai précédent
+    c = pieces.Champion(BON, "essai", v)
+    oui = {"memes_ordres_que_le_champion": True, "memes_decisions_que_le_champion": True, "raison": None, "raisons": []}
+    voisins = {"ok": False, "raison": None, "voisins_invalides": []}
+    refus = "entrée refusée : KeyError : 'iso_b'"
+    cas = [("temoin", oui | {"bat_le_hasard": False}, False), ("temoin", oui | {"raison": refus}, True), ("temoin", oui | {"memes_ordres_que_le_champion": False}, True),
+           ("causalite", oui | {"causal": False, "raison": "la sortie ne change pas"}, False), ("causalite", oui | {"memes_decisions_que_le_champion": False, "raison": "du 1 au 2 : 3 décisions"}, True),
+           ("causalite", oui | {"raison": refus}, True), ("rejeu", oui | {"raisons": ["score au tick négatif ou nul : -57.600 pb/j"]}, False), ("rejeu", oui | {"raisons": ["mois sans ticks : ['2020-03']"]}, True),
+           ("rejeu", oui | {"memes_ordres_que_le_champion": None}, True), ("stabilite", oui | {"stable": False, "voisins": voisins}, False), ("stabilite", oui | {"raison": refus, "voisins": voisins}, True),
+           ("stabilite", oui | {"voisins": voisins | {"voisins_invalides": ["x"]}}, True), ("reproduction", {"identique": True}, False), ("reproduction", {"identique": False, "raison": None, "n_ecarts": 3}, True),
+           ("generateur", {"memes_decisions_au_bit_pres": False, "meme_liste_d_ordres": True, "ecarts": ["2 contre 1"]}, True), ("generateur", {"memes_decisions_au_bit_pres": True, "meme_liste_d_ordres": False, "ecarts": []}, True)]
+    faux = [(e, r) for e, r, attendu in cas if bool(pieces.panne(e, r)) != attendu]
+    dire("un juge qui répond non n'est pas en panne ; un juge qui refuse l'entrée l'est", not faux, faux or f"{len(cas)} cas")
+
+    def lancer(etape: str, fils: str = "1") -> int:
+        argv, lire = sys.argv, etape2.lire_variante
+        sys.argv = ["pieces", BON, "--variante", v["nom"], "--protocole", "essai", "--bac-a-sable", str(etape2.RACINE), "--seulement", etape, "--fils", fils]
+        etape2.lire_variante = lambda nom: v
+        try:
+            return pieces.main()
+        finally:
+            sys.argv, etape2.lire_variante = argv, lire
+
+    vrai = temoin._juger_fichiers
+    temoin._juger_fichiers = lambda *a: {}["iso_b"]
+    try:
+        code = lancer("temoin")
+    finally:
+        temoin._juger_fichiers = vrai
+    lu = json.loads((c.dossier / "pieces.json").read_text())["etapes"]
+    dire("juge en panne (KeyError) : code 1 et raison écrite", code == 1 and "KeyError" in lu["temoin"]["panne"], lu["temoin"]["panne"])
+    dire("vraie réponse négative (pas stable) : code 0", lancer("stabilite") == 0 and lu["stabilite"]["panne"] is None and not lu["stabilite"]["stable"])
+    dec = dict(np.load(c.ch["decisions"]))
+    octets = c.ch["decisions"].read_bytes()
+    np.savez_compressed(c.ch["decisions"], **{k: x[:-1] for k, x in dec.items()})
+    try:
+        code = lancer("generateur")
+    finally:
+        c.ch["decisions"].write_bytes(octets)
+    lu = json.loads((c.dossier / "pieces.json").read_text())["etapes"]
+    dire("générateur avec une seule décision de trop : code 1", code == 1 and "décisions contre" in lu["generateur"]["panne"], lu["generateur"]["panne"])
+    code, dit = pieces.bilan({"generateur": 1, "temoin": 0, "relances": -9}, {"generateur": lu["generateur"], "temoin": {"bat_le_hasard": False, "panne": None}, "relances": {}})
+    dire("la dernière phrase nomme les pannes et les réponses négatives", code == 1 and dit.startswith("EN PANNE : generateur (") and "relances (code -9)" in dit and dit.endswith("non : temoin"), dit)
+    dire("sans panne : PIÈCES FAITES, code 0, et le non est dit", pieces.bilan({"temoin": 0}, {"temoin": {"bat_le_hasard": False}}) == (0, "PIÈCES FAITES. Le juge a répondu non : temoin"))
+
+    vus, calculer = [], etape2.calculer
+    etape2.calculer = lambda s, p, w, fils, dossier: (vus.append(fils), calculer(s, p, w, fils, dossier))[1]
+    try:
+        lignes = pieces._voisins_de_l_apprentissage(pieces.Champion(BON, "essai", v, fils=2), {"modele": {"learning_rate": 0.05}})
+    finally:
+        etape2.calculer = calculer
+    dire("voisins de l'apprentissage : les fils du banc jugé (1), pas ceux de la commande (2)", vus == [1, 1] and len(lignes) == 2 and all(len(x["liste"]) for x in lignes), vus)
+
+
 def essai_familles() -> None:
     print("B1, point 7. Deux autres familles")
     familles = {json.loads(f.read_text())["famille"] for f in etape2.VARIANTES.glob("*.json") if not f.stem.startswith("essai")}
     dire("quatre familles d'idées dans les variantes", len(familles) == 4, sorted(familles))
+    regles = set(variante("ia_filtre_regles")["regles"])                   # relecture B1, D5 : aucun sens choisi d'avance
+    dire("règles filtrées : chacune dans ses deux sens", len(regles) == 12 and {r.replace("_suivre", "_contre") if "suivre" in r else r.replace("_contre", "_suivre") for r in regles} == regles)
     for nom, plus in (("ia_filtre_regles", {"regles": ["elan15_1_contre", "cassure60_contre"], "trades": [[4.0, 4.0, 1800]], "quantiles": [0.5, 0.8]}),
                       ("ia_choix_du_trade", {"trades": [[2.0, 2.0, 600], [4.0, 2.0, 1800], [8.0, 4.0, 3600]], "quantiles": [0.8, 0.95]})):
         entiere = variante(nom)
@@ -474,6 +601,17 @@ def essai_duree() -> None:
     dire("aucune ligne des journées de test n'est jouée, ni même lue", 0 < max(vus) < pli["valid"][1] and max(lus) == "2019-12", (date_iso(max(vus)), max(lus)))
     dire("durées et mémoire seulement : aucun gain montré, rien au compteur", not any(x in json.dumps(r) for x in ("gain", "score", "sharpe", "choix", "win_rate"))
          and r["memoire_au_plus_haut_go"] > 0 and essais.compte(2)["n_variantes"] == avant, r["plis"])
+    # relecture B1, D6 : ce que la notice promet, pli par pli (la validation du second pli est dans le test du premier)
+    joues, plis = [], etape2.plis
+    recettes.jouer = lambda d, cib, tr, idx, *a: (joues.append((int(d["jour"][idx].min()), int(d["jour"][idx].max()))), jouer(d, cib, tr, idx, *a))[1]
+    etape2.plis = _deux_plis
+    try:
+        etape2.duree(BON, "essai", _petite_ia("essai_duree_plis"), 1)
+    finally:
+        recettes.jouer, etape2.plis = jouer, plis
+    a, b = _deux_plis(BON, "essai")
+    dire("deux plis : chacun ne joue que sa validation, jamais son propre test", len(joues) == 2 and all(p["valid"][0] <= x[0] <= x[1] < p["valid"][1] < p["test"][0] for x, p in zip(joues, (a, b)))
+         and a["test"][0] < joues[1][0] < a["test"][1], [(date_iso(x), date_iso(y)) for x, y in joues])
 
 
 # ------------------------------------------------------------------ point 5
@@ -878,8 +1016,10 @@ def main() -> int:
             essai_petit_levier()
             essai_spread()
             essai_silence()
+            essai_fin_de_source(t)
             essai_recette(t)
             essai_pieces()
+            essai_pannes()
             essai_familles()
             essai_duree()
             essai_capital()

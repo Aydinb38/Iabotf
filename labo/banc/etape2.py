@@ -7,8 +7,9 @@
     python3 -m labo.banc.etape2 officiel   USTEC [...] --variante NOM [--protocole ...]
                       -> .../<SYM>_<protocole>.parquet (liste d'ordres du moteur), _decisions.npz (les mêmes, à rejouer) et _score.json (juge)
     python3 -m labo.banc.etape2 officiel   USTEC --variante NOM --protocole P --sortie F     -> refait la liste à partir de rien dans F
-    python3 -m labo.banc.etape2 duree      USTEC [...] --variante NOM [--protocole ...] [--fils 1]    -> durée et mémoire, sans rien
-                      calculer sur les journées de test ni montrer un gain
+    python3 -m labo.banc.etape2 duree      USTEC [...] --variante NOM [--protocole ...] [--fils 1]    -> durée et mémoire : chaque pli
+                      s'arrête avant son propre test (sa validation joue des journées déjà passées, qui peuvent être le test d'un pli
+                      précédent), et aucun gain n'est montré ni gardé
     python3 -m labo.banc.etape2 classement --variante NOM                  -> rapports/etape2/bancs/<NOM>/classement.json
 
 Une VARIANTE du banc est un fichier labo/banc/variantes/<NOM>.json (genre : voir GENRES, trades proposés,
@@ -370,7 +371,7 @@ def banc_signaux(sym: str, protocole: str, v: dict) -> dict:
     hors = {"jours": [], "gains": []}
     dec, tous_r, toutes_heures, fiches = [], [], [], []
     for pli in plis(sym, protocole):
-        fiches.append({"nom": pli["nom"], "test": pli["test"], "jeu": None})
+        fiches.append({k: pli[k] for k in ("nom", *recettes.DATES)} | {"jeu": None})
         m_app = _masque(jour, (pli["ajust"][0], pli["valid"][1]))
         m_test = _masque(jour, pli["test"])
         j_app, cotes = jours_de(d, m_app), jours_de(d, m_test)
@@ -482,7 +483,8 @@ def banc_ia(sym: str, protocole: str, v: dict, fils: int = 2, sans_test: bool = 
     """Marche en avant d'un genre d'IA (ia, ia_filtre, ia_trades). Rend {res, dec, plis (fiches de la recette), d, cib}.
 
     `sans_test` : s'arrête, dans chaque pli, avant tout calcul sur ses journées de test (apprentissage et notes de validation
-    seulement) ; rien de ce qui a été mesuré n'est rendu, sauf les durées. Le dernier test n'est même pas lu."""
+    seulement) ; rien de ce qui a été mesuré n'est rendu, sauf les durées. La validation d'un pli peut jouer des journées qui sont le
+    test d'un pli PRÉCÉDENT, comme dans la vraie marche en avant. Le dernier test n'est même pas lu."""
     profils = [tuple(x) for x in v["trades"]]
     mois = mois_a_lire(sym, protocole)
     if sans_test:
@@ -504,7 +506,7 @@ def banc_ia(sym: str, protocole: str, v: dict, fils: int = 2, sans_test: bool = 
     dec, tous_r, toutes_heures, fiches = [], [], [], []
     for pli in plis(sym, protocole):
         t0 = time.time()
-        fiches.append({"nom": pli["nom"], "test": pli["test"], "jeu": None})
+        fiches.append({k: pli[k] for k in ("nom", *recettes.DATES)} | {"jeu": None})
         m_aj, m_va = _masque(jour, pli["ajust"]), _masque(jour, pli["valid"])
         j_va = jours_de(d, m_va)
         it = np.zeros(0, np.int64) if sans_test else np.where(_masque(jour, pli["test"]))[0]
@@ -684,8 +686,8 @@ def banc(sym: str, protocole: str, v: dict, fils: int = 2, tour: int | None = No
 
 
 def duree(sym: str, protocole: str, v: dict, fils: int) -> dict:
-    """Durée et mémoire d'un banc d'IA SANS aucun calcul sur les journées de test (`banc_ia`, `sans_test`). Ne montre aucun gain :
-    rien à inscrire au compteur des essais, rien d'écrit."""
+    """Durée et mémoire d'un banc d'IA : rien n'est calculé sur le test du pli en cours (`banc_ia`, `sans_test`) et aucun gain n'est
+    montré. Rien à inscrire au compteur des essais, rien d'écrit."""
     if v["genre"] == "signaux":
         raise ValueError("la commande « duree » mesure les bancs qui apprennent (genres d'IA)")
     t0 = time.time()
@@ -805,12 +807,20 @@ def refaire_la_liste(sym: str, protocole: str, v: dict, sortie: Path, fils: int)
     return infos
 
 
-def officiel(sym: str, protocole: str, v: dict) -> dict:
-    """Liste d'ordres officielle (moteur) et score du juge pour la variante sur un indice, avec le levier de cet indice (D065)."""
+def rapport_a_jour(sym: str, protocole: str, v: dict) -> dict:
+    """Rapport du banc de cette version de la variante. Refusé si les décisions ou la recette ont changé depuis qu'il est écrit."""
     ch = chemins(v["nom"], sym, protocole)
     rapport = _lire(ch["rapport"])
     if not rapport or rapport.get("sha256_variante") != empreinte_variante(v) or rapport.get("sha256_proposees") != _sha256(ch["proposees"]):
         raise ValueError(f"{sym} {protocole} : pas de banc à jour pour cette version de la variante {v['nom']} (relancer la commande « banc »)")
+    recettes.lire(ch["recette"], rapport["sha256_recette"])
+    return rapport
+
+
+def officiel(sym: str, protocole: str, v: dict) -> dict:
+    """Liste d'ordres officielle (moteur) et score du juge pour la variante sur un indice, avec le levier de cet indice (D065)."""
+    ch = chemins(v["nom"], sym, protocole)
+    rapport_a_jour(sym, protocole, v)
     z = np.load(ch["proposees"])
     dec = {key: z[key] for key in z.files}
     periode = periode_du_juge(sym, protocole)

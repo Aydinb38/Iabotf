@@ -54,11 +54,13 @@ def spread_permis(prix: np.ndarray, demi: np.ndarray) -> np.ndarray:
 def eligibles(d: dict, duree_s: int) -> np.ndarray:
     """Décisions admises pour un trade de durée maximale `duree_s` : il tient, avec la marge d'admission, avant la fin
     utilisable de `labo.marche.limites` (fenêtre du courtier visé et horaire habituel de la source, connus à la
-    décision), le spread n'est pas au-dessus du plafond du juge, et l'échéance est observée dans les données lues (sinon l'issue
-    ne serait qu'une estimation)."""
+    décision), et le spread n'est pas au-dessus du plafond du juge.
+
+    Rien ici ne lit l'avenir, et le générateur du champion (labo/banc/generateur.py) applique les mêmes règles. En particulier, une
+    décision dont l'échéance n'est pas dans les données lues (la source s'arrête avant la fin de la période) est gardée : à la
+    décision, personne ne le sait. Son trade est valorisé à la dernière cotation connue, par l'échelle comme par le moteur."""
     besoin = duree_s + MARGE_FERMETURE_S
-    observee = d["t_ech"][:, indice_horizon(d, duree_s)] < etiquettes.JAMAIS - 1
-    return d["valide"] & (d["sec_avant_fin"].astype(np.int64) >= besoin) & observee & spread_permis(d["prix"], d["demi"])
+    return d["valide"] & (d["sec_avant_fin"].astype(np.int64) >= besoin) & spread_permis(d["prix"], d["demi"])
 
 
 def traverse_silence(d: dict, duree_s: int) -> np.ndarray:

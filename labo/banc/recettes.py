@@ -1,9 +1,12 @@
 """Recette d'un champion : tout ce qu'il faut pour refaire ses décisions SANS réapprendre.
 
-Pour chaque pli de la marche en avant : ses dates, le réglage choisi, et la règle ou les modèles retenus (LightGBM, format
+Pour chaque pli de la marche en avant : ses dates (apprentissage, validation, test), le réglage choisi, et la règle ou les modèles retenus (LightGBM, format
 texte). Le tout est écrit par la commande « banc » dans rapports/etape2/bancs/<variante>/recettes/<SYM>_<protocole>/ :
     recette.json            plis, réglages, et l'empreinte SHA-256 de chaque fichier de modèle
     <pli>_<rang>.txt        un modèle appris par le pli
+L'empreinte de recette.json elle-même est dans le rapport du banc (`sha256_recette`) et dans le module du champion : une recette
+retouchée est refusée par la commande « officiel », par la trousse des pièces et par le générateur. À chaque lecture, l'isolement des
+plis est vérifié sur les dates écrites : un jour entier au moins entre apprentissage, validation et test, et des tests qui se suivent.
 
 Le banc (labo/banc/etape2.py) et le générateur donné au juge de causalité (labo/banc/generateur.py) jouent une recette avec les
 MÊMES fonctions, celles de ce fichier. Le banc relit la recette qu'il vient d'écrire et refuse de finir si elle ne redonne pas
@@ -28,7 +31,8 @@ import numpy as np
 
 from labo.banc import calculs, modele, signaux
 
-FORMAT = 1
+FORMAT = 2                                             # 2 : dates d'apprentissage et de validation dans chaque pli
+DATES = ("ajust", "valid", "test")
 CRITERES = ("risque", "risque_et_duree")
 FACTEURS = {"objectif": 1.0, "stop": 1.0, "duree": 1.0, "exigence": 1.0, "risque": 1.0}   # voisins du champion (labo/banc/pieces.py)
 
@@ -89,8 +93,8 @@ def _iso(jour: int) -> str:
 
 
 def ecrire(dossier: Path, entete: dict, plis: list[dict]) -> Path:
-    """Écrit la recette. `plis` : {nom, test: (début, fin) en journées de séance, jeu: fiche ou None}, chaque fiche portant le
-    texte de ses modèles dans `modeles[i]["texte"]`. Rend le chemin de recette.json."""
+    """Écrit la recette. `plis` : {nom, ajust, valid, test: (début, fin exclue) en journées de séance, jeu: fiche ou None}, chaque
+    fiche portant le texte de ses modèles dans `modeles[i]["texte"]`. Rend le chemin de recette.json."""
     dossier.mkdir(parents=True, exist_ok=True)
     for f in dossier.glob("*.txt"):                                     # les modèles d'une ancienne version de la recette
         f.unlink()
@@ -106,17 +110,41 @@ def ecrire(dossier: Path, entete: dict, plis: list[dict]) -> Path:
                 fichiers[nom] = hashlib.sha256(octets).hexdigest()
                 fiches.append({"fichier": nom} | {k: y for k, y in x.items() if k != "texte"})
             jeu = jeu | {"modeles": fiches}
-        lignes.append({"nom": p["nom"], "jours": [int(x) for x in p["test"]], "test": [_iso(x) for x in p["test"]], "jeu": jeu})
+        lignes.append({"nom": p["nom"], "jours": [int(x) for x in p["test"]], **{c: [_iso(x) for x in p[c]] for c in DATES}, "jeu": jeu})
     chemin = dossier / "recette.json"
     chemin.write_text(json.dumps({"format": FORMAT, **entete, "plis": lignes, "fichiers": fichiers}, indent=1, ensure_ascii=False), encoding="utf-8")
     return chemin
 
 
-def lire(chemin: Path) -> dict:
-    with open(chemin, encoding="utf-8") as f:
-        rec = json.loads(f.read())
+def empreinte(chemin: Path) -> str:
+    with open(chemin, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def exiger_isolement(plis: list[dict]) -> None:
+    """Refuse des plis dont les dates écrites (fins exclues) laisseraient l'apprentissage ou la validation toucher le test."""
+    avant = None
+    for p in plis:
+        a, v, t = ([(_dt.date.fromisoformat(x) - _dt.date(1970, 1, 1)).days for x in p[c]] for c in DATES)
+        if not (a[0] < a[1] < v[0] < v[1] < t[0] < t[1]):
+            raise ValueError(f"pli {p['nom']} : il faut un jour d'isolement entre apprentissage {p['ajust']}, validation {p['valid']} et test {p['test']}")
+        if t != p["jours"]:
+            raise ValueError(f"pli {p['nom']} : les journées jouées {p['jours']} ne sont pas celles du test {p['test']}")
+        if avant is not None and t[0] < avant:
+            raise ValueError(f"pli {p['nom']} : son test commence avant la fin du test précédent")
+        avant = t[1]
+
+
+def lire(chemin: Path, sha256: str | None = None) -> dict:
+    """Recette relue et contrôlée ; `sha256` : empreinte que le fichier doit avoir."""
+    with open(chemin, "rb") as f:
+        octets = f.read()
+    if sha256 is not None and hashlib.sha256(octets).hexdigest() != sha256:
+        raise ValueError(f"recette changée depuis son banc : {chemin}")
+    rec = json.loads(octets.decode("utf-8"))
     if rec.get("format") != FORMAT:
         raise ValueError(f"recette d'un autre format : {chemin}")
+    exiger_isolement(rec["plis"])
     return rec
 
 

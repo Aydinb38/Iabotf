@@ -15,8 +15,8 @@ Un fichier par indice et par mois : donnees/jeux/v3/<SYMBOLE>/<AAAA>_<MM>.npz (d
 
 Les distances sont comptées en « unités » : une unité = un écart-type d'une minute (s45 × prix, en points).
 Chaque mois est calculé avec 35 jours d'élan avant (indicateurs) et 5 jours après (issues des derniers trades, long
-week-end compris), sans jamais déborder sur la zone suivante (contrôle, scellé) : une décision dont l'échéance n'est
-pas observée dans les données lues n'est pas admise (labo/banc/calculs.py, `eligibles`).
+week-end compris), sans jamais déborder sur la zone suivante (contrôle, scellé) : un trade dont l'échéance n'est pas dans
+les données lues est valorisé à la dernière cotation connue, comme dans le moteur (labo/banc/calculs.py, `eligibles`).
 La zone scellée est refusée par le gardien (labo/donnees/acces.py) ; les mois de la zone de contrôle ne se
 construisent qu'avec --regard-controle "étape:motif" (le regard est compté).
 """

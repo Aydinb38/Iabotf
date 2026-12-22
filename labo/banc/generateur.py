@@ -19,8 +19,8 @@ le moteur, tailles que le compte permet, ordres sans place retirés (`calculs.re
 
 Ce que « une position à la fois » lit : la fin des positions déjà prises. Une position encore ouverte à la dernière seconde connue
 bloque les suivantes, que l'on sache ou non quand elle finira : couper le marché après une décision ne la change donc pas.
-La seule règle du banc qui n'est pas ici est `observee` (échéance présente dans les données lues, labo/banc/calculs.py) : elle ne
-concerne que les données du laboratoire. Elle n'écarte rien quand la suite du marché est lue ; labo/banc/pieces.py le vérifie.
+Le banc n'a aucune règle de plus (labo/banc/calculs.py, `eligibles`) : quand la source s'arrête avant la fin de la période, les
+dernières décisions sont gardées des deux côtés et valorisées à la dernière cotation connue.
 """
 from __future__ import annotations
 
@@ -139,10 +139,11 @@ def _nom_declare(chemin: Path) -> str:
     return str(chemin.relative_to(RACINE)) if chemin.is_relative_to(RACINE) else str(chemin)
 
 
-def pour(recette: str | Path):
-    """Fonction `f(marche) -> colonnes` du champion décrit par ce fichier recette.json (chemin relatif au projet, ou entier)."""
+def pour(recette: str | Path, sha256: str | None = None):
+    """Fonction `f(marche) -> colonnes` du champion décrit par ce fichier recette.json (chemin relatif au projet, ou entier).
+    `sha256` : empreinte attendue du fichier (celle que porte le module du champion) ; une recette retouchée est refusée."""
     chemin = (RACINE / recette).resolve()
-    rec = recettes.lire(chemin)
+    rec = recettes.lire(chemin, sha256)
     deja: dict = {}
 
     def modeles(p: dict) -> list:
@@ -169,7 +170,8 @@ def ecrire_module(recette: Path, dossier: Path | None = None, nom: str | None = 
     chemin.write_text(f'''"""Générateur du champion {rec["variante"]}, {rec["symbole"]}, protocole {rec["protocole"]} (écrit par labo/banc/generateur.py)."""
 from labo.banc import generateur
 
-decisions = generateur.pour({_nom_declare(Path(recette))!r})
+decisions = generateur.pour({_nom_declare(Path(recette))!r},
+                            sha256="{recettes.empreinte(recette)}")
 ''', encoding="utf-8")
     return chemin
 
