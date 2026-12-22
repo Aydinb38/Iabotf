@@ -289,6 +289,10 @@ l'erreur du lien cassé. Puis chaque correction défaite, seule, dans une copie 
 | cache écarté par Python compté | K2 |
 | lien de données cassé non prévu | K4 et K8 (arrêt sur FileNotFoundError) |
 
+État final : familles E et K, 17 sur 18 attrapés ; E2 rate encore seulement parce que le dossier scellé n'est pas dans cet espace. Familles G : G1 à G10, G13, G14 et G17
+relancés (fonctions qui appellent le gardien ou les empreintes) : tous attrapés. Vrai rejeu au tick refait (mois de recherche, découpage décalé) : 14 lectures = 1 regard,
+puis 2, puis 3, comme avant.
+
 ## Changements d'interface (en plus des précédents)
 - Étape 10 : `ouvrir`, puis **enregistrer le registre dans git**, puis seulement lire. Le message d'ouverture donne la commande.
 - `scelle.scelle_lisible()` : nouveau (zone ouverte et ouverture enregistrée). `lire_registre()["etat"] == "OUVERT"` ne suffit plus pour savoir si on peut lire.
