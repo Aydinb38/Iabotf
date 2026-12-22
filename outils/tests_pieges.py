@@ -43,6 +43,7 @@ import copy
 import datetime as _dt
 import hashlib
 import importlib.util
+import inspect
 import io
 import itertools
 import json
@@ -1502,9 +1503,9 @@ def pieges_moteur() -> None:
              "échelle sans gliss": leve(lambda: etiquettes.echelle(sans("gliss"), np.array([T0]), 1.0, np.array([1.0]), np.array([1.0]),
                                                                    np.array([10])), KeyError)}
     # D112 : les deux moteurs refusent de la même façon une heure limite vide et un prix ou un coût non fini
-    def refuse_partout(limite=float(T0 + 40), change: dict | None = None) -> bool:
+    def refuse_partout(limite=float(T0 + 40), change: dict | None = None, ordres_: dict | None = None) -> bool:
         """Les deux moteurs lèvent-ils une erreur claire pour cette heure limite, sur ce marché ?"""
-        m_, o_ = {**plat, **(change or {})}, {**ordre, "t_limite": limite}
+        m_, o_ = {**plat, **(change or {})}, {**ordre, "t_limite": limite, **(ordres_ or {})}
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)            # un simple avertissement de conversion n'est pas un refus
             try:
@@ -1518,8 +1519,12 @@ def pieges_moteur() -> None:
 
     refus |= {f"heure limite {nom}": refuse_partout(limite=x) for nom, x in
               (("None", None), ("[None]", np.array([None])), ("NaN", np.array([np.nan])), ("infinie", np.array([INFINI])))}
-    refus |= {f"{cle} {nom}": refuse_partout(change=troue(cle, x)) for cle in ("mo", "mh", "ml", "mc", "demi") for nom, x in (("NaN", np.nan), ("infini", INFINI))}
-    joue = not refuse_partout() and not leve(lambda: moteur.simuler(plat, {**ordre, "t_limite": np.array([T0 + 40])}), Exception)
+    refus |= {"heure limite 1e300": refuse_partout(limite=np.array([1e300]))}
+    refus |= {f"ordre, {cle} {nom}": refuse_partout(ordres_={cle: np.array([x])}) for cle, nom, x in
+              (("t_dec", "NaN", np.nan), ("t_dec", "infini", INFINI), ("sens", "NaN", np.nan), ("tp", "NaN", np.nan), ("sl", "NaN", np.nan),
+               ("duree_max", "NaN", np.nan), ("duree_max", "1e300", 1e300), ("duree_max", "10^17 s", 10 ** 17))}
+    refus |= {f"{cle} {nom}": refuse_partout(change=troue(cle, x)) for cle in ("mo", "mh", "ml", "mc", "n", "demi") for nom, x in (("NaN", np.nan), ("infini", INFINI))}
+    joue = not refuse_partout() and not refuse_partout(ordres_={"tp": np.array([INFINI]), "t_dec": np.array([float(T0)])}) and not leve(lambda: moteur.simuler(plat, {**ordre, "t_limite": np.array([T0 + 40])}), Exception)
     etats = [int(f({**ordre, "t_limite": x}, sans_limite=True)["etat"][0]) for x in (None, *([np.array([np.nan])] if all(refus.values()) else []))
              for f in (lambda *a, **k: moteur.simuler(plat, *a, **k), lambda *a, **k: moteur_ticks.simuler_ticks(*au_tick, *a, **k))]
     permis = not leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre, sans_limite=True), Exception) and etats == [moteur.OUVERT] * 4
@@ -2713,27 +2718,47 @@ def pieges_scelle() -> None:
         for k in range(5):
             scelle.verifier(ds, ds + 86400 * (k + 1), f"lecture {k}", indice=SYMBOLE)
         lues = scelle.lire_registre().get("lectures_scelle") or []
-        l1, l2 = "1" * 64, "2" * 64
-        p1, p2 = ({"ordres.parquet": x, "temoins.json": "3" * 64} for x in (l1, l2))
+        d1, d2 = t / "epreuve_1", t / "epreuve_2"
+        for d, octets in ((d1, b"liste une"), (d2, b"liste deux")):
+            _poser_octets(d / "ordres.parquet", octets)
+            _ecrire_json(d, "epreuve.json", {"table": "ordres.parquet"})
+        p1, p2 = ({**{x: empreintes.sha256(d / x) for x in ("epreuve.json", "ordres.parquet")}, "temoins.json": "3" * 64} for d in (d1, d2))
+        l1, l2 = p1["ordres.parquet"], p2["ordres.parquet"]
 
-        def inscrire(*x) -> bool:
-            return leve(lambda: scelle.inscrire_verdict(*x), scelle.VerdictRefuse)
+        def donner(*x, dossier=d1) -> dict:
+            """L'inscription ; l'ancien juge ne connaît pas le dossier."""
+            connu = "dossier" in inspect.signature(scelle.inscrire_verdict).parameters
+            return scelle.inscrire_verdict(*x, **({"dossier": dossier} if connu else {}))
+
+        def inscrire(*x, dossier=d1) -> bool:
+            return leve(lambda: donner(*x, dossier=dossier), scelle.VerdictRefuse)
+
+        def redonne() -> bool:
+            try:
+                return donner(l1, "NON VALIDÉ", p1, [2]) == premier
+            except scelle.VerdictRefuse:
+                return False
 
         verdicts = {"verdict inventé": inscrire(l1, "PRESQUE", p1, []), "sans empreinte de la liste": inscrire("", "VALIDÉ", p1, []),
                     "appel direct sans les pièces": inscrire(l1, "VALIDÉ"), "pièces vides": inscrire(l1, "VALIDÉ", {}, []),
                     "sans les lignes fausses": inscrire(l1, "VALIDÉ", p1), "une pièce sans empreinte": inscrire(l1, "VALIDÉ", {**p1, "config.json": None}, []),
                     "la liste jugée n'est pas parmi les pièces": inscrire(l1, "VALIDÉ", p2, []), "VALIDÉ avec une ligne fausse": inscrire(l1, "VALIDÉ", p1, [2]),
-                    "NON VALIDÉ sans ligne fausse": inscrire(l1, "NON VALIDÉ", p1, [])}
+                    "NON VALIDÉ sans ligne fausse": inscrire(l1, "NON VALIDÉ", p1, []),
+                    "une ligne fausse qui n'existe pas (99)": inscrire(l1, "NON VALIDÉ", p1, [99]), "la ligne 0": inscrire(l1, "NON VALIDÉ", p1, [0]),
+                    "la même ligne deux fois": inscrire(l1, "NON VALIDÉ", p1, [2, 2]), "sans le dossier de l'épreuve": inscrire(l1, "NON VALIDÉ", p1, [2], dossier=None),
+                    "des pièces inventées": inscrire("1" * 64, "NON VALIDÉ", {"ordres.parquet": "1" * 64, "epreuve.json": p1["epreuve.json"], "temoins.json": "3" * 64}, [2]),
+                    "une pièce du dossier tue": inscrire(l1, "NON VALIDÉ", {k: x for k, x in p1.items() if k != "epreuve.json"}, [2]),
+                    "la liste d'un autre dossier": inscrire(l2, "NON VALIDÉ", p2, [2])}
         rien = {k: scelle.lire_registre().get(k) for k in ("verdict", "jugement")} == {"verdict": None, "jugement": None}
-        premier = scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2])
+        premier = donner(l1, "NON VALIDÉ", p1, [2]) if rien else scelle.lire_registre().get("verdict") or {}
         garde = scelle.lire_registre().get("jugement") == {"pieces": p1, "lignes_fausses": [2]}
         verdicts["deuxième robot (autre liste d'ordres)"] = inscrire(l2, "VALIDÉ", p2, [])
         verdicts["même liste, verdict changé"] = inscrire(l1, "VALIDÉ", p1, [])
         verdicts["même liste, même verdict, une autre pièce"] = inscrire(l1, "NON VALIDÉ", {**p1, "temoins.json": "4" * 64}, [2])
-        meme = scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2]) == premier
+        meme = redonne()
         scelle.refermer({"ordres.parquet": "b" * 64})
         verdicts["autre liste après la fermeture"] = inscrire(l2, "VALIDÉ", p2, [])
-        meme = meme and scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2]) == premier
+        meme = meme and redonne()
         apres = {"deuxième ouverture": leve(lambda: ouvrir_scelle(t, (debut, fin_ok), "deuxième fois"), scelle.AccesScelleRefuse),
                  "lecture après usage": leve(lambda: scelle.verifier(ds, ds + 86400, "après usage"), scelle.AccesScelleRefuse)}
         reg = scelle.lire_registre()
@@ -2749,7 +2774,7 @@ def pieges_scelle() -> None:
         registre_neuf(t)
         verdicts["scellé jamais ouvert"] = inscrire(l1, "VALIDÉ", p1, [])
         piege("E8 un seul verdict pour l'unique ouverture : la première liste d'ordres jugée est définitive ; ses pièces et ses lignes fausses s'inscrivent dans la même opération, ou rien ne s'inscrit",
-              all(verdicts.values()) and rien and garde and meme and reg["verdict"] == premier and premier["empreinte_bot"] == bot and reg.get("nb_refus_verdict") == 4,
+              all(verdicts.values()) and rien and garde and meme and reg["verdict"] == premier and premier.get("empreinte_bot") == bot and reg.get("nb_refus_verdict") == 4,
               " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ'}" for nom, ok in verdicts.items())
               + f" ; rien d'inscrit avant l'inscription complète : {rien} ; pièces et lignes gardées avec le verdict : {garde} ; relecture à l'identique : même inscription : {meme} ; {reg.get('nb_refus_verdict')} tentatives comptées")
 
@@ -5920,7 +5945,8 @@ def _g_porte_10(t: Path, vj: dict, relu: dict) -> None:
 def _inscrire_l_epreuve(dossier: Path) -> str:
     """Inscrit au registre le verdict que le juge calcule sur ces pièces, comme pendant l'ouverture ; rend ce verdict."""
     r = verdict_final.calculer_verdict(verdict_final.charger_pieces(dossier, False))
-    scelle.inscrire_verdict(empreintes.sha256(dossier / "ordres.parquet"), r["verdict"], verdict_final._toutes_les_pieces(dossier), r["lignes_manquantes"])
+    scelle.inscrire_verdict(empreintes.sha256(dossier / "ordres.parquet"), r["verdict"], verdict_final._toutes_les_pieces(dossier), r["lignes_manquantes"],
+                            **({"dossier": dossier} if "dossier" in inspect.signature(scelle.inscrire_verdict).parameters else {}))
     return r["verdict"]
 
 
@@ -6092,8 +6118,13 @@ def _g_livraison_complete(t: Path, enregistrer) -> None:
         oublis = {"étape citée sans sa ligne excusée": refusee(texte=tete.replace(", lignes excusées :\n3. Défi", "")),
                   "ligne citée pour une autre étape": refusee(texte=tete.replace("Étape 5", "Étape 6")),
                   "étape dans un paragraphe, ligne dans un autre": refusee(texte=tete.replace(", lignes excusées :\n3. Défi.", ".\n\nLignes excusées : 3. Défi.")),
-                  "ligne d'une autre porte citée à sa place": refusee(texte=tete.replace("3. Défi", "2. Plateau"))}
-        accepte = not refusee(texte=tete.replace("Étape 5 passée par « limite atteinte », lignes excusées :\n3. Défi.", "- **Étape 5** : « limite  atteinte » ; excusée : *3. Défi*\n- autre point"))
+                  "ligne d'une autre porte citée à sa place": refusee(texte=tete.replace("3. Défi", "2. Plateau")),
+                  "une ligne de plus que celles excusées": refusee(texte=tete.replace("3. Défi", "3. Défi ; 2. Plateau")),
+                  "une phrase qui nie la limite": refusee(texte=tete.replace("Étape 5 passée par « limite atteinte », lignes excusées :\n3. Défi.",
+                                                                              "L'étape 5 n'est pas passée par « limite atteinte » : 3. Défi est vraie.")),
+                  "la phrase exacte, puis sa négation": refusee(texte=tete.replace("3. Défi.\n", "3. Défi.\n\nEn fait, aucune étape n'est passée par « limite atteinte ».\n")),
+                  "une étape de plus, jamais passée par la limite": refusee(texte=tete.replace("3. Défi.\n", "3. Défi.\nÉtape 6 passée par « limite atteinte », lignes excusées : 3. Défi.\n"))}
+        accepte = not refusee(texte=tete.replace("Étape 5 passée par « limite atteinte », lignes excusées :\n3. Défi.", "- **Étape 5** passée par « limite  atteinte », ligne excusée : *3. Défi*\n- autre point"))
         refermee.add(4)
         vus["la porte 4 s'est refermée, son vieux fichier dit « franchie » (A12)"] = not verifier_livraison.verifier(t)["tout_vrai"]
         refermee.clear()

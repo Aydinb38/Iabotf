@@ -19,7 +19,8 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
 * Aucune lecture du scellé ne passe tant que l'ouverture n'est pas enregistrée dans git (dernier commit).
 * Un seul verdict : `inscrire_verdict` garde au registre, d'un seul coup, la liste d'ordres jugée, son verdict, l'empreinte de toutes
   les pièces et les lignes fausses. La première inscription est définitive ; une autre liste, un autre verdict, une autre pièce ou
-  d'autres lignes fausses sont refusés, et une demande sans les pièces l'est aussi. Après usage la zone passe à l'état
+  d'autres lignes fausses sont refusés, et une demande sans les pièces l'est aussi. Le dossier de l'épreuve est relu : ses pièces
+  doivent y être, avec leur vraie empreinte (`temoins.json`, écrit juste après, est seulement annoncé). Après usage la zone passe à l'état
   UTILISE et ne se rouvre plus.
 * Un registre effacé ne remet rien à neuf : si git le connaît, l'état devient EFFACE (ou ILLISIBLE s'il est abîmé), tout est
   refusé, et le seul remède est de reprendre le fichier dans git.
@@ -60,6 +61,7 @@ JOURS_EPREUVE_MIN = 120
 PART_RELUE_MAX = 0.5             # au-delà, une lecture est une relecture (les juges lisent mois par mois, avec 7 jours de suite)
 JOURS_DE_SUITE = 7               # jours lus après un mois pour finir ses positions (au moins ceux de outils/rejouer_ticks.py) : comptés à part
 VERDICTS = ("VALIDÉ", "NON VALIDÉ")
+LIGNES_DU_VERDICT = 10                                      # critères de outils/verdict_final.py, numérotés de 1 à 10
 MOTIF_STABILITE = "contrôle de stabilité de la porte"          # écrit par outils/stabilite.py dans le motif de ses regards
 
 
@@ -444,6 +446,19 @@ def _sha256_ecrit(x) -> bool:
     return isinstance(x, str) and re.fullmatch(r"[0-9a-f]{64}", x) is not None
 
 
+def _pieces_du_dossier(empreinte_table, pieces: dict, dossier) -> None:
+    """VerdictRefuse si le dossier de l'épreuve ne contient pas ces pièces-là, ou si sa liste jugée est une autre."""
+    from outils import verdict_final
+    try:
+        d = Path(dossier)
+        nommees, table = set(verdict_final.fichiers_pieces(d)), json.loads((d / "epreuve.json").read_text(encoding="utf-8"))["table"]
+        vraies = {nom: empreintes.sha256(d / nom) for nom in nommees}
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, RecursionError) as e:
+        raise VerdictRefuse(f"Verdict refusé : le dossier de l'épreuve ne peut pas être relu ({type(e).__name__} : {e}).") from None
+    if set(pieces) != nommees | {"temoins.json"} or any(pieces[k] != h for k, h in vraies.items()) or vraies[table] != empreinte_table:
+        raise VerdictRefuse("Verdict refusé : les pièces données ne sont pas celles du dossier de l'épreuve.")
+
+
 def _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses) -> dict:
     """Le calcul que garde le registre (« jugement »), ou VerdictRefuse s'il est incomplet ou se contredit."""
     if not _sha256_ecrit(empreinte_table):
@@ -454,22 +469,26 @@ def _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses) -> dict
         raise VerdictRefuse("Verdict refusé : l'empreinte (SHA-256) de chaque pièce de l'épreuve est exigée avec lui.")
     if empreinte_table not in pieces.values():
         raise VerdictRefuse("Verdict refusé : la liste d'ordres jugée n'est pas parmi les pièces données.")
-    if not isinstance(lignes_fausses, (list, tuple)) or not all(isinstance(x, int) and not isinstance(x, bool) for x in lignes_fausses):
-        raise VerdictRefuse("Verdict refusé : la liste des numéros des lignes fausses est exigée avec lui (vide si toutes sont vraies).")
+    if not isinstance(lignes_fausses, (list, tuple)) or not all(isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= LIGNES_DU_VERDICT for x in lignes_fausses) \
+            or len(set(lignes_fausses)) != len(lignes_fausses):
+        raise VerdictRefuse(f"Verdict refusé : la liste des numéros des lignes fausses, de 1 à {LIGNES_DU_VERDICT} et chacun une fois, est exigée avec lui (vide si toutes sont vraies).")
     if (verdict == VERDICTS[0]) != (not lignes_fausses):
         raise VerdictRefuse(f"Verdict refusé : {verdict} ne va pas avec les lignes fausses {list(lignes_fausses)}.")
     return {"pieces": dict(pieces), "lignes_fausses": list(lignes_fausses)}
 
 
-def inscrire_verdict(empreinte_table: str, verdict: str, pieces: dict | None = None, lignes_fausses: list | None = None) -> dict:
+def inscrire_verdict(empreinte_table: str, verdict: str, pieces: dict | None = None, lignes_fausses: list | None = None, dossier=None) -> dict:
     """Inscrit au registre, dans une seule opération, la liste d'ordres jugée (son SHA-256), le verdict de l'unique épreuve
     (« verdict »), l'empreinte de toutes ses pièces et les numéros de ses lignes fausses (« jugement ») ; appelée par
     outils/verdict_final.py. Renvoie l'inscription en place.
 
     La première inscription est définitive et ne se fait que pendant l'ouverture. La redemander à l'identique la renvoie telle
     quelle, même après la fermeture. Une autre liste d'ordres, un autre verdict, d'autres pièces ou d'autres lignes fausses
-    lèvent VerdictRefuse, et la tentative est comptée. Sans les pièces ou sans les lignes fausses : refusé, rien d'inscrit."""
+    lèvent VerdictRefuse, et la tentative est comptée. Sans les pièces, sans les lignes fausses, ou pour une première inscription dont le
+    `dossier` de l'épreuve ne contient pas ces pièces : refusé, rien d'inscrit."""
     calcul = _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses)
+    if lire_registre().get("verdict") is None:
+        _pieces_du_dossier(empreinte_table, calcul["pieces"], dossier)
     with _modifier() as reg:
         premier = reg.get("verdict")
         if premier is None and (reg["etat"] != "OUVERT" or len(reg["ouvertures"]) != 1):

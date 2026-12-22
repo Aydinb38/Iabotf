@@ -682,7 +682,7 @@ def juger_dossier(dossier: Path, avec_marche: bool = True) -> dict:
         res, temoins = _juger_sur_le_marche(dossier)
         pieces = _empreintes_des_pieces(dossier) | {"temoins.json": hashlib.sha256(temoins).hexdigest()}
         table = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]
-        res["inscription"] = scelle.inscrire_verdict(pieces[table], res["verdict"], pieces, res["lignes_manquantes"])
+        res["inscription"] = scelle.inscrire_verdict(pieces[table], res["verdict"], pieces, res["lignes_manquantes"], dossier)
         (dossier / "temoins.json").write_bytes(temoins)
     else:
         _exiger_les_pieces_inscrites(dossier)

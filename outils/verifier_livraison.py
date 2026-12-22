@@ -7,8 +7,10 @@ Renvoie 0 seulement si :
   * toutes les épreuves anti-bug sont réussies avec leur preuve ;
   * les données scellées ont servi une seule fois ;
   * le verdict vient du calcul (outils/verdict_final.py), c'est le seul inscrit au registre, et VERDICT.md dit la même chose, en
-    citant en tête chaque étape passée par « limite atteinte » avec ses lignes excusées, par leur nom exact, dans un même
-    paragraphe (« Étape 5 passée par « limite atteinte », lignes excusées : 2. Plateau ; ... ») ;
+    citant en tête, avant le premier sous-titre, chaque étape passée par « limite atteinte », par cette phrase exacte, seule dans son
+    paragraphe ou son point de liste (`verdict_final.py` l'affiche toute prête) :
+        Étape 5 passée par « limite atteinte », lignes excusées : 2. Plateau ; 1. Alternatives.
+    Une autre phrase qui parle de « limite atteinte » en tête (pour la nier, ou l'expliquer) est refusée : sa place est dans le détail ;
   * le zip livraison/ScalpIA_v1.0.zip est complet, sans fichier vide ; chaque fichier qui a son original dans le projet
     (ORIGINAUX) en est la copie exacte ; les rapports MT5 et les trades livrés sont ceux de l'épreuve finale ;
   * les juges sont intacts.
@@ -114,14 +116,18 @@ def _propre(texte: str) -> str:
     return " ".join(re.sub(r"[*_`#]", "", unicodedata.normalize("NFC", texte)).lower().replace("’", "'").split())
 
 
+PHRASE_DE_LIMITE = re.compile(r"(?:[-•] )?étape (\d+) passée par « ?limite atteinte ?», lignes? excusées? : (.+?)\.?")
+
+
 def _phrases_de_limite(tete: str) -> list[str]:
-    """Les paragraphes (ou les points d'une liste) qui parlent de « limite atteinte »."""
-    return [x for x in map(_propre, re.split(r"\n\s*\n|\n(?=\s*[-*•] )", tete)) if "limite atteinte" in x]
+    """Les paragraphes (ou les points d'une liste, ou les lignes qui commencent par « Étape ») qui parlent de « limite atteinte »."""
+    return [x for x in map(_propre, re.split(r"\n\s*\n|\n(?=\s*[-*•] )|\n(?=[\s*_]*[ÉEé]tape \d)", tete)) if "limite atteinte" in x]
 
 
-def _limite_citee(n: int, lignes: list[str], phrases: list[str]) -> bool:
-    """Un même paragraphe dit l'étape et chacune de ses lignes excusées, par leur nom exact."""
-    return any(re.search(rf"[ée]tape {n}\b", x) and all(_propre(y) in x for y in lignes) for x in phrases)
+def _limites_citees(phrases: list[str]) -> tuple[dict[int, set[str]], list[str]]:
+    """({étape : lignes excusées citées}, phrases qui ne sont pas la phrase exacte)."""
+    lues = [(x, PHRASE_DE_LIMITE.fullmatch(x)) for x in phrases]
+    return {int(m[1]): set(m[2].split(" ; ")) for _, m in lues if m}, [x for x, m in lues if not m]
 
 
 def _verdict_ecrit(texte: str | None, calcule: str | None, limites: dict[int, list[str]]) -> tuple[bool, str]:
@@ -130,10 +136,13 @@ def _verdict_ecrit(texte: str | None, calcule: str | None, limites: dict[int, li
     if texte is None:
         return False, "VERDICT.md absent du zip"
     tete = re.split(r"(?m)^## ", texte)[0]
-    phrases = _phrases_de_limite(tete)
-    oubliees = [f"étape {n} : {' ; '.join(lignes)}" for n, lignes in limites.items() if not _limite_citee(n, lignes, phrases)]
+    citees, autres = _limites_citees(_phrases_de_limite(tete))
+    attendues = {n: {_propre(x) for x in lignes} for n, lignes in limites.items()}
+    oubliees = [f"Étape {n} passée par « limite atteinte », lignes excusées : {' ; '.join(lignes)}" for n, lignes in limites.items() if citees.get(n) != attendues[n]]
+    fausses = [f"étape {n}" for n in citees if n not in limites] + [x[:120] for x in autres]
     dit = _mot_verdict(tete)
-    return dit is not None and dit == calcule and not oubliees, f"VERDICT.md : {dit} ; calcul : {calcule} ; étapes passées par « limite atteinte » à citer en tête avec leurs lignes excusées : {oubliees or 'aucune'}"
+    return dit is not None and dit == calcule and not oubliees and not fausses, (f"VERDICT.md : {dit} ; calcul : {calcule} ; phrases à écrire en tête, telles quelles : {oubliees or 'aucune'} ; "
+        f"phrases de tête sur la « limite atteinte » à retirer ou à corriger : {fausses or 'aucune'}")
 
 
 def _outils_de_suivi(racine: Path) -> tuple[bool, str]:
