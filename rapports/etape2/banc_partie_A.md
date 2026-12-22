@@ -105,6 +105,9 @@ Conséquences à connaître :
 Essais : `essais_banc` donne 102 contrôles, tous verts (170 s). Les attaques du relecteur, relancées sur le code corrigé, échouent
 toutes, et ses contrôles de fuite du futur restent bons. Passe réelle USTEC, protocole « essai », derrière le verrou : 10 contrôles verts
 (67 s, 1,05 Go). Scores inchangés (-29,86 et -62,16 pb/j) : il n'y a qu'un pli et aucune journée sans décision, donc ni D5 ni D8 n'y jouent.
+Même passe sur US500, qui a deux journées sans décision : verte (56 s). Le tri compte maintenant 129 journées comme le juge (127
+avant), et son score de signaux vaut -18,930 pour -18,925 chez le juge (-19,31 avant). D5 n'a été vu que sur marché fabriqué
+et sur le calendrier des plis : le protocole « essai » n'a qu'un pli.
 
 ## Ce qui reste pour la partie B
 
