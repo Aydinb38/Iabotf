@@ -47,3 +47,7 @@ Le script est prêt : `outils/mt5/MesureCompte.ex5` (source : `MesureCompte.mq5`
 - Il écrit un dossier `MQL5/Files/ScalpIA_ticks/<SYMBOLE>/` (un fichier par mois). **Copier le dossier entier**, le compresser (clic droit > Envoyer vers > Dossier compressé) et le joindre à un message dans la conversation du projet.
 - De mon côté : `python3 outils/mt5/importer_ticks_mt5.py` range ces ticks au format du laboratoire (les mois à partir de juin 2026 vont dans la zone scellée), puis le classement des indices peut être refait en incluant le CA60.
 - Le même script sert pour n'importe quel indice : les ticks de Fusion permettraient de vérifier mes sources publiques contre votre courtier.
+
+## 8. (Facultatif) Reprendre 18 idées que j'ai retirées
+- Pendant la recherche de l'étape 3, 17 idées venaient d'un blog dont le fichier `robots.txt` refuse la lecture par des robots (`sywbdt.substack.com`) : des chercheurs l'avaient lu avant de voir ce refus. Une autre idée (N108) venait de recherches faites après un message de limite qui demandait d'arrêter. Je les ai toutes retirées du plan de test (décision D134) : 21 hypothèses sur 308, toutes classées « gain attendu faible ».
+- Si vous voulez les reprendre : lisez vous-même les pages (leurs adresses restent dans `docs/recherche/sources/complement_etape3.md`, section « Site qui refuse les robots »), et dites-le dans la conversation du projet. Elles seront alors rangées et testées comme les autres.
