@@ -1,6 +1,6 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 20:20 UTC.*
+*Mis à jour : 2026-12-22, vers 20:52 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
@@ -21,6 +21,7 @@
 - La recherche d'idées de l'étape 3 a fait dix-huit tours : **256 idées** d'occasions gardées, tirées d'environ 2 760 pages et études réellement lues, chaque citation rouverte par un vérificateur (sur les 37 dernières idées, 7 avaient un chiffre faux : corrigé d'après la source). Ce qu'elle dit sans fard : aucune source ne montre un scalping fréquent sur CFD d'indice qui gagne après frais sur des données jamais vues ; la taille d'un mouvement se prévoit, son sens très peu ; les occasions se serrent sur le matin et l'après-midi des États-Unis. Elle n'est pas encore épuisée : son dernier tour s'est fait sans moteur de recherche (deux moteurs n'ont plus de crédit, et je n'achète rien), donc elle reprend avec le moteur qui répond, jusqu'à deux tours de suite sans idée nouvelle. En parallèle, les 256 idées sont rangées dans un catalogue relié aux mesures du robot, pour choisir à chaque essai l'idée au meilleur gain attendu pour son coût.
 - **Le modèle d'IA pourra être mis dans le fichier du robot sans rien perdre** : essai fait dans le vrai MetaTrader 5, 8 modèles, 240 000 calculs chacun, résultats identiques au dernier chiffre près entre le laboratoire et MT5. Limite : essayé sur une seule machine, et les prix de votre courtier ne sont pas encore comparés à ceux du laboratoire.
 - **Les calculs du robot seront les mêmes que ceux du laboratoire** : les heures de marché, les bougies d'une minute et 103 mesures du marché ont été écrites deux fois (pour le laboratoire et pour MetaTrader 5) et comparées dans le vrai MT5 : 1 802 comparaisons, aucune différence, même au dernier chiffre. Un relecteur indépendant y a trouvé un vrai défaut (une mesure qui lisait un prix arrivé après la décision) : corrigé. Limite : sans compte, je n'ai pas pu vérifier l'heure du serveur de votre courtier ni le retard possible des prix d'un second indice.
+- **Le plan de l'atelier de l'étape 3 est prêt** (`rapports/etape3/preparation/conception_labo.md`) : trois équipes ont proposé chacune un plan, trois critiques les ont notés, un relecteur a cherché les défauts du plan retenu (20 trouvés, tous traités). Ce qu'il fixe : une « occasion » est le moment précis où une condition devient vraie ; chaque idée est testée à l'achat et à la vente, avec trois sorties fixées d'avance, tous frais déduits ; le tri se fait sur les 17 premiers mois seulement, pour garder les cinq années suivantes intactes pour l'IA ; chaque essai est compté avant d'être mesuré ; les treize familles d'idées de votre cahier des charges passent toutes. Ce qu'il dit sans fard : il se peut qu'aucune idée simple ne gagne après frais ; c'est alors à l'IA de l'étape 4 de faire le tri.
 - Les essais faits pendant les répétitions (40 384) sont comptés comme les autres : la barre à passer en tient compte.
 - Le levier est compté par indice : 20 sur les grands indices, 10 sur les autres (à confirmer sur votre compte).
 - Les données depuis le 1ᵉʳ juin 2026 sont **scellées** : elles ne serviront qu'une fois, pour l'épreuve finale. Elles n'ont jamais été ouvertes.
@@ -31,8 +32,8 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (123 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (133 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
-- Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête. En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas) bloque toujours.
+- Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard ou ne gagne après frais, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête, et un bot qui perd ne sera jamais déclaré « VALIDÉ ». En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas, ordres qui ne se retrouvent pas quand on les rejoue tick par tick) bloque toujours. J'ai précisé ce point aujourd'hui (décision D124) : sans cela, le projet serait resté bloqué à l'étape 2 tant qu'aucune idée simple ne gagne, alors que votre cahier des charges prévoit que c'est l'IA de l'étape 4 qui doit faire la différence.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.
 - Ce que vous seul pouvez faire est listé dans `docs/A_FAIRE_PAR_MOI.md`.
