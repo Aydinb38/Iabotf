@@ -55,6 +55,7 @@ import tempfile
 import threading
 import time
 import types
+import warnings
 import zipfile
 import zlib
 import zoneinfo
@@ -703,6 +704,34 @@ def _a_fiches_gardees() -> None:
     piege("A46 contrôle de qualité : le spread d'un mois scellé ou de contrôle n'entre dans aucune médiane publiée ; ses comptes restent",
           r["spread_source_median_par_an"] == {"2025": 1.0} and r["ticks_gardes"] == 400 and r["n_mois"] == 4,
           f"spreads médians par an : {r['spread_source_median_par_an']} (recherche 1, contrôle 77, scellé 99) ; ticks comptés {r['ticks_gardes']}")
+    _a_prix_du_controle()
+
+
+def _a_prix_du_controle() -> None:
+    """Le contrôle de qualité n'ouvre pas les prix des mois de contrôle : dans ce mois fabriqué, les lire lève une erreur."""
+    def mois_npz(f: Path, an: int, mois: int, lisible: bool) -> None:
+        sec = np.arange(20, dtype=np.int64) * 86400 + calendar.timegm((an, mois, 1, 0, 0, 0))
+        sec = (sec[:, None] + 3600 * 14 + np.arange(4000)).ravel()
+        prix = np.full(sec.shape[0], 100.0) + np.sin(sec / 50.0)
+        f.parent.mkdir(parents=True, exist_ok=True)
+        np.savez(f, sec=sec, **{c: prix if lisible else np.array([object()] * 3, dtype=object) for c in ("bc", "ac")})
+        f.with_suffix(".json").write_text(json.dumps({"ticks_bruts": 100, "ticks_gardes": 100, "secondes": 50}), encoding="utf-8")
+
+    sauve = (qualite_donnees.DONNEES, acces.DOSSIER)
+    with bac_a_sable() as t:
+        qualite_donnees.DONNEES = acces.DOSSIER = t / "donnees"
+        try:
+            for an, mois, lisible in ((2025, 11, True), (2025, 12, False), (2026, 5, False)):
+                mois_npz(t / f"donnees/s1/USTEC/{an}_{mois:02d}.npz", an, mois, lisible)
+            r, dit = qualite_donnees.controler("USTEC"), ""
+        except Exception as e:                                        # noqa: BLE001 — les prix ont été ouverts
+            r, dit = {}, f"{type(e).__name__} : {e}"[:150]
+        finally:
+            qualite_donnees.DONNEES, acces.DOSSIER = sauve
+    h = r.get("heure") or {}
+    piege("A48 contrôle de qualité : les prix d'un mois de contrôle ne sont jamais ouverts, seulement l'heure de ses cotations ; le test d'heure ne porte que sur la recherche",
+          h.get("mois_a_mesurer") == 1 and r.get("journees_de_seance_hors_scelle", 0) > 40, f"mois à mesurer : {h.get('mois_a_mesurer')} sur {r.get('n_mois')} ; "
+          f"journées vues (horaires, trous) : {r.get('journees_de_seance_hors_scelle')} ; erreur : {dit or 'aucune'}")
 
 
 # ------------------------------------------------------------------ B. les statistiques
@@ -1440,9 +1469,29 @@ def pieges_moteur() -> None:
              "moteur au tick sans t_limite": leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre), KeyError),
              "échelle sans gliss": leve(lambda: etiquettes.echelle(sans("gliss"), np.array([T0]), 1.0, np.array([1.0]), np.array([1.0]),
                                                                    np.array([10])), KeyError)}
-    permis = not leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre, sans_limite=True), Exception)
-    piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, ordres sans heure limite (moteur rapide et moteur au tick) : erreur",
-          all(refus.values()) and permis, f"refus : {refus} ; moteur au tick avec sans_limite=True : {'accepté' if permis else 'REFUSÉ'}")
+    # D112 : les deux moteurs refusent de la même façon une heure limite vide et un prix ou un coût non fini
+    def refuse_partout(limite=float(T0 + 40), change: dict | None = None) -> bool:
+        """Les deux moteurs lèvent-ils une erreur claire pour cette heure limite, sur ce marché ?"""
+        m_, o_ = {**plat, **(change or {})}, {**ordre, "t_limite": limite}
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)            # un simple avertissement de conversion n'est pas un refus
+            rapide = leve(lambda: moteur.simuler(m_, o_), (KeyError, ValueError))
+            return rapide and (leve(lambda: moteur_ticks.simuler_ticks(m_["sec"] * 1000, m_["mc"], m_["demi"], o_), (KeyError, ValueError)) or bool(change and not {"mc", "demi"} & set(change)))
+
+    def troue(cle: str, x: float) -> dict:
+        return {cle: np.where(np.arange(50) == 20, x, np.asarray(plat[cle], dtype=np.float64))}
+
+    refus |= {f"heure limite {nom}": refuse_partout(limite=x) for nom, x in
+              (("None", None), ("[None]", np.array([None])), ("NaN", np.array([np.nan])), ("infinie", np.array([INFINI])))}
+    refus |= {f"{cle} {nom}": refuse_partout(change=troue(cle, x)) for cle in ("mo", "mh", "ml", "mc", "demi") for nom, x in (("NaN", np.nan), ("infini", INFINI))}
+    joue = not refuse_partout() and not leve(lambda: moteur.simuler(plat, {**ordre, "t_limite": np.array([T0 + 40])}), Exception)
+    etats = [int(f({**ordre, "t_limite": x}, sans_limite=True)["etat"][0]) for x in (None, np.array([np.nan]))
+             for f in (lambda *a, **k: moteur.simuler(plat, *a, **k), lambda *a, **k: moteur_ticks.simuler_ticks(*au_tick, *a, **k))]
+    permis = not leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre, sans_limite=True), Exception) and etats == [moteur.OUVERT] * 4
+    piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, prix ou spread vide ou infini, ordres sans heure limite ou à l'heure limite vide (moteur rapide "
+          "et moteur au tick) : erreur", all(refus.values()) and permis and joue,
+          f"{sum(refus.values())}/{len(refus)} refusés, acceptés à tort : {[k for k, x in refus.items() if not x] or 'aucun'} ; le bon ordre est joué : {joue} ; "
+          f"sans_limite=True : {'accepté' if permis else 'REFUSÉ'} par les deux moteurs")
     # un ordre décidé dans la seconde où la position précédente se ferme : au tick de décision elle est encore ouverte
     vus = []
     for sens in (1, -1):
@@ -2630,15 +2679,26 @@ def pieges_scelle() -> None:
             scelle.verifier(ds, ds + 86400 * (k + 1), f"lecture {k}", indice=SYMBOLE)
         lues = scelle.lire_registre().get("lectures_scelle") or []
         l1, l2 = "1" * 64, "2" * 64
-        verdicts = {"verdict inventé": leve(lambda: scelle.inscrire_verdict(l1, "PRESQUE"), scelle.VerdictRefuse),
-                    "sans empreinte de la liste": leve(lambda: scelle.inscrire_verdict("", "VALIDÉ"), scelle.VerdictRefuse)}
-        premier = scelle.inscrire_verdict(l1, "NON VALIDÉ")
-        verdicts["deuxième robot (autre liste d'ordres)"] = leve(lambda: scelle.inscrire_verdict(l2, "VALIDÉ"), scelle.VerdictRefuse)
-        verdicts["même liste, verdict changé"] = leve(lambda: scelle.inscrire_verdict(l1, "VALIDÉ"), scelle.VerdictRefuse)
-        meme = scelle.inscrire_verdict(l1, "NON VALIDÉ") == premier
+        p1, p2 = ({"ordres.parquet": x, "temoins.json": "3" * 64} for x in (l1, l2))
+
+        def inscrire(*x) -> bool:
+            return leve(lambda: scelle.inscrire_verdict(*x), scelle.VerdictRefuse)
+
+        verdicts = {"verdict inventé": inscrire(l1, "PRESQUE", p1, []), "sans empreinte de la liste": inscrire("", "VALIDÉ", p1, []),
+                    "appel direct sans les pièces": inscrire(l1, "VALIDÉ"), "pièces vides": inscrire(l1, "VALIDÉ", {}, []),
+                    "sans les lignes fausses": inscrire(l1, "VALIDÉ", p1), "une pièce sans empreinte": inscrire(l1, "VALIDÉ", {**p1, "config.json": None}, []),
+                    "la liste jugée n'est pas parmi les pièces": inscrire(l1, "VALIDÉ", p2, []), "VALIDÉ avec une ligne fausse": inscrire(l1, "VALIDÉ", p1, [2]),
+                    "NON VALIDÉ sans ligne fausse": inscrire(l1, "NON VALIDÉ", p1, [])}
+        rien = {k: scelle.lire_registre().get(k) for k in ("verdict", "jugement")} == {"verdict": None, "jugement": None}
+        premier = scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2])
+        garde = scelle.lire_registre().get("jugement") == {"pieces": p1, "lignes_fausses": [2]}
+        verdicts["deuxième robot (autre liste d'ordres)"] = inscrire(l2, "VALIDÉ", p2, [])
+        verdicts["même liste, verdict changé"] = inscrire(l1, "VALIDÉ", p1, [])
+        verdicts["même liste, même verdict, une autre pièce"] = inscrire(l1, "NON VALIDÉ", {**p1, "temoins.json": "4" * 64}, [2])
+        meme = scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2]) == premier
         scelle.refermer({"ordres.parquet": "b" * 64})
-        verdicts["autre liste après la fermeture"] = leve(lambda: scelle.inscrire_verdict(l2, "VALIDÉ"), scelle.VerdictRefuse)
-        meme = meme and scelle.inscrire_verdict(l1, "NON VALIDÉ") == premier
+        verdicts["autre liste après la fermeture"] = inscrire(l2, "VALIDÉ", p2, [])
+        meme = meme and scelle.inscrire_verdict(l1, "NON VALIDÉ", p1, [2]) == premier
         apres = {"deuxième ouverture": leve(lambda: ouvrir_scelle(t, (debut, fin_ok), "deuxième fois"), scelle.AccesScelleRefuse),
                  "lecture après usage": leve(lambda: scelle.verifier(ds, ds + 86400, "après usage"), scelle.AccesScelleRefuse)}
         reg = scelle.lire_registre()
@@ -2652,11 +2712,11 @@ def pieges_scelle() -> None:
               and lues[-1]["fin"] == ds + 5 * 86400 and all(x.get("quand") for x in lues) and reg.get("nb_lectures_scelle") == 5,
               f"5 lectures, {len(lues)} consignées ; dernière : {lues[-1] if lues else None}")
         registre_neuf(t)
-        verdicts["scellé jamais ouvert"] = leve(lambda: scelle.inscrire_verdict(l1, "VALIDÉ"), scelle.VerdictRefuse)
-        piege("E8 un seul verdict pour l'unique ouverture : la première liste d'ordres jugée est définitive",
-              all(verdicts.values()) and meme and reg["verdict"] == premier and premier["empreinte_bot"] == bot and reg.get("nb_refus_verdict") == 3,
+        verdicts["scellé jamais ouvert"] = inscrire(l1, "VALIDÉ", p1, [])
+        piege("E8 un seul verdict pour l'unique ouverture : la première liste d'ordres jugée est définitive ; ses pièces et ses lignes fausses s'inscrivent dans la même opération, ou rien ne s'inscrit",
+              all(verdicts.values()) and rien and garde and meme and reg["verdict"] == premier and premier["empreinte_bot"] == bot and reg.get("nb_refus_verdict") == 4,
               " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ'}" for nom, ok in verdicts.items())
-              + f" ; relecture à l'identique : même inscription : {meme} ; {reg.get('nb_refus_verdict')} tentatives comptées")
+              + f" ; rien d'inscrit avant l'inscription complète : {rien} ; pièces et lignes gardées avec le verdict : {garde} ; relecture à l'identique : même inscription : {meme} ; {reg.get('nb_refus_verdict')} tentatives comptées")
 
         # zone de contrôle : pas de lecture sans regard déclaré, chaque regard est compté
         scelle.REGISTRE.unlink(missing_ok=True)
@@ -3065,8 +3125,11 @@ def _f_etapes_sans_liste() -> None:
         for nom, wr in (("epreuve", 0.75), ("mauvaise", 0.35)):                    # deux épreuves fabriquées : la première est VALIDÉE par le vrai juge
             p = _epreuve(wr=wr)
             _ecrire_epreuve(t / d / nom, p)
+        _bot_de_l_etape_8(t, p["config_champion"], [(x["parametre"], x["valeur"]) for x in p["voisins"]])      # le juge exige le bot de l'étape 8
         essais.noter(8, "piège : essais des étapes 2 à 8", n=500, sharpes=list(np.random.default_rng(GRAINE + 50).normal(0.0, 0.03, 60)), jours=1500)
         ouvrir_scelle(t, p["periode"], enregistrer=True)
+        ferme = scelle.REGISTRE.read_bytes()
+        inscrits = [_inscrire_l_epreuve(t / d / "mauvaise")]                       # d'abord l'épreuve ratée : le juge la relit et dit non
         vrai, non = (f"outils/verdict_final.py {d}/{x} --sans-marche" for x in ("epreuve", "mauvaise"))
         ailleurs, main_ = f"{d}/a_la_main.json", {"juge": "outils/verdict_final.py", "verdict": "VALIDÉ", "franchie": True, "identique": True, "ok": True, "empreinte_juges": empreintes.empreinte_globale(t)}
         approches = iter("compilation lots marge graphique reprise coupure panne memoire journal prix session suffixe volume canal pivot nuit matin gap tri carnet".split())
@@ -3104,6 +3167,8 @@ def _f_etapes_sans_liste() -> None:
                  "porte d'une autre étape": essai("outils/porte.py 2", "rapports/portes/porte_2.json"),
                  **dict(zip(("juge remplacé depuis le gel", "juge remplacé, sa sortie présentée"), sans_le_gel("outils/verdict_final.py", menteur))),
                  **dict(zip(("module importé remplacé depuis le gel", "module importé remplacé, sa sortie présentée"), sans_le_gel("outils/score.py", menteur)))}
+        scelle.REGISTRE.write_bytes(ferme)                                         # puis, sur le même registre d'avant, l'épreuve réussie
+        inscrits.append(_inscrire_l_epreuve(t / d / "epreuve"))
         bon = essai(vrai)
         dernier = boucle.lire_journal()[-1]
         lance = dernier.get("juge_lance") or {}
@@ -3113,7 +3178,7 @@ def _f_etapes_sans_liste() -> None:
         change = essai(vrai)
         piege("F12 étapes sans liste d'ordres (1, 9, 10, 11) : « AMÉLIORÉ » exige un juge que la machine lance elle-même, gelé avec tout ce qu'il importe, qui écrit là où elle le "
               "demande, et qui sert une seule fois par changement ; un fichier présenté n'est jamais cru",
-              all(x == 4 for x in codes.values()) and bon == 0 and dernier["verdict"] == "AMÉLIORÉ" and lance.get("code") == 0
+              all(x == 4 for x in codes.values()) and len(codes) == 12 and inscrits == ["NON VALIDÉ", "VALIDÉ"] and bon == 0 and dernier["verdict"] == "AMÉLIORÉ" and lance.get("code") == 0
               and copie.is_file() and lance.get("sha256_rapport") == boucle._sha256(copie) and (t / lance.get("trace", "absent")).is_file() and encore == 4 and change == 0,
               " ; ".join(f"{k} : code {x}" for k, x in codes.items()) + f" ; vrai juge qui dit « bon » : code {bon} ; le même, rien de changé : code {encore} ; "
               f"le même après un changement : code {change}")
@@ -4228,7 +4293,7 @@ def _qualite_fabriquee(t: Path) -> dict:
                      "heure": {"mois_mesures": n, "mois_suspects": [], "mois_non_mesurables": []}, "minutes_attendues": 10000,
                      "minutes_de_trous_inattendus": 50, "part_de_trous_inattendus": 0.005}
         _poser_octets(t / "donnees" / "s1" / sym / "2025_10.npz", b"mois du piege") if sym != SYMBOLE else None
-    return {"symboles": syms, "problemes": [], "verdict": "OK", "indices_sans_donnees": {"CA60": "aucun historique de ticks public trouvé"}}
+    return {"empreinte_juges": empreintes.empreinte_globale(t), "symboles": syms, "problemes": [], "verdict": "OK", "indices_sans_donnees": {"CA60": "aucun historique de ticks public trouvé"}}
 
 
 def _poser_octets(f: Path, octets: bytes) -> None:
@@ -4810,6 +4875,8 @@ def _g_porte_1(t: Path) -> None:
         "MT5 : la raison est une ligne de tirets (V12)": ({f"{d}/verif_mt5.json": {**mt5, "raison": "-----" * 40}}, moteur_mt5),
         "qualité des données : un mot et dix clés (A18)": ({f"{d}/qualite_donnees.json": {"verdict": "OK", "symboles": dix}}, qualite),
         "qualité des données : des trous, mais « OK »": ({f"{d}/qualite_donnees.json": trous}, qualite),
+        "qualité des données : rapport fait avec d'autres juges": ({f"{d}/qualite_donnees.json": {**lu["qualite_donnees"], "empreinte_juges": "0" * 64}}, qualite),
+        "qualité des données : rapport qui ne dit pas quels juges": ({f"{d}/qualite_donnees.json": {k: x for k, x in lu["qualite_donnees"].items() if k != "empreinte_juges"}}, qualite),
         "qualité des données : un indice écarté sans raison": ({f"{d}/qualite_donnees.json": {**lu["qualite_donnees"], "indices_sans_donnees": {}}}, qualite),
         "calibrage : dix « ok » sans une mesure": ({f"{d}/calibrage_moteur.json": {**{k: {"ok": True} for k in dix}, **moteur_},
                                                    f"{d}/calibrage_moteur_trous.json": {**{k: {"ok": True} for k in dix}, **moteur_}}, "Moteur rapide"),
@@ -5322,6 +5389,28 @@ def _g_porte_9(t: Path, pieces: dict) -> None:
           r0["tout_vrai"] and all(vus.values()), f"pièces honnêtes : lignes fausses {[(x['ligne'], x['detail'][:150]) for x in r0['lignes'] if not x['ok']] or 'aucune'} ; refusées : {_bilan(vus)}")
 
 
+def _g_frais_durs_decales(dossier: Path, sortie: Path) -> None:
+    """T107 : la liste « aux frais durs » est la liste normale, entrées et sorties décalées du même quart de spread. Rien n'est payé en tout,
+    et le contrôle ordre par ordre dit oui : seul le rejeu des décisions par le juge la voit."""
+    durs = dossier / "ordres_frais_durs.parquet"
+    vrais, base, dur = durs.read_bytes(), pd.read_parquet(dossier / "ordres_moteur.parquet"), pd.read_parquet(durs)
+    quart = base["sens"] * base["cout_spread_frac"] * base["prix_entree"] / 4
+    faux = base.assign(prix_entree=base["prix_entree"] + quart, prix_sortie=base["prix_sortie"] + quart, cout_spread_frac=1.5 * base["cout_spread_frac"])
+    au_temps = ~base["motif"].isin(["objectif", "stop", "stop_gap"])                  # ceux-là paient des deux côtés : le contrôle l'exige
+    faux.loc[au_temps, "prix_sortie"] -= 2 * quart[au_temps]
+    levier = score.levier_du_compte(SYMBOLE)
+    notes = [score.calculer(x, PERIODE_SCELLEE, levier_max=levier, **k) for x, k in ((base, {}), (faux, {"spread_x": 1.5}), (dur, {"spread_x": 1.5}))]
+    coherente = verdict_final.frais_durs(base, faux, PERIODE_SCELLEE, notes[0], levier)
+    faux.to_parquet(durs)
+    code, texte = _commande_du_juge(verdict_final, dossier, "--sortie", sortie)
+    reg = scelle.lire_registre()
+    durs.write_bytes(vrais)
+    piege("G36 frais durs : la liste normale décalée d'un quart de spread est refusée ; le juge rejoue lui-même les décisions avec le spread × 1,5, et rien n'est inscrit",
+          code == 1 and "frais durs" in texte and "score" not in texte and not sortie.exists() and reg.get("verdict") is None and reg.get("jugement") is None,
+          f"notes : frais normaux {notes[0].get('score'):.2f} pb/j, liste décalée {notes[1].get('score'):.2f}, vraie liste aux frais durs {notes[2].get('score'):.2f} ; le contrôle ordre par ordre "
+          f"accepte la liste décalée : {coherente['ok']} ; code {code} : {texte.strip()[:250]}")
+
+
 def _g_un_seul_verdict(t: Path, dossier: Path, sortie: Path) -> tuple[int, dict]:
     """Pendant l'ouverture : le verdict du vrai marché est inscrit une fois, et une fois seulement."""
     e = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))
@@ -5336,6 +5425,7 @@ def _g_un_seul_verdict(t: Path, dossier: Path, sortie: Path) -> tuple[int, dict]
     (dossier / "temoins.json").write_text(json.dumps(faux), encoding="utf-8")
     vue_avant = _commande_du_juge(verdict_final, dossier, "--sans-marche")
     (dossier / "temoins.json").unlink()
+    _g_frais_durs_decales(dossier, sortie)
     code, texte = _commande_du_juge(verdict_final, dossier, "--sortie", sortie)
     vj = json.loads(sortie.read_text(encoding="utf-8")) if sortie.exists() else {}
     inscrit = dict(scelle.lire_registre().get("verdict") or {})
@@ -5403,6 +5493,42 @@ def _g_porte_10(t: Path, vj: dict, relu: dict) -> None:
           f"retouches qui ferment la porte : {_bilan(vus)}")
 
 
+def _inscrire_l_epreuve(dossier: Path) -> str:
+    """Inscrit au registre le verdict que le juge calcule sur ces pièces, comme pendant l'ouverture ; rend ce verdict."""
+    r = verdict_final.calculer_verdict(verdict_final.charger_pieces(dossier, False))
+    scelle.inscrire_verdict(empreintes.sha256(dossier / "ordres.parquet"), r["verdict"], verdict_final._toutes_les_pieces(dossier), r["lignes_manquantes"])
+    return r["verdict"]
+
+
+def _g_temoins_reecrits() -> None:
+    """T205 : après un verdict NON VALIDÉ, les tirages gardés sont réécrits à la main pour que le bot batte le hasard."""
+    p = _epreuve()
+    forts = json.loads(json.dumps(p["temoins"]))
+    for x in (forts["jour_et_sens"], forts["jour_seul"]):
+        x["croissances_pb"] = list(np.asarray(x["croissances_pb"]) + 1000.0)
+    with bac_a_sable() as t:
+        _bot_de_l_etape_8(t, p["config_champion"], [(x["parametre"], x["valeur"]) for x in p["voisins"]])
+        ouvrir_scelle(t, p["periode"], enregistrer=True)
+        essais.noter(8, "piège : essais", n=500, sharpes=list(np.random.default_rng(GRAINE + 50).normal(0.0, 0.03, 60)), jours=1500)
+        d = t / "epreuve"
+        _ecrire_epreuve(d, {**p, "temoins": forts})
+        inscrit = _inscrire_l_epreuve(d)
+        relu = _commande_du_juge(verdict_final, d, "--sans-marche", "--sortie", t / "relu.json")
+        (d / "temoins.json").write_text(json.dumps(p["temoins"]), encoding="utf-8")
+        faux = _commande_du_juge(verdict_final, d, "--sans-marche", "--sortie", t / "faux.json")
+        absent = (d / "temoins.json").unlink() or _commande_du_juge(verdict_final, d, "--sans-marche")
+        # les pièces du registre, mais un calcul qui ne redonne pas ses lignes fausses
+        (d / "temoins.json").write_text(json.dumps(forts), encoding="utf-8")
+        with scelle._modifier() as reg:
+            reg["jugement"]["lignes_fausses"] = [2, 5]
+        autre = _commande_du_juge(verdict_final, d, "--sans-marche")
+        ecrit = (t / "faux.json").exists()
+    muets = {nom: x[0] == 1 and "score" not in x[1] and "VERDICT : " not in x[1] for nom, x in (("tirages réécrits", faux), ("tirages effacés", absent), ("autres lignes fausses au registre", autre))}
+    piege("G35 après un verdict NON VALIDÉ inscrit, des tirages de témoins réécrits à la main, ou un verdict refait qui n'est pas celui du registre, sont refusés sans rien montrer",
+          inscrit == verdict_final.NON_VALIDE and relu[0] == 1 and "VERDICT : NON VALIDÉ" in relu[1] and all(muets.values()) and not ecrit,
+          f"verdict inscrit : {inscrit} ; relecture honnête : code {relu[0]} ; refusés sans rien montrer : {muets} ; {faux[1].strip()[-200:]}")
+
+
 def _g_code_retour(t: Path) -> None:
     """A22 : un verdict NON VALIDÉ n'est jamais un succès pour le programme qui l'appelle."""
     p, codes, dits = _epreuve(), {}, {}
@@ -5414,9 +5540,7 @@ def _g_code_retour(t: Path) -> None:
             essais.noter(8, "piège : essais", n=500, sharpes=list(np.random.default_rng(GRAINE + 50).normal(0.0, 0.03, 60)), jours=1500)
             d = t2 / "epreuve"
             _ecrire_epreuve(d, {**p, **modif})
-            if hasattr(verdict_final, "_refuser_un_second_calcul"):   # le verdict est déjà inscrit : c'est lui que l'on relit
-                verdict_final._refuser_un_second_calcul(verdict_final._empreintes_des_pieces(d), [], inscrire=True)
-                scelle.inscrire_verdict(empreintes.sha256(d / "ordres.parquet"), nom)
+            _inscrire_l_epreuve(d)                                    # le verdict est déjà inscrit : c'est lui que l'on relit
             codes[nom], texte = _commande_du_juge(verdict_final, d, "--sans-marche")
             dits[nom] = texte.strip().splitlines()[-1][:300]
             codes["dossier absent"] = _commande_du_juge(verdict_final, t2 / "rien", "--sans-marche")[0]
@@ -5471,6 +5595,7 @@ def _g_epreuve_finale() -> None:
         _g_porte_10(t, json.loads(sortie.read_text(encoding="utf-8")), relu)
         _g_livraison_complete(t, enregistrer)
     _g_code_retour(t)
+    _g_temoins_reecrits()
 
 
 # --- la livraison

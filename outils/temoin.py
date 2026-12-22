@@ -245,7 +245,7 @@ def _ordres_du_tirage(p: dict, b: int, debut_jours: np.ndarray, fuseau: str) -> 
     return o, p["frac"][ordre]
 
 
-def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict) -> tuple[pd.DataFrame, int]:
+def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict, marche_verifie: bool = False) -> tuple[pd.DataFrame, int]:
     """Joue des ordres tirés sur un morceau de marché : rend leur table et le nombre d'ordres non admis."""
     hors = 0
     if "symbole" in marche:
@@ -257,7 +257,7 @@ def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict) -> 
         o = {k: v[admis] for k, v in o.items()}
         o["t_limite"] = lim["t_limite"][admis]
         frac = frac[admis]
-    res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, **parametres_moteur)
+    res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, marche_verifie=marche_verifie, **parametres_moteur)
     # pas de marques « silence » ici : elles n'excusent rien au juge des interdits, qui ne lit pas les listes des témoins
     return moteur.vers_table(res, o, fraction=frac)[COLONNES_GARDEES], hors
 
@@ -277,11 +277,12 @@ def _tirer_sur(blocs, fuseau: str, jours: np.ndarray, preparations: list[dict], 
         tables: list[list] = [[] for _ in lot]
         for d, f, lecture in blocs():
             m = lecture()
+            moteur.exiger_marche(m)                              # une fois par morceau, pas à chaque tirage
             for q, (o, frac) in enumerate(ordres):
                 x0 = 0 if d is None else int(np.searchsorted(o["t_dec"], d, side="left"))
                 x1 = o["t_dec"].shape[0] if f is None else int(np.searchsorted(o["t_dec"], f, side="left"))
                 if x1 > x0:
-                    tab, hors = _jouer(m, {k: v[x0:x1] for k, v in o.items()}, frac[x0:x1], parametres_moteur)
+                    tab, hors = _jouer(m, {k: v[x0:x1] for k, v in o.items()}, frac[x0:x1], parametres_moteur, marche_verifie=True)
                     tables[q].append(tab)
                     sorties[lot[q][0]]["n_hors_fenetre"][lot[q][1]] += hors
             del m

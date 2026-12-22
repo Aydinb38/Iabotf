@@ -17,8 +17,9 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
   annoncée est le SHA-256 de mt5/ScalpIA.ex5) et UNE période annoncée d'avance : elle part de la première journée scellée,
   compte au moins JOURS_EPREUVE_MIN journées ouvrables et ne dépasse pas aujourd'hui.
 * Aucune lecture du scellé ne passe tant que l'ouverture n'est pas enregistrée dans git (dernier commit).
-* Un seul verdict : `inscrire_verdict` garde au registre la liste d'ordres jugée et son verdict. La première inscription est
-  définitive ; une autre liste, ou un autre verdict pour la même liste, est refusé. Après usage la zone passe à l'état
+* Un seul verdict : `inscrire_verdict` garde au registre, d'un seul coup, la liste d'ordres jugée, son verdict, l'empreinte de toutes
+  les pièces et les lignes fausses. La première inscription est définitive ; une autre liste, un autre verdict, une autre pièce ou
+  d'autres lignes fausses sont refusés, et une demande sans les pièces l'est aussi. Après usage la zone passe à l'état
   UTILISE et ne se rouvre plus.
 * Un registre effacé ne remet rien à neuf : si git le connaît, l'état devient EFFACE (ou ILLISIBLE s'il est abîmé), tout est
   refusé, et le seul remède est de reprendre le fichier dans git.
@@ -437,31 +438,51 @@ def ouvrir(etape: int, empreinte: str, motif: str, periode=None) -> None:
                                   "periode": [d0.isoformat(), d1.isoformat()], "empreinte_juges": empreintes.empreinte_globale()})
 
 
-def inscrire_verdict(empreinte_table: str, verdict: str) -> dict:
-    """Inscrit au registre la liste d'ordres jugée (son SHA-256) et le verdict de l'unique épreuve ; appelée par
-    outils/verdict_final.py. Renvoie l'inscription en place.
+def _sha256_ecrit(x) -> bool:
+    return isinstance(x, str) and re.fullmatch(r"[0-9a-f]{64}", x) is not None
 
-    La première inscription est définitive et ne se fait que pendant l'ouverture. La redemander à l'identique (relecture
-    par la porte) la renvoie telle quelle, même après la fermeture. Une autre liste d'ordres, ou un autre verdict pour la même
-    liste, lève VerdictRefuse, et la tentative est comptée."""
-    if not isinstance(empreinte_table, str) or not re.fullmatch(r"[0-9a-f]{64}", empreinte_table):
+
+def _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses) -> dict:
+    """Le calcul que garde le registre (« jugement »), ou VerdictRefuse s'il est incomplet ou se contredit."""
+    if not _sha256_ecrit(empreinte_table):
         raise VerdictRefuse("Verdict refusé : l'empreinte de la liste d'ordres (SHA-256) est absente ou mal écrite.")
     if verdict not in VERDICTS:
         raise VerdictRefuse(f"Verdict refusé : {verdict!r} (attendu : {' ou '.join(VERDICTS)}).")
+    if not isinstance(pieces, dict) or not pieces or not all(isinstance(k, str) and _sha256_ecrit(h) for k, h in pieces.items()):
+        raise VerdictRefuse("Verdict refusé : l'empreinte (SHA-256) de chaque pièce de l'épreuve est exigée avec lui.")
+    if empreinte_table not in pieces.values():
+        raise VerdictRefuse("Verdict refusé : la liste d'ordres jugée n'est pas parmi les pièces données.")
+    if not isinstance(lignes_fausses, (list, tuple)) or not all(isinstance(x, int) and not isinstance(x, bool) for x in lignes_fausses):
+        raise VerdictRefuse("Verdict refusé : la liste des numéros des lignes fausses est exigée avec lui (vide si toutes sont vraies).")
+    if (verdict == VERDICTS[0]) != (not lignes_fausses):
+        raise VerdictRefuse(f"Verdict refusé : {verdict} ne va pas avec les lignes fausses {list(lignes_fausses)}.")
+    return {"pieces": dict(pieces), "lignes_fausses": list(lignes_fausses)}
+
+
+def inscrire_verdict(empreinte_table: str, verdict: str, pieces: dict | None = None, lignes_fausses: list | None = None) -> dict:
+    """Inscrit au registre, dans une seule opération, la liste d'ordres jugée (son SHA-256), le verdict de l'unique épreuve
+    (« verdict »), l'empreinte de toutes ses pièces et les numéros de ses lignes fausses (« jugement ») ; appelée par
+    outils/verdict_final.py. Renvoie l'inscription en place.
+
+    La première inscription est définitive et ne se fait que pendant l'ouverture. La redemander à l'identique la renvoie telle
+    quelle, même après la fermeture. Une autre liste d'ordres, un autre verdict, d'autres pièces ou d'autres lignes fausses
+    lèvent VerdictRefuse, et la tentative est comptée. Sans les pièces ou sans les lignes fausses : refusé, rien d'inscrit."""
+    calcul = _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses)
     with _modifier() as reg:
         premier = reg.get("verdict")
         if premier is None and (reg["etat"] != "OUVERT" or len(reg["ouvertures"]) != 1):
             raise VerdictRefuse(f"Verdict refusé : il s'inscrit pendant l'unique ouverture des données scellées (état : {reg['etat']}).")
         if premier is None:
+            reg["jugement"] = calcul
             premier = reg["verdict"] = {"quand": _maintenant(), "empreinte_table": empreinte_table, "verdict": verdict,
                                         "empreinte_bot": reg["ouvertures"][0].get("empreinte_bot"),
                                         "empreinte_juges": empreintes.empreinte_globale()}
-        meme = (premier.get("empreinte_table"), premier.get("verdict")) == (empreinte_table, verdict)
+        meme = (premier.get("empreinte_table"), premier.get("verdict")) == (empreinte_table, verdict) and reg.get("jugement") == calcul
         if not meme:
             reg["nb_refus_verdict"] = reg.get("nb_refus_verdict", 0) + 1
     if not meme:
         raise VerdictRefuse(f"Verdict refusé : l'unique épreuve a déjà jugé la liste {str(premier.get('empreinte_table'))[:16]}… "
-                            f"({premier.get('verdict')}, le {premier.get('quand')}) ; ni autre liste, ni autre verdict.")
+                            f"({premier.get('verdict')}, le {premier.get('quand')}) ; ni autre liste, ni autre verdict, ni autres pièces.")
     return dict(premier)
 
 

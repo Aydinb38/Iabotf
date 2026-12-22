@@ -1232,7 +1232,7 @@ def _mois_entre(a: str, b: str) -> list[str]:
     return [f"{k // 12}-{k % 12 + 1:02d}" for k in range(12 * y0 + m0 - 1, 12 * y1 + m1)]
 
 
-def _defauts_du_symbole(sym: str, s: dict, racine: Path, debut_scelle: str) -> list[str]:
+def _defauts_du_symbole(sym: str, s: dict, racine: Path, debut_scelle: str, debut_controle: str) -> list[str]:
     """Les règles d'outils/qualite_donnees.py refaites sur ce que le rapport dit d'un indice ; les mois sont recomptés sur le
     disque (noms de fichiers seulement ; ceux de la zone scellée ne sont pas regardés)."""
     from outils import qualite_donnees as q
@@ -1245,7 +1245,7 @@ def _defauts_du_symbole(sym: str, s: dict, racine: Path, debut_scelle: str) -> l
     d += [] if len(libres) >= 1 and s["n_mois"] == len(_mois_entre(s["premier_mois"], s["dernier_mois"])) - len(s["mois_manquants"]) else ["nombre de mois faux"]
     d += ["mois manquants ou vides"] if s["mois_manquants"] or s["mois_vides"] else []
     d += ["heures suspectes"] if len(h["mois_suspects"]) > q.PART_MOIS_SUSPECTS_MAX * h["mois_mesures"] else []
-    d += [] if h["mois_mesures"] >= 0.8 * len(libres) else ["test d'heure mesurable sur trop peu de mois"]
+    d += [] if h["mois_mesures"] >= 0.8 * len([m for m in libres if m < debut_controle[:7]]) else ["test d'heure mesurable sur trop peu de mois"]
     d += [] if 0 < s["ticks_gardes"] <= s["ticks_bruts"] and s["hors_ordre"] <= 1e-6 * s["ticks_bruts"] else ["ticks absents ou hors ordre"]
     trous = s["minutes_de_trous_inattendus"] / s["minutes_attendues"]
     d += [] if trous <= q.PART_TROUS_MAX and abs(trous - s["part_de_trous_inattendus"]) < 1e-4 else ["trop de trous, ou part des trous fausse"]
@@ -1253,16 +1253,18 @@ def _defauts_du_symbole(sym: str, s: dict, racine: Path, debut_scelle: str) -> l
 
 
 def _qualite(d: Path, racine: Path):
-    """Le verdict de qualite_donnees.json est refait à partir de ses chiffres : un mot « OK » ne suffit pas."""
+    """Le verdict de qualite_donnees.json est refait à partir de ses chiffres : un mot « OK » ne suffit pas. Un rapport fait avec
+    d'autres juges est refusé."""
     from labo import couts
     from outils import scelle
     q, conf = _dict(d / "qualite_donnees.json"), couts.config()["symboles"]
     syms = q.get("symboles")
     _exiger(isinstance(syms, dict) and syms, "qualite_donnees.json absent ou sans indices")
-    defauts = [f"{x} : pas contrôlé" for x in conf if x not in syms]
+    defauts = [] if q.get("empreinte_juges") == empreintes.empreinte_globale(racine) else ["rapport fait avec d'autres juges (empreinte_juges) : relancer outils/qualite_donnees.py"]
+    defauts += [f"{x} : pas contrôlé" for x in conf if x not in syms]
     for sym, s in syms.items():
         try:
-            defauts += _defauts_du_symbole(sym, s, racine, str(scelle.date_debut("scelle")))
+            defauts += _defauts_du_symbole(sym, s, racine, str(scelle.date_debut("scelle")), str(scelle.date_debut("controle")))
         except (KeyError, TypeError, ValueError, ZeroDivisionError, AttributeError) as e:
             defauts.append(f"{sym} : contrôle incomplet ({type(e).__name__} : {e})")
     sans = q.get("indices_sans_donnees") or {}
