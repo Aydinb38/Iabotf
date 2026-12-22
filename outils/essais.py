@@ -4,18 +4,28 @@ Rien n'est déclaré à la main au moment du verdict : chaque mesure laisse une 
 
   variantes     un banc d'essai vient de mesurer `n` variantes sur les journées d'évaluation (il appelle `noter`) ;
   comparaison   une liste d'ordres a été présentée au juge outils/comparer.py (inscrite par le juge lui-même) ;
-  score         une liste d'ordres a été notée par la commande outils/score.py (inscrite par le juge lui-même).
+  score         une liste d'ordres a été notée par la commande outils/score.py, ou présentée au juge de la comparaison
+                sans pouvoir être comparée (refusée, trop courte) ;
+  champion      un champion d'étape vient d'être couronné (la machine à boucles appelle `couronner`) : ce n'est pas un
+                essai, mais un repère pour le point 3.
 
 Le journal sert à trois choses :
   1. le nombre total d'essais, pour le Deflated Sharpe Ratio (outils/stats.py) et le verdict final ;
   2. le RANG de chaque comparaison dans son étape : la k-ième comparaison doit passer un seuil k × (k + 1) fois
      plus sévère que la première (outils/stats.py, « dépense du risque d'erreur ») ;
-  3. le nombre de variantes parmi lesquelles un candidat a été choisi : toutes les variantes inscrites pour l'étape
-     depuis la comparaison précédente (correction de Šidák).
+  3. le nombre de variantes parmi lesquelles un candidat a été choisi (correction de Šidák) : TOUTES les variantes et
+     listes notées dans l'étape depuis le dernier champion couronné par une vraie hausse du score, ou depuis le début
+     de l'étape. Une comparaison perdue ne remet rien à zéro : sinon il suffirait de présenter un mauvais candidat,
+     puis le meilleur du banc. Un premier champion ou une victoire au départage ne remettent rien à zéro non plus :
+     aucun des deux n'a passé le seuil corrigé. (Après une vraie hausse, l'oubli est sans danger : la nouvelle
+     référence a dépassé le seuil corrigé de toutes les variantes, le bruit du même banc ne peut plus la battre.)
 
-Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois.
+Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
+numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
+une erreur (`JournalAbime`), jamais un compte plus petit.
 
     python outils/essais.py compte [--etape 3]
+    python outils/essais.py variantes --etape 3
     python outils/essais.py noter --etape 3 --origine "banc des sorties" --n 24 --jours 1250
 """
 from __future__ import annotations
@@ -31,16 +41,72 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[1]
 JOURNAL = RACINE / "rapports" / "essais" / "journal.jsonl"
 GENRES = ("variantes", "comparaison", "score")
+ETAPES = range(1, 12)
+
+
+class JournalAbime(ValueError):
+    """Le journal des essais ne peut pas être lu en entier : aucun compte n'est rendu."""
 
 
 def _maintenant() -> str:
     return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _entier(x, mini: int) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= mini
+
+
+def _defaut(x) -> str | None:
+    """Ce qui rend une ligne du journal inutilisable (None si elle est bonne)."""
+    if not isinstance(x, dict):
+        return "ce n'est pas un objet"
+    if x.get("genre") not in (*GENRES, "champion"):
+        return f"genre inconnu {x.get('genre')!r}"
+    if not _entier(x.get("etape"), 1) or x["etape"] not in ETAPES:
+        return f"étape invalide {x.get('etape')!r}"
+    if x["genre"] != "champion" and not _entier(x.get("n"), 1):
+        return f"nombre d'essais invalide {x.get('n')!r}"
+    if x["genre"] == "comparaison" and not (_entier(x.get("rang"), 1) and _entier(x.get("variantes"), 1)):
+        return "rang ou nombre de variantes absent"
+    if not isinstance(x.get("sharpes") or [], list) or not all(isinstance(s, (int, float)) and math.isfinite(s) for s in x.get("sharpes") or []):
+        return "liste des Sharpe illisible"
+    if x.get("jours") is not None and not _entier(x["jours"], 1):
+        return f"nombre de journées invalide {x['jours']!r}"
+    return None
+
+
 def lire() -> list[dict]:
+    """Toutes les lignes du journal. Une seule ligne illisible → JournalAbime : on ne compte jamais à moitié."""
     if not JOURNAL.exists():
         return []
-    return [json.loads(x) for x in JOURNAL.read_text(encoding="utf-8").splitlines() if x.strip()]
+    try:
+        textes = JOURNAL.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as e:
+        raise JournalAbime(f"journal des essais illisible ({JOURNAL.name}) : {e}") from None
+    lignes = []
+    for i, texte in enumerate(textes, start=1):
+        if not texte.strip():
+            continue
+        try:
+            x = json.loads(texte)
+        except ValueError:
+            raise JournalAbime(f"journal des essais abîmé, ligne {i} : ce n'est pas du JSON ; le remettre depuis git") from None
+        defaut = _defaut(x)
+        if defaut:
+            raise JournalAbime(f"journal des essais abîmé, ligne {i} : {defaut} ; le remettre depuis git")
+        lignes.append(x)
+    return lignes
+
+
+def etape_valide(etape) -> int:
+    """Numéro d'étape, de 1 à 11 ; ValueError sinon."""
+    try:
+        e = int(etape)
+        if isinstance(etape, bool) or e != float(etape) or e not in ETAPES:
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"étape {etape!r} refusée : un numéro de 1 à 11 est exigé") from None
+    return e
 
 
 def _ajouter(ligne: dict) -> None:
@@ -65,12 +131,13 @@ def noter(etape: int, origine: str, n: int = 1, sharpes=None, jours: int | None 
     `jours` : nombre de journées sur lesquelles elles ont été mesurées. Renvoie la ligne inscrite (ou déjà présente)."""
     if genre not in GENRES:
         raise ValueError(f"genre inconnu : {genre}")
-    etape, n = int(etape), int(n)
-    if etape < 1 or n < 1 or not str(origine).strip():
-        raise ValueError("essais.noter : étape ≥ 1, n ≥ 1 et origine écrite sont exigés")
+    etape, n = etape_valide(etape), int(n)
+    if n < 1 or not str(origine).strip():
+        raise ValueError("essais.noter : n ≥ 1 et origine écrite sont exigés")
+    lignes = lire()                                  # lu même sans empreinte : on n'ajoute rien à un journal abîmé
     if empreinte:
-        for x in lire():
-            if x.get("genre") == genre and x.get("etape") == etape and x.get("empreinte") == empreinte:
+        for x in lignes:
+            if x["genre"] == genre and x["etape"] == etape and x.get("empreinte") == empreinte and x["n"] >= n:
                 return x
     ligne = {"quand": _maintenant(), "etape": etape, "genre": genre, "origine": str(origine), "n": n,
              "empreinte": empreinte, "sharpes": _sharpes(sharpes), "jours": int(jours) if jours else None}
@@ -78,45 +145,86 @@ def noter(etape: int, origine: str, n: int = 1, sharpes=None, jours: int | None 
     return ligne
 
 
+def _variantes(lignes: list[dict], genres=("variantes", "score")) -> int:
+    """Nombre de variantes distinctes : somme des `n`, une même empreinte n'étant comptée qu'une fois."""
+    vues, total = set(), 0
+    for x in lignes:
+        if x["genre"] not in genres:
+            continue
+        e = x.get("empreinte")
+        total += x["n"] - (1 if e and e in vues else 0)
+        if e:
+            vues.add(e)
+    return total
+
+
+def _depuis_champion(lignes: list[dict]) -> list[dict]:
+    """Lignes inscrites après le dernier champion couronné par une vraie hausse du score (toutes s'il n'y en a pas)."""
+    for i in range(len(lignes) - 1, -1, -1):
+        if lignes[i]["genre"] == "champion" and lignes[i].get("remise_a_zero") is True:
+            return lignes[i + 1:]
+    return lignes
+
+
+def nombre_variantes(etape: int, depuis_champion: bool = False) -> int:
+    """Nombre de variantes essayées dans une étape (0 si rien n'est inscrit).
+
+    Par défaut, toute l'étape : variantes des bancs, listes notées et listes comparées (empreintes distinctes) — le
+    nombre N de « la meilleure de N » pour le témoin et la porte. `depuis_champion=True` : le nombre que le juge de la
+    comparaison donne à la correction de Šidák (variantes et listes notées depuis le dernier champion)."""
+    lignes = [x for x in lire() if x["etape"] == etape_valide(etape)]
+    if depuis_champion:
+        return _variantes(_depuis_champion(lignes))
+    return _variantes(lignes, GENRES)
+
+
 def enregistrer_comparaison(etape: int, empreinte_candidat: str, empreinte_champion: str, sharpe=None,
                             jours: int | None = None, origine: str = "outils/comparer.py") -> dict:
     """Inscrit une comparaison candidat / champion et renvoie son rang dans l'étape et le nombre de variantes
     parmi lesquelles le candidat a été choisi. La même paire présentée de nouveau retrouve son rang d'origine."""
-    etape = int(etape)
-    if etape < 1 or not empreinte_candidat or not empreinte_champion:
-        raise ValueError("essais.enregistrer_comparaison : étape et empreintes exigées")
-    lignes = [x for x in lire() if x.get("etape") == etape]
-    comparaisons = [x for x in lignes if x.get("genre") == "comparaison"]
+    etape = etape_valide(etape)
+    if not empreinte_candidat or not empreinte_champion:
+        raise ValueError("essais.enregistrer_comparaison : empreintes exigées")
+    lignes = [x for x in lire() if x["etape"] == etape]
+    comparaisons = [x for x in lignes if x["genre"] == "comparaison"]
     for x in comparaisons:
         if x.get("empreinte") == empreinte_candidat and x.get("champion") == empreinte_champion:
-            return {"rang": int(x["rang"]), "variantes": int(x["variantes"]), "deja_vue": True}
-    en_attente = 0
-    for x in reversed(lignes):
-        if x.get("genre") == "comparaison":
-            break
-        if x.get("genre") == "variantes":
-            en_attente += int(x.get("n", 1))
-    rang = 1 + len(comparaisons)
-    variantes = max(1, en_attente)
+            return {"rang": x["rang"], "variantes": x["variantes"], "deja_vue": True}
+    rang = 1 + max([len(comparaisons)] + [x["rang"] for x in comparaisons])
+    variantes = max(1, _variantes(_depuis_champion(lignes)))
     _ajouter({"quand": _maintenant(), "etape": etape, "genre": "comparaison", "origine": origine, "n": 1,
               "empreinte": empreinte_candidat, "champion": empreinte_champion, "rang": rang, "variantes": variantes,
               "sharpes": _sharpes(sharpe), "jours": int(jours) if jours else None})
     return {"rang": rang, "variantes": variantes, "deja_vue": False}
 
 
+def couronner(etape: int, empreinte: str, par_departage: bool = False) -> dict:
+    """Repère écrit par la machine à boucles quand une liste d'ordres devient le champion de l'étape.
+
+    Le nombre de variantes ne repart de zéro que si cette liste a passé une comparaison dans l'étape et n'a pas gagné
+    au départage ; un premier champion ne remet donc rien à zéro. Ce n'est pas un essai : le compte ne change pas."""
+    etape = etape_valide(etape)
+    if not empreinte:
+        raise ValueError("essais.couronner : empreinte du champion exigée")
+    compare = any(x["etape"] == etape and x["genre"] == "comparaison" and x.get("empreinte") == empreinte for x in lire())
+    ligne = {"quand": _maintenant(), "etape": etape, "genre": "champion", "empreinte": empreinte,
+             "par_departage": bool(par_departage), "remise_a_zero": bool(compare and not par_departage)}
+    _ajouter(ligne)
+    return ligne
+
+
 def compte(etape: int | None = None, depuis: str | None = None) -> dict:
     """Nombre total d'essais, variance des Sharpe journaliers enregistrés, nombre de journées des essais.
-    `depuis` : ne compter que les lignes inscrites à partir de cet instant (AAAA-MM-JJTHH:MM:SSZ)."""
-    lignes = [x for x in lire() if (etape is None or x.get("etape") == etape) and (depuis is None or str(x.get("quand", "")) >= depuis)]
-    n_variantes = sum(int(x.get("n", 1)) for x in lignes if x.get("genre") == "variantes")
-    comparaisons = [x for x in lignes if x.get("genre") == "comparaison"]
-    # un candidat choisi parmi des variantes inscrites est déjà compté avec elles
-    n_cmp = sum(1 for x in comparaisons if int(x.get("variantes", 1)) <= 1)
+    Toutes les comparaisons comptent, même celles d'un candidat venu d'un banc déjà inscrit (compter une fois de trop
+    est prudent). `depuis` : ne compter que les lignes inscrites à partir de cet instant (AAAA-MM-JJTHH:MM:SSZ)."""
+    lignes = [x for x in lire() if (etape is None or x["etape"] == etape) and (depuis is None or str(x.get("quand", "")) >= depuis)]
+    n_variantes = _variantes(lignes, ("variantes",))
+    comparaisons = [x for x in lignes if x["genre"] == "comparaison"]
     vus = {x.get("empreinte") for x in comparaisons}
-    n_scores = len({x.get("empreinte") for x in lignes if x.get("genre") == "score" and x.get("empreinte") not in vus})
+    n_scores = _variantes([x for x in lignes if x.get("empreinte") is None or x.get("empreinte") not in vus], ("score",))
     sh = [s for x in lignes for s in x.get("sharpes") or []]
-    jours = [int(x["jours"]) for x in lignes if x.get("jours")]
-    return {"n_essais": int(n_variantes + n_cmp + n_scores), "n_variantes": int(n_variantes),
+    jours = [x["jours"] for x in lignes if x.get("jours")]
+    return {"n_essais": int(n_variantes + len(comparaisons) + n_scores), "n_variantes": int(n_variantes),
             "n_comparaisons": len(comparaisons), "n_scores": int(n_scores),
             "variance_sharpes": float(statistics.variance(sh)) if len(sh) >= 3 else None, "n_sharpes": len(sh),
             "jours_des_essais": int(statistics.median(jours)) if jours else None}
@@ -127,16 +235,25 @@ def main() -> int:
     sp = p.add_subparsers(dest="cmd", required=True)
     c = sp.add_parser("compte")
     c.add_argument("--etape", type=int, default=None)
+    v = sp.add_parser("variantes")
+    v.add_argument("--etape", type=int, required=True)
     n = sp.add_parser("noter")
     n.add_argument("--etape", type=int, required=True)
     n.add_argument("--origine", required=True)
     n.add_argument("--n", type=int, required=True)
     n.add_argument("--jours", type=int, default=None)
     a = p.parse_args()
-    if a.cmd == "noter":
-        print(json.dumps(noter(a.etape, a.origine, a.n, jours=a.jours), ensure_ascii=False))
-    else:
-        print(json.dumps(compte(a.etape), indent=1, ensure_ascii=False))
+    try:
+        if a.cmd == "noter":
+            print(json.dumps(noter(a.etape, a.origine, a.n, jours=a.jours), ensure_ascii=False))
+        elif a.cmd == "variantes":
+            print(json.dumps({"etape": a.etape, "variantes": nombre_variantes(a.etape),
+                              "depuis_le_dernier_champion": nombre_variantes(a.etape, depuis_champion=True)}, ensure_ascii=False))
+        else:
+            print(json.dumps(compte(a.etape), indent=1, ensure_ascii=False))
+    except ValueError as e:                          # étape refusée, journal abîmé
+        print("REFUS :", e)
+        return 4
     return 0
 
 
