@@ -999,14 +999,14 @@ def _b_compteur(rng) -> None:
     faux, n_etapes, couronnes = 0, 30, 0
     for _ in range(n_etapes):
         with bac_a_sable():
-            v, h = rng.normal(0.0, 0.004, size=(200, n_j)), rng.normal(0.0, 0.004, size=n_j)
+            v, h = rng.normal(0.0, 0.004, size=(1000, n_j)), rng.normal(0.0, 0.004, size=n_j)
             champion, mieux = _ordres_de(h, jours), _ordres_de(h + rng.normal(1e-4, 1e-4, size=n_j), jours)       # un petit progrès, vrai et régulier
             essais.couronner(3, score.empreinte_table(champion))
-            essais.noter(3, "banc de bruit", 200, jours=n_j)
+            essais.noter(3, "banc de bruit", 1000, jours=n_j)
             couronnes += comparer.comparer(mieux, champion, per, 3)["decision"] == "candidat"
             essais.couronner(3, score.empreinte_table(mieux))
             faux += any(comparer.comparer(_ordres_de(v[i], jours), mieux, per, 3)["decision"] == "candidat" for i in np.argsort(-v.mean(axis=1))[:3])
-    piege("B24 après un vrai progrès, les trois meilleures du banc de bruit déjà mesuré ne passent pas pour des progrès neufs", couronnes == n_etapes and faux <= 3,
+    piege("B24 après un vrai progrès, les trois meilleures du banc de 1 000 variantes de bruit déjà mesuré ne passent pas pour des progrès neufs", couronnes == n_etapes and faux <= 3,
           f"{faux}/{n_etapes} étapes avec un faux progrès après le couronnement ({couronnes} vrais progrès couronnés)")
 
 

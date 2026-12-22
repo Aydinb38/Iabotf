@@ -44,7 +44,7 @@ machine le vérifie, et écrit au journal la période du champion (`champion_bat
   une vraie hausse contre un champion venu d'un départage n'ajoute au score officiel que l'écart mesuré avec lui.
 * Tout ce qui recule (nombre de trades, win rate, journées gagnantes, perte maximale, dépendance aux meilleurs
   jours) est listé dans « reculs » : quand deux objectifs s'opposent, le gain du jour tranche (§2), mais la machine
-  à boucles n'accepte un tour qui recule ailleurs que si ce recul est accepté par écrit (outils/boucle.py).
+  à boucles n'accepte un tour qui recule ailleurs que si ce recul était annoncé à l'ouverture du tour (outils/boucle.py).
 * La zone scellée ne sert jamais à choisir entre deux versions, même ouverte. La zone de contrôle exige un regard
   déclaré (`regard_controle=(étape, motif)`), inscrit au registre.
 * Un candidat qui ne peut pas être comparé (refusé, trop court, trop peu de journées différentes) est quand même inscrit
