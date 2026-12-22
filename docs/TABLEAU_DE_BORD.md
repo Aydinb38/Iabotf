@@ -4,7 +4,7 @@
 
 | Question | Réponse aujourd'hui |
 |---|---|
-| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une dernière relecture indépendante a fait 119 remarques sur les outils de mesure. Quatre équipes de correction sur cinq ont fini et leur travail est réuni ; chacune a été attaquée par un relecteur qui n'avait pas écrit le code, et les défauts qu'il a trouvés sont corrigés. Il reste l'équipe des « portes » (les contrôles de fin d'étape) et une dernière équipe sur les restes. En parallèle, trois préparations avancent : le banc de l'étape 2, la recherche d'idées de l'étape 3 et le socle de calcul commun au laboratoire et au robot. |
+| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une dernière relecture indépendante a fait 119 remarques sur les outils de mesure. Trois équipes de correction ont fini cette deuxième vague et leur travail est réuni ; chacune a été attaquée par un relecteur qui n'avait pas écrit le code, et les défauts qu'il a trouvés sont corrigés. Deux équipes travaillent encore (les « portes », c'est-à-dire les contrôles de fin d'étape, et les restes des outils de mesure) ; une dernière passe suivra. En parallèle, trois préparations avancent : le banc de l'étape 2, la recherche d'idées de l'étape 3 et le socle de calcul commun au laboratoire et au robot. |
 | Indice choisi | Pas encore officiel. Répétition avec les outils corrigés : le **NAS100** a de loin le coût le plus faible par rapport à son mouvement (0,28), devant GER40 (0,39), US30 (0,45) et US500 (0,53). L'E35 est le plus cher (2,33). |
 | Meilleur score (gain prudent par jour) | Pas encore de score officiel : les outils de mesure doivent d'abord être figés. |
 | Trades par jour / win rate | Pas encore mesurés officiellement. |
