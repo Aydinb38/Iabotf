@@ -69,6 +69,8 @@ JUGES = [
     "outils/verif_moteur.py", "outils/calibrer_moteur.py", "outils/rejouer_ticks.py",
     # les autres scripts dont la porte 1 lit le verdict
     "labo/mesures/niveau_prudent.py", "outils/qualite_donnees.py", "outils/verif_mt5.py",
+    # les mesures dont viennent le plafond des stops, la tolérance des silences et l'horaire habituel de la source
+    "labo/mesures/stop_cache.py", "labo/mesures/horaire_habituel.py",
     # les programmes que lance outils/verif_mt5.py, et ceux qu'ils lancent (trouvés par `fermeture`)
     "outils/mt5/compiler.sh", "outils/mt5/tester.sh", "outils/mt5/commun.sh", "outils/mt5/rapport_vers_csv.py",
     "outils/mt5/VerifMoteur.mq5", "outils/mt5/essai/EssaiMinimal.mq5",

@@ -45,11 +45,33 @@ set -u
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${ICI}/commun.sh"
 
+# Les donnees scellees (labo/config/decoupage.json) ne servent qu'une fois : aucune date de cette zone n'est testee tant que
+# l'ouverture n'est pas inscrite au registre et enregistree dans git. Le gardien decide (outils/scelle.py) ; s'il ne repond
+# pas, le test est refuse. Seul le symbole artificiel ESSAI_SC (ticks inventes par EssaiMinimal.mq5) en est dispense.
+refuser_le_scelle() {
+    [ "$SYMBOLE" = "ESSAI_SC" ] && return 0
+    local reponse
+    # datetime.strptime refuse une date qui n'existe pas (2026.05.99) et tout ce qui suit une date (deuxieme ligne)
+    reponse="$(cd "${ICI}/../.." && python3 -c 'import datetime, sys
+from outils import scelle
+du, au = (datetime.datetime.strptime(x, "%Y.%m.%d").date() for x in sys.argv[1:])
+debut = scelle.date_debut("scelle")
+if du > au:
+    print("la fin est avant le debut")
+else:
+    print("permis" if au < debut or scelle.scelle_lisible() else f"scelle depuis le {debut}")' "$DU" "$AU" 2>&1 | tail -1)"
+    [ "$reponse" = "permis" ] || { erreur "periode ${DU} -> ${AU} refusee : ${reponse}"; exit 2; }
+}
+
 usage() { sed -n '2,43p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 EXPERT=""; MODELE=4; SYMBOLE=""; PERIODE=M1; DU=""; AU=""; DEPOT=2000; DEVISE=USD; LEVIER=100
 FICHIER_SET=""; OPTIM=0; CRITERE=6; NOM=""; SORTIE=""; DELAI=3600
 PARAMS=()
+# Une valeur sur deux lignes ajouterait sa propre ligne au fichier de configuration du testeur (une autre date, par exemple).
+for v in "$@"; do
+    case "$v" in *$'\n'*|*$'\r'*) erreur "une option ne tient que sur une ligne"; exit 2 ;; esac
+done
 while [ $# -gt 0 ]; do
     case "$1" in
         --expert)       EXPERT="${2:-}"; shift 2 ;;
@@ -83,6 +105,7 @@ if [ "$MODELE" != 3 ]; then
     for v in "$DU" "$AU"; do
         printf '%s' "$v" | grep -Eq '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$' || { erreur "--du et --au au format AAAA.MM.JJ"; exit 2; }
     done
+    refuser_le_scelle
 fi
 [ -z "$FICHIER_SET" ] || [ -f "$FICHIER_SET" ] || { erreur "fichier introuvable : $FICHIER_SET"; exit 2; }
 
