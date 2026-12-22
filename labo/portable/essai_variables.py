@@ -236,7 +236,7 @@ def depart_a_froid(S: Serie, T: Serie, n: int, graine: int, entier: dict | None 
     presentes = 0
 
     def meme(a, b):
-        return (a != a and b != b) or np.float64(a).tobytes() == np.float64(b).tobytes()
+        return bool(a != a and b != b) or np.float64(a).tobytes() == np.float64(b).tobytes()
 
     def noter(ou, x, vrai):
         ou["meme_valeur" if meme(x, vrai) else "manquante" if x != x else "autre_valeur"] += 1

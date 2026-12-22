@@ -44,6 +44,7 @@ double OnTester()
       for(int i=0;i<n;i++) r[i]=ParIndice(k,t[i]);
       if(!Ecrire("export_"+"indice"+IntegerToString(k)+".bin",r)) return(-1);
      }
+   Print("EXPORT gmt=",(long)TimeGMT()," serveur=",(long)TimeTradeServer()," courante=",(long)TimeCurrent());
    return(n);
   }
 """
@@ -126,7 +127,8 @@ def lancer(travail: Path) -> dict:
                                  {k: np.int64 for k in ["commun", *noms]}, travail)
     res = {"minutes": int(m.size), "secondes_quelconques": int(q.size), "premiere": temps.date_iso(D // temps.JOUR),
            "derniere": temps.date_iso(F // temps.JOUR - 1), "graine": GRAINE, "build_mt5": passe["build"], "duree_mt5_s": passe["duree_s"],
-           "compilation": comp["resultat"], "indices": {}}
+           "compilation": comp["resultat"], "indices": {},
+           "heures_rendues_par_mt5_dans_le_testeur": {k: int(mt5.valeur(passe, k)) for k in ("gmt", "serveur", "courante")}}
     connu = (q >= temps.secondes_depuis_date("2019-01-01")) & (q < temps.secondes_depuis_date("2030-12-31"))
     juges, double, hors = {}, 0, 0
     for k, nom in enumerate(heures.INDICES):

@@ -107,7 +107,7 @@ def verdict(rep: dict, parties) -> list:
         exiger(_trouver(v, ("mt5", "ecarts_entre_bloc_du_robot_et_bloc_d_essai")) == 0, "variables : le bloc du robot differe du bloc d'essai")
         exiger(set(v.get("series") or {}) == set(series.NOMS_SERIES), "variables : series d'essai manquantes")
         for ancien, c in (v.get("aujourd_hui") or {"aucune": {"origine": "meme", "ecart_max": 9}}).items():
-            exiger(c["origine"] != "meme" or c["ecart_max"] <= 1e-6 * 1440, f"variables : {ancien} n'est pas la variable d'aujourd'hui")
+            exiger(c["origine"] != "meme" or c["ecart_max"] <= 1e-6, f"variables : {ancien} n'est pas la variable d'aujourd'hui")
     if "ticks" in parties:
         vues("ticks", ("contre_epreuves",), essai_bougies.MUTATIONS)
     for p, chemin in [("variables", ("depart_a_froid", s)) for s in FROIDES if "variables" in parties] + ([("annees", ("depart_a_froid",))] if "annees" in parties else []):
@@ -124,10 +124,12 @@ def verdict(rep: dict, parties) -> list:
                 exiger((_trouver(rep.get("vrais"), (sym, "valeurs_presentes", n)) or 0) > 0, f"vrais / {sym} : {n} toujours manquante")
     if "vitesse" in parties:
         exiger((_trouver(rep.get("vitesse"), ("six_ans", "secondes")) or 0) > 0, "vitesse : mesure absente")
-    for nom, texte in generer.fichiers().items():
-        f = generer.GENERE / nom
-        exiger(f.exists() and f.read_text(encoding="ascii") == texte, f"genere/{nom} n'est pas a jour : python3 -m labo.portable.generer")
     return rate
+
+
+def fichiers_perimes() -> list:
+    return [f"genere/{nom} n'est pas a jour : python3 -m labo.portable.generer" for nom, texte in generer.fichiers().items()
+            if not (generer.GENERE / nom).exists() or (generer.GENERE / nom).read_text(encoding="ascii") != texte]
 
 
 def controle_du_juge(rep: dict, parties) -> dict:
@@ -141,9 +143,6 @@ def controle_du_juge(rep: dict, parties) -> dict:
         for degat in ({"differentes": 1, "identique": False}, None):
             c.clear()
             c.update(garde | degat if degat else {})
-            vu &= not _tient(c)
-        # le verdict lui-meme n'est relance que sur une mesure sur 25 (il relit toute la liste) ; _tient juge toutes les autres
-        if n % 25 == 0:
             vu &= len(verdict(rep, parties)) > base or not _tient(garde)
         c.clear()
         c.update(garde)
@@ -184,6 +183,11 @@ def main() -> int:
         return refaire(o, demandees, Path(t))
 
 
+def ecrire(sortie: Path, rap: dict) -> None:
+    sortie.parent.mkdir(parents=True, exist_ok=True)
+    sortie.write_text(json.dumps(rap, ensure_ascii=False, indent=1, default=lambda x: x.item()) + "\n", encoding="utf-8")
+
+
 def refaire(o, demandees, travail: Path) -> int:
     sortie = Path(o.sortie)
     rap = json.loads(sortie.read_text(encoding="utf-8")) if sortie.exists() else {}
@@ -214,17 +218,16 @@ def refaire(o, demandees, travail: Path) -> int:
         except (mt5.Echec, OSError) as e:
             print(f"  ESSAI NON TERMINE : {e}", flush=True)
             code = 2
-        sortie.parent.mkdir(parents=True, exist_ok=True)
-        sortie.write_text(json.dumps(rap, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        ecrire(sortie, rap)
         print(f"  fini en {time.time() - t0:.0f} s", flush=True)
     rap = json.loads(sortie.read_text(encoding="utf-8"))            # le verdict juge ce qui est ecrit dans le fichier
     rep, toutes = rap["parties"], list(TITRES)
-    rate = verdict(rep, toutes)
+    rate = verdict(rep, toutes) + fichiers_perimes()
     rap["controle_du_juge"] = controle = controle_du_juge(rep, toutes)
     rate += [f"juge aveugle : {x}" for x in controle["non_vues"]]
     rap["ne_tient_pas"] = rate
     rap["verdict"] = "TOUT TIENT" if not rate and not code else "NE TIENT PAS"
-    sortie.write_text(json.dumps(rap, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    ecrire(sortie, rap)
     for p in toutes:
         if p not in demandees and p in rep:
             print(f"ATTENTION : {TITRES[p]} : reponse gardee du {rep[p].get('date')} ; pas refaite ici")
