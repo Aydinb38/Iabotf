@@ -6,17 +6,21 @@ théorique du dépassement moyen d'une barrière par une marche au hasard).
 
 Critère À UN SEUL CÔTÉ, au délai de référence (250 ms), en spreads par ordre envoyé (moteur rapide − moteur au tick) :
   1. chaque mois : écart moyen <= +tolérance (un moteur prudent ne gêne pas ; trop prudent = simple alerte) ;
-  2. chaque mois, chaque profil jugé (stop serré, stop large, objectif serré, objectif large, minutes calmes,
-     minutes agitées, trades courts, trades longs, stop serré en minutes agitées) : écart − 2 erreurs types <= +tolérance ;
+  2. chaque mois, chaque profil jugé (stop serré, stop large, objectif serré, objectif large, objectif serré avec stop
+     large, minutes calmes, minutes agitées, trades courts, trades longs, stop serré en minutes agitées) :
+     écart − 2 erreurs types <= +tolérance ;
   3. chaque mois : dépassement moyen du stop du moteur rapide >= celui du moteur au tick − tolérance ;
   4. chaque mois : l'échelle de passages redonne les trades du moteur rapide rejoué sans heure limite (aucun code
-     différent, même admission), et l'heure limite ne change aucun ordre admis ;
-  5. ensemble des mois de tous les indices : écart moyen de chaque profil jugé <= +tolérance, et écart moyen général
+     différent, mêmes silences vus), et l'heure limite ne change aucun ordre admis ;
+  5. chaque indice : moyenne de ses mois <= +TOLERANCE_INDICE (un biais limité à un indice serait dilué dans l'ensemble) ;
+  6. ensemble des mois de tous les indices : écart moyen de chaque profil jugé <= +tolérance, et écart moyen général
      <= +tolérance / 5.
 Le profil « fermé aussitôt » est écrit mais non jugé : il est défini par l'issue du moteur rapide lui-même (la
-contrepartie de ces ordres est dans les autres ordres du même profil d'entrée, qui eux sont jugés).
+contrepartie de ces ordres est dans les autres ordres du même profil d'entrée, qui eux sont jugés). Le profil « silence
+traversé » (ordres admis qui rencontrent un silence imprévu de la source) est écrit et non jugé à part : trop peu
+d'ordres ; il compte dans toutes les moyennes jugées.
 
-    python3 outils/calibrer_moteur.py [SYMBOLES...] [--mois 2025-10 2022-03 2024-08] [--avec-trous]
+    python3 outils/calibrer_moteur.py [SYMBOLES...] [--mois 2025-10 2022-03 2024-08]
 
 Écrit rapports/etape1/calibrage_moteur.json (+ un rapport verif_moteur par indice et par mois).
 Les champions de chaque étape sont en plus rejoués ordre par ordre au tick par outils/rejouer_ticks.py.
@@ -38,9 +42,11 @@ from outils import empreintes, verif_moteur  # noqa: E402
 
 RAPPORTS = RACINE / "rapports" / "etape1"
 PROFILS_JUGES = ("stop_serre", "stop_large", "objectif_serre", "objectif_large", "minutes_calmes", "minutes_agitees",
-                 "court_120s", "long_3600s", "serre_et_agite")
+                 "court_120s", "long_3600s", "serre_et_agite", "objectif_serre_stop_large")
+PROFILS_ECRITS = ("ferme_aussitot_s1", "silence_traverse")      # écrits dans le rapport, non jugés
+TOLERANCE_INDICE = 0.02     # spread par ordre ; mesure : rapports/etape1/corrections/moteur.md (N108)
 LATENCE = "latence_250ms"
-VERSION = 3          # format du rapport (3 : profil « stop serré en minutes agitées », échelle comparée sans heure limite)
+VERSION = 4          # format du rapport (4 : silences imprévus compris, critère par indice, profil « objectif serré, stop large »)
 
 
 def juger_mois(v: dict, tol: float) -> dict:
@@ -56,7 +62,7 @@ def juger_mois(v: dict, tol: float) -> dict:
     d1, d0 = l["depassement_moyen_stop_s1_en_spreads"], l["depassement_moyen_stop_ticks_en_spreads"]
     if d1 is not None and d0 is not None and d1 < d0 - tol:
         motifs.append(f"dépassement du stop : rapide {d1:.4f} < tick {d0:.4f} − {tol}")
-    if e["codes_differents"] or e["executes_moteur_seul"] or e["executes_echelle_seule"] or (e["admission_differente"] or 0) \
+    if e["codes_differents"] or e["executes_moteur_seul"] or e["executes_echelle_seule"] or e["silences_differents"] \
             or (e["ecart_abs_max_points"] or 0.0) > 1e-4:
         motifs.append(f"échelle différente du moteur : {e}")
     if e.get("ordres_admis_changes_par_l_heure_limite"):
@@ -67,12 +73,23 @@ def juger_mois(v: dict, tol: float) -> dict:
     return {"ok": not motifs, "motifs": motifs, "alertes": alertes}
 
 
-def controler(sym: str, mois: list[str], n: int, avec_trous: bool = False) -> dict:
+def juger_indice(lignes: list[dict]) -> dict:
+    """Moyenne des mois d'un indice, pondérée par le nombre d'ordres : au plus +TOLERANCE_INDICE."""
+    if not lignes:
+        return {"ecart_moyen_en_spreads": None, "erreur_type_en_spreads": None, "motifs": ["aucune vérification"]}
+    w = np.array([x["n_ordres"] for x in lignes], dtype=float)
+    moy = float(np.sum(w * np.array([x["ecart_par_ordre_envoye_en_spreads"] for x in lignes])) / w.sum())
+    et = float(np.sqrt(np.sum((w * np.array([x["erreur_type_en_spreads"] for x in lignes])) ** 2)) / w.sum())
+    motifs = [] if moy <= TOLERANCE_INDICE else [f"moyenne de l'indice {moy:+.4f} > +{TOLERANCE_INDICE}"]
+    return {"ecart_moyen_en_spreads": moy, "erreur_type_en_spreads": et, "motifs": motifs}
+
+
+def controler(sym: str, mois: list[str], n: int) -> dict:
     tol = float(marche.config()["tolerance_en_spreads"])
     lignes = []
     for mo in mois:
-        v = verif_moteur.verifier(sym, mo, n, avec_trous)
-        ch = verif_moteur.chemin_rapport(sym, mo, avec_trous)
+        v = verif_moteur.verifier(sym, mo, n)
+        ch = verif_moteur.chemin_rapport(sym, mo)
         ch.write_text(json.dumps(v, indent=1, ensure_ascii=False))
         l = v[LATENCE]
         j = juger_mois(v, tol)
@@ -81,7 +98,7 @@ def controler(sym: str, mois: list[str], n: int, avec_trous: bool = False) -> di
                        "erreur_type_en_spreads": l["erreur_type_par_ordre_envoye_en_spreads"],
                        "ecart_0ms_en_spreads": v["latence_0ms"]["ecart_par_ordre_envoye_en_spreads"],
                        "ecart_1000ms_en_spreads": v["latence_1000ms"]["ecart_par_ordre_envoye_en_spreads"],
-                       "profils": {nom: l["profils"][nom] for nom in (*PROFILS_JUGES, "ferme_aussitot_s1")},
+                       "profils": {nom: l["profils"][nom] for nom in (*PROFILS_JUGES, *PROFILS_ECRITS)},
                        "depassement_stop_s1_en_spreads": l["depassement_moyen_stop_s1_en_spreads"],
                        "depassement_stop_ticks_en_spreads": l["depassement_moyen_stop_ticks_en_spreads"],
                        "meme_issue_part": l["meme_issue_part"], "resultat_identique_part": l["resultat_identique_part"],
@@ -89,9 +106,10 @@ def controler(sym: str, mois: list[str], n: int, avec_trous: bool = False) -> di
                        "echelle_codes_differents": v["echelle_vs_moteur_s1"]["codes_differents"],
                        "ok": j["ok"], "motifs": j["motifs"], "alertes": j["alertes"],
                        "rapport": str(ch.relative_to(RACINE))})
+    indice = juger_indice(lignes)
     return {"symbole": sym, "spread_annonce": couts.spread_annonce(sym), "k_gliss": marche.config()["k_gliss"],
-            "tolerance_en_spreads": tol, "avec_trous": bool(avec_trous), "verifications": lignes,
-            "ok": all(x["ok"] for x in lignes)}
+            "tolerance_en_spreads": tol, "tolerance_indice_en_spreads": TOLERANCE_INDICE, "indice": indice, "verifications": lignes,
+            "ok": all(x["ok"] for x in lignes) and not indice["motifs"]}
 
 
 def ensemble(res: dict, tol: float) -> dict:
@@ -108,7 +126,7 @@ def ensemble(res: dict, tol: float) -> dict:
     if general > tol / 5.0:
         motifs.append(f"écart moyen général {general:+.4f} > +{tol / 5.0}")
     profils = {}
-    for nom in (*PROFILS_JUGES, "ferme_aussitot_s1"):
+    for nom in (*PROFILS_JUGES, *PROFILS_ECRITS):
         ps = [x["profils"][nom] for x in lignes if x["profils"].get(nom, {}).get("n")]
         if not ps:
             continue
@@ -129,11 +147,10 @@ def main() -> int:
     p.add_argument("--mois", nargs="+", default=None, help="par défaut : 2025-10 2022-03 2024-08 (archives depuis 2019), "
                                                              "ou 2025-10 2024-04 2024-08 pour les indices dont l'archive commence en 2024")
     p.add_argument("--n", type=int, default=12000)
-    p.add_argument("--avec-trous", action="store_true", help="garde toutes les décisions et traverse les silences (rapport à part)")
     a = p.parse_args()
     syms = a.symboles or list(couts.config()["symboles"])
     RAPPORTS.mkdir(parents=True, exist_ok=True)
-    fichier = RAPPORTS / ("calibrage_moteur_trous.json" if a.avec_trous else "calibrage_moteur.json")
+    fichier = RAPPORTS / "calibrage_moteur.json"
     res = json.loads(fichier.read_text()) if fichier.exists() else {}
     if res.get("_version") != VERSION or res.get("_empreinte_moteur") != empreintes.empreinte_groupe("moteur", RACINE):
         res = {"_version": VERSION}                           # moteur ou format changé : tout est à refaire
@@ -142,7 +159,7 @@ def main() -> int:
         try:
             recent = couts.config()["symboles"][s].get("source", "exness") != "exness"
             res[s] = controler(s, a.mois or (["2025-10", "2024-04", "2024-08"] if recent else ["2025-10", "2022-03", "2024-08"]),
-                               a.n, a.avec_trous)
+                               a.n)
         except Exception as e:  # noqa: BLE001
             res[s] = {"symbole": s, "ok": False, "erreur": repr(e)}
         res["_ensemble"] = ensemble(res, tol)
@@ -151,6 +168,7 @@ def main() -> int:
         fichier.write_text(json.dumps(res, indent=1, ensure_ascii=False))
         v = res[s]
         print(s, "OK" if v.get("ok") else "HORS TOLÉRANCE",
+              *v.get("indice", {}).get("motifs", []),
               " | ".join(f"{x['mois']} {x['ecart_par_ordre_envoye_en_spreads']:+.4f}±{x['erreur_type_en_spreads']:.4f} "
                          f"id {x['resultat_identique_part']:.2f}{' ' + '; '.join(x['motifs']) if x['motifs'] else ''}"
                          for x in v.get("verifications", [])) or v.get("erreur"), flush=True)

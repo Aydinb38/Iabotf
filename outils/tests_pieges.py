@@ -39,6 +39,7 @@ import sys
 import tempfile
 import time
 import types
+import zoneinfo
 from pathlib import Path
 
 import numpy as np
@@ -48,7 +49,7 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from labo import barres, etiquettes, marche, moteur, moteur_ticks  # noqa: E402
+from labo import barres, couts, etiquettes, horaires, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
 from outils import (boucle, causalite, comparer, empreintes, essais, interdits, porte, rejouer_ticks, reproduire, scelle,  # noqa: E402
@@ -476,144 +477,226 @@ def _sim(m: dict, sens: int, tp: float, sl: float, duree: int, t: int = T0, **pm
     return {k: v[0] for k, v in r.items()}
 
 
+def _miroir(x, axe: float = 100.0):
+    """Le même prix (ou la même barre : ouverture, haut, bas, clôture) vu dans un miroir placé à `axe`."""
+    if isinstance(x, tuple):
+        o, h, l, c = x
+        return (2 * axe - o, 2 * axe - l, 2 * axe - h, 2 * axe - c)
+    return 2 * axe - x
+
+
+def _marche_cote(prix: list, sens: int, **k) -> dict:
+    """Marché fabriqué pour un achat (sens +1), ou son miroir pour une vente (sens −1)."""
+    return _marche_synth(prix if sens > 0 else [_miroir(x) for x in prix], **k)
+
+
+def _sim_miroir(prix: list, tp: float, sl: float, duree: int, *, ticks: dict | None = None, marche_=None, **pm) -> list[dict]:
+    """Le même ordre à l'achat, puis à la vente dans le marché en miroir. Les prix de la vente sont rendus remis à
+    l'endroit : une règle juste des deux côtés donne deux fois le même résultat. `ticks` : {seconde : nombre de ticks}."""
+    res = []
+    for sens in (1, -1):
+        m = _marche_cote(prix, sens, **(marche_ or {}))
+        for i, k in (ticks or {}).items():
+            m["n"][i] = k
+        r = _sim(m, sens, tp, sl, duree, **pm)
+        if sens < 0:
+            r |= {k: _miroir(r[k]) for k in ("prix_ref", "prix_entree", "prix_sortie")}
+        res.append(r)
+    return res
+
+
+def _issues(rs: list[dict]) -> str:
+    return " ; ".join(f"{nom} : {moteur.MOTIFS[int(r['etat'])]} à {r['prix_sortie']:g}" for nom, r in zip(("achat", "vente (en miroir)"), rs))
+
+
 def pieges_moteur() -> None:
-    print("C. Le moteur d'exécution")
+    print("C. Le moteur d'exécution (chaque piège est joué à l'achat et, en miroir, à la vente)")
+
+    def deux(rs: list[dict], etats, sortie: float | None = None) -> bool:
+        etats = etats if isinstance(etats, tuple) else (etats,)
+        return all(r["etat"] in etats and (sortie is None or abs(r["prix_sortie"] - sortie) < 1e-9) for r in rs)
+
     # objectif à +5 depuis l'ask de décision (100,5) = 105,5 en bid, soit milieu 106,0 : touché mais pas dépassé
-    r = _sim(_marche_synth([100.0, 100.0, (100.0, 106.0, 100.0, 100.0)] + [100.0] * 200), 1, 5.0, 50.0, 120)
-    piege("C1 objectif seulement touché : pas de sortie gagnante", r["etat"] == moteur.TEMPS, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
-    r = _sim(_marche_synth([100.0, 100.0, (100.0, 106.01, 100.0, 100.0)] + [100.0] * 200), 1, 5.0, 50.0, 120)
-    piege("C2 objectif dépassé : sortie au prix de l'objectif, pas mieux", r["etat"] == moteur.OBJECTIF and abs(r["prix_sortie"] - 105.5) < 1e-9,
-          f"sortie à {r['prix_sortie']}")
+    rs = _sim_miroir([100.0, 100.0, (100.0, 106.0, 100.0, 100.0)] + [100.0] * 200, 5.0, 50.0, 120)
+    piege("C1 objectif seulement touché : pas de sortie gagnante", deux(rs, moteur.TEMPS), _issues(rs))
+    rs = _sim_miroir([100.0, 100.0, (100.0, 106.01, 100.0, 100.0)] + [100.0] * 200, 5.0, 50.0, 120)
+    piege("C2 objectif dépassé : sortie au prix de l'objectif, pas mieux", deux(rs, moteur.OBJECTIF, 105.5), _issues(rs))
     # stop à 10 sous l'ask de décision = 90,5 ; le marché saute de 100 à 80 : exécution au prix suivant (79,5), pas à 90,5
-    r = _sim(_marche_synth([100.0, 100.0, 100.0, 80.0] + [80.0] * 100), 1, 50.0, 10.0, 0)
-    piege("C3 stop sur un gap : exécuté au prix suivant disponible", r["etat"] == moteur.STOP_GAP and abs(r["prix_sortie"] - 79.5) < 1e-9,
-          f"stop à 90,5 exécuté à {r['prix_sortie']}")
+    rs = _sim_miroir([100.0, 100.0, 100.0, 80.0] + [80.0] * 100, 50.0, 10.0, 0)
+    piege("C3 stop sur un gap : exécuté au prix suivant disponible", deux(rs, moteur.STOP_GAP, 79.5), "stop à 90,5 ; " + _issues(rs))
     # délai : le tick de décision cote 100, la dernière cotation de la seconde cote 103 : l'achat se fait à 103,5
-    r = _sim(_marche_synth([(100.0, 103.0, 100.0, 103.0)] + [103.0] * 100), 1, 50.0, 50.0, 30)
+    rs = _sim_miroir([(100.0, 103.0, 100.0, 103.0)] + [103.0] * 100, 50.0, 50.0, 30)
     piege("C4 délai d'exécution : entrée à la dernière cotation de la seconde de décision, pas au prix vu",
-          abs(r["prix_entree"] - 103.5) < 1e-9 and r["t_entree"] == T0 and abs(r["prix_ref"] - 100.5) < 1e-9,
-          f"prix vu {r['prix_ref']}, entrée à {r['prix_entree']}")
-    r = _sim(_marche_synth([100.0] * 300), -1, 50.0, 50.0, 60)
-    perte = -1 * (r["prix_sortie"] - r["prix_entree"])
-    piege("C5 marché immobile : on perd exactement le spread", abs(perte + 1.0) < 1e-9, f"résultat {perte} point (spread 1,0)")
+          all(abs(r["prix_entree"] - 103.5) < 1e-9 and r["t_entree"] == T0 and abs(r["prix_ref"] - 100.5) < 1e-9 for r in rs),
+          f"prix vu, entrée : {[(float(r['prix_ref']), float(r['prix_entree'])) for r in rs]}")
+    rs = _sim_miroir([100.0] * 300, 50.0, 50.0, 60)
+    pertes = [float(r["prix_sortie"] - r["prix_entree"]) for r in rs]
+    piege("C5 marché immobile : on perd exactement le spread", all(abs(p + 1.0) < 1e-9 for p in pertes), f"résultats {pertes} point (spread 1,0)")
     # même seconde : plus haut au-dessus de l'objectif ET plus bas sous le stop -> le stop d'abord
-    r = _sim(_marche_synth([100.0, 100.0, (100.0, 120.0, 80.0, 100.0)] + [100.0] * 50), 1, 5.0, 5.0, 0)
-    piege("C6 objectif et stop dans la même seconde : le stop d'abord", r["etat"] in (moteur.STOP, moteur.STOP_GAP), f"issue : {moteur.MOTIFS[int(r['etat'])]}")
+    rs = _sim_miroir([100.0, 100.0, (100.0, 120.0, 80.0, 100.0)] + [100.0] * 50, 5.0, 5.0, 0)
+    piege("C6 objectif et stop dans la même seconde : le stop d'abord", deux(rs, (moteur.STOP, moteur.STOP_GAP)), _issues(rs))
     # stop à l'intérieur du spread : la position est fermée aussitôt et perd le spread
-    r = _sim(_marche_synth([100.0] * 50), 1, 5.0, 0.5, 0)
-    res7 = r["prix_sortie"] - r["prix_entree"]
-    piege("C7 niveau déjà dépassé à l'exécution : fermé aussitôt, le spread est perdu, jamais un gain", r["etat"] == moteur.IMMEDIAT
-          and abs(res7 + 1.0) < 1e-9, f"issue : {moteur.MOTIFS[int(r['etat'])]}, résultat {res7} point")
-    r = _sim(_marche_synth([100.0] * 50), 1, 5.0, 0.5, 0, dist_min=2.0)
-    piege("C7b distance demandée sous le minimum du broker : ordre non envoyé", r["etat"] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
-    m = _marche_synth([100.0] * 50)
-    m["sec"] = m["sec"] + 3600                               # aucune cotation dans la minute de décision
-    r = _sim(m, 1, 5.0, 5.0, 0)
-    piege("C8 aucune cotation dans la minute : pas de trade", r["etat"] == moteur.NON_EXECUTE, f"issue : {moteur.MOTIFS[int(r['etat'])]}")
+    rs = _sim_miroir([100.0] * 50, 5.0, 0.5, 0)
+    res7 = [float(r["prix_sortie"] - r["prix_entree"]) for r in rs]
+    piege("C7 niveau déjà dépassé à l'exécution : fermé aussitôt, le spread est perdu, jamais un gain", deux(rs, moteur.IMMEDIAT)
+          and all(abs(x + 1.0) < 1e-9 for x in res7), f"{_issues(rs)} ; résultats {res7} point")
+    rs = _sim_miroir([100.0] * 50, 5.0, 0.5, 0, dist_min=2.0)
+    piege("C7b distance demandée sous le minimum du broker : ordre non envoyé", deux(rs, moteur.NON_EXECUTE), _issues(rs))
+    rs = _sim_miroir([100.0] * 50, 5.0, 5.0, 0, marche_={"debut": T0 + 3600})               # aucune cotation dans la minute de décision
+    piege("C8 aucune cotation dans la minute : pas de trade", deux(rs, moteur.NON_EXECUTE), _issues(rs))
     # stop touché dans une seconde de 20 ticks : exécuté au stop moins le glissement attendu
     prix9 = [100.0, 100.0, 100.0, (100.0, 100.0, 88.0, 95.0)] + [95.0] * 50
-    m = _marche_synth(prix9, gliss=0.7)
-    m["n"][3] = 20
-    r = _sim(m, 1, 50.0, 10.0, 0)
-    piege("C9 stop dans une seconde dense : exécuté au stop moins le glissement", r["etat"] == moteur.STOP and abs(r["prix_sortie"] - (90.5 - 0.7)) < 1e-9,
-          f"stop à 90,5 exécuté à {r['prix_sortie']}")
+    rs = _sim_miroir(prix9, 50.0, 10.0, 0, ticks={3: 20}, marche_={"gliss": 0.7})
+    piege("C9 stop dans une seconde dense : exécuté au stop moins le glissement", deux(rs, moteur.STOP, 90.5 - 0.7), "stop à 90,5 ; " + _issues(rs))
     # la même seconde avec 1 ou 2 ticks : le tick qui touche le stop EST l'extrême de la seconde (87,5)
-    sorties = []
-    for ticks in (1, 2):
-        m = _marche_synth(prix9, gliss=0.7)
-        m["n"][3] = ticks
-        sorties.append(float(_sim(m, 1, 50.0, 10.0, 0)["prix_sortie"]))
-    piege("C10 stop touché dans une seconde à 1 ou 2 ticks : payé à l'extrême de la seconde", all(abs(x - 87.5) < 1e-9 for x in sorties),
-          f"stop à 90,5, plus bas 87,5 : exécuté à {sorties}")
+    rs = [r for k in (1, 2) for r in _sim_miroir(prix9, 50.0, 10.0, 0, ticks={3: k}, marche_={"gliss": 0.7})]
+    piege("C10 stop touché dans une seconde à 1 ou 2 ticks : payé à l'extrême de la seconde", deux(rs, moteur.STOP, 87.5),
+          f"stop à 90,5, plus bas 87,5 : exécuté à {[float(r['prix_sortie']) for r in rs]}")
     # échéance au moment où le prix a sauté au-delà de l'objectif : jamais mieux que l'objectif
-    r = _sim(_marche_synth([100.0] * 10 + [130.0] * 50), 1, 5.0, 50.0, 10)
-    r2 = _sim(_marche_synth([100.0] * 10 + [(100.0, 100.0, 100.0, 130.0)] + [130.0] * 50), 1, 5.0, 50.0, 10)   # barre incohérente
-    piege("C11 sortie au temps au-delà de l'objectif : plafonnée à l'objectif", abs(r["prix_sortie"] - 105.5) < 1e-9 and abs(r2["prix_sortie"] - 105.5) < 1e-9,
-          f"objectif 105,5, cotation 129,5 à l'échéance : sortie à {r['prix_sortie']} ({moteur.MOTIFS[int(r['etat'])]}) et {r2['prix_sortie']} ({moteur.MOTIFS[int(r2['etat'])]})")
+    rs = _sim_miroir([100.0] * 10 + [130.0] * 50, 5.0, 50.0, 10) \
+        + _sim_miroir([100.0] * 10 + [(100.0, 100.0, 100.0, 130.0)] + [130.0] * 50, 5.0, 50.0, 10)        # barre incohérente
+    piege("C11 sortie au temps au-delà de l'objectif : plafonnée à l'objectif", all(abs(r["prix_sortie"] - 105.5) < 1e-9 for r in rs),
+          f"objectif 105,5, cotation 129,5 à l'échéance : sorties à {[float(r['prix_sortie']) for r in rs]}")
     # marché incomplet ou ordres sans heure limite : erreur, pas de valeur par défaut silencieuse
-    refus = []
-    for retire in ("gliss", "n", "demi"):
-        m = _marche_synth([100.0] * 50)
-        del m[retire]
-        try:
-            _sim(m, 1, 5.0, 5.0, 0)
-            refus.append(False)
-        except KeyError:
-            refus.append(True)
-    try:
-        moteur.simuler(_marche_synth([100.0] * 50), {"t_dec": np.array([T0]), "sens": np.array([1]), "tp": np.array([5.0]),
-                                                     "sl": np.array([5.0]), "duree_max": np.array([0])})
-        refus.append(False)
-    except KeyError:
-        refus.append(True)
-    try:
-        etiquettes.echelle({k: v for k, v in _marche_synth([100.0] * 50).items() if k != "gliss"}, np.array([T0]), 1.0,
-                           np.array([1.0]), np.array([1.0]), np.array([10]))
-        refus.append(False)
-    except KeyError:
-        refus.append(True)
-    piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, ordres sans heure limite : erreur", all(refus),
-          f"refus : {refus} (gliss, n, demi, t_limite, échelle sans gliss)")
+    plat = _marche_synth([100.0] * 50)
+    ordre = {"t_dec": np.array([T0]), "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([5.0]), "duree_max": np.array([0])}
+    au_tick = (plat["sec"] * 1000, plat["mc"], plat["demi"])
+
+    def sans(cle: str) -> dict:
+        return {k: v for k, v in plat.items() if k != cle}
+
+    refus = {**{f"moteur sans {cle}": leve(lambda: _sim(sans(cle), 1, 5.0, 5.0, 0), KeyError) for cle in ("gliss", "n", "demi")},
+             "moteur sans t_limite": leve(lambda: moteur.simuler(plat, ordre), KeyError),
+             "moteur au tick sans t_limite": leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre), KeyError),
+             "échelle sans gliss": leve(lambda: etiquettes.echelle(sans("gliss"), np.array([T0]), 1.0, np.array([1.0]), np.array([1.0]),
+                                                                   np.array([10])), KeyError)}
+    permis = not leve(lambda: moteur_ticks.simuler_ticks(*au_tick, ordre, sans_limite=True), Exception)
+    piege("C12 marché sans glissement, sans nombre de ticks ou sans spread, ordres sans heure limite (moteur rapide et moteur au tick) : erreur",
+          all(refus.values()) and permis, f"refus : {refus} ; moteur au tick avec sans_limite=True : {'accepté' if permis else 'REFUSÉ'}")
     # un ordre décidé dans la seconde où la position précédente se ferme : au tick de décision elle est encore ouverte
-    m = _marche_synth([100.0] * 60 + [(100.0, 100.0, 80.0, 80.0)] + [80.0] * 120)
-    o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([1, 1]), "tp": np.array([50.0, 50.0]), "sl": np.array([10.0, 10.0]),
-         "duree_max": np.array([0, 0])}
-    res = moteur.simuler(m, o, sans_limite=True)
-    pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=1)
-    piege("C13 ordre décidé dans la seconde où la position précédente se ferme : non pris", res["t_sortie"][0] == T0 + 60
-          and pris.tolist() == [True, False], f"première position fermée à la seconde de la 2e décision ; ordres pris : {pris.tolist()}")
+    vus = []
+    for sens in (1, -1):
+        m = _marche_cote([100.0] * 60 + [(100.0, 100.0, 80.0, 80.0)] + [80.0] * 120, sens)
+        o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([sens, sens]), "tp": np.array([50.0, 50.0]), "sl": np.array([10.0, 10.0]),
+             "duree_max": np.array([0, 0])}
+        res = moteur.simuler(m, o, sans_limite=True)
+        vus.append((int(res["t_sortie"][0]) - T0, moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=1).tolist()))
+    piege("C13 ordre décidé dans la seconde où la position précédente se ferme : non pris", vus == [(60, [True, False])] * 2,
+          f"sortie de la première position (secondes) et ordres pris, achat puis vente : {vus}")
     # touches exactes avec des prix non représentables en binaire (spread 0,8 ; multiples 2 à 40)
     rng = np.random.default_rng(GRAINE + 31)
-    faux_tp, stops_vus, faux_tp_t, stops_vus_t, n_cas = 0, 0, 0, 0, 2000
+    n_cas = 2000
+    faux_tp, stops_vus = (dict.fromkeys(("moteur rapide", "moteur au tick", "échelle"), 0) for _ in range(2))
+    tms = (T0 + np.arange(72, dtype=np.int64)) * 1000
     for _ in range(n_cas):
         c = int(rng.integers(2_000_000, 2_600_000))          # prix milieu en demi-centièmes (≈ 10000 à 13000 points)
         k = int(rng.integers(2, 41))
-        mid, haut, bas = c / 200.0, (c + 160 + 160 * k) / 200.0, (c + 160 - 160 * k) / 200.0
-        dist = k * 0.8
-        for cas, extreme in (("tp", haut), ("sl", bas)):
-            barre = (mid, max(mid, extreme), min(mid, extreme), mid)
-            m = _marche_synth([mid, barre] + [mid] * 70, demi=0.4)
-            r = _sim(m, 1, dist if cas == "tp" else 50 * 0.8, dist if cas == "sl" else 50 * 0.8, 60)
-            tms = (T0 + np.arange(72, dtype=np.int64)) * 1000
-            mt = np.full(72, mid)
-            mt[1] = extreme
-            rt = moteur_ticks.simuler_ticks(tms, mt, np.full(72, 0.4), {"t_dec": np.array([T0]), "sens": np.array([1]),
-                                            "tp": np.array([dist if cas == "tp" else 40.0]), "sl": np.array([dist if cas == "sl" else 40.0]),
-                                            "duree_max": np.array([60])}, latence_ms=250)
-            if cas == "tp":
-                faux_tp += r["etat"] == moteur.OBJECTIF
-                faux_tp_t += rt["etat"][0] == 1
-            else:
-                stops_vus += r["etat"] in (moteur.STOP, moteur.STOP_GAP)
-                stops_vus_t += rt["etat"][0] == 2
-    piege("C14 objectif et stop touchés exactement (prix non représentables) : objectif non exécuté, stop déclenché",
-          faux_tp == 0 and stops_vus == n_cas and faux_tp_t == 0 and stops_vus_t == n_cas,
-          f"moteur rapide : {faux_tp} objectif(s) à tort, {stops_vus}/{n_cas} stops ; moteur au tick : {faux_tp_t} objectif(s) à tort, {stops_vus_t}/{n_cas} stops")
-    # silence de la source juste après la décision : l'échelle de passages et le moteur donnent le même trade
+        mid, dist = c / 200.0, k * 0.8
+        for sens in (1, -1):
+            for cas, extreme in (("tp", (c + sens * (160 + 160 * k)) / 200.0), ("sl", (c + sens * (160 - 160 * k)) / 200.0)):
+                m = _marche_synth([mid, (mid, max(mid, extreme), min(mid, extreme), mid)] + [mid] * 70, demi=0.4)
+                tp, sl = (dist, 40.0) if cas == "tp" else (40.0, dist)
+                mt = np.full(72, mid)
+                mt[1] = extreme
+                rt = moteur_ticks.simuler_ticks(tms, mt, np.full(72, 0.4), {"t_dec": np.array([T0]), "sens": np.array([sens]), "tp": np.array([tp]),
+                                                "sl": np.array([sl]), "duree_max": np.array([60])}, latence_ms=250, sans_limite=True)
+                ech = etiquettes.echelle(m, np.array([T0]), 1.0, np.array([tp]), np.array([sl]), np.array([60]))
+                issues = {"moteur rapide": int(_sim(m, sens, tp, sl, 60)["etat"]), "moteur au tick": int(rt["etat"][0]),
+                          "échelle": int(etiquettes.issue(ech, 0, 0, 0, sens)[1][0])}
+                for nom, e in issues.items():
+                    if cas == "tp":
+                        faux_tp[nom] += e == moteur.OBJECTIF
+                    else:
+                        stops_vus[nom] += e in (moteur.STOP, moteur.STOP_GAP)
+    piege("C14 objectif et stop touchés exactement (prix non représentables), achat et vente : objectif non exécuté, stop déclenché",
+          not any(faux_tp.values()) and all(x == 2 * n_cas for x in stops_vus.values()),
+          f"objectifs exécutés à tort : {faux_tp} ; stops déclenchés sur {2 * n_cas} : {stops_vus}")
+    # silence de la source juste après la décision (ou deux secondes après) : l'échelle et le moteur donnent le même trade.
+    # La seconde de reprise a 50 ticks : si le saut n'est pas reconnu, le stop est payé près de son niveau et non à la reprise
     egal, details = True, []
-    for silence in (10, 900):
-        m = _marche_synth([100.0] * 3 + [80.0] * 4000)
-        m["sec"][3:] += silence
-        r = _sim(m, 1, 50.0, 10.0, 600)
-        ech = etiquettes.echelle(m, np.array([T0]), 1.0, np.array([5.0, 50.0]), np.array([10.0, 30.0]), np.array([120, 600]), trou_s=600, marge_s=180)
-        pnl, code, _ = etiquettes.issue(ech, 1, 0, 1, 1)
-        pm_ = float(r["prix_sortie"] - r["prix_entree"])
-        fin = int(marche.fin_cotation(m["sec"], np.array([T0]), 600)[0])
-        trou_ok = (int(ech["t_trou"][0]) == 2 and fin == T0 + 2) if silence > 600 else (int(ech["t_trou"][0]) == etiquettes.JAMAIS and fin == int(m["sec"][-1]))
-        egal &= abs(pm_ + 21.0) < 1e-9 and abs(float(pnl[0]) - pm_) < 1e-4 and int(code[0]) == 2 and trou_ok
-        details.append(f"silence {silence} s : moteur {pm_:+.1f}, échelle {float(pnl[0]):+.1f}, fin de cotation {fin - T0} s après la décision")
-    piege("C15 arrêt de cotation juste après la décision : échelle = moteur, stop payé au prix de reprise", egal, " | ".join(details))
+    for avant in (1, 3):
+        for silence in (0, 10, 900):
+            for sens in (1, -1):
+                m = _marche_cote([100.0] * avant + [80.0] * 4000, sens, ticks=50)
+                m["sec"][avant:] += silence
+                r = _sim(m, sens, 50.0, 10.0, 600)
+                ech = etiquettes.echelle(m, np.array([T0]), 1.0, np.array([5.0, 50.0]), np.array([10.0, 30.0]), np.array([120, 600]), trou_s=600, marge_s=180)
+                pnl, code, _ = etiquettes.issue(ech, 1, 0, 1, sens)
+                pm_ = float(sens * (r["prix_sortie"] - r["prix_entree"]))
+                fin = int(marche.fin_cotation(m["sec"], np.array([T0]), 600)[0])
+                vu = int(ech["t_trou"][0])
+                trou_ok = (vu == avant - 1 and fin == T0 + avant - 1) if silence > 600 else (vu == etiquettes.JAMAIS and fin == int(m["sec"][-1]))
+                egal &= abs(pm_ + 21.0) < 1e-9 and abs(float(pnl[0]) - pm_) < 1e-4 and int(code[0]) == 2 and trou_ok
+                details.append(f"{'achat' if sens > 0 else 'vente'}, arrêt {avant - 1} s après, silence {silence} s : {pm_:+.1f} / {float(pnl[0]):+.1f}")
+    piege("C15 arrêt de cotation juste après la décision : échelle = moteur, stop payé au prix de reprise", egal, "moteur / échelle : " + " | ".join(details))
     # ajout à une position : « en gain » se juge à la cotation du tick de décision, pas au prix d'exécution
     res_pris = []
-    for barre in ((99.0, 102.0, 99.0, 102.0), (102.0, 102.0, 99.0, 99.0)):
-        m = _marche_synth([100.0] * 60 + [barre] + [barre[3]] * 120)
-        o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([1, 1]), "tp": np.array([50.0, 50.0]), "sl": np.array([50.0, 50.0]),
-             "duree_max": np.array([0, 0])}
-        res = moteur.simuler(m, o, sans_limite=True)
-        res_pris.append(moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=2, ajout_si_gain=True).tolist())
-    piege("C16 ajout à une position en perte au tick de décision : refusé même si le prix remonte pendant le délai",
-          res_pris == [[True, False], [True, True]],
-          f"position en perte au tick puis hausse : {res_pris[0]} ; position en gain au tick puis baisse : {res_pris[1]}")
+    for sens in (1, -1):
+        for barre in ((99.0, 102.0, 99.0, 102.0), (102.0, 102.0, 99.0, 99.0)):
+            m = _marche_cote([100.0] * 60 + [barre] + [barre[3]] * 120, sens)
+            o = {"t_dec": np.array([T0, T0 + 60]), "sens": np.array([sens, sens]), "tp": np.array([50.0, 50.0]), "sl": np.array([50.0, 50.0]),
+                 "duree_max": np.array([0, 0])}
+            res = moteur.simuler(m, o, sans_limite=True)
+            res_pris.append(moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=2, ajout_si_gain=True).tolist())
+    piege("C16 ajout à une position en perte au tick de décision : refusé même si le prix revient en gain pendant le délai",
+          res_pris == [[True, False], [True, True]] * 2,
+          f"achat, perte au tick puis gain : {res_pris[0]} ; achat, gain au tick puis perte : {res_pris[1]} ; vente : {res_pris[2]} et {res_pris[3]}")
+
+    # --- les données et les coûts donnés au moteur
+    # heure de Sydney : contre la base officielle des fuseaux, heure par heure, et dans le facteur horaire de l'indice australien
+    t = np.arange(acces._minuit("2019-01-01"), acces._minuit("2027-01-01"), 1800, dtype=np.int64)
+    syd = zoneinfo.ZoneInfo("Australia/Sydney")
+    vrai = np.array([int(_dt.datetime.fromtimestamp(int(x), syd).utcoffset().total_seconds()) for x in t])
+    faux_syd = int((decalage_local("SYD", t) != vrai).sum())
+    cc = couts.config()
+    se, sc = cc["seances_principales"][cc["symboles"]["AUS200"]["seance"]], cc["scenarios"]["base"]
+    ouvert, debut, fin = horaires.bornes("AUS200", t)
+    b = int(cc["bord_minutes"]) * 60
+    plein = ouvert & (t - debut >= b) & (fin - t > b)                       # hors des bords de fenêtre, où le spread est élargi pour une autre raison
+    minute = ((t + vrai) % 86400) // 60
+    attendu = np.where((minute >= se["debut_min"]) & (minute < se["fin_min"]), sc["facteur_seance"], sc["facteur_hors_seance"]) * sc["multiplicateur"]
+    faux_f = int((np.abs(couts.facteur_horaire("AUS200", t) - attendu)[plein] > 1e-12).sum())
+    agite = couts.demi_spread("AUS200", t[plein][:1], "base", np.array([3.0]))[0] / couts.demi_spread("AUS200", t[plein][:1], "base", np.array([1.0]))[0]
+    piege("C17 coûts : l'heure de Sydney est celle de la base officielle des fuseaux (été et hiver, 2019 à 2026), la séance australienne la suit, et "
+          "le spread s'élargit quand le marché s'agite",
+          faux_syd == 0 and faux_f == 0 and int(plein.sum()) > 50_000 and np.unique(vrai).shape[0] == 2 and np.unique(attendu[plein]).shape[0] == 2
+          and agite > 1.0,
+          f"{t.shape[0]} instants : {faux_syd} décalage(s) faux ; {int(plein.sum())} instants cotés : {faux_f} facteur(s) horaire(s) faux ; "
+          f"spread × {agite:.2f} pour une agitation de 3")
+    # jours spéciaux des indices américains : le spread est élargi avant l'arrêt réel, plus tôt que l'heure officielle
+    def ny(*a) -> np.ndarray:
+        t_ = calendar.timegm((*a, 0))
+        return np.array([t_ - int(decalage_ny(np.array([t_ + 5 * 3600]))[0])])
+
+    cas = {"vendredi saint 2021, 9:12": (ny(2021, 4, 2, 9, 12), True), "vendredi saint 2021, 9:05": (ny(2021, 4, 2, 9, 5), False),
+           "vendredi ordinaire, 9:12": (ny(2021, 4, 9, 9, 12), False), "24 décembre 2020, 12:57": (ny(2020, 12, 24, 12, 57), True),
+           "24 décembre 2020, 12:50": (ny(2020, 12, 24, 12, 50), False), "24 décembre 2020, 13:12": (ny(2020, 12, 24, 13, 12), True)}
+    elargi = {nom: bool(couts.facteur_horaire("USTEC", x)[0] >= sc["facteur_bord"] * sc["multiplicateur"] - 1e-12) for nom, (x, _) in cas.items()}
+    ailleurs = bool(couts.facteur_horaire("AUS200", cas["vendredi saint 2021, 9:12"][0])[0] <= couts.facteur_horaire("AUS200", ny(2021, 4, 9, 9, 12))[0])
+    piege("C20 jours spéciaux américains : le spread est élargi dans les cinq minutes qui précèdent l'arrêt réel (9:15 le vendredi saint, 13:00 les "
+          "demi-séances), et nulle part ailleurs", all(elargi[k] == v for k, (_, v) in cas.items()) and ailleurs, f"spread élargi : {elargi}")
+    # mois absent : une erreur qui nomme le mois (l'archive de USTEC commence en 2019-08), ou la liste des absents si on l'accepte
+    try:
+        marche.charger("USTEC", "2019-07-30", "2019-08-31", motif="pièges")
+        texte = "AUCUNE ERREUR"
+    except FileNotFoundError as x:
+        texte = str(x)
+    tolere = acces.charger_s1("USTEC", "2019-07-30", "2019-08-31", "pièges", mois_absents="tolerer")
+    piege("C18 un mois absent de la période est une erreur qui le nomme, jamais un trou silencieux",
+          "2019-07" in texte and "2019-08" not in texte and tolere["mois_absents"] == ["2019-07"] and tolere["sec"].shape[0] > 0,
+          f"erreur : {texte[:90]} ; accepté en connaissance de cause : {tolere['mois_absents']}")
+    # bougies agrégées : liste vide, durées refusées, et un cas calculé à la main
+    m = _marche_synth([100.0 + i for i in range(600)], debut=1_700_000_400)          # dix minutes, à partir d'un multiple de cinq minutes
+    b1 = barres.bougies_m1(m)
+    vide = barres.agreger({k: v[:0] for k, v in b1.items()}, 5) if not leve(lambda: barres.agreger({k: v[:0] for k, v in b1.items()}, 5), Exception) else None
+    durees = {x: leve(lambda: barres.agreger(b1, x), ValueError) for x in (0, -5, 7, 45, 90, 240, 1440)}
+    b5 = barres.agreger(b1, 5)
+    piege("C19 bougies agrégées : une entrée vide rend une sortie vide, les durées qui ne divisent pas l'heure sont refusées",
+          vide is not None and all(v.shape[0] == 0 for v in vide.values()) and all(durees.values())
+          and b5["t"].tolist() == [1_700_000_400, 1_700_000_700] and b5["o"].tolist() == [100.0, 400.0] and b5["c"].tolist() == [399.0, 699.0]
+          and b5["h"].tolist() == [399.0, 699.0] and b5["l"].tolist() == [100.0, 400.0] and b5["ns"].tolist() == [300, 300],
+          f"entrée vide : {'sortie vide' if vide is not None else 'PLANTAGE'} ; durées refusées : {durees} ; dix minutes en deux bougies de cinq : "
+          f"clôtures {b5['c'].tolist()}")
 
 
 # ------------------------------------------------------------------ D. le hasard et le futur (vraies données)
@@ -743,6 +826,258 @@ def _marche_qui_monte(n_jours: int = 80, graine: int = 11) -> tuple[dict, np.nda
     n = sec.shape[0]
     return {"sec": sec, "mo": mo, "mh": np.maximum(mo, mc), "ml": np.minimum(mo, mc), "mc": mc, "demi": np.full(n, 0.2),
             "n": np.full(n, 2, np.int64), "gliss": np.zeros(n)}, jours
+
+
+def _ordres_fr40(m: dict, periode, duree: int = 300) -> dict:
+    """Décisions régulières et admises sur FR40 (une sur deux minutes, sens au hasard, objectif et stop de 6 spreads)."""
+    t = barres.bougies_m1(m)["t"][::2]
+    sens = np.random.default_rng(GRAINE + 90).choice(np.array([-1, 1]), size=t.shape[0])
+    u = 12.0 * m["demi"][np.searchsorted(m["sec"], t)]
+    return _admises(m, _avec_sorties({"t_dec": t, "sens": sens}, u, u, duree), periode)
+
+
+def _d_rejeu_refus() -> None:
+    """Le rejeu au tick refuse ce qu'aucun bot ne pourrait faire (FR40, un mois ; les périodes courtes n'ont pas de score :
+    on regarde ici les raisons du refus, pas le verdict du score)."""
+    sym, periode = "FR40", ("2024-02-01", "2024-03-01")
+    m, pm = marche.charger(sym, *periode, motif="pièges"), marche.parametres_moteur()
+
+    def juge(o: dict, tab: pd.DataFrame, frac=None, **k) -> dict:
+        return rejouer_ticks.juger(sym, periode, o, np.ones(o["t_dec"].shape[0]) if frac is None else frac, tab, **k)[0]
+
+    def dit(r: dict, *mots: str) -> bool:
+        """Refus dont une raison contient tous les mots."""
+        return r["tient_au_tick"] is False and any(all(x in raison for x in mots) for raison in r["raisons"])
+
+    o_h, tab_h = _liste(m, _ordres_fr40(m, periode), pm)
+    r_h = juge(o_h, tab_h.sample(frac=1.0, random_state=1))                       # l'ordre des lignes ne compte pas
+    propre = r_h["memes_ordres_que_le_champion"] is True and all("score" in x for x in r_h["raisons"])      # seul défaut : pas de gain, un mois
+
+    # décisions prises courtier fermé, gagnantes à coup sûr (choisies en regardant la suite)
+    t = barres.bougies_m1(m)["t"]
+    t = t[~horaires.ouvert(sym, t) & (t > m["sec"][0] + 3600) & (t < m["sec"][-1] - 3600)]
+    i, j = np.searchsorted(m["sec"], t), np.searchsorted(m["sec"], t + 300)
+    mouv = m["mc"][j] - m["mc"][i]
+    garde = np.abs(mouv) > 4.0 * m["demi"][i]
+    o_f = _avec_sorties({"t_dec": t[garde], "sens": np.sign(mouv[garde]).astype(np.int64)}, 60.0, 60.0, 300)
+    o_f["t_limite"] = o_f["t_dec"] + 3600
+    o_f, tab_f = _liste(m, o_f, pm)
+    gain_f = float((tab_f["sens"] * (tab_f["prix_sortie"] - tab_f["prix_entree"])).mean())
+    n_f = o_f["t_dec"].shape[0]
+    sans_limite = {k: v for k, v in o_f.items() if k != "t_limite"}
+    r_f, r_f2 = juge(o_f, tab_f), juge(sans_limite, tab_f)
+    r_t = juge(o_h | {"t_limite": o_h["t_limite"] + 3600}, tab_h)
+    piege("D29 rejeu au tick : décisions prises courtier fermé (avec ou sans heure limite fournie), heure limite plus tardive que celle du laboratoire : "
+          "refus avec la raison ; la liste honnête du même mois n'est pas accusée",
+          n_f >= 50 and gain_f > 0 and dit(r_f, f"{n_f} décisions non admises") and dit(r_f2, f"{n_f} décisions non admises")
+          and dit(r_t, "heures limites") and not dit(r_t, "non admises") and propre,
+          f"{n_f} décisions courtier fermé, gain moyen {gain_f:+.1f} points : {r_f['raisons'][:1]} ; heure limite repoussée d'une heure : "
+          f"{r_t['raisons'][:1]} ; liste honnête : {r_h['raisons']}")
+
+    # deux positions en même temps, et ordre découpé en deux morceaux simultanés (une seule position)
+    tout = _ordres_fr40(m, periode, 900)
+    res = moteur.simuler(m, tout, **pm)
+    pris = moteur.portefeuille(res, tout, jour_de_seance(tout["t_dec"]), max_positions=2, sens_unique=False, ajout_si_gain=False)
+    o_2, tab_2 = {k: v[pris] for k, v in tout.items()}, moteur.vers_table(res, tout, selection=pris)
+    r_21, r_22 = juge(o_2, tab_2, max_positions=1), juge(o_2, tab_2, max_positions=2)
+    n_h = o_h["t_dec"].shape[0]
+    o_m = {k: np.repeat(v, 2) for k, v in o_h.items()}
+    o_m["duree_max"][1::2] = 120                                                  # le second morceau sort plus tôt
+    moitie = np.full(2 * n_h, 0.5)
+    tab_m = moteur.vers_table(moteur.simuler(m, o_m, **pm), o_m, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2))
+    r_m, r_m0 = juge(o_m, tab_m, moitie), juge(o_m, tab_m.assign(groupe=np.arange(len(tab_m))), moitie)
+    piege("D30 rejeu au tick : un champion qui tient deux positions n'est pas jugé avec une seule ; un ordre découpé en deux morceaux de même groupe "
+          "compte pour une position, et ses deux morceaux sont rejoués",
+          dit(r_21, "2 positions") and r_21.get("positions_simultanees_observees") == 2 and r_21["max_positions"] == 1
+          and not dit(r_22, "positions") and r_22.get("positions_simultanees_observees") == 2
+          and not dit(r_m, "positions") and r_m.get("positions_simultanees_observees") == 1 and r_m["memes_ordres_que_le_champion"] is True
+          and r_m["ordres_au_tick_gardes"] > 1.9 * r_h["ordres_au_tick_gardes"] and dit(r_m0, "2 positions"),
+          f"deux positions, réglage 1 : {r_21.get('positions_simultanees_observees')} observées, {r_21['raisons'][:1]} ; réglage 2 : non accusé "
+          f"{not dit(r_22, 'positions')} ; ordres découpés : {r_m.get('positions_simultanees_observees')} position, {r_m.get('ordres_au_tick_gardes')} morceaux "
+          f"rejoués pour {r_h.get('ordres_au_tick_gardes')} ordres ; les mêmes sans groupe : {r_m0.get('positions_simultanees_observees')} positions")
+
+    # mois auquel il manque des ticks
+    lire = rejouer_ticks._lire_mois
+    coupe = calendar.timegm((2024, 2, 24, 0, 0, 0)) * 1000
+
+    def abime(masque):
+        def f(*a):
+            tt, mid = lire(*a)
+            g = masque(tt)
+            return tt[g], mid[g]
+        return f
+
+    try:
+        rejouer_ticks._lire_mois = abime(lambda x: x < coupe)
+        r_c = juge(o_h, tab_h)
+        rejouer_ticks._lire_mois = abime(lambda x: np.arange(x.shape[0]) != x.shape[0] // 2)
+        r_1 = juge(o_h, tab_h)
+    finally:
+        rejouer_ticks._lire_mois = lire
+    piege("D31 rejeu au tick : un mois dont il manque des ticks (tout après le 24, ou un seul tick) est un refus, pas des ordres effacés sans bruit",
+          dit(r_c, "ticks manquants") and dit(r_1, "ticks manquants") and r_h.get("mois_ticks_manquants") == {} and r_h["ticks_lus"] > 100_000,
+          f"mois entier : {r_h['ticks_lus']} ticks, écart avec la couche d'une seconde {r_h.get('mois_ticks_manquants')} ; coupé au 24 : "
+          f"{r_c.get('mois_ticks_manquants')} ; un tick retiré : {r_1.get('mois_ticks_manquants')}")
+
+    # liste falsifiée par une colonne qui désarme la règle « stop caché »
+    falsifiees = {"motif « stop_gap » partout": tab_h.assign(motif="stop_gap"), "spread déclaré de 1 %": tab_h.assign(cout_spread_frac=0.01),
+                  "spread retiré": tab_h.drop(columns=["cout_spread_frac"]), "motif retiré": tab_h.drop(columns=["motif"]),
+                  "spread en toutes lettres": tab_h.assign(cout_spread_frac="petit"), "sortie déclarée encore ouverte": tab_h.assign(ouvert_fin=True)}
+    vus = {nom: (lambda r: r["memes_ordres_que_le_champion"] is False and dit(r, "ne redonnent pas la liste"))(juge(o_h, x))
+           for nom, x in falsifiees.items()}
+    piege("D32 rejeu au tick : la liste du champion est comparée aussi sur le motif de sortie et le spread payé", all(vus.values()) and propre,
+          f"{sum(vus.values())}/{len(vus)} falsifications refusées" + ("" if all(vus.values()) else f" ; PASSÉES : {[k for k, x in vus.items() if not x]}")
+          + " ; liste vraie, lignes mélangées : reconnue")
+
+    # entrées mal formées : un refus écrit, jamais un plantage
+    uns = np.ones(n_h)
+    avec_nan = o_h["sl"].copy()
+    avec_nan[3] = np.nan
+    mauvais = {"sens nul": lambda: juge(o_h | {"sens": 0 * o_h["sens"]}, tab_h), "stop non fini": lambda: juge(o_h | {"sl": avec_nan}, tab_h),
+               "taille négative": lambda: juge(o_h, tab_h, -uns), "réglage de zéro position": lambda: juge(o_h, tab_h, max_positions=0),
+               "liste vide": lambda: juge(o_h, tab_h.iloc[:0]), "aucune décision": lambda: juge({k: v[:0] for k, v in o_h.items()}, tab_h)}
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        d = Path(tmp)
+        (d / "abime.npz").write_text("pas un fichier de décisions", encoding="utf-8")
+        np.savez(d / "bon.npz", fraction=uns, **o_h)
+        np.savez(d / "trou.npz", **{**o_h, "fraction": uns, "t_dec": np.where(np.arange(n_h) == 5, np.nan, o_h["t_dec"].astype(float))})
+        tab_h.to_parquet(d / "liste.parquet", index=False)
+        for nom, a, b in (("décisions illisibles", "abime.npz", "liste.parquet"), ("instant de décision absent", "trou.npz", "liste.parquet"),
+                          ("liste introuvable", "bon.npz", "absente.parquet")):
+            mauvais[nom] = lambda a=a, b=b: rejouer_ticks.juger_fichiers(sym, periode, d / a, d / b)[0]
+        issues = {}
+        for nom, f in mauvais.items():
+            try:
+                r = f()
+                issues[nom] = r["tient_au_tick"] is False and bool(r["raisons"])
+            except Exception as x:  # noqa: BLE001 — un plantage est justement ce que le piège cherche
+                issues[nom] = f"PLANTAGE {type(x).__name__}"
+    piege("D33 rejeu au tick : une entrée mal formée est un refus écrit, jamais un plantage", all(x is True for x in issues.values()), f"{issues}")
+
+
+def _d_rejeu_blocs() -> None:
+    """Bord des blocs mensuels et vrai silence imprévu (USTEC)."""
+    # ordres d'une heure ouverts dans les deux dernières heures de février : le bloc de février doit être lu plus loin
+    per = ("2024-02-28", "2024-03-03")
+    m, pm, latence = marche.charger(SYMBOLE, *per, motif="pièges"), marche.parametres_moteur(), int(marche.config()["latence_reference_ms"])
+    minuit = acces._minuit("2024-03-01")
+    t = np.arange(minuit - 7200, minuit, 60, dtype=np.int64)
+    t = t[marche.limites(m, t)["admis"](3600)]
+    o = _avec_sorties({"t_dec": t, "sens": np.where(np.arange(t.shape[0]) % 2 == 0, 1, -1)}, 400.0, 400.0, 3600)
+    o["t_limite"] = marche.limites(m, t)["t_limite"]
+    seul1 = moteur.simuler(m, o, **pm)
+    seul0, _ = rejouer_ticks.rejouer_au_tick(SYMBOLE, m, o, acces._s(per[0]), acces._s(per[1]), latence, pm["dist_min"], "pièges")
+    defaut = rejouer_ticks.JOURS_DE_SUITE
+    memes = {}
+    try:
+        for suite in (0, defaut):
+            rejouer_ticks.JOURS_DE_SUITE = suite
+            _, r1, r0, _ = rejouer_ticks.rejouer_par_mois(SYMBOLE, *per, {k: v for k, v in o.items() if k != "t_limite"})
+            memes[suite] = all(np.array_equal(r1[k], seul1[k]) for k in r1) and all(np.array_equal(r0[k], seul0[k]) for k in r0)
+    finally:
+        rejouer_ticks.JOURS_DE_SUITE = defaut
+    a_cheval = int((seul1["t_sortie"] >= minuit).sum())
+    piege("D34 blocs mensuels du rejeu : avec une suite volontairement trop courte (zéro jour), les ordres encore ouverts à la fin du mois sont repris "
+          "avec une suite plus longue, et le résultat reste celui d'un seul tenant",
+          all(memes.values()) and a_cheval >= 30 and not (seul1["etat"] == moteur.OUVERT).any() and not (seul0["etat"] == moteur.OUVERT).any(),
+          f"{t.shape[0]} ordres, dont {a_cheval} soldés après le changement de mois ; identiques selon la suite (jours) : {memes}")
+
+    # vendredi saint 2021 : le calendrier du courtier dit 13:00 à New York, la source s'arrête à 9:14:55 jusqu'au dimanche soir
+    per = ("2021-03-29", "2021-04-08")
+    m = marche.charger(SYMBOLE, *per, motif="pièges")
+    j = score._jour_iso("2021-04-02")
+    ouverture = int(j * 86400 + 9 * 3600 - decalage_ny(np.array([j * 86400 + 43200]))[0])               # 9:00 à New York
+    arret = int(marche.fin_cotation(m["sec"], np.array([ouverture]))[0])
+    t = np.repeat(ouverture + 60 * np.arange(6, 14, dtype=np.int64), 4)
+    u = 2.0 * m["demi"][np.searchsorted(m["sec"], t)]
+    n = t.shape[0]
+    dist = np.where(np.arange(n) % 4 < 2, 6.0, 800.0) * u                                                 # niveaux serrés, puis hors d'atteinte
+    o = {"t_dec": t, "sens": np.where(np.arange(n) % 2 == 0, 1, -1), "tp": dist, "sl": dist, "duree_max": np.full(n, 1800, dtype=np.int64)}
+    lim = marche.limites(m, t)
+    o["t_limite"] = lim["t_limite"]
+    res = moteur.simuler(m, o, **pm)
+    tab = moteur.vers_table(res, o)
+    r, tick = rejouer_ticks.juger(SYMBOLE, per, o, np.ones(n), tab, max_positions=n)
+    passe = marche.traverse_silence(m["sec"], res["t_entree"], res["t_sortie"])
+    x, y = (d.sort_values(["t_dec", "sens", "sl_initial"]).reset_index(drop=True) for d in (tab[passe], tick[tick["groupe"].isin(tab["groupe"][passe])]))
+    ecart = np.abs(x["prix_sortie"] - y["prix_sortie"]).to_numpy() / np.repeat(2.0 * m["demi"][-1], len(x)) if len(x) == len(y) else np.array([np.inf])
+    gains = (x["sens"] * (x["prix_sortie"] - x["prix_entree"])).to_numpy()
+    s = r.get("silences_imprevus_traverses", {})
+    rapide, au_tick = s.get("moteur_rapide", {}), s.get("au_tick", {})
+    piege("D35 vrai jour spécial (vendredi saint 2021, arrêt à 9:14:55 à New York quand le calendrier dit 13:00) : l'ordre est admis, traverse "
+          "l'arrêt, est soldé au prix de la reprise, et le rejeu au tick donne le même ordre",
+          bool(lim["admis"](1800).all()) and int(lim["fin"].min()) > arret + 3 * 3600 and arret - ouverture < 900 and int(passe.sum()) >= 16
+          and len(x) == len(y) and bool((np.abs(x["t_sortie"] - y["t_sortie"]) <= 1).all()) and bool((x["t_sortie"] > arret + 86400).all())
+          and bool((x["motif"].str.replace("stop_gap", "stop") == y["motif"]).all()) and float(ecart.max()) < 3.0,
+          f"{n} ordres admis, dernière cotation {arret - ouverture} s après 9:00, fin utilisable annoncée {int(lim['fin'][0]) - ouverture} s après ; "
+          f"{int(passe.sum())} ordres traversent l'arrêt, soldés {(int(x['t_sortie'].min()) - arret) / 3600 if len(x) else 0:.1f} h plus tard (moteur rapide, puis tick : "
+          f"{x['motif'].value_counts().to_dict()} / {y['motif'].value_counts().to_dict()}), résultats de {gains.min():+.1f} à {gains.max():+.1f} points, plus "
+          f"grand écart de prix entre les deux moteurs {ecart.max():.2f} spread")
+    piege("D36 le rapport du rejeu porte tout ce que la porte compare au champion (indice, période, scénario, délai, positions) et compte à part les "
+          "ordres qui ont traversé un silence imprévu, dans les deux moteurs, avec leur résultat",
+          r["symbole"] == SYMBOLE and r["periode"] == [list(per)] and r["scenario"] == "base" and r["latence_ms"] == latence
+          and r.get("reglages_de_reference") is True and r["max_positions"] == n and r.get("positions_simultanees_observees", 0) > 1
+          and rapide.get("ordres") == int(passe.sum()) == au_tick.get("ordres") and rapide.get("resultat_moyen_en_spreads") is not None
+          and abs(rapide["resultat_moyen_en_spreads"] - float((gains / (x["cout_spread_frac"] * x["prix_entree"])).mean())) < 1e-6
+          and abs(rapide["resultat_moyen_en_spreads"] - au_tick["resultat_moyen_en_spreads"]) < 3.0,
+          f"silences traversés : moteur rapide {rapide}, au tick {au_tick} ; positions observées {r.get('positions_simultanees_observees')} pour un réglage de {n}")
+
+
+def _d_calibrage() -> None:
+    """Les juges du moteur rapide : critère par indice, silences compris, et même tirage dans outils/verif_mt5.py."""
+    from outils import calibrer_moteur, verif_moteur, verif_mt5
+    sym, mois, tol = "FR40", "2024-02", float(marche.config()["tolerance_en_spreads"])
+    vrai = moteur.simuler
+
+    def controle(simuler) -> dict:
+        moteur.simuler = simuler
+        try:
+            v = verif_moteur.verifier(sym, mois)
+        finally:
+            moteur.simuler = vrai
+        ligne = {"n_ordres": v["n_ordres"], "ecart_par_ordre_envoye_en_spreads": v["latence_250ms"]["ecart_par_ordre_envoye_en_spreads"],
+                 "erreur_type_en_spreads": v["latence_250ms"]["erreur_type_par_ordre_envoye_en_spreads"]}
+        motifs = [x for x in calibrer_moteur.juger_mois(v, tol)["motifs"] if "échelle" not in x]
+        juger = getattr(calibrer_moteur, "juger_indice", lambda lignes: {"motifs": []})
+        return {"v": v, "mois": motifs, "indice": juger([ligne])["motifs"], "ecart": ligne["ecart_par_ordre_envoye_en_spreads"]}
+
+    sain, truque = controle(vrai), controle(lambda M, o, **k: vrai(M | {"demi": 0.96 * M["demi"]}, o, **k))
+    echelle_ok = not calibrer_moteur.juger_mois(sain["v"], tol)["motifs"]
+    profils = sain["v"]["latence_250ms"]["profils"]
+    piege("D37 calibrage : un moteur qui sous-paye le spread de 4 % sur un seul indice passe le critère du mois mais pas la moyenne de l'indice ; le "
+          "vrai moteur passe les deux ; les silences traversés et le profil « objectif serré, stop large » sont comparés",
+          echelle_ok and not sain["indice"] and not truque["mois"] and len(truque["indice"]) == 1 and "silence_traverse" in profils
+          and profils.get("objectif_serre_stop_large", {}).get("n", 0) >= 200 and "objectif_serre_stop_large" in calibrer_moteur.PROFILS_JUGES,
+          f"vrai moteur : {sain['ecart']:+.4f} spread par ordre ; truqué : {truque['ecart']:+.4f}, motifs du mois {truque['mois']}, de l'indice "
+          f"{truque['indice']} ; silences traversés : {profils.get('silence_traverse')} ; objectif serré et stop large : {profils.get('objectif_serre_stop_large')}")
+
+    # le tirage « comme verif_moteur.py » de outils/verif_mt5.py : mêmes ordres, et le recoupement dit pourquoi quand il est impossible
+    t, mid, _ = verif_mt5.lire_ticks(sym, mois)
+    chemin = verif_moteur.chemin_rapport
+    try:
+        labo_ = verif_mt5.marche_du_mois(sym, mois)
+        o = verif_mt5.ordres_verif_moteur(labo_, sym, 12000)
+        r = moteur_ticks.simuler_ticks(t, mid, verif_mt5.demi_spread_du_laboratoire(labo_, t), o, latence_ms=250, dist_min=0.0)
+        essai = {"symbole": sym, "mois": mois, "famille": "verif_moteur", "latence_ms": 250, "ordres": o["t_dec"].shape[0], "ticks": int(t.shape[0]),
+                 "regles_rencontrees": {"etats": {"0": int((r["etat"] == 0).sum())}}}
+        with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+            f = Path(tmp) / "rapport.json"
+            verif_moteur.chemin_rapport = lambda *a: f
+            absent = verif_mt5.recoupement_verif_moteur(sym, mois, [essai], o)
+            f.write_text(json.dumps(sain["v"]), encoding="utf-8")
+            bon = verif_mt5.recoupement_verif_moteur(sym, mois, [essai], o)
+            autre = verif_mt5.recoupement_verif_moteur(sym, mois, [essai], verif_mt5.ordres_verif_moteur(labo_, sym, 5000))
+            f.write_text(json.dumps({k: v for k, v in sain["v"].items() if k != "empreinte_ordres"}), encoding="utf-8")
+            ancien = verif_mt5.recoupement_verif_moteur(sym, mois, [essai], o)
+        ok = (bon["latences"].get("latence_250ms", {}).get("identique") is True and "impossible" not in bon
+              and all(len(x.get("impossible", "")) > 20 for x in (absent, autre, ancien)))
+        detail = f"mêmes ordres : {bon['latences']} ; rapport absent : {absent.get('impossible')} ; autre tirage : {autre.get('impossible')} ; ancien : {ancien.get('impossible')}"
+    except Exception as x:  # noqa: BLE001 — une fonction absente ou changée est aussi un piège raté
+        ok, detail = False, f"{type(x).__name__} : {x}"
+    finally:
+        verif_moteur.chemin_rapport = chemin
+    piege("D38 essais MT5 : les ordres « comme verif_moteur.py » sont ceux de verif_moteur.py (même nombre d'ordres exécutés), et un recoupement "
+          "impossible dit pourquoi", ok, detail)
 
 
 def pieges_hasard_et_futur() -> None:
@@ -1130,6 +1465,12 @@ def pieges_hasard_et_futur() -> None:
               f"liste gagnante : code {c_g.returncode}, {j_g.get('score_au_tick')} pb/j au tick (fonction : {r_or['score_au_tick']}) ; liste au hasard : "
               f"code {c_h.returncode}, {j_h.get('score_au_tick')} pb/j ; liste rejouée au tick gardée et relue par le juge du score : "
               f"{relue.get('score')} pb/j" + ("" if c_g.returncode == 0 else f" ; sortie : {(c_g.stdout + c_g.stderr)[-300:]}"))
+
+    _d_rejeu_refus()
+    _d_rejeu_blocs()
+    _d_calibrage()
+
+
 # ------------------------------------------------------------------ E. données scellées et zone de contrôle
 def pieges_scelle() -> None:
     print("E. Les données scellées et la zone de contrôle")

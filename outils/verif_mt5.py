@@ -22,9 +22,9 @@ Ce que fait ce script :
      rapports/etape1/verif_mt5.json (statut, raison, tentatives, rejeu MQL5).
 
 Quatre familles d'essais :
-  verif_moteur  ticks réels et ordres préparés comme outils/verif_moteur.py : demi-spread annoncé du courtier,
-                objectifs et stops de 2 à 40 spreads, durées de 2 minutes à 1 heure, pas d'instant limite
-                (seule différence : des ticks qui ne seraient pas dans l'ordre du temps sont d'abord triés) ;
+  verif_moteur  ticks réels et ordres de outils/verif_moteur.py : c'est sa fonction de tirage qui est appelée
+                (`tirer_ordres`), avec le marché du laboratoire (demi-spread selon l'heure et l'agitation, objectifs
+                et stops de 2 à 40 spreads, durées de 2 minutes à 1 heure, instant limite du laboratoire) ;
   couverture    mêmes ticks réels mais avec le demi-spread du modèle de coûts (heure et agitation, scénario « base ») et des
                 ordres choisis pour passer par toutes les règles : distance minimale, instant limite (y compris
                 la plus grande valeur possible, que le moteur borne), minutes sans tick, ordres avant le premier
@@ -69,10 +69,11 @@ from labo import couts, marche, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
 from outils import scelle  # noqa: E402
+from outils import verif_moteur  # noqa: E402  (le tirage « verif_moteur » est le sien)
 from outils.verif_moteur import DUREES, MULTIPLES  # noqa: E402  (mêmes familles d'objectifs, de stops et de durées)
 
 ESSAIS_PAR_DEFAUT = [("USTEC", "2025-04"), ("US500", "2024-08"), ("DE30", "2025-10")]
-GRAINE = 20261218                                   # la même que outils/verif_moteur.py
+GRAINE = verif_moteur.GRAINE
 TOLERANCE_PRIX = 1e-9
 SANS_LIMITE = int(moteur_ticks.SANS_LIMITE)         # « pas d'instant limite » : la valeur par défaut de simuler_ticks
 LIMITE_MAX = int(np.iinfo(np.int64).max)            # la plus grande valeur qu'un ordre peut porter : le moteur la borne
@@ -254,11 +255,15 @@ def memes_secondes_que_s1(sym: str, mois: str, sec: np.ndarray):
     return bool(s1.shape[0] == sec.shape[0] and (s1 == sec).all())
 
 
-def demi_spread_du_laboratoire(sym: str, mois: str, t: np.ndarray) -> np.ndarray:
-    """Demi-spread du compte visé à chaque tick : celui de sa seconde dans le marché du laboratoire (scénario « base » :
-    heure de la journée et agitation du moment), comme le fait outils/verif_moteur.py."""
+def marche_du_mois(sym: str, mois: str) -> dict:
+    """Marché du laboratoire pour ce mois (scénario « base »), celui de outils/verif_moteur.py."""
     _, _, debut, fin = _bornes_du_mois(mois)
-    m = marche.charger(sym, debut, fin, scenario="base", motif="verif_mt5")
+    return marche.charger(sym, debut, fin, scenario="base", motif="verif_mt5")
+
+
+def demi_spread_du_laboratoire(m: dict, t: np.ndarray) -> np.ndarray:
+    """Demi-spread du compte visé à chaque tick : celui de sa seconde dans le marché du laboratoire `m` (heure de la
+    journée et agitation du moment), comme le fait outils/verif_moteur.py."""
     sec_t = t // 1000
     idx = np.minimum(np.searchsorted(m["sec"], sec_t), m["sec"].shape[0] - 1)
     exact = m["sec"][idx] == sec_t
@@ -305,26 +310,9 @@ def ticks_decimaux(rng, n: int):
 # ----------------------------------------------------------------------------------------------------------------
 # ordres
 # ----------------------------------------------------------------------------------------------------------------
-def ordres_verif_moteur(sec: np.ndarray, n: int, spread: float) -> dict:
-    """Le tirage de outils/verif_moteur.py : mêmes appels dans le même ordre, même graine.
-
-    `sec` : les secondes qui ont au moins un tick (ce que contient la couche S1 du projet)."""
-    rng = np.random.default_rng(GRAINE)
-    minutes = np.unique(sec // 60) * 60
-    minutes = minutes[(minutes > sec[0] + 3600) & (minutes < sec[-1] - 4 * 3600)]
-    trous = sec[1:][np.diff(sec) > 120]
-    if trous.shape[0]:
-        # on écarte les décisions à moins de 2 heures d'un trou de cotation (> 120 s)
-        prochain = trous[np.minimum(np.searchsorted(trous, minutes), trous.shape[0] - 1)]
-        minutes = minutes[(prochain - minutes > 7500) | (prochain < minutes)]
-    t_dec = np.sort(rng.choice(minutes, size=min(n, minutes.shape[0]), replace=False))
-    n = t_dec.shape[0]
-    tp = rng.choice(MULTIPLES, size=n) * spread
-    sl = rng.choice(MULTIPLES, size=n) * spread
-    sens = rng.choice([-1, 1], size=n)
-    duree = rng.choice(DUREES, size=n)
-    return {"t_dec": t_dec, "sens": sens, "tp": tp, "sl": sl, "duree_max": duree,
-            "t_limite": np.full(n, SANS_LIMITE, np.int64)}
+def ordres_verif_moteur(m: dict, sym: str, n: int) -> dict:
+    """Les ordres de outils/verif_moteur.py : c'est sa propre fonction de tirage qui est appelée."""
+    return verif_moteur.tirer_ordres(m, sym, n)["ordres"]
 
 
 def _limites(rng, t_dec: np.ndarray, duree: np.ndarray) -> np.ndarray:
@@ -657,27 +645,31 @@ def essai(expert: str, travail: Path, modifies: list, symbole: str, mois: str, f
     return res
 
 
-def recoupement_verif_moteur(sym: str, mois: str, essais: list, reculs: int) -> dict | None:
-    """Si le rapport de outils/verif_moteur.py existe pour ce mois, compare le nombre d'ordres exécutés par le moteur
-    exact : même nombre = mêmes ticks et mêmes ordres que outils/verif_moteur.py. Information seulement."""
-    f = RACINE / "rapports" / "etape1" / f"verif_moteur_{sym}_{mois}.json"
+def recoupement_verif_moteur(sym: str, mois: str, essais: list, ordres: dict) -> dict:
+    """Compare avec le rapport de outils/verif_moteur.py pour ce mois : mêmes ordres (empreinte), mêmes ticks (nombre), et
+    alors même nombre d'ordres exécutés par le moteur exact. Information seulement ; quand la comparaison est
+    impossible, « impossible » dit pourquoi."""
+    f = verif_moteur.chemin_rapport(sym, mois)
+    nom = _rel(f) if f.is_relative_to(RACINE) else str(f)
     if not f.exists():
-        return None
+        return {"rapport": nom, "impossible": "ce rapport n'existe pas : lancer outils/verif_moteur.py sur ce mois"}
     v = json.loads(f.read_text(encoding="utf-8"))
-    res = {"rapport": str(f.relative_to(RACINE)), "ordres_rapport": v.get("n_ordres"), "ticks_rapport": v.get("ticks"), "latences": {}}
-    if reculs:
-        res["remarque"] = (f"Le fichier de ticks a {reculs} recul(s) du temps. Ici les ticks sont remis dans l'ordre avant "
-                           "l'essai ; outils/verif_moteur.py les donne au moteur exact sans les trier : les nombres "
-                           "peuvent donc différer.")
+    res = {"rapport": nom, "ordres_rapport": v.get("n_ordres"), "ticks_rapport": v.get("ticks"), "latences": {}}
+    if v.get("empreinte_ordres") is None:
+        return res | {"impossible": "rapport écrit par une ancienne version de outils/verif_moteur.py (sans empreinte des ordres) : le relancer"}
+    if v["empreinte_ordres"] != verif_moteur.empreinte_ordres(ordres):
+        return res | {"impossible": f"ordres différents ({v.get('n_ordres')} dans le rapport, {ordres['t_dec'].shape[0]} ici) : nombre d'ordres "
+                                    "demandé, réglages du laboratoire ou données changés depuis ce rapport"}
     for e in essais:
         cle = f"latence_{e['latence_ms']}ms"
-        if e["symbole"] == sym and e["mois"] == mois and e["famille"] == "verif_moteur" and cle in v and "regles_rencontrees" in e:
-            if v.get("n_ordres") != e["ordres"] or v.get("ticks") != e["ticks"]:
-                return None                                   # pas le même nombre d'ordres ou de ticks : rien à comparer
-            ici = e["ordres"] - e["regles_rencontrees"]["etats"].get("0", 0)
-            res["latences"][cle] = {"executes_rapport": v[cle].get("executes_ticks"), "executes_ici": ici,
-                                    "identique": v[cle].get("executes_ticks") == ici}
-    return res if res["latences"] else None
+        if e["symbole"] != sym or e["mois"] != mois or e["famille"] != "verif_moteur" or cle not in v or "regles_rencontrees" not in e:
+            continue
+        if v.get("ticks") != e["ticks"]:
+            return res | {"impossible": f"ticks différents : {v.get('ticks')} dans le rapport, {e['ticks']} ici"}
+        ici = e["ordres"] - e["regles_rencontrees"]["etats"].get("0", 0)
+        res["latences"][cle] = {"executes_rapport": v[cle].get("executes_ticks"), "executes_ici": ici,
+                                "identique": v[cle].get("executes_ticks") == ici}
+    return res if res["latences"] else res | {"impossible": "aucun essai terminé à une latence présente dans le rapport"}
 
 
 def _rel(chemin: Path) -> str:
@@ -822,9 +814,10 @@ def main() -> int:
                   + (f" ({reculs} recul(s) du temps dans le fichier : ticks remis dans l'ordre)" if reculs else "")
                   + {True: " ; mêmes secondes que la couche S1", False: " ; ATTENTION : secondes différentes de la couche S1",
                      None: ""}[lecture["memes_secondes_que_la_couche_s1"]], flush=True)
+            labo = marche_du_mois(sym, mois)
+            demi = demi_spread_du_laboratoire(labo, t)                   # demi-spread du modèle de coûts (heure, agitation)
             if "verif_moteur" in familles:
-                demi = np.full(t.shape[0], 0.5 * spread)                 # demi-spread annoncé, comme outils/verif_moteur.py
-                o = ordres_verif_moteur(sec, a.n, spread)
+                o = ordres_verif_moteur(labo, sym, a.n)
                 ecrire_ticks(MT5_COMMUN / f"{base}_vm.ticks", t, mid, demi)
                 ecrire_ordres(MT5_COMMUN / f"{base}_vm.ordres", o)
                 fichiers += [MT5_COMMUN / f"{base}_vm.ticks", MT5_COMMUN / f"{base}_vm.ordres"]
@@ -832,11 +825,11 @@ def main() -> int:
                     rapport["essais"].append(essai(expert, travail, modifies, sym, mois, "verif_moteur", f"{base}_vm", t, mid, demi, o, lat, 0.0))
                 if not a.garder_fichiers:
                     (MT5_COMMUN / f"{base}_vm.ticks").unlink(missing_ok=True)
-                x = recoupement_verif_moteur(sym, mois, rapport["essais"], reculs)
-                if x:
-                    rapport.setdefault("recoupement_avec_verif_moteur", {})[f"{sym}_{mois}"] = x
+                x = recoupement_verif_moteur(sym, mois, rapport["essais"], o)
+                rapport.setdefault("recoupement_avec_verif_moteur", {})[f"{sym}_{mois}"] = x
+                if "impossible" in x:
+                    print(f"  recoupement avec outils/verif_moteur.py impossible : {x['impossible']}", flush=True)
             if "couverture" in familles:
-                demi = demi_spread_du_laboratoire(sym, mois, t)          # demi-spread du modèle de coûts (heure, agitation)
                 dist_min = round(0.75 * spread * 8) / 8                  # proche de 0,75 spread, exact en binaire
                 rng = np.random.default_rng([GRAINE, 1])
                 o = ordres_couverture(rng, t, sec, a.n, spread)
