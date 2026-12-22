@@ -14,10 +14,9 @@
       (5 % pour le test du score et 5 % pour celui du départage : 10 % en tout sur une étape entière).
   Ces deux nombres viennent du compteur automatique, pas de l'appelant.
 * Il faut au moins 30 journées où les gains des deux versions diffèrent vraiment : en dessous, rien ne peut être conclu.
-  Couper les trades du champion en morceaux ne fait pas une nouvelle version : cela ne déplace le gain d'un trade que de
-  la moitié de son mouvement au plus (0,25 % de ce gain pour un trade de 0,5 %), parce que chaque morceau est rapporté à
-  son propre prix d'entrée. Deux gains du jour plus proches que 0,25 % de la somme des gains et pertes du champion ce
-  jour-là sont donc tenus pour égaux.
+  Couper les trades du champion en morceaux ne fait pas une nouvelle version : cela ne déplace le gain r d'un trade de
+  taille f que d'un demi r² / f au plus (chaque morceau est rapporté à son propre prix d'entrée). Deux gains du jour plus
+  proches que la somme des r² / f du champion ce jour-là sont donc tenus pour égaux.
 * SCORE OFFICIEL du champion : celui de la dernière vraie hausse. Il est rendu dans `score_officiel` (après la décision)
   et `score_officiel_avant` ; le score mesuré de chaque table est dans `candidat` et `champion`. C'est le score officiel
   que doivent afficher la machine à boucles, la porte et le tableau de bord.
@@ -65,7 +64,6 @@ if str(RACINE) not in sys.path:
 from outils import essais, scelle, score, stats  # noqa: E402
 
 JOURS_DIFFERENTS_MIN = 30
-PART_DE_GAIN = 0.0025       # deux journées dont les gains diffèrent de moins de 0,25 % des mouvements du jour sont les mêmes
 NIVEAU_PAR_TEST = stats.NIVEAU_BRUIT / 2.0
 RESUME = ["score", "croissance_jour_pb", "gain_jour_moyen_pb", "trades_par_jour", "gagnants_par_jour", "win_rate",
           "win_rate_equilibre", "part_journees_gagnantes", "perte_max", "sharpe_jour", "n_trades", "n_jours",
@@ -98,10 +96,11 @@ def _empreinte(tr) -> str | None:
 
 def _journees_differentes(sc: dict, sh: dict) -> int:
     """Nombre de journées où les gains des deux listes diffèrent de plus que ce que déplace un simple découpage."""
-    mouvements = np.zeros(sh["_jours"].shape[0])
+    tolerance = np.zeros(sh["_jours"].shape[0])
     if len(sh["_trades"]):
-        np.add.at(mouvements, np.searchsorted(sh["_jours"], sh["_trades"]["jour"].to_numpy(np.int64)), np.abs(sh["_trades"]["r"].to_numpy(np.float64)))
-    return int((np.abs(sc["_gains"] - sh["_gains"]) > PART_DE_GAIN * mouvements + 1e-12).sum())
+        r, taille = (sh["_trades"][c].to_numpy(np.float64) for c in ("r", "taille"))
+        np.add.at(tolerance, np.searchsorted(sh["_jours"], sh["_trades"]["jour"].to_numpy(np.int64)), r ** 2 / taille)
+    return int((np.abs(sc["_gains"] - sh["_gains"]) > tolerance + 1e-12).sum())
 
 
 def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | None = None) -> None:
