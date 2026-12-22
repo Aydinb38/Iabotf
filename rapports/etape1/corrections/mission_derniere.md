@@ -18,11 +18,12 @@ ce qui n'est pas corrigé maintenant ne pourra plus l'être sans tout recalculer
   `score.py`, `interdits.py`, `empreintes.py`, `verif_mt5.py`) et `outils/tests_pieges.py` (pièges nouveaux ; retouche d'un piège
   existant seulement si tu prouves qu'il attrape toujours le défaut qu'il visait). Plus aucune autre équipe ne travaille sur ces fichiers.
 - Rapport : `rapports/etape1/corrections/derniere.md`.
-- À ne pas toucher sans défaut prouvé : les fichiers du groupe « moteur » d'`outils/empreintes.py` (`labo/moteur.py`, `labo/moteur_ticks.py`,
-  `labo/marche.py`, `labo/couts.py`, `labo/horaires.py`, `labo/donnees/acces.py`, `outils/temps.py`, `outils/verif_moteur.py`,
-  `outils/calibrer_moteur.py`, les fichiers de `labo/config/`…), ni `outils/stats.py`, ni `labo/mesures/niveau_prudent.py` : le calibrage
-  du moteur (plusieurs heures de calcul) et le niveau de prudence sont liés à leur empreinte et viennent d'être refaits. Si l'un d'eux a
-  un vrai défaut, corrige-le, et écris en tête de ton rapport « PIÈCES À REFAIRE » avec le fichier et la raison.
+- Fichiers du groupe « moteur » d'`outils/empreintes.py` (`labo/moteur.py`, `labo/moteur_ticks.py`, `labo/marche.py`, `labo/couts.py`,
+  `labo/horaires.py`, `labo/donnees/acces.py`, `outils/temps.py`, `outils/verif_moteur.py`, `outils/calibrer_moteur.py`, `labo/config/`…),
+  `outils/stats.py` et `labo/mesures/niveau_prudent.py` : le calibrage du moteur (plusieurs heures de calcul) et le niveau de prudence
+  sont liés à leur empreinte. Le point 6.8 te demande de toucher `labo/moteur.py` et `labo/moteur_ticks.py` : fais-le. Tout autre
+  changement dans ces fichiers ne se fait que sur un défaut prouvé ; écris alors en tête de ton rapport « PIÈCES À REFAIRE », avec le
+  fichier et la raison. Le calibrage sera refait par le chef de projet après ta mission.
 - Pas à toi : `labo/banc/` (équipe du banc), `labo/portable/`, `labo/experiences/`, `docs/`. Ce qui les concerne va dans
   « À faire ailleurs », avec le nom exact de la fonction et du champ.
 - Ne valide jamais dans git un journal ou un registre modifié par tes essais (`rapports/scelle/registre.json`, `rapports/essais/`,
@@ -114,11 +115,60 @@ Relevés dans les rapports de « ter » et de « bis » (détail dans leurs sect
   Le piège doit rater sur le code d'avant (erreur d'import) et sur la demi-correction (chemin ajouté seul : `noter` attend sans fin).
   Fais le même contrôle pour chaque juge qui a une ligne de commande : lancé comme l'indique sa notice, il répond.
 - Piège F12 : un tour d'une étape sans liste d'ordres (1, 9, 10, 11) ne peut pas être fermé « AMÉLIORÉ » avec un rapport dont le
-  champ « bon » est écrit à la main. Si F12 le prend déjà, dis-le avec la preuve.
+  champ « bon » est écrit à la main. Ce piège rate aujourd'hui pour une autre raison : voir le point 6.1.
 - Chaque nom de piège déclaré dans `outils/tests_pieges.py` doit figurer une seule fois ; la batterie entière doit pouvoir tourner
   d'un seul tenant et donner le même résultat deux fois de suite (aucune attente en secondes dont dépend un résultat).
 
-## Point 6 — restes de « quater » et du banc B2a
+## Point 6 — ce que le contrôle avancé des 119 remarques a laissé ouvert
+
+Cinq contrôleurs ont revérifié les 119 remarques sur le code réuni. Leur compte rendu, mot pour mot, est dans
+`rapports/etape1/corrections/restes_controle_avance.md` : lis-le en entier. Trois remarques sont ouvertes, dix gardent un cas voisin
+nouveau. Chaque point ci-dessous est une décision du chef de projet (D108 à D112), à appliquer avec son piège.
+
+1. **Piège F12 cassé par la réunion** (A20, S13, T205). Sur le code réuni la famille F donne 41/42 : le cas honnête de F12 lance
+   `verdict_final.py --sans-marche` sans le bot de l'étape 8 ni verdict inscrit, que ce juge exige depuis « portes ». Le juge est bon ;
+   refais la fabrique du piège (`_f_etapes_sans_liste`) comme celle de G26, sans retirer aucune des douze tricheries.
+2. **Périodes jugées figées** (A05, décision D108). Les protocoles de D052 — long `2021-01-01` → `2025-12-01`, court `2025-01-01` →
+   `2025-12-01` — valent pour toutes les étapes 2 à 8. Écris-les dans un fichier de configuration qui fait partie des juges
+   (`empreintes.JUGES`), sans toucher à `labo/config/decoupage.json`. La porte refuse un champion, un classement
+   (`classement.json`, « periodes ») ou une pièce jugés sur une autre fenêtre ; un indice à historique court n'a que le protocole
+   court. Si c'est possible sans casser les fabriques des pièges, la machine à boucles refuse aussi d'ouvrir le premier tour jugé
+   d'une étape sur une autre fenêtre ; sinon la porte seule, et dis-le. Piège : champion honnête jugé sur une fenêtre choisie
+   (par exemple 2023 seul) → porte fermée, ligne jamais négociable.
+3. **Journal des essais raccourci** (A10). `outils/essais.py` (`lire`) et `outils/comparer.py` ne disent rien quand le journal des
+   essais a été effacé ou raccourci : 500 variantes inscrites, journal effacé, le compte revient à 0 et une comparaison rend
+   « candidat ». Seule la porte le voit, plus tard. Fais-le voir tout de suite : la machine à boucles garde à chaque tour le compte lu,
+   et une comparaison est une panne (pas un verdict) quand le compte lu est plus petit que le dernier compte gardé. Piège.
+4. **Familles vraiment différentes** (A15, décision D109). `boucle.meme_nom(« cassure », « cassure matinale »)` est faux : un mot
+   ajouté suffit à faire une famille. Un script ne peut pas juger le sens ; le sous-agent du défi le peut. `defi.json` doit donc
+   porter « familles » : pour chaque nom de famille des tours jugés de l'étape, son groupe (deux noms pour une même idée = un seul
+   groupe) et une raison. La porte compte les groupes (jamais plus que ce que `meme_nom` compte déjà) pour les alternatives, le
+   plateau et la « limite atteinte » ; une famille de tour jugé absente de ce jugement rend la ligne du défi fausse. Pièges :
+   quatre noms regroupés en deux par le défi → alternatives insuffisantes ; jugement absent ; famille oubliée.
+5. **Un tour jugé dit ses essais** (T106, T206, A01, décision D110). Aux étapes 2 à 8, le rapport de chaque tour jugé dit combien
+   de variantes il a essayées (au moins 1), et le compteur les porte sous le numéro de ce tour : un rapport muet, ou un compte que
+   le compteur n'a pas, est un refus de la porte (ligne jamais négociable). `score.calculer` reste une fonction sans effet de bord.
+   Piège : 40 listes notées par un script, la meilleure présentée dans un tour au rapport muet → porte fermée ; le même tour avec
+   ses 40 essais inscrits → ligne vraie.
+6. **L'épreuve finale refait elle-même la liste aux frais durs** (T107, décision D111). Une liste « durcie » dont entrées et
+   sorties sont décalées du même quart de spread ne paie rien au total, et `frais_durs` dit oui. Pendant l'ouverture du scellé,
+   `verdict_final` (`_juger_sur_le_marche`) rejoue donc lui-même les décisions inscrites avec le moteur et le spread × 1,5
+   (`FACTEUR_FRAIS_DURS`), note cette liste, et ne croit plus celle qu'on lui présente (égale à la sienne, ou refusée). Les
+   contrôles ordre par ordre de D101 restent comme contrôle de cohérence. Piège : la liste décalée d'un quart de spread → refusée.
+7. **Verdict relu après coup** (T205). Après un verdict « NON VALIDÉ » inscrit, un `temoins.json` réécrit à la main fait dire
+   « VALIDÉ », code 0, à `verdict_final.py <dossier> --sans-marche`, et la machine à boucles ferme alors un tour de l'étape 10
+   « AMÉLIORÉ ». `_exiger_les_pieces_inscrites` doit comparer **toutes** les pièces (dont `temoins.json`) aux empreintes du
+   registre, et le verdict refait au verdict inscrit : un écart est un refus, sans rien montrer, code différent de 0. Piège.
+8. **Ordres sans heure limite et prix non finis** (M13, P7, décision D112). `labo/moteur.py` (`simuler`) accepte `t_limite=None`
+   (l'ordre reçoit `SANS_LIMITE` sans erreur, position encore ouverte à la fin des données) alors que `simuler_ticks` le refuse ;
+   une heure limite NaN n'est qu'un avertissement ; des prix `mo`, `mh`, `ml`, `mc` NaN sont acceptés, et `simuler_ticks` accepte un
+   demi-spread NaN. Les deux moteurs refusent ces cas de la même façon (erreur claire, sauf `sans_limite=True` pour l'heure
+   limite). Cas à ajouter aux pièges C12 ou D46. Mesure que la vitesse du moteur ne change pas (même banc avant et après).
+9. Les autres restes de l'annexe (sections 3 et 4) : pour chacun, dis en une ligne s'il est fermé par un point de cette mission,
+   par « quater », ou s'il reste une limite écrite (avec la décision ou le rapport qui la porte). N'en corrige aucun de plus sans
+   un essai qui montre un faux résultat.
+
+## Point 6 bis — restes de « quater » et du banc B2a
 
 (À compléter par le chef de projet à la réunion de ces deux équipes : leurs sections « À faire ailleurs ».)
 
