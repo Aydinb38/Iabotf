@@ -1,7 +1,8 @@
 """JUGE — accès unique aux données de marché. Toute lecture passe ici et donc par le gardien (outils/scelle.py).
 
 * Zone scellée : refusée tant qu'elle est verrouillée.
-* Zone de contrôle : refusée sauf si l'appelant donne `regard_controle=(étape, motif)` ; le regard est alors inscrit
+* Zone de contrôle : refusée sauf si l'appelant donne `regard_controle=(étape, motif)` ou
+  `(étape, motif, empreinte du candidat)` ; le regard est alors inscrit
   au registre et entre dans la correction du nombre d'essais.
 * Dates : « AAAA-MM-JJ » désigne minuit UTC, SAUF les deux dates qui bornent les zones (labo/config/decoupage.json) :
   elles désignent le début de la journée de séance de cette date (17:00 à New York la veille), parce qu'une journée
@@ -62,9 +63,10 @@ def chemin_mois(sym: str, y: int, m: int) -> Path:
     return DOSSIER / "s1" / sym / f"{y}_{m:02d}.npz"
 
 
-def _garde(d: int, f: int, motif: str, regard_controle: tuple | None) -> None:
-    """Gardien commun : scellé refusé s'il est verrouillé ; zone de contrôle refusée sans regard déclaré."""
-    scelle.verifier(d, f, motif, regard_controle)
+def _garde(d: int, f: int, motif: str, regard_controle: tuple | None, sym: str, couche: str = "", debut_utile: int | None = None) -> None:
+    """Gardien commun : scellé refusé s'il est verrouillé ; zone de contrôle refusée sans regard déclaré. L'indice, la
+    couche et le début de la période utile (après l'élan) servent à voir qu'un regard relit la même plage."""
+    scelle.verifier(d, f, motif, regard_controle, indice=sym, couche=couche, debut_utile_s=debut_utile)
 
 
 def charger_s1(sym: str, debut: str, fin: str, motif: str = "", regard_controle: tuple | None = None,
@@ -78,7 +80,7 @@ def charger_s1(sym: str, debut: str, fin: str, motif: str = "", regard_controle:
     d, f = _s(debut), _s(fin)
     d_lu = d - int(elan_jours) * JOUR
     motif = motif or f"charger_s1 {sym} {debut} {fin}"
-    _garde(d_lu, f, motif, regard_controle)
+    _garde(d_lu, f, motif, regard_controle, sym, debut_utile=d)
     morceaux = {k: [] for k in CHAMPS}
     echelle = None
     absents = []
@@ -143,7 +145,7 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
         f = ds
     if d < dc < f and not regard_controle:
         f = dc
-    _garde(d, f, motif or f"lire_ticks {sym} {y}-{m:02d}", regard_controle)
+    _garde(d, f, motif or f"lire_ticks {sym} {y}-{m:02d}", regard_controle, sym, couche="ticks")
     from labo import couts
     source = couts.config()["symboles"].get(sym, {}).get("source", "exness")
     if source == "alpari":
@@ -164,15 +166,23 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
     return t, bid, ask, rejets
 
 
+# Champs de la fiche d'un mois qui ne disent rien des prix : comptes, trous, dates. Liste fermée : un champ nouveau n'est
+# pas rendu pour un mois scellé tant qu'il n'est pas ajouté ici.
+CHAMPS_SANS_PRIX = ("fichier", "source", "vide", "ticks_bruts", "lignes_rejetees", "ticks_gardes", "hors_ordre", "doublons_exacts",
+                    "spread_invalide", "pics_retires", "echelle", "secondes", "premier_ms", "dernier_ms", "dt_median_ms",
+                    "nb_trous_2min", "trous", "duree_s")
+
+
 def meta_mois(sym: str, y: int, m: int) -> dict | None:
+    """Fiche de qualité d'un mois. Pour un mois scellé, tant que la zone n'est pas ouverte : les comptes seulement
+    (ni prix extrêmes, ni spreads)."""
     ch = chemin_mois(sym, y, m).with_suffix(".json")
     if not ch.exists():
         return None
-    debut_mois = _minuit(f"{y:04d}-{m:02d}-01")
-    if debut_mois >= scelle.debut_scelle():
-        # les contrôles de qualité (trous, doublons, densité) restent consultables : ils ne contiennent aucun prix exploitable
-        pass
-    return json.loads(ch.read_text())
+    fiche = json.loads(ch.read_text())
+    if _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01") > scelle.debut_scelle() and scelle.lire_registre()["etat"] != "OUVERT":
+        return {k: v for k, v in fiche.items() if k in CHAMPS_SANS_PRIX}
+    return fiche
 
 
 def symboles() -> list[str]:
