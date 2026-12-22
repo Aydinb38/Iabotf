@@ -437,6 +437,7 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirage
     Déterministe : mêmes fichiers, même période, mêmes `n_tirages`, `n_variantes` et `scenario` (tous écrits dans le
     rapport) → même rapport. Une entrée illisible ou incohérente donne un refus avec sa raison, jamais une erreur."""
     res = {"juge": "outils/temoin.py", "bat_le_hasard": False, "p_valeur": 1.0, "symbole": symbole, "scenario": scenario,
+           "indice": None, "levier_max": None,
            "n_tirages_demandes": n_tirages, "n_variantes": n_variantes,
            "graines": {"jour_et_sens": stats.GRAINE, "jour_seul": stats.GRAINE + 1}}
     try:
@@ -451,9 +452,10 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirage
 def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_controle, scenario, n_variantes) -> dict:
     from labo import marche as _marche
     from outils import rejouer_ticks
+    compte = score.compte_de(str(symbole))                    # indice inconnu : refus, jamais un levier par défaut
     periodes = _periodes(periode)
     per = periodes if len(periodes) > 1 else periodes[0]
-    infos = {"periode": [list(x) for x in periodes], "parametres_moteur": _marche.parametres_moteur(),
+    infos = compte | {"periode": [list(x) for x in periodes], "parametres_moteur": _marche.parametres_moteur(),
              "sha256_decisions": hashlib.sha256(decisions.read_bytes()).hexdigest(),
              "sha256_champion": hashlib.sha256(table.read_bytes()).hexdigest()}
     o, frac = rejouer_ticks.lire_decisions(decisions)
@@ -464,7 +466,7 @@ def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_contro
     infos |= {"n_decisions": int(o["t_dec"].shape[0]), "n_ordres": int(len(tab)), "memes_ordres_que_le_champion": refus["champion"] is None}
     if refus["champion"]:
         return infos | {"raison": refus["champion"]}
-    sc = score.calculer(tab, per, regard_controle=regard_controle)
+    sc = score.calculer(tab, per, levier_max=compte["levier_max"], regard_controle=regard_controle)
     infos |= {"score_strategie": sc.get("score"), "verdict_du_score": sc.get("verdict"), "raisons_du_score": sc.get("raisons", [])}
     if sc.get("verdict") != "OK":
         return infos | {"raison": "score de la stratégie absent, refusé ou non fini"}

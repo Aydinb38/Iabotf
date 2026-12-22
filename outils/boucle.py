@@ -30,6 +30,9 @@ Verdicts
     comme POINT DE DÉPART ; toute autre liste doit la battre par le juge de la comparaison ;
   * le candidat est jugé sur les journées du champion, ni plus ni moins. Zone scellée : refusée. Zone de contrôle :
     un regard déclaré est exigé (--regard-controle MOTIF) ;
+  * le levier du compte dépend de l'indice (D065) : `ouvrir --indice` (nom du courtier ou symbole du laboratoire) le fixe avant le
+    test. Les listes du tour sont notées avec lui, le champion garde l'indice de son couronnement. Sans indice : levier 20, et
+    le tour, le jugement et le champion disent `indice: null` ;
   * « garde si le score monte au-delà du bruit et que rien d'autre ne recule ; sinon, annule entièrement » (§5). Un recul
     n'est permis que s'il est annoncé à l'OUVERTURE du tour, avec le pari (ouvrir --mesures-en-recul : le nom exact des mesures,
     trois au plus ; --reculs-acceptes : pourquoi c'est le prix de l'idée). Si une mesure non annoncée recule, le tour se ferme
@@ -50,6 +53,8 @@ Essais (outils/essais.py)
   * tous comptés, ratés compris : un tour fermé compte au moins un essai, PANNE comprise ; un candidat refusé avant la
     comparaison est inscrit avant le refus. `essais` = nombre d'essais inscrits pendant ce tour ;
   * aux étapes 2 à 8, fermer un échec sans liste d'ordres demande une raison d'au moins 20 caractères (--sans-candidat).
+  * un regard sur la zone de contrôle compte pour un essai. Les juges lancés au nom d'une même liste jugée par la boucle à cette
+    étape (témoin, causalité, rejeu au tick, stabilité) comptent ensemble un regard par journée de lecture (`_regards_distincts`).
 
 Traces
   * chaque tour vit sur sa branche git (exp/eN-tNNN) : gardé -> fusionné ; sinon -> annulé entièrement
@@ -291,6 +296,8 @@ def _defaut_du_tour(t) -> str | None:
     if t.get("verdict") not in (None, *VERDICTS):
         return f"verdict inconnu {str(t['verdict'])[:30]!r}"
     vus = t.get("jugements") or []
+    if not isinstance(t.get("indice"), (str, type(None))):
+        return "indice illisible"
     if not isinstance(t.get("reculs_annonces"), (dict, str, type(None))) or not isinstance(t.get("juge_lance"), (dict, type(None))):
         return "annonce des reculs ou juge lancé illisible"
     if not isinstance(vus, list) or not all(isinstance(x, dict) and all(isinstance(x.get(k), str) for k in ("empreinte", "decision", "quand")) for x in vus):
@@ -524,6 +531,8 @@ def _empreinte_ouverture(tour: dict) -> str:
     """Empreinte de ce qui a été écrit à l'ouverture du tour, et que rien ne doit changer ensuite."""
     ecrit = {k: tour.get(k) for k in ("id", "etape", "idee", "famille", "approche", "pari", "abandon_si", "changement", "reculs_annonces", "debut",
                                       "branche", "branche_principale", "sans_branche", "etat_git")}
+    if tour.get("indice") is not None:               # absent : même empreinte qu'un tour ouvert avant que l'indice existe
+        ecrit["indice"] = tour["indice"]
     return hashlib.sha256(json.dumps(ecrit, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
@@ -539,7 +548,7 @@ def cmd_ouvrir(a) -> int:
 
 
 def _ouvrir(a) -> int:
-    from outils import essais
+    from outils import essais, score
     essais.etape_valide(a.etape)
     essais.lire()                                    # un tour dont les essais ne pourraient pas être comptés ne s'ouvre pas
     tours = lire_journal()
@@ -555,6 +564,7 @@ def _ouvrir(a) -> int:
     if refus:
         print("REFUS :", refus)
         return 4
+    compte = score.compte_de(getattr(a, "indice", None))          # indice inconnu : refus
     nid = 1 + max([t["id"] for t in tours] + list(_ouvertures(essais.lire())), default=0)
     branche = None
     principale = None
@@ -574,7 +584,7 @@ def _ouvrir(a) -> int:
     tour = {"id": nid, "etape": a.etape, "idee": a.idee, "famille": a.famille, "approche": a.approche,
             "pari": a.pari, "abandon_si": a.abandon, "changement": a.changement, "reculs_annonces": reculs, "debut": _maintenant(),
             "branche": branche, "branche_principale": principale, "sans_branche": a.sans_branche,
-            "etat_git": etat_git, "verdict": None}
+            "etat_git": etat_git, **compte, "verdict": None}
     _ecrire_journal([*tours, tour])
     try:
         essais.inscrire_ouverture(a.etape, nid, _empreinte_ouverture(tour))
@@ -781,7 +791,8 @@ def _liste_du_champion(champion: dict):
 
 def _noter_jugement(tour: dict, infos: dict, empreinte: str, decision: str) -> None:
     """Garde au journal, tout de suite, ce que le juge vient de dire : une fermeture refusée ne l'efface pas."""
-    jugement = {"empreinte": empreinte, "candidat": infos.get("candidat"), "decision": decision, "quand": _maintenant()}
+    jugement = {"empreinte": empreinte, "candidat": infos.get("candidat"), "sha256": infos.get("sha256_candidat"), "indice": infos["indice"],
+                "levier_max": infos["levier_max"], "decision": decision, "quand": _maintenant()}
     with _verrou():
         vus = tour["jugements"] = list(_tour_ouvert(tour["id"]).get("jugements") or [])       # un autre programme a pu en ajouter
         rang = next((i for i, x in enumerate(vus) if x["empreinte"] == empreinte), len(vus))
@@ -802,7 +813,8 @@ def _comparer(a, tour: dict, infos: dict, tr_c, champion: dict, regard: tuple | 
     from outils import comparer
     tr_h, tr_r = _liste_du_champion(champion)
     res = comparer.comparer(tr_c, tr_h, _vers_periode(infos["periode"]), tour["etape"], tr_reference=tr_r,
-                            score_officiel=champion["score"], regard_controle=regard, tour=tour["id"])
+                            score_officiel=champion["score"], regard_controle=regard, tour=tour["id"], indice=infos["indice"],
+                            indice_champion=champion.get("indice"), indice_reference=(champion.get("reference") or {}).get("indice"))
     res["entrees"] = {"candidat": a.candidat, "champion": _fichier_couronne(champion), "periode": infos["periode"],
                       "sha256_candidat": infos["sha256_candidat"], "sha256_champion": champion["sha256"],
                       "sha256_reference": (champion.get("reference") or {}).get("sha256") if tr_r is not None else None,
@@ -820,7 +832,7 @@ def _comparer(a, tour: dict, infos: dict, tr_c, champion: dict, regard: tuple | 
                   "par_departage": bool(res.get("par_departage")), "score_avant": res.get("score_officiel_avant"),
                   "score_apres": res.get("score_officiel"), "score_mesure": (res.get("candidat") or {}).get("score"),
                   "reculs": res.get("reculs", []),
-                  "champion_battu": {k: champion.get(k) for k in ("tour", "sha256", "empreinte_table", "copie_table", "periode")}})
+                  "champion_battu": {k: champion.get(k) for k in ("tour", "sha256", "empreinte_table", "copie_table", "periode", "indice")}})
     _noter_jugement(tour, infos, infos["empreinte_table"], str(res.get("decision")))
     return res
 
@@ -828,7 +840,7 @@ def _comparer(a, tour: dict, infos: dict, tr_c, champion: dict, regard: tuple | 
 def _depart(tour: dict, infos: dict, tr_c, precedent: dict | None, regard: tuple | None) -> str | None:
     """Premier champion d'une étape sans comparaison : première liste de l'étape 2, ou reprise du champion précédent."""
     from outils import essais, score
-    sc = score.calculer(tr_c, _vers_periode(infos["periode"]), regard_controle=regard)
+    sc = score.calculer(tr_c, _vers_periode(infos["periode"]), levier_max=infos["levier_max"], regard_controle=regard)
     if precedent is None:                            # une reprise n'est pas une nouvelle liste : le tour compte, pas la liste
         essais.noter(tour["etape"], f"boucle tour {tour['id']} (point de départ)", 1, sharpes=sc.get("sharpe_jour"), jours=sc.get("n_jours"),
                      empreinte=infos["empreinte_table"], genre="score", tour=tour["id"])
@@ -845,7 +857,7 @@ def _depart(tour: dict, infos: dict, tr_c, precedent: dict | None, regard: tuple
 def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[str | None, str, dict]:
     """Relance les juges sur la liste d'ordres du candidat. Renvoie (refus ou None, verdict à inscrire, ce qui va au journal)."""
     from outils import essais, score
-    etape, infos = tour["etape"], {}
+    etape, infos = tour["etape"], score.compte_de(tour.get("indice"))
     champion, venu_de = champion_de_depart(etat, etape)
     propre = venu_de == etape
     if premier:
@@ -897,6 +909,10 @@ def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[s
         _noter_jugement(tour, infos, empreinte, "refuse" if refus else "notee")      # un échec : la liste est notée, rien d'autre
         return None, v, infos
     if reprise:
+        if champion.get("indice") not in (None, infos["indice"]):          # le champion garde l'indice sous lequel il a été couronné
+            if infos["indice"] is not None:
+                return refuser(f"le champion repris est sur l'indice {champion['indice']}, le tour est ouvert sur {infos['indice']}.")
+            infos.update(score.compte_de(champion["indice"]))
         _liste_du_champion(champion)                 # sa liste et celle de sa référence sont intactes
         return _depart(tour, infos, tr_c, champion, regard), DEPART, infos
     lignes = essais.lire()                           # avant la comparaison, qui s'inscrit au compteur
@@ -981,7 +997,7 @@ def _couronner(tour: dict, infos: dict, ancien: dict | None) -> dict:
     """Inscrit le nouveau champion de l'étape dans etat.json et son repère dans le compteur des essais (rendu : pour le défaire)."""
     from outils import essais
     reference = {"tour": tour["id"], "score": infos["score_apres"], "table": infos["candidat"], "sha256": infos["sha256_candidat"],
-                 "copie_table": tour["copie_table"]}
+                 "copie_table": tour["copie_table"], "indice": infos["indice"]}
     if tour["verdict"] == DEPART:
         reference = infos.get("reference") or reference          # une reprise garde la référence de l'étape précédente
     elif infos["par_departage"]:
@@ -991,7 +1007,7 @@ def _couronner(tour: dict, infos: dict, ancien: dict | None) -> dict:
         "tour": tour["id"], "verdict": tour["verdict"], "score": infos["score_apres"], "score_mesure": infos["score_mesure"],
         "rapport": tour["rapport"], "quand": tour["fin"], "idee": tour["idee"], "table": infos["candidat"], "sha256": infos["sha256_candidat"],
         "empreinte_table": infos["empreinte_table"], "copie_table": tour["copie_table"], "periode": infos["periode"],
-        "par_departage": infos["par_departage"], "reference": reference}
+        "indice": infos["indice"], "levier_max": infos["levier_max"], "par_departage": infos["par_departage"], "reference": reference}
     _ecrire_etat(etat)
     return essais.couronner(tour["etape"], infos["empreinte_table"], par_departage=infos["par_departage"])
 
@@ -1193,17 +1209,26 @@ def resume(etape: int | None = None) -> dict:
 def _regards_distincts(regards: list[dict], tours: list[dict]) -> int:
     """Regards sur la zone de contrôle. Le registre garde une ligne par relecture ; quand la machine à boucles rejuge la même
     liste dans le même tour (fermeture refusée puis reprise, un autre jour peut-être), rien de neuf n'est appris : un seul
-    regard. Toute autre relecture compte, y compris celle dont le motif imite celui de la boucle : le tour cité doit exister au
-    journal, à cette étape, et avoir jugé cette liste."""
+    regard. Celui dont le motif imite celui de la boucle compte : le tour cité doit exister au journal, à cette étape, et avoir
+    jugé cette liste. Les regards des juges de mérite au nom d'un champion comptent ensemble (`scelle.compter_regards`), à une
+    condition : son empreinte, entière, est celle d'une liste que la boucle a jugée à cette étape. Sinon, chacun compte."""
+    from outils import scelle
     juges = {(t["etape"], str(t["id"]), x["empreinte"][:12]) for t in tours for x in t.get("jugements") or []}
-    vus, autres = set(), 0
+    connues = {(t["etape"], sha) for t in tours for x in t.get("jugements") or [] for sha in (x["empreinte"], x.get("sha256"))} \
+        | {(t["etape"], t.get("sha256_candidat")) for t in tours if not t.get("candidat_non_juge")}
+
+    def champion_de(r: dict) -> str | None:
+        nom, sha = str(r.get("motif") or ""), r.get("empreinte")
+        return sha[:12] if isinstance(sha, str) and nom.startswith(f"champion {sha[:12]} : ") and (r.get("etape"), sha) in connues else None
+
+    vus, autres = set(), []
     for r in regards:
         x = MOTIF_DE_LA_BOUCLE.match(str(r.get("motif") or ""))
         if x and r.get("empreinte") is None and (r.get("etape"), *x.groups()) in juges:
             vus.add((r.get("etape"), *x.groups()))
         else:
-            autres += 1
-    return len(vus) + autres
+            autres.append(r)
+    return len(vus) + scelle.compter_regards(autres, champion_de)
 
 
 def compte_essais() -> dict:
@@ -1232,6 +1257,7 @@ def main() -> int:
     o.add_argument("--changement", default=None, help="ce qui a changé d'important (au moins 20 caractères) si l'approche a déjà échoué")
     o.add_argument("--reculs-acceptes", default=None, help="pourquoi le recul des mesures annoncées est le prix voulu de l'idée : s'écrit avant le test, jamais après")
     o.add_argument("--mesures-en-recul", nargs="+", default=None, choices=MESURES_SUIVIES, help=f"mesures qui ont le droit de reculer ({RECULS_MAX} au plus)")
+    o.add_argument("--indice", default=None, help="indice des listes d'ordres du tour (NAS100, USTEC, HK50...) : elles sont notées avec le levier de cet indice")
     o.add_argument("--sans-branche", default=None, help="raison pour laquelle ce tour n'a pas de branche git (ex. mesure sans changement de code)")
     f = sp.add_parser("fermer")
     f.add_argument("--id", type=int, required=True)
