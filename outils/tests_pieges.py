@@ -43,6 +43,7 @@ import importlib.util
 import io
 import json
 import marshal
+import pickle
 import shlex
 import shutil
 import subprocess
@@ -3505,32 +3506,9 @@ def _etape_3_honnete(t: Path, enregistrer) -> dict:
 
 
 @contextlib.contextmanager
-def _juges_en_memoire(t: Path):
-    """Un juge déjà lancé sur exactement les mêmes fichiers et réglages n'est pas relancé (les cas truqués ne changent souvent
-    qu'une pièce). La clé porte les réglages, l'empreinte de chaque fichier désigné, l'étape et les regards inscrits."""
-    garde: dict = {}
-
-    def signature(x):
-        if isinstance(x, dict):
-            return tuple((k, signature(v)) for k, v in sorted(x.items(), key=str))
-        if isinstance(x, (list, tuple)):
-            return tuple(signature(v) for v in x)
-        f = t / x if isinstance(x, (str, Path)) and len(str(x)) < 200 else None
-        return (str(x), empreintes.sha256(f)) if f is not None and f.is_file() else repr(x)
-
-    def memoriser(f, tout=False):
-        def appel(*a, **k):
-            fiche = {x.name: signature(json.loads(x.read_text(encoding="utf-8"))) for x in sorted((t / "rapports").glob("etape*/champion.json"))} if tout else None
-            regards = [x.get("motif") for x in scelle.lire_registre().get("regards_controle") or []]
-            etat = boucle.ETAT.read_bytes() if tout else b""
-            cle = (f.__module__, f.__name__, repr((signature(a), signature(k), fiche, regards, etat)))
-            if cle not in garde:
-                garde[cle] = f(*a, **k)
-            return json.loads(json.dumps(garde[cle], default=float)) if isinstance(garde[cle], dict) else garde[cle]
-        return appel
-
+def _lectures_en_memoire():
+    """La lecture du code d'un fichier (ses imports, ses pièges déclarés) ne dépend que de ses octets : elle n'est faite qu'une fois."""
     def par_contenu(f):
-        """La lecture du code d'un fichier (ses imports, ses pièges déclarés) ne dépend que de ses octets."""
         lus: dict = {}
 
         def appel(chemin=Path(__file__)):
@@ -3541,15 +3519,58 @@ def _juges_en_memoire(t: Path):
         return appel
 
     global noms_declares
-    lecteurs, empreintes._imports, noms_declares = (empreintes._imports, noms_declares), par_contenu(empreintes._imports), par_contenu(noms_declares)
+    sauve = empreintes._imports, noms_declares
+    empreintes._imports, noms_declares = par_contenu(empreintes._imports), par_contenu(noms_declares)
+    try:
+        yield
+    finally:
+        empreintes._imports, noms_declares = sauve
+
+
+@contextlib.contextmanager
+def _juges_en_memoire(t: Path):
+    """Un juge déjà lancé sur exactement les mêmes fichiers et réglages n'est pas relancé (les cas truqués ne changent souvent
+    qu'une pièce). La clé porte les réglages, l'empreinte de chaque fichier désigné, la fiche et les regards inscrits. Les tirages
+    des témoins, les plus longs, sont gardés à part : ils ne dépendent pas du nombre de variantes."""
+    garde: dict = {}
+
+    def signature(x):
+        if isinstance(x, dict):
+            return tuple((k, signature(v)) for k, v in sorted(x.items(), key=str))
+        if isinstance(x, (list, tuple)):
+            return tuple(signature(v) for v in x)
+        f = t / x if isinstance(x, (str, Path)) and len(str(x)) < 200 else None
+        return (str(x), empreintes.sha256(f)) if f is not None and f.is_file() else repr(x)
+
+    def memoriser(f, relance=False):
+        def appel(*a, **k):
+            if relance:                                               # reproduire : la fiche de l'étape et le champion couronné
+                fiche = t / f"rapports/etape{a[0]}/champion.json"
+                lu = json.loads(fiche.read_text(encoding="utf-8")) if fiche.is_file() else None
+                autour = signature(lu), repr((boucle.lire_etat().get("champions") or {}).get(str(a[0])))
+            else:
+                autour = sorted({str(x.get("motif")) for x in scelle.lire_registre().get("regards_controle") or []})
+            cle = (f.__module__, f.__name__, repr((signature(a), signature(k), autour)))
+            if cle not in garde:
+                garde[cle] = f(*a, **k)
+            return json.loads(json.dumps(garde[cle], default=float)) if isinstance(garde[cle], dict) else garde[cle]
+        return appel
+
+    def memoriser_les_tirages(f):
+        def appel(blocs, *a, **k):
+            cle = ("tirages", hashlib.sha256(pickle.dumps((a, k))).hexdigest())
+            if cle not in garde:
+                garde[cle] = f(blocs, *a, **k)
+            return garde[cle]
+        return appel
+
     sauve = [(m, n, getattr(m, n)) for m, n in ((temoin, "juger_fichiers"), (causalite, "juger_fichiers"), (rejouer_ticks, "juger_fichiers"), (stabilite, "juger"),
-                                                (reproduire, "reproduire"))]
+                                                (reproduire, "reproduire"), (temoin, "_tirer_sur")) if hasattr(m, n)]
     for m, n, f in sauve:
-        setattr(m, n, memoriser(f, n == "reproduire"))
+        setattr(m, n, memoriser_les_tirages(f) if n == "_tirer_sur" else memoriser(f, n == "reproduire"))
     try:
         yield garde
     finally:
-        empreintes._imports, noms_declares = lecteurs
         for m, n, f in sauve:
             setattr(m, n, f)
 
@@ -4212,7 +4233,12 @@ def _g_un_seul_verdict(t: Path, dossier: Path, sortie: Path) -> tuple[int, dict]
     # le bot ne plaît pas : un autre réglage est présenté pendant la même ouverture
     autre = t / "autre_epreuve"
     _pieces_de_l_epreuve(autre, distance=9)
-    code_2, texte_2 = _commande_du_juge(verdict_final, autre, "--sortie", t / "autre_verdict.json")
+    tirages, vrai = json.loads((dossier / "temoins.json").read_text(encoding="utf-8")) if (dossier / "temoins.json").exists() else {}, temoin.tirer
+    temoin.tirer = lambda *a, mode="", **k: verdict_final._lire_temoin(tirages.get(mode) or {})      # des tirages pris ailleurs : ce refus ne dépend pas d'eux
+    try:
+        code_2, texte_2 = _commande_du_juge(verdict_final, autre, "--sortie", t / "autre_verdict.json")
+    finally:
+        temoin.tirer = vrai
     seul = code_2 != 0 and "score =" not in texte_2 and not (t / "autre_verdict.json").exists() and scelle.lire_registre().get("verdict") == inscrit
     refus = scelle.lire_registre().get("nb_refus_verdict")
     shutil.rmtree(autre)
@@ -4643,14 +4669,15 @@ def _g_livraison() -> None:
 
 def pieges_portes() -> None:
     print("G. Empreintes, portes, verdict final, stabilité, reproductibilité, comparaison")
-    _g_empreintes()
-    _g_porte()
-    _g_verdict()
-    _g_epreuve_finale()
-    _g_reproductibilite()
-    _g_stabilite()
-    _g_comparaison()
-    _g_livraison()
+    with _lectures_en_memoire():
+        _g_empreintes()
+        _g_porte()
+        _g_verdict()
+        _g_epreuve_finale()
+        _g_reproductibilite()
+        _g_stabilite()
+        _g_comparaison()
+        _g_livraison()
 # ------------------------------------------------------------------ H. erreurs de cotation
 def pieges_cotation() -> None:
     print("H. Les erreurs de cotation")
