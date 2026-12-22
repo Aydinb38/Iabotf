@@ -3,13 +3,13 @@
 Projet ScalpIA. Fichier de sources pour l'étape 3 (réserve d'occasions de scalping) et l'étape 4 (modèle d'IA).
 Mis en forme le 22 décembre 2026.
 
-Ce fichier complète les fichiers de sources déjà présents dans ce dossier. Il réunit vingt-quatre angles de recherche, en dix-huit tours et deux passes (tours 1 à 6, puis 7 à 18). La liste courte, classée par blocs, est dans `docs/recherche/idees_etape3_complement.md`.
+Ce fichier complète les fichiers de sources déjà présents dans ce dossier. Il réunit vingt-six angles de recherche, en vingt-trois tours et trois temps (tours 1 à 6, tours 7 à 18, puis une reprise, tours 19 à 23). La liste courte, classée par blocs, est dans `docs/recherche/idees_etape3_complement.md`.
 
 ## Comment lire ce fichier
 
 - Rien n'a été complété de mémoire. Chaque idée renvoie à des sources qu'un chercheur a ouvertes. La colonne « Lu » dit ce qui a vraiment été lu : texte entier, extraits ou résumé seul.
 - Les chiffres sont ceux des auteurs, pas ceux du projet. Aucun n'est un résultat de test ScalpIA. Chaque idée doit être mesurée sur nos ticks.
-- **Fiches** : N001 à N256. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18. **Échecs** : numérotés de 1 à 1470, en section 4.
+- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). **Échecs** : numérotés de 1 à 1534, en section 4.
 - **Identifiants de source** : ANGLE-Tx-n, où Tx est le tour. Dans le texte d'une fiche, un renvoi court (« S7 », « T5-2 », « P3 ») désigne la source du même angle et du même tour. Exemple : « S7 » dans une fiche OPTIONS_FLUX du tour 1 veut dire OPTIONS_FLUX-T1-S7. « H1 », « LIQ-1 » et les codes du même genre renvoient aux fichiers déjà au projet.
 - **Contrôle** : un second lecteur a rouvert les sources de chaque idée gardée. Quand il a trouvé une erreur, la fiche donne le texte corrigé. Ses remarques disent aussi ce qui est ajouté par le chercheur et non testé par la source.
 - **Blocs** : A mesures et décision ; B réservoirs d'occasions fréquentes ; C contexte ; D règles à peu de trades par jour ; E témoins négatifs ; F garde-fous. Ce classement est le nôtre, pas celui des sources.
@@ -17,7 +17,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 ## L'essentiel en dix points
 
-1. **Aucune des 256 idées n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
+1. **Aucune des 258 idées n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
 2. **Le cas le mieux prouvé est aussi l'un des plus rares.** Vendre UK100 avant l'enchère les jours de révision d'indices tient après frais, en réserve et sur les ticks d'un vrai courtier, mais il n'y a qu'environ 8 dates par an (N001).
 3. **La taille du mouvement se prévoit, le sens presque pas.** Exemples : la décision de la Banque du Japon agrandit le mouvement sans donner de sens (N167) ; l'activité avant un saut renseigne sur la suite de la volatilité, pas sur le prix (N202) ; le profil des trois jours d'avant annonce l'amplitude du jour (N083).
 4. **Le coût décide.** Une même recherche garde 53 candidats avec un coût constant et 3 avec le vrai spread de chaque heure ; ces 3 ont ensuite échoué (échec 731). Sur JP225, le spread change deux fenêtres gagnantes en fenêtres perdantes (échec 364). Aux heures creuses, il pèse 4 à 5 fois plus lourd face à l'amplitude sur US100 et US30 (échec 1371).
@@ -26,13 +26,13 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 7. **La vente est plus faible que l'achat, et le miroir n'est pas acquis.** Les miroirs vendeurs du NYSE TICK et de l'IBS échouent (échec 755, échec 756) ; un double sommet vendu fait pire que des ventes au hasard (échec 214). Il faut mesurer chaque sens à part.
 8. **Un fort taux de gagnants ne prouve rien.** 95 % de gagnants sur 2 425 trades du DAX et une perte de 42 966 livres (échec 421) ; 85,7 % sur le Nasdaq et une perte de 60 664 $ (échec 145). Le taux vient surtout de la distance entre stop et cible.
 9. **Les bons témoins éliminent presque tout.** Un niveau au hasard tient presque aussi souvent qu'un vrai niveau (N057, échec 227). Une chaîne de calcul qui gagne aussi sur un marché au hasard a fait retirer d'anciens résultats (échec 730). Une erreur de file d'ordres a fabriqué un t de 19,57, devenu −23,99 une fois corrigée (échec 775). La même règle peut changer de signe selon la minute où commencent les barres (échec 1005), et un pivot dessiné après coup passe de 68 % à 50 % de gagnants quand on attend sa confirmation (échec 1388).
-10. **La recherche s'est arrêtée au plafond, pas par épuisement.** La première passe a buté sur 6 tours, la seconde sur 18. À la fin, deux angles restaient actifs. Des moteurs de recherche étaient à court de crédits ou de quota dès la fin du tour 3, et presque tout le temps aux tours 7 à 13. Les tours 7 à 18 ajoutent 37 idées, la plupart à preuve faible. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
+10. **La recherche s'est arrêtée sur sa règle d'épuisement, au tour 23. Ce n'est pas une preuve qu'il ne reste rien.** Les deux premières passes avaient buté sur leur plafond (6 tours, puis 18), souvent avec des moteurs de recherche à court de crédits ou de quota. Le tour 18 s'est fait sans aucun moteur et ne compte pas. La reprise, avec une recherche web qui marchait, n'ajoute que 2 idées en cinq tours, très faiblement prouvées (N257, N258), contre 219 puis 37 avant. Les deux derniers tours n'avaient que deux angles, puis un, et sept angles se sont fermés sans recherche web correcte. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
 
 ---
 
 ## 1) Sources lues
 
-3140 lectures, pour 2761 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18. Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Au moins 188 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
+3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
 
 
 ### Ouvertures, fermetures et gaps
@@ -52,13 +52,13 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T1-11 | 7th Opening Candle | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/seventh-candle-trend-day | praticien | page entière |
 | OUVERTURES-T1-12 ; FOULE_PARTICULIERS-T3-17 | Is the Pre-Market Fade Dying | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/pre-low-fade-crowding-refuted | praticien | page entière |
 | OUVERTURES-T1-13 ; OUVERTURES-T5-26 | SPY Opening-Auction Imbalance | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/spy-opening-auction-imbalance-no-edge | praticien | page entière ; pages QQQ et enchères de clôture : résumé de liste seulement // Page, relevé détaillé |
-| OUVERTURES-T1-14 ; LEAD_LAG_TICKS-T1-12 ; SAISONNALITE_REGIMES-T1-3 | 897,000 Tests, About 150 Pattern Families | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/fresh-scan-150-pattern-families | praticien | page entière et début de la liste des recherches // Les 18 000 premiers caractères environ // Page entière avec ajouts jusqu'au 17/11/2026 |
+| OUVERTURES-T1-14 ; LEAD_LAG_TICKS-T1-12 ; SAISONNALITE_REGIMES-T1-3 ; POUSSEES_FABRIQUEES-T21-12 | 897,000 Tests, About 150 Pattern Families | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/fresh-scan-150-pattern-families | praticien | page entière et début de la liste des recherches // Les 18 000 premiers caractères environ // Page entière avec ajouts jusqu'au 17/11/2026 // résumé de l'outil ; déjà au projet |
 | OUVERTURES-T1-15 ; LEAD_LAG_TICKS-T3-14 ; PAR_INDICE-T3-1 | SMI, CAC, CA60 index expansion | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/smi-cac-ca60-index-expansion | praticien | page entière // page entière, avec les notes de correction // Page entière. Déjà citée par d'autres angles du projet. |
 | OUVERTURES-T1-16 ; LEAD_LAG_TICKS-T5-12 | Dow price weighting and calendar ; Turn-of-the-month | Krüger T. | 2026 | https://kruegeralgorithms.com/en/research/dow-price-weighting-and-calendar | praticien | environ 8 000 premiers caractères de chacune des deux pages (l'autre : /en/research/month-end-effect) // page entière, à travers un outil qui la résume |
 | OUVERTURES-T1-17 ; OPTIONS_FLUX-T3-13 | Recherche quantitative Euronext sur l'enchère de clôture | Comperot | 2021 | https://www.euronext.com/en/media/4008/download | place de marché | extrait seulement // Extraits, dont la figure 13 et son texte |
 | OUVERTURES-T1-18 ; HEURES_CREUSES-T4-2 | Market Return Around the Clock | Bondarenko, Muravyev | 2020 (version de travail) | https://portal.northernfinanceassociation.org/viewp.php?n=2240010836 | document de travail | résumé et larges extraits // Introduction, sections 3.2-3.3, 4 et début de 5. Le projet n'en avait qu'un extrait. |
 | OUVERTURES-T1-19 ; HEURES_CREUSES-T4-1 | The Overnight Drift | Boyarchenko, Larsen, Whelan | 2022 (révision) | https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf | banque centrale | extraits (résultat principal, tableau I commenté, partie coûts) // Sections III.B-F, IV.B-D et tableaux IV à IX. Adresse déjà connue du projet, parties nouvelles. |
-| OUVERTURES-T1-20 ; HEURES_CREUSES-T5-14 ; PAR_INDICE-T16-4 | Modèle AMD / ICT sur le NQ | Taylor V. | 2026 | https://arxiv.org/abs/2610.35887 | prépublication | texte entier (déjà cité dans un autre fichier du projet) // Texte entier // texte entier |
+| OUVERTURES-T1-20 ; HEURES_CREUSES-T5-14 ; PAR_INDICE-T16-4 ; TRANSFERT_DEVISES_OR-T20-7 | Modèle AMD / ICT sur le NQ | Taylor V. | 2026 | https://arxiv.org/abs/2610.35887 | prépublication | texte entier (déjà cité dans un autre fichier du projet) // Texte entier // texte entier // pages 1 à 23 ; déjà au projet |
 | OUVERTURES-T1-21 ; ZONE_DE_BRUIT-T1-19 ; SAISONNALITE_REGIMES-T1-26 | Intraday momentum in futures markets | Alm / Majorin | 2025 | https://aaltodoc.aalto.fi/handle/123456789/134392 | mémoire | résumé seul (texte à accès restreint) // résumé seul |
 | OUVERTURES-T1-22 | Larry Williams' Oops Pattern on ES Futures | Rip Backtest | 2026 | https://ripbacktest.com/posts/larry-williams-oops-pattern-es-futures/ | praticien, règles écrites avant le test | sections 00 à 08 et début de la suite |
 | OUVERTURES-T1-23 ; ZONE_DE_BRUIT-T5-21 | ICT Judas Swing Backtest on NQ Futures | Rip Backtest | 2026 | https://ripbacktest.com/posts/ict-judas-swing-strategy-nq/ | praticien, règles écrites avant le test | sections 00 à 10 et début de la suite // Presque toute la page ; déjà connue du dossier, chiffres ajoutés |
@@ -134,7 +134,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T3-18 | 簡單方法 Long & Short 恆指期貨 (短期動能反轉) | 阿程量化交易 | 2024 | https://doujinstars.com/post/YTQ1NDJjLTM0Nzk5MjI=/23493/patreon/%e9%98%bf%e7%a8%8b%e9%87%8f%e5%8c%96%e4%ba%a4%e6%98%93 | blog | Page de reprise entière ; tableau de résultats en image, illisible |
 | OUVERTURES-T3-19 | Billet Nikkei : reprendre le sens de la nuit précédente | minamigyotoku２ | 2024 | https://minamigyotoku.livedoor.blog/archives/1225954.html | blog | Texte ; tableau en image illisible |
 | OUVERTURES-T3-20 | Holding the FTSE to the US Close | Krüger Algorithms | 2026 | https://kruegeralgorithms.com/en/research/ftse-hold-to-us-close | blog | Presque entier |
-| OUVERTURES-T3-21 ; PAR_INDICE-T1-S2 | 日経の夜は、日中の向きに7割伸びる | まるこ | 2026 | https://note.com/marukopon/n/n1a7f125492f8 | blog | Partie gratuite ; adresse déjà connue du projet // Partie gratuite |
+| OUVERTURES-T3-21 ; PAR_INDICE-T1-S2 ; OUVERTURES-T19-8 | 日経の夜は、日中の向きに7割伸びる | まるこ | 2026 | https://note.com/marukopon/n/n1a7f125492f8 | blog | Partie gratuite ; adresse déjà connue du projet // Partie gratuite // partie gratuite |
 | OUVERTURES-T3-22 ; HEURES_CREUSES-T16-9 | Séances de jour et de nuit du Nikkei 225 futures | Yusuke Iwamoto | 2020 | https://kabu.com/kabuyomu/money/245.html | article de courtier | Entier // Résumé, conditions et chiffres cités, par l'outil de lecture. |
 | OUVERTURES-T3-23 | Heures d'activité du Nikkei | trader-knowledge.site | 2021 | https://trader-knowledge.site/nikkei-ituugoku-bora/ | blog | Texte |
 | OUVERTURES-T3-24 | Overnight trading strategies | Milliman | 2024 | https://media.milliman.com/v1/media/edge/images/millimaninc5660-milliman6442-prod27d5-0001/media/Milliman/PDFs/2024-Articles/3-28-24_Overnight-trading-strategies.pdf | étude | Extraits des sections 2, 3.1 et 3.4 |
@@ -153,7 +153,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T4-6 ; TENDANCE_LIQUIDITE-T6-1 | 台指期 AI 量化交易研究全書 | course.aaa-info.club | vers 2026 | https://course.aaa-info.club/books/tx-quant-research/index.html | livre en ligne | Chapitre 25 (séance du soir) en entier ; extraits des chapitres 1, 19 et 24 // Ch. 4 à 7 ; sections 1.1-1.2, 10.1-10.4, 11.1-11.3, 12.5, 21.1, 21.5, 22.1, 22.3, 24.1-24.4, 26.1-26.3, 27.1-27.3 ; annexes C.1 et D.3. URL déjà vue en partie au tour 4 sur d'autres chapitres. |
 | OUVERTURES-T4-7 | Pricing the DAX Future | Stefan Schlamp | 2026 | https://www.linkedin.com/pulse/pricing-dax-future-stefan-schlamp-iroke | article professionnel | Article en entier ; figures non vues |
 | OUVERTURES-T4-8 | Where Are Prices Made? | Stefan Schlamp | vers 2023 | https://www.linkedin.com/posts/stefanschlamp_eurex-xetra-xetra-activity-7025122824113545216-6rq4 | message professionnel | Message en entier ; figure non vue |
-| OUVERTURES-T4-9 | The price continuity, return and volatility spillover effects of regular and after-hours trading | Chiu, Chang, Hsiao, Chiou | 2024 | https://pmc.ncbi.nlm.nih.gov/articles/PMC10927114 | article scientifique | Extraits : résultats, tableaux 2 à 4, conclusion |
+| OUVERTURES-T4-9 ; POUSSEES_FABRIQUEES-T22-9 | The price continuity, return and volatility spillover effects of regular and after-hours trading | Chiu, Chang, Hsiao, Chiou | 2024 | https://pmc.ncbi.nlm.nih.gov/articles/PMC10927114 | article scientifique | Extraits : résultats, tableaux 2 à 4, conclusion // Via l'outil ; rien d'utile au sujet |
 | OUVERTURES-T4-10 ; LEAD_LAG_TICKS-T4-5 ; HEURES_CREUSES-T4-10 | When do returns come from? An analysis of the overnight effect | Hamish Seegopaul (STOXX) | 2025 | https://stoxx.com/when-do-returns-come-from-an-analysis-of-the-overnight-effect-in-equities-trading/ | étude d'un fournisseur d'indices | Article en entier ; figures non vues // Toute la page // Texte entier ; graphiques non vus. |
 | OUVERTURES-T4-11 | Sniping to Manipulate Closing Prices in Call Auctions | Wing Suen, Kam-Ming Wan | non relevée | https://www.hiebs.hku.hk/wp-content/uploads/2020/09/wp1200.pdf | document de travail | Extraits : méthode et tableau 4 |
 | OUVERTURES-T4-12 | Effet de l'enchère de clôture à la Bourse de Hong Kong (résumé officiel) | Chan, Yao | 2021 | https://www.aof.org.hk/docs/default-source/hkimr/applied-research-papers/yao_summary.pdf?sfvrsn= | résumé d'étude | Résumé officiel en entier ; pas l'étude complète |
@@ -214,7 +214,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T6-20 | DAX Futures Trading: strategies live since 2017 | Unger Academy | non relevé | https://ungeracademy.com/blog/dax-futures-trading-get-the-best-out-of-it-with-these-strategies-live-since-2017 | praticien | Transcription, partie sur le biais de nuit ; figures non vues |
 | OUVERTURES-T6-21 | Trading DAX Futures: 122 000 EUR in 2 Years | Unger Academy | non relevé | https://ungeracademy.com/blog/trading-dax-futures-eur122-000-in-2-years-with-these-strategies-explanation-rules | praticien | Transcription, règles et chiffres ; figures non vues |
 | OUVERTURES-T6-22 | Mean Reverting and Bias Strategies on DAX | Unger Academy | non relevé | https://ungeracademy.com/blog/mean-reverting-and-bias-strategies-on-dax-refine-your-portfolio | praticien | Transcription, partie sur le biais ; aucun chiffre |
-| OUVERTURES-T6-23 | Two Strategies on DAX: bias and reversal | Unger Academy | non relevé | https://ungeracademy.com/blog/two-strategies-on-dax-with-remarkable-performance-since-2017-bias-and-reversal | praticien | Transcription ; aucun chiffre dans le texte |
+| OUVERTURES-T6-23 ; COTE_VENTE-T19-3 | Two Strategies on DAX: bias and reversal | Unger Academy | non relevé | https://ungeracademy.com/blog/two-strategies-on-dax-with-remarkable-performance-since-2017-bias-and-reversal | praticien | Transcription ; aucun chiffre dans le texte // transcription entière ; graphiques non vus |
 | OUVERTURES-T6-24 ; PRATIQUE-T13-12 | DAX Systematic Trading: How Two Bias Strategies Generated 90 000 EUR in One Month | Unger Academy | 2025 | https://ungeracademy.com/blog/dax-systematic-trading-how-two-bias-strategies-generated-eur90-000-in-one-month | praticien | Article entier ; figures non vues // début de la page |
 | OUVERTURES-T6-25 | Does NQ break both ends of the premarket hour more on Mondays? | ThinRidge | 2026 | https://thinridge.io/nq-monday-double-break | mesure | Page presque entière, tableaux compris |
 | OUVERTURES-T6-26 | Does NQ fill the gap? | ThinRidge | 2026 | https://thinridge.io/nq-gap-fill | mesure | Début : résumé et premiers tableaux |
@@ -318,7 +318,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T13-16 | Opening Range Breaks That Actually Pay | – | 2026 | https://www.vortexcapitalgroup.com/insights/the-09-30-09-45-auction-opening-range-breaks-that-actually-pay | article commercial | résumé de l'outil |
 | OUVERTURES-T13-17 | Singapore & Hong Kong: the 21:30 open routine | – | 2026 | https://www.vortexcapitalgroup.com/insights/singapore-and-hong-kong-session-plan-turning-the-21-30-open-into-a-repeatable-desk-routine | article commercial | résumé de l'outil |
 | OUVERTURES-T13-18 | Gap-Trading (allemand) | – | 2026 | https://marcelgautsche.de/insights/gap-trading.html | blog | résumé de l'outil ; chiffres dits illustratifs |
-| OUVERTURES-T13-19 | Wird das GAP geschlossen? (allemand) | Andreas Bernstein | 2017 | https://trading-treff.de/wissen/wird-das-gap-geschlossen | article | résumé de l'outil |
+| OUVERTURES-T13-19 ; TENDANCE_LIQUIDITE-T19-5 | Wird das GAP geschlossen? (allemand) | Andreas Bernstein | 2017 | https://trading-treff.de/wissen/wird-das-gap-geschlossen | article | résumé de l'outil // page par l'outil de lecture ; source déjà au projet ; le taux de 90 % cité vient du Nasdaq100 (1985-2002), pas du DAX |
 | OUVERTURES-T16-1 | The Strategy Vault (catalogue de stratégies testées) | EdgeTape | 2026 | https://edgetape.io/research/library | test publié par un site commercial | Page HTML téléchargée : texte du tableau des 104 stratégies et des familles ; énoncé détaillé de quelques règles seulement |
 | OUVERTURES-T16-2 | EdgeTape Research (AND-gate, carte de biais, journal en direct) | EdgeTape | 2026 | https://edgetape.io/research | test publié par un site commercial | Page HTML téléchargée ; lus : AND-gate, carte de biais, journal en direct, début des échecs |
 | OUVERTURES-T16-3 | NQ gap fill | EdgeTape | – | https://edgetape.io/nq/gap-fill | article de praticien | Résumé automatique de l'outil de lecture |
@@ -333,7 +333,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T17-6 | A note on stocks opening price gaps for Brazil | Araujo, Barbedo, Costa, Baruque | 2026 | https://periodicos.fgv.br/rbe/article/download/94803/90806 | article de revue | résumé, introduction, début de la méthode ; sur des actions, sans entrée intrajournalière |
 | OUVERTURES-T17-7 | Transcriptions d'entretiens avec Scott Andrews (gaps) | MoneyShow / Scott Andrews | – | https://www.moneyshow.com/articles/videotranstr-28715/ | entretien | résumé de l'outil de deux transcriptions (28715 et 28843) ; aucun chiffre par zone |
 | OUVERTURES-T17-8 | Midnight Open Retracement | LuxAlgo | – | https://br.tradingview.com/script/2Q6FR6pq-Midnight-Open-Retracement-LuxAlgo/ | script commercial | résumé de l'outil ; idée déjà au dossier et réfutée |
-| OUVERTURES-T17-9 | Journal de trading Nikkei mini | wavesoft | – | https://ameblo.jp/wavesoft/entry-12960866913.html | blog | résumé de l'outil ; rien d'exploitable |
+| OUVERTURES-T17-9 ; VWAP_EXCES-T19-10 | Journal de trading Nikkei mini | wavesoft | – | https://ameblo.jp/wavesoft/entry-12960866913.html | blog | résumé de l'outil ; rien d'exploitable // page, via l'outil de résumé |
 | OUVERTURES-T17-10 ; FABRICATION_PRIX-T16-13 | The Market that Never Sleeps | – | – | https://sywbdt.substack.com/p/the-market-that-never-sleeps | billet de blog | résumé de l'outil ; aucun chiffre // extraction ; aucun test |
 | OUVERTURES-T18-1 ; TENDANCE_LIQUIDITE-T16-13 | First-hour range on ES, NQ, YM, RTY (quatre pages) | Thinridge (Edgeproof LLC) | 2026 | https://thinridge.io/s/first-hour-range-nq | test de praticien | Texte extrait des pages /s/first-hour-range-es, -nq, -ym, -rty : verdict, règle, résultats par période, côtés, jours de semaine ; tableau par année et coûts pour ES et NQ. Pas la page entière. // environ 3 500 premiers caractères |
 | OUVERTURES-T18-2 | Friday-only opening range breakout (TR-26-0005) | Thinridge | 2026 | https://thinridge.io/tr-26-0005 | rapport de backtest | Passages sur la règle, les frais et le tri par jour de semaine. |
@@ -348,12 +348,24 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T18-11 | Gap Fill Statistics for Five Index Futures: 18,650 Sessions | Perfiltrade SpA | 2026 | https://www.perfiltrade.com/en/learn/gap-fill-statistics-five-index-futures | statistiques de praticien | Texte de la page (début et fin, avec tableaux). Déjà ouverte en résumé par un autre angle. |
 | OUVERTURES-T18-12 | Expiry week: the roll has moved later | TraderInput | 2026 | https://traderinput.com/research/expiry-week/ | statistiques de praticien | Début de page et passage sur le vendredi d'échéance. |
 | OUVERTURES-T18-13 ; TENDANCE_LIQUIDITE-T18-5 | Previous day high breakout backtest on NQ and ES | CE Market Solutions | 2026 | https://cemarketsolutions.com/research/strategies/previous-day-high-breakout | test de praticien | Résumé, règle et tableau de résultats. // page via l'outil (tableau) et lignes du texte |
+| OUVERTURES-T19-2 | Rapport Ichikawa sur la position du Nikkei après la SQ majeure (japonais) | – | 2025 | https://www.smd-am.co.jp/market/ichikawa/2025/03/irepo250317/ | rapport de gestionnaire | page via l'outil, sans le graphique |
+| OUVERTURES-T19-3 ; POUSSEES_FABRIQUEES-T22-3 | SQ fantôme : comportement ensuite (japonais) | – | – | https://jioinc.jp/investleaders/?p=784 | site praticien | page via l'outil ; graphiques non lus // Page via l'outil de résumé ; tableaux en images non lus |
+| OUVERTURES-T19-4 | Article sur la SQ fantôme (japonais) | – | 2019 | https://media.moneyforward.com/articles/3118?page=2 | presse | page 2 seule, phrases citées |
+| OUVERTURES-T19-5 | Valeurs SQ du Nikkei (japonais) | – | – | https://stock-marketdata.com/sq.html | site de données | page via l'outil |
+| OUVERTURES-T19-6 | Test du rallye de Noël sur indices CFD MT5 (japonais) | bright_vole7587 | – | https://note.com/bright_vole7587/n/nf6d6075f52f0 | blog avec test | page via l'outil |
+| OUVERTURES-T19-13 | Mémoire sur le day trading des futures de Taïwan (chinois) | – | 2009 | https://etds.lib.tku.edu.tw/ETDS/Home/Detail/U0002-2506200914104900 | mémoire | notice et résumés |
+| OUVERTURES-T19-14 | DAX mi-séance, plus bas de la veille et bandes (allemand) | S.-E. Bouhmidi | 2026 | https://www.ig.com/de/nachrichten-und-trading-ideen/dax-aktuell-vortagstief-bouhmidi-baender-mittag-update-260617 | note de courtier | page via l'outil |
+| OUVERTURES-T19-15 | Trading Hours and Price Efficiency: The Case of Hong Kong | Cai, Li, Lian | 2018 | https://www.scirp.org/journal/PaperDownload.aspx?paperID=89032 | revue | résumé, données et conclusion (extraits) ; hors champ |
+| OUVERTURES-T20-1 | Trading Before a Committed Rebalance (annexe U : mouvements autour de la clôture) | K. Qureshi | 2026 | https://arxiv.org/abs/2611.25762 | prépublication | Pages 1, 26, 28-29 et 67-82 par l'outil de lecture, sections U.1-U.2 en texte converti. La partie théorique n'est pas lue. |
+| OUVERTURES-T20-3 | After-Hours Trading (horaires des futures HSI) | HKEX | 2026 | https://www.hkex.com.hk/Services/Trading/Derivatives/Overview/Trading-Mechanism/After-Hours-Trading?sc_lang=en | page de bourse | La page, via l'outil de lecture. |
+| OUVERTURES-T20-4 | Price Dynamics and Liquidity in Financial Markets | L. C. Larsen | 2024 | https://research-api.cbs.dk/ws/files/110459755/lars_christian_larsen_phd_series_44_2024.pdf | thèse (CBS) | Résumé, début de l'introduction et recherche par mots. Aucune idée tirée. |
+| OUVERTURES-T20-5 | Essays in Financial Intermediation and Climate Economics | J. Terstegge | 2025 | https://research-api.cbs.dk/ws/files/115326875/julian_terstegge_phd_series_14_2025.pdf | thèse (CBS) | Résumé et recherche par mots. Aucune idée nouvelle. |
 
 ### Zone de bruit et élan de séance
 
 | Identifiant | Titre | Auteurs | Année | Adresse | Genre | Lu |
 |---|---|---|---|---|---|---|
-| ZONE_DE_BRUIT-T1-1 ; PRATIQUE-T1-15 | NasdaqBacktests (réplication d'une règle M5 sur NAS100) | Darthh | 2026 | https://github.com/Darthh/NasdaqBacktests | dépôt de code | README, 35 000 premiers caractères ; code non lu // 13 000 premiers caractères du README ; pas le code |
+| ZONE_DE_BRUIT-T1-1 ; PRATIQUE-T1-15 ; TRADE_EN_COURS-T21-8 | NasdaqBacktests (réplication d'une règle M5 sur NAS100) | Darthh | 2026 | https://github.com/Darthh/NasdaqBacktests | dépôt de code | README, 35 000 premiers caractères ; code non lu // 13 000 premiers caractères du README ; pas le code // README et backtest.py |
 | ZONE_DE_BRUIT-T1-2 | Noise Band Trend | Bryant (The Trade Method) | 2026 | https://thetrademethod.com/setups/noise-band-trend.html | test indépendant | page entière |
 | ZONE_DE_BRUIT-T1-3 | Costs First: A Locked-Rule Test of 179 Publicly Circulated Short-Horizon Trading Rules (SSRN 7773300), par une fiche de lecture | S. Serfaty ; fiche Open Family Office | 2026 | https://open-familyoffice.com/research/literature/costs-first-locked-rules.html | fiche d'un document de travail | fiche de lecture seulement ; le papier lui-même n'a pas été lu |
 | ZONE_DE_BRUIT-T1-4 | Larry Williams volatility breakout strategy | A. Loboda | 2026 | https://s4u.pro/en/larry-williams-volatility-breakout-strategy/ | test indépendant | article, sauf fin de galerie et questions-réponses |
@@ -364,11 +376,11 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | ZONE_DE_BRUIT-T1-9 | Trend Trio Strategy: 3 Free Trend Indicators Tested | Bryant (The Trade Method) | 2026 | https://thetrademethod.com/setups/trend-trio.html | test indépendant | page entière |
 | ZONE_DE_BRUIT-T1-10 | Hurst + Autocorrelation Breakout | Bryant (The Trade Method) | 2026 | https://thetrademethod.com/setups/hurst-exponent-strategy.html | test indépendant | larges extraits |
 | ZONE_DE_BRUIT-T1-11 ; PAR_INDICE-T3-18 | Dual Thrust, ATR, R-Breaker et Hans123 sur futures financiers chinois | Orient Futures (东证期货) | 2017 | https://bigquant.com/papers/ddffd688-c6d3-4276-abee-4add5e8a388f | rapport de courtier | fiche détaillée entière ; PDF non lu // Long extrait |
-| ZONE_DE_BRUIT-T1-12 | nq-intraday-breakout | G. Brusco | 2025 | https://github.com/giovannibrusco/nq-intraday-breakout | dépôt de code | README ; code non lu |
+| ZONE_DE_BRUIT-T1-12 ; TRADE_EN_COURS-T21-4 | nq-intraday-breakout | G. Brusco | 2025 | https://github.com/giovannibrusco/nq-intraday-breakout | dépôt de code | README ; code non lu // README et docs/bias-audit.md entiers |
 | ZONE_DE_BRUIT-T1-14 | ORB 08:45-09:00 sur mini-Nikkei (japonais) | kei22 | 2026 | note.com, article nc9e5b4e0a46f (adresse complète dans les notes du tour 1 : elle contient un nom d’outil d’IA) | article de blog | partie gratuite seulement |
-| ZONE_DE_BRUIT-T1-16 | Rendement de nuit et retournement du matin, futures Nikkei et TOPIX | Miwa | 2017 | https://www.abef.jp/conf/2017/common/doc/oral/07_C1_PR0002.pdf | communication de congrès | larges extraits |
+| ZONE_DE_BRUIT-T1-16 ; VWAP_EXCES-T19-1 | Rendement de nuit et retournement du matin, futures Nikkei et TOPIX | Miwa | 2017 | https://www.abef.jp/conf/2017/common/doc/oral/07_C1_PR0002.pdf | communication de congrès | larges extraits // texte entier ; déjà au projet |
 | ZONE_DE_BRUIT-T1-17 ; ZONE_DE_BRUIT-T2-17 ; VWAP_EXCES-T2-S18 ; REFUTATIONS-T3-S19b | Périodicité intrajournalière du rendement, de la volatilité et du volume des futures Nikkei 225 (japonais) | T. Watanabe | 2018 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/nlsgeu000002x3xv-att/rerk1811.pdf | rapport de Bourse | extraits // Texte, graphiques non vus // Texte presque entier. // texte lu, graphiques non vus |
-| ZONE_DE_BRUIT-T1-18 ; IA_SELECTION-T1-10 | Risks 12(11) 180, momentum intrajournalier SPY et QQQ | Zhang et Hua | 2024 | https://www.mdpi.com/2227-9091/12/11/180 | article de revue | texte presque entier (sections 1 à 6) ; ni les tableaux en image ni la section 2022-2024 // Résumé, sections 1 à 5, conclusion et tableau 5 en extrait. |
+| ZONE_DE_BRUIT-T1-18 ; IA_SELECTION-T1-10 ; OUVERTURES-T20-2 | Risks 12(11) 180, momentum intrajournalier SPY et QQQ | Zhang et Hua | 2024 | https://www.mdpi.com/2227-9091/12/11/180 | article de revue | texte presque entier (sections 1 à 6) ; ni les tableaux en image ni la section 2022-2024 // Résumé, sections 1 à 5, conclusion et tableau 5 en extrait. // Résumé détaillé produit par l'outil de lecture. Tableau 4 tronqué. Tableau A2 (2022-2024) non lu de façon sûre. |
 | ZONE_DE_BRUIT-T1-20 | IJFS 14(2) 47, volume d'ouverture et dernière demi-heure, CSI 300 | Yang et He | 2026 | https://www.mdpi.com/2227-7072/14/2/47 | article de revue | résumé et larges extraits |
 | ZONE_DE_BRUIT-T1-21 | JRFM 15(11) 523, momentum intrajournalier KOSPI | Lai et al. | 2022 | https://www.mdpi.com/1911-8074/15/11/523 | article de revue | résumé et extraits |
 | ZONE_DE_BRUIT-T1-23 | Market time-series reversal: evidence from China's market | Xiang, Luo, Yu | 2025 | https://journals.vilniustech.lt/index.php/TEDE/article/view/22634 | article de revue | résumé seul |
@@ -479,8 +491,8 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | ZONE_DE_BRUIT-T6-21 | Robots Noise Band, UK100 et Session Open Momentum | QuantLab | 2026 | https://api-quantlab.com/algorithmen/noise-band | pages de vente | Parties publiques ; règles masquées |
 | ZONE_DE_BRUIT-T6-22 | Concretum, articles payants | Concretum Group | 2026 | https://concretumgroup.com | site, aperçus | Aperçus gratuits seulement |
 | ZONE_DE_BRUIT-T6-23 | IPDA CE, fourteen-year replay (or) | Curupira | 2026 | https://curupira.dev/blog/ipda-ce-fourteen-year-replay | site, backtest | Article ; porte sur l'or |
-| ZONE_DE_BRUIT-T6-24 | The opening-range breakout paper, replicated on five indices: gross reproduced, net zero | Timon-pascal Krueger | 2026 | https://www.mql5.com/en/blogs/post/776235 | blog | Article de blog entier ; même étude que le PDF déjà cité au projet |
-| ZONE_DE_BRUIT-T7-1 ; COTE_VENTE-T14-5 | Momentum intrajournalier du marché sur futures TAIEX (déjà au projet) | I-Chih Liu | 2019 | https://tdr.lib.ntu.edu.tw/handle/123456789/21539 | mémoire | Résumé seul, rendu par outil // notice et résumé seuls |
+| ZONE_DE_BRUIT-T6-24 ; COTE_VENTE-T20-10 ; TRADE_EN_COURS-T21-12 | The opening-range breakout paper, replicated on five indices: gross reproduced, net zero | Timon-pascal Krueger | 2026 | https://www.mql5.com/en/blogs/post/776235 | blog | Article de blog entier ; même étude que le PDF déjà cité au projet // compte rendu de la page ; déjà au projet // page via l'outil ; rien sur l'angle |
+| ZONE_DE_BRUIT-T7-1 ; COTE_VENTE-T14-5 ; OUVERTURES-T19-9 | Momentum intrajournalier du marché sur futures TAIEX (déjà au projet) | I-Chih Liu | 2019 | https://tdr.lib.ntu.edu.tw/handle/123456789/21539 | mémoire | Résumé seul, rendu par outil // notice et résumé seuls // résumé seul |
 | ZONE_DE_BRUIT-T7-2 | Does intraday time-series momentum exist in Chinese stock index futures market? | Li, Shen, Wang, Zhang | 2020 | https://ideas.repec.org/a/eee/finlet/v35y2020ics1544612319304337.html | revue | Résumé seul, rendu par outil ; aucun chiffre |
 | ZONE_DE_BRUIT-T7-3 | Intraday Time-series Momentum: Evidence from China (matières premières, hors champ) | – | 2019 | https://ideas.repec.org/p/pra/mprapa/97134.html | document de travail | Résumé seul, rendu par outil |
 | ZONE_DE_BRUIT-T7-4 | Market Intraday Momentum Everywhere | S. Lammers | 2019 | https://thesis.eur.nl/pub/51180/ | mémoire | Page et résumé, rendus par outil |
@@ -506,7 +518,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | ZONE_DE_BRUIT-T9-10 | noise-desk-backtest | n1conara | 2026 | https://github.com/n1conara/noise-desk-backtest | dépôt de code | README reformulé par l'outil |
 | ZONE_DE_BRUIT-T9-11 | orb-futures-research | r0zigiusz | 2026 | https://github.com/r0zigiusz/orb-futures-research | dépôt de code | README et docs/21 reformulés par l'outil |
 | ZONE_DE_BRUIT-T9-12 | H-002 intraday momentum on NQ | nqedgelab | 2026 | https://github.com/nqedgelab/nq-h002-intraday-momentum | dépôt de code | README reformulé |
-| ZONE_DE_BRUIT-T9-13 | mnq-intraday-momentum-backtest | dng-nguyn | 2026 | https://github.com/dng-nguyn/mnq-intraday-momentum-backtest | dépôt de code | README reformulé |
+| ZONE_DE_BRUIT-T9-13 ; TRADE_EN_COURS-T22-6 | mnq-intraday-momentum-backtest | dng-nguyn | 2026 | https://github.com/dng-nguyn/mnq-intraday-momentum-backtest | dépôt de code | README reformulé // README via l'outil (résumé) |
 | ZONE_DE_BRUIT-T9-14 | market-anomaly-replications | talalmalikllc-debug | 2026 | https://github.com/talalmalikllc-debug/market-anomaly-replications | dépôt de code | README reformulé |
 | ZONE_DE_BRUIT-T9-16 | intraday-momentum-replication | francesco-nicolo | 2026 | https://github.com/francesco-nicolo/intraday-momentum-replication | dépôt de code | README reformulé |
 | ZONE_DE_BRUIT-T9-17 | Pricing-the-Fill | js3872 | 2026 | https://github.com/js3872/Pricing-the-Fill | dépôt préenregistré | README reformulé |
@@ -531,7 +543,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | ZONE_DE_BRUIT-T13-11 | Habitudes des séances de Tokyo et Londres, devises (japonais) | OANDA Japon | – | https://www.oanda.jp/lab-education/blog_30strategy/tradingsessions/ | article de courtier | Page, reformulée ; devises seulement, hors champ |
 | ZONE_DE_BRUIT-T16-1 | Hedging demand and market intraday momentum (JFE 142), annexes par marché | Baltussen, Da, Lammers, Martens | 2021 | https://academicweb.nd.edu/~zda/intramom.pdf | article de revue | Texte extrait du PDF : annexes A1, B1, C2, D1, D2, tableau 6, passage sur les frais. Article DÉJÀ lu par le projet ; les colonnes milieu de journée et avant-dernière demi-heure de B1 n'étaient pas reprises. |
 | ZONE_DE_BRUIT-T16-2 | Étude empirique du momentum intrajournalier du marché actions (résumé de thèse, japonais) | Jin Huixing | 2024 | https://ir.library.osaka-u.ac.jp/repo/ouka/all/98707/34523_Abstract.pdf | résumé de thèse | Résumé de la thèse et avis du jury seulement ; aucun chiffre. Le document de travail DP 23-11 du même auteur était déjà lu. |
-| ZONE_DE_BRUIT-T16-3 | Abnormal returns and stock price movements: some evidence from developed and emerging markets | Caporale, Plastun | 2021 | https://bura.brunel.ac.uk/bitstream/2438/24208/5/FullText.pdf | document de travail | Résumé, introduction, méthode, résultats, tableaux 1 à 4, conclusion. Confirme un échec déjà noté (regard vers l'avenir). |
+| ZONE_DE_BRUIT-T16-3 ; COTE_VENTE-T20-5 | Abnormal returns and stock price movements: some evidence from developed and emerging markets | Caporale, Plastun | 2021 | https://bura.brunel.ac.uk/bitstream/2438/24208/5/FullText.pdf | document de travail | Résumé, introduction, méthode, résultats, tableaux 1 à 4, conclusion. Confirme un échec déjà noté (regard vers l'avenir). // pages 1 à 10, tableaux 1 à 4, annexes en partie ; déjà au projet |
 | ZONE_DE_BRUIT-T16-4 | Opening range breakout: real edge (MNQ, filtre SMA 200) | Backtests, Not Signals | 2026 | https://backtestsnotsignals.substack.com/p/opening-range-breakout-real-edge | billet de praticien | Partie gratuite, reformulée par l'outil de lecture ; carnet payant non lu. |
 | ZONE_DE_BRUIT-T16-5 | Most intraday moves are noise: testing a Nasdaq 100 breakout EA | billet MQL5, auteur non relevé | 2026 | https://www.mql5.com/en/blogs/post/785490 | billet de praticien | Page entière telle que reformulée par l'outil. |
 | ZONE_DE_BRUIT-T16-6 | Intraday trading halts in the Nikkei futures market | Martens, Steenbeek | 2001 | https://repub.eur.nl/pub/72725 | article de revue | Résumé seul. Pas d'idée. |
@@ -629,12 +641,12 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | VWAP_EXCES-T4-S2 | AM TBR - NQ Stats | lucymatos (recopie une étude de NQ Stats) | 2026 (données 2016-2026) | https://www.tradingview.com/script/fVikCsIY-AM-TBR-NQ-Stats/ | page d'indicateur | Texte entier ; l'étude d'origine n'a pas été lue |
 | VWAP_EXCES-T4-S3 | NQ Hourly Retracement Levels | lucymatos | données 2013-2025 | https://cn.tradingview.com/script/p4ETxOJ4-NQ-Hourly-Retracement-Levels/ | page d'indicateur | Texte entier ; la plupart des taux par niveau n'y figurent pas |
 | VWAP_EXCES-T4-S4 | The Micro Dynamics of Macro Announcements (CEQURA WP 8) | Mittnik, Robinzonov, Wohlrabe | 2013 | https://www.cequra.uni-muenchen.de/download/cequra_wp8.pdf | document de travail | Résumé, début de l'introduction, section 4, tableau 4, conclusion ; figures non vues |
-| VWAP_EXCES-T4-S5 | Persistence in High Frequency Financial Data (Brunel WP 2215) | Caporale, Plastun | 2022 | https://www.brunel.ac.uk/economics-finance-and-accounting/research/pdf/2215-Oct-GMC-High-Frequency-persistence.pdf | document de travail | Texte entier |
+| VWAP_EXCES-T4-S5 ; PAR_INDICE-T20-1 | Persistence in High Frequency Financial Data (Brunel WP 2215) | Caporale, Plastun | 2022 | https://www.brunel.ac.uk/economics-finance-and-accounting/research/pdf/2215-Oct-GMC-High-Frequency-persistence.pdf | document de travail | Texte entier // Résumé, sections 1 à 4, tableaux 1 à 4, conclusion (texte extrait ; figures non vues). Version de revue non ouverte. |
 | VWAP_EXCES-T4-S6 ; LEAD_LAG_TICKS-T4-11 ; IA_SELECTION-T4-15 ; VWAP_EXCES-T16-10 ; FILTRES_SIGNAL-T16-16 | The Bounce Has No Direction | Portnaya | 2026 | https://arxiv.org/abs/2606.29591 | prépublication | Pages 1, 4, 10, 12, 17-26, 28 // Résumé seul // Résumé et introduction // Pages renvoyées par l'outil (résumé, sections 3, 7, 9 à 11). Données journalières, hors champ. // Résumé et résultats |
 | VWAP_EXCES-T4-S7 | Can Weakening Morning Order Flow Predict SPY Reversals? | Quantpedia | 2026 | https://quantpedia.com/can-weakening-morning-order-flow-predict-spy-reversals/ | blog de recherche | Compte rendu de la page par l'outil ; tableaux en images non lus |
 | VWAP_EXCES-T4-S8 | mean reversion strategy: how to trade pullbacks and reversals | edgeful | non vue | https://www.edgeful.com/blog/posts/mean-reversion-strategy | blog commercial | Texte entier, images non vues |
 | VWAP_EXCES-T4-S9 | 9:29 ET Fair Price Reversal | LuxAlgo | 2026 | https://www.luxalgo.com/library/indicator/9-29-et-fair-price-reversal.md | page d'indicateur | Texte entier ; aucun chiffre de résultat |
-| VWAP_EXCES-T4-S10 ; REFUTATIONS-T4-20 | Étude poussée-réponse sur SPY (déjà connue du projet) | Vlasiuk, Smirnov | 2025 | https://arxiv.org/abs/2511.06177 | prépublication | Texte entier, relu pour le côté vente // Pages 1, 2, 4, 6, 8 et 9 (déjà connu) |
+| VWAP_EXCES-T4-S10 ; REFUTATIONS-T4-20 ; COTE_VENTE-T20-8 | Étude poussée-réponse sur SPY (déjà connue du projet) | Vlasiuk, Smirnov | 2025 | https://arxiv.org/abs/2511.06177 | prépublication | Texte entier, relu pour le côté vente // Pages 1, 2, 4, 6, 8 et 9 (déjà connu) // pages 1, 2, 4, 6, 8, 9 ; déjà au projet |
 | VWAP_EXCES-T5-1 | Mean Reversion Trading Explained by the Distance to the Mean | tradeify | 2026 | https://tradeify.co/education/mean-reversion-trading | site commercial, étude chiffrée | environ la première moitié, tableau 5 minutes et questions |
 | VWAP_EXCES-T5-2 | vwap-reversion-engine | jmschmitz12 | non relevé | https://github.com/jmschmitz12/vwap-reversion-engine | dépôt de code | README entier |
 | VWAP_EXCES-T5-3 | Nasdaq morning drop retest short: 1,392 variants tested | T. Krüger | 2026 | https://kruegeralgorithms.com/en/research/nasdaq-morning-drop-retest-short | étude de praticien | page entière ; PDF allemand non lu ; résultat principal déjà cité au tour 2 (ouvertures) |
@@ -749,8 +761,8 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | VWAP_EXCES-T17-10 | algo-signal-lab | – | – | https://github.com/amirbnash-star/algo-signal-lab | code | README ; aucun chiffre |
 | VWAP_EXCES-T17-11 | Session VWAP with Measured Band Reach | – | – | https://www.tradingview.com/script/IMtLKVNG-Session-VWAP-with-Measured-Band-Reach/ | indicateur | texte de la page ; le tableau de chiffres n'est pas visible |
 | VWAP_EXCES-T17-12 | The First Bounce Worked. The Second One Was the Warning | – | – | https://royreports.substack.com/p/the-first-bounce-worked-the-second | billet | page, via l'outil de résumé ; aucune statistique |
-| VWAP_EXCES-T17-13 ; MARCHE_CALME-T16-12 | Stratégie sur futur KOSPI200 avec un indicateur de volume (coréen) | Cho, Oh | 2013 | https://koreascience.kr/article/JAKO201311637858166.pdf | article | texte du PDF jusqu'au tableau des résultats ; hors champ (volume réel) // début et références ; hors champ |
-| VWAP_EXCES-T18-2 ; MOTIFS_APPRIS-T7-10 | Do Time-Series Foundation Models Forecast Index-Futures Returns? | R. Upadhyay | 2026 | https://arxiv.org/abs/2611.12141 | prépublication | résumé, début de l'introduction, section 3, fin de la section 5 et début de la section 6 ; reste parcouru par mots // pages 1-3, 5, 7, 10-12, 15, 17 (déjà dans le projet) |
+| VWAP_EXCES-T17-13 ; MARCHE_CALME-T16-12 ; OUVERTURES-T19-12 | Stratégie sur futur KOSPI200 avec un indicateur de volume (coréen) | Cho, Oh | 2013 | https://koreascience.kr/article/JAKO201311637858166.pdf | article | texte du PDF jusqu'au tableau des résultats ; hors champ (volume réel) // début et références ; hors champ // réponses de l'outil sur le texte ; hors champ |
+| VWAP_EXCES-T18-2 ; MOTIFS_APPRIS-T7-10 ; HEURES_CREUSES-T20-4 | Do Time-Series Foundation Models Forecast Index-Futures Returns? | R. Upadhyay | 2026 | https://arxiv.org/abs/2611.12141 | prépublication | résumé, début de l'introduction, section 3, fin de la section 5 et début de la section 6 ; reste parcouru par mots // pages 1-3, 5, 7, 10-12, 15, 17 (déjà dans le projet) // pages 1, 3 à 6, 9, 10, 15 à 17 ; déjà au projet |
 | VWAP_EXCES-T18-3 | RSI extremes on ES / NQ | Thinridge | 2026 | https://thinridge.io/s/rsi-extremes-es | test de praticien | règle, verdict, tableaux par sens et jour (ES) ; début de la page NQ (https://thinridge.io/s/rsi-extremes-nq) |
 | VWAP_EXCES-T18-4 ; TENDANCE_LIQUIDITE-T16-10 | VWAP reclaim on NQ | Thinridge | 2026 | https://thinridge.io/s/vwap-reclaim-nq | test de praticien | règle, verdict, tableaux, essai jours larges ou calmes // environ 3 500 premiers caractères (verdict, règles, chiffres) |
 | VWAP_EXCES-T18-5 | RSI 30 cross ES ; Stochastic ES, NQ ; Money flow index ES, NQ ; Hammer and shooting star ES, NQ | Thinridge | 2026 | https://thinridge.io/s/rsi-30-cross-es | test de praticien | début de chaque page : règle, verdict, chiffres par période |
@@ -764,6 +776,14 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | VWAP_EXCES-T18-14 | 15 trading myths tested ; Order flow versus chance | FondeoReal | 2026 | https://fondeoreal.com/en/lab/trading-myths-tested-with-data | étude de praticien | environ 4 000 et 5 000 premiers caractères ; aussi https://fondeoreal.com/en/lab/order-flow-vs-chance |
 | VWAP_EXCES-T18-15 | The 8:30-9:30 range model | M. Kant (Trading Decisions Lab) | 2026 | https://www.tradingdecisionslab.com/research/8-30-opening-range-50-percent-model | test de praticien | page entière |
 | VWAP_EXCES-T18-16 | Internal Bar Strength sur NQ ; Forward test Liquidity Sweep Reversal NQ | RIP Backtest | 2026 | https://ripbacktest.com/posts/internal-bar-strength-strategy-nq | test de praticien | environ 7 000 et 9 000 premiers caractères ; aussi https://ripbacktest.com/forward-test/liquidity-sweep-reversal-nq |
+| VWAP_EXCES-T19-2 | Spekulation mit dem DAX-Future per Limitorder | G. Dorfleitner, K. Röder | 1998 | https://elibrary.duncker-humblot.com/article/68960/download | revue (allemand) | la plupart des pages, renvoyées par l'outil ; tableaux 2 et 3 non vus |
+| VWAP_EXCES-T19-3 | Der DAX-Future: Kursverhalten und Arbitragemöglichkeiten (futur DAX 1990-1991 à la minute : autocorrélation d'ordre 1 de -0,17 à -0,01 sur prix de transaction ; aucune règle) | W. Bühler, A. Kempf | 1993 | https://ftp.zew.de/pub/zew-docs/dp/dp9302.pdf | document de travail ZEW (allemand) | pages renvoyées : début, données, autocorrélations, arbitrage |
+| VWAP_EXCES-T19-4 | Écart du futur KOSPI200 à son prix théorique (hors champ : une décision par jour) | H. K. Kim, S. O. Nam | 2014 | https://koreascience.or.kr/article/JAKO201410661372944.pdf | revue (coréen) | pages renvoyées par l'outil |
+| VWAP_EXCES-T19-5 ; OUVERTURES-T19-10 | Performance Analysis on Day Trading Strategy with Bid-Ask Volume (hors champ : carnet d'ordres) | Sun Woong Kim | 2019 | https://koreascience.or.kr/article/JAKO201922441756714.pdf | revue (coréen) | texte entier renvoyé par l'outil // réponses de l'outil sur le texte |
+| VWAP_EXCES-T19-6 | Der Deutsche Aktienindex DAX. Konstruktion und Anwendungsmöglichkeiten (rien sur le retour) | B. Janßen, B. Rudolph | – | https://epub.ub.uni-muenchen.de/6572/1/Rudolph_6572.pdf | livre (allemand) | pages renvoyées : contrat à terme et arbitrage |
+| VWAP_EXCES-T19-7 ; OUVERTURES-T19-16 | Rendimientos anormales en entradas y salidas IBEX 35 (hors champ : actions, journalier) | M. Pallarés García | – | https://www.uv.es/qfinan/19_Marc_Pallares.pdf | mémoire de master (espagnol) | pages renvoyées par l'outil // début, résumé, lignes par mots clés ; hors champ |
+| VWAP_EXCES-T19-8 | Bollinger-Bänder in der Tradingpraxis (hors champ : DAX journalier) | stock3 | – | https://stock3.com/boersenwissen/bollinger-baender-in-der-tradingpraxis-3873119 | article de site (allemand) | page, via l'outil de résumé |
+| VWAP_EXCES-T19-9 | NK225, pente du VWAP (aucun chiffre) | auteur TradingView non relevé | – | https://jp.tradingview.com/chart/NK225M1!/WLR7ZKJU/ | billet (japonais) | page, via l'outil de résumé |
 
 ### Tendance, replis, compression, niveaux
 
@@ -844,7 +864,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | TENDANCE_LIQUIDITE-T3-21 ; IA_SELECTION-T2-5 | Al Brooks price action: backtested against chance | T. Krüger | 2026 | https://kruegeralgorithms.com/en/research/al-brooks-price-action-tested | test de praticien | Long extrait ; déjà connu (K9) // Page entière, pas le PDF de 9 pages |
 | TENDANCE_LIQUIDITE-T3-22 | Micro-Channel Break Pullback | MarketSightAI | non relevé | https://marketsightai.work/patterns/pa-micro-channel-break/ | fiche automatique | Extrait |
 | TENDANCE_LIQUIDITE-T3-23 | Statistiques de profil de marché ES et NQ | Perfiltrade | 2026 | https://www.perfiltrade.com/en/learn/nq-initial-balance-statistics | statistiques | Longs extraits de trois pages du site |
-| TENDANCE_LIQUIDITE-T3-24 | Market profile ; Liquidity sweeps and stop runs | Tradeify | 2026 | https://tradeify.co/education/liquidity-sweeps-and-stop-runs | article | Extraits |
+| TENDANCE_LIQUIDITE-T3-24 ; POUSSEES_FABRIQUEES-T21-11 | Market profile ; Liquidity sweeps and stop runs | Tradeify | 2026 | https://tradeify.co/education/liquidity-sweeps-and-stop-runs | article | Extraits // résumé de l'outil ; déjà au projet |
 | TENDANCE_LIQUIDITE-T3-25 | Three down closes in a row, NQ et ES | CE Market Solutions | 2026 | https://cemarketsolutions.com/research/strategies/three-down-closes-in-a-row | test brut | Page entière |
 | TENDANCE_LIQUIDITE-T3-26 ; REFUTATIONS-T1-19 | Nikkei mini, repli et moyennes mobiles | 坂本 治司 | 2026 | https://note.com/astat/n/n45a64ce89eea | journal de test | Texte presque entier, vu en extrait // Long extrait |
 | TENDANCE_LIQUIDITE-T3-28 | RSI pullback in a trend ; Stop-hunt limit entry | backtestd | non relevé | https://backtestd.com/en/stop-hunt-limit-entry-tested.md | tests en série | Deux pages entières |
@@ -984,6 +1004,14 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | TENDANCE_LIQUIDITE-T18-11 | Two-legged pullback ; Breakout pullback | MarketSightAI | 2026 | https://marketsightai.work/patterns/pa-two-legged-pullback/ | praticien | deux pages via l'outil ; chiffres incohérents, inutilisables |
 | TENDANCE_LIQUIDITE-T18-13 | 4h support and resistance: touch count (déjà au projet) | T. Krüger (Krueger Algorithms) | 2026 | https://kruegeralgorithms.com/en/research/support-resistance-touch-count-4h-does-not-change-break-rate | praticien, étude préenregistrée | page via l'outil ; PDF non lu |
 | TENDANCE_LIQUIDITE-T18-14 | Backtesting limit orders: a touch is not a fill (déjà au projet) | tick-stream | 2026 | https://tick-stream.xyz/blog/limit-order-fill-assumptions-backtesting | praticien | page via l'outil |
+| TENDANCE_LIQUIDITE-T19-1 | SQ (basic_sq), japonais | – | – | https://jioinc.jp/investleaders/basic_sq/ | page de praticien | page par l'outil de lecture (résumé et extraits, pas mot à mot) |
+| TENDANCE_LIQUIDITE-T19-2 | FDAX-Trading-Strategie, Vom CFD zum FDAX-Daytrading-Händler, août 2023 | – | 2023 | https://www.vtad.de/wp-content/uploads/2023/08/FDAX-Regelwerk-August-2023.pdf | règlement de praticien | texte extrait du PDF, environ pages 1-6 et 10-75 ; graphiques non vus ; rien de nouveau par rapport à la version de mars 2026 déjà au projet |
+| TENDANCE_LIQUIDITE-T19-3 | Wall Street apre dopo un forte rialzo notturno: continuazione o reversal? | site d'Enrico Malverti | 2026 | https://www.enricomalverti.com/2026/08/wall-street-apre-dopo-un-forte-rialzo-notturno-continuazione-o-reversal/ | article de praticien | page par l'outil de lecture, deux fois (chiffres, conditions, limites) |
+| TENDANCE_LIQUIDITE-T19-4 ; OUVERTURES-T19-1 ; POUSSEES_FABRIQUEES-T22-2 | Rapport sur la clôture de l'indice et la valeur SQ majeure, japonais | Sumitomo Mitsui DS Asset Management | 2021 | https://www.smd-am.co.jp/market/daily/marketreport/2021/09/news210915jp/ | note de société de gestion | page par l'outil de lecture // page, via l'outil de lecture // Page via l'outil de résumé |
+| TENDANCE_LIQUIDITE-T19-6 | Blog Rickenbacker931, day trading Nikkei 225 | – | 2025 | https://rickenbacker931.hatenablog.com/ | blog | page d'accueil par l'outil de lecture ; source déjà au projet ; règle vendue et non décrite |
+| TENDANCE_LIQUIDITE-T19-7 | Stratégie box spread sur options KOSPI200 par ensembles approximatifs (coréen) | Kim Min-Sik, Oh Kyong-Joo | 2011 | https://koreascience.kr/article/JAKO201115537947796.pdf | article de revue | début du texte extrait (résumé et introduction) ; hors sujet |
+| TENDANCE_LIQUIDITE-T19-8 | Technical Trading Rules for Bitcoin Futures (coréen) | Kim Sun Woong | 2021 | https://koreascience.kr/article/JAKO202116954633789.pdf | article de revue | résumé et début ; hors sujet |
+| TENDANCE_LIQUIDITE-T19-9 ; OUVERTURES-T19-11 | Rendement, volatilité, volume et positions ouvertes du futur KOSPI200 (coréen) | – | 2007 | https://koreascience.kr/article/JAKO200733338361716.pdf | article de revue | résumé et début ; données journalières, hors sujet // réponses de l'outil sur le texte ; hors champ |
 
 ### Avance entre marchés et ticks
 
@@ -1047,7 +1075,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | LEAD_LAG_TICKS-T5-2 | Limit-order book resiliency after effective market orders: Spread, depth and intensity | Xu, Chen, Xiong, Zhang, Zhou, Stanley | 2017 | https://arxiv.org/abs/1602.00731 | article | pages 1-4 et 8-15 |
 | LEAD_LAG_TICKS-T5-3 | A Spread-Gated Hawkes-Flocking Model for Best Bid and Ask Dynamics | Lee, Lee | 2026 | https://arxiv.org/abs/2609.36631 | prépublication | pages 1, 2, 5-7, 11, 14, 16, 19, 22, 24, 26, 33 (résumé seul avant, E40) |
 | LEAD_LAG_TICKS-T5-4 | Revisiting the trading activity of HFT firms around ultra-fast flash events | Desagre, Laly, Petitjean | 2025 | https://link.springer.com/content/pdf/10.1186/s40854-024-00726-z.pdf | article | pages 1, 3, 14, 16, 17, 20, 22, 25, 29, 31, 36 |
-| LEAD_LAG_TICKS-T5-5 | How market volatility responds to a preceding price trend | Bıçkı, Akdoğan | 2026 | https://arxiv.org/abs/2611.04533 | prépublication | pages 1, 3, 5, 6, 9, 23-25, 27 |
+| LEAD_LAG_TICKS-T5-5 ; COTE_VENTE-T20-9 | How market volatility responds to a preceding price trend | Bıçkı, Akdoğan | 2026 | https://arxiv.org/abs/2611.04533 | prépublication | pages 1, 3, 5, 6, 9, 23-25, 27 // pages 1 à 3, 6, 7, 9, 23, 24, 27 ; déjà au projet |
 | LEAD_LAG_TICKS-T5-6 | The self-exciting nature of the bid-ask spread dynamics | Ruan, Bacry, Muzy | 2023 | https://arxiv.org/abs/2303.02038 | prépublication | pages 1, 3, 4, 6-11, 13, 16, 19, 27, 28, 30, 31 |
 | LEAD_LAG_TICKS-T5-7 ; VWAP_EXCES-T8-4 | Market reaction to temporary liquidity crises and the permanent market impact | Ponzi, Lillo, Mantegna | 2006 | https://arxiv.org/abs/physics/0608032 | prépublication | pages 1-7, 9, 11 (pas 8 ni 10) // Résumé, introduction, section IV, parties de la section VI, discussion. |
 | LEAD_LAG_TICKS-T5-8 | The Edge That Wasn't, expérience 78 : Spread Clock | non relevé | 2026 | https://theedgethatwasnt.com/experiments/78-spread-clock-hour-of-week-toll-profiles-guard-cost-benefit.html | site d'essais personnels | page entière, à travers un outil qui la résume |
@@ -1066,7 +1094,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | LEAD_LAG_TICKS-T6-10 | The Edge That Wasn't, expérience 30 : RACS reversal-accumulator IC study | non relevé | 2026 | https://theedgethatwasnt.com/experiments/30-racs-reversal-accumulator-ic-study.html | journal d'essais | Page lue par un outil qui résume |
 | LEAD_LAG_TICKS-T6-11 | Krüger, index-comparison-reference-candle | Krüger | 2026 | https://kruegeralgorithms.com/en/research/index-comparison-reference-candle | site de praticien | Page lue par un outil qui résume |
 | LEAD_LAG_TICKS-T6-12 ; NOUVELLES_IMPREVUES-T5-3 | Real-Time Detection of Local No-Arbitrage Violations (relue, déjà vue par l'angle nouvelles imprévues) | Andersen, Todorov, Zhou | 2023 | https://arxiv.org/abs/2307.10872 | article (prépublication) | Presque tout le texte et les tableaux // Résumé, section 5, tableaux 4 à 6, conclusion, extraits de l'introduction |
-| LEAD_LAG_TICKS-T6-13 ; NOUVELLES_IMPREVUES-T4-7 | Ultrafast Extreme Events (relue, déjà vue par l'angle nouvelles imprévues) | Henrichs, Heckens, Guhr | 2026 | https://arxiv.org/abs/2509.10376 | article (prépublication) | Presque tout le texte // Sections 1 à 4 et l'essentiel de la conclusion ; figures non vues |
+| LEAD_LAG_TICKS-T6-13 ; NOUVELLES_IMPREVUES-T4-7 ; MARCHE_CALME-T20-3 | Ultrafast Extreme Events (relue, déjà vue par l'angle nouvelles imprévues) | Henrichs, Heckens, Guhr | 2026 | https://arxiv.org/abs/2509.10376 | article (prépublication) | Presque tout le texte // Sections 1 à 4 et l'essentiel de la conclusion ; figures non vues // texte de l'article rendu par l'outil |
 | LEAD_LAG_TICKS-T7-1 | Intra-day anomalies in the relationship between U.S. futures and European stock indexes (DEPFID WP 12/2010) | Innocenti, Malpenga, Menconi, Santoni | 2010 | https://repec.deps.unisi.it/depfid/text1210.pdf | document de travail | Texte du résumé à la conclusion ; tableaux et figures non lisibles en texte |
 | LEAD_LAG_TICKS-T7-2 | 台灣指數期貨短線價差交易策略-以共整合方法 (écarts entre futures d'indices de Taïwan, cointégration, 5 minutes) | Tsai Ming-Hsiang | 2012 | https://www.airitilibrary.com/Article/Detail/U0023-3007201314365800 | mémoire de master (chinois) | Page de résumé seule, par un outil qui la résume. Résultat positif annoncé, aucun frais mentionné |
 | LEAD_LAG_TICKS-T7-3 | Paarhandel und Kointegration | P. Piekarz | 2016 | https://repositum.tuwien.at/handle/20.500.12708/6377 | mémoire de diplôme, TU Wien (allemand) | Résumé seul, par un outil qui le résume |
@@ -1075,7 +1103,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | LEAD_LAG_TICKS-T7-6 | Mean Reversion-orientiertes Swing Trading | V. Grossmann | 2018 | https://macau.uni-kiel.de/servlets/MCRFileNodeServlet/macau_derivate_00003369/kcss_2019_02.pdf | thèse, Kiel (allemand) | Table des matières, sections 6.3.2 à 6.3.4, tableaux 6.2 à 6.4. Swing de plusieurs jours : hors champ |
 | LEAD_LAG_TICKS-T7-7 | Time-scale effects on the gain-loss asymmetry in stock indices | Sándor, Simonsen, Nagy, Néda | 2016 | https://arxiv.org/abs/1608.04506 | prépublication | Pages 1 à 7, 9 et 10. Données journalières seulement |
 | LEAD_LAG_TICKS-T7-8 ; SAISONNALITE_REGIMES-T7-L1 | 日経225miniの約定データに関する基礎的分析 | Yoshida Yasushi | 2025 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/um3qrc000000c5wu-att/rerk2502.pdf | rapport de bourse (japonais) | Les trois premières pages. Descriptif, aucune règle // texte entier (6 pages), figures non vues |
-| LEAD_LAG_TICKS-T7-9 | Trading à haute fréquence et formation des prix sur le future CSI 300 (chinois) | Wei, Zhang, Luo, Zhang | 2022 | https://jmsc.tju.edu.cn/jmsc/Article/pdf/20220106 | article de revue | Les 12 pages ; des caractères chinois sont perdus à l'extraction (chiffres, tableaux et résumé anglais lisibles). Demande volume et carnet |
+| LEAD_LAG_TICKS-T7-9 ; COTE_VENTE-T19-9 | Trading à haute fréquence et formation des prix sur le future CSI 300 (chinois) | Wei, Zhang, Luo, Zhang | 2022 | https://jmsc.tju.edu.cn/jmsc/Article/pdf/20220106 | article de revue | Les 12 pages ; des caractères chinois sont perdus à l'extraction (chiffres, tableaux et résumé anglais lisibles). Demande volume et carnet // résumé et début de l'introduction ; rien sur vente contre achat |
 | LEAD_LAG_TICKS-T8-2 | Signature Decomposition Method Applying to Pair Trading | Guo, Jin, Kuang, Qian, Wang | 2025 | https://arxiv.org/abs/2505.05332 | prépublication (vue au projet en résumé seulement) | pages 1, 3-5, 7-8, 11-12, 15-16, 20, 24 |
 | LEAD_LAG_TICKS-T8-3 | Entropie de transfert entre séries de ticks asynchrones | Bongiorno, Challet | 2022 | https://arxiv.org/abs/2206.10173 | prépublication | longs extraits |
 | LEAD_LAG_TICKS-T8-4 | Avance/retard estimé à partir des horodatages de cotations | Shiotani, Hayashi, Koike | 2026 | https://arxiv.org/abs/2601.01871 | prépublication | longs extraits, dont p. 19-20 |
@@ -1086,7 +1114,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | LEAD_LAG_TICKS-T8-9 ; FILTRES_SIGNAL-T17-8 | Forward-Oriented Causal Observables for Non-Stationary Financial Markets | Souza | 2025 | https://arxiv.org/abs/2512.24621 | prépublication | les 7 pages // Pages principales 1-7 |
 | LEAD_LAG_TICKS-T8-10 | Lead-lag detection and network clustering for multivariate time series (US equity) | Bennett, Cucuringu, Reinert | 2022 | https://arxiv.org/abs/2201.08283 | prépublication | pages 1-4, 14, 19-21 et annexes |
 | LEAD_LAG_TICKS-T8-11 | When large trades are not news: Liquidity tail risk and price discovery | Çetin, Lin, Livieri | 2026 | https://arxiv.org/abs/2607.01198 | prépublication théorique | pages choisies (1, 5, 7, 9, 13, 20, 29, 32-33, 37-38, 42) ; rien à mesurer chez nous |
-| LEAD_LAG_TICKS-T8-12 | High-frequency lead-lag relationships in the Chinese stock index futures market | Li, Chen, Liu | 2025 | https://arxiv.org/abs/2501.03171 | prépublication (déjà au projet, fiche E11) | pages 1-5, 9-11, 13, 16, 20, 25-31 |
+| LEAD_LAG_TICKS-T8-12 ; TRADE_EN_COURS-T23-8 | High-frequency lead-lag relationships in the Chinese stock index futures market | Li, Chen, Liu | 2025 | https://arxiv.org/abs/2501.03171 | prépublication (déjà au projet, fiche E11) | pages 1-5, 9-11, 13, 16, 20, 25-31 // pages rendues par l'outil (méthode, résultats) ; rien sur l'angle |
 | LEAD_LAG_TICKS-T8-13 ; GRANDES_VALEURS-T7-3 | Réseaux avance/retard validés statistiquement | Curme et al. | 2014 | https://arxiv.org/abs/1401.0462 | prépublication (déjà au projet) | longs extraits // Résumé, début de l'introduction, début de la section 3, tableau 1, conclusion |
 | LEAD_LAG_TICKS-T13-1 ; PAR_INDICE-T16-6 | Quantifying dynamics of the financial correlations | Drożdż, Kwapień, Grümmer, Ruf, Speth | 2001 | https://arxiv.org/abs/cond-mat/0102402 | prépublication | Texte entier extrait du PDF ; figures non vues // texte entier |
 | LEAD_LAG_TICKS-T13-2 | Dynamics of correlations in the stock market (DAX et Dow Jones) | Drożdż, Grümmer, Ruf, Speth | 2001 | https://arxiv.org/abs/cond-mat/0103606 | prépublication | Résumé et passages trouvés par mots-clés ; données journalières, hors champ |
@@ -1244,6 +1272,12 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | SAISONNALITE_REGIMES-T10-4 | Nasdaq 100 reaction to the Fed decision | KenMacro | 2026 | https://kenmacro.com/nasdaq-reaction-to-fomc | site commercial, statistiques d'annonces | Résumé rendu par l'outil et lignes principales du texte brut |
 | SAISONNALITE_REGIMES-T10-5 | The Internal Bar Strength Effect Revisited II: Calendar and Trend Robustness of the IBS After 2013 | Cyril Dujava (Quantpedia) | 2026 | https://quantpedia.com/the-internal-bar-strength-effect-revisited-ii-calendar-and-trend-robustness-of-the-ibs-after-2013/ | article de recherche en ligne | Texte brut entier ; figures non vues |
 | SAISONNALITE_REGIMES-T10-6 ; COTE_VENTE-T17-4 | IB VPOC Analysis: Does Volume Point of Control Predict Initial Balance Breakout? | TradingStats | 2026 | https://tradingstats.net/ib-vpoc-research/ | étude de praticien | Résumé rendu par l'outil de lecture seulement (texte brut refusé, 403) // deux rendus par l'outil : tableaux, définitions, liste des sections |
+| SAISONNALITE_REGIMES-T20-1 | Speeches by the Fed Chair Are More Important Than FOMC Announcements (version 1.0, 03/07/2023) | Eric T. Swanson, Vishuddhi Jayawickrema | 2023 | https://conference.nber.org/conf_papers/f189220.pdf | document de travail | Résumé, introduction, section 2 en partie (fenêtres), tableaux 1 et 2 et leur texte. Pas le reste. |
+| SAISONNALITE_REGIMES-T20-2 | The Effects of the Federal Reserve Chair's Testimony on Interest Rates and Stock Prices (WP 23-26) | Matthew V. Gordon, Kurt G. Lunsford | 2023 | https://www.clevelandfed.org/-/media/project/clevelandfedtenant/clevelandfedsite/publications/working-papers/2023/wp2326.pdf | document de travail | Résumé, section 3 (données), section 4 (tableau 1 et texte), quelques lignes de la section 5. |
+| SAISONNALITE_REGIMES-T20-3 | Blog de la BCE sur la communication entre les réunions (24/09/2026) | – | 2026 | https://www.ecb.europa.eu/press/blog/date/2026/html/ecb.blog20260924~3240af33dc.en.html | article de banque centrale | Page lue par l'outil de lecture (réponse résumée avec citations). Figures non vues. |
+| SAISONNALITE_REGIMES-T20-4 | Real-time price discovery via verbal communication: Method and application to Fedspeak (version d'octobre 2021) | Roberto Gómez-Cram, Marco Grotteria | 2022 | https://lbsresearch.london.edu/id/eprint/2203/1/SSRN-id3613702.pdf | article | Résumé, début, passage sur la stratégie (tableau 4, texte de la figure 3). ; déjà au projet |
+| SAISONNALITE_REGIMES-T20-5 | Bitcoin on Wall Street Time: Natural Experiments on the Institutionalization of a 24/7 Market | – | 2026 | https://www.mdpi.com/1911-8074/19/9/707 | article | 100 000 premiers caractères sur 112 821, par l'outil de lecture (réponse résumée). |
+| SAISONNALITE_REGIMES-T20-7 | RBA Research Discussion Paper 2023-04 | – | 2023 | https://www.rba.gov.au/publications/rdp/2023/2023-04/full.html | document de travail | Réponse résumée de l'outil de lecture seulement. Aucune réaction intrajournalière de l'ASX 200. |
 
 ### Pratique des traders et exécution
 
@@ -1270,7 +1304,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | PRATIQUE-T1-32 | LSTM contre arbres sur le micro Nasdaq | Mesfin | 2026 | https://arxiv.org/abs/2605.17724 | article | Entier (déjà connu du dossier IA) |
 | PRATIQUE-T1-33 ; REFUTATIONS-T8-14 | How Much Do You Earn as a Stock Trader? | H. Cao | 2026 | https://arxiv.org/abs/2612.31948 | article, simulation | Entier // texte presque entier (p.1-6 et 8-13) |
 | PRATIQUE-T1-34 | How Execution Assumptions Change Short-Horizon Sharpe Rankings | Weicheng Xue | 2026 | https://arxiv.org/abs/2610.05077 | article, données fabriquées | Entier |
-| PRATIQUE-T1-35 | Sorties sur 900 trades crypto | Li et al. | 2026 | https://arxiv.org/abs/2604.27150 | article | Entier |
+| PRATIQUE-T1-35 ; TRADE_EN_COURS-T20-10 | Sorties sur 900 trades crypto | Li et al. | 2026 | https://arxiv.org/abs/2604.27150 | article | Entier // texte entier ; rien sur la reprise ni le renfort |
 | PRATIQUE-T1-36 | Ruptura del rango de apertura a 60 minutos en el DAX | WickViper | 2026 | https://wickviper.com/es/lab/ruptura-rango-apertura-dax-60-minutos/ | test publié | Extrait long |
 | PRATIQUE-T1-37 | Pages d'exécution de Fusion Markets (TradeStats, FXEmpire, lowspreadbroker) | divers | 2026 | https://fxtradestats.com/brokers/fusion-markets | mesures d'exécution | Extraits des trois sites |
 | PRATIQUE-T1-40 | JP225 Opening Range Break Strategy | funchi / GalactusFX | 2026 | https://forex-station.com/jp225-opening-range-break-strategy-t8476395.html | forum | Extrait |
@@ -1438,7 +1472,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | PRATIQUE-T11-1 | Outside day gap fill reversal strategy | edgeful | 2025 | https://www.edgeful.com/blog/posts/outside-day-gap-fill-reversal-strategy | blog de vendeur d'outils | relevé de la page par l'outil de lecture, pas le texte brut |
 | PRATIQUE-T11-2 | Half gaps vs full gaps | edgeful | 2026 | https://www.edgeful.com/blog/posts/half-gaps-vs-full-gaps | blog de vendeur d'outils | relevé de la page avec tableaux |
 | PRATIQUE-T11-3 | IB75 strategy | edgeful | 2026 | https://www.edgeful.com/blog/posts/ib75-strategy | blog de vendeur d'outils | relevé : règle et tableaux |
-| PRATIQUE-T11-5 | July 4th week: opinions vs 5 years of ES and NQ data | Andre Arslanian (edgeful) | 2026 | https://www.edgeful.com/blog/posts/july-4th-week-es-nq-data | blog | relevé de la page |
+| PRATIQUE-T11-5 ; SAISONNALITE_REGIMES-T20-8 | July 4th week: opinions vs 5 years of ES and NQ data | Andre Arslanian (edgeful) | 2026 | https://www.edgeful.com/blog/posts/july-4th-week-es-nq-data | blog | relevé de la page // relevé de la page par l'outil |
 | PRATIQUE-T11-6 | Stock market intraday repeating patterns | TradeThatSwing | non relevée | https://tradethatswing.com/stock-market-intraday-repeating-patterns/ | blog de praticien | relevé de la page |
 | PRATIQUE-T11-8 | Gap down fill data ES | edgeful | 2026 | https://www.edgeful.com/blog/posts/gap-down-fill-data-es | blog | relevé avec tableaux |
 | PRATIQUE-T11-9 | S&P 500 gap fill strategy and statistics | TradeThatSwing | 2025-2026 | https://tradethatswing.com/sp-500-spy-es-gap-fill-strategy-and-statistics/ | blog (adresse déjà citée par le projet, relue) | relevé avec tableau des mises à jour |
@@ -1507,7 +1541,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | IA_SELECTION-T2-6 | Futures Trend Strategy Model Based on Recurrent Neural Network | Zhang, Huang, Chen | 2018 | https://doi.org/10.11114/aef.v5i4.3306 | article | Texte entier par extraction (figures non vues) |
 | IA_SELECTION-T2-7 ; PAR_INDICE-T2-10 | Early prediction of Ibex 35 movements | Miranda García, Segovia-Vargas, Mori, Lozano | 2023 | https://doi.org/10.1002/for.2933 | article | Très longs extraits : données, méthode, tableaux 1 à 4, conclusion // Presque entier, tableaux 1 à 4 |
 | IA_SELECTION-T2-8 | Jumps, News, and Subsequent Return Dynamics: An Intraday Study | Xiao, Yin, Zhao | 2020 | https://doi.org/10.1111/jfir.12223 | article | Résumé seulement |
-| IA_SELECTION-T2-9 ; MOTIFS_APPRIS-T14-4 | Regime-Based Nasdaq Futures Trading: LSTM vs Transformer vs Buy-and-Hold | Niklas Mähleke | 2025 | https://projekter.aau.dk/projekter/files/784378028/Masters_Thesis.pdf | mémoire de master | Résumé, étiquettes, modèles, chapitres 4.1 et 4.2 // Résumé, sections 3.2, 3.3, 4.2.1 à 4.2.3 (tableau 13). |
+| IA_SELECTION-T2-9 ; MOTIFS_APPRIS-T14-4 ; PAR_INDICE-T20-3 | Regime-Based Nasdaq Futures Trading: LSTM vs Transformer vs Buy-and-Hold | Niklas Mähleke | 2025 | https://projekter.aau.dk/projekter/files/784378028/Masters_Thesis.pdf | mémoire de master | Résumé, étiquettes, modèles, chapitres 4.1 et 4.2 // Résumé, sections 3.2, 3.3, 4.2.1 à 4.2.3 (tableau 13). // Résumé et quelques passages repérés par mot-clé ; pas le texte. |
 | IA_SELECTION-T2-10 | Market State Clustering and Performance Evaluation of Strategy Filters Using 15-Minute Taiwan Stock Index Futures Data | Chih-Yen Liu | 2026 | https://etd.lis.nsysu.edu.tw/ETD-db/ETD-search-c/view_etd?URN=etd-0503126-174019 | mémoire de master (chinois) | Résumé (chinois et anglais) et table des matières |
 | IA_SELECTION-T2-11 ; MOTIFS_APPRIS-T16-1 | Using AdaBoost for Taiwan Stock Index Future Intra day Trading System | Tien-Nan Lin | 2008 | https://www.csie.ntu.edu.tw/~lyuu/theses/thesis_r95944016.pdf | mémoire de master (chinois) | Longs extraits : données, règles, tableaux 6, 7, 18 et 19 // Résumés, chapitre 3, chapitre 4 (tableaux 3 à 23), chapitre 5. Figures non vues. |
 | IA_SELECTION-T2-14 | S&P 500 Index-Futures Price Jumps and Macroeconomic News | Miao, Ramchander, Zumwalt | 2013 | https://doi.org/10.1002/fut.21627 | article | Extraits : données, commentaires des tableaux 3 et 7, conclusion |
@@ -1704,7 +1738,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OPTIONS_FLUX-T5-S21 | Hedged-equity fund collar pin | nyasekai | 2026 | https://nyasekai.com/strategies/hedged-equity-fund-collar-pin/ | fiche de test négatif | Texte entier |
 | OPTIONS_FLUX-T5-S22 | Do Gamma Walls Work? | Trading Edge Journal | non relevé | https://tradingedgejournal.com/blog/do-gamma-walls-gex-levels-work/ | étude de site | Extraction par un outil qui résume la page |
 | OPTIONS_FLUX-T5-S26 | Quad Witching in December | GammaTape | 2026 | https://gammatape.com/blog/quad-witching-gamma-december | article de site | Texte entier |
-| OPTIONS_FLUX-T5-S27 | Velocity- and Regime-Aware Detection of Intraday Options Market Manipulation | Chen, Hybinette | 2026 | https://arxiv.org/abs/2608.05373 | article de recherche | Synthèse, puis extraits du PDF |
+| OPTIONS_FLUX-T5-S27 ; POUSSEES_FABRIQUEES-T20-4 | Velocity- and Regime-Aware Detection of Intraday Options Market Manipulation | Chen, Hybinette | 2026 | https://arxiv.org/abs/2608.05373 | article de recherche | Synthèse, puis extraits du PDF // Extraits : pages 1, 3 à 6, 8. ; déjà au projet |
 | OPTIONS_FLUX-T5-S28 | FOMO: FLEX Options and Market Outcomes | non relevé | 2026 | https://arxiv.org/abs/2610.13044 | article de recherche | Résumé seul |
 | OPTIONS_FLUX-T6-1 | The 60-day dark pool wall | Tradytics | 2026 | https://tradytics.com/studies/the-60-day-dark-pool-wall | étude de vendeur de données | Texte : tous les passages sur les zones de la journée, le témoin « clôture de la veille », la méthode et les frais ; reste lu par extraction |
 | OPTIONS_FLUX-T6-2 | SPY and QQQ dark pool reversals | Tradytics | 2026 | https://tradytics.com/studies/spy-qqq-dark-pool-reversals | étude de vendeur de données | Extraction par outil de lecture |
@@ -1882,7 +1916,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 | Identifiant | Titre | Auteurs | Année | Adresse | Genre | Lu |
 |---|---|---|---|---|---|---|
-| PAR_INDICE-T1-S3 | Contrer le S&P de la veille dans la première heure de Tokyo (japonais) | まるこ | 2026 | https://note.com/marukopon/n/n8caf07bccdd4 | blog | Partie gratuite |
+| PAR_INDICE-T1-S3 ; OUVERTURES-T19-7 | Contrer le S&P de la veille dans la première heure de Tokyo (japonais) | まるこ | 2026 | https://note.com/marukopon/n/n8caf07bccdd4 | blog | Partie gratuite // partie gratuite |
 | PAR_INDICE-T1-S6 | Tenir le Nikkei la nuit (japonais) | 寄り道ラボ | 2026 | https://yorimichi-lab.com/blog/nikkei-night-hold-01/ | blog | Article |
 | PAR_INDICE-T1-S15 | Enchère de clôture de Tokyo après l'allongement de la séance (japonais) | JPX / CAMRI | 2025 | https://www.camri.or.jp/files/libs/2230/202507011224516146.pdf | document de Bourse | Extraits et figures |
 | PAR_INDICE-T1-S16 | Service Release 15 Post Implementation Report | ASX | 2025 | https://www.asx.com.au/content/dam/asx/markets/trade-our-cash-market/equity-markets-working-groups/asx-sr15-post-implementation-report-november-2025.pdf | document de Bourse | Texte entier ; graphiques sans valeurs lisibles |
@@ -2014,6 +2048,10 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | PAR_INDICE-T16-15 | Statistique des trous du Hang Seng (chinois) | – | 2010 | https://blog.sina.com.cn/s/blog_67421d660100kf0q.html | blog | par l'outil, avec citations |
 | PAR_INDICE-T16-16 | Volatilité de Hong Kong quand le flux chinois est suspendu (chinois) | – | 2021 | https://www.gelonghui.com/p/489425 | article | par l'outil, avec citations |
 | PAR_INDICE-T16-17 | Futures Nikkei un jour férié, 21/09/2026 (japonais) | – | 2026 | https://tbladvisory.com/20260921nk/ | blog | par l'outil |
+| PAR_INDICE-T20-2 | ASX Equity Market Working Group, août 2026 | ASX | 2026 | https://www.asx.com.au/content/dam/asx/markets/trade-our-cash-market/equity-markets-working-groups/asx-equity-market-working-group-august-2026.pdf | document de bourse | Texte extrait des diapositives sur l'ouverture, le début de séance et la clôture ; graphiques non vus. |
+| PAR_INDICE-T20-5 | Momentum Trading Strategies in the Netherlands (hors champ : mensuel) | M. Sepulcri | 2020 | https://thesis.eur.nl/pub/53159/Michele-Sepulcri_Thesis_Final.pdf | mémoire | Résumé, introduction, début de la section 2. |
+| PAR_INDICE-T20-6 | Unlocking Intraday Alpha Signals (hors champ : actions MSCI US avec carnet) | S. Schrijer | 2024 | https://thesis.eur.nl/pub/72954/Master_Thesis_Final_Version_SDS.pdf | mémoire | Résumé et table des matières. |
+| PAR_INDICE-T20-7 | Intraday Seasonalities and Macroeconomic News Announcements (Hanken WP 512) | Harju, Hussain | 2006 | https://swopec.hhs.se/hanken/abs/hanken0512.htm | document de travail | Résumé seul, rendu par l'outil de lecture ; texte signalé payant. |
 
 ### Réfutations et réplications
 
@@ -2271,6 +2309,13 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | HEURES_CREUSES-T16-5 | AI MES Asian Session Strategy | lylerh | non relevé | https://in.tradingview.com/script/HR3TVGbS-AI-MES-Asian-Session-Strategy/ | script de praticien | Description en résumé par l'outil ; code non lu. |
 | HEURES_CREUSES-T16-7 | NASDAQ Mean Reversion | forum ProRealCode | 2021 | https://www.prorealcode.com/topic/nasdaq-mean-reversion | forum | 15 premiers messages sur 38, en résumé par l'outil. |
 | HEURES_CREUSES-T16-8 | Xetra DAX Opening Range PRO V3.1 | Steffen_Schubert | non relevé | https://de.tradingview.com/script/WSezZglY/ | script sur invitation | Description en résumé par l'outil ; règles non publiées. |
+| HEURES_CREUSES-T20-1 | Internet Appendix to Market Return Around the Clock: A Puzzle | O. Bondarenko, D. Muravyev | 2021 | https://static.cambridge.org/content/id/urn:cambridge.org:id:article:S0022109022000783/resource/name/S0022109022000783sup001.pdf | annexe d'article | PDF converti en texte : sections IA.1 à IA.3, tableaux IA.1 à IA.9, légendes IA.1 à IA.5 ; figures non vues |
+| HEURES_CREUSES-T20-2 | Wahrscheinlichkeiten der FDAX-Intraday-Kursentwicklung | auteur de la FDAX-Trading-Strategie (VTAD), nom non donné | non datée | https://x-trader.net/foro/download/file.php?id=25326 | document de praticien (forum) | texte entier extrait du document Word (environ 9 000 caractères) ; images non vues |
+| HEURES_CREUSES-T20-3 | FDAX-Trading-Strategie | même auteur, nom non donné | vers 2024 | https://x-trader.net/foro/download/file.php?id=41696 | document de praticien (forum) | début du texte (6 000 caractères) et recherche de mots ; images non vues |
+| HEURES_CREUSES-T20-5 | Profitable Trading-Strategien für den Futures-Handel im DAX (voisine d'une page LYNX déjà lue) | LYNX (courtier) | vers 2019 | https://www.lynxbroker.de/boerse/boerse-kurse/futures/futures-kaufen/profitable-trading-strategien-fuer-den-futures-handel-im-dax/ | article de courtier | résumé rendu par l'outil de lecture ; déjà au projet |
+| HEURES_CREUSES-T20-6 | Nasdaq 100 : cassure le jour, position tenue la nuit (coréen) | algolab | 2026 | https://algolab.co.kr/backtest-nasdaq-futures-day-night | blog de test | résumé rendu par l'outil de lecture |
+| HEURES_CREUSES-T20-7 | Overnight Mean-Reversion | quantreturns | non relevée | https://quantreturns.substack.com/p/overnight-mean-reversion | blog | résumé rendu par l'outil ; tableaux en image non vus |
+| HEURES_CREUSES-T20-8 | Chronique 19 : prix de nuit du future et variation de la veille (japonais) | Bourse d'Osaka, Dr Kitahama | 2024 | https://money-bu-jpx.com/wp/wp-content/uploads/2024/11/019_column.pdf | chronique de bourse | texte entier converti ; images non vues |
 
 ### Nouvelles imprévues
 
@@ -2300,7 +2345,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | NOUVELLES_IMPREVUES-T4-3 | Brief crash hits European stocks in holiday-thinned trading | Cyprus Mail (dépêche) | 2022 | https://cyprus-mail.com/2022/05/02/brief-crash-hits-european-stocks-in-holiday-thinned-trading | presse | Page résumée par l'outil de lecture, avec courtes citations |
 | NOUVELLES_IMPREVUES-T4-4 | Intraday liquidity dynamics of the DJIA stocks around price jumps | Boudt, Ghys, Petitjean | 2010 | https://research.dial.uclouvain.be/bitstreams/73eda80c-0124-48c1-be2c-815f88105844/download | document de travail | Résumé, section 4, sections 5 à 5.3, début de 5.4, conclusion ; figures non vues |
 | NOUVELLES_IMPREVUES-T4-5 | Exogenous and Endogenous Price Jumps Belong to Different Dynamical Classes | Marcaccioli, Bouchaud, Benzaquen | 2021 | https://arxiv.org/abs/2106.07040 | prépublication | Sections I à III et presque toute la section IV ; annexes non lues |
-| NOUVELLES_IMPREVUES-T4-8 | Did Spillovers From Europe Indeed Contribute to the 2010 U.S. Flash Crash? | David-Jan Jansen | 2019 | https://www.dnb.nl/media/pyoeezwz/working-paper-no-622_tcm47-381721.pdf | document de travail de banque centrale (DNB 622) | Sections 1 à 4 et début de la section 5 |
+| NOUVELLES_IMPREVUES-T4-8 ; PAR_INDICE-T20-4 | Did Spillovers From Europe Indeed Contribute to the 2010 U.S. Flash Crash? | David-Jan Jansen | 2019 | https://www.dnb.nl/media/pyoeezwz/working-paper-no-622_tcm47-381721.pdf | document de travail de banque centrale (DNB 622) | Sections 1 à 4 et début de la section 5 // Résumé, début de l'introduction, passage sur les données et lignes repérées. |
 | NOUVELLES_IMPREVUES-T4-9 | Terrorism and Market Jitters | Kollias, Papadamou | 2012 | https://www.diw.de/documents/publikationen/73/diw_01.c.404028.de/diw_eusecon_pb0021.pdf | note de politique économique | Texte presque entier ; courbes non vues |
 | NOUVELLES_IMPREVUES-T4-10 | Verpuffte Drohung | Joachim Goldberg, Bourse de Francfort | 2025 | https://live.deutsche-boerse.com/nachrichten/marktstimmung-verpuffte-drohung | commentaire de marché | Page résumée par l'outil de lecture |
 | NOUVELLES_IMPREVUES-T4-11 | The Arrival of News and Return Jumps in Stock Markets: A Nonparametric Approach | Kanniainen, Yue | 2019 | https://arxiv.org/abs/1901.02691 | prépublication | Résumé, passages sur l'ETF SPY, conclusion |
@@ -2416,7 +2461,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | FOULE_PARTICULIERS-T6-3 | Nolte et Nolte, European Journal of Finance 22(2), 80-104 | Nolte, Nolte | 2016 | https://ideas.repec.org/a/taf/eurjfi/v22y2016i2p80-104.html | article | résumé seul |
 | FOULE_PARTICULIERS-T6-4 | RetailAgent (arXiv 2608.28399v2) | Zhang, Jiang, Huang, Li, Chen | 2026 | https://arxiv.org/abs/2608.28399 | prépublication | texte et presque toutes les annexes |
 | FOULE_PARTICULIERS-T6-5 | Agent-Based Simulation of a Financial Market with Large Language Models | Hashimoto, Takayanagi, Suzuki, Izumi | 2025 | https://arxiv.org/abs/2510.12189 | prépublication, simulation | texte, sections 3 à 7 |
-| FOULE_PARTICULIERS-T6-6 ; GRANDES_VALEURS-T8-12 | Preying on Leveraged ETFs (v4) ; déjà cité dans le projet | Zhao | 2026 | https://arxiv.org/abs/2608.03703 | prépublication | introduction, sections 2, 4.2, 4.3, 5.1, 5.2, débuts de 3 et 5.3 // extraits : pages 1-4, 6-7, 9, 15, 21-22, 25, 36, 88. Corée, hors de nos indices. Déjà dans le projet |
+| FOULE_PARTICULIERS-T6-6 ; GRANDES_VALEURS-T8-12 ; POUSSEES_FABRIQUEES-T20-9 | Preying on Leveraged ETFs (v4) ; déjà cité dans le projet | Zhao | 2026 | https://arxiv.org/abs/2608.03703 | prépublication | introduction, sections 2, 4.2, 4.3, 5.1, 5.2, débuts de 3 et 5.3 // extraits : pages 1-4, 6-7, 9, 15, 21-22, 25, 36, 88. Corée, hors de nos indices. Déjà dans le projet // Extraits de pages. ; déjà au projet |
 | FOULE_PARTICULIERS-T6-7 | Jour de règlement, positions ouvertes et chiffres ronds à Taïwan | onepunchmed | 2026 | https://onepunchmed.com/markets/settlement-max-oi.html | site de recherche personnel | compte rendu de la page entière |
 | FOULE_PARTICULIERS-T6-8 | Recherches internet du mot krach | onepunchmed | non relevé | https://onepunchmed.com/markets/crash-search-interest.html | site de recherche personnel | compte rendu de la page |
 | FOULE_PARTICULIERS-T6-10 | Participation bias study | Krüger | 2026 | https://kruegeralgorithms.com/en/research/participation-bias-study | étude pré-enregistrée, sans résultat | compte rendu de la page |
@@ -2555,8 +2600,8 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | MOTIFS_APPRIS-T15-15 | Article MQL5 8660, recherche de motifs par force brute (déjà connu du projet) | – | – | https://www.mql5.com/en/articles/8660 | article de plateforme | résumé de page |
 | MOTIFS_APPRIS-T15-16 | Article MQL5 21514, règles en chaînes de bougies | – | – | https://www.mql5.com/en/articles/21514 | article de plateforme | résumé de page |
 | MOTIFS_APPRIS-T15-17 | Strategy Lab 3, the signals that don't | – | – | https://algorithmictoken.substack.com/p/strategy-lab-3-the-signals-that-dont | billet | page (résumé de seconde main) |
-| MOTIFS_APPRIS-T15-18 | Test de prévision Nikkei 225 à la minute (japonais) | – | – | https://note.com/tokyo_worklog/n/nf72064c9604d | billet de praticien | page |
-| MOTIFS_APPRIS-T15-19 | Aurikology/nq-quant | – | 2026 | https://github.com/Aurikology/nq-quant | dépôt de code | README entier ; code non lu |
+| MOTIFS_APPRIS-T15-18 ; TENDANCE_LIQUIDITE-T19-10 | Test de prévision Nikkei 225 à la minute (japonais) | – | – | https://note.com/tokyo_worklog/n/nf72064c9604d | billet de praticien | page // page par l'outil de lecture ; source déjà au projet |
+| MOTIFS_APPRIS-T15-19 ; TRADE_EN_COURS-T21-6 | Aurikology/nq-quant | – | 2026 | https://github.com/Aurikology/nq-quant | dépôt de code | README entier ; code non lu // README entier ; au contrôle, aussi quant/judas.py en partie (en-tête, paramètres, boucle d'ordre, sorties, ablation) |
 | MOTIFS_APPRIS-T15-20 | Eric-zrk/intraday-pattern-research (formes de journée, futures sur indices chinois) | – | – | https://github.com/Eric-zrk/intraday-pattern-research | dépôt de code | README entier ; code non lu |
 | MOTIFS_APPRIS-T15-21 | Hankswsy/stock_analyze | – | – | https://github.com/Hankswsy/stock_analyze | dépôt de code | README entier |
 | MOTIFS_APPRIS-T15-22 | Nasdaq-100 strategy audit | – | – | https://github.com/FilipWolski1/nasdaq-strategy-audit | dépôt de code | README entier |
@@ -2569,7 +2614,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | MOTIFS_APPRIS-T16-4 | Forecasting financial markets using high-frequency trading data: examination with strongly typed genetic programming | Manahov, Zhang | 2019 | https://eprints.whiterose.ac.uk/id/eprint/143979/ | article | Résumé, plan d'expérience, données et coûts, parties des résultats, annexe A. |
 | MOTIFS_APPRIS-T16-5 | Prévision à plusieurs fréquences sur contrats à terme chinois (auteur non vu) | – | – | https://theses.lib.polyu.edu.hk/bitstream/200/8985/1/991021952843203411.pdf | thèse | Résumé, parties du chapitre 4, chapitre 6 (conception et résumé 6.5), tableau 7.3, chapitre 8. |
 | MOTIFS_APPRIS-T16-6 | The Application of Intelligent Systems to Finance and Business | J. Viner | 1998 | https://discovery.ucl.ac.uk/id/eprint/10100958/1/The_application_of_intelligent.pdf | thèse | Résumé, sommaire, pages du chapitre 5, parties du chapitre 6. |
-| MOTIFS_APPRIS-T16-7 | Automated Trading using a Dip Searching Strategy | Bergfast | 2009 | https://www.math.kth.se/matstat/seminarier/reports/M-exjobb09/091116.pdf | mémoire de master | Résumé, chapitre 1, stratégies du chapitre 4, sections 5.5 à 5.8, chapitres 6 et 7. |
+| MOTIFS_APPRIS-T16-7 ; TRANSFERT_DEVISES_OR-T20-5 | Automated Trading using a Dip Searching Strategy | Bergfast | 2009 | https://www.math.kth.se/matstat/seminarier/reports/M-exjobb09/091116.pdf | mémoire de master | Résumé, chapitre 1, stratégies du chapitre 4, sections 5.5 à 5.8, chapitres 6 et 7. // chapitre 1, règles du chapitre 4, résultats 5 minutes (5.5 à 5.8), texte brut ; aucun coût vu dans ces passages ; déjà au projet |
 | MOTIFS_APPRIS-T16-8 | Cassure en trois zones sur mini KOSPI200 (page de cas, en coréen) | algolab | – | https://algolab.co.kr/cases/kis-mini-kospi200-futures-3zone | page commerciale | Page entière. |
 | MOTIFS_APPRIS-T16-9 | Developing Pairs Trading Rules for Arbitrage Investment Strategy based on the Price Ratios of Stock Index Futures | Young-Min Kim, Jungsu Kim, Suk-Jun Lee | 2014 | https://koreascience.kr/article/JAKO201406566439170.pdf | article | Texte entier par extraction (figures non vues). |
 | MOTIFS_APPRIS-T16-10 | Note macro quotidienne du 25 avril 2023 (en chinois) | Donghai Futures | 2023 | https://pdf.dfcfw.com/pdf/H3_AP202304251585789123_1.pdf | note de courtier | 3 pages entières. Aucun signal. |
@@ -2717,7 +2762,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | MARCHE_CALME-T18-7 | Nasdaq (US100) Volatility by Hour | FxBacktest | 2026 | https://fxbacktest.app/research/nasdaq-volatility-by-hour/ | étude en ligne d'un éditeur | page résumée par l'outil |
 | MARCHE_CALME-T18-8 | Time of Day Trading | Oyamori | – | https://oyamori.com/learning/time-of-day-trading/ | article d'un marchand | page résumée par l'outil ; aucun chiffre |
 | MARCHE_CALME-T18-9 | Mean Reversion Trading Strategy | Oyamori | – | https://oyamori.com/learning/mean-reversion-trading-strategy/ | article d'un marchand | page résumée par l'outil ; aucun chiffre |
-| MARCHE_CALME-T18-10 | Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures (déjà au projet, relu) | M. Mesfin | 2026 | https://arxiv.org/abs/2605.04004 | prépublication | 17 pages rendues |
+| MARCHE_CALME-T18-10 ; COTE_VENTE-T20-6 ; TRADE_EN_COURS-T21-13 | Structural Limits of OHLCV-Based Intraday Momentum Signals in MNQ Futures (déjà au projet, relu) | M. Mesfin | 2026 | https://arxiv.org/abs/2605.04004 | prépublication | 17 pages rendues // texte entier ; déjà au projet // questions posées sur le texte ; aucun test de reprise |
 | MARCHE_CALME-T18-11 | Testing the Premises Behind Popular Technical-Analysis Scripts under Pre-Registration (déjà au projet, relu) | Henry Zhang | 2026 | https://arxiv.org/abs/2612.02302 | prépublication | 13 pages rendues ; barres jour : la compression précède des mouvements plus petits |
 | MARCHE_CALME-T18-13 | Retail Trader's Ruin (déjà au projet, relu) | Adam Darmanin | 2026 | https://arxiv.org/abs/2607.20093 | prépublication | pages 1-3 et 5-11 ; données jour et mois, hors champ |
 | TEMPS_EVENEMENT-T13-1 | Automatisierter Bewegungshandel (mémoire, RWTH Aachen) | Kristine Wache | 2010 | https://www.vtad.de/wp-content/uploads/2018/06/BABewegungshandel.pdf | mémoire (allemand) | Texte converti du PDF, extraits : définitions 2.1-2.2, détection des extrêmes, début de la section 4, commentaires des tableaux 4.1 à 4.5, lignes de facteur de profit, conclusion |
@@ -2783,7 +2828,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | COTE_VENTE-T17-3 | Intraday bias, sessions Asie, Londres, New York (NQ) | TradingStats | – | https://tradingstats.net/intraday-bias-session-analysis/ | étude de site | page rendue par l'outil ; rien de neuf pour la vente |
 | COTE_VENTE-T17-5 | Session open analysis (NQ, ES, YM, RTY) | TradingStats | – | https://tradingstats.net/session-open-analysis-futures/ | étude de site | page rendue par l'outil |
 | COTE_VENTE-T17-7 | Vente à l'ouverture de grosses actions en gap haussier (coréen) | algolab | 2026 | https://algolab.co.kr/blog/gap-up-large-cap-open-short-backtest-2026 | blog de test | page rendue et traduite par l'outil |
-| COTE_VENTE-T17-8 | Opening range breakout on NQ, pre-registered, failed out of sample | forum QuantConnect | – | https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/ | test publié sur forum | page rendue par l'outil |
+| COTE_VENTE-T17-8 ; TRADE_EN_COURS-T21-20 | Opening range breakout on NQ, pre-registered, failed out of sample | forum QuantConnect | – | https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample/ | test publié sur forum | page rendue par l'outil // page via l'outil ; rien sur la reprise |
 | COTE_VENTE-T17-9 | Weak bounce not encouraging | Quantifiable Edges | 2009 | https://quantifiableedges.com/weak-bounce-not-encouraging/ | blog | texte seul ; les chiffres sont en image et n'ont pas été lus |
 | COTE_VENTE-T17-10 | Index des backtests Backtrex | Backtrex | – | https://backtrex.com/en/backtests | site de tests | index seul : aucun test ne sépare achat et vente |
 | COTE_VENTE-T18-1 | ORB breakout strategy guide (ES, NQ) | TradingStats | 2026 | https://tradingstats.net/orb-breakout-strategy-guide/ | blog statistique | Page rendue par l'outil, deux fois : tableaux en texte et phrases citées. Graphiques non vus. |
@@ -2805,7 +2850,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | FILTRES_SIGNAL-T16-10 | 期货择时系列（四）卡尔曼滤波 | – | – | https://bigquant.com/square/paper/df30ece8-3905-4a4e-a7a7-2b0cb7c0bcb2 | rapport quantitatif | Page, par le compte rendu de l'outil |
 | FILTRES_SIGNAL-T16-11 | Revisiting the Efficacy of Signal Decomposition (arXiv 2405.06986) | Jiang, Wu, Chen | 2024 | https://arxiv.org/abs/2405.06986 | prépublication | Pages principales |
 | FILTRES_SIGNAL-T16-13 | Comparatif de filtres sur l'or H1 (billet 783872) | – | – | https://www.mql5.com/en/blogs/post/783872 | billet | Page, par le compte rendu de l'outil |
-| FILTRES_SIGNAL-T16-15 | Tendance journalière (arXiv 2607.19497) | Sepp, Lucic | 2026 | https://arxiv.org/abs/2607.19497 | prépublication | Résumé et pages 1-2 |
+| FILTRES_SIGNAL-T16-15 ; TRADE_EN_COURS-T20-8 | Tendance journalière (arXiv 2607.19497) | Sepp, Lucic | 2026 | https://arxiv.org/abs/2607.19497 | prépublication | Résumé et pages 1-2 // pages 1, 2, 6, 7, 24, 26, 27, 30, 33 à 36 |
 | FILTRES_SIGNAL-T16-17 | Trend without hiccups (arXiv 1808.03297) | Benhamou | 2018 | https://arxiv.org/abs/1808.03297 | prépublication | Méthode et résultats |
 | FILTRES_SIGNAL-T16-18 | futures-strategy-research (README) | dylbryant28 | – | https://github.com/dylbryant28/futures-strategy-research | dépôt de code | README |
 | FILTRES_SIGNAL-T16-19 | Modèle de Hilbert pour le choix du moment (广发) | – | – | https://m.sohu.com/n/467849855/ | reprise d'un rapport | Page |
@@ -2875,6 +2920,132 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | TRANSFERT_DEVISES_OR-T17-17 | Intraday return predictability, China crude oil futures (Economic Modelling 96) | Wen, Wang, Zhang | 2021 | https://econpapers.repec.org/RePEc:eee:ecmode:v:96:y:2021:i:c:p:209-219 | article | résumé seul, paraphrasé par l'outil |
 | TRANSFERT_DEVISES_OR-T17-18 | Intraday reversal, Chinese commodity futures and options (Pacific-Basin Finance Journal 88) | – | 2024 | https://ideas.repec.org/a/eee/pacfin/v88y2024ics0927538x24002865.html | article | résumé seul, paraphrasé par l'outil |
 | TRANSFERT_DEVISES_OR-T17-19 | Testing the Japanese Overnight Reversal Theory (SPY, 2025) | – | – | https://tradeintelligent.substack.com/p/japanese-overnight-reversal | test de praticien | page lue par un outil qui résume |
+| COTE_VENTE-T19-1 | Intraday and Multiday Strategies on DAX (vidéo transcrite) | Unger Academy | – | https://ungeracademy.com/blog/intraday-and-multiday-strategies-on-dax-that-have-proven-to-work-very-well-over-time | page de formateur | transcription entière ; graphiques non vus |
+| COTE_VENTE-T19-2 | Systematic Trading on DAX: Trend Following and Bias | Unger Academy | – | https://ungeracademy.com/blog/systematic-trading-on-dax-trend-following-and-bias-must-know-on-stop-loss-and-take-profit | page de formateur | transcription entière ; graphiques non vus |
+| COTE_VENTE-T19-4 | Trading DAX Futures: Earn €225.000 in 2 years | Unger Academy | – | https://ungeracademy.com/blog/trading-dax-futures-earn-eur225-000-in-2-years-with-these-strategies | page de formateur | début de la transcription (première stratégie et début de la seconde) |
+| COTE_VENTE-T19-5 | BOX 7 o'clock, CAC40 intraday | Stanko (ProRealCode) | – | https://prorealcode.com/prorealtime-trading-strategies/box-7-oclock-cac40-intraday | code de forum | résumé de la page rendu par l'outil de lecture |
+| COTE_VENTE-T19-6 | Vente à l'ouverture, rachat à la clôture, futur Nikkei 225 (japonais) | All About (chronique Nishimura, d'après la recherche) | – | https://allabout.co.jp/gm/gc/18776/ | article de presse financière | résumé de la page rendu par l'outil, avec phrases citées |
+| COTE_VENTE-T19-7 | Règle de vente à découvert, page 2 (japonais, actions) | All About | – | https://allabout.co.jp/gm/gc/386413/2/ | article de presse financière | résumé de la page 2 rendu par l'outil ; règle (page 1) non lue |
+| COTE_VENTE-T19-8 | Achat de fin novembre sur les actions du Nikkei (japonais), hors sujet | All About | – | https://allabout.co.jp/gm/gc/471937/ | article de presse financière | résumé rendu par l'outil |
+| COTE_VENTE-T19-10 ; MARCHE_CALME-T19-7 | 股指期货定价偏差与成分股超额收益分歧 (annexe) | 陈蓉, 刘非亚, 郑振龙 | 2024 | https://www.nsd.pku.edu.cn/docs/20241030093235612524.pdf | annexe d'article | première page de l'annexe seulement ; hors sujet // premières lignes seulement ; hors champ |
+| MARCHE_CALME-T19-1 | Prévisibilité des rentabilités boursières. Étude du marché français sur données intraquotidiennes | C. Stachowiak | 2004 | https://ideas.repec.org/a/prs/ecoprv/ecop_0249-4744_2004_num_166_5_7382.html | article de revue | résumé seul (via l'outil de lecture) |
+| MARCHE_CALME-T19-2 | MQL5 article 24936 (retests d'une plage de Tokyo, EA) | – | 2026 | https://www.mql5.com/en/articles/24936 | article de plateforme | page via résumé d'outil : règles et tableau de tests |
+| MARCHE_CALME-T19-3 | Estimation d'un modèle ACD Tobit sur données haute fréquence (future Nikkei) | 高 英模 | 2020 | https://www.jstage.jst.go.jp/article/jafee/18/0/18_1/_html/-char/ja | article de revue (japonais) | page via résumé d'outil ; hors sujet utile |
+| MARCHE_CALME-T19-4 | Prévision ultra-courte de la volatilité et durées nulles (future sur or) | 高 英模 | 2022 | https://www.jstage.jst.go.jp/article/jafee/20/0/20_41/_html/-char/ja | article de revue (japonais) | page via résumé d'outil ; hors champ |
+| MARCHE_CALME-T19-5 | Trading haute fréquence sur le future Nikkei et liquidité du comptant | 森 保洋 | 2016 | https://nagasaki-u.repo.nii.ac.jp/record/3170/files/Keizai95_3_95.pdf | article de revue (japonais) | résumé et début du texte ; hors champ |
+| MARCHE_CALME-T19-6 | Disparition du momentum mensuel en Chine et règle T+1 | 白颢睿 et al. | 2020 | https://qks.sufe.edu.cn/J/PDFFullDown/A67fdee67-f823-44ad-8489-d42bcfae03ae | article de revue (chinois) | résumé et début de l'introduction ; hors champ |
+| MARCHE_CALME-T19-8 | Analyse temps-fréquence du MEDAF, CAC 40 | Mestre, Terraza | 2017 | https://mpra.ub.uni-muenchen.de/86272/1/MPRA_paper_86272.pdf | document de travail | résumé seul ; hors champ |
+| MARCHE_CALME-T19-9 | Intraday return and volatility relationships between the IBEX 35 index and futures | J. A. Lafuente | 2000 | https://ideas.repec.org/p/cte/wbrepe/9849.html | document de travail | résumé seul ; hors champ |
+| MARCHE_CALME-T19-10 | Mean Reversion or Momentum Trades? The VKOSPI Case Study | Choi et al. | 2016 | https://www.earticle.net/Article/A303363 | article de revue | résumé seul ; quotidien, hors champ |
+| MARCHE_CALME-T19-11 | MQL5 article 21197 (cassure à asymétrie géométrique) | – | – | https://www.mql5.com/en/articles/21197 | article de plateforme | page via résumé d'outil ; aucun chiffre |
+| FILTRES_SIGNAL-T19-1 | BLUSTER DAX intraday trading strategy | membre de ProRealCode (nom non relevé) | non relevée | https://www.prorealcode.com/prorealtime-trading-strategies/bluster-dax-strategy/ | code partagé et commentaires | page et page 3 des commentaires, par le compte rendu de l'outil de lecture ; lignes de code citées ; fichier de code non ouvert |
+| FILTRES_SIGNAL-T19-2 | Universal Oscillator John Ehlers | ProRealCode, d'après John Ehlers | non relevée | https://www.prorealcode.com/prorealtime-indicators/universal-oscillator-john-ehlers/ | code d'indicateur | compte rendu de l'outil de lecture (structure et deux lignes de code), pas le code complet |
+| FILTRES_SIGNAL-T19-3 | Anticipando el mercado: matemáticas de un algoritmo previsor | Álvaro Guibelalde Rodríguez | 2026 | https://repositorio.comillas.edu/bitstreams/09c34617-861f-4dde-8995-5ed0bdab6ff1/download | mémoire de master (espagnol) | PDF converti : résumé, introduction, conclusions et lignes repérées ; pas tout le texte |
+| FILTRES_SIGNAL-T19-4 | DSTNet: Dynamic Spectral Trajectory Network for Causal Multi-Horizon Financial Forecasting | A. Bohra, L. Vishwakarma | 2026 | https://arxiv.org/abs/2610.09654 | prépublication arXiv | résumé, début de l'introduction, discussion, limites, conclusion |
+| FILTRES_SIGNAL-T19-5 | 基于小波变换的沪深300指数预测 | 汪思慧, 费宇 | 2014 | https://pdf.hanspub.org/SA20140400000_29680524.pdf | article (chinois) | résumé et début (théorie) du PDF converti |
+| FILTRES_SIGNAL-T19-6 | 基於狀態空間模型的區間震盪線日內交易策略 (TAIEX futures) | 王俊庭 | 2018 | https://tdr.lib.ntu.edu.tw/jspui/handle/123456789/69964 | mémoire de master (Taïwan) | notice et résumé seuls ; PDF sous accès payant, non ouvert |
+| FILTRES_SIGNAL-T19-7 | Stratégie FMZ 439972 (somme des angles d'une moyenne lissée par Kalman) | non relevés | 2024 | https://fmz.com/strategy/439972 | code partagé (chinois) | page par le compte rendu de l'outil ; code non visible |
+| FILTRES_SIGNAL-T19-8 | Kalman Filter Trend (StockSharp) | StockSharp | non relevée | https://doc.stocksharp.com/zh/api-examples/0225_Kalman_Filter_Trend | documentation d'exemple (chinois) | page par le compte rendu de l'outil |
+| TRANSFERT_DEVISES_OR-T20-1 | On the Returns of Trend-Following Trading Strategies (thèse de licence) | C. Lundström | 2017 | http://www.usbe.umu.se/digitalAssets/195/195397_ues948.pdf | thèse | pages rendues par l'outil : résumé, introduction, article II (méthode, résultats, tableaux 2 à 4, frais), passages de l'article I ; article III non lu |
+| TRANSFERT_DEVISES_OR-T20-2 | 1 minute OHLC and real ticks on EURUSD M15: 14 EAs compared | – | 2026 | https://www.mql5.com/en/blogs/post/784669 | billet MQL5 | page lue par un outil qui résume |
+| TRANSFERT_DEVISES_OR-T20-3 | When London pushes gold one way, does New York follow? We counted 1,457 days | – | 2026 | https://www.mql5.com/en/blogs/post/784160 | billet de vendeur | page lue par un outil qui résume |
+| TRANSFERT_DEVISES_OR-T20-4 | EURUSD intraday price reversal (Folia Oeconomica Stetinensia) | Wiśniewska | 2014 | https://bazhum.muzhp.pl/media/texts/folia-oeconomica-stetinensia/2014-tom-1422-numer-2/folia_oeconomica_stetinensia-r2014-t1422-n2-s152-162.pdf | article | texte entier |
+| TRANSFERT_DEVISES_OR-T20-6 | Trends and Reversion in Financial Markets on Time Scales from Minutes to Decades | Safari, Schmidhuber | 2025 | https://arxiv.org/abs/2501.16772 | prépublication | pages 1-4, 8-12, 14-20, 26-27, 30-32 ; déjà au projet |
+| TRANSFERT_DEVISES_OR-T20-8 ; SAISONNALITE_REGIMES-T20-6 | Intraday and Interday Returns at the Scandinavian Stock Indices | – | – | https://research-api.cbs.dk/ws/portalfiles/portal/60753845/305731_Intraday_and_Interday_Returns_at_the_Scandinavian_Stock_Indices_WEB.pdf | mémoire | seulement des lignes trouvées par mots-clés ; rendements journaliers, sans usage ici // Résumé et passage sur les jours fériés (section 7.1). |
+| TRANSFERT_DEVISES_OR-T20-9 | Beat the Market: An Effective Intraday Momentum Strategy for SPY | Zarattini, Aziz, Barbon | – | https://www.alexandria.unisg.ch/server/api/core/bitstreams/a99aba00-f967-49b3-aceb-f544dc386e0b/content | document de travail | pages rendues par l'outil, dont la foire aux questions ; déjà au projet |
+| MARCHE_CALME-T20-1 | trading-lab, journal de recherche (FINDINGS : H11, H12, S-010, coûts, données) | Jo7as | 2026 | https://github.com/Jo7as/trading-lab | dépôt de tests | sections choisies de docs/FINDINGS.md (résultats, coûts, balayage d'états, H11, H12, H12 change, S-010), début de docs/specs/drop_continuation.yaml, lignes 30-100 du pré-enregistrement H12 ; pas tout le dépôt |
+| MARCHE_CALME-T20-2 | About the non-random Content of Financial Markets | L. Schoeffel | 2011 | https://arxiv.org/abs/1108.3155 | prépublication | texte entier rendu par l'outil |
+| MARCHE_CALME-T20-4 | MQL5 article 22553 : mémoire longue et estimateurs de Hurst sur NQ M1 | – | 2026 | https://www.mql5.com/en/articles/22553 | article de plateforme | compte rendu de l'outil de lecture, pas le texte brut |
+| MARCHE_CALME-T20-5 ; TRADE_EN_COURS-T21-21 | tradingbot, Stage 2B (contre-pieds sur XAUUSD 1 min) | MwangiDavies2002 | 2026 | https://github.com/MwangiDavies2002/tradingbot | dépôt de tests (dépôt déjà cité au projet pour le GER40) | 80 premières lignes de STAGE_2_EMPIRICAL_RESULTS.md ; déjà au projet // extraits de documents (or) ; rien d'utile sur l'angle |
+| MARCHE_CALME-T20-6 | edge-research : événements et flux sur CFD d'indices | SP-AICO | – | https://github.com/SP-AICO/edge-research | dépôt de tests | README entier |
+| MARCHE_CALME-T20-7 | MQL5 blog 782368 : 2 056 essais au testeur et piège de la barre de minuit | – | – | https://www.mql5.com/en/blogs/post/782368 | blog de plateforme | compte rendu de l'outil de lecture |
+| COTE_VENTE-T20-1 | Intraday price reversals and momentum: evidence from the NYSE | J. Heldens | 2017 | http://arno.uvt.nl/show.cgi?fid=144554 | mémoire de master | pages rendues par l'outil : résumé, sections I à V en grande partie, tableaux IV, V, VI, VIII ; tableaux III et VII non vus |
+| COTE_VENTE-T20-2 | Hedge Funds Covering Shorts: The Buy Signal for the S&P 500 Is Not Confirmed | Timon Krüger | 2026 | https://kruegeralgorithms.com/en/research/hedge-funds-covering-shorts-sp500-signal-not-confirmed | étude de praticien | compte rendu de la page par l'outil de lecture |
+| COTE_VENTE-T20-3 | A trading strategy based on the lead-lag relationship between the spot index and futures contract for the FTSE 100 | Brooks, Rew, Ritson | 2001 | https://centaur.reading.ac.uk/35962/1/35962.pdf | article, version acceptée | résumé, sections 1 à 6, tableaux 1 à 8 |
+| COTE_VENTE-T20-4 | Behaviour of Futures Markets and Implication for Portfolio Choice | Weifeng Zhou | 2018 | https://etheses.bham.ac.uk/id/eprint/8263/3/ZhouW18PhD.pdf | thèse | extraits : introduction, données, méthode du chapitre 1 |
+| COTE_VENTE-T20-7 | Evidence and Behaviour of Support and Resistance Levels in Financial Time Series | Chung, Bellotti | 2021 | https://arxiv.org/abs/2101.07410 | prépublication | pages 1, 6 à 15, 18, 19 ; déjà au projet |
+| COTE_VENTE-T20-11 | ASX 200 futures reversal patterns put to the test | Forex.com | 2026 | https://www.forex.com/en/news-and-analysis/asx-200-futures-reversal-patterns-put-to-the-test-2026-08-18/ | praticien, journalier | compte rendu de la page ; déjà au projet |
+| COTE_VENTE-T20-12 | Do the prices of stock index futures in Asia overreact to U.S. market returns? | Fung, Lam, Lam | 2010 | https://econpapers.repec.org/RePEc:eee:empfin:v:17:y:2010:i:3:p:428-440 | article | résumé seul ; déjà au projet |
+
+### Poussées fabriquées
+
+| Identifiant | Titre | Auteurs | Année | Adresse | Genre | Lu |
+|---|---|---|---|---|---|---|
+| POUSSEES_FABRIQUEES-T20-1 | Interim Order in the matter of Index manipulation by Jane Street Group | SEBI | 2025 | https://archives.nseindia.com/content/circulars/INVG68921.pdf | ordonnance de sanction provisoire | PDF converti en texte ; lu par morceaux les pages sur les deux stratégies (10-14, 21-28, 32, 41-44, 51-52, 62-63, 67-70, 85-86, 93-95). Annexes et graphiques non lus. Au contrôle : par. 14.6-14.7, 15.1-15.17, 15.44-15.56, 37-38, tableau 44, et le graphique de la page 23. |
+| POUSSEES_FABRIQUEES-T20-2 | Décision de la Commission des sanctions à l'égard de 3Red Trading LLC et de M. A (future CAC 40) | AMF | 2016 | https://www.amf-france.org/sites/institutionnel/files/private/2022-02/future-cac40-anonymisee-publication-site_0_0.pdf | décision de sanction | Pages 10 à 13 environ et recherches de mots dans le texte converti. |
+| POUSSEES_FABRIQUEES-T20-3 | Measuring closing price manipulation (version de travail) | C. Comerton-Forde, T. Putnins | 2007 | https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2007-Austria/papers/0357.pdf | document de travail | Extraits de pages : résumé, hypothèses, données, résultats, indice, tableaux 2 à 5. Pas le texte entier. |
+| POUSSEES_FABRIQUEES-T20-5 | Jane Street and Expiry Day Trap (blog) | Oxford Business Law Blog | 2025 | https://blogs.law.ox.ac.uk/oblb/blog-post/2025/07/jane-street-and-expiry-day-trap-unpacking-sebis-crackdown-algorithmic | blog universitaire | Résumé de la page rendu par l'outil. |
+| POUSSEES_FABRIQUEES-T20-6 | Recommandation de sanction contre Musashi Securities (future TOPIX) | SESC Japon | 2014 | https://www.fsa.go.jp/sesc/news/c_2014/2014/20140613-2.html | communiqué d'autorité | Résumé de la page rendu par l'outil ; aucun mouvement de prix. |
+| POUSSEES_FABRIQUEES-T20-7 | Unfair Trading Investigation Results and Penalties (Deutsche Bank, KOSPI200) | FSC Corée | 2011 | https://www.fsc.go.kr/eng/pr010101/21944?curPage=52 | communiqué d'autorité | Passage résumé par l'outil. |
+| POUSSEES_FABRIQUEES-T20-8 | On Detecting Spoofing Strategies in High Frequency Trading | X. Tao, A. Day, L. Ling, S. Drapeau | 2020 | https://arxiv.org/abs/2009.14818 | prépublication | Extraits : introduction, modèle, section 5, conclusion. |
+| POUSSEES_FABRIQUEES-T21-1 | Expiry Moves the Close, Not the Day (code et résultats) | vicky123411 (Vikash) | 2026 | https://github.com/vicky123411/india-options-expiry-effects | dépôt de code avec résultats | README, STUDY_GUIDE, ANALYSIS_PLAN, results/reversal.csv, expiryvol/mechanisms.py ; pas le PDF |
+| POUSSEES_FABRIQUEES-T21-2 | Expiry Sentinel | bhavishy2801 | 2026 | https://github.com/bhavishy2801/expiry-sentinel | dépôt de code, test préenregistré | README, docs/REPORT.md, docs/PREREGISTRATION.md |
+| POUSSEES_FABRIQUEES-T21-3 | CloseWatch : Who Gets Paid at the Close? | lili1501 | 2026 | https://github.com/lili1501/Gator-Quant-hacks | dépôt de concours | README seul |
+| POUSSEES_FABRIQUEES-T21-4 | SEBI, ordonnance provisoire : enchère de clôture du Sensex, 13 août 2026 | SEBI | 2026 | https://www.msei.in/SX-Content/Circulars/2026/August/Circular-19591.pdf | ordonnance de sanction | pages 3 à 9 sur 46, et recherche de mots ailleurs |
+| POUSSEES_FABRIQUEES-T21-5 | Sensex closing auction manipulation explained | Outlook Money | 2026 | https://www.outlookmoney.com/invest/sensex-closing-auction-manipulation-explained-sebi-interim-order-jpmorgan-entity-mansi-stock-broking-cas-august-13 | article de presse | page via l'outil de résumé |
+| POUSSEES_FABRIQUEES-T21-6 | Best ICT Liquidity Sweep Setup for Nasdaq Futures | PickMyTrade | 2026 | https://blog.pickmytrade.io/best-ict-liquidity-sweep-setup-for-nasdaq-futures/ | test de vendeur | page via l'outil de résumé |
+| POUSSEES_FABRIQUEES-T21-7 | ICT Silver Bullet reversal after a sweep of the previous hour | Trader's Second Brain | – | https://traderssecondbrain.com/strategies/ict-silver-bullet-previous-hour-sweep | rejeu de règle publiée | page via l'outil de résumé |
+| POUSSEES_FABRIQUEES-T21-8 | First 4-hour candle false break, 5-minute entries | Trader's Second Brain | – | https://traderssecondbrain.com/strategies/first-4-hour-candle-false-break-5-minute | rejeu de règle publiée | page tronquée, via l'outil de résumé |
+| POUSSEES_FABRIQUEES-T21-9 | Market_on_Close | nhmartens | – | https://github.com/nhmartens/Market_on_Close | dépôt de code | README seul |
+| POUSSEES_FABRIQUEES-T21-10 | A Validated Volatility-Volume-Gap Classifier | M. Mesfin | 2026 | https://arxiv.org/abs/2605.11423 | prépublication | texte, pages 1 à 13 ; déjà au projet |
+| POUSSEES_FABRIQUEES-T21-13 | honest-futures-backtest | mannyfrmymla-arch | – | https://github.com/mannyfrmymla-arch/honest-futures-backtest | dépôt d'outil de test | README seul ; aucune règle de trading |
+| POUSSEES_FABRIQUEES-T22-1 | Effet des échéances de futures et d'options sur indice sur le marché coréen (en coréen) | Choe Hyuk, Eom Yun-sung | 2007 | https://koreascience.kr/article/JAKO200733337682348.pdf | article de revue | Résumé, introduction, méthode, section IV.1, tableaux 1 et 4, passage sur le tableau 8 |
+| POUSSEES_FABRIQUEES-T22-4 | Expiration-Day Effect of SGX MSCI Taiwan Index Futures: Arbitrage or Manipulation? | Huang, Chan, Chen | 2012 | https://ir.lib.nycu.edu.tw/bitstreams/a49bed31-d6b4-49df-88e8-872d72f61f9b/download | article de revue | Résumé, passages de méthode, tableau 3, section 4.2 |
+| POUSSEES_FABRIQUEES-T22-5 | The Impacts of Final Settlement Price Changes on the Expiration-Day Effects: Taiwan Stock Index Futures | Yu Ya-Chu | non relevée | https://tdr.lib.ntu.edu.tw/handle/123456789/62926 | mémoire | Résumé seul (via l'outil) |
+| POUSSEES_FABRIQUEES-T22-6 | Leaning for the Tape: Evidence of Gaming Behavior in Equity Mutual Funds | Carhart, Kaniel, Musto, Reed | 2002 | https://www.johnhcochrane.com/s/carhart_leaning_for_tape_JF.pdf | article de revue | Section intrajournalière, tableaux V et VI et texte autour |
+| POUSSEES_FABRIQUEES-T22-7 | Analysis of PM cash-settled index option pilots | SEC (DERA), Cornerstone Research | non relevée | https://www.sec.gov/files/analysis_of_pm_cash_settled_index_option_pilots.pdf | étude pour un régulateur | Résumé d'ouverture, section sur la mesure de retournement, quelques médianes |
+| POUSSEES_FABRIQUEES-T22-8 | Expiration-day effects in the Taiwan futures market | Chow, Hung, Liu, Shiu | 2013 | https://ideas.repec.org/a/kap/rqfnac/v41y2013i3p441-462.html | article de revue | Résumé seul |
+| POUSSEES_FABRIQUEES-T22-10 | Research Paper No. 64 (revue 2018, enchère de clôture de Hong Kong) | SFC | 2019 | https://www.sfc.hk/web/EN/files/SOM/RS%20Paper/EN/RS%20paper%2064.pdf | étude d'un régulateur | Paragraphes 7 à 9 sur l'enchère ; aucune mesure de retour |
+| POUSSEES_FABRIQUEES-T22-11 | Momentum Ignition | daytrading.com | non relevée | https://www.daytrading.com/momentum-ignition | page de praticien | Via l'outil ; aucune étude ni critère |
+
+### Trade en cours ou tout juste fermé
+
+| Identifiant | Titre | Auteurs | Année | Adresse | Genre | Lu |
+|---|---|---|---|---|---|---|
+| TRADE_EN_COURS-T20-1 | Stopped out, jump back in? What re-entering after a stop-out did to 1,515 gold sessions | Richard Baraja | 2026 | https://www.mql5.com/en/blogs/post/785613 | billet de praticien vendeur d'un robot | texte du billet (règles, tableaux, limites), vérifié sur la page brute |
+| TRADE_EN_COURS-T20-2 | Does pyramiding help? What adding to winners did to 56,724 gold trades | Richard Baraja | 2026 | https://www.mql5.com/en/blogs/post/785538 | billet de praticien vendeur d'un robot | texte entier du billet, vérifié sur la page brute |
+| TRADE_EN_COURS-T20-3 | Martingale, Averaging Down, Pyramiding: 172 MT5 Stochastic Backtests | – | 2026 | https://www.mql5.com/en/blogs/post/779359 | billet de praticien | page via l'outil de lecture (résumé avec citations) |
+| TRADE_EN_COURS-T20-4 | Die Macht des Pyramidisierens (2) | stock3 | – | https://stock3.com/boersenwissen/die-macht-des-pyramidisierens-2-4103712 | article de praticien | page via l'outil (résumé avec citations) ; images non vues |
+| TRADE_EN_COURS-T20-5 | Die Macht des Pyramidisierens (3) | stock3 | – | https://stock3.com/boersenwissen/die-macht-des-pyramidisierens-3-4111375 | article de praticien | page via l'outil ; aucun test |
+| TRADE_EN_COURS-T20-6 | What 22 Years Of Testing Suggests About Pyramiding | TradingMarkets | – | https://tradingmarkets.com/?p=669138 | article de praticien | page via l'outil de lecture |
+| TRADE_EN_COURS-T20-7 | Stratégie R-Breaker (règles, futures en minutes) | BigQuant | – | https://bigquant.com/wiki/doc/W7L8gBllSH | documentation de plateforme | page via l'outil ; aucun résultat publié |
+| TRADE_EN_COURS-T20-9 | Where Backtests and Live Trading Part Ways | Vidovich, Zerjal | 2026 | https://arxiv.org/abs/2610.21846 | document de travail | texte entier ; rien sur le sujet |
+| TRADE_EN_COURS-T20-11 | In the move or beside it: a study on re-entries | Krüger | 2026 | https://www.mql5.com/en/blogs/post/776242 | billet d'annonce d'étude | page via l'outil ; résultats non publiés |
+| TRADE_EN_COURS-T20-12 | Move Your Stop Loss and Reassess Your Next Entry | – | – | https://www.mql5.com/en/blogs/post/782930 | billet de praticien | page via l'outil ; aucun chiffre |
+| TRADE_EN_COURS-T20-13 | Should you reenter after your stop loss got hit? | Optimus Futures | – | https://optimusfutures.com/blog/should-you-reenter-after-your-stop-loss-got-hit/ | article de courtier | page via l'outil ; aucun chiffre |
+| TRADE_EN_COURS-T20-14 | Intrinsic momentum framed as stop-loss/re-entry rules (sur Klement) | CXO Advisory | 2013 | https://www.cxoadvisory.com/technical-trading/intrinsic-momentum-framed-as-stop-lossre-entry-rules/ | note de lecture, données mensuelles | partie gratuite seulement |
+| TRADE_EN_COURS-T21-1 | Tradeify, revenge trading (test de reprise ES et NQ) | – | – | https://tradeify.co/education/revenge-trading | test publié | page via l'outil de lecture, réponse résumée |
+| TRADE_EN_COURS-T21-2 | Tradeify, break-even stops | – | – | https://tradeify.co/education/break-even-stops | test publié | page via l'outil, réponse résumée |
+| TRADE_EN_COURS-T21-3 | Tradeify, break of structure | – | – | https://tradeify.co/education/break-of-structure-bos | test publié | page via l'outil, réponse résumée |
+| TRADE_EN_COURS-T21-5 | NQPyramidingUP | – | – | https://github.com/marcinzieba4-bot/NQPyramidingUP | dépôt de code | sections du README : réponse, conclusions, sensibilité, règles, données |
+| TRADE_EN_COURS-T21-7 | ictbt-futures-backtester | – | – | https://github.com/aahangan/ictbt-futures-backtester | dépôt de code | REPORT.md entier ; rien sur l'angle |
+| TRADE_EN_COURS-T21-9 | MQL5, article 5008 (retournement) | – | – | https://www.mql5.com/en/articles/5008 | article de plateforme | résumé rendu par l'outil |
+| TRADE_EN_COURS-T21-10 | MQL5, article 5111 (retournement) | – | – | https://www.mql5.com/en/articles/5111 | article de plateforme | résumé rendu par l'outil |
+| TRADE_EN_COURS-T21-11 | NQ Delta Inertia | – | – | https://www.profitnotiondaily.com/indicators/nq-delta-inertia/ | page de vendeur | page via l'outil, résumé avec citations |
+| TRADE_EN_COURS-T21-14 | Mémoire de licence, Université polytechnique des Marches | – | – | https://tesi.univpm.it/retrieve/db184c49-0414-4a14-8d10-8cc4014a22a8/BACHELOR%e2%80%99S%20THESIS%20pdfa.pdf | mémoire | pages retrouvées seulement ; rien sur l'angle |
+| TRADE_EN_COURS-T21-15 | Investinglive, anecdote d'un compte simulé | – | – | https://investinglive.com/education/a-prop-trader-lost-37-23-buying-the-nasdaq-would-you-buy-again-17-minutes-later/ | article | page via l'outil ; aucun test |
+| TRADE_EN_COURS-T21-16 | NQ Imbalance Zone | – | – | https://nq-iz.pages.dev/ | page de praticien | page via l'outil, résumé |
+| TRADE_EN_COURS-T21-17 | EliteTrader, revisiting ORB bot trading | – | – | https://elitetrader.com/et/threads/revisiting-orb-bot-trading.390782/ | forum | page via l'outil ; règles non dites |
+| TRADE_EN_COURS-T21-18 | Project Kintoun | – | – | https://mrjerm.github.io/project_kintoun.html | page de praticien | page via l'outil ; un trade par jour |
+| TRADE_EN_COURS-T21-19 | ict_backtest | – | – | https://github.com/qzjvk/ict_backtest | dépôt de code | README ; rien sur l'angle |
+| TRADE_EN_COURS-T22-1 | Scaling in and scaling out (étude ES et NQ en 5 minutes) | Tradeify (société de comptes financés) | 2026 | https://tradeify.co/education/scaling-in-and-scaling-out | page de vendeur avec test | page via l'outil de lecture (réponse résumée avec tableaux) |
+| TRADE_EN_COURS-T22-2 | Determining Optimal Stop-Loss Thresholds via Bayesian Analysis of Drawdown Distributions | A. E. Zambelli | 2016 | https://arxiv.org/abs/1609.00869 | prépublication | pages 1 à 6 |
+| TRADE_EN_COURS-T22-3 | Parameterized Trade on the Futures Market on the WIG20 | I. Piekunko-Mantiuk | 2019 | https://reference-global.com/download/article/10.2478/foli-2019-0008.pdf | article de revue | résumé, introduction et début de la méthode seulement ; données journalières |
+| TRADE_EN_COURS-T22-4 | Back-testing- (étude de variantes sur NSXUSD) | jordandulnuan | 2026 | https://github.com/jordandulnuan/Back-testing- | dépôt de code | README via l'outil (résumé) |
+| TRADE_EN_COURS-T22-5 | trading-analysis | jimkaps | 2026 | https://github.com/jimkaps/trading-analysis | dépôt de code | README via l'outil (résumé) |
+| TRADE_EN_COURS-T22-7 | strategy-lab, demande de fusion 3 | Wenting-Luo2993 | 2026 | https://github.com/Wenting-Luo2993/strategy-lab/pull/3 | dépôt de code | 100 000 premiers caractères sur 144 438, via l'outil ; rien sur l'angle dans cette partie |
+| TRADE_EN_COURS-T22-8 | Position sizing and adding to winners | forum EliteTrader | – | https://www.elitetrader.com/et/threads/position-sizing-and-adding-to-winners.343026/ | forum | première page via l'outil (résumé) ; aucun test |
+| TRADE_EN_COURS-T22-9 | Does Pyramiding positions work? | Optimus Futures | – | https://optimusfutures.com/blog/does-pyramiding-positions-work-you-rarely-hear-this-money-management-perspective/ | blog de courtier | page via l'outil ; aucun test |
+| TRADE_EN_COURS-T23-1 | Zombie Trade Re Entry Technique | EverythingForex | 2015 | https://in.tradingview.com/chart/USDCAD/397769mS-Zombie-Trade-Re-Entry-Technique/ | idée publiée sur TradingView | page par l'outil de lecture, avec citations ; graphique non vu |
+| TRADE_EN_COURS-T23-2 | Waiting for a better price: which gold trades your limit order misses | Richard Baraja | 2026 | https://www.mql5.com/en/blogs/post/784197 | billet de vendeur de robot | texte entier du billet |
+| TRADE_EN_COURS-T23-3 | Adding to a losing gold trade: what averaging down did on 56,724 trades | Richard Baraja | 2026 | https://www.mql5.com/en/blogs/post/785472 | billet de vendeur de robot | page par l'outil de lecture (résumé avec tableau) |
+| TRADE_EN_COURS-T23-4 | Does taking half off at 1R help? Four gold exits on 56,724 trades | Richard Baraja | 2026 | https://www.mql5.com/en/blogs/post/785405 | billet de vendeur de robot | page par l'outil de lecture (résumé) ; porte sur la sortie |
+| TRADE_EN_COURS-T23-5 | Turtle Soup trading strategy | QuantVPS | – | https://www.quantvps.com/blog/turtle-soup-trading-strategy | blog de vendeur | page par l'outil de lecture, avec citations ; aucun résultat |
+| TRADE_EN_COURS-T23-6 | Opening range 5-minute body close | Trader's Second Brain | – | https://traderssecondbrain.com/strategies/opening-range-5-minute-body-close | page de test en ligne | page par l'outil de lecture (résumé) |
+| TRADE_EN_COURS-T23-7 | Sorties en plusieurs parts (backtest sur actions coréennes) | AlgoLab | 2026 | https://algolab.co.kr/blog/split-exit-partial-take-profit-backtest-2026 | blog de vendeur | page par l'outil de lecture ; journalier, hors angle |
+| TRADE_EN_COURS-T23-9 | Articles MQL5 24936 (règles tirées de journaux) et 24870 (stops suiveurs) | Borotho ; Sunday | 2026 | https://www.mql5.com/en/articles/24870 | articles MQL5 | les deux pages par l'outil de lecture ; rien sur la reprise ou le renfort |
+| TRADE_EN_COURS-T23-10 | quant-research (dépôt) | LudwigJMarx | – | https://github.com/LudwigJMarx/quant-research | dépôt de code | page d'accueil seulement ; rien sur l'angle |
+| TRADE_EN_COURS-T21-22 | MNQ_backtest ; et, sans adresse notée, dépôts KasraMB/Backtest-Engine et ullasgh | Ritchieer | – | https://github.com/Ritchieer/MNQ_backtest | dépôt de code | README ; pour ullasgh, liste et recherche de mots ; rien sur l'angle |
 
 ---
 
@@ -2897,6 +3068,9 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - « Casser le haut de la veille donne 70 % de clôtures vertes » est presque tout mécanique (échec 958).
 - Inverser une cassure d'ouverture perdante perd aussi (échec 973).
 - Le repli du gap du QQQ tient dans les cinq premières minutes et vient surtout du premier prix (échec 946).
+- *Tours 19 à 23.* Aucune idée gardée. L'heure qui suit la clôture de Londres, Tokyo et Hong Kong reste sans mesure.
+- Le petit retour après la clôture américaine, contre le sens du jour, valait environ 1 pb en 2022-2025 et presque rien en 2026 (échec 1471).
+- Futures HSI : depuis le 20/07/2026, la pause avant la séance du soir passe de 45 à 30 minutes (OUVERTURES-T20-3). Découper les mesures de HK50 à cette date.
 
 ### Zone de bruit et élan de séance
 
@@ -2926,6 +3100,7 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - La théorie dit qu'un grand écart et un petit écart ne se sortent pas de la même façon (N229).
 - Une moyenne jamais touchée la veille sert de cible le lendemain ; environ 33 cas par an sur NAS100 (N230).
 - Toujours rien sur le retour au VWAP avec un spread qui varie selon l'heure, ni sur la vente après excès en Europe et sur AUS200.
+- *Tours 19 à 23.* Aucune idée. Sur le futur DAX de 1993-1994, un objectif fixe posé depuis l'ouverture ne fait pas mieux que le hasard (échec 1473).
 
 ### Tendance, replis, compression, niveaux
 
@@ -2939,6 +3114,7 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - *Tours 7 à 18.* Une grille de prix à pas fixe donne des replis fréquents sur DAX, à l'achat et à la vente. Le taux brut est de 53,3 % : trop peu une fois le spread payé (N231).
 - Le repli en Asie, à midi et à la clôture reste sans mesure. Une seule règle de soirée sur JP225, jamais chiffrée (N232).
 - Les replis simples perdent sur devises en ticks, sur CFD d'indices et sur le Nikkei (échec 1086, échec 1096, échec 1107).
+- *Tours 19 à 23.* Aucune idée gardée. Au Nikkei, la valeur SQ ne sert de niveau dans aucune mesure lue (échec 1475) ; la clôture face au grand SQ parle de semaines, pas de minutes (échec 1476).
 
 ### Avance entre marchés et ticks
 
@@ -2961,6 +3137,8 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - Les ventes à heure fixe de fin de mois et de trimestre ne tiennent pas en contrôle (échec 335).
 - *Tours 7 à 18.* Une seule idée, et c'est une variable de taille : un matin de baisse annonce un après-midi américain plus ample (N233).
 - Une cible exprimée en largeur de zone fabrique une fausse règle « petite zone, cible plus souvent touchée » (échec 1155).
+- *Tours 19 à 23.* Les discours et auditions des présidents de banque centrale sont une variable de calendrier, sans sens. Environ 6 % des prises de parole de la BCE font réagir l'Euro Stoxx 50, contre 38 % des décisions (échec 1477).
+- Rien sur les demi-séances ni sur les semaines où l'Europe et les États-Unis ne changent pas d'heure ensemble (échec 1479).
 
 ### Pratique des traders et exécution
 
@@ -3014,6 +3192,8 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - Congé américain : l'achat de l'Europe marchait en 1991-2008 et une reproduction après parution perd (N165).
 - À l'échelle de 15 minutes à 2 heures, les indices sont très proches du hasard (échec 696).
 - *Tours 7 à 18.* Aucune idée gardée. NETH25 : après une ouverture décalée, ni comblement ni suite ne ressort (échec 1240). HK50 : la fermeture du flux d'achat chinois ne donne pas de biais (échec 1241).
+- *Tours 19 à 23.* Aucune idée. NETH25, E35, CA60, CHINAH et FRA40 restent sans étude à la minute après frais.
+- AUS200 : depuis l'ouverture unique des actions (23/06/2025), le spread et la volatilité des actions sont élevés pendant les deux premières minutes (PAR_INDICE-T20-2). Ce n'est pas mesuré sur l'indice en CFD.
 
 ### Réfutations et réplications
 
@@ -3036,6 +3216,7 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - Midi européen et soirée du GER40 : presque rien de chiffré.
 - *Tours 7 à 18.* GER40, achat du vendredi soir : la règle a perdu juste après sa publication, puis l'auteur a changé l'heure et elle a gagné (N237, échec 1254).
 - Avec une recherche web qui marchait (tour 16), aucun test net de frais n'a été trouvé sur le midi européen, la soirée du GER40 ou la nuit japonaise.
+- *Tours 19 à 23.* Aucune idée. Sur l'E-mini S&P de 2004 à 2018, pas de biais d'achat de 16:15 à 23:30 New York (échec 1481).
 
 ### Nouvelles imprévues
 
@@ -3090,6 +3271,8 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - La théorie borne la zone d'entrée : ni trop près du bord, ni trop près du stop (N246).
 - Un retour qui n'atteint pas l'autre bord annonce souvent le côté de la sortie, sur actions et sans frais (N247).
 - Contrer un mouvement à volume asséché, ou les bords de la séance d'Asie, perd après frais sur le micro Nasdaq (échec 1369, échec 1370).
+- *Tours 19 à 23.* Aucune idée gardée. Vendre la suite d'une chute vive dans une hausse perd après frais (échec 1484).
+- L'exposant de Hurst ne sépare pas tendance et va-et-vient sur NQ à la minute (échec 1488). Les spreads d'Asie sont 2 à 3 fois ceux des heures américaines, chez Dukascopy (échec 1486).
 
 ### Temps compté en événements
 
@@ -3104,24 +3287,48 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - La baisse n'est pas plus rapide que la hausse à l'échelle courante, sur vingt futures (échec 1403).
 - La cassure basse de la plage d'ouverture continue moins souvent que la cassure haute sur ES et NQ (échec 1417).
 - Contrer un mouvement peu actif reste une hypothèse : la source mesure autre chose (N254).
+- *Tours 19 à 23.* Aucune idée. Le manque reste entier : aucune vente en séance chiffrée après frais, sens séparés, sur l'Europe, AUS200 ou HK50.
+- Sur le futur DAX, un formateur annonce environ 340 € par trade à la vente contre 320 € à l'achat, sur une cassure déjà connue. Frais et nombre de trades non dits (COTE_VENTE-T19-1). Sa version sur plusieurs jours ne tient pas clairement à la vente (échec 1493).
 
 ### Filtres du signal
 
 - La pente ajustée avec seuil est la mieux suivie, mais par un vendeur de logiciel (N255). La moyenne des réglages tirés au hasard est négative : le gain vient du choix des réglages (échec 1431).
 - Une décomposition faite sur toute la série voit le futur (échec 1423).
 - L'onde EBSW donne environ 8 signaux par jour, sur cinq semaines d'EURUSD (N256).
+- *Tours 19 à 23.* Aucune idée gardée. Un signal lissé sur DAX M15 donne surtout des allers-retours selon un lecteur (échec 1497). Les ondelettes causales prévoient un peu mieux, sans gain de placement (échec 1499).
 
 ### Règles venues des devises et de l'or
 
 - Aucune idée gardée. Un gain de +9,49 pips venait du découpage des barres de 4 heures ; il disparaît sur une autre grille (échec 1440).
 - Contrer la dérive d'avant le fixing de Londres perd après spread (échec 1441).
 - Avec un stop fixe et une sortie au temps, suivre et contrer peuvent gagner tous les deux avant frais : c'est la forme du trade, pas le signal (échec 1467).
+- *Tours 19 à 23.* Aucune idée. Neuf robots sur quatorze gagnent sur barres d'une minute, deux en ticks réels (échec 1502). Sur l'or, le sens de Londres n'annonce pas celui de New York (échec 1503).
+
+### Poussées fabriquées
+
+Angle ouvert au tour 20 : le prix est poussé exprès, puis relâché.
+
+- Une seule idée gardée, sur un seul jour décrit d'un indice indien (N257). Le contrôle a corrigé la situation : la pointe est dans les premières minutes, pas en fin de matinée.
+- Sur le future CAC 40, les faux ordres déplacent le prix de quelques ticks pendant quelques secondes : c'est de l'ordre du spread d'un CFD (échec 1505).
+- Ces jours ne se repèrent pas bien par le prix public (échec 1507). Avec des données d'options, environ trois alertes sur quatre sont hors de la liste officielle (échec 1506).
+- Suivre la poussée de l'enchère de clôture perd après frais ; la contrer la nuit n'est pas significatif, sur 100 actions (échec 1508).
+- Le jour d'échéance ajoute du mouvement en fin de séance, pas un sens, sur trois indices indiens réunis (échec 1509).
+
+### Trade en cours ou tout juste fermé
+
+Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre manqué.
+
+- Reprendre tout de suite au prix du stop dégrade le résultat sur l'or (échec 1518) et n'apporte presque rien sur ES et NQ (échec 1523). Cela va dans le sens de N051.
+- Renforcer un trade gagnant avec le même stop peut coûter 2,69 fois le risque prévu (échec 1520). Ramener le stop à la première entrée coupe les gagnants (échec 1519).
+- Un ordre de repli manque surtout les gagnants (échec 1529). Un ajout contre le trade se remplit surtout sur les perdants (échec 1528).
+- Faut-il annuler un ordre de repli quand le prix est déjà parti sans nous ? Une seule mesure, non significative, suggère que non (N258).
+- Aucune source lue ne compare, sur indice, de 1 à 30 minutes et avec frais, le retournement au stop, la reprise après objectif ou l'entrée en plusieurs parts.
 
 ---
 
 ## 3) Hypothèses testables
 
-256 fiches : N001 à N219 (tours 1 à 6), puis N220 à N256 (tours 7 à 18). Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
+258 fiches : N001 à N219 (tours 1 à 6), N220 à N256 (tours 7 à 18), puis N257 et N258 (reprise, tours 19 à 23). Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
 
 ### Angle : Ouvertures, fermetures et gaps
 
@@ -6794,6 +7001,38 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - **Contrôle** : Citation confirmée. Lu : texte des deux pages MQL5 extrait du HTML (règles, code, tableau de résultats, avertissement). Confirmé : mode cycle si |EBSW| < 0,85 ; vente si la valeur précédente dépasse +0,70 et baisse ; achat en miroir ; sortie au retour à zéro ; stop 400 et objectif 800 points. Passe-haut à un pôle (durée 40), SuperSmoother 10, normalisation sur 3 barres, prix médian (H+L)/2. Test EURUSD M30, ticks réels, 13/03 au 17/04/2026 : 203 ordres, facteur 1,18, 46,31 % gagnants, 12,68 contre -9,28. Ni spread ni commission indiqués. Aucune période réservée. Les chiffres mêlent les deux modes (cycle et tendance) : rien n'est donné pour le contre-pied seul. Gain net total 180,5 pips, soit 0,89 par ordre. La phrase « Do not treat this as a validated trading system » est bien présente.
 - **Sources** : FILTRES_SIGNAL-T16-7 (lu : Page de l'article, par le compte rendu de l'outil de lecture) ; FILTRES_SIGNAL-T16-8 (lu : Page, par le compte rendu de l'outil).
 
+### Angle : Poussées fabriquées (reprise, tours 19 à 23)
+
+#### N257 — Jour d'expiration : grand écart baissier, pointe contraire dans les premières minutes, puis repli jusqu'à la clôture
+
+- **Bloc et famille** : D, règles à peu de trades par jour ; retour, contre-pied. Référence de recherche : poussees_fabriquees-t20-1.
+- **Situation (achat et vente)** : Jour d'expiration d'options sur l'indice. Ouverture très en baisse, puis forte pointe à la hausse dans les premières minutes. Vente quand cette pointe échoue, sortie à la clôture. L'entrée à la cassure du repli est ajoutée par le chercheur ; elle n'est pas dans la source, qui décrit une conduite et non une règle de trading. Le miroir à l'achat n'est pas décrit : à mesurer à part.
+- **Heures** : matinée locale, sortie à la clôture.
+- **Occasions par jour** : bien moins de 1 ; au plus les jours d'expiration, mensuels ou hebdomadaires selon l'indice.
+- **Ce que la source annonce** : BANKNIFTY, 17/01/2024 : clôture de la veille 48 125,10 ; ouverture 46 573,95 ; hausse de 46 573,93 à 47 176,97 de 09:15 à 09:22 ; haut 47 212,75 ; clôture 46 064,45. Ensuite, d'après les graphiques : un second sommet plus bas avant 10:00, un palier vers 46 900-47 000, puis une baisse à partir de 10:30 environ. Vers 11:45, toute la hausse était déjà rendue. L'autorité indienne impute la même stratégie à un groupe sur 15 jours d'expiration, du 31/08/2023 au 29/05/2024. Aucun frais, aucun rendement de stratégie, aucun hors échantillon.
+- **Comment le mesurer** : Calendrier des expirations. Écart d'ouverture rapporté à l'ATR ; remontée des 10 à 30 premières minutes contre l'écart ; heure du plus haut avant 12:00 locale ; rendement de l'entrée à la clôture. Entrer seulement après un repli visible sans regarder le futur : le plus haut n'est connu qu'après coup. Vente au bid, rachat à l'ask. Témoin : mêmes formes les jours sans expiration.
+- **Données** : ticks de l'indice, calendrier daté.
+- **Variables pour l'IA** : jour d'expiration ; écart d'ouverture / ATR ; part de l'écart reprise dans les premières minutes ; heure du plus haut ; distance au prix d'ouverture.
+- **Limites** : Proche de N111 et de N131, sans être la même situation. Preuve très faible : un seul jour détaillé avec chiffres, sur un indice hors de notre liste. Ordonnance provisoire, que l'entreprise conteste. La conduite peut avoir cessé après l'affaire. Attendre la fin de matinée, comme le proposait d'abord le chercheur, serait trop tard ce jour-là. Deux mesures vont contre l'idée : ces jours se repèrent mal par le prix (échec 1507) et, sur trois indices indiens réunis, l'après-midi ne retourne pas plus le matin les jours d'échéance (échec 1509).
+- **Contrôle** : Le contrôle a trouvé une erreur ; les faits ci-dessus sont corrigés. Les chiffres étaient justes, mais la situation décrite était fausse : la remontée ne plafonne pas en fin de matinée. 11:46:59 est la fin de la période d'achats imputée au groupe, pas le sommet du prix ; la revente imputée va de 11:49 à 15:30. Lu : paragraphes 14.6-14.7, 15.1-15.17, 15.44-15.56, début du 16, 37-38, tableau 44 et graphique de la page 23 ; pour l'article, pages 1 et 3 en image et extraits. Le grand écart baissier n'est décrit que pour le 17/01/2024. Les 14 autres jours renvoient à une annexe non lue : ne pas leur étendre ce schéma ni son sens. L'article note que ce jour n'est que 28e sur 455 selon son indicateur, et que sa détection a une précision d'environ 25 %, avec des données d'options.
+- **Sources** : POUSSEES_FABRIQUEES-T20-1 (lu : PDF converti en texte, lu par morceaux sur les deux stratégies ; annexes non lues ; au contrôle, le graphique de la page 23) ; POUSSEES_FABRIQUEES-T20-4 (lu : Extraits : pages 1, 3 à 6, 8).
+
+### Angle : Trade en cours ou tout juste fermé (reprise, tours 19 à 23)
+
+#### N258 — Ordre de repli gardé après un départ manqué : entrer au retour même si +2 R a déjà été fait sans nous
+
+- **Bloc et famille** : A, mesures et décision ; repli dans la tendance. Référence de recherche : trade_en_cours-t21-2.
+- **Situation (achat et vente)** : Un signal donne un niveau d'entrée en repli, un stop (1 R) et un objectif. Le prix fait +2 R avant de toucher l'entrée. On n'annule pas l'ordre : achat (ou vente en miroir) au retour sur le niveau, même stop. La source annulait ces ordres ; son essai sans annulation perd moins par trade.
+- **Heures** : toutes séances (transposition).
+- **Occasions par jour** : dépend de la règle de signal ; inconnu.
+- **Ce que la source annonce** : NAS100, 1 min, 01/2019 à 11/2026, tout en échantillon. Avec annulation : 93 trades, -21,8 R, moyenne -0,23 R, intervalle [-0,52 ; +0,09]. Sans annulation : 303 trades, -6,2 R, moyenne -0,02 R, intervalle [-0,20 ; +0,17]. Non significatif. Seule une commission de contrat à terme est déduite (5 $ par aller-retour) : ni spread, ni glissement au stop. Pour un CFD, ces chiffres ne sont donc pas nets de frais.
+- **Comment le mesurer** : Sur ticks : pour chaque signal en repli, noter si +1 R, +2 R ou +3 R ont été faits avant l'entrée. Entrer quand même au retour, à l'ask ou au bid. Comparer le R après spread des deux groupes, selon le délai écoulé, à l'achat et à la vente. Témoin : entrée au hasard à la même heure, même stop.
+- **Données** : ticks de l'indice.
+- **Variables pour l'IA** : excursion maximale avant l'entrée, en R ; minutes entre le signal et le retour ; vitesse du retour ; spread divisé par le stop.
+- **Limites** : Le total reste négatif. Une seule stratégie, un seul essai, en échantillon. N076 conclut dans l'autre sens sur un cas voisin : le repli réussit mieux quand le dépassement a été petit. Sur l'or, un ordre de repli manque surtout les gagnants (échec 1529). À garder d'abord comme variable.
+- **Contrôle** : Chiffres confirmés, avec une précision : « frais comptés » voulait dire commission seule. Lu : README entier et, dans quant/judas.py, l'en-tête, les paramètres, la boucle d'ordre, les sorties et l'essai (pas le fichier entier). Le signal est très particulier (balayage de liquidité puis zone de déséquilibre) et la règle n'est testée qu'avec les quatre autres filtres actifs. L'ordre gardé reste valable jusqu'au remplissage, à une clôture au-delà du bord opposé de la zone, ou à la fin de la séance. Sortie testée : moitié à 2 R, stop à l'entrée, reste avec un stop mobile. Les 210 trades de plus et leurs +15,6 R sont une déduction du chercheur : les deux jeux de trades ne sont pas forcément emboîtés.
+- **Sources** : TRADE_EN_COURS-T21-6 (lu : README entier ; au contrôle, quant/judas.py en partie).
+
 ---
 
 ## 4) Échecs et pièges documentés
@@ -6825,6 +7064,9 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 23. **Classement fait à l'intérieur de chaque journée.** Il récompense le retour à la moyenne même au hasard (échec 1077).
 24. **Prix au bid seul.** Quatre variantes sur cinq gagnent au bid, cinq sur six perdent aux prix traitables (échec 1015).
 25. **Raccords entre contrats.** Un faux gagnant venait des sauts de raccord (échec 1304).
+26. **Entrée à un prix que l'ouverture a sauté.** Un « retournement » de +3,21 % par jour vient sans doute du gap (échec 1495).
+27. **Gain maximal atteignable pris pour un gain.** Il est positif à l'achat comme à la vente, sans règle de sortie (échec 1504).
+28. **Barres de nuit corrompues.** Elles fabriquent de faux retours, surtout de 21:00 à 01:00 UTC (échec 1487).
 
 ### Liste complète des échecs, par angle
 
@@ -8422,6 +8664,107 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 1469. Exécution : au fixing de Tokyo, entrer une minute en retard fait passer de +0,148R à +0,048R ; un ordre limite ne capte pas l'effet et rate les meilleurs jours. [TRANSFERT_DEVISES_OR-T17-4]
 1470. JP225, jours gotobi (5, 10, 15... et fin de mois) : vente de 09:55 à 15:00 Tokyo, 2016-26, 760 trades : brut +0,043R, net -0,045R (frais supposés 0,088R) ; bat pourtant 40 témoins sur 40. Premier chiffre JP225 pour l'idée N154 déjà au dossier. [TRANSFERT_DEVISES_OR-T17-4]
 
+### Suite des échecs, tours 19 à 23, par angle
+
+64 constats de plus, numérotés de 1471 à 1534. Deux angles sont nouveaux : poussées fabriquées, et trade en cours ou tout juste fermé. Beaucoup de ces constats portent sur l'or, les devises ou des actions, et non sur nos indices.
+
+#### Ouvertures, fermetures et gaps
+
+1471. Retour juste après la clôture américaine contre le sens du jour : -1,23 pb sur 2022-2025, mais -0,12 pb (intervalle -1,72 à 1,49) du 2 janvier au 13 novembre 2026. ETF, sans frais. [OUVERTURES-T20-1]
+1472. Même source : croiser le mouvement du jour avec l'activité (nombre de transactions) n'annonce rien de net sur la fenêtre d'après-clôture (-0,54 [-2,33 ; 1,87] sur 2022-2025 ; +4,75 [-1,54 ; 9,15] en 2026). [OUVERTURES-T20-1]
+
+#### VWAP et retour après un excès
+
+1473. DAX future, 1993-1994 (transactions, 9 h 30 - 16 h 00) : entrée à l'ouverture, achat ou vente, sortie par ordre limité à un gain fixe, sinon à la clôture. Le gain ne diffère pas de celui d'une marche au hasard. Les meilleurs réglages apparents sont dus au hasard. Avec 120 DM d'aller-retour, l'intrajournalier ne paie pas en moyenne. Analyse après coup, ancienne ; tableaux 2 et 3 non vus. [VWAP_EXCES-T19-2]
+1474. Hors champ, car il faut le carnet. Futur KOSPI200, signal tiré des quantités en carnet et tenu 5 minutes : positif en échantillon, -63 à -67 points hors échantillon (2015-2018), avant frais. [VWAP_EXCES-T19-5]
+
+#### Tendance, replis, compression, niveaux
+
+1475. SQ « fantôme » du Nikkei (l'indice ne touche jamais la valeur de règlement le jour du SQ) : 36 cas de 2014 à 2023 (23 au-dessus, 13 au-dessous). Aucun rôle de support ou de résistance confirmé à 5 séances. Journalier, sans frais. Va dans le sens de l'échec 563. [TENDANCE_LIQUIDITE-T19-1 ; OUVERTURES-T19-3 ; POUSSEES_FABRIQUEES-T22-3]
+1476. Clôture du Nikkei face à la valeur du grand SQ, 127 cas depuis 12/1989. Au-dessus (68 cas) : +0,4 % à 1 semaine et +1,6 % à 1 mois. Au-dessous (59 cas) : -0,7 % et -1,8 %. Sans frais ni témoin de tendance. Horizon de plusieurs jours : pas une entrée de scalping. [TENDANCE_LIQUIDITE-T19-4 ; OUVERTURES-T19-1 ; POUSSEES_FABRIQUEES-T22-2]
+
+#### Heures, calendrier, annonces, régimes
+
+1477. BCE : environ 300 réactions significatives de l'Euro Stoxx 50 sur environ 5 000 prises de parole entre les réunions, soit environ 6 % (calcul du chercheur), contre 117 sur 304 pour les décisions. Le seuil de significativité n'est pas donné dans la page lue. Ne pas traiter tout discours comme une annonce. [SAISONNALITE_REGIMES-T20-3]
+1478. Auditions du président de la Fed : les écarts de taille du mouvement du S&P 500 entre types d'audition ne sont pas significatifs, et les taux expliquent peu ce mouvement. 179 auditions, 1991-2023. [SAISONNALITE_REGIMES-T20-2]
+1479. Heure d'été : même dans une étude faite pour cela (bitcoin, 2016-2025), les semaines où les horloges américaine et européenne diffèrent sont trop peu pour départager les deux. Le pic suit l'ouverture américaine en 2022-2025, mais pas en 2016-2018. [SAISONNALITE_REGIMES-T20-5]
+
+#### Heures creuses
+
+1480. E-mini S&P, 2004 à juillet 2018 : le déséquilibre d'ordres de clôture américaine prévoit seul le rendement 23:30-03:30 New York (R2 1,9 %), mais ne compte plus dès qu'on ajoute la hausse du VIX de la dernière heure (-0,09, t -0,3 ; R2 7,2 %). Sans frais. Nuance la condition de la dérive de nuit déjà au dossier (OUV H15), disparue depuis 2021. [HEURES_CREUSES-T20-1]
+1481. E-mini S&P, 2004 à juillet 2018 : rendement annualisé de -1,25 % (t -0,95) de 18:00 à 23:30 et de -2,83 % (t -2,89) de 16:15 à 18:00 New York, sans frais. Aucun biais d'achat à ces heures. L'article principal était déjà connu du projet ; seule l'annexe est nouvelle. [HEURES_CREUSES-T20-1]
+
+#### Marché calme aux heures creuses
+
+1482. CAC 40 et MIDCAC, données intrajournalières de 1999-2000 : les tests de Box-Pierce, des suites et du rapport de variances concluent que les rendements passés ne prévoient pas les rendements futurs. Ce sont des actions, pas l'indice ; résumé seul lu ; sans objet pour les frais. [MARCHE_CALME-T19-1]
+1483. Cassure de la plage de Tokyo (et non contre-pied) sur EURUSD M15, 2019 à octobre 2026, spread compté, exécution idéale : 261 trades, -2,34 %, facteur de profit 0,82. Sur GBPUSD le résultat est positif, mais la période ancienne repose sur des ticks fabriqués. Ni un indice, ni le coeur de l'angle ; page lue par un outil qui résume. [MARCHE_CALME-T19-2]
+1484. Vendre après une chute vive de 30 minutes dans une hausse d'une heure. Signal, 2022-2024, 6 626 cas : baisse dans 10,3 % des cas contre 8,1 %, écart de +2,0 points, z de 2,26 par jour, sous le seuil fixé. Tradé (US100, US30, GER40, 2018-05 à 2024, en échantillon) : 5 variantes sur 5 perdent, de -0,032 à -0,066 R net. Coût réel au signal 0,078 R (spread 0,033 et glissement 0,046). [MARCHE_CALME-T20-1]
+1485. La forme du graphique n'ajoute rien à la volatilité récente pour prévoir un grand mouvement (2016-2021, 7 couples actif-séance) : forme seule AUC 0,49 à 0,51. [MARCHE_CALME-T20-1]
+1486. Heures d'Asie : spreads 2 à 3 fois plus larges qu'aux heures US (flux Dukascopy), donné par l'auteur comme une raison des échecs en Asie. [MARCHE_CALME-T20-1]
+1487. Piège de données pour la nuit : des barres 1 min corrompues (mouvement > 50 fois la médiane) sur 11 instruments sur 11, groupées entre 21:00 et 01:00 UTC ; JP225 +178 % en une minute. De faux motifs et de faux retours en sortent. [MARCHE_CALME-T20-1]
+1488. Interrupteur de régime par l'exposant de Hurst sur NQ 1 min (133 séances, 2025-2026) : aucune case ne sépare de façon significative tendance et va-et-vient (meilleur p = 0,094). Sans frais. Ce n'est pas un ratio de variance ni un test de trading. [MARCHE_CALME-T20-4]
+1489. Contre-pieds Bollinger, z, VWAP et RSI sur l'or en 1 min, 2021-2026, spread 0,40 $ compté : aucune variante gagnante sur les trois tranches (ex. bb à la vente, hors échantillon PF 0,53). Or, pas un indice. [MARCHE_CALME-T20-5]
+1490. Retour à la moyenne « générique » rejeté sur CFD d'indices par une petite équipe MT5. Aucun chiffre ni protocole propre à ce rejet. [MARCHE_CALME-T20-6]
+1491. Après un mouvement extrême ultra-rapide sur actions US (avec spread élargi avant), la plupart des prix restent d'abord à l'extrême : ne pas supposer un retour immédiat. Actions, pas indices ; mesure en nombre de transactions. [MARCHE_CALME-T20-3]
+
+#### Côté vente
+
+1492. Futur Nikkei 225, 1999-2009 : vendre à l'ouverture et racheter à la clôture chaque jour rapporte environ 13 millions de yens. Frais et taille non dits. C'est une dérive de la séance, pas un signal : comparer toute vente sur JP225 à une vente au hasard à la même heure. [COTE_VENTE-T19-6]
+1493. DAX, suivi de tendance multi-jours par bandes de Bollinger en 15 min (réglé en 2017) : hors échantillon, le côté vente ne donne pas clairement un résultat positif ; le total tient grâce aux achats. Aucun chiffre séparé ni frais indiqués. [COTE_VENTE-T19-1]
+1494. Rachats des vendeurs des fonds spéculatifs sur le futur S&P 500 (hebdomadaire) comme signal. Contre zéro t = 3,6, mais contre les autres semaines, donc dérive retirée, +3 points à 3 mois et t = 1,6, sous le seuil fixé ; nul en 2020-2026 ; six autres marchés t = 1,8. Sans frais. Ce n'est pas une règle intrajournalière : il montre surtout qu'il faut retirer la dérive. [COTE_VENTE-T20-2]
+1495. Piège : un mémoire annonce un « retournement » intrajournalier de +3,21 % par jour (actions du NYSE, 2000-2015, seuil 3 % depuis la clôture de la veille, sans frais). L'entrée est supposée au niveau du seuil, avec des prix journaliers. Notre lecture : quand l'ouverture saute le seuil, ce prix n'a pas existé et le gain vient du gap. Depuis l'ouverture, au seuil fixe de 1 %, suivre la cassure ne rend que +0,06 % brut (-0,03 % en 2010-2015), achat et vente mêlés. [COTE_VENTE-T20-1]
+1496. FTSE 100, pas de 10 minutes, 1996-1997, essai sur mai 1997 : le futur mène l'indice (68,75 % de sens justes) et la règle fait +15,62 % sans frais, contre +4,09 % pour l'achat simple. Avec les frais, aucune règle ne bat l'achat simple. Achat seul : les auteurs excluent la vente. [COTE_VENTE-T20-3]
+
+#### Filtres du signal
+
+1497. DAX M15, règle BLUSTER (variation lissée au pic) : un lecteur voit surtout des allers-retours et un gain proche de zéro ; un autre rapporte +27 % sur 2014-2016. Forum, sans contrôle. [FILTRES_SIGNAL-T19-1]
+1498. Kalman sur la dérive, données simulées : agréger de 1 s à 30 s améliore le rapport signal/bruit mais pas le gain net ; à 30 s la monétisation se dégrade. Le verrou est l'exécution. Ce n'est pas un test sur marché réel. [FILTRES_SIGNAL-T19-3]
+1499. Bancs d'ondelettes causaux en journalier (dont DAX, Nikkei, KOSPI) : un peu moins d'erreur de prévision que la marche au hasard, mais aucun avantage de placement avec 10 points de base de frais. [FILTRES_SIGNAL-T19-4]
+
+#### Règles venues des devises et de l'or
+
+1500. Cassure d'ouverture (ORB, ouverture +/- 0,5 %, sortie à la clôture) sur le future S&P 500, 1991-2010, hors échantillon : avec 3 points de base aller-retour, le rendement annuel moyen passe de 6,61 % à 1,35 % et la richesse finale baisse de 80 %. Données journalières. [TRANSFERT_DEVISES_OR-T20-1]
+1501. Filtre « jours volatils » de l'ORB (pétrole et S&P 500) : les gros écarts entre états viennent de la volatilité du jour même, connue après coup. L'auteur dit que les prévisions ARCH/GARCH n'améliorent pas les résultats de façon notable. Au-delà de 1 % de plage, le S&P 500 n'est plus significatif. [TRANSFERT_DEVISES_OR-T20-1]
+1502. 14 robots EURUSD M15 (1er juin au 1er décembre 2026, courtier non nommé) : 9 gagnants sur OHLC 1 minute, 2 en ticks réels ; facteur de profit médian 1,18 puis 0,45. Les ticks générés gardent le même spread toute la minute. Aucun n'est un robot de nuit. [TRANSFERT_DEVISES_OR-T20-2]
+1503. Or, données 1 minute 2021-2026, sans frais : New York clôture dans le même sens que Londres 51,3 % des jours. La direction de Londres seule ne donne rien à trader (billet d'un vendeur). [TRANSFERT_DEVISES_OR-T20-3]
+1504. Piège de méthode : une étude EURUSD 1 minute (2004-2006) « prouve » un retour à la moyenne par le gain maximal atteignable dans les 24 h, positif à l'achat comme à la vente. Cette mesure ne donne aucune règle de sortie et ne prouve pas un gain. [TRANSFERT_DEVISES_OR-T20-4]
+
+#### Poussées fabriquées
+
+1505. Spoofing sur le future CAC 40 (2012-2013) : 355 séquences, la plus longue 130 s ; 110 seulement déplacent le prix d'au moins 3 ticks. Exemple : 4 ticks (2 points) en 17 s puis retour. Mouvement de l'ordre du spread d'un CFD et repéré grâce au carnet : pas d'occasion exploitable pour nous. [POUSSEES_FABRIQUEES-T20-2]
+1506. Repérer les jours de poussée puis chute sur Bank Nifty (18 jours SEBI) : tous les jours de test retrouvés, mais environ 75 % des alertes hors liste officielle, et il faut des données d'options. La manipulation et la forte volatilité normale se ressemblent. [POUSSEES_FABRIQUEES-T20-4]
+1507. Détecteur préenregistré des jours de manipulation nommés par SEBI, avec des barres publiques d'une minute (Bank Nifty, 103 jours d'échéance, 15 + 3 jours nommés) : échec. Rang médian des jours nommés 0,345 (p 0,26) pour la poussée puis débouclage, 0,330 (p 1,0) pour la poussée de clôture. La simple taille du rendement du jour fait mieux (rang moyen 0,72). Ces « poussées fabriquées » ne se repèrent donc pas bien par le prix public. [POUSSEES_FABRIQUEES-T21-2]
+1508. Suivre la poussée de l'enchère de clôture (100 actions Nasdaq, hors échantillon oct. 2025 à sept. 2026) : la poussée existe (+2,07 pb, t 3,2) mais la suivre donne un Sharpe de -1,76 (3,6 pb captés, 5,7 pb de spread et frais). La contrer la nuit : Sharpe 0,84, t 0,83, non significatif. Actions, pas un indice. [POUSSEES_FABRIQUEES-T21-3]
+1509. Jour d'échéance en Inde, trois indices réunis : ni l'après-midi ne retourne plus le matin (p 0,25), ni la dernière demi-heure le reste du jour (p 0,72). L'échéance ajoute de la volatilité à la fin, pas un sens. [POUSSEES_FABRIQUEES-T21-1]
+1510. Balayage de niveau puis retour sur NQ, frais comptés : fenêtre courte de 2026 positive, mais historique long à -45 825 $ sur 935 trades (facteur de profit 0,792). Site d'un vendeur. [POUSSEES_FABRIQUEES-T21-6]
+1511. NQ, 10-11 h New York, balayage du haut ou du bas de l'heure d'avant puis retour, 3 ans, frais et glissement comptés : 529 trades, 30 % gagnants, facteur de profit 0,79 ; aucune des 27 variantes ne gagne. Règle vidéo reproduite en partie seulement. [POUSSEES_FABRIQUEES-T21-7]
+1512. Fausse cassure de la plage des 4 premières heures, retour en 5 min, frais comptés, 3 ans : BTC 1 894 trades, facteur de profit 0,59 ; perte aussi sur EURUSD et or. Aucun indice testé. [POUSSEES_FABRIQUEES-T21-8]
+1513. Dossier indien du 13/08/2026 : trois poussées de 133 à 405 points en 2 à 28 secondes, mais sur le prix indicatif de l'enchère de clôture, donc non traitable ; aucun retour mesuré. [POUSSEES_FABRIQUEES-T21-4 ; POUSSEES_FABRIQUEES-T21-5]
+1514. Future MSCI Taiwan à Singapour, 70 échéances 2003-2008 : le retour mesuré sur le lendemain (REV0, REV1) n'est pas différent des jours ordinaires ; seul le retour du même jour l'est (0,18 % contre 0,06-0,11 %). Retour dans 64 % des échéances contre 50-51 %. Sans frais. [POUSSEES_FABRIQUEES-T22-4]
+1515. Future TAIEX avec règlement sur la moyenne des 30 dernières minutes : aucun retour de prix anormal dans les trois périodes étudiées ; la poussée anormale se déplace vers l'ouverture du jour d'échéance (résumé seul). [POUSSEES_FABRIQUEES-T22-5]
+1516. Le gonflage de fin de trimestre porte surtout sur les petites valeurs américaines (dernière demi-heure +26 pb, +100 pb au 4e trimestre pour le plus petit quintile ; +6 à +14 pb pour le plus grand, au-delà du marché), 1993-1999. L'indice pondéré bouge à peine en fin d'année : ne pas en faire une idée sur US500, NAS100 ou US30. [POUSSEES_FABRIQUEES-T22-6]
+1517. Options sur indice réglées à la clôture (S&P 500, Nasdaq 100, 2007-2018) : lien statistique avec les retournements près de la clôture, mais de taille jugée économiquement très faible. [POUSSEES_FABRIQUEES-T22-7]
+
+#### Trade en cours ou tout juste fermé
+
+1518. Nouvelle entrée au prix du stop, dans le même sens, nouveau stop de même taille. Or, 1 min, 2021 à 2026, frais 0,30 $ l'once, entrées arbitraires, 1 515 séances. Sans reprise : +26,5 R (PF 1,02). Une reprise : -100,3 R (PF 0,90). Deux reprises : -154,8 R (PF 0,78). La reprise ne fait mieux que 2 fois sur 12 (année x version). Confirme N051 sur un autre marché. [TRADE_EN_COURS-T20-1]
+1519. Renfort à +0,5 R avec le stop des deux positions ramené à la première entrée. Or, mêmes données : taux de gain de 35,7 % à 17,1 %, moyenne de -0,003 à -0,015 R, PF 0,975. La protection coupe les gagnants. [TRADE_EN_COURS-T20-2]
+1520. Renfort à +0,5 R avec le même stop : la perte réelle monte à 2,69 R pour 1 R prévu, et le résultat empire les années perdantes (2021 : -1 060 R contre -582 R ; 2023 : -518 R contre -385 R). [TRADE_EN_COURS-T20-2]
+1521. Pyramidage d'une unité tous les 1 ATR favorable (jusqu'à 4) sur signaux stochastiques : taux de gain médian de 37 % à 30 %, repli plus grand. Spreads comptés, sans glissement. Tests de taille en journalier, surtout or et devises. [TRADE_EN_COURS-T20-3]
+1522. Pyramidage journalier, sans frais. DAX-Future depuis 1999 : quatre grands trades font le gain total, 15 % des trades vont à l'objectif. T-bond 1977-1999 : PF 1,60 avec renfort contre 1,58 sans. Hors champ scalping ; montre que le total est fragile. [TRADE_EN_COURS-T20-4 ; TRADE_EN_COURS-T20-6]
+1523. Reprise immédiate au prix du stop, même séance (ES et NQ, barres jour, 2006-2026, sans frais). ES : +1,2 R de total en plus, mais pire jour -1 R devenu -2,79 R. NQ : reprise -0,03 R en moyenne, total 35,75 R devenu 34,76 R, baisse 7,29 devenue 9,22 R. [TRADE_EN_COURS-T21-1]
+1524. Autoriser plusieurs premiers contacts d'une même zone (NQ) : PF hors échantillon de 1,74 à 1,52. Frais non dits. [TRADE_EN_COURS-T21-16]
+1525. Pyramide par paliers de 1 % avec stop par unité et rachat au niveau (NAS100 CFD 1 min, 2022-2026) : 530 stops coûtent 2,18 M$ par unité ; le gain ne vient que des années de tendance (-633 k$ en 2026). Racheter chaque rebond sous le prix de départ : -1,29 M$ en 2022, 505 allers-retours. Pas du scalping. [TRADE_EN_COURS-T21-5]
+1526. Retournement au stop avec lot doublé (M15, forex et indices) : la baisse maximale dépasse le dépôt sur EURUSD et GBPUSD 1998-2018 ; sur indices, moins d'un an de test et aucun témoin sans retournement. C'est une martingale. [TRADE_EN_COURS-T21-9 ; TRADE_EN_COURS-T21-10]
+1527. Remettre le stop au prix d'entrée tôt coupe la plupart des trades : retour au prix d'entrée dans 81,97 % des cas après +0,25 R (barres jour). Aucune reprise testée après. [TRADE_EN_COURS-T21-2]
+1528. Entrée en plusieurs parts, ajout contre le trade (ES et NQ, barres 5 min, 09/07 au 16/09/2026, 568 entrées arbitraires, un tick de frais par contrat et par côté, pas de hors échantillon, source vendeuse). L'ajout se remplit surtout sur des trades qui finissent au stop. Sur ES, l'ajout à une demi-amplitude contre est rempli 66,07 % du temps, puis stoppé dans 80,54 % de ces cas, contre 46,79 % de stop plein pour toutes les entrées. Limite forte : aucun gain net comparé entre entrée unique et entrée en parts, et une partie de l'écart est mécanique. Échec faible. [TRADE_EN_COURS-T22-1]
+1529. Attendre un meilleur prix par un ordre limite derrière le marché (part en repli d'une entrée en deux fois). Or, barres 1 min, 01/2021 au 04/12/2026, 56 724 entrées arbitraires. À 0,25 R : 54,3 % d'ordres remplis, 62,0 % des gagnants manqués contre 35,9 % des perdants. Moyenne par trade rempli avant frais : marché +0,009 R, limites de -0,002 à -0,007 R. Avec 0,30 $ de frais, toutes les versions perdent. [TRADE_EN_COURS-T23-2]
+1530. Ajouter une taille égale à mi-chemin vers le stop, avec le même stop. Or, 1 min, 01/2021 à début 12/2026, frais de 0,30 $ par entrée comptés. Une entrée : -0,003 R, pire trade -1,1 R. Avec ajout : -0,023 R, pire trade -1,7 R. [TRADE_EN_COURS-T23-3]
+1531. Même ajout sans stop : 54,1 % de gagnants mais -0,094 R par trade et un pire trade à -36 R (or, mêmes données). [TRADE_EN_COURS-T23-3]
+1532. Sortir la moitié à 1 R, or, 1 min, 56 724 trades : -0,031 R par trade ; avec le stop ramené à l'entrée, 49,6 % de gagnants et -0,032 R. Porte sur la sortie. [TRADE_EN_COURS-T23-4]
+1533. Cassure de la plage 09:30-09:45 New York sur MES, clôture de 5 min hors plage, objectif 2 R, 3 ans, frais et glissement comptés : 1 363 trades, 41 % de gagnants, facteur 0,96, -22 236 $. La nouvelle entrée n'est permise qu'après une clôture revenue dans la plage ; cette règle n'est pas testée à part. [TRADE_EN_COURS-T23-6]
+1534. Nasdaq-100 (NSXUSD), 2010-2026, frais comptés, au plus 3 trades par séance : les 40 variantes essayées perdent. Rien sur la reprise ni le renfort. [TRADE_EN_COURS-T22-4]
+
 ---
 
 ## 5) Variables utiles pour le modèle d'IA
@@ -8521,6 +8864,24 @@ Chaque fiche a sa propre liste de variables. Voici le regroupement utile. Toutes
 54. Distance de la barre à ses voisines passées (N240).
 55. Gain prévu si l'on attend une minute de plus (N241).
 
+**Ajouts de la reprise, tours 19 à 23**
+
+*Événement et jour*
+
+56. Discours ou audition d'un président de banque centrale : minutes avant, minutes depuis, type (SAISONNALITE_REGIMES-T20-1 à T20-3). Simple drapeau : la source ne donne aucun sens.
+57. Jour d'expiration, écart d'ouverture en ATR et part de cet écart reprise dans les premières minutes (N257).
+58. Clôture poussée la veille : spread élargi et ticks rapides dans les dernières minutes, à ajouter à N182. Vu sur des actions seulement (POUSSEES_FABRIQUEES-T20-3).
+
+*Trajet avant l'entrée*
+
+59. Chemin déjà fait sans nous avant l'entrée, en R (N258).
+60. Minutes entre le signal et le retour, et vitesse du retour (N258).
+
+*Après un stop*
+
+61. Rang du trade après un stop dans le même sens : premier essai ou reprise (N051, échec 1518).
+62. La barre qui suit le stop tient-elle l'extrême de la barre du stop ? Règle d'un praticien, sans aucun chiffre (TRADE_EN_COURS-T23-1).
+
 **Mises en garde** : l'exposant de Hurst naïf est trompeur à la minute (échec 511) ; le réglage unique du ré-entraînement cache du hasard (N130) ; un modèle qui « gagne » peut seulement trader moins (échec 506).
 
 ---
@@ -8557,6 +8918,35 @@ Aucun n'est comblé par un test net de frais. Ce qui a un peu bougé :
 - **Toujours rien** : zone de bruit refaite hors des États-Unis ; CA60 face au pétrole ou au dollar canadien à la minute ; FRA40 à la minute et après frais ; vente après un excès de hausse en Europe ou sur AUS200 ; prix après un silence de ticks ou un spread refermé ; retour au VWAP avec un spread qui varie selon l'heure ; chocs politiques à la minute en Asie.
 - **Manques nouveaux** : aucun test ne repère un gros ordre découpé par le prix seul, puis le trade après frais ; aucune mesure de l'avance d'une grande valeur sur NETH25, E35 ou FRA40 ; aucune étude indépendante du prix d'un CFD quand la bourse est fermée ; aucun test, frais comptés, d'un interrupteur « suivre ou contrer » par ratio de variance glissant.
 
+### Où en sont ces trous après la reprise
+
+La reprise n'en comble aucun. La recherche web marchait, et plusieurs chercheurs ont cherché en d'autres langues que l'anglais.
+
+- **Cherché de nouveau, sans rien trouver** : heure qui suit la clôture à Londres, Tokyo et Hong Kong ; midi européen ; soirée du GER40 ; CA60 face au pétrole ou au dollar canadien ; FRA40, NETH25, E35 et CHINAH à la minute après frais ; vente après un excès de hausse en Europe, sur AUS200 ou HK50 ; retour au VWAP avec un spread selon l'heure ; interrupteur « suivre ou contrer » par ratio de variance ; prix après un silence de ticks ou un spread refermé.
+- **Pas cherché de nouveau à la reprise** : zone de bruit hors des États-Unis, avance entre indices européens, turbos, chocs politiques en Asie, avance des grandes valeurs, gros ordres découpés.
+- **Manques nouveaux** : demi-séances et semaines d'heures décalées entre l'Europe et les États-Unis ; retour du prix après une poussée fabriquée sur un future d'indice ; sur indice, de 1 à 30 minutes et avec frais, retournement au stop, reprise après objectif, renfort et entrée en plusieurs parts.
+- Plusieurs chercheurs donnent le même conseil : mesurer ces trous sur nos ticks plutôt que les chercher encore.
+
+### Idées écartées à la reprise : où les ranger
+
+Quinze idées ne sont pas des fiches. Treize sont des variantes, une était connue, une est hors sujet.
+
+- US500, vendre les 5 premières minutes après une nuit de plus de +1 % : réglage de NUIT-1 (synthèse). 37 cas depuis 10/2021, environ -0,10 % en 5 minutes, sans frais (TENDANCE_LIQUIDITE-T19-3). Voir aussi l'échec 946.
+- Variation d'une barre, lissée, à son pic récent : réglage de N255 (FILTRES_SIGNAL-T19-1).
+- US500 et NAS100, petit retour juste après la clôture : variante de N138, presque nul en 2026 (échec 1471).
+- Discours et auditions des banques centrales : type d'événement à ajouter à ANN-1 et N096, sans sens (SAISONNALITE_REGIMES-T20-1 à T20-3).
+- Chute vive dans une hausse d'une heure : variante de N205, perd après frais (échec 1484).
+- Jour d'expiration calme, puis poussée dans la dernière heure à suivre : variante de FIN-1 et N141. L'idée de suivre est déduite, pas mesurée.
+- Clôture poussée, contre-pied le lendemain matin : variables à ajouter à N182.
+- Renfort à +0,5 R avec le même stop : déjà dans les 3 780 gestions testées et N119 (échec 1520).
+- Jour d'échéance, contrer dans la dernière demi-heure : filtre à essayer dans N138. Rien sur trois indices réunis (échec 1509).
+- Réarmement après un retour dans la zone : déjà dans N031.
+- Renfort après un recul surmonté : 17 cas chez un vendeur, déjà couvert par les échecs 14 et 1199.
+- Un seul trade au premier contact d'une zone : réglage de N057 (échec 1524).
+- Échéance trimestrielle, contrer à la clôture jusqu'à l'ouverture suivante : variante de N182 et de l'échec 544. KOSPI 200, 31 échéances de 1996 à 2003, retour de +0,47 %, t de 1,73, sans frais (POUSSEES_FABRIQUEES-T22-1).
+- JP225, biais selon la clôture face au grand SQ : hors sujet, horizon d'une semaine à un mois (échec 1476).
+- Reprise après un stop si la barre suivante tient : réglage à essayer dans les idées de ré-entrée déjà au projet. Aucun chiffre (TRADE_EN_COURS-T23-1).
+
 ### Points relevés pendant les tours 7 à 18, à vérifier à la main
 
 - **N169 (CHINAH et HK50, achat à 13:00)** : l'entrée peut être impossible l'hiver. Le tableau d'hiver de Fusion montre une pause de 12:00 à 14:00, heure de Hong Kong (échec 1347). À vérifier dans MetaTrader 5 avant tout test.
@@ -8584,11 +8974,19 @@ Aucun n'est comblé par un test net de frais. Ce qui a un peu bougé :
 - N236, N232, N244 et N245 n'ont aucun chiffre d'effet.
 - Aucune idée n'a été écartée pour une citation non confirmée.
 
+**Tours 19 à 23.** Les 2 idées gardées ont eu leur source rouverte.
+
+- N257 avait une erreur dans les faits annoncés : le moment du sommet. Le texte corrigé est dans la fiche.
+- N258 était juste, avec une précision ajoutée : seule une commission était comptée, pas le spread.
+- Aucune idée n'a été écartée pour une citation non confirmée.
+
 ### Site qui refuse les robots
 
 Le site sywbdt.substack.com refuse les robots d'IA dans son fichier robots.txt. Un chercheur l'a constaté au tour 3 et s'est arrêté. D'autres chercheurs avaient lu ou ont lu ensuite des pages du même site : 52 lectures au total. 17 fiches en dépendent : N011, N012, N013, N014, N016, N017, N018, N021, N022, N023, N024, N025, N026, N027, N029, N050, N121. Ne pas y retourner avec un outil automatique. Le propriétaire doit décider s'il garde ces fiches.
 
 **Tours 16 et 17** : deux chercheurs ont encore ouvert une page de ce site (FABRICATION_PRIX-T16-13 et OUVERTURES-T17-10), alors que la consigne ci-dessus était déjà écrite. Aucune des fiches N220 à N256 n'en dépend. Cela fait 54 lectures au total.
+
+**Tours 19 à 23** : la consigne interdisait ce site. Aucune page n'en a été ouverte, d'après les notes des chercheurs.
 
 ### Sources vues seulement dans un extrait de moteur de recherche
 
@@ -8605,7 +9003,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 
 ### Sources non lues ou lues trop peu, par angle
 
-1199 notes des chercheurs, dont 506 des tours 7 à 18. Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
+1319 notes des chercheurs, dont 506 des tours 7 à 18 et 120 des tours 19 à 23. Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
 
 
 #### Ouvertures, fermetures et gaps
@@ -8719,6 +9117,16 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 18 : Réplications ratées sur la dérive de nuit, la dernière demi-heure en Europe et l'Asie : non cherchées, moteurs refusés (plafond de recherche web, Exa sans crédits).
 - Tour 18 : thinridge.io/reckoning : premier relevé annoncé, aucun chiffre lu.
 - Tour 18 : cemarketsolutions.com buy-the-open-sell-the-close, eidtradinglab.com nq-5-minute-range, kruegeralgorithms.com liquidity-depth-impact-auctions, perfiltrade.com open-type : ouvertes et survolées, non citées.
+- Tour 19 : Iwanaga 2026, Finance Research (doi 10.1016/j.finr.2026.100108) : texte ScienceDirect non obtenu ; le projet n'a que le résumé.
+- Tour 19 : https://ir.lib.nycu.edu.tw/bitstream/11536/82594/1/252501.pdf : erreur 404.
+- Tour 19 : https://zaguan.unizar.es/record/153826/files/TAZ-TFG-2024-2033.pdf : accès refusé (403).
+- Tour 19 : opus.bibliothek.uni-augsburg.de (Röder 1996) : erreur 503 ; déjà connue du projet.
+- Tour 19 : Mémoire NTU : texte entier non autorisé.
+- Tour 19 : Thèse Politecnico di Torino 7654 : seulement des lignes par mots clés, non citée comme source (hors champ).
+- Tour 20 : S. Schlie, thèse « Intraday Trading », FernUniversität Hagen 2025 : connexion coupée puis erreur 503. Piste neuve, à retenter une fois. https://ub-deposit.fernuni-hagen.de/servlets/MCRFileNodeServlet/mir_derivate_00002986/Diss_Schlie_Intraday_Trading_2025.pdf.
+- Tour 20 : Thèse « From Dusk to Dawn » (2025) : page vide. https://nva.sikt.no/registration/01999f312796-305dccd0-3d6e-4986-b8af-d8065cfd0200.
+- Tour 20 : Finalto, article sur les enchères de clôture : page vide.
+- Tour 20 : Mémoire utupub « Overnight Returns and Intraday Reversals » : refusé (403) à un tour précédent, non retenté.
 
 #### Zone de bruit et élan de séance
 
@@ -8902,6 +9310,10 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 18 : Aucune recherche web possible (budget du tour épuisé) : contre-exemples de l'effet aimant des coupe-circuits, réplications du retour de fin de journée sur indices, études académiques du retour après choc sur futures depuis 2020 restent à chercher.
 - Tour 18 : Pages Thinridge sur YM, RTY et les actifs hors indices : non ouvertes.
 - Tour 18 : warchhold.com (pas de plan de site) et quantpedia (redirection non suivie) : rien ouvert.
+- Tour 19 : Becker, Friedmann, Klößner, « Intraday Overreaction of Stock Prices » (oekonometrie.uni-saarland.de) : serveur réservé au réseau de l'université.
+- Tour 19 : acfr.aut.ac.nz, « Intraday overreaction, extended session » : 403, non contourné.
+- Tour 19 : core.ac.uk/download/84990026.pdf et core.ac.uk/download/41448238.pdf (mémoires chinois) : lecture échouée.
+- Tour 19 : hermes-ir.lib.hit-u.ac.jp 070resDP_5.pdf : lecture échouée.
 
 #### Tendance, replis, compression, niveaux
 
@@ -8988,6 +9400,12 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 18 : Recherche web générale non faite : budget partagé épuisé, Exa et Tavily refusés. Aucun contournement. Un nouveau tour de recherche demanderait de relever ces limites.
 - Tour 18 : Classiques sur les barrières psychologiques des indices (hors arXiv) : non cherchés faute de recherche web.
 - Tour 18 : PDF allemand de l'étude Krueger sur le nombre de contacts : non ouvert.
+- Tour 19 : jpx.co.jp, liste des rapports futures et options : refus 403, pas insisté.
+- Tour 19 : enricomalverti.com : un téléchargement direct refusé (403), arrêté ; la page avait été lue avant par l'outil de lecture.
+- Tour 19 : note.com : trois listes sous /api/ demandées avant de lire robots.txt qui l'interdit ; arrêt, rien n'est cité.
+- Tour 19 : note.com/n___shi_note/n/n1e5c003235f6 : vu en recherche, non lu.
+- Tour 19 : jpx-jquants (guide SQ), ameblo wavesoft, pages statistiques stock3, thèses taïwanaises et brésiliennes : vues seulement.
+- Tour 19 : koreascience JAKO201922441756714 et JAKO202204859071788 : vus seulement.
 
 #### Avance entre marchés et ticks
 
@@ -9132,6 +9550,16 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 10 : tradingstats.net/ib-vpoc-research : texte brut refusé (403), lu seulement par résumé d'outil.
 - Tour 10 : tradingfloor.me nq-macro-times-tested.pdf, arXiv 2610.32300 et 2410.20214 : toujours non lus.
 - Tour 10 : PMI, Ifo, PIB européens et indices FRA40, EUSTX50, NETH25, E35, CA60 : aucune source cherchée, recherche indisponible.
+- Tour 20 : JPX rerk2503 (sauts du mini Nikkei et annonces américaines) : 403, vu en extrait seulement ; bonne piste.
+- Tour 20 : JPX rerk2605 (prix dans la séance de nuit) : 403.
+- Tour 20 : CEPR DP14462 : 403 (déjà lu au projet).
+- Tour 20 : aaltodoc.aalto.fi, mémoire sur le changement d'heure : 403.
+- Tour 20 : Banco de España dt2431e (base des événements de la BCE) : erreur 400.
+- Tour 20 : Royal Holloway, publications britanniques et dérive avant annonce : 403.
+- Tour 20 : EFMA 2013, co-sauts des futures européens : 404.
+- Tour 20 : Abad, Massot, Pascual, Yagüe, Optimal Trading Hours in Europe (SSRN 4699698) : vu en titre, non ouvert.
+- Tour 20 : RBA RDP 2021-04 (ASX 200 autour des annonces et discours) : non ouvert.
+- Tour 20 : Chicago Fed WP 2025-23 (discours des membres du FOMC) : extrait seul.
 
 #### Pratique des traders et exécution
 
@@ -9433,6 +9861,17 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 16 : Zhitong (flux chinois fermé) : page vide.
 - Tour 16 : VTAD, règlement DAX de mars 2026 : déjà connu du projet, non relu.
 - Tour 16 : CNMV : refus aux tours précédents, non retenté.
+- Tour 20 : alexandria.unisg.ch (enchères et périodicité intrajournalière, ssrn-4824172) : 403 après redirection.
+- Tour 20 : nottingham-repository.worktribe.com/OutputFile/5273196 : 403.
+- Tour 20 : utupub.fi (mémoire) : 403.
+- Tour 20 : digital.library.adelaide.edu.au hdl_141224 : 403.
+- Tour 20 : e-helvetica.nb.admin.ch Dis4967 : barrière anti-robots, non contournée.
+- Tour 20 : osuva.uwasa.fi (lead-lag) : barrière anti-robots, non contournée.
+- Tour 20 : utheses-gateway.univie.ac.at 70955 : 401.
+- Tour 20 : cesifo.org WP 10045 : page en erreur (copie Brunel lue).
+- Tour 20 : link.springer.com s11156-024-01319-8 : redirection vers identification, non suivie.
+- Tour 20 : econpapers usi:depfid:1210 (Sienne, futures S&P contre CAC/DAX/FTSE) : 404.
+- Tour 20 : quantitativebrokers.com Extended-Hours-Highlights (SXF) : 404.
 
 #### Réfutations et réplications
 
@@ -9554,6 +9993,12 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 16 : Article EFMA 2009 n° 0102 : 404.
 - Tour 16 : Document d'Augsbourg 23267 : 503.
 - Tour 16 : CME 2025, article sur la liquidité : 503.
+- Tour 20 : JPX rerk2503.pdf : refus 403, non contourné.
+- Tour 20 : Augsbourg 23267 (opus.bibliothek.uni-augsburg.de) : erreur 503, comme au tour 16.
+- Tour 20 : mro.massey.ac.nz f7116458 : erreur 503.
+- Tour 20 : Actes AEA 2026 sur la séance nocturne (actions américaines) : repéré, non ouvert, hors champ.
+- Tour 20 : Lou, Polk, Skouras 2026 (actions, horizon trimestriel) : repéré, non ouvert.
+- Tour 20 : Thèses italiennes et mémoires espagnols trouvés par la recherche : non ouverts, hors champ d'après les titres.
 
 #### Nouvelles imprévues
 
@@ -9801,6 +10246,20 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 17 : Exa : plus de crédits (402).
 - Tour 17 : Deux dernières recherches (chinois de Taïwan, vietnamien) non faites : budget de recherche web épuisé.
 - Tour 18 : Recherche web générale : recherche web refusé (budget du tour épuisé), Exa refusé (402, plus de crédits), Tavily refusé (432, plafond). Pas de contournement : les forums, blogs et mémoires en allemand, japonais, chinois ou français n'ont pas été cherchés à ce tour.
+- Tour 19 : TEDE, retour des trois dernières heures sur le CSI 300 (bme.vgtu.lt 22634/12772) : HTTP 503 ; vu en extrait de recherche seulement.
+- Tour 19 : Dcard, stratégie sur futures de Taïwan avec glissement : HTTP 403.
+- Tour 19 : Duncker-Humblot article 69033 (DAX intrajournalier) : fichier trop gros ; article 69147 non ouvert.
+- Tour 19 : epub.ub.uni-muenchen.de 6572 (Rudolph) : pages numérisées, illisibles.
+- Tour 19 : Springer s41464-018-0049-z : redirection de connexion, non suivie.
+- Tour 19 : Mémoire UFC 2024 (Brésil) : HTTP 503.
+- Tour 19 : JPX rerk1909_01 : HTTP 403.
+- Tour 19 : UC3M e-archivo 10016/7065 et core.ac.uk 51285268 (rendements intrajournaliers IBEX) : HTTP 403.
+- Tour 19 : Présentation Eurex sur les heures étendues : HTTP 404.
+- Tour 20 : NBER w7214 (autocorrélation indice et futures, faible volume) : échec de lecture.
+- Tour 20 : CFR Cologne, document cfr-26-02 : échec de lecture.
+- Tour 20 : CESifo wp10045 (EuroStoxx 50) : page exigeant JavaScript.
+- Tour 20 : joim.com, NASDAQ-100 momentum ou retour : non ouvert.
+- Tour 20 : Grant, Wolf, Yu 2005, retournements intraday E-mini : non ouvert.
 
 #### Temps compté en événements
 
@@ -9851,6 +10310,16 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 18 : Billets de quantifiableedges : liste vue, non ouverts (barres journalières anciennes).
 - Tour 18 : ungeracademy : plan de site rendu vide.
 - Tour 18 : Parties payantes d'Algomatic Trading.
+- Tour 19 : https://core.ac.uk/download/41448238.pdf : accès refusé (403).
+- Tour 19 : https://core.ac.uk/download/84990026.pdf : accès refusé (403).
+- Tour 19 : https://qks.sufe.edu.cn/J/PDFFullDown/A67fdee67-f823-44ad-8489-d42bcfae03ae : accès refusé (403).
+- Tour 19 : https://www.jpx.co.jp/derivatives/futures-options-report/archives/nlsgeu000004hmd8-att/rerk2010.pdf : accès refusé (403), non retenté.
+- Tour 19 : https://s-space.snu.ac.kr/handle/10371/166309 : déjà au projet ; page sans texte utile.
+- Tour 20 : Schlie, thèse « Intraday Trading », 2025 (ub-deposit.fernuni-hagen.de, mir_derivate_00002986) : délai dépassé deux fois puis erreur 503 ; à retenter.
+- Tour 20 : Mémoire Aalto « Intraday momentum in futures markets » : erreur 503.
+- Tour 20 : Li, Sakkas, Urquhart, version acceptée (reading-9.eprints-hosting.org) : lecture impossible.
+- Tour 20 : estudogeral.sib.uc.pt, 10316/93815 : trop de redirections.
+- Tour 20 : scholars.hkbu.edu.hk, page Fung-Lam-Lam : 403 (article déjà lu au projet).
 
 #### Filtres du signal
 
@@ -9870,6 +10339,12 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 18 : WHSelfInvest, zhihu (ondelettes), BigQuant (ondelettes et SVM), 10jqka et TradingView (LLT) : adresses exactes non gardées et recherche web fermée.
 - Tour 18 : Christensen, Murphy, Godsill 2012 (filtre particulaire) : pas trouvé dans la base d'articles.
 - Tour 18 : arXiv 2612.02302 : repéré par mots clés seulement (canal de régression journalier rejeté), déjà au projet.
+- Tour 19 : Mémoire NTU 69964 (espace d'états, futures TAIEX) : PDF sous licence payante, résumé seul.
+- Tour 19 : JPX rerk2502 (données du mini Nikkei) : 403, non contourné.
+- Tour 19 : Augsbourg opus 23267 : erreur 503.
+- Tour 19 : BigQuant 7938b8b4 et NYCU 252501 : 404.
+- Tour 19 : Page sysengi (ondelettes, CSI 300, 2015) : sans texte.
+- Tour 19 : NCCU 803401 : hors sujet, titre seulement.
 
 #### Règles venues des devises et de l'or
 
@@ -9878,22 +10353,77 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 17 : Code et RESULT.md du dépôt vazxanana/macro-dashboard : liste des fichiers refusée par la session, pas de contournement.
 - Tour 17 : Brent à la minute (Quantitative Finance 2025) : vu dans la recherche seulement, payant.
 - Tour 17 : Exa et Tavily : plus de crédit.
+- Tour 20 : swopec umnees0845 (PDF) : chargement impossible par l'outil.
+- Tour 20 : Thèse de Southampton 452387 (eprints.soton.ac.uk) : chargement impossible.
+- Tour 20 : Dao, NTU irep 35555, renversements intrajournaliers devises : chargement impossible.
+- Tour 20 : gupea.ub.gu.se/handle/2077/44767 (HMM sur OMXS30) : page anti-robot, pas de contournement.
+- Tour 20 : Strawiński et Ślepaczuk 2008, MPRA 9532 (WIG20 futures 5 minutes, heure du jour) : texte du PDF illisible ; seule piste FW20 intrajournalière repérée.
+
+#### Poussées fabriquées
+
+- Tour 20 : Do et Putnins, Detecting layering and spoofing in markets : non trouvé.
+- Tour 20 : Lee, Eom, Park 2013, spoofing en Corée : notice de recherche seulement.
+- Tour 20 : Plainte CFTC contre Sarao (copie Columbia) : erreur 503.
+- Tour 20 : core.ac.uk/download/41234083.pdf : lecture impossible ; version UTS 2011002687.pdf : erreur 404.
+- Tour 20 : Plainte SEC v. Patel : PDF non converti (actions peu liquides, hors champ).
+- Tour 20 : Annexes de l'ordonnance SEBI : non lues.
+- Tour 20 : Ordres fictifs sur le future de Taïwan (Airiti, 2019) : vu dans les résultats seulement.
+- Tour 21 : oisinsmyth/backtest-framework, PR 2 : un résultat de recherche annonçait une étude du retournement après la clôture cash (ES, NQ, YM, RTY) ; la page ouverte ne la contient pas. Aucun chiffre repris.
+- Tour 21 : Röder et Bamberg, volatilité et jours d'échéance en Allemagne : vu dans les résultats seulement, non ouvert.
+- Tour 21 : jacktradesnq, open sweep continuation : extrait de recherche seulement.
+- Tour 21 : Note PDF du dépôt CloseWatch et PDF de l'étude indienne sur les échéances : non ouverts.
+- Tour 22 : core.ac.uk/download/80700284.pdf et 41378322.pdf : erreur 403.
+- Tour 22 : libap.nhu.edu.tw : connexion refusée.
+- Tour 22 : AMF, communiqué Amundi et decision_pub_3.pdf : erreur 404.
+- Tour 22 : Étude Credit Suisse sur le momentum ignition : introuvable.
+- Tour 22 : Aucune étude trouvée sur CAC 40, AEX ou IBEX avec le retour dans la fenêtre de règlement (IBEX : résultats de recherche seulement).
+
+#### Trade en cours ou tout juste fermé
+
+- Tour 20 : Thèse NYCU 252501 : erreur 404.
+- Tour 20 : Trois fiches de thèses NCU (dont une de 2022 sur la pyramide) : serveur injoignable (DNS).
+- Tour 20 : core.ac.uk 519744872 et 41398945 : refus 403.
+- Tour 20 : Kaminski et Lo, When do stop-loss rules stop losses (dspace.mit.edu) : échec de lecture.
+- Tour 20 : Mémoire VUT Brno sur un système intrajournalier : protection anti-robot, non contournée.
+- Tour 20 : Tsai et al., TORB (IEEE Access) : résumé de fiche seulement.
+- Tour 20 : Krüger, étude sur la ré-entrée : résultats pas encore publiés.
+- Tour 20 : Étude d'ajout de position sur le CSI 300 : vue en extrait de recherche seulement, adresse non identifiée.
+- Tour 21 : nexusfi.com/showthread.php?p=546181 et ?p=552662 : accès refusé (403), non contourné.
+- Tour 21 : quantifiedstrategies.com/scale-in-trading-strategy : vérification de robot, non contournée.
+- Tour 21 : concretumgroup.substack.com, gestion d'un trade de tendance : payant après l'introduction.
+- Tour 21 : github mukhan85/lse-data et VigorTas/beat-the-market-replication : introuvables ou fermés.
+- Tour 21 : blog algolab (délai après un stop) et PR MwangiDavies2002 : vus en résultats de recherche seulement.
+- Tour 22 : etd.lib.ncu.edu.tw, deux fiches de thèses (dont une de 2022 sur le renfort, indice de Taïwan) : panne de résolution de nom.
+- Tour 22 : https://ir.lib.nycu.edu.tw/bitstream/11536/71599/1/390901.pdf : 404.
+- Tour 22 : https://wifo.ac.at/wp-content/uploads/upload-4606/WP_2007_289.pdf : 404.
+- Tour 22 : Interactive Brokers, article sur la mise à l'échelle des positions : 403, non contourné.
+- Tour 22 : nexusfi et quantifiedstrategies : refusés au tour 21, non retentés.
+- Tour 23 : jackschwager.com/?p=397 (comment revenir après un stop) : erreur 503.
+- Tour 23 : joim.com, règles simples sur futures d'indice en journée : erreur 404.
+- Tour 23 : proptradingvibes.com (seconde cassure) : erreur 410, vu en extrait seulement.
+- Tour 23 : alexandria.unisg.ch, deux PDF : redirection non suivie (l'un est SSRN 4824172, déjà au projet).
 
 ---
 
 ## 7) Comment la recherche s'est arrêtée
 
-La recherche a eu deux passes : tours 1 à 6, puis tours 7 à 18. **Les deux se sont arrêtées sur leur plafond de tours, pas par épuisement.**
+La recherche a eu trois temps : tours 1 à 6, tours 7 à 18, puis une reprise, tours 19 à 23.
+
+- **Les deux premiers temps** se sont arrêtés sur leur plafond de tours, pas par épuisement.
+- **Le tour 18 ne compte pas.** Il s'est fait sans moteur de recherche : les trois refusaient. Un tour sans idée n'y prouve rien. C'est pour cela que la recherche a repris.
+- **La reprise** s'est arrêtée sur le critère d'épuisement fixé d'avance : « plus d'idée nouvelle confirmée sur deux tours de suite, ou tous les angles secs deux fois ». Les deux conditions étaient vraies à la fin du tour 23.
+- **Ce critère est une règle d'arrêt, pas une preuve** qu'il n'existe plus rien. Les limites sont dites plus bas.
 
 À chaque tour, un chercheur par angle proposait des idées. Un tri écartait celles déjà connues ou proches d'une autre. Un second lecteur rouvrait les sources des idées nouvelles.
 
-### Bilan des deux passes
+### Bilan des trois temps
 
 | Passe | Tours | Idées proposées | Gardées | Écartées | Sources notées |
 |---|---|---|---|---|---|
 | Première | 1 à 6 | 758 | 219 | 539 | 2014 |
 | Seconde | 7 à 18 | 187 | 37 | 150 | 1131 |
-| Total | 18 | 945 | 256 | 689 | 3145 |
+| Reprise | 19 à 23 | 17 | 2 | 15 | 206 |
+| Total | 23 | 962 | 258 | 704 | 3351 |
 
 « Sources notées » compte chaque lecture notée par un chercheur. Une même adresse peut donc revenir.
 
@@ -9951,7 +10481,7 @@ Idées gardées par angle et par tour (« – » : angle pas encore ouvert) :
 | 15 | 2 | 2 | 0 | 0 | 39 |
 | 16 | 16 | 30 | 7 | 7 | 174 |
 | 17 | 7 | 15 | 2 | 2 | 80 |
-| 18 | 6 | 5 | 0 | 0 | 86 |
+| 18 (sans moteur de recherche, ne compte pas) | 6 | 5 | 0 | 0 | 86 |
 | Total | | 187 | 37 | 37 | 1131 |
 
 Un angle quittait la recherche après deux tours de suite sans idée gardée. Une relecture critique en a ouvert huit nouveaux : trois au tour 7, trois au tour 13, deux au tour 16. Au tour 13, des angles déjà fermés ont été repris une fois, et de nouveau au tour 16.
@@ -9987,15 +10517,54 @@ Idées gardées par angle et par tour (« – » : angle sans chercheur à ce to
 L'angle « Tri des trades par IA » n'a pas eu de chercheur dans cette passe.
 
 - **Idées écartées** : 150. Le tri en a compté 145 comme variantes et 5 comme déjà connues. Aucune n'a été écartée pour une citation non confirmée.
-- **Critère d'arrêt** : le plafond de 18 tours. Vingt-deux angles avaient alors deux tours de suite sans idée gardée. Deux n'en avaient qu'un et restaient actifs : « Ouvertures, fermetures et gaps » et « Marché calme aux heures creuses ». Le critère d'épuisement n'est donc pas atteint.
+- **Critère d'arrêt** : le plafond de 18 tours. Vingt-deux angles avaient alors deux tours de suite sans idée gardée. Deux n'en avaient qu'un et restaient actifs : « Ouvertures, fermetures et gaps » et « Marché calme aux heures creuses ». Le critère d'épuisement n'était donc pas atteint. De plus, le tour 18 a été annulé dans ce compte à la reprise.
 - **Un tour sans idée ne prouve pas l'épuisement.** Deux moteurs ont refusé presque toutes les requêtes, faute de crédits ou de forfait. La limite commune de 200 recherches web a été atteinte pendant le tour 7 et a bloqué les tours 8 à 13. La base d'articles était elle aussi à son quota par moments, surtout aux tours 9 à 13. La consigne de douze requêtes utiles n'y est presque jamais tenue. Les chercheurs ont lu des pages à adresse connue et des sommaires de sites. Beaucoup d'angles se sont donc fermés sans vraie recherche.
 - **Les tours 14 à 16 ont eu une recherche web qui marchait.** Au tour 16, seize angles ont été repris : 30 idées proposées, 7 gardées. C'est le tour le plus instructif sur les trous : heures creuses, règles par indice, avance entre marchés et zone de bruit ont cherché en plusieurs langues, sans combler les manques.
 - **Aux tours 17 et 18**, la nouvelle limite commune de recherches web a été atteinte pendant le tour 17 et a bloqué tout le tour 18.
 - **Aucune limite contournée**, d'après les notes des chercheurs. Les accès refusés et les textes payants n'ont pas été forcés. Après le message de quota de la recherche web, certains chercheurs se sont arrêtés. D'autres ont continué dans la base d'articles savants ou en ouvrant des adresses déjà connues. C'est noté dans leurs comptes rendus.
 - **La qualité baisse.** Sur 37 idées, 7 avaient une erreur dans les faits annoncés. Beaucoup viennent d'actions, de devises ou d'un seul vendeur. Aucune n'est un scalping de quelques minutes gagnant sur un CFD d'indice, net de frais et hors échantillon.
 
+### Reprise, tours 19 à 23
+
+| Tour | Angles | Idées proposées | Jugées nouvelles | Gardées | Sources notées |
+|---|---|---|---|---|---|
+| 19 | 6 | 2 | 0 | 0 | 65 |
+| 20 | 9 | 7 | 1 | 1 | 78 |
+| 21 | 2 | 5 | 1 | 1 | 33 |
+| 22 | 2 | 2 | 0 | 0 | 20 |
+| 23 | 1 | 1 | 0 | 0 | 10 |
+| Total | | 17 | 2 | 2 | 206 |
+
+Idées gardées par angle et par tour (« – » : angle sans chercheur à ce tour) :
+
+| Angle | T19 | T20 | T21 | T22 | T23 | Total |
+|---|---|---|---|---|---|---|
+| Ouvertures, fermetures et gaps | 0 | 0 | – | – | – | 0 |
+| VWAP et retour après un excès | 0 | – | – | – | – | 0 |
+| Tendance, replis, compression, niveaux | 0 | – | – | – | – | 0 |
+| Heures, calendrier, annonces, régimes | – | 0 | – | – | – | 0 |
+| Règles propres à un indice | – | 0 | – | – | – | 0 |
+| Heures creuses | – | 0 | – | – | – | 0 |
+| Marché calme aux heures creuses | 0 | 0 | – | – | – | 0 |
+| Côté vente | 0 | 0 | – | – | – | 0 |
+| Filtres du signal | 0 | – | – | – | – | 0 |
+| Règles venues des devises et de l'or | – | 0 | – | – | – | 0 |
+| Poussées fabriquées | – | 1 | 0 | 0 | – | 1 |
+| Trade en cours ou tout juste fermé | – | 0 | 1 | 0 | 0 | 1 |
+
+- **Point de départ** : les six angles du tour 18 ont été refaits au tour 19. Deux angles nouveaux ont été ouverts au tour 20 : poussées fabriquées, et trade en cours ou tout juste fermé. Les deux idées gardées viennent d'eux.
+- **Outils** : la recherche web de la session, la base d'articles scientifiques et la lecture de pages répondaient. Aucun chercheur n'a noté de refus de la recherche web. Deux autres moteurs refusaient toujours, faute de crédits : la consigne demandait de ne pas les appeler.
+- **Idées écartées** : 15, dont 13 variantes, 1 déjà connue et 1 hors sujet. Elles sont rangées en section 6.
+- **Critère d'arrêt atteint** : épuisement. Aucune idée nouvelle confirmée aux tours 22 et 23, et les 26 angles avaient chacun au moins deux tours de suite sans idée.
+- **Limite 1 : les deux tours vides étaient petits.** Le tour 22 n'avait que deux angles, le tour 23 un seul. Ils ne disent rien des vingt-quatre autres.
+- **Limite 2 : quatorze angles n'ont pas été repris.** Parmi eux, sept ont cherché pour la dernière fois au tour 13 ou avant, quand la recherche web était coupée ou presque : pratique des traders, options et échéances, autres marchés, réfutations, nouvelles imprévues, foule des particuliers, tri des trades par IA (ce dernier depuis le tour 6). Leur fermeture est donc la moins solide.
+- **Limite 3 : beaucoup de lectures passent par un outil qui résume la page.** Un détail a pu manquer.
+- **À signaler** : au tour 19, un chercheur a demandé trois listes de note.com avant de voir que le fichier robots.txt du site l'interdit. Il s'est arrêté et n'en cite rien. Plusieurs accès refusés (erreur 403) ont été notés et laissés, d'après les notes.
+- **La qualité reste faible.** N257 repose sur un seul jour d'un indice hors de notre liste. N258 repose sur un essai non significatif, qui perd encore.
+
 ### Ce qu'il faut en retenir
 
-- **La recherche n'est pas épuisée**, mais son rendement baisse : 219 idées gardées en six tours, puis 37 en douze. « Rien trouvé » ne prouve pas que rien n'existe.
-- **Beaucoup d'idées par rapport aux preuves** : 256 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
-- **Pour reprendre** : relancer d'abord les trous de la section 6 avec un quota neuf, en commençant par le midi européen, la soirée du GER40 et les indices peu couverts. Pour ces trous, mesurer nous-mêmes sur les ticks du courtier paraît plus sûr qu'une nouvelle recherche.
+- **La recherche s'est arrêtée parce qu'elle ne rapportait presque plus rien** : 219 idées gardées en six tours, 37 en douze, puis 2 en cinq. « Rien trouvé » ne prouve pas que rien n'existe.
+- **Épuisée au sens de la règle, pas au sens absolu.** Le rendement est devenu très faible avec ces outils et ces angles. Les angles non repris restent un doute.
+- **Beaucoup d'idées par rapport aux preuves** : 258 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
+- **La suite utile est la mesure** : le midi européen, la soirée du GER40, l'heure après la clôture et les indices peu couverts se rempliront plus sûrement sur les ticks du courtier. Si l'on cherche encore un jour, commencer par les sept angles de la limite 2.
