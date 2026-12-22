@@ -1,18 +1,22 @@
-"""Jeu de données commun (v2) : pour chaque indice, à chaque ouverture de bougie M1 pendant les heures où le
+"""Jeu de données commun (v3) : pour chaque indice, à chaque ouverture de bougie M1 pendant les heures où le
 courtier visé est ouvert, les indicateurs connus à cet instant (labo/banc/indicateurs.py) et l'échelle des issues
 d'un achat et d'une vente (labo/etiquettes.py) pour toutes les combinaisons objectif × stop × durée.
 
-v2 (après la relecture des juges) : règles d'exécution corrigées du moteur, spread qui s'élargit avec l'agitation,
-bords de spread sur les fenêtres du courtier visé, et `t_trou` = secondes jusqu'à la fin de cotation de la source
-(un trade n'est admis que s'il tient avant la fermeture du courtier ET avant le prochain silence de la source).
+v3 (après la relecture finale des juges) : la fin utilisable d'une décision ne lit plus rien du futur. `sec_avant_fin`
+= secondes entre la décision et la fin utilisable de `labo.marche.limites` (fenêtre officielle du courtier visé et
+horaire HABITUEL de la source, connu la veille ; -1 si la décision n'est pas admise). Un trade admis qui rencontre un
+silence imprévu de la source le traverse : son issue est celle de la reprise des cotations (stop exécuté au premier
+prix disponible). `t_trou` (secondes jusqu'au prochain silence) reste dans le fichier pour compter ces trades après
+coup : il lit le futur et ne doit servir ni à admettre ni à décider. Coûts à ancrage mensuel (marche.charger).
 
-Un fichier par indice et par mois : donnees/jeux/v2/<SYMBOLE>/<AAAA>_<MM>.npz (dossier non versionné, recalculable).
+Un fichier par indice et par mois : donnees/jeux/v3/<SYMBOLE>/<AAAA>_<MM>.npz (dossier non versionné, recalculable).
 
     python3 -m labo.banc.jeu construire USTEC US500 --debut 2019-08 --fin 2025-11 [--scenario base] [--processus 2]
 
 Les distances sont comptées en « unités » : une unité = un écart-type d'une minute (s45 × prix, en points).
-Chaque mois est calculé avec 35 jours d'élan avant (indicateurs) et 2 jours après (issues des derniers trades),
-sans jamais déborder sur la zone suivante (contrôle, scellé) : les dernières décisions d'une zone ne sont pas admises.
+Chaque mois est calculé avec 35 jours d'élan avant (indicateurs) et 5 jours après (issues des derniers trades, long
+week-end compris), sans jamais déborder sur la zone suivante (contrôle, scellé) : une décision dont l'échéance n'est
+pas observée dans les données lues n'est pas admise (labo/banc/calculs.py, `eligibles`).
 La zone scellée est refusée par le gardien (labo/donnees/acces.py) ; les mois de la zone de contrôle ne se
 construisent qu'avec --regard-controle "étape:motif" (le regard est compté).
 """
@@ -35,12 +39,12 @@ from labo import barres, etiquettes, marche  # noqa: E402
 from labo.banc import indicateurs  # noqa: E402
 from outils import scelle  # noqa: E402
 
-VERSION = "v2"
+VERSION = "v3"
 DOSSIER = RACINE / "donnees" / "jeux" / VERSION
 MULT = np.array([0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0])        # objectifs et stops, en unités
 HORIZONS = np.array([60, 120, 180, 300, 600, 900, 1800, 3600, 7200])           # durées maximales, en secondes
 ELAN_JOURS = 35
-SUITE_JOURS = 2
+SUITE_JOURS = 5
 MIN_BOUGIES_AVANT = 400
 
 
@@ -96,13 +100,15 @@ def construire_mois(sym: str, y: int, m: int, scenario: str = "base", ecraser: b
     cm = marche.config()
     ech = etiquettes.echelle(mar, t_dec, unite, MULT, MULT, HORIZONS, trou_s=int(cm["trou_s"]),
                              marge_s=int(cm["marge_admission_s"]) + 60)
+    fin_utile = marche.limites(mar, t_dec, sym)["fin"]
+    sec_avant_fin = np.where(fin_utile >= 0, np.minimum(fin_utile - t_dec, 2 ** 31 - 1), -1).astype(np.int32)
     sortie.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         sortie,
         t_dec=t_dec.astype(np.int64), jour=ind["jour"][idx].astype(np.int32), X=ind["X"][idx],
         unite=unite.astype(np.float64), prix=b["o"][idx].astype(np.float64), demi=ech["demi"].astype(np.float64),
         sec_avant_ferm=(ind["fin_fenetre"][idx] - t_dec).astype(np.int32), fin_fenetre=ind["fin_fenetre"][idx].astype(np.int64),
-        t_trou=ech["t_trou"],
+        t_trou=ech["t_trou"], sec_avant_fin=sec_avant_fin,
         valide=ech["valide"], ecart_achat=ech["ecart_achat"].astype(np.float64), ecart_vente=ech["ecart_vente"].astype(np.float64),
         tp_achat=ech["tp_achat"], sl_achat=ech["sl_achat"], tp_vente=ech["tp_vente"], sl_vente=ech["sl_vente"],
         ret_achat=ech["ret_achat"], ret_vente=ech["ret_vente"], t_ech=ech["t_ech"],
@@ -123,7 +129,7 @@ def mois_entre(debut: str, fin: str) -> list[tuple[int, int]]:
     return res
 
 
-CHAMPS = ("t_dec", "jour", "X", "unite", "prix", "demi", "sec_avant_ferm", "fin_fenetre", "t_trou", "valide", "ecart_achat", "ecart_vente",
+CHAMPS = ("t_dec", "jour", "X", "unite", "prix", "demi", "sec_avant_ferm", "fin_fenetre", "t_trou", "sec_avant_fin", "valide", "ecart_achat", "ecart_vente",
           "tp_achat", "sl_achat", "tp_vente", "sl_vente", "ret_achat", "ret_vente", "t_ech", "dep_achat", "dep_vente", "ns", "nt")
 
 

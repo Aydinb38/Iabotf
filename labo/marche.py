@@ -14,10 +14,12 @@ toutes les colonnes des secondes strictement antérieures, et pour la seconde i 
 `agitation` et `demi`. Les colonnes `mh`, `ml`, `mc`, `n`, `gliss` et `spread_source` de la seconde i contiennent déjà
 toute la seconde : les lire est une lecture du futur (détectée par outils/causalite.py).
 
-Fin de cotation : la source de ticks s'arrête parfois avant la fermeture officielle du courtier visé (pause quotidienne
-plus longue, jours spéciaux, pannes). On ne simule pas un trade à travers un silence de la source : `limites` donne,
-pour chaque décision, la fin utilisable (la plus proche de la fin de la fenêtre du courtier et du prochain silence de
-plus de `trou_s` secondes), l'heure limite à donner au moteur et le masque des décisions admises pour une durée.
+Fin utilisable d'une décision (`limites`) : la plus proche de la fin de la fenêtre officielle du courtier visé et de la
+fin HABITUELLE de cotation de la source de ticks. L'horaire habituel d'une journée de séance est connu la veille : il
+ne lit que les journées précédentes (`marche["hab_jour"]`, `marche["hab_fin"]`, voir `_habitudes`). Rien ne lit donc
+les silences à venir. Un silence imprévu (panne, jour spécial inconnu du courtier visé) n'empêche pas d'entrer : la
+position le traverse, et le moteur la solde aux prix de la reprise (stop exécuté au premier prix disponible).
+`traverse_silence` compte ces trades.
 
 Toute lecture passe par labo/donnees/acces.py, donc par le gardien des données scellées et de la zone de contrôle.
 """
@@ -32,10 +34,13 @@ import numpy as np
 
 from labo import couts, horaires, moteur
 from labo.donnees import acces
+from outils.temps import debut_journee, decalage_local, jour_de_seance
 
 CONFIG = Path(__file__).resolve().parent / "config" / "moteur.json"
 COLONNES = ("sec", "mo", "mh", "ml", "mc", "n", "spread_source", "agitation", "demi", "gliss")
 COLONNES_LISIBLES_A_LA_DECISION = ("sec", "mo", "agitation", "demi")
+CLES_HABITUDES = ("hab_jour", "hab_fin")      # horaire habituel : une ligne par journée de séance, connue la veille
+MINUTES = 1440
 
 
 @lru_cache(maxsize=1)
@@ -61,6 +66,14 @@ def habiller(m: dict, sym: str, scenario: str = "base", multiplicateur_gliss: fl
     m["agitation"] = couts.agitation(m)
     m["demi"] = couts.demi_spread(sym, m["sec"], scenario, m["agitation"])
     m["gliss"] = moteur.glissement_stop(m, c["k_gliss"], c["demi_vie_gliss"]) * float(multiplicateur_gliss)
+    if m.get("hab_jour") is None or m.get("hab_fin") is None:
+        # marché fabriqué : horaire habituel tiré du tableau lui-même, par la même règle (il faut donc plusieurs
+        # journées avant la première décision admise) ; un marché venu de `charger` garde le sien
+        sec = np.asarray(m["sec"], dtype=np.int64)
+        if sec.shape[0]:
+            m["hab_jour"], m["hab_fin"] = _habitudes(sec, int(jour_de_seance(sec[0])), int(jour_de_seance(sec[-1])))
+        else:
+            m["hab_jour"], m["hab_fin"] = np.zeros(0, np.int64), np.zeros((0, MINUTES), np.int64)
     m["symbole"] = sym
     m["scenario"] = scenario
     m["multiplicateur_gliss"] = float(multiplicateur_gliss)
@@ -80,6 +93,141 @@ def _mois_de(t: int) -> tuple[int, int]:
 def _decale(y: int, mo: int, k: int) -> tuple[int, int]:
     i = y * 12 + (mo - 1) + k
     return i // 12, i % 12 + 1
+
+
+def _couverture(sec: np.ndarray, js: np.ndarray, m0: int, n_min: int, trou_s: int) -> np.ndarray:
+    """Minutes « couvertes » à partir de la minute absolue m0 : celles qui contiennent une cotation, et celles qui
+    séparent deux cotations d'une même journée de séance distantes d'au plus `trou_s` secondes."""
+    couv = np.zeros(n_min, dtype=bool)
+    if sec.shape[0] == 0 or n_min <= 0:
+        return couv
+    mn = (sec // 60 - m0).astype(np.int64)
+    lie = (np.diff(sec) <= trou_s) & (js[1:] == js[:-1])
+    a, b = mn[:-1][lie], mn[1:][lie]
+    d = np.bincount(a, minlength=n_min + 2)[:n_min + 1] - np.bincount(b + 1, minlength=n_min + 2)[:n_min + 1]
+    couv |= np.cumsum(d)[:n_min] > 0
+    couv[mn] = True
+    return couv
+
+
+def _habitudes_bloc(sec: np.ndarray, ancre: int, jours: np.ndarray, r: dict, trou_s: int) -> np.ndarray:
+    """Horaire habituel des journées de séance `jours` (toutes du même mois civil), à partir des seules cotations
+    situées entre l'ancre (début du mois civil précédent) et le début de chaque journée.
+
+    Rend un tableau [journée, minute de séance] : fin habituelle (seconde UTC) du créneau de cotation qui contient la
+    minute, ou -1 si la source ne cote pas d'habitude à cette minute (ou si le passé est trop court pour le dire)."""
+    res = np.full((jours.shape[0], MINUTES), -1, np.int64)
+    if jours.shape[0] == 0:
+        return res
+    fin_bloc = int(debut_journee(int(jours.max())))
+    sec = sec[(sec >= ancre) & (sec < fin_bloc)]
+    if sec.shape[0] == 0:
+        return res
+    js = jour_de_seance(sec)
+    m0 = ancre // 60
+    n_min = (fin_bloc - ancre) // 60 + 1
+    couv = _couverture(sec, js, m0, n_min, trou_s)
+    presents, nb = np.unique(js, return_counts=True)
+    bons = presents[(nb >= int(r["secondes_min"])) & (debut_journee(presents) >= ancre)]
+    if bons.shape[0] == 0:
+        return res
+    fuseaux = tuple(r["fuseaux"])
+    midi = debut_journee(bons) + 12 * 3600
+    dec_bons = {z: decalage_local(z, midi) // 60 for z in fuseaux}
+    minutes = np.arange(MINUTES, dtype=np.int64)
+    trou_min = max(1, trou_s // 60)
+    for i, j in enumerate(jours.tolist()):
+        avant = np.flatnonzero(bons < j)
+        ref_g = avant[-int(r["jours"]):]
+        ref_s = avant[(j - bons[avant]) % 7 == 0][-int(r["meme_jour"]):]
+        if ref_g.shape[0] < int(r["jours_min"]) or ref_s.shape[0] < int(r["meme_jour_min"]):
+            continue
+        d0 = int(debut_journee(j))
+        base = (d0 - ancre) // 60 + minutes
+        seuil_g = int(np.ceil(float(r["part"]) * ref_g.shape[0] - 1e-9))
+        seuil_s = int(r["meme_jour_min"])
+        ouv = np.ones(MINUTES, dtype=bool)
+        for z in fuseaux:
+            dec_j = int(decalage_local(z, np.array([d0 + 12 * 3600]))[0]) // 60
+            for refs, seuil in ((ref_g, seuil_g), (ref_s, seuil_s)):
+                vus = np.zeros(MINUTES, np.int64)
+                for k in refs.tolist():
+                    idx = base + (int(bons[k]) - j) * MINUTES + (dec_j - int(dec_bons[z][k]))
+                    ok = (idx >= 0) & (idx < n_min)
+                    vus += couv[np.where(ok, idx, 0)] & ok
+                ouv &= vus >= seuil
+        # un creux plus court que `trou_s` entre deux minutes habituelles ne coupe pas le créneau
+        f = np.flatnonzero(ouv)
+        if f.shape[0] == 0:
+            continue
+        saut = np.diff(f)
+        for a, n in zip(f[:-1][(saut > 1) & (saut <= trou_min)].tolist(), saut[(saut > 1) & (saut <= trou_min)].tolist()):
+            ouv[a:a + n] = True
+        fermes = np.flatnonzero(~ouv)
+        k = np.searchsorted(fermes, minutes, side="left")
+        prochain = np.where(k < fermes.shape[0], fermes[np.minimum(k, max(fermes.shape[0] - 1, 0))] if fermes.shape[0] else MINUTES, MINUTES)
+        # fin du créneau = début de sa dernière minute habituelle (la minute de fermeture elle-même n'est pas utilisable)
+        res[i] = np.where(ouv, d0 + 60 * (prochain - 1), -1)
+    return res
+
+
+def _habitudes(sec: np.ndarray, j_a: int, j_b: int, reglages: dict | None = None, trou_s: int | None = None):
+    """Horaire habituel de cotation de la source pour les journées de séance j_a..j_b (incluses).
+
+    RÈGLE (figée, labo/config/moteur.json, « habitudes ») — pour une journée J, on regarde les journées précédentes
+    qui ont assez coté (au moins `secondes_min` secondes) depuis le début du mois civil qui précède celui de J :
+    une minute est « habituelle » si la source la couvrait pendant au moins `part` des `jours` dernières journées ET
+    pendant au moins `meme_jour_min` des `meme_jour` dernières journées du même jour de la semaine (fermeture du
+    vendredi), la minute étant repérée tour à tour dans chacun des fuseaux de `fuseaux` (une pause qui suit l'heure
+    d'une autre place se décale d'une heure aux changements d'heure : la minute doit être habituelle dans tous).
+    Rien de la journée J ni de ses suivantes n'est lu : l'horaire d'une journée est connu la veille. Il ne dépend pas
+    non plus de la période demandée (ancrage au mois civil, comme les coûts)."""
+    c = config()
+    r = reglages or c["habitudes"]
+    trou_s = int(c["trou_s"]) if trou_s is None else int(trou_s)
+    sec = np.asarray(sec, dtype=np.int64)
+    jours = np.arange(int(j_a), int(j_b) + 1, dtype=np.int64)
+    fins = np.full((jours.shape[0], MINUTES), -1, np.int64)
+    mois = (jours * 86400).astype("datetime64[s]").astype("datetime64[M]").astype(np.int64)      # mois depuis 1970-01
+    for mm in np.unique(mois).tolist():
+        sel = mois == mm
+        ancre = _debut_mois(*_decale(1970 + mm // 12, mm % 12 + 1, -1))
+        fin_bloc = int(debut_journee(int(jours[sel].max())))
+        i0, i1 = np.searchsorted(sec, [ancre, fin_bloc], side="left")
+        fins[sel] = _habitudes_bloc(sec[i0:i1], ancre, jours[sel], r, trou_s)
+    return jours, fins
+
+
+def fin_habituelle(m: dict, t: np.ndarray) -> np.ndarray:
+    """Fin habituelle (seconde UTC) du créneau de cotation de la source qui contient chaque instant ; -1 si la source
+    ne cote pas d'habitude à cet instant, ou si l'horaire de cette journée n'est pas connu."""
+    hj, hf = m.get("hab_jour"), m.get("hab_fin")
+    if hj is None or hf is None:
+        raise KeyError("marché sans horaire habituel : le charger par marche.charger ou le compléter par marche.habiller")
+    t = np.asarray(t, dtype=np.int64)
+    res = np.full(t.shape[0], -1, np.int64)
+    if t.shape[0] == 0 or hj.shape[0] == 0:
+        return res
+    j = jour_de_seance(t)
+    k = np.minimum(np.searchsorted(hj, j, side="left"), hj.shape[0] - 1)
+    minute = (t - debut_journee(j)) // 60
+    ok = (hj[k] == j) & (minute >= 0) & (minute < MINUTES)
+    res[ok] = hf[k[ok], minute[ok]]
+    return res
+
+
+def traverse_silence(sec: np.ndarray, t_entree: np.ndarray, t_sortie: np.ndarray, trou_s: int | None = None) -> np.ndarray:
+    """Vrai pour chaque trade qui a traversé un silence de la source de plus de `trou_s` secondes (silence commencé à
+    l'entrée ou après, fini à la sortie au plus tard)."""
+    sec = np.asarray(sec, dtype=np.int64)
+    trou_s = int(config()["trou_s"]) if trou_s is None else int(trou_s)
+    te, ts = np.asarray(t_entree, dtype=np.int64), np.asarray(t_sortie, dtype=np.int64)
+    long_ = np.diff(sec) > trou_s
+    avant, apres = sec[:-1][long_], sec[1:][long_]
+    if avant.shape[0] == 0:
+        return np.zeros(te.shape[0], dtype=bool)
+    k = np.searchsorted(avant, te, side="left")
+    return (k < avant.shape[0]) & (apres[np.minimum(k, avant.shape[0] - 1)] <= ts)
 
 
 def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str = "", multiplicateur_gliss: float = 1.0,
@@ -122,6 +270,7 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str =
     m["demi"] = couts.demi_spread(sym, sec, scenario, agit)
     m["gliss"] = gliss * float(multiplicateur_gliss)
     m["symbole"], m["scenario"], m["multiplicateur_gliss"] = sym, scenario, float(multiplicateur_gliss)
+    m["hab_jour"], m["hab_fin"] = _habitudes(sec, int(jour_de_seance(d)), int(jour_de_seance(f - 1)))
     a = int(np.searchsorted(sec, d, side="left"))
     for k in COLONNES:
         m[k] = m[k][a:]
@@ -131,7 +280,10 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str =
 
 def fin_cotation(sec: np.ndarray, t: np.ndarray, trou_s: int | None = None) -> np.ndarray:
     """Pour chaque instant de `t` : instant de la dernière cotation avant le prochain silence de plus de `trou_s`
-    secondes (la dernière cotation des données s'il n'y en a pas ; -1 si `t` est après la dernière cotation)."""
+    secondes (la dernière cotation des données s'il n'y en a pas ; -1 si `t` est après la dernière cotation).
+
+    INFORMATION SEULEMENT (mesures, contrôles après coup) : cette fonction lit le futur. Aucune règle d'admission ni
+    heure limite ne doit s'en servir — `limites` ne s'en sert pas."""
     sec = np.asarray(sec, dtype=np.int64)
     t = np.asarray(t, dtype=np.int64)
     if trou_s is None:
@@ -149,15 +301,16 @@ def fin_cotation(sec: np.ndarray, t: np.ndarray, trou_s: int | None = None) -> n
 def limites(m: dict, t_dec: np.ndarray, sym: str | None = None) -> dict:
     """Fin utilisable de chaque décision et heure limite à donner au moteur.
 
-    fin        : min(fin de la fenêtre du courtier visé, fin de cotation de la source) ; -1 si le courtier est fermé
+    fin        : min(fin de la fenêtre du courtier visé, fin habituelle de cotation de la source) ; -1 si le courtier
+                 est fermé ou si la source ne cote pas d'habitude à cette heure. Connue à la décision : rien du futur.
     t_limite   : fin − marge_limite_s (colonne « t_limite » des ordres : sortie forcée avant la fin)
     admis(d)   : décisions admises pour une durée maximale d : t_dec + d + marge_admission_s <= fin"""
     c = config()
     sym = sym or m["symbole"]
     t_dec = np.asarray(t_dec, dtype=np.int64)
     ouvert, _debut, fin_f = horaires.bornes(sym, t_dec)
-    fin_c = fin_cotation(m["sec"], t_dec, int(c["trou_s"]))
-    fin = np.where(ouvert & (fin_c >= 0), np.minimum(fin_f, fin_c), -1).astype(np.int64)
+    fin_h = fin_habituelle(m, t_dec)
+    fin = np.where(ouvert & (fin_h >= 0), np.minimum(fin_f, fin_h), -1).astype(np.int64)
     marge_adm = int(c["marge_admission_s"])
 
     def admis(duree) -> np.ndarray:

@@ -38,10 +38,18 @@ def issue(d: dict, tp: float, sl: float, duree_s: int, sens: int):
 
 
 def eligibles(d: dict, duree_s: int) -> np.ndarray:
-    """Décisions admises pour un trade de durée maximale `duree_s` : il tient, avec la marge d'admission, avant la
-    fermeture de la fenêtre du courtier ET avant le prochain silence de la source (même règle que labo.marche.limites)."""
+    """Décisions admises pour un trade de durée maximale `duree_s` : il tient, avec la marge d'admission, avant la fin
+    utilisable de `labo.marche.limites` (fenêtre du courtier visé et horaire habituel de la source, connus à la
+    décision), et son échéance est observée dans les données lues (sinon son issue ne serait qu'une estimation)."""
     besoin = duree_s + MARGE_FERMETURE_S
-    return d["valide"] & (d["sec_avant_ferm"] >= besoin) & (d["t_trou"].astype(np.int64) >= besoin)
+    observee = d["t_ech"][:, indice_horizon(d, duree_s)] < etiquettes.JAMAIS - 1
+    return d["valide"] & (d["sec_avant_fin"].astype(np.int64) >= besoin) & observee
+
+
+def traverse_silence(d: dict, duree_s: int) -> np.ndarray:
+    """Décisions dont le trade de durée `duree_s` rencontre un silence imprévu de la source avant son échéance
+    (compte après coup : `t_trou` lit le futur, il ne sert ni à admettre ni à décider)."""
+    return d["t_trou"].astype(np.int64) < duree_s
 
 
 @njit(cache=True)
