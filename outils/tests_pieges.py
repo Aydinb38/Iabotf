@@ -449,7 +449,9 @@ def _a_entrees() -> None:
                 te = int(j) * 86400 + 14 * 3600 + pas * k
                 lignes.append((te, te + duree, 20010.0 if rng.random() < 0.6 else 19990.0))
         t = pd.DataFrame(lignes, columns=["t_entree", "t_sortie", "prix_sortie"]).assign(
-            sens=1, prix_entree=20000.0, fraction=1.0, frais_frac=0.0, sl_initial=19990.0, sl_final=19990.0, tp=20010.0)
+            sens=1, prix_entree=20000.0, fraction=1.0, frais_frac=0.0, sl_initial=19990.0, sl_final=19990.0, tp=20010.0,
+            cout_spread_frac=0.8 / 20000.0)
+        t["motif"] = np.where(t["prix_sortie"] > t["prix_entree"], "objectif", "stop")
         return score.calculer(t, (date_iso(jours[0]), date_iso(jours[-1] + 1)))
     colle, separe = enchaine(0), enchaine(10)
     piege("A40 cinquante ordres qui se suivent forment un trade de taille 1, pas 50 : les trades isolés ne passent pas pour de la poussière",
@@ -459,7 +461,7 @@ def _a_entrees() -> None:
           f"à dix secondes : {separe.get('trades_normaux_par_jour')} sur {separe.get('trades_par_jour')}")
 
     # zones interdites : les ordres sont fabriqués, aucune donnée n'est lue
-    tr_s, per_s = table(400, 26, wr=0.7, jour0=score._jour_iso("2026-06-08"))
+    tr_s, per_s = table(480, 26, wr=0.7, jour0=score._jour_iso("2026-06-08"))      # 120 journées : le minimum d'une épreuve
     tr_c, per_c = table(400, 27, wr=0.7, jour0=score._jour_iso("2025-12-08"))
     tr_c = tr_c[tr_c["t_sortie"] < score._jour_iso("2026-05-29") * 86400]
     per_c = (per_c[0], "2026-05-29")
@@ -471,10 +473,11 @@ def _a_entrees() -> None:
     n_refus = scelle.lire_registre().get("nb_refus", 0)
     avec_regard = score.calculer(tr_c, per_c, regard_controle=(8, "piège : regard déclaré"))
     regards = [x["motif"] for x in scelle.lire_registre()["regards_controle"]]
-    champion_s, _ = table(400, 29, wr=0.5, jour0=score._jour_iso("2026-06-08"))
+    champion_s, _ = table(480, 29, wr=0.5, jour0=score._jour_iso("2026-06-08"))
     c_verrou = comparer.comparer(tr_s, champion_s, per_s, 3)
     c_controle = comparer.comparer(tr_c, tr_c.assign(prix_sortie=tr_c["prix_entree"]), per_c, 3)
-    scelle.ouvrir(10, "e" * 64, "piège", per_s := ("2026-06-01", per_s[1]))
+    # ouverture par la voie du gardien : bot figé, porte 9, registre enregistré dans git (bac à sable)
+    ouvrir_scelle(scelle.REGISTRE.parents[2], per_s := ("2026-06-01", per_s[1]), motif="piège", enregistrer=True)
     ouvert = score.calculer(tr_s, per_s)
     c_ouvert = comparer.comparer(tr_s, champion_s, per_s, 3)
     scelle.refermer()
@@ -524,22 +527,28 @@ def _a_entrees() -> None:
     piege("A37 texte ou liste dans une colonne, millisecondes, colonne en double, période absurde : REJET avec raison, jamais un plantage",
           all(ok for ok, _ in res.values()), " | ".join(f"{k} : {'rejeté' if ok else 'RATÉ ' + d}" for k, (ok, d) in res.items()))
 
-    # levier réel : une perte de 20 % du capital le matin, puis une position de 18 × le capital du matin (22,5 × ce qu'il en reste)
+    # levier réel : deux pertes de 7 % du capital le matin (chacune sous le plafond de risque aux stops du juge des interdits),
+    # puis une position de 18 × le capital du matin (20,8 × ce qu'il en reste)
     tr, per = table(480, 30, wr=0.6, fraction=1.0)
     lourd = tr.copy()
-    lourd.loc[[0, 1], "fraction"] = 18.0
-    lourd.loc[0, "prix_sortie"] = lourd.loc[0, "prix_entree"] * (1 - lourd.loc[0, "sens"] * 0.2 / 18.0)
-    lourd.loc[0, ["sl_initial", "sl_final"]] = lourd.loc[0, "prix_sortie"]
+    lourd.loc[[0, 1, 2], "fraction"] = 18.0
+    for i in (0, 1):
+        lourd.loc[i, "prix_sortie"] = lourd.loc[i, "prix_entree"] * (1 - lourd.loc[i, "sens"] * 0.07 / 18.0)
+        lourd.loc[i, ["sl_initial", "sl_final"]] = lourd.loc[i, "prix_sortie"]
+        lourd.loc[i, "motif"] = "stop"
     ok_l, d_l = rejete(lourd, per, "capital restant")
-    veille = lourd.copy()                                     # la même perte, mais la position lourde vient le lendemain : permis
-    veille.loc[[1, 4], "fraction"] = [1.0, 18.0]
+    veille = lourd.copy()                                     # les mêmes pertes, mais la position lourde vient le lendemain : permis
+    veille.loc[[2, 4], "fraction"] = [1.0, 18.0]
     r_v = score.calculer(veille, per)
-    gagne = lourd.copy()                                      # un gain le matin ne donne pas droit à plus de levier
+    gagne = tr.copy()                                         # un gain le matin ne donne pas droit à plus de levier
+    gagne.loc[0, "fraction"] = 18.0
     gagne.loc[0, "prix_sortie"] = gagne.loc[0, "prix_entree"] * (1 + gagne.loc[0, "sens"] * 0.2 / 18.0)
+    gagne.loc[0, "tp"] = gagne.loc[0, "prix_sortie"]
+    gagne.loc[0, "motif"] = "objectif"
     gagne.loc[1, "fraction"] = 21.0
     piege("A38 levier réel : après une perte dans la journée, l'exposition se rapporte au capital restant",
-          ok_l and r_v["verdict"] == "OK" and abs(r_v["exposition_reelle_max"] - 18.0) < 1e-9 and rejete(gagne, per, "exposition simultanée")[0],
-          f"18 × le capital du matin après une perte de 20 % : {d_l} ; la même position le lendemain : {r_v['verdict']} ({r_v.get('raisons', '')})")
+          ok_l and r_v["verdict"] == "OK" and abs(r_v["exposition_reelle_max"] - 18.0 / 0.93) < 1e-9 and rejete(gagne, per, "exposition simultanée")[0],
+          f"18 × le capital du matin après deux pertes de 7 % : {d_l} ; la même position le lendemain : {r_v['verdict']} ({r_v.get('raisons', '')})")
 
     # une taille fixe au plafond du compte : la première perte du jour la rend impossible ; la taille plafonnée passe
     tr, per = table(1200, 32, wr=0.6, tp=4.0, sl=4.0, fraction=20.0)
