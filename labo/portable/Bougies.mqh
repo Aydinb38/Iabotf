@@ -127,6 +127,13 @@ struct Constructeur
       ouverture=(double)((long)MathFloor(bid*echelle+0.5)+(long)MathFloor(ask*echelle+0.5))/double_echelle;
       return(true);
      }
+   //--- la bougie en cours telle qu'elle est, sans rien changer a l'etat. Pour le SECOND indice : a l'instant de decision du premier (minute
+   //--- `debut`), sa derniere bougie a commence avant `debut` et ne recevra plus de tick, mais aucun tick ne l'a encore fermee.
+   bool              Apercu(Bougie &f)
+     {
+      Constructeur copie=this;
+      return(copie.Fermer(f));
+     }
    //--- fin des ticks : dans les essais seulement, jamais dans le robot
    bool              Fermer(Bougie &f)
      {

@@ -11,9 +11,9 @@ import numpy as np
 from labo.experiences.export_modele import mt5
 
 from . import bougies, generer, mutation, variables
-from .essai_variables import LIRE_SERIES, cumuler, matrice
+from .essai_variables import cumuler
 from .heures import numero
-from .primitives import BRUTES, Serie, serie
+from .primitives import BRUTES, serie
 
 GRAINE = 20270102
 ECHELLE = 100.0
@@ -22,19 +22,22 @@ ECHELLE = 100.0
 VRAIS = (("USTEC", ((2024, 7), (2024, 8)), "US500"), ("DE30", ((2023, 10), (2023, 11)), "USTEC"), ("AUS200", ((2020, 3), (2020, 4)), "US500"))
 COLONNES_BOUGIES = 11
 
-PROGRAMME = LIRE_SERIES + r"""
+PROGRAMME = r"""
 double OnTester()
   {
    long meta[],tms[];
-   double bid[],ask[],a[],bougies[],x[],r[],decisions[];
+   long tms2[];
+   double bid[],ask[],bid2[],ask2[],bougies[],x[],r[],decisions[];
    Serie S,T;
    if(!Lire("export_meta.bin",meta) || !Lire("export_tms.bin",tms) || !Lire("export_bid.bin",bid) || !Lire("export_ask.bin",ask)
-      || !Lire("export_second.bin",a)) return(-1);
-   Remplir(T,a,(int)meta[3],(int)meta[2]);
+      || !Lire("export_tms2.bin",tms2) || !Lire("export_bid2.bin",bid2) || !Lire("export_ask2.bin",ask2)) return(-1);
    S.ind=(int)meta[0];
+   T.ind=(int)meta[2];
    const bool avec=(meta[1]!=0);
-   Constructeur C;
+   Constructeur C,C2;
    C.Vider(100.0);
+   C2.Vider(100.0);
+   int n2=0,i2=0;                                   // second indice : bougies finies, ticks deja lus
    ArrayResize(x,NB_VARIABLES);
    int nb=0,nd=0;
    const ulong t0=GetMicrosecondCount();
@@ -57,6 +60,18 @@ double OnTester()
          Bougie v;
          v.t=debut; v.n=0; v.hau=0; v.bai=0; v.o=ouverture; v.h=0.0; v.l=0.0; v.c=0.0; v.sm=0.0; v.sx=0.0; v.sd=0.0;
          Poser(S,nb,v);
+         while(i2<ArraySize(tms2) && tms2[i2]<debut*1000)      // second indice : tous ses ticks d'avant la minute qui s'ouvre, rien d'apres
+           {
+            Bougie g;
+            long d2;
+            double o2;
+            C2.Tick(tms2[i2],bid2[i2],ask2[i2],finie,g,d2,o2);
+            if(finie) { SerieTaille(T,n2+1); Poser(T,n2,g); n2++; }
+            i2++;
+           }
+         Bougie w;
+         SerieTaille(T,n2);
+         if(C2.Apercu(w)) { SerieTaille(T,n2+1); Poser(T,n2,w); }
          const ulong t1=GetMicrosecondCount();
          CalculerVariables(S,nb,T,x);
          calcul+=GetMicrosecondCount()-t1;
@@ -91,9 +106,11 @@ void Poser(Serie &S,const int i,const Bougie &f)
 """
 
 
-def passer_mt5(nom, t, bid, ask, ind, T: Serie, avec: bool, travail: Path):
-    lus, comp, passe = mt5.faire(nom, generer.tout() + PROGRAMME, {"meta": np.array([ind, int(avec), T.ind, len(T.t)], np.int64), "tms": t, "bid": bid,
-                                                                  "ask": ask, "second": matrice(T) if len(T.t) else np.zeros(1)},
+def passer_mt5(nom, ticks, ind, seconds, ind2, avec: bool, travail: Path):
+    """ticks, seconds : (heures en ms, bid, ask) de l'indice et du second indice. avec : calculer aussi toutes les variables."""
+    entrees = {"meta": np.array([ind, int(avec), ind2], np.int64)}
+    entrees |= dict(zip(("tms", "bid", "ask", "tms2", "bid2", "ask2"), (*ticks, *seconds)))
+    lus, comp, passe = mt5.faire(nom, generer.tout() + PROGRAMME, entrees,
                                  {"bougies": np.float64, "decisions": np.float64, "comptes": np.int64, "x": np.float64}, travail)
     b = lus["bougies"].reshape(COLONNES_BOUGIES, -1)
     d = lus["decisions"].reshape(-1, 2)
@@ -126,14 +143,9 @@ def details_autrement(t, bid, ask) -> dict:
             "sm": np.add.reduceat(sp, deb) / (n * ECHELLE), "sx": np.maximum.reduceat(sp, deb) / ECHELLE, "sd": sp[deb + n - 1] / ECHELLE}
 
 
-def second_indice(sym: str, debut: str, fin: str) -> Serie:
-    """Bougies du laboratoire du second indice (les variables « autre » ne lisent que les heures et les clotures)."""
-    from labo import barres
+def lire_ticks(sym: str, mois: tuple) -> list:
     from labo.donnees import acces
-    m = barres.bougies_m1(acces.charger_milieu(sym, debut, fin, "socle portable : second indice"))
-    n = len(m["t"])
-    return serie(numero(sym), {"t": m["t"], "o": m["o"], "h": m["h"], "l": m["l"], "c": m["c"], "n": m["nt"], "hau": np.zeros(n, np.int64),
-                               "bai": np.zeros(n, np.int64), "sm": np.zeros(n), "sx": np.zeros(n), "sd": np.zeros(n)})
+    return [acces.lire_ticks(sym, y, m, "socle portable : ticks")[:3] for y, m in mois]
 
 
 def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
@@ -144,17 +156,17 @@ def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
     fin = f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01"
     labo = barres.bougies_m1(acces.charger_milieu(sym, debut, fin, "socle portable : bougies de reference"))
     labo = {"t": labo["t"], "o": labo["o"], "h": labo["h"], "l": labo["l"], "c": labo["c"], "n": labo["nt"]}
-    ticks, autrement, par_mois = [], [], []
-    for y, m in mois:
-        t, bid, ask, _ = acces.lire_ticks(sym, y, m, "socle portable : ticks")
-        ticks.append((t, bid, ask))
-        autrement.append(details_autrement(t, bid, ask))
-        par_mois.append(bougies.depuis_ticks(t, bid, ask, ECHELLE)[0])
+    ticks = lire_ticks(sym, mois)
+    autrement = [details_autrement(*x) for x in ticks]
+    par_mois = [bougies.depuis_ticks(*x, ECHELLE)[0] for x in ticks]
     t, bid, ask = (np.concatenate([x[i] for x in ticks]) for i in range(3))
     del ticks
     py, dec, comptes = bougies.depuis_ticks(t, bid, ask, ECHELLE)
-    T = second_indice(autre, debut, fin)
-    mq, dmq, cmq, x, mesures = passer_mt5(f"socle_{sym}", t, bid, ask, numero(sym), T, True, travail)
+    seconds = tuple(np.concatenate(x) for x in zip(*lire_ticks(autre, mois)))
+    T = serie(numero(autre), bougies.depuis_ticks(*seconds, ECHELLE)[0])
+    mq, dmq, cmq, x, mesures = passer_mt5(f"socle_{sym}", (t, bid, ask), numero(sym), seconds, numero(autre), True, travail)
+    n_seconds = int(seconds[0].size)
+    del seconds
     autrement = {k: np.concatenate([a[k] for a in autrement]) for k in autrement[0]}
     juges = {f"laboratoire contre Python, {k}": v for k, v in comparer_bougies(labo, py, ("t", "o", "h", "l", "c", "n")).items()}
     juges |= {f"laboratoire contre Python mois par mois, {k}": v
@@ -179,7 +191,7 @@ def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
         cumuler(chaine, nom, mt5.comparer(col[nom][i[bon]], x[bon][:, q]), sym)
     h_vrai, b_vrai = plus_haut_au_tick(t, bid, ask)
     memes = len(h_vrai) == len(py["t"])
-    return {"indice": sym, "mois": [f"{y}-{m:02d}" for y, m in mois], "second_indice": autre, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes,
+    return {"indice": sym, "mois": [f"{y}-{m:02d}" for y, m in mois], "second_indice": autre, "ticks": int(t.size), "ticks_second_indice": n_seconds, "bougies": len(py["t"]), "comptes": comptes,
             "mt5": mesures, "egalites": juges, "chaine_complete": chaine,
             "valeurs_presentes": {n: int((c == c).sum()) for n, c in col.items()}, "decision": ecarts,
             "bougies_dont_le_haut_ou_le_bas_n_est_pas_celui_du_milieu_au_tick": int(((h_vrai != py["h"]) | (b_vrai != py["l"])).sum()) if memes else None,
@@ -297,10 +309,9 @@ def frequence_des_pics() -> dict:
 
 
 def fabriques(travail: Path) -> dict:
-    from .primitives import vide
     t, bid, ask = ticks_fabriques()
     py, dec, comptes = bougies.depuis_ticks(t, bid, ask, ECHELLE)
-    mq, dmq, cmq, _, mesures = passer_mt5("socle_ticks", t, bid, ask, 0, vide(), False, travail)
+    mq, dmq, cmq, _, mesures = passer_mt5("socle_ticks", (t, bid, ask), 0, (t[:1], bid[:1], ask[:1]), 1, False, travail)
     juges = {f"laboratoire contre Python, {k}": v for k, v in comparer_bougies(reference_fabriquee(t, bid, ask), py, ("t", "o", "h", "l", "c", "n")).items()}
     juges |= {f"seconde ecriture contre Python, {k}": v for k, v in comparer_bougies(details_autrement(t, bid, ask), py, ("t", "n", "hau", "bai", "sm", "sx", "sd")).items()}
     juges |= {f"Python contre MQL5, {k}": v for k, v in comparer_bougies(py, mq).items()}

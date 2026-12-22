@@ -6,14 +6,23 @@ from pathlib import Path
 
 import numpy as np
 
-from . import bougies, essai_variables, primitives, series, variables
-from .essai_bougies import second_indice
+from . import bougies, essai_variables, series, variables
 from .heures import numero
 from .primitives import serie
 from .variables import NOMS
 
 ANNEES = ("DE30", [(y, m) for y in (2022, 2023, 2024) for m in range(1, 13)], "US500")
 SIX_ANS_JOURS = 2192
+
+
+def second_indice(sym: str, debut: str, fin: str) -> dict:
+    """Bougies du laboratoire du second indice (les variables « autre » ne lisent que les heures et les clotures)."""
+    from labo import barres
+    from labo.donnees import acces
+    m = barres.bougies_m1(acces.charger_milieu(sym, debut, fin, "socle portable : second indice"))
+    n = len(m["t"])
+    return {"t": m["t"], "o": m["o"], "h": m["h"], "l": m["l"], "c": m["c"], "n": m["nt"], "hau": np.zeros(n, np.int64),
+            "bai": np.zeros(n, np.int64), "sm": np.zeros(n), "sx": np.zeros(n), "sd": np.zeros(n)}
 
 
 def lire_annees():
@@ -23,8 +32,7 @@ def lire_annees():
     T = []
     for q in range(0, len(mois), 3):
         (y0, m0), (y1, m1) = mois[q], mois[q + 2]
-        s = second_indice(autre, f"{y0}-{m0:02d}-01", f"{y1 + (m1 == 12):04d}-{m1 % 12 + 1:02d}-01")
-        T.append({k: getattr(s, k) for k in primitives.BRUTES})
+        T.append(second_indice(autre, f"{y0}-{m0:02d}-01", f"{y1 + (m1 == 12):04d}-{m1 % 12 + 1:02d}-01"))
     return b, bougies.assembler(T)
 
 
