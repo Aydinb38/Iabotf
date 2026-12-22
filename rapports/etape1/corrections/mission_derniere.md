@@ -170,7 +170,12 @@ nouveau. Chaque point ci-dessous est une décision du chef de projet (D108 à D1
    une heure limite NaN n'est qu'un avertissement ; des prix `mo`, `mh`, `ml`, `mc` NaN sont acceptés, et `simuler_ticks` accepte un
    demi-spread NaN. Les deux moteurs refusent ces cas de la même façon (erreur claire, sauf `sans_limite=True` pour l'heure
    limite). Cas à ajouter aux pièges C12 ou D46. Mesure que la vitesse du moteur ne change pas (même banc avant et après).
-9. Les autres restes de l'annexe (sections 3 et 4) : pour chacun, dis en une ligne s'il est fermé par un point de cette mission,
+9. **Piège I9 raté sur le code réuni, corrigé par le chef de projet (D113).** `outils/verif_mt5.py` demandait le nom de
+   l'utilisateur au système à son import ; le juge de causalité ferme les fichiers pendant qu'il importe le module d'un générateur, et
+   celui des pièges importe tous les juges. Le dossier commun de MT5 est maintenant calculé à l'usage (`mt5_commun()`). Vérifie
+   qu'aucun autre module importé par `outils/tests_pieges.py` ne lit ou n'interroge le système à son import, et que la famille I
+   passe en entier ; si un de tes changements ajoute un import en tête d'un juge, relance I.
+10. Les autres restes de l'annexe (sections 3 et 4) : pour chacun, dis en une ligne s'il est fermé par un point de cette mission,
    par « quater », ou s'il reste une limite écrite (avec la décision ou le rapport qui la porte). N'en corrige aucun de plus sans
    un essai qui montre un faux résultat.
 
