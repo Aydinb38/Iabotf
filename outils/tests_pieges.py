@@ -38,6 +38,7 @@ from __future__ import annotations
 import ast
 import calendar
 import contextlib
+import copy
 import datetime as _dt
 import hashlib
 import importlib.util
@@ -3598,10 +3599,19 @@ def _juges_en_memoire(t: Path):
             return garde[cle]
         return appel
 
-    sauve = [(m, n, getattr(m, n)) for m, n in ((porte, "rejouer_les_reglages"), (temoin, "juger_fichiers"), (causalite, "juger_fichiers"), (rejouer_ticks, "juger_fichiers"), (stabilite, "juger"),
+    def memoriser_le_score(f):
+        def appel(*a):
+            cle = (f.__name__, repr(signature(a)))
+            if cle not in garde:
+                garde[cle] = f(*a)
+            return copy.deepcopy(garde[cle])
+        return appel
+
+    par_octets, scores = ("_tirer_sur", "rejouer_les_reglages", "lier"), ("_noter", "_contrat_du_generateur")
+    sauve = [(m, n, getattr(m, n)) for m, n in ((porte, "rejouer_les_reglages"), (porte, "_noter"), (porte, "_contrat_du_generateur"), (temoin, "lier"), (temoin, "juger_fichiers"), (causalite, "juger_fichiers"), (rejouer_ticks, "juger_fichiers"), (stabilite, "juger"),
                                                 (reproduire, "reproduire"), (temoin, "_tirer_sur")) if hasattr(m, n)]
     for m, n, f in sauve:
-        setattr(m, n, memoriser_les_tirages(f) if n in ("_tirer_sur", "rejouer_les_reglages") else memoriser(f, n == "reproduire"))
+        setattr(m, n, memoriser_les_tirages(f) if n in par_octets else memoriser_le_score(f) if n in scores else memoriser(f, n == "reproduire"))
     try:
         yield garde
     finally:
