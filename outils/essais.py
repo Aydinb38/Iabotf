@@ -57,6 +57,8 @@ import threading
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
+if str(RACINE) not in sys.path:
+    sys.path.insert(0, str(RACINE))
 JOURNAL = RACINE / "rapports" / "essais" / "journal.jsonl"
 GENRES = ("variantes", "comparaison", "score")
 REPERES = ("decision", "champion", "ouverture")      # lignes qui ne sont pas des essais
@@ -547,4 +549,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Lancé comme un script, ce fichier serait chargé deux fois (ici, puis par la machine à boucles sous le nom
+    # outils.essais) : deux copies du verrou, et la seconde attendrait la première sans fin. On passe la main à la copie
+    # que tout le monde charge.
+    from outils import essais as _le_module
+    sys.exit(_le_module.main())

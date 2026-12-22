@@ -1,0 +1,348 @@
+{
+ "quoi": "essais des bancs provisoires de l'étape 2, relus dans git",
+ "commit": "f43915b",
+ "n_fichiers": 46,
+ "essais_par_banc": {
+  "ia": 2448,
+  "signaux": 37936
+ },
+ "decompte_essais_annonces": 40384,
+ "decompte_variantes": 11002,
+ "a_inscrire": 40384,
+ "fichiers": [
+  {
+   "fichier": "rapports/etape2/ia/AUS200_court.json",
+   "banc": "ia",
+   "sha256": "fc0c16b1bd27eedbbd13b1d50b7f38a15b0aeb3cccae3324133dc874d2c28bdb",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/AUS200_long.json",
+   "banc": "ia",
+   "sha256": "7225031f9112be5bf8b09908f2831551e5311fba1e4d3e8769a62dc893a29b82",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/CHINAH_court.json",
+   "banc": "ia",
+   "sha256": "610a82ea48c1117cbb1ed042fbe8eaad726e6e545f41479f12260dc5521823f9",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/DE30_court.json",
+   "banc": "ia",
+   "sha256": "dc2141df5260bd4aa8380a6deaf7f773c857ed44fa360d667239c42583e78b76",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/DE30_long.json",
+   "banc": "ia",
+   "sha256": "3014a598646234734d7e80278933b0d4abdf731bb0834462c4980f6a04557aa3",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/FR40_court.json",
+   "banc": "ia",
+   "sha256": "5cefbeb9d70401acc360ee44fbaefe8e58f3c635d4e012a377e47eb7865c57d8",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/FR40_long.json",
+   "banc": "ia",
+   "sha256": "8870ba8864de5f753ef66205f420d6f988646a708311f425cf889742baaf9f03",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/HK50_court.json",
+   "banc": "ia",
+   "sha256": "b2972bd00aaef79f938d67aa2f0ddd9ad880b750804d519f1a69a13ae2382ec2",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/HK50_long.json",
+   "banc": "ia",
+   "sha256": "e9e14375aeb57f078588de8210f285404367bceb16395952accfc6e570bcd441",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/JP225_court.json",
+   "banc": "ia",
+   "sha256": "f4211937dc90b4e9433dc0d14a7acdbd38db987dc4150d3493cf6af77f5ed6db",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/JP225_long.json",
+   "banc": "ia",
+   "sha256": "e79d5ed9e8343091f6baaebbf18bb9fafb7f066179c3d2ed5cb3f2276299f843",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/NETH25_court.json",
+   "banc": "ia",
+   "sha256": "0bc0c5cfd706cf9b0e99c8b9c017648c91e14c04219eea6d598719b9b674e1cf",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/SPN35_court.json",
+   "banc": "ia",
+   "sha256": "6aaf594fcb549835385a132a4bcd309e44d626f11d659764219ec9eeb6d25dc8",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/STOXX50_court.json",
+   "banc": "ia",
+   "sha256": "2e28f6ea47654af7e23f68a2eac19fe4323415e97a6b6520d3b5cb1d85c35a61",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/STOXX50_long.json",
+   "banc": "ia",
+   "sha256": "c0c4e90194efcb47fd929efdd35e39fe645a3e7c2d0c2cc98d4c81b4c82179c6",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/UK100_court.json",
+   "banc": "ia",
+   "sha256": "0f0d4cdfed3d8091039220e5428782fc58ace0112ae6b06af8d241873619d02a",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/UK100_long.json",
+   "banc": "ia",
+   "sha256": "871315c04e77505dc9a4d0b4280d349a60df1533417aae8ccb983a3512866fcb",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/US30_court.json",
+   "banc": "ia",
+   "sha256": "a329b0a80c02041124a5cd815107d591eaa8d6c097d0e11d984ea300d8eb014a",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/US30_long.json",
+   "banc": "ia",
+   "sha256": "9fd2eb798a0b6e511f331a242a13611d579e40f995632ec983fad13ce45ec070",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/US500_court.json",
+   "banc": "ia",
+   "sha256": "9dab65a8295310b4c4aa646666e89c7ce96d12a53b7524abf8a6abc3b03750e8",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/US500_long.json",
+   "banc": "ia",
+   "sha256": "55f37b3de321888995984c0b146594264cb42a0f47f4782bd353f3757bc6de62",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/USTEC_court.json",
+   "banc": "ia",
+   "sha256": "227df15e5f911c3a5971023ea857a6f76e1ed823c5cb3101f7a44b7da138d9cb",
+   "essais": 96,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/ia/USTEC_long.json",
+   "banc": "ia",
+   "sha256": "a4906d8e7410f6117cfddc9bfc19f5e85fad39be24f4d3ec7eeb24852bd841d7",
+   "essais": 120,
+   "n_variantes": null
+  },
+  {
+   "fichier": "rapports/etape2/signaux/AUS200_court.json",
+   "banc": "signaux",
+   "sha256": "09ecf1cd0a86e44e9476d5f1e7dbadd5c06e950af9491aef810e16ca7e21816b",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/AUS200_long.json",
+   "banc": "signaux",
+   "sha256": "90df0171869256cfeac1722a4dfc005c1910932682ab89250bc39997deda349a",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/CHINAH_court.json",
+   "banc": "signaux",
+   "sha256": "ca39b3460a70935d834f5f6556b8a7b0b5b8940739484d6f2927269d841e0c99",
+   "essais": 1480,
+   "n_variantes": 370
+  },
+  {
+   "fichier": "rapports/etape2/signaux/DE30_court.json",
+   "banc": "signaux",
+   "sha256": "347ad4a890ef691bc59401f0410720b2b5cb96d8e725c44042f3ab22e172118c",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/DE30_long.json",
+   "banc": "signaux",
+   "sha256": "ad275986afdfc4b64030cdde27d7382f7ae66d80e6fc27e58042129c82e83df6",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/FR40_court.json",
+   "banc": "signaux",
+   "sha256": "e83552839cb1a1b52b728df75b984be851b0a0778e03119810809bef5b741b32",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/FR40_long.json",
+   "banc": "signaux",
+   "sha256": "494c73ab4379f60cdda82622ccf4a7942b2064c50469b51df15af005bde1dad9",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/HK50_court.json",
+   "banc": "signaux",
+   "sha256": "06de81881f7db0a268f141959341ddc07c4653ef55dc542c0551cddecf379643",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/HK50_long.json",
+   "banc": "signaux",
+   "sha256": "7aff696874305c5bc1f3f77100224db5477c96e3dd70de680b70ab9d9e85129b",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/JP225_court.json",
+   "banc": "signaux",
+   "sha256": "9ec98986a4971aab642de8124eb4c442aca3938c15b349db78f8a900e0378a30",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/JP225_long.json",
+   "banc": "signaux",
+   "sha256": "9bec1a917031b64e9ff8311b1f5577d90f5c5c8496faa865da3409ec6654fff4",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/NETH25_court.json",
+   "banc": "signaux",
+   "sha256": "8157c721e40171b19592b3ee342c57ef8334a4ecace313d7db91154644c700c6",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/SPN35_court.json",
+   "banc": "signaux",
+   "sha256": "91a5f03e0de8bd0929c3a1fa2d2763f3c91d3fa2f73fd6d1aaf0816cd2c8e8da",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/STOXX50_court.json",
+   "banc": "signaux",
+   "sha256": "6ebb82cece2bea8582fe47c68735bfbad58a48eeea735c2c820d5924aa937c06",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/STOXX50_long.json",
+   "banc": "signaux",
+   "sha256": "515ff244ba40b375e01d9433831107e20ea807a44072f6867a9d7d62afcd2e43",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/UK100_court.json",
+   "banc": "signaux",
+   "sha256": "4f9a469e88232210f7c27174e2c0dd8fe51205a61ea34d97fcc66dd115e51692",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/UK100_long.json",
+   "banc": "signaux",
+   "sha256": "dceb7e312b3ceca94e262698ea1efc78d965c3dbc58a267cf273e592dbf41eaa",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/US30_court.json",
+   "banc": "signaux",
+   "sha256": "6a3d9316822342e6dd68c49ee6624ff366dc293fbeb3c6a48568d52cffb03187",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/US30_long.json",
+   "banc": "signaux",
+   "sha256": "debad7f7192caaf0ddcf7925d64696820fcf0c0eaa11bfc61e61778fe4db1cb2",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/US500_court.json",
+   "banc": "signaux",
+   "sha256": "b5a83aaa92082be2a06e184ae09abd2d63d72965bd4b76b51263d9e67679bedf",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/US500_long.json",
+   "banc": "signaux",
+   "sha256": "861988c26ea0be793b1ca5b58f6858d86d37c8e64529f121b388ad602417c587",
+   "essais": 1860,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/USTEC_court.json",
+   "banc": "signaux",
+   "sha256": "c98352c78014423ecbdc673669d48b32232fcd939bbc9336546f01298e9c7cc3",
+   "essais": 1488,
+   "n_variantes": 372
+  },
+  {
+   "fichier": "rapports/etape2/signaux/USTEC_long.json",
+   "banc": "signaux",
+   "sha256": "17ab58b57ebde41fa579fcf1e50293e551790ecd3f83777abbb01f84ad812444",
+   "essais": 1860,
+   "n_variantes": 372
+  }
+ ],
+ "inscrit_au_compteur": {
+  "quand": "2026-12-22T14:45:38Z",
+  "etape": 2,
+  "genre": "variantes",
+  "origine": "bancs provisoires de l'étape 2 (faits avant la correction des juges ; D054, D073)",
+  "n": 40384,
+  "empreinte": null,
+  "sharpes": [],
+  "jours": null,
+  "tour": null,
+  "avant_tout_tour": true
+ }
+}
