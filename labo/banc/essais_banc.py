@@ -1187,7 +1187,7 @@ def passe_reelle() -> None:
     with monde_reel():
         for nom in ("essai_signaux", "essai_ia"):
             r = tour_etape2.lancer(PARI | {"approche": {"essai_signaux": "règles simples", "essai_ia": "arbres boostés"}[nom],
-                                           "reculs_acceptes": "essai de mise au point : aucun recul ne compte ici"}, nom, [BON], ["essai"])
+                                           "mesures_en_recul": ["win_rate"], "reculs_acceptes": "essai de mise au point : aucun recul ne compte ici"}, nom, [BON], ["essai"])
             off = r.get("officiel") or {}
             sc = off.get("score") or {}
             dire(f"{nom} : tour fermé par le juge", r["ferme"] and r["verdict"] != "PANNE", r.get("erreur") or r["fermeture"])
