@@ -38,6 +38,7 @@ Code retour : 0 si le champion tient au tick, 1 sinon.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _dt
 import hashlib
 import heapq
@@ -626,6 +627,43 @@ def regard_du_champion(regard, empreinte: str) -> tuple | None:
     return (regard[0], regard[1] if regard[1].startswith(nom) else f"{nom} : {regard[1].strip()}", empreinte)
 
 
+def _plages_restantes(plages, lues) -> list[tuple[int, int]]:
+    """Ce qui, dans `plages`, n'est pas encore couvert par `lues`."""
+    reste = [(int(a), int(b)) for a, b in plages if b > a]
+    for x, y in lues:
+        reste = [p for a, b in reste for p in ((a, min(b, x)), (max(a, y), b)) if p[1] > p[0]]
+    return reste
+
+
+@contextlib.contextmanager
+def un_seul_regard():
+    """Pendant UN jugement, ce que le juge relit pour le même champion n'est inscrit qu'une fois au registre de la zone de contrôle.
+
+    Le témoin note 400 tirages sur la même période : sans cela, chacun ouvrait un regard, donc un essai de plus au compteur. Le
+    gardien reste devant chaque lecture (tous ses refus demeurent) ; seule l'inscription d'une plage que ce jugement a déjà fait
+    inscrire est omise. Un regard sans empreinte de champion est toujours inscrit, et le jugement suivant repart de zéro."""
+    inscrire, deja = scelle.noter_regard_controle, {}
+
+    def une_fois(etape, motif, empreinte=None, plages=None) -> int:
+        if empreinte is None or plages is None:
+            return inscrire(etape, motif, empreinte, plages)
+        lues = deja.get((etape, motif, empreinte))
+        reste = {k: r for k, p in plages.items() if (r := _plages_restantes(p, (lues or {}).get(k, [])))}
+        if lues is not None and not reste:
+            return len(scelle.lire_registre()["regards_controle"])
+        n = inscrire(etape, motif, empreinte, reste or plages)
+        lues = deja.setdefault((etape, motif, empreinte), {})      # noté après l'inscription : une inscription refusée ne compte pas
+        for k, r in reste.items():
+            lues.setdefault(k, []).extend(r)
+        return n
+
+    scelle.noter_regard_controle = une_fois
+    try:
+        yield
+    finally:
+        scelle.noter_regard_controle = inscrire
+
+
 def _sha256(chemin: Path) -> str | None:
     return hashlib.sha256(chemin.read_bytes()).hexdigest() if chemin.is_file() else None
 
@@ -639,7 +677,8 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, **option
         entete, reglages = _entete(symbole, periodes, options.get("scenario", "base"), options.get("latence_ms"), options.get("max_positions", 1))
         rapport, table_ticks = _refus(entete, [f"fichier illisible ou incomplet : {x}", *defauts, *reglages])
     else:
-        rapport, table_ticks = juger(symbole, periode, o, fraction, champion, empreinte_champion=_sha256(table), **options)
+        with un_seul_regard():
+            rapport, table_ticks = juger(symbole, periode, o, fraction, champion, empreinte_champion=_sha256(table), **options)
     rapport["sha256_decisions"], rapport["sha256_champion"] = _sha256(decisions), _sha256(table)
     return rapport, table_ticks
 

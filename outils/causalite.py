@@ -111,6 +111,7 @@ COLONNES_BRUTES = ("sec", "mo", "mh", "ml", "mc", "n", "spread_source")
 COLONNES_DERIVEES = ("agitation", "demi", "gliss")
 COLONNES_CONNUES = COLONNES_BRUTES + COLONNES_DERIVEES
 DATES = ("debut", "fin")     # renseignements retirés des copies : ils serviraient à relire les données ou de clé de mémoire
+RETIRES = DATES + ("mois_absents",)      # la liste des mois sans fichier peut nommer un mois à venir : retirée aussi
 HABITUDES = ("hab_jour", "hab_fin")      # horaire habituel de la source, une ligne par journée de séance (labo/marche.py)
 RENSEIGNEMENTS = DATES + ("symbole", "scenario", "multiplicateur_gliss", "mois_absents")
 PART_CHANGE_MIN = 0.10       # part minimale des essais où la sortie change après la coupe (mesure : rapports/etape1/corrections/pieces.md)
@@ -176,8 +177,8 @@ def cles_refusees(marche: dict) -> list[str]:
 
 
 def _copie(marche: dict) -> dict:
-    """Copie sans les dates de la période."""
-    return {c: (np.array(v, copy=True) if isinstance(v, np.ndarray) else v) for c, v in marche.items() if c not in DATES}
+    """Copie sans les dates de la période ni la liste des mois absents."""
+    return {c: (np.array(v, copy=True) if isinstance(v, np.ndarray) else v) for c, v in marche.items() if c not in RETIRES}
 
 
 # ------------------------------------------------------------------ lectures fermées, appels dans un processus neuf
@@ -1080,8 +1081,9 @@ def juger_fichiers(generateur: str, symbole: str, periode, decisions: Path, tabl
         res |= {"sha256_module": sha(infos["source"]), "sha256_fichiers": {x: sha(RACINE / x) for x in infos["fichiers"]}}
         regard_controle = rejouer_ticks.regard_du_champion(regard_controle, res["sha256_champion"])
         ordres, fraction = rejouer_ticks.lire_decisions(Path(decisions))
-        return res | juger_champion(str(generateur), symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
-                                    scenario=scenario, regard_controle=regard_controle)
+        with rejouer_ticks.un_seul_regard():
+            return res | juger_champion(str(generateur), symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
+                                        scenario=scenario, regard_controle=regard_controle)
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 

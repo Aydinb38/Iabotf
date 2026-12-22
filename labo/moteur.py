@@ -256,7 +256,7 @@ def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: flo
         if cle not in marche:
             raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
     for cle in ("demi", "gliss", "agitation"):              # la somme n'est finie que si toutes les valeurs le sont
-        if cle in marche and not np.isfinite(np.sum(marche[cle], dtype=np.float64)):
+        if cle in marche and not np.isfinite(np.asarray(marche[cle], dtype=np.float64).sum()):
             raise ValueError(f"marché aux coûts illisibles : colonne « {cle} » avec des valeurs absentes ou infinies")
     if "t_limite" not in ordres and not sans_limite:
         raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")

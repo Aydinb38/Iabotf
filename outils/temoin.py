@@ -440,8 +440,10 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirage
            "n_tirages_demandes": n_tirages, "n_variantes": n_variantes,
            "graines": {"jour_et_sens": stats.GRAINE, "jour_seul": stats.GRAINE + 1}}
     try:
-        return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
-                                     _nombre_de_variantes(n_variantes))
+        from outils import rejouer_ticks
+        with rejouer_ticks.un_seul_regard():                  # chaque tirage repasse la même période au gardien
+            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
+                                         _nombre_de_variantes(n_variantes))
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 

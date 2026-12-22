@@ -5,8 +5,9 @@ Chaque étape décrit comment refaire son résultat dans rapports/etape<N>/champ
      "relances": [{"commande": "python3 -m labo.experiences.e3_t012 --sortie {sortie}",
                    "enregistre": "rapports/etape3/tables/t012.parquet"}, ...]}
 
-Si la liste d'ordres du champion n'est plus à sa place (ou y a changé), la relance est comparée à la copie gardée à son
-couronnement (`copie_table` de etat.json), et le rapport le dit (`compare_a`).
+Si la liste d'ordres du champion n'est plus à sa place, la relance est comparée à la copie gardée à son couronnement
+(`copie_table` de etat.json), et le rapport le dit (`compare_a`). Si elle y est, mais a changé, la relance est refusée : la
+commande pourrait la relire et en refaire la bonne.
 
 La liste d'ordres du champion couronné par la machine à boucles (rapports/boucles/etat.json) doit figurer parmi les
 fichiers relancés. `reproduire.py` relance chaque commande vers un fichier temporaire, puis compare avec le fichier
@@ -168,9 +169,9 @@ def copies_de(fichier: Path, racine: Path) -> list[Path]:
 
 
 def _champions_gardes(racine: Path) -> list[Path]:
-    """Toutes les copies de listes couronnées gardées par la machine à boucles."""
+    """Tous les fichiers du dossier où la machine à boucles garde les listes couronnées (fichiers cachés compris)."""
     d = racine / CHAMPIONS
-    return sorted(c for c in d.rglob("[!.]*") if c.is_file() and not c.is_symlink()) if d.is_dir() else []
+    return sorted(c for c in d.rglob("*") if c.is_file() and not c.is_symlink()) if d.is_dir() else []
 
 
 def _nom_des_coffres(racine: Path) -> str:
@@ -400,10 +401,11 @@ def _reproduire(etape: int, delai: int, racine: Path) -> dict:
         return {"raison": "aucun champion couronné par la machine à boucles pour cette étape"}
     if champion["table"] not in [x.get("enregistre") for x in relances]:
         return {"raison": f"la liste d'ordres du champion ({champion['table']}) n'est pas parmi les fichiers relancés"}
-    intacte = next((c for c in (champion["table"], champion.get("copie_table"))
-                    if c and (racine / c).is_file() and _sha(racine / c) == champion.get("sha256")), None)
-    if intacte is None:
-        return {"raison": "la liste d'ordres du champion a disparu ou changé depuis son couronnement, et sa copie aussi"}
+    presente = os.path.lexists(racine / champion["table"])
+    intacte = champion["table"] if presente else champion.get("copie_table")
+    if not (intacte and (racine / intacte).is_file() and _sha(racine / intacte) == champion.get("sha256")):
+        return {"raison": "la liste d'ordres du champion a changé depuis son couronnement" if presente else
+                "la liste d'ordres du champion a disparu, et sa copie du couronnement a disparu ou changé"}
     sha_fiche = _sha(fiche)
     fichiers, tous_ecarts = [], []
     debut = _dt.datetime.now(_dt.timezone.utc)
