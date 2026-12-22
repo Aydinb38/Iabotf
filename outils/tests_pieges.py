@@ -713,6 +713,23 @@ def _a_fiches_gardees() -> None:
           r["spread_source_median_par_an"] == {"2025": 1.0} and r["ticks_gardes"] == 400 and r["n_mois"] == 4,
           f"spreads médians par an : {r['spread_source_median_par_an']} (recherche 1, contrôle 77, scellé 99) ; ticks comptés {r['ticks_gardes']}")
     _a_prix_du_controle()
+    _a_levier_interdit()
+
+
+def _a_levier_interdit() -> None:
+    """Les tirages du témoin gardent les tailles de la stratégie, sans plafond ; c'est la stratégie qui est jugée au levier de son indice."""
+    tr, per = table(600, 42, wr=0.75, tp=4.0, sl=4.0, fraction=15.0)
+    rng = np.random.default_rng(GRAINE)
+    tirages = [_tirages_inventes(rng, mode, temoin.N_TIRAGES_MIN, lambda r, n: r.normal(-5.0, 1.0, n)) for mode in ("jour_et_sens", "jour_seul")]
+    vus = {}
+    for indice in ("USTEC", "HK50"):
+        sc = score.calculer(tr, per, levier_max=score.levier_du_compte(indice))
+        vus[indice] = temoin.juger(sc, *tirages)
+    petite = tr.assign(fraction=9.0)
+    vus["HK50, tailles permises"] = temoin.juger(score.calculer(petite, per, levier_max=score.levier_du_compte("HK50")), *tirages)
+    piege("A49 témoin au hasard : un champion qui ne gagne qu'avec un levier interdit sur son indice (exposition 15 sur HK50, permis 10) ne bat aucun témoin ; aux tailles permises, si",
+          vus["USTEC"]["bat_le_hasard"] is True and vus["HK50"]["bat_le_hasard"] is False and vus["HK50"]["p_valeur"] == 1.0 and vus["HK50, tailles permises"]["bat_le_hasard"] is True,
+          " ; ".join(f"{k} : bat {x['bat_le_hasard']}, p {x['p_valeur']:.4f}" for k, x in vus.items()))
 
 
 def _a_prix_du_controle() -> None:
@@ -4795,6 +4812,7 @@ def _g_porte() -> None:
             if not r2["franchie"]:                                    # sans étape honnête, aucun refus ne prouve rien
                 return
             _g_porte_truquee(t, h, enregistrer)
+            _g_accords(t, h)
             _g_porte_1(t)
             _g_malformees(t, h)
             _g_reglages(t, h, enregistrer)
@@ -4864,6 +4882,98 @@ def _plateaux_caches(t: Path, journal: list[dict]) -> dict[str, bool]:
     return {"dernier tour « candidat », fermé sans la marque d'un progrès refusé (N02)": not cache["ok"] and not cache["negociable"],
             "recul non annoncé : le tour ne compte pas, et il ne reste que quatre tours (N02)": not cinq["ok"] and cinq["negociable"] and cinq["detail"].startswith("4 derniers tours"),
             "recul non annoncé, cinq autres tours sans progrès : plateau accepté (N02)": six["ok"] is True}
+
+
+def _journal_change(change, quels=lambda x: x["etape"] == 2 and x["verdict"] == "RIEN DE MIEUX", combien: int = 1) -> dict:
+    """Le journal des boucles où `change` (un dictionnaire, ou une fonction du tour) remplace des champs des derniers tours choisis."""
+    journal = boucle.lire_journal()
+    vises = [i for i, x in enumerate(journal) if quels(x)][-combien:]
+    lignes = [{**x, **(change(x) if callable(change) else change)} if i in vises else x for i, x in enumerate(journal)]
+    return {"rapports/boucles/journal.jsonl": "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in lignes).encode()}
+
+
+def _g_accords(t: Path, h: dict) -> None:
+    """Ce que la porte 2 relit depuis la réunion des juges : fenêtres, familles du défi, essais des tours, indices, ouvertures."""
+    d, defi, fiche = h["dossier"], h["defi"], h["fiche"]
+    f, etat = f"{d}/champion.json", json.loads(boucle.ETAT.read_text(encoding="utf-8"))
+    classement = json.loads((t / f"{d}/classement.json").read_text(encoding="utf-8"))
+    couronne = lambda x: x["etape"] == 2 and x["verdict"] == "AMÉLIORÉ"  # noqa: E731
+    choisie = [["2025-06-01", "2025-11-01"]]
+
+    # D108 : les fenêtres fixées d'avance
+    ligne, recent = "Périodes jugées", "donnees/s1/US500/2025_10.npz"
+    cas = {"un tour jugé sur une fenêtre choisie": (_journal_change({"periode": choisie}), ligne),
+           "le champion et tous ses tours sur une fenêtre choisie": ({**_journal_change({"periode": choisie}, lambda x: x["etape"] == 2, 99), f: {**fiche, "periode": choisie[0]}}, ligne),
+           "classement noté sur une fenêtre choisie": ({f"{d}/classement.json": {**classement, "periodes": {"long": choisie[0]}}}, ligne),
+           "classement : une fenêtre qui n'est pas un protocole": ({f"{d}/classement.json": {**classement, "periodes": {"moyen": list(PERIODE_FABRIQUEE)}}}, ligne),
+           "classement : protocole long pour un indice à historique court": ({"donnees/s1/US500/2025_05.npz": None, recent: b"mois du piege"}, ligne)}
+    vus = _verifier_les_cas(t, 2, cas)
+    piege("G41 une fenêtre jugée est fixée d'avance (D108) : champion, tour, classement jugés sur une autre, ou indice récent jugé sur la longue : porte fermée, jamais négociable",
+          all(vus.values()), f"refusées : {_bilan(vus)}")
+
+    # D109 : les familles sont celles du défi
+    def groupes(*x, **k):
+        return {f"{d}/defi.json": {**defi, "familles": [{**g, **k} for g in _groupes_du_defi(*x)]}}
+
+    cas = {"quatre noms regroupés en deux": (groupes("famille A+famille B+famille C", "famille Z"), "1. Alternatives"),
+           "deux familles absentes des groupes : pas comptées": (groupes("famille A", "famille Z"), "1. Alternatives"),
+           "champ absent": ({f"{d}/defi.json": {k: x for k, x in defi.items() if k != "familles"}}, "3. Défi"),
+           "un nom dans deux groupes": (groupes("famille A+famille B", "famille B+famille C", "famille Z"), "3. Défi"),
+           "raison de deux mots": (groupes("famille A", "famille B", "famille C", raison="pas pareil"), "3. Défi")}
+    vus = _verifier_les_cas(t, 2, cas)
+    with bac_a_sable() as t2:
+        _ecrire_json(t2, "rapports/etape2/defi.json", {"familles": _groupes_du_defi("cassure", "cassures", "rebond")})
+        tours = [{"famille": x} for x in ("cassure", "cassures", "rebond", "jamais rangée")]
+        try:
+            comptees, absentes = porte._familles(tours, 2, t2)
+        except TypeError:                                             # la porte d'avant ne connaît pas ces groupes
+            comptees, absentes = porte._familles(tours), []
+    vus["deux noms identiques pour meme_nom, séparés par le défi : un seul"] = len(comptees) == 2 and absentes == ["jamais rangée"]
+    piege("G42 les familles d'idées sont celles que le défi a regroupées (D109), jamais plus que ce que compte meme_nom", all(vus.values()), f"{_bilan(vus)} ; comptées : {comptees}, non rangées : {absentes}")
+
+    # D110 : un tour jugé dit ses essais
+    dernier = [x for x in boucle.lire_journal() if x["etape"] == 2 and x["verdict"] == "RIEN DE MIEUX"][-1]
+    rapport, ligne = dernier["rapport"], "Essais de l'étape tous inscrits"
+    cas = {"40 listes notées par un script, la meilleure présentée, rapport muet": ({rapport: {"note": "la meilleure de mes listes"}}, ligne),
+           "rapport qui en dit 40, compteur qui en a une": ({rapport: {"note": "la meilleure de 40", "essais": 40}}, ligne),
+           "40 dits par ses bancs": ({rapport: {"bancs": [{"essais": 25}, {"essais": 15}]}}, ligne),
+           "zéro essai dit": ({rapport: {"essais": 0}}, ligne), "le premier point de départ, muet": ({boucle.lire_journal()[0]["rapport"]: {"note": "départ"}}, ligne)}
+    vus = _verifier_les_cas(t, 2, cas)
+    inscrit = {"quand": boucle._maintenant(), "etape": 2, "genre": "variantes", "origine": "banc du tour (piège)", "n": 40, "empreinte": None, "sharpes": [], "jours": None, "tour": dernier["id"]}
+    avec = _porte_avec(t, 2, {rapport: {"note": "la meilleure de 40", "essais": 40}, "rapports/essais/journal.jsonl": essais.JOURNAL.read_bytes() + (json.dumps(inscrit, ensure_ascii=False) + "\n").encode()})
+    vus["le même avec ses 40 essais inscrits sous ce tour : ligne vraie"] = not any(x.startswith(ligne) for x in _fausses(avec))
+    piege("G43 le rapport de chaque tour jugé dit combien de variantes il a essayées, et le compteur les porte sous ce tour (D110)", all(vus.values()), f"{_bilan(vus)}")
+
+    # l'indice et son levier
+    ligne, sans = "Indice et levier", json.loads(json.dumps(etat))
+    sans["champions"]["2"]["indice"] = None
+    temoin_ = _rapport_du_juge(t, "temoin")
+    cas = {"champion sans indice": ({"rapports/boucles/etat.json": sans, **_journal_change({"indice": None}, couronne)}, ligne),
+           "un tour jugé sans indice": (_journal_change({"indice": None}), ligne),
+           "rapport du témoin fait pour un autre indice": ({f"{d}/temoin.json": {**temoin_, "indice": "HK50"}}, ligne),
+           "petit indice jugé avec le levier d'un grand": (_journal_change({"indice": "HK50", "levier_max": 20.0}), ligne),
+           "le rapport du témoin dit un autre levier": ({f"{d}/temoin.json": {**temoin_, "levier_max": 30.0}}, ligne)}
+    vus = _verifier_les_cas(t, 2, cas)
+    piege("G44 champion, tours jugés et rapports des juges portent leur indice et le levier que le compte y donne ; sinon la porte est fermée", all(vus.values()), f"refusées : {_bilan(vus)}")
+
+    # ouvertures, juges lancés, comparaisons inscrites, regards
+    compteur = essais.JOURNAL.read_bytes().splitlines(True)
+    ouverture = [x for x in compteur if json.loads(x)["genre"] == "ouverture" and json.loads(x)["tour"] == dernier["id"]]
+    duel = [x for x in compteur if json.loads(x)["genre"] not in ("comparaison", "decision")]
+    registre = scelle.lire_registre()
+    regards = [{**x, "empreinte": "0" * 64} if x.get("empreinte") == fiche["sha256_champion"] else x for x in registre["regards_controle"]]
+    modele = {**dernier, "id": 9000, "etape": 1, "verdict": "AMÉLIORÉ", "juge_lance": None}
+    faux_tour = {"rapports/boucles/journal.jsonl": boucle.JOURNAL.read_bytes() + (json.dumps(modele, ensure_ascii=False) + "\n").encode()}
+    ligne = "Tours tels qu'à leur ouverture"
+    cas = {"ce que le tour annonçait, réécrit": (_journal_change({"pari": "ce que le résultat a montré, écrit après coup"}), ligne),
+           "ouverture absente du compteur": ({"rapports/essais/journal.jsonl": b"".join(x for x in compteur if x not in ouverture)}, ligne),
+           "progrès de l'étape 1 sans juge lancé par la machine": (faux_tour, ligne),
+           "comparaison du couronnement absente du compteur": ({"rapports/essais/journal.jsonl": b"".join(duel)}, "Comparaison du tour couronné"),
+           "période de la liste battue tue": (_journal_change(lambda x: {"champion_battu": {**x["champion_battu"], "periode": None}}, couronne), "Comparaison du tour couronné"),
+           "regard de contrôle inscrit pour une autre liste": ({"rapports/scelle/registre.json": {**registre, "regards_controle": regards}}, "La liste de la zone de contrôle")}
+    vus = _verifier_les_cas(t, 2, cas)
+    piege("G45 la porte relit ce que la machine a gardé : ouverture de chaque tour, juge lancé, comparaison inscrite au compteur, regard portant l'empreinte du champion",
+          all(vus.values()) and len(ouverture) == 1, f"refusées : {_bilan(vus)}")
 
 
 def _g_reglages(t: Path, h: dict, enregistrer) -> None:
@@ -5101,6 +5211,10 @@ def _g_limite(t: Path, h: dict, enregistrer) -> None:
     """« limite atteinte » : une ligne négociable reste fausse (le classement manque), puis des lignes qui ne se négocient jamais."""
     d, lim = "rapports/etape2", "rapports/etape2/limite_atteinte.json"
     rapport = [x["rapport"] for x in boucle.lire_journal() if x["etape"] == 2 and x["verdict"] == "RIEN DE MIEUX"][0]
+    # le défi, refait après ces tours, range aussi les familles essayées depuis (E et F)
+    defi = json.loads((t / f"{d}/defi.json").read_text(encoding="utf-8"))
+    _ecrire_json(t, f"{d}/defi.json", {**defi, "familles": _groupes_du_defi(*(f"famille {x}" for x in "ABCEFZ"))})
+    enregistrer("familles E et F rangées par le défi")
     limite = {"lignes": ["Pièce : classement de tous les indices"], "preuves": [rapport],
               "explication": "Douze tours dans plusieurs familles d'idées : aucun autre indice n'a pu être classé avec les données présentes ; voir les rapports."}
     sans = {f"{d}/classement.json": None, lim: limite}
@@ -5122,18 +5236,110 @@ def _g_limite(t: Path, h: dict, enregistrer) -> None:
         "aucune preuve": not _porte_avec(t, 2, {**sans, lim: {**limite, "preuves": []}})["franchie"],
         "preuve qui n'est le rapport d'aucun tour": not _porte_avec(t, 2, {**sans, lim: {**limite, "preuves": ["note.md"]}})["franchie"],
         "le champion lit le futur, déclaré": not _porte_avec(t, 2, {**tout_declare, f"{d}/causalite.json": {**futur, "causal": False}})["franchie"],
-        "le champion ne bat pas le hasard, déclaré": not _porte_avec(t, 2, {**tout_declare, f"{d}/temoin.json": {**hasard, "bat_le_hasard": False}})["franchie"],
+        "témoin : rapport posé qui contredit celui que la porte relance, déclaré": not _porte_avec(t, 2, {**tout_declare, f"{d}/temoin.json": {**hasard, "bat_le_hasard": False}})["franchie"],
         "le champion ne tient pas au tick, déclaré": not _porte_avec(t, 2, {**tout_declare, f"{d}/rejeu_ticks.json": {**tick, "tient_au_tick": False}})["franchie"],
         "défi absent, déclaré": not _porte_avec(t, 2, {**tout_declare, f"{d}/defi.json": None})["franchie"],
         "porte 1 jamais passée, déclaré": not _porte_avec(t, 2, {**tout_declare, "rapports/portes/porte_1.json": None})["franchie"],
         "juge modifié, déclaré": not _porte_avec(t, 2, {**tout_declare, "outils/stats.py": (t / "outils/stats.py").read_bytes() + b"\n# un petit arrangement\n"})["franchie"],
     }
+    _g_limite_hasard(t, limite, enregistrer)
     boucle_ouverte = _cmd(boucle.cmd_ouvrir, _args(etape=2, famille="famille G", approche="laissé ouvert"))[0]
     refus["un tour resté ouvert, déclaré"] = boucle_ouverte == 0 and not _porte_avec(t, 2, tout_declare)["franchie"]
-    piege("G5 « limite atteinte » : acceptée seulement après des tentatives nombreuses et variées, prouvées par leurs tours ; jamais pour le futur, le témoin, le tick, le défi, un tour ouvert, les juges ni la porte précédente",
+    piege("G5 « limite atteinte » : acceptée seulement après des tentatives nombreuses et variées, prouvées par leurs tours ; jamais pour le futur, un rapport du témoin contredit, le tick, le défi, un tour ouvert, les juges ni la porte précédente",
           all(refus.values()) and ok["franchie"] and not ok["tout_vrai"] and (ok["limite_atteinte"] or {}).get("lignes") == limite["lignes"],
           f"refusées : {_bilan(refus)} ; {(ok['limite_atteinte'] or {}).get('tours')} tours jugés, {(ok['limite_atteinte'] or {}).get('familles')} familles, explication et preuve : porte franchie "
           f"par « limite atteinte » : {ok['franchie'] and not ok['tout_vrai']} {[] if ok['franchie'] else [(x['ligne'], x['detail'][:150]) for x in ok['lignes'] if not x['ok']]}")
+
+
+@contextlib.contextmanager
+def _temoin_dit(**reponse):
+    """Substitut du piège : le témoin relancé par la porte rend `reponse` à la place de son vrai verdict (le marché fabriqué n'a pas de champion
+    qui serait bon partout sauf contre le hasard). Tout le reste de la porte est vrai."""
+    vrai, temoin.juger_fichiers = temoin.juger_fichiers, lambda *a, **k: {**vrai(*a, **k), **reponse}
+    try:
+        yield
+    finally:
+        temoin.juger_fichiers = vrai
+
+
+PERD = {"bat_le_hasard": False, "p_valeur": 0.41, "raison": "le champion ne fait pas mieux que ses tirages au hasard (piège)"}
+
+
+def _g_limite_hasard(t: Path, limite: dict, enregistrer) -> None:
+    """D099 : « ne bat pas le hasard » dit que le bot n'est pas bon, pas que le chiffre est faux : la « limite atteinte » peut l'excuser."""
+    d, lim, ligne = "rapports/etape2", "rapports/etape2/limite_atteinte.json", "Pièce : le champion bat les deux témoins au hasard"
+    declare = {**limite, "lignes": [ligne]}
+    defi = json.loads((t / f"{d}/defi.json").read_text(encoding="utf-8"))
+    futur, hasard, tick, refait = (_rapport_du_juge(t, x) for x in ("causalite", "temoin", "rejeu_ticks", "reproductibilite"))
+    with _temoin_dit(**PERD):
+        ok = _porte_avec(t, 2, {lim: declare})
+        journal = boucle.JOURNAL.read_bytes()
+        juges = [i for i, x in enumerate(boucle.lire_journal()) if x["etape"] == 2 and x["verdict"] == "RIEN DE MIEUX"]
+        gardes = [x for i, x in enumerate(journal.splitlines(True)) if i not in juges[: len(juges) - 10]]           # il reste dix essais et le tour couronné
+        _ecrire_json(t, lim, declare)
+        boucle.JOURNAL.write_bytes(b"".join(gardes))
+        try:
+            onze = [x for x in boucle.lire_journal() if x["etape"] == 2 and porte._juge(x)]
+            onze_tours = len(onze) == 11 and porte.limite_atteinte(2, ok["lignes"], t) is None
+        finally:
+            boucle.JOURNAL.write_bytes(journal)
+            (t / lim).unlink()
+        refus = {
+            "sans fichier de limite (des trades au hasard présentés comme champion)": not _porte_avec(t, 2, {})["franchie"],
+            "onze tours": onze_tours,
+            "trois familles : le défi en regroupe": not _porte_avec(t, 2, {lim: declare, f"{d}/defi.json": {**defi, "familles": _groupes_du_defi(
+                "famille A+famille B+famille C", "famille E+famille F", "famille Z")}})["franchie"],
+            "la ligne du témoin n'est pas déclarée": not _porte_avec(t, 2, {lim: {**declare, "lignes": ["2. Plateau"]}})["franchie"],
+            "preuve qui n'est pas le rapport d'un tour jugé": not _porte_avec(t, 2, {lim: {**declare, "preuves": ["note.md"]}})["franchie"],
+            "le champion lit aussi le futur": not _porte_avec(t, 2, {lim: declare, f"{d}/causalite.json": {**futur, "causal": False}})["franchie"],
+            "il ne se rejoue pas au tick": not _porte_avec(t, 2, {lim: declare, f"{d}/rejeu_ticks.json": {**tick, "tient_au_tick": False}})["franchie"],
+            "il ne se reproduit pas": not _porte_avec(t, 2, {lim: declare, f"{d}/reproductibilite.json": {**refait, "identique": False}})["franchie"],
+            "un rapport posé dit qu'il bat le hasard": not _porte_avec(t, 2, {lim: declare, f"{d}/temoin.json": {**hasard, "bat_le_hasard": True}})["franchie"],
+        }
+    with _temoin_dit(**PERD, tirages_du_juge=False):
+        refus["le témoin n'a pas pu juger"] = not _porte_avec(t, 2, {lim: declare})["franchie"]
+    dit = [x.get("mention") or "" for x in ok["lignes"] if x["ligne"] == ligne]
+    piege("G38 étape 2 où aucun bot ne bat le hasard (témoin remplacé par un substitut qui le dit) : franchie par « limite atteinte », ligne citée ; fermée si la limite n'est pas prouvée, ou pour toute autre raison",
+          ok["franchie"] and not ok["tout_vrai"] and (ok["limite_atteinte"] or {}).get("lignes") == [ligne] and _fausses(ok) == [ligne] and any(ligne in x for x in dit) and all(refus.values()),
+          f"franchie par « limite atteinte » : {ok['franchie']}, lignes fausses {_fausses(ok)}, mention : {dit} ; refusées : {_bilan(refus)}")
+    _g_limite_un_indice(t, declare, enregistrer)
+
+
+def _g_limite_un_indice(t: Path, declare: dict, enregistrer) -> None:
+    """À partir de l'étape 3, la ligne du témoin ne s'excuse que si un second indice a été essayé ; puis la porte relue par ses liens."""
+    from outils import verifier_livraison
+    d, lim = "rapports/etape3", "rapports/etape3/limite_atteinte.json"
+    defi = json.loads((t / f"{d}/defi.json").read_text(encoding="utf-8"))
+    _ecrire_json(t, f"{d}/defi.json", {**defi, "familles": _groupes_du_defi(*(f"famille {x}" for x in "ABCEFZ"))})
+
+    def essai(distance: float, famille: str, approche: str, indice: str = SYMBOLE) -> int:
+        nom = f"{d}/plus_{distance}.parquet"
+        _jouer_fabrique(PERIODE_FABRIQUEE, distance=distance)[0].to_parquet(t / nom)
+        return _tour_enregistre(t, enregistrer, "RIEN DE MIEUX", 3, famille, approche, candidat=nom, indice=indice)
+
+    codes = [essai(*x) for x in ((2.45, "famille E", "gap"), (2.55, "famille E", "nuit"), (2.65, "famille F", "midi"), (2.75, "famille A", "matin"), (2.85, "famille B", "soir"),
+                                 (2.95, "famille F", "aube"), (3.05, "famille E", "heure pleine"))]
+    rapport = [x["rapport"] for x in boucle.lire_journal() if x["etape"] == 3 and x["verdict"] == "RIEN DE MIEUX"][0]
+    declare = {**declare, "preuves": [rapport]}
+    with _temoin_dit(**PERD):
+        un_seul = _porte_avec(t, 3, {lim: declare})
+        codes.append(essai(3.15, "famille F", "autre indice", "US500"))
+        deux = _porte_avec(t, 3, {lim: declare})
+        _ecrire_json(t, lim, declare)
+        porte._enregistrer(porte.evaluer(3, racine=t), t)
+        enregistrer("porte 3 par limite atteinte")
+    liens = porte.evaluer(3, t, liens=True)
+    relue = verifier_livraison._une_porte(3, t)
+    precedente = porte._juger("essai", lambda: porte._porte_precedente(4, t))
+    (t / lim).unlink()
+    enregistrer("limite effacée")
+    vus = {"relue par ses liens après disparition de la limite": not porte.evaluer(3, t, liens=True)["franchie"], "livraison": not verifier_livraison._une_porte(3, t)[0],
+           "porte suivante": not porte._juger("essai", lambda: porte._porte_precedente(4, t))["ok"]}
+    piege("G39 à partir de l'étape 3, ne pas battre le hasard ne s'excuse qu'après des tours jugés sur un second indice ; si la preuve de la limite disparaît, la porte est refusée à la relecture",
+          all(c == 0 for c in codes) and not un_seul["franchie"] and _fausses(un_seul) == declare["lignes"] and deux["franchie"] and not deux["tout_vrai"]
+          and liens["franchie"] and relue[0] and precedente["ok"] and relue[2].get("limite") == declare["lignes"] and all(vus.values()),
+          f"un seul indice : franchie {un_seul['franchie']}, fausses {_fausses(un_seul)} ; avec US500 : franchie {deux['franchie']}, fausses {_fausses(deux)}, indices {(deux['limite_atteinte'] or {}).get('indices')} ; "
+          f"relue par ses liens : {liens['franchie']}, livraison {relue[0]} ({relue[1][:200]}), porte 4 : {precedente['ok']} {str(precedente['detail'])[:200]} ; preuve effacée, refusée : {_bilan(vus)}")
 
 
 MOIS_SCELLES = [(2026, m) for m in range(5, 12)]
@@ -5717,7 +5923,7 @@ def _g_livraison_complete(t: Path, enregistrer) -> None:
                                        *({"ligne": x, "ok": n not in refermee, "detail": "substitut", "negociable": False} for x in ("Juges intacts", *lourdes))],
                 "franchie": n not in refermee, "tout_vrai": n != 5 and n not in refermee, "limite_atteinte": limite if n == 5 and n not in refermee else None, "mentions": []}
 
-    tete = "# VERDICT : VALIDÉ\n\nÉtape 5 passée par « limite atteinte ».\n\n## Détail\n"
+    tete = "# VERDICT : VALIDÉ\n\nÉtape 5 passée par « limite atteinte », lignes excusées :\n3. Défi.\n\n## Détail\n"
     for nom, texte in {"livraison/LISEZ-MOI.md": "installer le robot", "livraison/VERDICT.md": tete, "livraison/SURVEILLANCE.md": "surveiller", "livraison/preuves/rapports_mt5/rapport.htm": "un autre rapport",
                        "livraison/preuves/rapports_mt5/autre.htm": "un autre rapport", "livraison/preuves/trades/autre.csv": "t;sens", "livraison/preuves/classement_indices.csv": "1;NAS100",
                        "livraison/preuves/epreuves_antibug.txt": "tout va bien", "reentrainer/reentrainer.py": "print(1)", "docs/ETAPES.md": "étapes", "docs/TOURS.md": "tours",
@@ -5753,7 +5959,12 @@ def _g_livraison_complete(t: Path, enregistrer) -> None:
                "VERDICT.md : « NON  VALIDÉ », deux espaces (V11)": refusee(texte=tete.replace("VALIDÉ", "NON  VALIDÉ")),
                "VERDICT.md : « n'est pas VALIDÉ »": refusee(texte=tete.replace("VERDICT : VALIDÉ", "Le robot n'est pas VALIDÉ")),
                "VERDICT.md qui dit le contraire": refusee(texte=tete.replace("VALIDÉ", "NON VALIDÉ")),
-               "VERDICT.md qui oublie l'étape passée par « limite atteinte »": refusee(texte="# VERDICT : VALIDÉ\n\n## Détail\nÉtape 5 : « limite atteinte ».\n")}
+               "VERDICT.md qui oublie l'étape passée par « limite atteinte »": refusee(texte="# VERDICT : VALIDÉ\n\n## Détail\nÉtape 5 : « limite atteinte », 3. Défi.\n")}
+        oublis = {"étape citée sans sa ligne excusée": refusee(texte=tete.replace(", lignes excusées :\n3. Défi", "")),
+                  "ligne citée pour une autre étape": refusee(texte=tete.replace("Étape 5", "Étape 6")),
+                  "étape dans un paragraphe, ligne dans un autre": refusee(texte=tete.replace(", lignes excusées :\n3. Défi.", ".\n\nLignes excusées : 3. Défi.")),
+                  "ligne d'une autre porte citée à sa place": refusee(texte=tete.replace("3. Défi", "2. Plateau"))}
+        accepte = not refusee(texte=tete.replace("Étape 5 passée par « limite atteinte », lignes excusées :\n3. Défi.", "- **Étape 5** : « limite  atteinte » ; excusée : *3. Défi*\n- autre point"))
         refermee.add(4)
         vus["la porte 4 s'est refermée, son vieux fichier dit « franchie » (A12)"] = not verifier_livraison.verifier(t)["tout_vrai"]
         refermee.clear()
@@ -5774,6 +5985,11 @@ def _g_livraison_complete(t: Path, enregistrer) -> None:
     piege("G27 livraison : chaque porte est réévaluée, chaque fichier du zip est comparé à son original, VERDICT.md dit le verdict inscrit et les étapes passées par « limite atteinte »",
           r0["tout_vrai"] and not r0["partielle"] and r0["limites_atteintes"] == [5] and fin["tout_vrai"] and all(vus.values()),
           f"livraison honnête : lignes fausses {[(x['ligne'], x['detail'][:200]) for x in r0['lignes'] if not x['ok']] or 'aucune'} ; refusées : {_bilan(vus)}")
+
+
+    piege("G40 livraison : VERDICT.md cite en tête, dans un même paragraphe, chaque étape passée par « limite atteinte » avec le nom exact de ses lignes excusées",
+          r0["tout_vrai"] and r0.get("lignes_excusees") == {5: ["3. Défi"]} and all(oublis.values()) and accepte,
+          f"lignes excusées lues : {r0.get('lignes_excusees')} ; refusées : {_bilan(oublis)} ; citées dans une liste à puces, avec du gras : acceptées {accepte}")
 
 
 def _g_reproductibilite() -> None:
@@ -6017,6 +6233,23 @@ def _g_comparaison() -> None:
               f"(p {dep['departage']['p_valeur']:.5f})")
 
 
+def _g_frais_gonfles() -> None:
+    """D093 : le plafond de vraisemblance du spread se juge aux frais réels, pas à ceux que le juge a gonflés lui-même."""
+    def dire(spread: float) -> dict:
+        tr, per = table(480, 51, wr=0.75, tp=100.0, sl=100.0)
+        tr["cout_spread_frac"] = spread
+        dur = tr.copy()                                               # mêmes décisions, spread une fois et demie plus large, payé à l'entrée et à la sortie
+        for prix, signe in (("prix_entree", 1), ("prix_sortie", -1)):
+            dur[prix] += signe * dur["sens"] * 0.25 * spread * tr["prix_entree"]
+        dur["cout_spread_frac"] *= verdict_final.FACTEUR_FRAIS_DURS
+        return verdict_final.frais_durs(tr, dur, per, score.calculer(tr, per))
+
+    large, invente = dire(0.0008), dire(0.0011)
+    piege("G37 frais durs : une liste honnête d'un indice au spread large (8 pb en médiane, comme SPN35 ou STOXX50 aux heures calmes) n'est pas refusée pour le spread que le juge gonfle ; un spread inventé (11 pb) l'est toujours",
+          large["ok"] is True and invente["ok"] is False and any("spread" in x for x in invente.get("raisons") or []),
+          f"8 pb, gonflés à 12 : {large['ok']} {str(large.get('raisons') or '')[:120]} ; 11 pb, gonflés à 16,5 : {invente['ok']} {str(invente.get('raisons'))[:120]}")
+
+
 def _g_calibration() -> None:
     """Étape 4 : des probabilités annoncées, tranche par tranche, face à la part de gagnants réelle."""
     def acceptee(*couples) -> bool:
@@ -6073,6 +6306,7 @@ def pieges_portes() -> None:
         _g_reproductibilite()
         _g_stabilite()
         _g_comparaison()
+        _g_frais_gonfles()
         _g_calibration()
         _g_testeur_et_scelle()
         _g_livraison()
