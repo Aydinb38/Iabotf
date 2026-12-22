@@ -1,0 +1,32 @@
+{
+ "format": "ScalpIA_ticks",
+ "version": 1,
+ "symbole": "ESSAI_HEURE",
+ "nom_de_fichier": "ESSAI_HEURE",
+ "decimales": 2,
+ "terminal_connecte": false,
+ "serveur": "",
+ "cree_utc": "2026-12-22T04:19:45",
+ "colonnes": ["temps_ms_utc", "temps_ms_serveur", "bid", "ask", "drapeaux"],
+ "heure": {
+  "regle": "REGLE_NEW_YORK_7",
+  "decalage_fixe_s": null,
+  "motif": "imposee par le parametre",
+  "decalage_mesure_s": null,
+  "decalage_brut_s": null,
+  "decalage_applique_maintenant_s": 7200,
+  "exact": "temps_ms_serveur, tel que MT5 le donne",
+  "approche": "temps_ms_utc : calcule avec la regle ; la mesure ne prouve la regle que pour aujourd'hui, et l'heure doublee du passage a l'heure d'hiver est ambigue"
+ },
+ "ticks": 1008,
+ "premier_ms_utc": 1760907600000,
+ "dernier_ms_utc": 1762723800007,
+ "premier_ms_serveur": 1760918400000,
+ "dernier_ms_serveur": 1762731000007,
+ "duree_s": 8.8,
+ "complet": true,
+ "mois": [
+  {"mois": "2025-10", "etat": "complet", "regle": "REGLE_NEW_YORK_7", "essais": 0, "repris": false, "ticks": 582, "octets": 27402, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1760907600000, "dernier_ms_utc": 1761953400581, "jours_vides": [], "jours_en_erreur": []},
+  {"mois": "2025-11", "etat": "complet_avec_trous", "regle": "REGLE_NEW_YORK_7", "essais": 0, "repris": false, "ticks": 426, "octets": 20070, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1761955200582, "dernier_ms_utc": 1762723800007, "jours_vides": ["2025.11.10", "2025.11.11", "2025.11.12", "2025.11.13", "2025.11.14", "2025.11.17", "2025.11.18", "2025.11.19", "2025.11.20", "2025.11.21", "2025.11.24", "2025.11.25", "2025.11.26", "2025.11.27", "2025.11.28"], "jours_en_erreur": []}
+ ]
+}
