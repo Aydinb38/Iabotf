@@ -1,30 +1,46 @@
-# Mission « ultime » — deux règles de juges tranchées après le banc de l'étape 2, et les restes de la dernière passe
-
-**Brouillon du chef de projet (2026-12-22). Le point 0 se complète à la réunion de la dernière passe ; la mission part ensuite.**
+# Mission « ultime » — trois règles de juges tranchées après le banc de l'étape 2 et la dernière passe
 
 Équipe : un correcteur, un contre-vérificateur au contexte neuf (lecture seule), un réparateur.
-Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/ultime`, branche `corr/ultime`. Verrou des calculs lourds : `lourd2.lock`.
-Base : la branche principale après la réunion de la dernière passe (elle contient aussi « quater »).
+Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/ultime`, branche `corr/ultime`. Verrou des calculs lourds : `lourd.lock`
+(partagé avec le banc de l'étape 2 : calculs courts, par familles).
+Base : `a2935fa` = la branche principale (`99dac3a`) **plus la réunion provisoire de la dernière passe sur les juges**
+(`corr/derniere` à `59a4bda` : son correcteur a fini, son contre-vérificateur puis son réparateur travaillent encore) et la tête
+finale de « quater » (`15642da`). Tu pars de ce code tel qu'il est ; le réparateur de cette mission réunira la tête finale de
+`corr/derniere` (point 0). Décision D122.
 
 ## Pourquoi
 
 Le banc de l'étape 2 (partie B2a) a fait tourner les juges sur de vrais cours pour la première fois. Sa relecture indépendante a
 trouvé deux défauts qui ne sont pas dans le banc mais dans des juges, et le chef de projet les a tranchés (décisions D118 et D119).
+La dernière passe a signalé un troisième écart entre deux juges, tranché lui aussi (décision D121).
 **Les juges sont gelés juste après cette mission** : ce qui n'est pas corrigé maintenant ne pourra plus l'être sans tout recalculer.
-C'est une petite mission : deux règles, leurs pièges, rien d'autre. Ne refais pas ce que les autres équipes ont fini.
+C'est une petite mission : trois règles, leurs pièges, rien d'autre. Ne refais pas ce que les autres équipes ont fini.
 
 ## Fichiers
 
 - À toi : `outils/stabilite.py`, `outils/porte.py`, `outils/boucle.py`, `outils/tests_pieges.py` (pièges nouveaux ; retouche d'un
-  piège existant seulement si tu prouves qu'il attrape toujours le défaut qu'il visait), et les juges que le point 0 nomme.
+  piège existant seulement si tu prouves qu'il attrape toujours le défaut qu'il visait) ; pour le réparateur, en plus, les juges
+  que le point 0 lui demande de reprendre.
+- **Numérote tes pièges nouveaux à partir de 70 dans chaque famille** (F70, G70, B70…) : la dernière passe en ajoute encore de son
+  côté à la suite des siens, et deux pièges du même numéro sont refusés (piège K10).
 - Rapport : `rapports/etape1/corrections/ultime.md`.
 - Interdits : les fichiers du groupe « moteur » d'`outils/empreintes.py`, `outils/stats.py`, `labo/mesures/niveau_prudent.py` (le
   calibrage du moteur est lié à leur empreinte et tourne peut-être pendant ta mission) ; `labo/banc/` (une autre équipe y travaille).
 
-## Point 0 — restes de la dernière passe
+## Point 0 — la dernière passe n'a pas fini (travail du réparateur)
 
-(À compléter par le chef de projet à la réunion de la dernière passe : ses « à faire ailleurs » qui touchent un juge, et ce que
-son contre-vérificateur a laissé.)
+L'équipe « dernière » ajoutera des commits sur `corr/derniere` (espace `wt/derniere` : n'y touche pas). Le correcteur et le
+contre-vérificateur de cette mission n'en tiennent pas compte. Le réparateur, avant toute autre chose :
+1. regarde si elle a fini : plus aucun programme dans son espace (`pgrep -af wt/derniere`), et son rapport
+   `rapports/etape1/corrections/derniere.md`, sur la branche `corr/derniere`, a une section « Après la contre-vérification » ;
+2. si oui : réunit dans `corr/ultime` la branche principale si elle contient déjà la dernière passe
+   (`git merge-base --is-ancestor corr/derniere claude/festive-feynman-gg4nok`), sinon `corr/derniere` ; résout les conflits en
+   gardant les deux intentions (dans `outils/tests_pieges.py` : les pièges des deux côtés) ; vérifie la syntaxe ; relance les
+   familles touchées ; note les têtes réunies ;
+3. lit la version finale de son rapport (« À faire ailleurs », « Limites ») et celui de son contre-vérificateur
+   (`/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/derniere_verif/RAPPORT.md`), et corrige ce qui reste dans un juge,
+   un piège par correction ;
+4. sinon : écrit en tête du rapport « RÉUNION DE LA DERNIÈRE PASSE À FAIRE » et continue.
 
 ## Point 1 — stabilité : un réglage sans effet d'un seul côté (décision D118)
 
@@ -83,11 +99,29 @@ sous le même nom avec l'annonce du win rate : ouverture refusée ; sous un nom 
 autre mesure : ouverte ; autre approche, autre étape : ouvertes ; premier tour qui annonce d'emblée : ouvert ; journal dont on a
 retiré la liste des surprises : la règle joue quand même, ou le tour se ferme en panne.
 
-## Point 3 — relance, par familles
+## Point 3 — porte : le nombre d'essais compte aussi ceux d'où vient la liste (décision D121)
+
+**Le défaut.** La ligne du nombre d'essais des portes 2 à 8 (`outils/porte.py`, `_correction_des_essais`) dégonfle le Sharpe du
+champion avec les variantes inscrites dans l'étape seule (`essais.nombre_variantes(n)`). Le juge du témoin au hasard, lui, ajoute
+les variantes des étapes d'avant où la même liste a déjà été inscrite (`essais.variantes_d_origine`, appelée par la porte pour le
+témoin). Un champion repris tel quel d'une étape antérieure (aucune version de l'étape ne l'a battu) passe donc la ligne des essais
+avec le petit compte de l'étape en cours, alors qu'il a été choisi parmi tous les essais de son étape d'origine.
+
+**La règle décidée.** La ligne des essais dégonfle avec la somme : variantes de l'étape + variantes d'origine de la liste du
+champion (même empreinte, même Sharpe, même durée que pour le témoin). Une seule fonction donne ce nombre aux deux lignes, pour
+qu'elles ne puissent pas s'écarter. Le texte de la ligne donne les deux nombres. Rien d'autre ne bouge (`SEUIL_DSR`, la variance
+des Sharpe, le compte général du verdict final de l'étape 10).
+
+**Pièges** (famille G) : un champion inscrit à l'étape d'avant au milieu d'un grand banc, repris tel quel à l'étape en cours avec
+peu d'essais : la ligne des essais compte la somme (le piège rate sur le code d'avant, qui prend le petit compte) ; un champion
+neuf de l'étape : compte inchangé ; le témoin et la ligne des essais annoncent le même nombre pour la même liste.
+
+## Point 4 — relance, par familles
 
 À la fin, relance chaque famille en entier sur ta branche : A, F, J, K, H et E hors verrou ; B, C, G, D, I derrière le verrou, en
-arrière-plan. Donne le compte et la durée de chaque famille. La batterie officielle (`python3 outils/tests_pieges.py` sans lettre)
-n'est pas à lancer : le chef de projet la lance après la réunion.
+arrière-plan (B vingt minutes, G neuf, D quinze, I douze, C quelques secondes). Donne le compte et la durée de chaque famille
+(E2 rate exprès : `donnees/scelle` est absent de ton espace). La batterie officielle (`python3 outils/tests_pieges.py` sans
+lettre) n'est pas à lancer : le chef de projet la lance après la réunion.
 
 ## Règles de travail
 
