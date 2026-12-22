@@ -9,7 +9,9 @@ Rien n'est déclaré à la main au moment du verdict : chaque mesure laisse une 
   decision      ce que le juge de la comparaison a décidé (« candidat », « champion » ou « indeterminee », au départage
                 ou non) : ce n'est pas un essai ;
   champion      un champion d'étape vient d'être couronné (la machine à boucles appelle `couronner`) : ce n'est pas un
-                essai, et cela ne change aucun compte.
+                essai, et cela ne change aucun compte ;
+  ouverture     un tour de boucle vient de s'ouvrir : empreinte de ce qui a été écrit au journal des boucles (pari, reculs
+                annoncés...). La machine à boucles la compare à la fermeture, et voit quelles listes ont été notées après.
 
 Le journal sert à trois choses :
   1. le nombre total d'essais, pour le Deflated Sharpe Ratio (outils/stats.py) et le verdict final ;
@@ -23,7 +25,8 @@ Le journal sert à trois choses :
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
 numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
 une erreur (`JournalAbime`), jamais un compte plus petit ; une ligne qui le rendrait illisible n'est pas écrite (ValueError).
-La lecture et l'ajout se font sous un verrou : deux juges lancés en même temps ne reçoivent pas le même rang.
+La lecture et l'ajout se font sous un verrou : deux juges lancés en même temps ne reçoivent pas le même rang, et personne ne
+lit un journal absent pendant que git change de branche.
 
 L'étape n'est pas un numéro libre : c'est celle du tour ouvert, lue dans le journal des boucles (`etape_du_tour`). Un essai
 déclaré sous une autre étape est inscrit sous la bonne (`etape_declaree` garde le numéro donné) ; sans tour ouvert, seule
@@ -47,12 +50,13 @@ import math
 import os
 import statistics
 import sys
+import threading
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 JOURNAL = RACINE / "rapports" / "essais" / "journal.jsonl"
 GENRES = ("variantes", "comparaison", "score")
-REPERES = ("decision", "champion")                   # lignes qui ne sont pas des essais
+REPERES = ("decision", "champion", "ouverture")      # lignes qui ne sont pas des essais
 DECISIONS = ("candidat", "champion", "indeterminee")
 ETAPES = range(1, 12)
 ETAPES_NOTEES = range(2, 9)                          # celles où des listes d'ordres sont comparées
@@ -101,6 +105,8 @@ def _defaut(x) -> str | None:
         return "empreinte du champion illisible (un texte est attendu)"
     if genre == "decision" and x.get("decision") not in DECISIONS:
         return f"décision inconnue {x.get('decision')!r}"
+    if genre == "ouverture" and not _entier(x.get("tour"), 1):
+        return "tour de l'ouverture absent"
     if not isinstance(x.get("sharpes") or [], list) or not all(_fini(v) for v in x.get("sharpes") or []):
         return "liste des Sharpe illisible"
     if x.get("jours") is not None and not _entier(x["jours"], 1):
@@ -114,10 +120,11 @@ def _defaut(x) -> str | None:
 
 def lire() -> list[dict]:
     """Toutes les lignes du journal. Une seule ligne illisible → JournalAbime : on ne compte jamais à moitié."""
-    if not JOURNAL.exists():
-        return []
     try:
-        textes = JOURNAL.read_text(encoding="utf-8").split("\n")        # pas splitlines : il coupe aussi sur des signes permis dans un texte
+        with _verrou(lecture=True):
+            if not JOURNAL.exists():
+                return []
+            textes = JOURNAL.read_text(encoding="utf-8").split("\n")    # pas splitlines : il coupe aussi sur des signes permis dans un texte
     except (OSError, UnicodeDecodeError) as e:
         raise JournalAbime(f"journal des essais illisible ({JOURNAL.name}) : {e}") from None
     lignes = []
@@ -205,18 +212,35 @@ def _marque_libre() -> dict:
     return {} if _tours() else {"avant_tout_tour": True}
 
 
+_FIL = threading.RLock()                             # un seul fil du programme à la fois
+_TENU = {"fois": 0}                                  # combien de fois ce programme tient le verrou
+
+
 @contextlib.contextmanager
-def _verrou():
-    """Un seul écrivain à la fois, de la lecture à l'ajout. Le verrou porte sur le dossier rapports/ (celui du journal peut être
+def _verrou(lecture: bool = False):
+    """Un seul programme à la fois, de la lecture à l'ajout. Les lecteurs le prennent aussi (`lecture` : rien n'est créé) : sans
+    lui, ils verraient un journal vide pendant que git change de branche. Le verrou porte sur le dossier rapports/ (celui du journal peut être
     retiré puis refait par git quand un tour change de branche) : aucun fichier de plus, et il tombe tout seul si le processus
-    s'arrête. Ne jamais l'imbriquer. La machine à boucles, qui a son propre verrou, prend toujours le sien avant celui-ci."""
-    JOURNAL.parent.mkdir(parents=True, exist_ok=True)
-    f = os.open(JOURNAL.parent.parent, os.O_RDONLY)
-    try:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        yield
-    finally:
-        os.close(f)
+    s'arrête. Il peut être repris par celui qui le tient. La machine à boucles, qui a son propre verrou, prend toujours le sien
+    avant celui-ci ; pour seulement lire son journal, elle ne prend que celui-ci."""
+    with _FIL:
+        f = None
+        if not _TENU["fois"]:
+            if not lecture:
+                JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+            if JOURNAL.parent.parent.is_dir():
+                f = os.open(JOURNAL.parent.parent, os.O_RDONLY)
+        try:
+            if f is not None:
+                fcntl.flock(f, fcntl.LOCK_EX)
+            _TENU["fois"] += 1
+            try:
+                yield
+            finally:
+                _TENU["fois"] -= 1
+        finally:
+            if f is not None:
+                os.close(f)
 
 
 def remplacer(chemin: Path, octets: bytes) -> None:
@@ -371,6 +395,15 @@ def gagnants(etape: int, empreinte_champion: str, tour: int) -> list[str]:
     tout tour : la machine à boucles s'en sert pour voir un gagnant que personne ne lui a présenté."""
     derniere = {x["empreinte"]: x for x in lire() if x["genre"] == "decision" and x["etape"] == etape and x["champion"] == empreinte_champion}
     return [e for e, x in derniere.items() if x["decision"] == "candidat" and x.get("tour") in (tour, None)]
+
+
+def inscrire_ouverture(etape: int, tour: int, empreinte: str) -> None:
+    """Repère écrit par la machine à boucles à l'ouverture d'un tour : empreinte de ce que le tour annonce. Une seule par tour :
+    après coup, personne n'en écrit une autre par cette fonction."""
+    with _verrou():
+        if any(x["genre"] == "ouverture" and x["tour"] == tour for x in lire()):
+            raise ValueError(f"l'ouverture du tour {tour} est déjà inscrite")
+        _ajouter({"quand": _maintenant(), "etape": etape_valide(etape), "genre": "ouverture", "empreinte": empreinte, "tour": tour})
 
 
 def couronner(etape: int, empreinte: str, par_departage: bool = False) -> dict:

@@ -31,9 +31,14 @@ Verdicts
   * le candidat est jugé sur les journées du champion, ni plus ni moins. Zone scellée : refusée. Zone de contrôle :
     un regard déclaré est exigé (--regard-controle MOTIF) ;
   * « garde si le score monte au-delà du bruit et que rien d'autre ne recule ; sinon, annule entièrement » (§5). Un recul
-    n'est permis que s'il est annoncé à l'OUVERTURE du tour, avec le pari (ouvrir --reculs-acceptes : quelle mesure peut
-    reculer, et pourquoi c'est le prix de l'idée). Si une mesure non annoncée recule, le tour se ferme « RIEN DE MIEUX »,
-    quel que soit le verdict demandé, et la liste n'est plus présentable : après le jugement, aucune phrase ne l'accepte ;
+    n'est permis que s'il est annoncé à l'OUVERTURE du tour, avec le pari (ouvrir --mesures-en-recul : le nom exact des mesures,
+    trois au plus ; --reculs-acceptes : pourquoi c'est le prix de l'idée). Si une mesure non annoncée recule, le tour se ferme
+    « RIEN DE MIEUX », quel que soit le verdict demandé, et la liste n'est plus présentable : après le jugement, aucune phrase
+    ne l'accepte. Une liste déjà notée ou comparée avant l'ouverture, à n'importe quelle étape, même par un juge lancé seul, garde
+    l'annonce du tour d'alors ; la même stratégie écrite un peu autrement (même Sharpe, mêmes journées) aussi ;
+  * l'empreinte de ce qui est écrit à l'ouverture est gardée au compteur des essais : un tour retouché après coup au journal ne
+    se ferme plus qu'en PANNE. Limites : celui qui retoucherait les deux journaux à la main (git le montre), et une liste dont
+    on a changé quelques ordres pour qu'elle ne ressemble plus à celle qui a été vue ;
   * une comparaison que le juge ne peut pas trancher n'est jamais une victoire ;
   * chaque décision du juge reste au journal (`jugements`, `decision_du_juge`), même si la fermeture est refusée. Un tour
     fermé autrement que « AMÉLIORÉ » alors que le juge a donné une liste gagnante contre le champion porte
@@ -61,9 +66,12 @@ Traces
     machine s'en sert quand la liste d'origine manque ou a changé.
 
 Étapes sans liste d'ordres (1, 9, 10, 11 : outils, code de l'EA, épreuve, livraison) : « AMÉLIORÉ » exige le rapport
-qu'un juge figé écrit pendant la fermeture : la machine lance elle-même le juge nommé (--juge, avec ses arguments ; liste :
-JUGES_LANCES), et ne croit que son code de retour et le rapport qu'il vient d'écrire à --rapport. Un fichier présenté n'est
-jamais cru. Ce que le juge a dit est gardé dans rapports/boucles/juges/tNNN.json et dans le tour (`juge_lance`).
+qu'un juge figé écrit pendant la fermeture : la machine lance elle-même le juge nommé (--juge, avec ses arguments ; liste et
+étapes : JUGES_LANCES), et ne croit que son code de retour et le rapport qu'il vient d'écrire là où ELLE le demande (--sortie)
+ou à sa place fixe connue. Un fichier présenté n'est jamais cru. Une fois les juges gelés, un seul écart avec le gel (le juge,
+un module qu'il importe, un fichier de code inconnu) fait tout refuser. Le même juge avec les mêmes arguments ne sert pas deux
+fois si rien n'a changé dans le projet. Ce que le juge a dit est gardé dans rapports/boucles/juges/tNNN.json, son rapport
+dans tNNN_rapport.json, et dans le tour (`juge_lance`).
 
 Plusieurs programmes à la fois : l'ouverture et la fin de la fermeture se font sous un verrou, les fichiers sont remplacés en
 entier. Une fermeture ratée ne défait que ce qu'elle a écrit. Si le champion change pendant un jugement, la fermeture est refusée.
@@ -71,12 +79,12 @@ entier. Une fermeture ratée ne défait que ce qu'elle a écrit. Si le champion 
 Commandes :
   python outils/boucle.py ouvrir --etape 3 --idee ORB-1 --famille ouverture --approche "cassure ouverture, sortie fixe" \
          --pari "score +2 pb/j" --abandon "si le gain brut ne couvre pas le spread" [--sans-branche "raison"] \
-         [--changement "ce qui a changé d'important"] [--reculs-acceptes "moins de trades : l'idée est de ne garder que les plus sûrs"]
+         [--changement "ce qui a changé d'important"] \
+         [--mesures-en-recul trades_par_jour --reculs-acceptes "l'idée est de ne garder que les trades les plus sûrs"]
   python outils/boucle.py fermer --id 12 --verdict "RIEN DE MIEUX" --rapport rapports/etape3/t012.json --lecon "..." \
          [--candidat rapports/etape3/tables/t012.parquet --periode 2021-01-01 2025-12-01 | --sans-candidat "raison"] \
          [--premier] [--regard-controle "motif"]
-  python outils/boucle.py fermer --id 30 --verdict "AMÉLIORÉ" --lecon "..." --juge "outils/qualite_donnees.py" \
-         --rapport rapports/etape1/qualite_donnees.json
+  python outils/boucle.py fermer --id 30 --verdict "AMÉLIORÉ" --lecon "..." --juge "outils/qualite_donnees.py"
   python outils/boucle.py etat [--etape 3]
   python outils/boucle.py compte
 """
@@ -95,6 +103,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -116,17 +125,25 @@ RAISON_MIN = 20                                      # une raison écrite : au m
 MOTS_MIN = 3                                         # et au moins ce nombre de mots différents
 TOURS_SANS_PROGRES = 3
 ETAPES_SANS_SCORE = (1, 9, 10, 11)
-# les mesures que le juge de la comparaison suit (outils/comparer.py, SUIVIS), et comment on les nomme en français
-MESURES_SUIVIES = {"trades_par_jour": ("moins de trades", "nombre de trades"), "gagnants_par_jour": ("moins de gagnants", "nombre de gagnants", "trades gagnants", "moins de trades gagnants", "nombre de trades gagnants"),
-                   "win_rate": ("taux de réussite", "part de trades gagnants"), "part_journees_gagnantes": ("journées gagnantes",),
-                   "perte_max": ("perte maximale",), "gain_jour_sans_5pct_meilleurs_jours_pb": ("meilleurs jours", "meilleures journées")}
-# étapes sans liste d'ordres : juges que la machine sait lancer, et ce que leur rapport doit dire (None : le juge n'écrit pas de
-# rapport, son code de retour suffit). Les autres juges ne rendent pas de verdict par leur commande.
-JUGES_LANCES = {"outils/calibrer_moteur.py": ("_ensemble", "ok", True), "outils/verif_mt5.py": ("statut", "IDENTIQUE"), "outils/tests_pieges.py": ("tous_attrapes", True),
-                "outils/qualite_donnees.py": ("verdict", "OK"), "labo/mesures/niveau_prudent.py": ("conforme", True), "outils/causalite.py": ("causal", True),
-                "outils/temoin.py": ("bat_le_hasard", True), "outils/rejouer_ticks.py": ("tient_au_tick", True), "outils/stabilite.py": ("stable", True),
-                "outils/reproduire.py": ("identique", True), "outils/porte.py": ("franchie", True), "outils/verdict_final.py": ("verdict", "VALIDÉ"),
-                "outils/verifier_livraison.py": None}
+# les mesures que le juge de la comparaison suit (outils/comparer.py, SUIVIS)
+MESURES_SUIVIES = ("trades_par_jour", "gagnants_par_jour", "win_rate", "part_journees_gagnantes", "perte_max", "gain_jour_sans_5pct_meilleurs_jours_pb")
+RECULS_MAX = 3                                       # mesures annoncées en recul dans un tour : au-delà, c'est un permis général
+SHARPE_EGAL = 1e-6                                   # deux listes au même Sharpe journalier, à ceci près, sur autant de journées : la même stratégie
+# étapes sans liste d'ordres : juges que la machine sait lancer -> (ce que leur rapport doit dire, où il est écrit, étapes où ils
+# prouvent quelque chose). Rapport : « --sortie » = la machine choisit le fichier ; sinon sa place fixe ; None = le juge n'en écrit
+# pas, son code de retour suffit. Les autres juges ne rendent pas de verdict par leur commande, ou ne jugent qu'un champion
+# (outils/reproduire.py : ces étapes n'en ont pas).
+JUGES_LANCES = {
+    "outils/calibrer_moteur.py": (("_ensemble", "ok", True), "rapports/etape1/calibrage_moteur.json", (1,)),
+    "outils/verif_mt5.py": (("statut", "IDENTIQUE"), "rapports/etape1/verif_mt5_rejeu.json", (1, 9)),      # sa sortie par défaut : il ne fait l'essai complet que là
+    "outils/tests_pieges.py": (("tous_attrapes", True), "rapports/etape1/pieges.json", (1,)),
+    "outils/qualite_donnees.py": (("verdict", "OK"), "rapports/etape1/qualite_donnees.json", (1,)),
+    "labo/mesures/niveau_prudent.py": (("conforme", True), "rapports/etape1/niveau_prudent.json", (1,)),
+    "outils/causalite.py": (("causal", True), "--sortie", (9,)), "outils/temoin.py": (("bat_le_hasard", True), "--sortie", (9,)),
+    "outils/rejouer_ticks.py": (("tient_au_tick", True), "--sortie", (9,)), "outils/stabilite.py": (("stable", True), "--sortie", (9,)),
+    "outils/porte.py": (("franchie", True), "rapports/portes/porte_{etape}.json", (1, 9, 10, 11)),
+    "outils/verdict_final.py": (("verdict", "VALIDÉ"), "--sortie", (10,)), "outils/verifier_livraison.py": (None, None, (11,))}
+AVEC_ETAPE = ("outils/causalite.py", "outils/temoin.py", "outils/rejouer_ticks.py", "outils/stabilite.py")            # juges qui demandent --etape
 PREMIERE_ETAPE_NOTEE = 2                             # la seule qui n'a aucun champion avant elle
 PETITS_MOTS = frozenset("le la les un une des de du au aux et ou en the of and bis ter version variante essai test encore "
                         "nouveau nouvelle nouvel v n no numero new suite final finale modifie modifiee ameliore amelioree corrige corrigee "
@@ -236,11 +253,17 @@ def _verdict(txt: str) -> str:
     raise SystemExit(f"verdict inconnu : {txt!r} (attendu : {', '.join(VERDICTS)})")
 
 
+def _lire_fichier(chemin: Path) -> str | None:
+    """Texte d'un fichier de la machine (None s'il n'existe pas). Le verrou des essais est tenu pendant que git change de branche :
+    le prendre pour lire évite de voir un journal absent."""
+    from outils import essais
+    with essais._verrou(lecture=True):
+        return chemin.read_text(encoding="utf-8") if chemin.exists() else None
+
+
 def lire_journal() -> list[dict]:
-    if not JOURNAL.exists():
-        return []
     tours = []
-    for i, ligne in enumerate(JOURNAL.read_text(encoding="utf-8").split("\n"), start=1):
+    for i, ligne in enumerate((_lire_fichier(JOURNAL) or "").split("\n"), start=1):
         if not ligne.strip():
             continue
         try:
@@ -269,6 +292,8 @@ def _defaut_du_tour(t) -> str | None:
     if t.get("verdict") not in (None, *VERDICTS):
         return f"verdict inconnu {str(t['verdict'])[:30]!r}"
     vus = t.get("jugements") or []
+    if not isinstance(t.get("reculs_annonces"), (dict, str, type(None))) or not isinstance(t.get("juge_lance"), (dict, type(None))):
+        return "annonce des reculs ou juge lancé illisible"
     if not isinstance(vus, list) or not all(isinstance(x, dict) and all(isinstance(x.get(k), str) for k in ("empreinte", "decision", "quand")) for x in vus):
         return "jugements illisibles"
     return None
@@ -317,10 +342,11 @@ def _inscrire_tour(tour: dict) -> None:
 
 def lire_etat() -> dict:
     """Les champions en place ; ValueError si le fichier existe mais ne peut pas être lu en entier."""
-    if not ETAT.exists():
+    texte = _lire_fichier(ETAT)
+    if texte is None:
         return {"champions": {}}
     try:
-        etat = json.loads(ETAT.read_text(encoding="utf-8"))
+        etat = json.loads(texte)
     except (ValueError, RecursionError):
         etat = None
     champions = etat.get("champions") if isinstance(etat, dict) else None
@@ -477,14 +503,34 @@ def _refus_propre(f):
     return g
 
 
-def _mesures_nommees(phrase: str | None) -> list[str]:
-    """Mesures suivies par le juge que cette phrase nomme (« moins de trades gagnants » ne nomme pas le nombre de trades)."""
-    n, vues = f" {_norme(phrase or '')} ", set()
-    for nom, mesure in sorted(((_norme(x), m) for m, noms in MESURES_SUIVIES.items() for x in (m, *noms)), key=lambda x: -len(x[0])):
-        if f" {nom} " in n:
-            n = n.replace(f" {nom} ", " | ")
-            vues.add(mesure)
-    return sorted(vues)
+def _annonce_des_reculs(a) -> tuple[str | None, dict | None]:
+    """Mesures qui ont le droit de reculer pendant ce tour, et la raison. Renvoie (refus ou None, annonce ou None)."""
+    raison, mesures = getattr(a, "reculs_acceptes", None), getattr(a, "mesures_en_recul", None)
+    if raison is None and not mesures:
+        return None, None
+    if not isinstance(mesures, (list, tuple)) or not mesures or not all(isinstance(m, str) and m in MESURES_SUIVIES for m in mesures):
+        return f"--mesures-en-recul : le nom exact des mesures qui ont le droit de reculer est exigé ({', '.join(MESURES_SUIVIES)}).", None
+    if len(set(mesures)) > RECULS_MAX:
+        return f"--mesures-en-recul : {RECULS_MAX} mesures au plus par tour ; au-delà, ce n'est plus une annonce mais un permis général.", None
+    sans_noms = _norme(raison) if isinstance(raison, str) else ""
+    for m in MESURES_SUIVIES:
+        sans_noms = sans_noms.replace(_norme(m), " ")
+    if not _ecrit(sans_noms):
+        return (f"--reculs-acceptes : dire pourquoi ce recul est le prix voulu de l'idée (au moins {RAISON_MIN} caractères et {MOTS_MIN} mots "
+                f"différents, sans compter le nom des mesures)."), None
+    return None, {"mesures": sorted(set(mesures)), "raison": raison.strip()}
+
+
+def _empreinte_ouverture(tour: dict) -> str:
+    """Empreinte de ce qui a été écrit à l'ouverture du tour, et que rien ne doit changer ensuite."""
+    ecrit = {k: tour.get(k) for k in ("id", "etape", "idee", "famille", "approche", "pari", "abandon_si", "changement", "reculs_annonces", "debut",
+                                      "branche", "branche_principale", "sans_branche", "etat_git")}
+    return hashlib.sha256(json.dumps(ecrit, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _ouvertures(lignes: list[dict]) -> dict[int, tuple[int, str]]:
+    """Par tour : (place de son ouverture dans le compteur des essais, empreinte de ce qu'il annonçait)."""
+    return {x["tour"]: (i, x["empreinte"]) for i, x in enumerate(lignes) if x["genre"] == "ouverture"}
 
 
 @_refus_propre
@@ -506,12 +552,11 @@ def _ouvrir(a) -> int:
     if not a.pari or not a.abandon:
         print("REFUS : le pari (--pari) et la condition d'abandon (--abandon) s'écrivent avant le test.")
         return 4
-    reculs = getattr(a, "reculs_acceptes", None)
-    if reculs is not None and not (_ecrit(reculs) and _mesures_nommees(reculs)):
-        print(f"REFUS : --reculs-acceptes nomme la mesure qui a le droit de reculer ({', '.join(MESURES_SUIVIES)}) et dit pourquoi c'est le prix "
-              f"de l'idée (au moins {RAISON_MIN} caractères et {MOTS_MIN} mots différents).")
+    refus, reculs = _annonce_des_reculs(a)
+    if refus:
+        print("REFUS :", refus)
         return 4
-    nid = 1 + max([t["id"] for t in tours], default=0)
+    nid = 1 + max([t["id"] for t in tours] + list(_ouvertures(essais.lire())), default=0)
     branche = None
     principale = None
     etat_git = {"commit": _git("rev-parse", "HEAD"), "modifies": _modifies(), "non_suivis": _non_suivis()} if _depot() else None
@@ -531,8 +576,12 @@ def _ouvrir(a) -> int:
             "pari": a.pari, "abandon_si": a.abandon, "changement": a.changement, "reculs_annonces": reculs, "debut": _maintenant(),
             "branche": branche, "branche_principale": principale, "sans_branche": a.sans_branche,
             "etat_git": etat_git, "verdict": None}
-    tours.append(tour)
-    _ecrire_journal(tours)
+    _ecrire_journal([*tours, tour])
+    try:
+        essais.inscrire_ouverture(a.etape, nid, _empreinte_ouverture(tour))
+    except (OSError, ValueError):                    # pas de tour sans trace de ce qu'il annonçait
+        _ecrire_journal(tours)
+        raise
     print(f"TOUR {nid} OUVERT (étape {a.etape}, famille « {a.famille} »)" + (f" sur la branche {branche}" if branche else ""))
     return 0
 
@@ -577,46 +626,92 @@ def _etat_fichier(chemin: Path) -> tuple | None:
     return x.st_mtime_ns, x.st_size, x.st_ino
 
 
+def _etat_du_projet() -> str | None:
+    """Empreinte du contenu du projet (hors rapports/ et docs/IDEES.md), enregistré dans git ou non ; None hors d'un dépôt."""
+    if not _depot():
+        return None
+    contenu = {x.split("\t", 1)[1]: x.split()[1] for x in _liste_git("ls-files", "-s", "-z") if _surveille(x.split("\t", 1)[1])}
+    for x, sha in {**_modifies(), **_non_suivis()}.items():
+        contenu.pop(x, None)
+        if sha and "__pycache__/" not in x:
+            contenu[x] = _git("hash-object", "--", x)
+    return hashlib.sha256(json.dumps(contenu, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _commande_du_juge(commande: str | None, rapport: str | None, etape: int) -> tuple[str, list[str], str | None]:
+    """(script, arguments, place fixe de son rapport ou « --sortie » ou None) ; ValueError si ce juge ne peut rien prouver ici."""
+    from outils import empreintes
+    mots = shlex.split(commande) if isinstance(commande, str) else []
+    if not mots:
+        raise ValueError("le juge à lancer est exigé (--juge \"outils/....py ses arguments\") : un fichier présenté n'est pas une preuve")
+    script, arguments = mots[0], mots[1:]
+    possibles = sorted(j for j, (_, _, etapes) in JUGES_LANCES.items() if etape in etapes)
+    if script not in empreintes.JUGES or script not in possibles:
+        raise ValueError(f"{script} n'est pas un juge figé qui prouve quelque chose à l'étape {etape} ({', '.join(possibles)})")
+    if not (RACINE / script).is_file():
+        raise ValueError(f"juge introuvable ({script})")
+    if script == "outils/porte.py" and arguments != [str(etape)]:
+        raise ValueError(f"la porte à lancer est celle de l'étape du tour (\"outils/porte.py {etape}\")")
+    for i, x in enumerate(arguments):
+        option, _, valeur = x.partition("=")
+        if len(option) > 2 and "--sortie".startswith(option):          # argparse accepte aussi un début de nom
+            raise ValueError("--sortie : la machine choisit elle-même le fichier où ce juge écrit ; ne pas le donner")
+        if script in AVEC_ETAPE and len(option) > 2 and "--etape".startswith(option) and (valeur or "".join(arguments[i + 1:i + 2])) != str(etape):
+            raise ValueError(f"--etape : ce tour est à l'étape {etape}, le juge ne peut pas être lancé pour une autre")
+    place = JUGES_LANCES[script][1]
+    place = place.format(etape=etape) if place else None
+    if rapport and rapport != place:
+        raise ValueError("--rapport : " + ("ce juge n'écrit pas de rapport" if place is None else f"ce juge écrit dans {place}" if place != "--sortie"
+                                           else "la machine choisit elle-même le fichier où ce juge écrit") + " ; ne pas en présenter un autre")
+    return script, arguments + (["--etape", str(etape)] if script in AVEC_ETAPE else []), place
+
+
 def _lancer_juge(commande: str | None, rapport: str | None, tour: dict) -> tuple[str | None, dict | None]:
     """Étapes sans liste d'ordres : la machine lance elle-même le juge nommé et ne croit que son code de retour et le rapport
     qu'il vient d'écrire. Renvoie (refus ou None, ce qui va au journal). Un fichier présenté n'est jamais cru."""
     from outils import empreintes
-    mots = shlex.split(commande) if isinstance(commande, str) else []
-    if not mots:
-        return "le juge à lancer est exigé (--juge \"outils/....py ses arguments\") : un fichier présenté n'est pas une preuve", None
-    script, arguments = mots[0], mots[1:]
-    if script not in empreintes.JUGES or script not in JUGES_LANCES:
-        return f"{script} n'est pas un juge figé dont la commande rend un verdict ({', '.join(sorted(JUGES_LANCES))})", None
-    if not (RACINE / script).is_file():
-        return f"juge introuvable ({script})", None
-    sha = _sha256(RACINE / script)
-    registre = empreintes.lire(RACINE / empreintes.REGISTRE.relative_to(empreintes.RACINE))
-    if registre and registre["juges"].get(script) != sha:
-        return f"{script} n'est pas celui qui a été gelé", None
-    attendu = JUGES_LANCES[script]
-    if attendu and not rapport:
-        return "le chemin du rapport que ce juge écrit est exigé (--rapport)", None
-    chemin = RACINE / rapport if attendu else None
-    avant, t0, quand = _etat_fichier(chemin) if attendu else None, time.monotonic(), _maintenant()
-    r = subprocess.run([sys.executable, str(RACINE / script), *arguments], cwd=RACINE, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL)
+    try:
+        script, arguments, place = _commande_du_juge(commande, rapport, tour["etape"])
+    except ValueError as e:
+        return str(e), None
+    registre = RACINE / empreintes.REGISTRE.relative_to(empreintes.RACINE)
+    if os.path.lexists(registre):                    # avant le premier gel, il n'y a rien à comparer
+        gel = empreintes.verifier(RACINE, registre)
+        if not gel["intacts"]:
+            return f"les juges ne sont pas ceux qui ont été gelés ({', '.join(gel['ecarts'][:5])}) : aucun verdict n'est cru", None
+    projet = _etat_du_projet()
+    servi = next((t["id"] for t in lire_journal() for x in [t.get("juge_lance") or {}] if t.get("verdict") == "AMÉLIORÉ"
+                  and (x.get("juge"), x.get("arguments"), x.get("projet")) == (script, arguments, projet)), None)
+    if servi:
+        return f"ce juge, avec ces arguments, a déjà servi au tour {servi} et rien n'a changé dans le projet depuis : ce n'est pas un progrès de plus", None
     trace = DOSSIER / "juges" / f"t{tour['id']:03d}.json"
-    vu = {"juge": script, "arguments": arguments, "sha256_juge": sha, "code": r.returncode, "quand": quand, "duree_s": round(time.monotonic() - t0, 1),
-          "rapport": rapport if attendu else None, "sha256_rapport": _sha256(chemin) if attendu and chemin.is_file() else None,
-          "dit": (r.stdout + r.stderr)[-4000:]}
+    with tempfile.TemporaryDirectory(prefix="scalpia_juge_") as neuf:
+        chemin = Path(neuf) / "rapport.json" if place == "--sortie" else RACINE / place if place else None
+        avant, t0, quand = _etat_fichier(chemin) if chemin else None, time.monotonic(), _maintenant()
+        r = subprocess.run([sys.executable, str(RACINE / script), *arguments, *(["--sortie", str(chemin)] if place == "--sortie" else [])], cwd=RACINE,
+                           capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL)
+        octets = chemin.read_bytes() if chemin and _etat_fichier(chemin) not in (None, avant) else None                 # lu une seule fois
+    copie = trace.with_name(f"t{tour['id']:03d}_rapport.json") if octets is not None else None
+    vu = {"juge": script, "arguments": arguments, "sha256_juge": _sha256(RACINE / script), "projet": projet, "code": r.returncode, "quand": quand,
+          "duree_s": round(time.monotonic() - t0, 1), "ecrit_dans": place, "rapport": str(copie.relative_to(RACINE)) if copie else None,
+          "sha256_rapport": hashlib.sha256(octets).hexdigest() if copie else None, "dit": (r.stdout + r.stderr)[-4000:]}
     _remplacer(trace, json.dumps(vu, indent=1, ensure_ascii=False))
+    if copie:
+        from outils import essais
+        essais.remplacer(copie, octets)
     vu["trace"] = str(trace.relative_to(RACINE))
     if r.returncode != 0:
         return f"le juge {script} ne dit pas « bon » (code {r.returncode} : {' '.join((r.stdout + r.stderr).split())[-200:]})", vu
-    if not attendu:
+    if not place:
         return None, vu
-    if _etat_fichier(chemin) in (None, avant):
-        return f"le juge {script} n'a pas écrit {rapport} pendant ce lancement : ce fichier n'est pas son rapport", vu
-    *cles, valeur = attendu
+    if octets is None:
+        return f"le juge {script} n'a pas écrit son rapport pendant ce lancement", vu
+    *cles, valeur = JUGES_LANCES[script][0]
     try:
-        x = json.loads(chemin.read_text(encoding="utf-8"))
+        x = json.loads(octets)
         for c in cles:
             x = x[c]
-    except (ValueError, OSError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
         x = None
     if type(x) is not type(valeur) or x != valeur:
         return f"le rapport que le juge {script} vient d'écrire ne dit pas « {'.'.join(cles)} = {valeur} » mais {x!r}", vu
@@ -805,8 +900,9 @@ def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[s
     if reprise:
         _liste_du_champion(champion)                 # sa liste et celle de sa référence sont intactes
         return _depart(tour, infos, tr_c, champion, regard), DEPART, infos
-    avertis = _reculs_annonces(tour, tours, empreinte, champion["empreinte_table"])          # avant la comparaison, qui s'inscrit au compteur
+    lignes = essais.lire()                           # avant la comparaison, qui s'inscrit au compteur
     res = _comparer(a, tour, infos, tr_c, champion, regard)
+    avertis = _reculs_annonces(tour, tours, lignes, empreinte, res.get("candidat") or {})
     surprises = [x["mesure"] for x in res.get("reculs") or [] if x["mesure"] not in avertis]
     if res.get("decision") == "candidat" and surprises:
         infos["raison_de_la_fermeture"] = (f"le score monte mais une autre mesure recule sans que l'ouverture du tour l'ait annoncé ({', '.join(surprises)}) : "
@@ -817,18 +913,33 @@ def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[s
         return None, v, infos
     if res.get("decision") != "candidat":
         return f"le juge ne donne pas le candidat gagnant (décision : {res.get('decision')!r} — {res.get('raison')}).", v, infos
+    if res.get("reculs"):
+        ici = tour.get("reculs_annonces")
+        infos["reculs_acceptes"] = ici["raison"] if isinstance(ici, dict) else "annoncés à l'ouverture du tour où cette liste a été jugée la première fois"
     return None, "AMÉLIORÉ", infos
 
 
-def _reculs_annonces(tour: dict, tours: list[dict], candidat: str, champion: str) -> list[str]:
-    """Mesures que l'ouverture du tour a permis de voir reculer. Si cette comparaison a déjà été faite avant ce tour, ou hors de
-    tout tour, c'est l'annonce du tour d'alors qui compte : après avoir vu le résultat, ce n'est plus une annonce."""
-    from outils import essais
-    faite = next((x for x in essais.lire() if x["genre"] == "comparaison" and (x["empreinte"], x["champion"]) == (candidat, champion)
-                  and x["etape"] == tour["etape"]), None)
-    if faite is not None and faite.get("tour") != tour["id"]:
-        tour = next((t for t in tours if t["id"] == faite.get("tour")), {})
-    return _mesures_nommees(tour.get("reculs_annonces"))
+def _reculs_annonces(tour: dict, tours: list[dict], lignes: list[dict], candidat: str, mesure: dict) -> list[str]:
+    """Mesures que l'ouverture du tour a permis de voir reculer. Si cette liste (ou la même stratégie à peine réécrite) a été notée
+    ou comparée avant l'ouverture, à n'importe quelle étape, c'est l'annonce du tour d'alors qui compte : après avoir vu le
+    résultat, ce n'est plus une annonce. `lignes` : le compteur des essais avant ce jugement ; `mesure` : ce que le juge en dit."""
+    ouvertures, sharpe = _ouvertures(lignes), mesure.get("sharpe_jour")
+
+    def la_meme(x: dict) -> bool:
+        vus = x.get("sharpes") or []
+        return x["genre"] in ("variantes", "score", "comparaison") and (x.get("empreinte") == candidat or (
+            x["genre"] != "variantes" and sharpe is not None and len(vus) == 1 and abs(vus[0] - sharpe) <= SHARPE_EGAL and x.get("jours") == mesure.get("n_jours")))
+
+    def annonce(t: dict | None, avant: float) -> list[str]:
+        """Ce que ce tour annonçait, s'il s'est ouvert avant la ligne `avant` et n'a pas été retouché depuis."""
+        place, ecrit = ouvertures.get((t or {}).get("id"), (float("inf"), None))
+        annonces = (t or {}).get("reculs_annonces")
+        return list(annonces.get("mesures") or []) if isinstance(annonces, dict) and place < avant and ecrit == _empreinte_ouverture(t) else []
+
+    vue = next((i for i, x in enumerate(lignes) if la_meme(x)), len(lignes))
+    if vue > ouvertures.get(tour["id"], (float("inf"), None))[0]:
+        return annonce(tour, vue)
+    return annonce(next((t for t in tours if t["id"] == lignes[vue].get("tour")), None), vue) if vue < len(lignes) else []
 
 
 def _couronnees(tours: list[dict]) -> set[str]:
@@ -963,6 +1074,10 @@ def cmd_fermer(a) -> int:
     if tour.get("verdict"):
         return refuser(f"tour {a.id} déjà fermé ({tour['verdict']}).")
     v = _verdict(a.verdict)
+    ouverture = _ouvertures(essais.lire()).get(tour["id"])
+    if v != "PANNE" and ouverture and ouverture[1] != _empreinte_ouverture(tour):
+        return refuser(f"ce qui a été écrit à l'ouverture du tour {a.id} (idée, pari, reculs annoncés...) a changé au journal depuis : le remettre comme il "
+                       f"était, ou fermer le tour en PANNE.")
     premier = bool(a.premier) or v == DEPART
     if premier and v not in ("AMÉLIORÉ", DEPART):
         return refuser(f"--premier déclare un champion de départ : il ne va pas avec « {v} ».")
@@ -982,7 +1097,7 @@ def cmd_fermer(a) -> int:
             refus, infos["juge_lance"] = _lancer_juge(getattr(a, "juge", None), a.rapport, tour)
             if refus:
                 return refuser("« AMÉLIORÉ » à une étape sans liste d'ordres : " + refus + ".")
-            a.rapport = a.rapport or infos["juge_lance"]["trace"]
+            a.rapport = infos["juge_lance"]["rapport"] or infos["juge_lance"]["trace"]        # la copie gardée : l'original sera réécrit
     elif v == "PANNE":
         if a.candidat and (RACINE / a.candidat).is_file():             # une panne n'est pas jugée, mais sa liste est comptée
             try:
@@ -1008,7 +1123,7 @@ def cmd_fermer(a) -> int:
                                               "empreinte_table", "periode", "decision_du_juge", "raison_du_juge", "mesures_du_juge", "champion_battu",
                                               "raison_de_la_fermeture", "juge_lance")},
                  "par_departage": bool(infos.get("par_departage")), "reculs": infos.get("reculs", []),
-                 "reculs_acceptes": tour.get("reculs_annonces") if v == "AMÉLIORÉ" and infos.get("reculs") else None,
+                 "reculs_acceptes": infos.get("reculs_acceptes") if v == "AMÉLIORÉ" and infos.get("reculs") else None,
                  "sans_candidat": a.sans_candidat if v in ECHECS and not a.candidat else None,
                  "candidat_non_juge": bool(infos.get("candidat_non_juge")), "gagnants_du_juge": gagnants,
                  "progres_refuse_par_le_chercheur": bool(gagnants) and v != "AMÉLIORÉ",
@@ -1080,14 +1195,16 @@ def resume(etape: int | None = None) -> dict:
     }
 
 
-def _regards_distincts(regards: list[dict]) -> int:
+def _regards_distincts(regards: list[dict], tours: list[dict]) -> int:
     """Regards sur la zone de contrôle. Le registre garde une ligne par relecture ; quand la machine à boucles rejuge la même
     liste dans le même tour (fermeture refusée puis reprise, un autre jour peut-être), rien de neuf n'est appris : un seul
-    regard. Toute autre relecture compte."""
+    regard. Toute autre relecture compte, y compris celle dont le motif imite celui de la boucle : le tour cité doit exister au
+    journal, à cette étape, et avoir jugé cette liste."""
+    juges = {(t["etape"], str(t["id"]), x["empreinte"][:12]) for t in tours for x in t.get("jugements") or []}
     vus, autres = set(), 0
     for r in regards:
         x = MOTIF_DE_LA_BOUCLE.match(str(r.get("motif") or ""))
-        if x and r.get("empreinte") is None:
+        if x and r.get("empreinte") is None and (r.get("etape"), *x.groups()) in juges:
             vus.add((r.get("etape"), *x.groups()))
         else:
             autres += 1
@@ -1100,8 +1217,9 @@ def compte_essais() -> dict:
     la zone de contrôle compte pour un essai de plus (`_regards_distincts`)."""
     from outils import essais, scelle
     c = essais.compte()
-    regards = _regards_distincts(scelle.lire_registre().get("regards_controle", []))
-    return {"n_essais": int(c["n_essais"] + regards), "n_tours": len(_clos(lire_journal())), "regards_controle": regards,
+    tours = lire_journal()
+    regards = _regards_distincts(scelle.lire_registre().get("regards_controle", []), tours)
+    return {"n_essais": int(c["n_essais"] + regards), "n_tours": len(_clos(tours)), "regards_controle": regards,
             "n_variantes": c["n_variantes"], "n_comparaisons": c["n_comparaisons"], "n_scores": c["n_scores"],
             "variance_sharpes": c["variance_sharpes"], "n_sharpes": c["n_sharpes"], "jours_des_essais": c["jours_des_essais"]}
 
@@ -1117,7 +1235,8 @@ def main() -> int:
     o.add_argument("--pari", required=True)
     o.add_argument("--abandon", required=True)
     o.add_argument("--changement", default=None, help="ce qui a changé d'important (au moins 20 caractères) si l'approche a déjà échoué")
-    o.add_argument("--reculs-acceptes", default=None, help="mesure qui a le droit de reculer, et pourquoi c'est le prix de l'idée : s'écrit avant le test, jamais après")
+    o.add_argument("--reculs-acceptes", default=None, help="pourquoi le recul des mesures annoncées est le prix voulu de l'idée : s'écrit avant le test, jamais après")
+    o.add_argument("--mesures-en-recul", nargs="+", default=None, choices=MESURES_SUIVIES, help=f"mesures qui ont le droit de reculer ({RECULS_MAX} au plus)")
     o.add_argument("--sans-branche", default=None, help="raison pour laquelle ce tour n'a pas de branche git (ex. mesure sans changement de code)")
     f = sp.add_parser("fermer")
     f.add_argument("--id", type=int, required=True)

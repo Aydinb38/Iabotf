@@ -339,8 +339,10 @@ def levier_du_compte(indice: str) -> float:
     valeur par défaut. À passer à `calculer(..., levier_max=...)` ; pour fixer les tailles, voir `levier_de_taille`."""
     from labo import horaires
     nom = horaires.nom_fusion(str(indice))
-    fiche = json.loads(FICHE_DES_INDICES.read_text(encoding="utf-8")).get("indices", {}).get(nom)
-    levier = (fiche or {}).get("levier_retenu")
+    lu = json.loads(FICHE_DES_INDICES.read_text(encoding="utf-8"))
+    for cle in ("indices", nom, "levier_retenu"):            # une fiche mal formée (une liste au lieu d'un objet) est une erreur claire
+        lu = lu.get(cle) if isinstance(lu, dict) else None
+    levier = lu
     if isinstance(levier, bool) or not isinstance(levier, (int, float)) or not 1.0 <= float(levier) <= LEVIER_MAX:
         raise ValueError(f"indice {indice} : pas de levier retenu valable dans {FICHE_DES_INDICES.name} (lu : {levier!r})")
     return float(levier)

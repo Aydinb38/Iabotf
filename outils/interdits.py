@@ -526,7 +526,10 @@ def controler(tr) -> list[str]:
     perd = sens * (ps - pe) < 0
     ouvertes = ouvert & perd
     # une ou deux positions prises par la fin du test sont permises ; au-delà, en nombre d'ordres ou en part de l'exposition
-    if ouvertes.sum() > max(2, PART_OUVERTES_FIN * n) or (ouvertes.sum() > 2 and _trop_nombreux(ouvertes, frac, PART_OUVERTES_FIN)):
+    # (des ordres poussières ne relèvent pas le nombre permis : les ordres de taille normale sont comptés entre eux)
+    normaux = frac >= TAILLE_POUSSIERE * _taille_de_reference(frac)
+    if ouvertes.sum() > max(2, PART_OUVERTES_FIN * n) or (ouvertes & normaux).sum() > max(2, PART_OUVERTES_FIN * normaux.sum()) \
+            or (ouvertes.sum() > 2 and _trop_nombreux(ouvertes, frac, PART_OUVERTES_FIN)):
         inf.append(f"perte laissée ouverte : {int(ouvertes.sum())} positions encore ouvertes en perte à la fin du test, soit "
                    f"{100 * float(frac[ouvertes].sum() / frac.sum()):.1f} % de l'exposition")
 
