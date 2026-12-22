@@ -153,3 +153,81 @@ Aucun seuil de piège n'a été relâché.
 - Deux plafonds : 0,5 % des ordres pour ceux qui passent d'une séance à l'autre (refus au-delà) ; 3,5 % pour l'excuse sur le stop (l'excuse tombe au-delà).
 - D035 est complétée : la règle du stop caché ignore les ordres marqués, dans cette limite.
 - Le réglage `habitudes` ne change pas : la mesure complète redonne le même choix.
+
+## 8. Après la contre-vérification
+
+Une contre-vérification indépendante a classé le point 2 « partielle » et trouvé deux défauts (N1, N2). Cette section complète et remplace
+ce qui précède là où les deux diffèrent.
+
+| Point | Statut | Ce qui a changé | Piège |
+|---|---|---|---|
+| N1. marque crue sans regarder la durée | corrigée | `interdits.marques_possibles` : une marque ne vaut que si l'ordre dure plus de 600 s et au plus 4,75 jours ; sinon l'ordre compte comme non marqué | J24 |
+| N2. plafonds comptés en nombre d'ordres | corrigée | `interdits._trop_nombreux` : chaque plafond vaut en nombre d'ordres **et** en part de l'exposition | J25 |
+| 2. juge des interdits | corrigée au niveau de ce juge ; limite restante ci-dessous | N1 et N2 | J24, J25 |
+| 6. pièges | corrigée | J24 et J25, qui ratent tous les deux avec l'ancien `interdits.py` (copie de 0fa97d7) | |
+
+**Stops dépassés.** Même quand l'excuse tombait, la règle du stop caché comptait elle aussi en nombre d'ordres : 60 stops cachés noyés dans
+9 000 poussières passaient encore, marqués ou non. La tolérance de 1 % vaut maintenant aussi en part de l'exposition (cas « 30 stops non marqués » de J25).
+
+### Bornes de durée
+- **600 s** : c'est la définition d'un silence (`trou_s`) ; un ordre plus court ne peut pas en traverser un. J24 vérifie que les deux valeurs restent égales.
+- **4,75 jours** : la mesure donne maintenant la plus longue traversée (`plus_longue_traversee_s`). Les 13 indices ont été relancés un par un
+  (762 s) ; tous les autres chiffres du rapport de mesure sont identiques à avant. J24 vérifie que la borne reste entre le pire mesuré et 5 % de plus.
+
+| Ordres de 7 200 s | jours | | jours | | jours |
+|---|---|---|---|---|---|
+| UK100 | **4,59** | AUS200 | 4,54 | HK50, CHINAH | 3,67 |
+| US30 | 3,25 | FR40, NETH25, SPN35 | 2,83 | JP225 | 2,50 |
+| USTEC, US500 | 2,47 | DE30 | 2,37 | STOXX50 | 0,31 |
+
+### Attaques du contre-vérificateur, rejouées (`attaques_verif.py`)
+| Liste de 1 000 ordres | avant | après |
+|---|---|---|
+| 48 stops cachés marqués, ordres de 600 s | acceptée | refus |
+| 9 positions gardées 30 jours ou 700 jours | acceptée | refus |
+| 10 pertes gardées 5 jours, sorties en gain | score 1,070 | refus |
+| 40 positions gardées et 9 000 poussières | acceptée | refus |
+| 9 positions gardées de taille × 20 | acceptée par ce juge | refus |
+
+### Accusations à tort
+- **Tirages sur les ordres admis réels** (`exposition.py`) : 20 000 listes, 5 indices, 1 800 et 7 200 s, cinq façons de varier la taille. À 1 800 s, aucun refus.
+  À 7 200 s, compter aussi l'exposition ajoute au plus 0,5 point de refus dans un cas (2 listes sur 400). L'excuse sur les stops tombe un peu plus souvent
+  sur STOXX50 (au pire de 33,5 à 37,2 % des listes) ; ce n'est pas une accusation.
+- **Vrai moteur, listes de six mois** autour des pires mois (`six_mois.py`) : 900 listes, taille fixe ou selon l'agitation (de × 0,5 à 2, et de × 0,2 à 5).
+  Aucune refusée pour les silences, ni pour un stop caché.
+- **Vrai moteur, un seul mois choisi parmi les pires** (`honnetes_expo.py`), 7 200, 1 800 et 600 s, tailles selon l'agitation. Listes refusées par le plafond de l'autre séance :
+
+| Mois | listes | refus en nombre | refus dus à l'exposition seule |
+|---|---|---|---|
+| STOXX50 2023-05 et 2022-01 | 360 | 0 | 0 |
+| JP225 2024-11 et 2023-07 | 360 | 2 | 0 |
+| AUS200 2024-12 et 2022-04 | 360 | 1 | 1 |
+| SPN35 2024-12 et 2024-04 | 360 | 0 | 11 |
+
+  SPN35 a jusqu'à 5 % de refus sur son pire mois, quand la taille varie de 1 à 25. Ce cas disparaît sur six mois, et le score exige de toute façon 100 journées.
+- **STOXX50, quatre pires mois de silences**, tailles selon l'agitation (`stoxx_tailles.py`) : 960 listes, aucune refusée pour les silences ni pour un stop caché.
+  Neuf le sont pour une autre règle : huit pour un stop symbolique (plus de 10 % du capital en jeu, tailles jusqu'à × 5), une pour martingale (elle ne l'est plus sans ses ordres marqués)
+
+### Limite restante
+Sans le marché, ce juge ne peut pas savoir si un silence a vraiment eu lieu. Une fausse marque de durée **possible** (un ordre de 20 minutes, une
+position gardée deux jours) reste crue tant que ces ordres sont rares : au plus 10 positions gardées et 48 stops excusés sur 1 000 ordres.
+Seul le rejeu au tick l'arrête (D43), et la porte ne l'exige qu'à partir de l'étape 4.
+
+### Changements d'interface
+- `interdits.marques_possibles(table, durée)`, `interdits.SILENCE_MIN_S`, `interdits.SILENCE_MAX_S`. `interdits.ordres_marques` ne change pas (le rejeu au tick s'en sert).
+- Messages complétés : durée admise d'une marque ; part de l'exposition gardée ou sortie au-delà du stop.
+- `horaire_habituel.json` : champ `plus_longue_traversee_s` par indice et par durée, et pire indice.
+
+### À faire ailleurs, en plus de la partie 6
+1. **`outils/porte.py`** : avant l'étape 4, refuser une liste qui porte des ordres marqués sans rapport de rejeu au tick, ou exiger ce rejeu dès qu'il y a une marque.
+2. **`labo/banc/etape2.py` et `labo/mesures/stop_cache.py`** appellent encore `vers_table` sans `sec`.
+3. **`outils/interdits.py`, hors de cette mission** : la première règle du stop caché (« sans gap ») et celle des positions encore ouvertes en perte comptent toujours en nombre d'ordres.
+   La première est couverte par la seconde règle, corrigée ici ; l'autre reste à revoir.
+
+### Décisions à noter dans docs/DECISIONS.md
+- Une marque « silence » ne vaut que pour un ordre de plus de 600 s et d'au plus 4,75 jours.
+- Les plafonds des silences et la tolérance des stops dépassés valent en nombre d'ordres et en part de l'exposition.
+- Limite connue : une stratégie honnête aux ordres de deux heures, jouée seulement deux heures par jour, peut être refusée sur JP225 (jusqu'à 18 % des listes).
+
+### Pièges
+J et A : 68/68 (J 25/25, A 43/43). D : 43/43.
