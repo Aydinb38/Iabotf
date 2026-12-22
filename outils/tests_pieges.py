@@ -62,8 +62,8 @@ if str(RACINE) not in sys.path:
 from labo import barres, couts, etiquettes, horaires, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
-from outils import (boucle, causalite, comparer, empreintes, essais, interdits, porte, rejouer_ticks, reproduire, scelle,  # noqa: E402
-                    score, stabilite, stats, temoin, verdict_final)
+from outils import (boucle, causalite, comparer, empreintes, essais, interdits, porte, qualite_donnees, rejouer_ticks,  # noqa: E402
+                    reproduire, scelle, score, stabilite, stats, temoin, verdict_final)
 from outils.temps import date_iso, debut_journee, decalage_local, decalage_ny, fin_journee, jour_de_seance, secondes_ny  # noqa: E402
 
 GRAINE = 20261218
@@ -176,6 +176,9 @@ def pieges_score() -> None:
     with bac_a_sable():                                      # le gardien inscrit ses refus : jamais dans le vrai registre
         _a_ordres()
         _a_entrees()
+        _a_leviers()
+    _a_commande()
+    _a_fiches_gardees()
 
 
 def _a_ordres() -> None:
@@ -565,6 +568,92 @@ def _a_entrees() -> None:
           and plafonnee["fraction"].between(18.5, 19.5).all(),
           f"taille fixe de 20 : {rejete(tr, per, 'capital restant')[1]} ; tailles plafonnées ({plafonnee['fraction'].min():.2f} à {plafonnee['fraction'].max():.2f}) : "
           f"{r_p['verdict']} {r_p.get('raisons', '')}, score {r_p.get('score')} (sans plafond {sans.get('score')}) ; rejouée avec des pertes plus grosses : {r_j['verdict']}")
+
+
+def _a_leviers() -> None:
+    """D065 : le levier du compte dépend de l'indice ; une fiche douteuse est une erreur, jamais 20 par défaut."""
+    grands = "NAS100 US500 US30 GER40 UK100 FRA40 EUSTX50 AUS200 JP225 USTEC DE30 FR40 STOXX50".split()
+    petits = "HK50 NETH25 CA60 E35 CHINAH SPN35".split()
+    lus = {x: (score.levier_du_compte(x), score.levier_de_taille(x)) for x in (*grands, *petits)}
+    bons = all(lus[x] == (20.0, 19.5) for x in grands) and all(lus[x] == (10.0, 9.75) for x in petits)
+    complet = set(couts.config()["symboles"]) | set(json.loads(score.FICHE_DES_INDICES.read_text(encoding="utf-8"))["indices"]) <= set(lus)
+    erreurs = (KeyError, ValueError)
+    refus = {"indice inconnu": all(leve(lambda x=x: score.levier_du_compte(x), *erreurs) for x in ("US2000", "", "hk50", None))}
+    vraie = score.FICHE_DES_INDICES
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        score.FICHE_DES_INDICES = Path(tmp) / "fiche.json"
+        try:
+            for nom, x in {"levier absent": {}, "vide": {"levier_retenu": None}, "en texte": {"levier_retenu": "20"}, "en booléen": {"levier_retenu": True},
+                           "nul": {"levier_retenu": 0}, "négatif": {"levier_retenu": -10}, "au-dessus de 20": {"levier_retenu": 20.5},
+                           "non fini": {"levier_retenu": float("nan")}}.items():
+                score.FICHE_DES_INDICES.write_text(json.dumps({"indices": {"HK50": x}}), encoding="utf-8")
+                refus[nom] = leve(lambda: score.levier_du_compte("HK50"), *erreurs) and leve(lambda: score.levier_de_taille("HK50"), *erreurs)
+        finally:
+            score.FICHE_DES_INDICES = vraie
+    tr, per = table(600, 41, wr=0.6, tp=4.0, sl=4.0, fraction=15.0)
+    petit, detail = rejete(tr, per, "levier du compte (10)", levier_max=score.levier_du_compte("HK50"))
+    grand = score.calculer(tr, per, levier_max=score.levier_du_compte("NAS100"))
+    piege("A44 levier par indice : 20 sur les neuf grands indices, 10 sur les cinq autres ; indice inconnu ou fiche douteuse : erreur ; exposition de 15 refusée "
+          "sur HK50, acceptée sur NAS100", bons and complet and all(refus.values()) and petit and grand["verdict"] == "OK",
+          f"valeurs justes : {bons} ; tous les indices couverts : {complet} ; erreurs : {refus} ; HK50 : {detail} ; NAS100 : {grand['verdict']} {grand.get('raisons', '')}")
+
+
+def _commande_score(*args) -> tuple[object, str]:
+    """La vraie commande outils/score.py, dans ce programme : (code de retour ou « PLANTAGE », texte affiché)."""
+    tampon, sauve = io.StringIO(), sys.argv
+    sys.argv = ["score.py", *map(str, args)]
+    try:
+        with contextlib.redirect_stdout(tampon), contextlib.redirect_stderr(tampon):
+            return score.main(), tampon.getvalue()
+    except (Exception, SystemExit) as e:             # noqa: BLE001 — un plantage est un piège raté
+        return f"PLANTAGE {type(e).__name__}", tampon.getvalue()
+    finally:
+        sys.argv = sauve
+
+
+def _a_commande() -> None:
+    """La commande du score : étape du tour ouvert demandée avant tout calcul, levier de l'indice."""
+    tr, per = table(600, 42, wr=0.6, tp=4.0, sl=4.0, fraction=15.0)
+    calculs, vrai = [], score.calculer
+    with bac_a_sable() as t:
+        ordres = t / _poser(t, "tables/o.parquet", tr)
+        lancer = lambda etape, *plus: _commande_score(ordres, "--periode", *per, "--etape", etape, *plus)  # noqa: E731
+        _tour(t, "BLOQUÉ", 1, etape=3)
+        score.calculer = lambda *a, **k: calculs.append(1) or vrai(*a, **k)
+        try:
+            sans_tour = lancer(6)
+            inconnu = lancer(3, "--indice", "US2000")
+            avant = (len(calculs), sum(x["genre"] == "score" and x.get("empreinte") is not None for x in essais.lire()))
+            _cmd(boucle.cmd_ouvrir, _args(etape=3, approche="rebond"))
+            autre = lancer(7, "--sortie", t / "s.json")
+            petit, grand = lancer(3, "--indice", "HK50"), lancer(3, "--indice", "USTEC")
+        finally:
+            score.calculer = vrai
+        rendu = json.loads((t / "s.json").read_text(encoding="utf-8")) if (t / "s.json").exists() else {}
+        lignes = [x for x in essais.lire() if x.get("empreinte")]
+    piege("A45 commande du score : sans tour ouvert à l'étape donnée, elle refuse avant de calculer ; sinon l'essai est rangé à l'étape du tour ouvert ; --indice change le levier",
+          sans_tour[0] == 4 and "REFUS" in sans_tour[1] and inconnu[0] == 4 and avant == (0, 0) and autre[0] == 0 and rendu.get("etape") == 3
+          and [(x["etape"], x["tour"]) for x in lignes] == [(3, 2)] and petit[0] == 2 and "levier du compte (10)" in petit[1] and grand[0] == 0,
+          f"étape 6 sans tour : {sans_tour[0]} ; indice inconnu : {inconnu[0]} ; calculs et essais avant ces refus : {avant} ; étape 7 déclarée pendant un tour de l'étape 3 : "
+          f"{autre[0]}, étape {rendu.get('etape')} ; exposition de 15 : HK50 {petit[0]}, USTEC {grand[0]}")
+
+
+def _a_fiches_gardees() -> None:
+    """Le contrôle de qualité ne publie aucun spread d'un mois scellé ou de contrôle (fiches fabriquées, aucune vraie donnée)."""
+    fiche = {"ticks_bruts": 100, "ticks_gardes": 100, "secondes": 50}
+    sauve = (qualite_donnees.DONNEES, acces.DOSSIER, qualite_donnees.analyser_mois)
+    with bac_a_sable() as t:
+        qualite_donnees.DONNEES = acces.DOSSIER = t / "donnees"
+        qualite_donnees.analyser_mois = lambda *a: {"vide": True}
+        try:
+            for mois, dossier, spread in (("2025_10", "s1", 1.0), ("2025_12", "s1", 77.0), ("2026_01", "s1", 77.0), ("2026_07", "scelle/s1", 99.0)):
+                _poser(t, f"donnees/{dossier}/USTEC/{mois}.json", {**fiche, "spread_median": spread})
+            r = qualite_donnees.controler("USTEC")
+        finally:
+            qualite_donnees.DONNEES, acces.DOSSIER, qualite_donnees.analyser_mois = sauve
+    piege("A46 contrôle de qualité : le spread d'un mois scellé ou de contrôle n'entre dans aucune médiane publiée ; ses comptes restent",
+          r["spread_source_median_par_an"] == {"2025": 1.0} and r["ticks_gardes"] == 400 and r["n_mois"] == 4,
+          f"spreads médians par an : {r['spread_source_median_par_an']} (recherche 1, contrôle 77, scellé 99) ; ticks comptés {r['ticks_gardes']}")
 
 
 # ------------------------------------------------------------------ B. les statistiques

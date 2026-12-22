@@ -15,7 +15,8 @@ Pour chaque indice :
 
     python3 outils/qualite_donnees.py        ->  rapports/etape1/qualite_donnees.json et .md
 
-Les mois scellés ne sont lus que par leurs fiches de qualité (compteurs), jamais par leurs prix.
+Les fiches des mois se lisent par `acces.meta_mois` : pour un mois scellé ou de contrôle, des comptes seulement, ni prix ni
+spread. Le spread médian d'une année ne porte donc que sur ses mois de la zone de recherche.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE))
 
 from labo import couts  # noqa: E402
+from labo.donnees import acces  # noqa: E402
 from outils import scelle  # noqa: E402
 from outils.temps import JOUR, decalage_ny, jour_de_seance  # noqa: E402
 
@@ -199,14 +201,15 @@ def controler(sym: str) -> dict:
     spread_an: dict[int, list[float]] = {}
     vides = []
     for cle in tous:
-        meta = json.loads((libres.get(cle) or scelles[cle]).read_text())
+        meta = acces.meta_mois(sym, *cle)            # par le gardien : ni prix ni spread pour un mois scellé ou de contrôle
         for k in ("ticks_bruts", "ticks_gardes", "hors_ordre", "doublons_exacts", "spread_invalide", "pics_retires", "lignes_rejetees", "nb_trous_2min"):
             cumul[k] += int(meta.get(k, 0))
         if meta.get("ticks_gardes", 0) == 0 or meta.get("secondes", 0) == 0:
             vides.append(f"{cle[0]}-{cle[1]:02d}")
             continue
         par_an.setdefault(cle[0], []).append(meta["ticks_gardes"] / meta["secondes"])
-        spread_an.setdefault(cle[0], []).append(meta.get("spread_median", float("nan")))
+        if "spread_median" in meta:
+            spread_an.setdefault(cle[0], []).append(meta["spread_median"])
     fuseau = FUSEAUX[sym]
     mois = {}
     for cle in sorted(libres):

@@ -64,7 +64,10 @@ Format de la table des ordres (pandas DataFrame, une ligne par ordre exécuté) 
     traversé un arrêt imprévu de la source. Sans cette marque, une position gardée d'une séance à l'autre est refusée ; une
     marque fausse est refusée par le rejeu au tick. La perte de ces ordres est comptée comme les autres
 
-    python outils/score.py ordres.parquet --periode 2021-01-01 2025-12-01 --etape 3 --sortie rapports/etape3/score.json
+    python outils/score.py ordres.parquet --periode 2021-01-01 2025-12-01 --etape 3 --indice USTEC --sortie rapports/etape3/score.json
+
+`--indice` : la liste est jugée avec le levier que le compte donne sur cet indice (`levier_du_compte`) ; sans lui, avec LEVIER_MAX.
+L'étape de l'essai est celle du tour de boucle ouvert : sans tour qui permette de trancher, la commande refuse AVANT de calculer.
 """
 from __future__ import annotations
 
@@ -607,27 +610,28 @@ def main() -> int:
     p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), default=(None, None), help="période testée (fin exclue)")
     p.add_argument("--periodes", default=None, help="fichier JSON de plusieurs périodes")
     p.add_argument("--etape", type=int, required=True, help="étape du projet : l'essai est compté automatiquement")
+    p.add_argument("--indice", default=None, help="indice de la liste (NAS100, USTEC, HK50...) : le levier du juge est celui de cet indice")
     p.add_argument("--regard-controle", default=None, help="motif du regard si la période touche la zone de contrôle")
     p.add_argument("--sortie", default=None)
     a = p.parse_args()
     try:
-        essais.etape_valide(a.etape)
         essais.lire()                                # un essai qui ne pourrait pas être compté n'est pas fait
-    except ValueError as e:
-        print("REFUS :", e)
-        return 4
-    tr = lire_table(a.ordres)
-    res = calculer(tr, lire_periode(a.periode[0], a.periode[1], a.periodes),
-                   regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None)
-    res["juge"] = "outils/score.py"
-    res["empreinte_juges"] = empreintes.empreinte_globale()
-    if "empreinte_table" not in res:
+        levier = LEVIER_MAX if a.indice is None else levier_du_compte(a.indice)
+        tr = lire_table(a.ordres)
+        periode = lire_periode(a.periode[0], a.periode[1], a.periodes)
         try:
-            res["empreinte_table"] = empreinte_table(tr)
+            empreinte = empreinte_table(tr)
         except ValueError:                           # table illisible : refusée, mais comptée
-            res["empreinte_table"] = None
-    essais.noter(a.etape, "outils/score.py " + str(a.ordres), 1, sharpes=res.get("sharpe_jour"), jours=res.get("n_jours"),
-                 empreinte=res["empreinte_table"], genre="score")
+            empreinte = None
+        etape, _ = essais.etape_du_tour(a.etape, candidat=empreinte)        # l'étape du tour ouvert, pas le numéro donné
+    except (KeyError, OSError, ValueError) as e:
+        print("REFUS :", e.args[0] if isinstance(e, KeyError) else e)
+        return 4
+    res = calculer(tr, periode, levier_max=levier, regard_controle=(etape, a.regard_controle) if a.regard_controle else None)
+    res.update({"juge": "outils/score.py", "etape": etape, "indice": a.indice, "levier_max": levier, "empreinte_table": empreinte,
+                "empreinte_juges": empreintes.empreinte_globale()})
+    essais.noter(etape, "outils/score.py " + str(a.ordres), 1, sharpes=res.get("sharpe_jour"), jours=res.get("n_jours"),
+                 empreinte=empreinte, genre="score")
     txt = json.dumps(res, indent=1, ensure_ascii=False, default=float)
     if a.sortie:
         Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
