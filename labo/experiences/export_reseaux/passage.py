@@ -17,10 +17,16 @@ LIMITES = np.array([0.0, -0.0, np.nan, np.inf, -np.inf, 5e-324, -5e-324, 2.22507
 FINIES = LIMITES[np.isfinite(LIMITES)]
 
 
-def entrees(rng, n: int, F: int, limites: float = 0.03) -> np.ndarray:
-    """n lignes de F variables d'echelles tres differentes. Un tiers sans cas limite, un tiers avec une part `limites` de cas limites, un tiers
+def allure(rng, F: int) -> tuple:
+    """Echelle et decalage de chaque variable : les memes pour l'entrainement et pour l'essai."""
+    return 10.0 ** rng.uniform(-4, 4, F), rng.uniform(-5, 5, F)
+
+
+def entrees(rng, n: int, F: int, limites: float = 0.03, forme: tuple | None = None) -> np.ndarray:
+    """n lignes de F variables d'echelles tres differentes (`forme` = allure). Un tiers sans cas limite, un tiers avec une part `limites` de cas limites, un tiers
     avec dix fois plus (au plus une valeur sur deux)."""
-    x = rng.standard_normal((n, F)) * 10.0 ** rng.uniform(-4, 4, F) + rng.uniform(-5, 5, F)
+    echelle, decalage = forme or allure(rng, F)
+    x = (rng.standard_normal((n, F)) + decalage) * echelle
     part = np.array([0.0, limites, min(10 * limites, 0.5)])[np.arange(n) * 3 // n]
     cases = rng.random((n, F)) < part[:, None]
     x[cases] = rng.choice(LIMITES, int(cases.sum()))

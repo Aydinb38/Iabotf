@@ -90,9 +90,10 @@ def _arbres(rng, x, y, chemin, graine):
 
 def lancer(travail: Path, noter=None) -> dict:
     rng = np.random.default_rng(passage.GRAINE + 4)
-    x = passage.entrees(rng, N + T - 1, F, 0.02)
+    forme = passage.allure(rng, F)
+    x = passage.entrees(rng, N + T - 1, F, 0.02, forme)
     x[~np.isfinite(x)] = np.nan                                     # regle 8 : jamais d'infini pour LightGBM
-    app = passage.entrees(rng, 20000, F, 0.01)
+    app = passage.entrees(rng, 20000, F, 0.01, forme)
     app[~np.isfinite(app)] = np.nan
     app[np.abs(app) > 1e17] = np.nan
     centre, echelle = apprendre_normalisation(app)

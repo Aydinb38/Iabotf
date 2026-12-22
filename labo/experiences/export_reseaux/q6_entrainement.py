@@ -40,10 +40,15 @@ def _lancer(cmd: list, nom: str) -> dict:
     """Un entrainement dans son propre processus, deux fils, derriere le verrou de la machine s'il est donne (VERROU_LOURD)."""
     env = os.environ | {k: str(FILS) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS")}
     verrou = os.environ.get("VERROU_LOURD")
-    r = subprocess.run((["flock", "-w", "3000", verrou] if verrou else []) + [str(c) for c in cmd], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
+    avant = ["flock", "-E", "99", "-w", "3000", verrou] if verrou else []
+    for _ in range(3):                                 # 99 : le verrou n'est pas venu en 3000 s ; on redemande, sans jamais passer outre
+        r = subprocess.run(avant + [str(c) for c in cmd], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
+        if r.returncode != 99:
+            break
     if r.returncode != 0:
         raise mt5.Echec(f"entrainement {nom} : code {r.returncode} {r.stderr[-1200:]}")
     e = json.loads(r.stdout.strip().splitlines()[-1])
+    e["charge_machine"] = round(os.getloadavg()[0], 1)       # la machine est partagee : une charge au-dessus de 4 allonge les durees
     print(f"   {nom} : une passe en {e['duree_d_une_passe_s']} s, {e['memoire_max_mo']} Mo", flush=True)
     return e
 

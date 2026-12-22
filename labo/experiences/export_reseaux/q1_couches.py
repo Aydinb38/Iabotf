@@ -13,7 +13,7 @@ from .exportateur import couches_au_hasard
 
 NV = 60                      # variables d'entree
 PROFONDEURS, LARGEURS = (1, 2, 3, 4, 5, 6), (8, 32, 64, 128, 256)
-N, N_LARGE = 200_000, 100_000          # vecteurs par activation ; 100 000 a 256 neurones (un passage dans MT5 reste sous cinq minutes)
+N, N_LARGE = 200_000, 60_000           # vecteurs par activation ; 60 000 a 256 neurones, soit 240 000 pour les quatre (passage sous cinq minutes)
 BRUTS = 20_000               # vecteurs aux valeurs extremes finies donnes sans normalisation
 GRANDS = ((6, 512), (3, 1024))         # au-dela de la mission : ou s'arrete la compilation ?
 N_GRANDS = 5_000
@@ -64,8 +64,9 @@ def _couche_mql5() -> str:
 
 
 def donnees(rng, n: int):
-    centre, echelle = apprendre_normalisation(passage.entrees(rng, 20000, NV, 0.01))
-    return passage.entrees(rng, n, NV), centre, echelle, rng.choice(passage.FINIES, (BRUTS, NV))
+    forme = passage.allure(rng, NV)
+    centre, echelle = apprendre_normalisation(passage.entrees(rng, 20000, NV, 0.0, forme))
+    return passage.entrees(rng, n, NV, forme=forme), centre, echelle, rng.choice(passage.FINIES, (BRUTS, NV))
 
 
 def lancer(travail: Path, noter=None) -> dict:
@@ -100,8 +101,18 @@ def lancer(travail: Path, noter=None) -> dict:
         e = res["ecritures"][f"{c}x{l}"] = {}
         for nom, autre, options in (("entree_par_entree", None, ()), ("neurone_par_neurone", PAR_NEURONE, ()), ("matrices_mql5", MATRICES, ()),
                                     ("entree_par_entree_avx2", None, ("/avx2",))):
-            e[nom] = r = passage.mesurer(f"r1e_{c}x{l}_{nom}", m, x[-N_ECRITURES:], centre, echelle, N_ECRITURES, travail, None, (0,),
-                                         (couche, autre) if autre else None, options)
+            try:
+                e[nom] = r = passage.mesurer(f"r1e_{c}x{l}_{nom}", m, x[-N_ECRITURES:], centre, echelle, N_ECRITURES, travail, None, (0,),
+                                             (couche, autre) if autre else None, options)
+            except mt5.Echec as err:
+                if nom != "matrices_mql5":
+                    raise
+                trouve = re.search(r"OpenBLAS[^\\\n]*", str(err))
+                if not trouve:
+                    raise
+                e[nom] = {"refus_de_mt5": trouve.group(0).strip()}      # le programme entier ne demarre pas
+                print(f"   ecriture {nom}, {c} x {l} : {e[nom]['refus_de_mt5']}", flush=True)
+                continue
             dire(f"ecriture {nom}, {c} x {l}", r)
     m = couches_au_hasard(rng, NV, [32, 32])
     for nom, (avant, apres, act) in CONTRE.items():

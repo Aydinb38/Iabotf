@@ -41,8 +41,9 @@ def lancer(travail: Path, noter=None) -> dict:
     for f, (fabrique, cas) in CAS.items():
         for c in cas:
             T, F, n = c[0], c[1], c[-1]
-            centre, echelle = apprendre_normalisation(passage.entrees(rng, 20000, F, 0.01))
-            x = passage.entrees(rng, n + T - 1, F, 0.01)
+            forme = passage.allure(rng, F)
+            centre, echelle = apprendre_normalisation(passage.entrees(rng, 20000, F, 0.0, forme))
+            x = passage.entrees(rng, n + T - 1, F, 0.01, forme)
             m = fabrique(rng, *c[:-1])
             r = passage.mesurer(f"r3_{f}_{nom_cas(c)}", m, x, centre, echelle, n, travail)
             res["familles"][f][nom_cas(c)] = r

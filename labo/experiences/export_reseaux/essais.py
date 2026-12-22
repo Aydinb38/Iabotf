@@ -172,7 +172,8 @@ def refaire(o, travail: Path, sortie: Path) -> int:
         try:
             r = fonctions[q](travail, noter)
             r.pop("en_cours", None)
-            rep[q] = r | {"date": time.strftime("%Y-%m-%d %H:%M"), "duree_s": round(time.time() - t0)}
+            rep[q] = r | {"date": time.strftime("%Y-%m-%d %H:%M"), "duree_s": round(time.time() - t0),
+                          "charge_machine": [round(v, 1) for v in os.getloadavg()]}
         except Exception as e:  # noqa: BLE001  (une question en panne ne doit pas empecher les autres ; elle est comptee et dite)
             pannes.append(q)
             print(f"  ESSAI NON TERMINE : {str(e)[:1500]}", flush=True)
