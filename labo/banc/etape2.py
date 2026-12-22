@@ -41,10 +41,13 @@ le témoin au hasard. Les données sont lues par morceaux de trois mois au plus,
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _dt
+import fcntl
 import hashlib
 import inspect
 import json
+import os
 import resource
 import sys
 import tempfile
@@ -122,7 +125,7 @@ def plis(sym: str, protocole: str) -> list[dict]:
             return [{"nom": "essai", "ajust": (_j("2019-08-01"), _j("2019-11-15")), "valid": (_j("2019-11-16"), _j("2019-12-31")),
                      "test": (_j("2020-01-01"), _j("2020-07-01"))}]
         return [{"nom": "essai", "ajust": (_j("2024-03-01"), _j("2024-06-15")), "valid": (_j("2024-06-16"), _j("2024-07-31")),
-                 "test": (_j("2024-08-01"), _j("2024-11-01"))}]
+                 "test": (_j("2024-08-01"), _j("2025-01-01"))}]         # au moins 100 journées : en dessous, aucun juge ne note
     if protocole == "court":
         for nom, v0, t0, t1 in (("2025T1", "2024-11-01", "2025-01-01", "2025-04-01"), ("2025T2", "2025-02-01", "2025-04-01", "2025-07-01"),
                                 ("2025T3", "2025-05-01", "2025-07-01", "2025-10-01"), ("2025T4", "2025-08-01", "2025-10-01", "2025-12-01")):
@@ -657,6 +660,63 @@ def calculer(sym: str, protocole: str, v: dict, fils: int, dossier: Path) -> tup
     return x["res"], {k: y[ordre] for k, y in x["dec"].items()}
 
 
+def _origine(sym: str, protocole: str, v: dict) -> str:
+    return f"banc {v['nom']} {sym} {protocole}"
+
+
+def _inscrire_la_grille(sym: str, protocole: str, v: dict, empreinte: str, tour: int | None) -> int:
+    """Toute la grille au compteur, une seule fois par empreinte (le compteur rend la ligne déjà écrite). Rend sa taille."""
+    n = taille_de_grille(v)
+    essais.noter(ETAPE, _origine(sym, protocole, v), n, empreinte=empreinte, tour=tour)
+    return n
+
+
+def _inscrire_les_sharpes(sym: str, protocole: str, v: dict, res: dict, tour: int | None) -> None:
+    """La ligne des Sharpe d'un banc fini, une seule fois aussi."""
+    if res["sharpes_des_reglages"]:
+        essais.noter(ETAPE, f"{_origine(sym, protocole, v)} : Sharpe des {res['n_reglages_essayes']} réglages", 1, sharpes=res["sharpes_des_reglages"],
+                     jours=res["hors_echantillon"]["n_jours"] or None, tour=tour,
+                     empreinte=hashlib.sha256(f"{res['empreinte_essai']}|{res['sha256_proposees']}".encode()).hexdigest())
+
+
+@contextlib.contextmanager
+def seul_sur_le_banc(nom_variante: str, sym: str, protocole: str, attendre: bool = True):
+    """Un seul programme à la fois calcule un banc donné. Rend vrai quand la place est prise ; faux si un autre programme y
+    travaille et que `attendre` est faux. Le verrou porte sur le dossier de la recette et tombe tout seul si le programme est tué."""
+    dossier = chemins(nom_variante, sym, protocole)["recette"].parent
+    dossier.mkdir(parents=True, exist_ok=True)
+    f = os.open(dossier, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | (0 if attendre else fcntl.LOCK_NB))
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
+    finally:
+        os.close(f)
+
+
+def banc_fini(sym: str, protocole: str, v: dict, fils: int, tour: int) -> dict | None:
+    """Rapport d'un banc déjà fini pendant CE tour (avant une coupure, ou par un second programme) ; None s'il est à faire.
+
+    Il n'est relu que si rien n'a changé : variante, code, juges et données (`empreinte_essai`), nombre de fils, décisions, recette et
+    chacun de ses modèles. Ses deux lignes du compteur sont redemandées : déjà là, elles ne sont pas comptées deux fois."""
+    ch = chemins(v["nom"], sym, protocole)
+    res = _lire(ch["rapport"])
+    if not res or res.get("tour") != tour or res.get("fils") != fils or res.get("empreinte_essai") != empreinte_essai(sym, protocole, v):
+        return None
+    try:
+        if _sha256(ch["proposees"]) != res["sha256_proposees"]:
+            return None
+        recettes.exiger_intacte(ch["recette"], res["sha256_recette"])
+    except (OSError, ValueError, KeyError):
+        return None
+    _inscrire_la_grille(sym, protocole, v, res["empreinte_essai"], tour)
+    _inscrire_les_sharpes(sym, protocole, v, res, tour)
+    return res
+
+
 def banc(sym: str, protocole: str, v: dict, fils: int = 2, tour: int | None = None) -> dict:
     """Lance la variante sur un indice ; écrit le rapport et les décisions prises sur les journées de test.
 
@@ -666,21 +726,19 @@ def banc(sym: str, protocole: str, v: dict, fils: int = 2, tour: int | None = No
     if protocole == "essai" and essais.JOURNAL.resolve() == VRAI_COMPTEUR.resolve():
         raise ValueError("le protocole « essai » ne sert qu'à la mise au point : ses chiffres n'entrent pas dans le vrai compteur des "
                          "essais ; le lancer dans un bac à sable (python3 -m labo.banc.essais_banc --reel)")
-    n, empreinte, origine = taille_de_grille(v), empreinte_essai(sym, protocole, v), f"banc {v['nom']} {sym} {protocole}"
-    essais.noter(ETAPE, origine, n, empreinte=empreinte, tour=tour)
+    empreinte = empreinte_essai(sym, protocole, v)
+    n = _inscrire_la_grille(sym, protocole, v, empreinte, tour)
     ch = chemins(v["nom"], sym, protocole)
     ch["rapport"].parent.mkdir(parents=True, exist_ok=True)
     res, dec = calculer(sym, protocole, v, fils, ch["recette"].parent)
     if res["n_reglages_essayes"] != n:
-        raise RuntimeError(f"{origine} : {res['n_reglages_essayes']} réglages essayés, {n} inscrits au compteur")
+        raise RuntimeError(f"{_origine(sym, protocole, v)} : {res['n_reglages_essayes']} réglages essayés, {n} inscrits au compteur")
     np.savez_compressed(ch["proposees"], **dec)
     res.update({"variante": v, "sha256_variante": empreinte_variante(v), "sha256_code": empreinte_du_code(),
                 "sha256_proposees": _sha256(ch["proposees"]), "recette": str(ch["recette"].relative_to(RACINE)),
                 "sha256_recette": _sha256(ch["recette"]), "fils": int(fils), "mois_lus": list(mois_a_lire(sym, protocole)), "n_decisions": int(dec["t_dec"].shape[0]),
-                "empreinte_juges": empreintes.empreinte_globale(), "empreinte_essai": empreinte, "temps_calcul_s": round(time.time() - t0, 1)})
-    if res["sharpes_des_reglages"]:
-        essais.noter(ETAPE, f"{origine} : Sharpe des {n} réglages", 1, sharpes=res["sharpes_des_reglages"], jours=res["hors_echantillon"]["n_jours"] or None,
-                     empreinte=hashlib.sha256(f"{empreinte}|{res['sha256_proposees']}".encode()).hexdigest(), tour=tour)
+                "empreinte_juges": empreintes.empreinte_globale(), "empreinte_essai": empreinte, "tour": tour, "temps_calcul_s": round(time.time() - t0, 1)})
+    _inscrire_les_sharpes(sym, protocole, v, res, tour)
     _ecrire(ch["rapport"], res)
     return res
 

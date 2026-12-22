@@ -1,6 +1,6 @@
 """Pièces d'un champion du banc : tout ce que les juges de la porte demandent, fabriqué en une commande.
 
-    python3 -m labo.banc.pieces USTEC --variante NOM --protocole long [--seulement ETAPE ...] [--apprentissage] [--fils 1]
+    python3 -m labo.banc.pieces USTEC --variante NOM --protocole long [--seulement ETAPE ...] [--apprentissage [--pause-apres S]] [--fils 1]
     python3 -m labo.banc.pieces USTEC --variante NOM --protocole essai --bac-a-sable DOSSIER          (répétition)
 
 Le banc et la liste officielle de la variante doivent exister (labo/banc/etape2.py ; dans un bac à sable, l'étape « banc » les fait).
@@ -23,7 +23,8 @@ Avant chaque étape, le rapport du banc, ses décisions et sa recette doivent ê
 
 Code retour. 0 : toutes les pièces sont faites et chaque juge a pu juger, même si sa réponse est non (« ne bat pas le hasard ») ; ces
 réponses sont nommées. 1 : une étape est EN PANNE, nommée avec sa raison : elle a planté, un juge a refusé l'entrée ou n'a pas reconnu
-la liste ou les décisions, le générateur ou la relance ne redonnent pas la liste (`panne`, aussi dans pieces.json).
+la liste ou les décisions, le générateur ou la relance ne redonnent pas la liste (`panne`, aussi dans pieces.json). 5 : en pause.
+Chaque étape écrit aussi sa durée et sa mémoire au plus haut, programmes lancés par le juge compris (`memoire_go`).
 
 Les réglages voisins. Le champion est une marche en avant : son trade, sa sévérité et son modèle changent d'un pli à l'autre. Ses
 réglages sont donc écrits en deux groupes dans config_champion.json :
@@ -31,7 +32,9 @@ réglages sont donc écrits en deux groupes dans config_champion.json :
     l'objectif, le stop, la durée et l'exigence (le seuil de note, s'il y a un modèle). La liste du voisin vient du générateur ;
   - ceux de l'apprentissage et du choix (`modele`, `selection`), avec --apprentissage : tout le banc est refait pour chaque voisin,
     sans rien inscrire au compteur (un voisin n'est jamais candidat : il ne sert qu'à juger le champion), avec le nombre de fils
-    du banc jugé et non celui de la commande : un autre nombre de fils changerait aussi le modèle.
+    du banc jugé et non celui de la commande : un autre nombre de fils changerait aussi le modèle. C'est long (deux bancs entiers par
+    réglage) : chaque voisin appris est gardé dans voisins_appris/ avec son empreinte, et une commande coupée puis relancée ne refait que
+    ceux qui manquent. --pause-apres SECONDES s'arrête d'elle-même après le voisin en cours (code 5) : relancer la même commande.
 Un réglage dont les deux voisins donnent exactement les gains du champion n'a pas d'effet : le juge demande de le retirer de la
 configuration ; il est alors nommé dans pieces.json (`reglages_sans_effet`).
 """
@@ -40,7 +43,9 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as _dt
+import hashlib
 import json
+import resource
 import shutil
 import subprocess
 import sys
@@ -58,6 +63,7 @@ from labo.banc import etape2, generateur, modele, zones  # noqa: E402
 from outils import boucle, empreintes, essais, scelle, score  # noqa: E402
 
 ETAPES = ("generateur", "voisins", "temoin", "causalite", "rejeu", "stabilite", "relances")
+PAUSE = 5                                            # code retour d'une étape qui s'est arrêtée d'elle-même
 REPETITION = ("banc", *ETAPES, "reproduction")
 ELAN_CIVIL = 38                                      # jours civils avant chaque mois : au moins l'élan du générateur
 SUITE = 5
@@ -79,6 +85,10 @@ def installer(bac: Path) -> None:
         registre.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(scelle.REGISTRE, registre)
     scelle.REGISTRE = registre
+
+
+class EnPause(Exception):
+    """Le temps demandé est passé : ce qui est fait est gardé, la même commande continue."""
 
 
 class Champion:
@@ -202,27 +212,46 @@ def _voisins_du_jeu(c: Champion, config: dict) -> list[dict]:
     return [x | {"liste": listes[x["etiquette"]][1]} for x in lignes]
 
 
-def _voisins_de_l_apprentissage(c: Champion, config: dict) -> list[dict]:
+def _voisin_appris(c: Champion, etiquette: str, v: dict, fils: int) -> tuple:
+    """(liste d'ordres du voisin, vrai s'il vient d'être appris). Une liste gardée n'est relue que si elle a été faite avec les mêmes
+    variante, code, juges, données et fils, et si son fichier n'a pas changé."""
+    chemin = c.dossier / "voisins_appris" / f"{etiquette}.parquet"
+    fiche, empreinte = etape2._lire(chemin.with_suffix(".json")) or {}, hashlib.sha256(f"{etape2.empreinte_essai(c.sym, c.protocole, v)}|{fils}".encode()).hexdigest()
+    if fiche.get("empreinte") == empreinte and chemin.is_file() and etape2._sha256(chemin) == fiche["sha256"]:
+        return score.lire_table(chemin), False
+    with tempfile.TemporaryDirectory(prefix="scalpia_voisin_") as tmp:
+        _, dec = etape2.calculer(c.sym, c.protocole, v, fils, Path(tmp))
+    liste, _, _ = etape2.table_officielle(c.sym, dec, c.periode, "pièces : réglages voisins")
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    liste.to_parquet(chemin, index=False)
+    etape2._ecrire(chemin.with_suffix(".json"), {"empreinte": empreinte, "sha256": etape2._sha256(chemin), "ordres": len(liste)})
+    return liste, True
+
+
+def _voisins_de_l_apprentissage(c: Champion, config: dict, pause_apres: float | None = None) -> list[dict]:
     lignes, noms, fils = [], {y: x for x, y in SANS_CHIFFRE.items()}, c.fils_du_banc()
+    total, t0, appris = 2 * sum(not isinstance(x, str) for g in ("selection", "modele") for x in config.get(g, {}).values()), time.time(), 0
     for groupe in ("selection", "modele"):
         for nom, x in config.get(groupe, {}).items():
             if isinstance(x, str):
                 continue
             for i, y in enumerate(valeurs_voisines(x)):
+                if pause_apres is not None and appris and time.time() - t0 >= pause_apres:
+                    raise EnPause(f"{len(lignes)} voisins de l'apprentissage gardés sur {total} : relancer la même commande")
                 v = copy.deepcopy(c.v)
                 v.setdefault(groupe, {})[noms.get(nom, nom)] = y
-                etiquette = f"{nom}_{'bas' if i == 0 else 'haut'}"
-                with tempfile.TemporaryDirectory(prefix="scalpia_voisin_") as tmp:
-                    _, dec = etape2.calculer(c.sym, c.protocole, v, fils, Path(tmp))
-                liste, _, _ = etape2.table_officielle(c.sym, dec, c.periode, "pièces : réglages voisins")
+                etiquette, t1 = f"{nom}_{'bas' if i == 0 else 'haut'}", time.time()
+                liste, neuf = _voisin_appris(c, etiquette, v, fils)
+                appris += neuf
                 lignes.append({"parametre": f"{groupe}.{nom}", "valeur": y, "etiquette": etiquette, "liste": liste})
-                print(f"  voisin {groupe}.{nom} = {y} : {len(liste)} ordres", flush=True)
+                print(f"  voisin {groupe}.{nom} = {y} : {len(liste)} ordres" + (f" ({time.time() - t1:.0f} s)" if neuf else " (relu)"), flush=True)
     return lignes
 
 
-def faire_voisins(c: Champion, apprentissage: bool) -> dict:
+def faire_voisins(c: Champion, apprentissage: bool, pause_apres: float | None = None) -> dict:
     config = config_du_champion(c, apprentissage)
-    lignes = _voisins_du_jeu(c, config) + (_voisins_de_l_apprentissage(c, config) if apprentissage else [])
+    appris = _voisins_de_l_apprentissage(c, config, pause_apres) if apprentissage else []       # d'abord : c'est ce qui se fait en plusieurs fois
+    lignes = _voisins_du_jeu(c, config) + appris
     levier = score.levier_du_compte(c.sym)
 
     def gains(table) -> np.ndarray:
@@ -255,8 +284,9 @@ def faire_voisins(c: Champion, apprentissage: bool) -> dict:
 # ------------------------------------------------------------------ juges
 def faire_temoin(c: Champion) -> dict:
     from outils import temoin
-    r = temoin.juger_fichiers(c.sym, c.periode, c.ch["decisions"], c.ch["table"], c.n_tirages, n_variantes=max(1, essais.compte(etape2.ETAPE)["n_variantes"]))
-    return c.ecrire("temoin.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+    comptees = max(int(essais.compte(etape2.ETAPE)["n_essais"]), int(essais.nombre_variantes(etape2.ETAPE)))      # comme la commande du juge
+    r = temoin.juger_fichiers(c.sym, c.periode, c.ch["decisions"], c.ch["table"], c.n_tirages, n_variantes=max(1, comptees))
+    return c.ecrire("temoin.json", r | {"etape": etape2.ETAPE, "essais_comptes_a_l_etape": comptees, "empreinte_juges": empreintes.empreinte_globale()})
 
 
 def faire_causalite(c: Champion) -> dict:
@@ -266,13 +296,13 @@ def faire_causalite(c: Champion) -> dict:
     if c.dans_un_bac:
         sys.path.insert(0, str(dossier))
     r = causalite.juger_fichiers(nom, c.sym, c.periode, c.ch["decisions"], c.ch["table"])
-    return c.ecrire("causalite.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+    return c.ecrire("causalite.json", r | {"etape": etape2.ETAPE, "empreinte_juges": empreintes.empreinte_globale()})
 
 
 def faire_rejeu(c: Champion) -> dict:
     from outils import rejouer_ticks
     r, table = rejouer_ticks.juger_fichiers(c.sym, c.periode, c.ch["decisions"], c.ch["table"])
-    c.ecrire("rejeu_ticks.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+    c.ecrire("rejeu_ticks.json", r | {"etape": etape2.ETAPE, "empreinte_juges": empreintes.empreinte_globale()})
     if len(table):
         table.to_parquet(c.dossier / "liste_au_tick.parquet", index=False)
     return r
@@ -329,13 +359,18 @@ def faire_reproduction(c: Champion) -> dict:
 def en_clair(etape: str, r: dict) -> dict:
     """L'essentiel de chaque réponse, pour pieces.json et l'écran."""
     cles = {"generateur": ("memes_decisions_au_bit_pres", "meme_liste_d_ordres", "decisions", "ecarts"),
-            "temoin": ("bat_le_hasard", "p_valeur", "memes_ordres_que_le_champion", "score_strategie", "raison", "raisons"),
+            "temoin": ("bat_le_hasard", "p_valeur", "memes_ordres_que_le_champion", "score_strategie", "n_variantes", "seuil_corrige", "ordres_strategie",
+                       "trades_strategie", "raison", "raisons"),
             "causalite": ("causal", "memes_decisions_que_le_champion", "n_coupes", "essais", "n_ecarts", "raison"),
             "rejeu": ("tient_au_tick", "memes_ordres_que_le_champion", "score_rapide", "score_au_tick", "raisons"),
             "reproduction": ("identique", "n_ecarts", "raison", "erreur", "duree_s")}
     if etape == "stabilite":
         return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "controle": r["controle"].get("raison"),
                 "voisins": {k: r["voisins"].get(k) for k in ("ok", "raison", "n_voisins", "reglages_sans_les_deux_cotes", "reglages_qui_ne_tiennent_pas", "voisins_invalides", "voisins_perdants")}}
+    if etape == "temoin":                                                  # « trades_moyens » ne se compare à rien (outils/temoin.py)
+        return {k: r.get(k) for k in cles[etape]} | {"ordres_moyens_des_temoins": {t: (r.get(t) or {}).get("ordres_moyens") for t in ("jour_et_sens", "jour_seul")}}
+    if etape == "reproduction":
+        return {k: r.get(k) for k in cles[etape]} | {"compare_a": [x.get("compare_a") for x in r.get("fichiers") or []]}
     return {k: r.get(k) for k in cles[etape]} if etape in cles else r
 
 
@@ -362,7 +397,12 @@ def panne(etape: str, r: dict) -> str | None:
     return None
 
 
-def faire(c: Champion, etape: str, apprentissage: bool = False) -> dict:
+def _memoire_go() -> float:
+    """Mémoire au plus haut de ce programme ou du plus gros programme qu'il a lancé (Go)."""
+    return round(max(resource.getrusage(x).ru_maxrss for x in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)) / 1e6, 2)
+
+
+def faire(c: Champion, etape: str, apprentissage: bool = False, pause_apres: float | None = None) -> dict:
     t0 = time.time()
     resume = etape2._lire(c.dossier / "pieces.json") or {"symbole": c.sym, "variante": c.v["nom"], "protocole": c.protocole, "etapes": {}}
     resume["etapes"][etape] = {"panne": "étape commencée, jamais finie"}       # si elle plante, l'ancienne réponse ne reste pas
@@ -371,8 +411,13 @@ def faire(c: Champion, etape: str, apprentissage: bool = False) -> dict:
         etape2.rapport_a_jour(c.sym, c.protocole, c.v)
     f = {"banc": faire_banc, "generateur": faire_generateur, "temoin": faire_temoin, "causalite": faire_causalite, "rejeu": faire_rejeu,
          "stabilite": faire_stabilite, "relances": faire_relances, "reproduction": faire_reproduction}
-    r = en_clair(etape, faire_voisins(c, apprentissage) if etape == "voisins" else f[etape](c))
-    r |= {"panne": panne(etape, r), "duree_s": round(time.time() - t0, 1)}
+    try:
+        r = en_clair(etape, faire_voisins(c, apprentissage, pause_apres) if etape == "voisins" else f[etape](c))
+    except EnPause as e:
+        r = {"en_pause": str(e), "panne": f"en pause : {e}"}
+    else:
+        r["panne"] = panne(etape, r)
+    r |= {"duree_s": round(time.time() - t0, 1), "memoire_go": _memoire_go()}
     resume["etapes"][etape] = r
     c.ecrire("pieces.json", resume)
     print(json.dumps({"etape": etape, **r}, ensure_ascii=False, default=float), flush=True)
@@ -387,6 +432,7 @@ def main() -> int:
     p.add_argument("--seulement", nargs="+", default=None, choices=REPETITION, help="étapes à faire (toutes par défaut, dans l'ordre)")
     p.add_argument("--apprentissage", action="store_true", help="voisins : aussi ceux des réglages de l'apprentissage (banc refait à chaque fois)")
     p.add_argument("--fils", type=int, default=1, help="étape « banc » seulement : les voisins et la relance prennent les fils du banc jugé")
+    p.add_argument("--pause-apres", type=float, default=None, metavar="SECONDES", help="voisins de l'apprentissage : ne plus en commencer après cette durée")
     p.add_argument("--bac-a-sable", default=None, metavar="DOSSIER", help="répétition : rapports et journaux dans ce dossier")
     a = p.parse_args()
     if a.bac_a_sable:
@@ -396,12 +442,18 @@ def main() -> int:
     etapes = a.seulement or (REPETITION if a.bac_a_sable else ETAPES)
     c = Champion(a.symbole, a.protocole, etape2.lire_variante(a.variante), a.fils)
     if len(etapes) == 1:
-        return 1 if faire(c, etapes[0], a.apprentissage)["panne"] else 0
+        r = faire(c, etapes[0], a.apprentissage, a.pause_apres)
+        return PAUSE if "en_pause" in r else 1 if r["panne"] else 0
     base = [x for x in sys.argv[1:]]
     if "--seulement" in base:                                              # les étapes sont redonnées une à une
         i = base.index("--seulement")
         base = base[:i] + base[i + 1 + len(a.seulement):]
-    codes = {e: subprocess.run([sys.executable, "-m", "labo.banc.pieces", *base, "--seulement", e], cwd=RACINE).returncode for e in etapes}
+    codes = {}
+    for e in etapes:
+        codes[e] = subprocess.run([sys.executable, "-m", "labo.banc.pieces", *base, "--seulement", e], cwd=RACINE).returncode
+        if codes[e] == PAUSE:                                              # la suite a besoin de cette étape entière
+            print(f"EN PAUSE à l'étape {e} : relancer avec --seulement {' '.join(etapes[etapes.index(e):])}")
+            return PAUSE
     code, texte = bilan(codes, (etape2._lire(c.dossier / "pieces.json") or {}).get("etapes", {}))
     print(texte)
     return code

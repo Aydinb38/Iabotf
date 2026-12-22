@@ -148,6 +148,15 @@ def lire(chemin: Path, sha256: str | None = None) -> dict:
     return rec
 
 
+def exiger_intacte(chemin: Path, sha256: str) -> dict:
+    """Recette relue, avec l'empreinte de TOUS ses fichiers de modèle : ValueError ou OSError si l'un manque ou a changé."""
+    rec = lire(chemin, sha256)
+    for nom, voulu in rec["fichiers"].items():
+        if empreinte(Path(chemin).parent / nom) != voulu:
+            raise ValueError(f"modèle changé depuis l'écriture de la recette : {nom}")
+    return rec
+
+
 def modeles_du_pli(dossier: Path, rec: dict, jeu: dict) -> list:
     """Modèles d'un pli, relus par `open` et contrôlés par leur empreinte."""
     res = []
