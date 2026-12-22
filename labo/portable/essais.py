@@ -58,7 +58,7 @@ def mesures_attendues(parties) -> list:
     bougies = [f"laboratoire contre Python, {k}" for k in BRUTES_LABO] + [f"Python contre MQL5, {k}" for k in (*BRUTES, "decision t", "decision o", "comptes")]
     bougies += [f"seconde ecriture contre Python, {k}" for k in ("t", "n", "hau", "bai", "sm", "sx", "sd")]
     if "ticks" in parties:
-        r += [("ticks", ("egalites", k)) for k in bougies]
+        r += [("ticks", ("egalites", k)) for k in bougies] + [("ticks", ("depart_quelconque", "a_partir_de_la_troisieme"))]
     if "vrais" in parties:
         for sym, _, _ in essai_bougies.VRAIS:
             r += [("vrais", (sym, "egalites", k)) for k in [*bougies, *(f"laboratoire contre Python mois par mois, {k}" for k in BRUTES_LABO)]]
@@ -205,6 +205,8 @@ def refaire(o, demandees, travail: Path) -> int:
         for sym, mois, autre in essai_bougies.VRAIS:     # le verrou est rendu entre deux indices
             with verrou(o.verrou):
                 r[sym] = essai_bougies.vrai_indice(sym, mois, autre, travail)
+        with verrou(o.verrou):
+            r["filtre_du_laboratoire_sur_toute_la_zone_de_recherche"] = essai_bougies.frequence_des_pics()
         return r
     faire = {"heures": lambda: essai_heures.lancer(travail), "variables": lambda: essai_variables.lancer(travail),
              "ticks": lambda: essai_bougies.fabriques(travail), "vrais": vrais, "annees": annees, "vitesse": essai_long.vitesse}

@@ -17,8 +17,9 @@ from .primitives import BRUTES, Serie, serie
 
 GRAINE = 20270102
 ECHELLE = 100.0
-# trois indices, deux mois chacun, zone de recherche ; second indice : celui dont les variables « autre » se servent
-VRAIS = (("USTEC", ((2024, 3), (2024, 4)), "US500"), ("DE30", ((2023, 10), (2023, 11)), "USTEC"), ("AUS200", ((2022, 9), (2022, 10)), "US500"))
+# trois indices, deux mois chacun, zone de recherche ; second indice : celui dont les variables « autre » se servent. Mois choisis parce
+# qu'ils sont difficiles : doublons et forte agitation (USTEC), changements d'heure decales (DE30), pics retires par le laboratoire (AUS200)
+VRAIS = (("USTEC", ((2024, 7), (2024, 8)), "US500"), ("DE30", ((2023, 10), (2023, 11)), "USTEC"), ("AUS200", ((2020, 3), (2020, 4)), "US500"))
 COLONNES_BOUGIES = 11
 
 PROGRAMME = LIRE_SERIES + r"""
@@ -253,6 +254,48 @@ MUTATIONS = {"plus haut du milieu au tick (pas celui de la seconde)": ("        
              "minute comptee en temps ecoule": ("t[i] // 60000 if valable", "(t[i] - 1) // 60000 if valable")}
 
 
+def depart_quelconque(t, bid, ask, entier: dict, n: int = 400) -> dict:
+    """Le robot commence a recevoir les ticks n'importe ou : a partir de quelle bougie retrouve-t-il celles du laboratoire ? La premiere est
+    incomplete ; la deuxieme peut dependre d'un tick recu avant le depart (jugement d'un pic) ; les suivantes doivent etre identiques."""
+    g = np.random.default_rng([GRAINE, 1])
+    deuxieme, suite = 0, {"valeurs": 0, "differentes": 0, "identique": True}
+    for i in g.integers(0, t.size - 1000, n):
+        fin = min(t.size, int(i) + 20_000)
+        b = bougies.depuis_ticks(t[i:fin], bid[i:fin], ask[i:fin], ECHELLE, fermer=False)[0]
+        if len(b["t"]) < 3:
+            continue
+        a = int(np.searchsorted(entier["t"], b["t"][0]))
+        k = len(b["t"])
+        meme = np.ones(k, bool)
+        for c in BRUTES:
+            x = np.zeros(k, entier[c].dtype)
+            x[:max(0, len(entier[c][a:a + k]))] = entier[c][a:a + k]
+            meme &= x == b[c]
+        deuxieme += int(not meme[1])
+        suite["valeurs"] += k - 2
+        suite["differentes"] += int((~meme[2:]).sum())
+    suite["identique"] = suite["differentes"] == 0
+    return {"departs": n, "deuxieme_bougie_differente": deuxieme, "a_partir_de_la_troisieme": suite}
+
+
+def frequence_des_pics() -> dict:
+    """Ce que le filtre du laboratoire a retire sur toute la zone de recherche, d'apres les fiches de qualite des mois (comptes seulement)."""
+    from labo.donnees import acces
+    r = {}
+    for sym in acces.symboles():
+        n = {"mois": 0, "ticks_gardes": 0, "pics_retires": 0, "doublons_exacts": 0, "spread_invalide": 0, "echelles": []}
+        for y in range(2019, 2026):
+            for m in range(1, 13 if y < 2025 else 12):
+                f = acces.meta_mois(sym, y, m)
+                if f and not f.get("vide"):
+                    n["mois"] += 1
+                    for k in ("ticks_gardes", "pics_retires", "doublons_exacts", "spread_invalide"):
+                        n[k] += int(f[k])
+                    n["echelles"] = sorted({*n["echelles"], f["echelle"]})
+        r[sym] = n
+    return r
+
+
 def fabriques(travail: Path) -> dict:
     from .primitives import vide
     t, bid, ask = ticks_fabriques()
@@ -268,7 +311,8 @@ def fabriques(travail: Path) -> dict:
         faux = mutation.module(bougies, avant, apres)
         b, d, _ = faux.depuis_ticks(t, bid, ask, ECHELLE)
         vus[nom] = sum(m["differentes"] for m in comparer_bougies(b, mq).values()) + (len(d["t"]) != len(dmq["t"]))
-    return {"graine": GRAINE, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes, "mt5": mesures, "egalites": juges, "contre_epreuves": vus}
+    return {"graine": GRAINE, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes, "mt5": mesures, "egalites": juges, "contre_epreuves": vus,
+            "depart_quelconque": depart_quelconque(t, bid, ask, py)}
 
 
 def lancer_vrais(travail: Path) -> dict:
