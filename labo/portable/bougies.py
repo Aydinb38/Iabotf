@@ -1,0 +1,147 @@
+"""Les bougies d'une minute, reconstruites tick par tick comme le fera le robot. Jumeau MQL5 : Bougies.mqh.
+
+Ce que fait le laboratoire (labo/donnees/convertir.py puis labo/barres.py), et donc ce que fait ce fichier :
+  - un tick au spread nul ou negatif, un doublon exact du tick precedent et un pic isole (il s'ecarte de plus de 0,3 % du tick d'avant
+    ET du tick d'apres, qui se ressemblent) ne comptent pas ; pour juger un pic il faut le tick suivant : un tick attend donc le suivant ;
+  - les prix sont des entiers (centiemes de point) ; prix milieu = (bid + ask) / 2 ;
+  - ATTENTION : le plus haut d'une SECONDE est (plus grand bid + plus grand ask) / 2, meme si ces deux prix ne sont pas arrives ensemble ;
+    le plus haut de la minute est le plus grand de ces hauts de seconde (de meme pour le plus bas) ;
+  - une bougie n'existe que si un tick garde est arrive dans la minute.
+
+QUAND UNE BOUGIE EST-ELLE FINIE ? A l'arrivee du premier tick valable (spread positif, pas un doublon) d'une minute suivante : ce tick est
+aussi l'instant de decision, et son prix milieu est l'ouverture o[j] de la nouvelle bougie. C'est la convention du laboratoire (decision a
+l'ouverture de la bougie suivante, connaissant les bougies d'avant). Jamais d'horloge, jamais de bougie finie « parce que l'heure tourne ».
+
+Avec chaque bougie : n ticks gardes ; hau et bai, nombre de fois ou le prix milieu a monte ou baisse d'un tick au suivant DANS la minute (le
+premier tick n'est compare a rien : la bougie ne depend que de ses propres ticks) ; sm, sx, sd spread moyen, plus grand, dernier (points).
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from numba import njit
+
+from .primitives import BRUTES
+
+SEUIL_PIC = 0.003
+PIC_MAX_MS = 120000
+COMPTES = ("doublons", "spreads_invalides", "pics", "desordre")
+
+
+@njit(error_model="numpy")
+def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, X):
+    """B (m, 4) entiers t n hau bai ; P (m, 7) prix o h l c et spreads sm sx sd ; D, Q minutes et prix (x 2 x echelle) des decisions ;
+    X comptes. Rend (nombre de bougies, nombre de decisions)."""
+    a_brut, bt, bb, ba, bgarde = False, 0, 0.0, 0.0, False                # dernier tick recu
+    a_attente, at, ab, aa = False, 0, 0.0, 0.0                            # tick qui attend le suivant
+    a_prec, pt, pm = False, 0, 0.0                                        # dernier tick garde
+    minute, seconde, derniere_minute = -1, -1, -1
+    so = sh = sl = sc = bh = ah = bl = al = 0
+    n = hau = bai = som = smax = sder = 0
+    nb = nd = 0
+    double_echelle = 2.0 * echelle
+    N = t.shape[0]
+    for i in range(N + 1):
+        fin = i == N
+        if fin and not fermer:
+            break
+        valable = False
+        if not fin:
+            if a_brut and t[i] < bt:                                      # jamais dans les fichiers du laboratoire (ils sont tries)
+                X[3] += 1
+                continue
+            garde = ask[i] > bid[i] and bid[i] > 0.0
+            if not garde:
+                X[1] += 1
+            if a_brut and t[i] == bt and bid[i] == bb and ask[i] == ba and bgarde:
+                if garde:
+                    X[0] += 1
+                garde = False
+            a_brut, bt, bb, ba, bgarde = True, t[i], bid[i], ask[i], garde
+            valable = garde
+        if a_attente and (valable or fin):
+            pic = False
+            m1 = 0.5 * (ab + aa)
+            if a_prec and valable:
+                m2 = 0.5 * (bid[i] + ask[i])
+                d1 = abs(m1 - pm) / pm
+                d2 = abs(m1 - m2) / m2
+                d02 = abs(m2 - pm) / pm
+                pic = d1 > SEUIL_PIC and d2 > SEUIL_PIC and d02 < 0.25 * (d1 if d1 < d2 else d2) and t[i] - pt < PIC_MAX_MS
+            if pic:
+                X[2] += 1
+            else:
+                a_prec, pt, pm = True, at, m1
+                b = int(math.floor(ab * echelle + 0.5))                   # --- le tick entre dans sa bougie
+                a = int(math.floor(aa * echelle + 0.5))
+                s = at // 1000
+                if minute < 0:
+                    minute = s // 60
+                    so = sh = sl = a + b
+                    n = hau = bai = som = smax = 0
+                    seconde = -1
+                if s != seconde:
+                    if seconde >= 0:
+                        sh = bh + ah if bh + ah > sh else sh
+                        sl = bl + al if bl + al < sl else sl
+                    seconde = s
+                    bh = bl = b
+                    ah = al = a
+                else:
+                    bh = b if b > bh else bh
+                    ah = a if a > ah else ah
+                    bl = b if b < bl else bl
+                    al = a if a < al else al
+                if n > 0:
+                    if a + b > sc:
+                        hau += 1
+                    elif a + b < sc:
+                        bai += 1
+                sc = a + b
+                n += 1
+                sder = a - b
+                som += sder
+                smax = sder if sder > smax else smax
+        if valable:
+            a_attente, at, ab, aa = True, t[i], bid[i], ask[i]
+        nouvelle = t[i] // 60000 if valable else -1
+        if minute >= 0 and (fin or (valable and nouvelle != minute)):     # --- la bougie est finie
+            sh = bh + ah if bh + ah > sh else sh
+            sl = bl + al if bl + al < sl else sl
+            B[nb, 0], B[nb, 1], B[nb, 2], B[nb, 3] = minute * 60, n, hau, bai
+            P[nb, 0], P[nb, 1], P[nb, 2], P[nb, 3] = so / double_echelle, sh / double_echelle, sl / double_echelle, sc / double_echelle
+            P[nb, 4], P[nb, 5], P[nb, 6] = som / (n * echelle), smax / echelle, sder / echelle
+            nb += 1
+            minute = -1
+        if valable and nouvelle != derniere_minute:                       # --- instant de decision
+            derniere_minute = nouvelle
+            D[nd] = nouvelle * 60
+            Q[nd] = int(math.floor(bid[i] * echelle + 0.5)) + int(math.floor(ask[i] * echelle + 0.5))
+            nd += 1
+    return nb, nd
+
+
+def depuis_ticks(t_ms, bid, ask, echelle: float = 100.0, fermer: bool = True, fonction=_reconstruire):
+    """(bougies : colonnes BRUTES ; decisions : minute et prix milieu du premier tick valable de chaque minute ; comptes)."""
+    t_ms = np.ascontiguousarray(t_ms, np.int64)
+    m = int((np.diff(t_ms // 60000) != 0).sum()) + 2 if t_ms.size else 1
+    B, P, D, Q, X = np.zeros((m, 4), np.int64), np.zeros((m, 7)), np.zeros(m, np.int64), np.zeros(m, np.int64), np.zeros(4, np.int64)
+    nb, nd = fonction(t_ms, np.ascontiguousarray(bid, np.float64), np.ascontiguousarray(ask, np.float64), float(echelle), fermer, B, P, D, Q, X)
+    b = {k: B[:nb, i].copy() for i, k in enumerate(("t", "n", "hau", "bai"))} | {k: P[:nb, i].copy() for i, k in enumerate(("o", "h", "l", "c", "sm", "sx", "sd"))}
+    return {k: b[k] for k in BRUTES}, {"t": D[:nd].copy(), "o": Q[:nd] / (2.0 * echelle)}, dict(zip(COMPTES, map(int, X)))
+
+
+def assembler(morceaux: list) -> dict:
+    return {k: np.concatenate([m[k] for m in morceaux]) for k in BRUTES}
+
+
+def du_laboratoire(sym: str, mois: list, motif: str = "") -> dict:
+    """Bougies completes (spreads, hausses et baisses comprises) de vrais mois [(annee, mois), ...], lues par labo/donnees/acces.py, un mois
+    a la fois. La couche d'une seconde du laboratoire ne garde ni les hausses ni les baisses : il faut relire les ticks."""
+    from labo.donnees import acces
+    r = []
+    for y, m in mois:
+        t, bid, ask, _ = acces.lire_ticks(sym, y, m, motif or f"socle portable : bougies {sym} {y}-{m:02d}")
+        r.append(depuis_ticks(t, bid, ask)[0])
+    return assembler(r)
