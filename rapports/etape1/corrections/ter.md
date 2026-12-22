@@ -53,6 +53,8 @@ Les familles C, D, G et I n'ont pas été lancées (consigne).
 
 ## 5. Regard de contrôle refait un autre jour — CORRIGÉE
 
+*Repris depuis : voir « Après la contre-vérification », à la fin. En cas de différence, c'est la fin qui vaut.*
+
 - `boucle.compte_essais` : la même liste rejugée dans le même tour (même étape) compte pour un seul regard, quel que soit le jour ou
   la phrase du motif. Le registre du gardien garde toutes ses lignes.
 - Toute autre lecture compte comme avant, y compris hors de la boucle : là, la liste n'est pas nommée, on ne peut rien réunir.
@@ -60,6 +62,8 @@ Les familles C, D, G et I n'ont pas été lancées (consigne).
 - **Limite** : deux contrôles de stabilité du même champion comptent toujours deux fois. Le piège G14 l'exige.
 
 ## 6. « AMÉLIORÉ » aux étapes 1, 9, 10, 11 — CORRIGÉE
+
+*Repris depuis : voir « Après la contre-vérification », à la fin. En cas de différence, c'est la fin qui vaut.*
 
 - `boucle fermer --juge "outils/….py ses arguments"` : la machine lance elle-même le juge (`_lancer_juge`). Il faut à la fois un code de
   retour 0, un rapport écrit pendant ce lancement à l'endroit donné par `--rapport`, et le bon mot dans ce rapport.
@@ -91,6 +95,8 @@ Le prix est réel : sur 300 journées, un gros banc fait perdre à peu près la 
 et des bancs courts. Un banc de 1 000 réglages se paie jusqu'à la fin de l'étape.
 
 ## 8. Pertes rares (T202, D072) — CORRIGÉE
+
+*Repris depuis : voir « Après la contre-vérification », à la fin. En cas de différence, c'est la fin qui vaut.*
 
 `comparer._pertes_rares` : la comparaison reste inscrite (rang, essai) et ses mesures sont rendues, mais la décision est « indeterminee »,
 départage compris, avec sa raison, dans deux cas :
@@ -149,6 +155,8 @@ reconnaissable. **Pour ce genre de stratégie, il faut au moins 300 journées, m
 - **Limite** : la puissance d'un module ajouté à un champion n'a pas été mesurée. La règle 2 suppose un stop connu, ce que le juge exige déjà.
 
 ## 9. Reculs annoncés à l'ouverture (D071) — CORRIGÉE
+
+*Repris depuis : voir « Après la contre-vérification », à la fin. En cas de différence, c'est la fin qui vaut.*
 
 - `boucle ouvrir --reculs-acceptes "…"` : la phrase doit nommer la mesure (« moins de trades », `win_rate`, « perte maximale »...) et dire
   pourquoi. Elle est gardée dans `reculs_annonces`. L'option disparaît de `fermer`.
@@ -213,3 +221,134 @@ reconnaissable. **Pour ce genre de stratégie, il faut au moins 300 journées, m
 - Une fermeture est refusée si le champion a changé pendant le jugement.
 - La même liste rejugée dans le même tour ne compte que pour un regard sur la zone de contrôle.
 - Pertes ouvertes à la fin : la part de l'exposition compte à partir de trois positions.
+
+## Après la contre-vérification
+
+Le contre-vérificateur a classé les points 5, 6, 8 et 9 « partiels » et a trouvé onze défauts (V1 à V11). Tous sont fondés : aucun n'est écarté.
+Dix sont corrigés ; V8 est une décision du chef de projet. Aucun seuil existant n'a bougé, `stats.py` non plus.
+
+**Comment les nouveaux pièges ont été vérifiés** : le nouveau `tests_pieges.py` a été lancé sur une copie des juges de a40f0be. Y ratent :
+A44, B26, F10, F12, F40, F41, F42, J27 (et F11, par contrecoup de F10). Tous sont attrapés sur le code corrigé.
+
+**Familles entières sur le code corrigé** : @@FAMILLES@@ C, D, G et I n'ont pas été lancées (consigne).
+
+### V1 (point 8). Petites pertes fréquentes, stop entier jamais vu — CORRIGÉ
+
+La garde comptait des journées de pertes. Une stratégie à 29,8 % de petites pertes et 0,2 % de stops entiers en a beaucoup, et son vrai
+risque n'a pas été vu. Nouvelle mesure : les **stops entiers équivalents**, Σ (perte / stop)². Il en faut 5 (`STOPS_ENTIERS_MIN`), pour le
+candidat et pour l'écart avec le champion, sauf avance de plus de 15 stops (seuil inchangé).
+
+- Le stop est la plus grande perte possible si tous les stops ouverts ensemble sont touchés : couper un ordre en dix n'aide pas. Pour
+  l'écart, c'est celui des ordres du candidat que le champion n'a pas. S'il a seulement retiré des ordres, cette mesure ne s'applique pas.
+- La formule proposée par le contre-vérificateur (Σ pertes / stop ≥ 5) ne suffit pas, voir la colonne « somme ».
+
+Part des étapes de bruit (20 tours × 8 variantes, espérance nulle, 60 étapes par case) avec un faux progrès, champion sans trade :
+
+| Petites pertes / stops | Journées | a40f0be | somme ≥ 5 | retenu |
+|---|---|---|---|---|
+| 29,8 % / 0,20 % | 100 ; 150 ; 300 ; 500 | 100 ; 100 ; 37 ; 2 % | 0 ; 0 ; 0 ; 2 % | 0 % partout |
+| 39,8 % / 0,20 % | 100 ; 150 ; 300 ; 500 | 100 ; 98 ; 20 ; 0 % | 0 ; 98 ; 20 ; 0 % | 0 % partout |
+| 44,9 % / 0,11 % | 100 ; 150 ; 300 ; 500 | 92 ; 100 ; 100 ; 52 % | 13 ; 100 ; 100 ; 52 % | 0 % partout |
+| 47,0 % / 0,08 % | 100 ; 150 ; 300 ; 500 | 47 ; 72 ; 80 ; 65 % | 47 ; 72 ; 80 ; 65 % | 0 % partout |
+
+Dix lois, trois champions et quatre durées ont été essayés (120 cases). Avec la règle retenue, 118 cases sont à 5 % au plus. Les deux
+autres (12 % et 7 %, 29 % / 1 %, 500 journées) venaient du petit nombre d'étapes : refaites avec 400 étapes, 1,8 % et 1,5 %.
+
+Puissance (une comparaison, une variante, 200 tirages, avantage de 5 petits gains par jour), a40f0be → maintenant :
+
+| Petites pertes / stops | 100 j | 150 j | 300 j | 500 j |
+|---|---|---|---|---|
+| 40 % / 2 % | 100 → 100 % | 100 → 100 % | 100 → 100 % | 100 → 100 % |
+| 29,8 % / 1 % | 64 → 60 % | 94 → 94 % | 100 → 100 % | 100 → 100 % |
+| 40 % / 0,5 % | 46 → 18 % | 98 → 98 % | 100 → 100 % | 100 → 100 % |
+| 0 % / 1 % | 4 → 2 % | 30 → 29 % | 57 → 57 % | 84 → 84 % |
+
+**Prix à connaître** : une stratégie avec un stop de secours très loin, presque jamais touché, aura souvent « indéterminée ». Si ses pertes
+valent un dixième du stop, il en faut 500. C'est voulu : le risque déclaré n'a pas été vu. Un stop plus proche des vraies pertes suffit.
+Les départages honnêtes gardent leurs décisions (B19, F27). Les dix listes de G15 et G16, recopiées
+dans un essai à part, aussi. Piège B26.
+
+### V2 et V3 (point 6). Le rapport d'un autre fichier, un module changé après le gel — CORRIGÉS
+
+- La machine choisit elle-même où le juge écrit : `--sortie` vers un fichier neuf, ou la place fixe connue du juge. `--sortie` et un autre
+  `--rapport` donnés par l'appelant sont refusés. Le contenu est lu une seule fois, et gardé dans `rapports/boucles/juges/tNNN_rapport.json`.
+- Chaque juge n'est accepté qu'aux étapes où il prouve quelque chose (`JUGES_LANCES`), avec le numéro d'étape du tour. `reproduire.py` sort
+  de la liste : il juge un champion, et ces étapes n'en ont pas.
+- Le même juge avec les mêmes arguments ne sert pas deux fois si rien n'a changé dans le projet (hors `rapports/` et `docs/IDEES.md`).
+  Hors d'un dépôt git, il ne sert qu'une fois.
+- Si le registre du gel existe, tout le gel est vérifié avant le lancement : un module importé et changé suffit à tout refuser.
+- F12 réécrit avec `verdict_final.py` et un programme qui réécrit sans cesse un bon rapport pendant la fermeture. Aucune tricherie
+  vérifiée avant n'est perdue. Sur a40f0be, trois passent (code 0).
+- **Limites** : les autres arguments restent libres (par exemple un seul symbole) et sont inscrits au tour. « Quelque chose a changé »
+  ne veut pas dire « le bot est meilleur » : seul un lecteur peut le dire.
+
+### V4, V5, V6 (point 9). Annonces retouchées, tardives ou trop larges — CORRIGÉS
+
+- **V6** : `ouvrir --mesures-en-recul` prend les noms exacts des mesures, trois au plus ; `--reculs-acceptes` ne sert plus qu'à dire pourquoi.
+  L'un sans l'autre est refusé, et une raison faite de noms de mesures aussi. Trois, car le départage de F27 en fait reculer trois.
+- **V4** : l'ouverture laisse au compteur des essais une ligne « ouverture » avec l'empreinte de ce qui est annoncé. Un tour retouché au
+  journal ne se ferme plus qu'en « PANNE ». Sans cette ligne, aucune annonce ne vaut.
+- **V5** : la première fois que la liste a été notée ou comparée est cherchée dans tout le compteur, à toutes les étapes, commande du
+  score comprise. Si c'est avant l'ouverture, seule vaut l'annonce du tour d'alors. Une liste au même Sharpe journalier (à 1e-6 près) sur autant
+  de journées est la même stratégie.
+- Pièges F10 et F40. F10 se servait d'une même stratégie au stop bougé, ce qui est justement interdit : il utilise maintenant trois listes
+  vraiment différentes, et vérifie la même chose en plus des nouvelles annonces refusées.
+- **Limites** : quelqu'un qui retouche les deux journaux à la main (git le montre) ; une liste dont on change assez d'ordres pour bouger le Sharpe.
+
+### V7 (point 5). Un motif qui imite celui de la boucle — CORRIGÉ
+
+Un regard n'est réuni à un autre que si le tour cité existe à cette étape et a jugé cette liste. Piège F41 : 1 regard compté au lieu
+de 3 avant, 3 maintenant. **Limite** : un motif qui recopie un vrai tour et une vraie liste.
+
+### V8. Le rang des comparaisons repart à 1 à chaque étape — À DÉCIDER
+
+D071 dit « dans une étape » : le code fait ce qui est écrit. Prix d'un compte cumulé, au vrai test (8 variantes, 400 tirages) :
+
+@@RANG@@
+
+**Recommandation** : garder le compte par étape. Cumuler sur les étapes 2 à 8 rendrait presque tout progrès moyen impossible à voir, et
+l'épreuve finale scellée compte déjà tous les essais du projet (Deflated Sharpe Ratio). En contrepartie, l'écrire : le risque de 5 % vaut
+par étape, donc jusqu'à environ 30 % d'avoir au moins un faux progrès sur sept étapes.
+
+### V9. Un lecteur voyait un journal vide pendant un changement de branche — CORRIGÉ
+
+Les lecteurs du compteur, du journal des tours et de l'état prennent le verrou des essais, que la machine tient pendant que git travaille.
+Ce verrou peut être repris par celui qui le tient. Piège F42 : un vrai autre programme lit pendant quatre fermetures. Sur a40f0be, il plante
+(journal absent) ; maintenant, aucune lecture fausse sur plus de mille.
+
+### V10. Fiche des indices mal formée — CORRIGÉ
+
+Une liste à la place d'un objet donnait un plantage ; c'est une erreur claire (`ValueError`). A44 complété : il rate enfin sur l'ancien code.
+
+### V11. Des ordres poussières relevaient le nombre permis de pertes ouvertes — CORRIGÉ
+
+Les ordres de taille normale (au moins 10 % de la taille de référence, seuil existant) sont aussi comptés entre eux, avec la même règle : plus
+de deux, et plus de 0,2 %. Piège J27 : 3 et 5 ouvertes noyées dans 9 000 poussières, acceptées avant, refusées maintenant ; 2 restent permises.
+
+| 20 000 listes honnêtes par ligne, accusées à tort | avant | maintenant |
+|---|---|---|
+| au plus 2 ouvertes, toutes tailles | 0 % | 0 % |
+| au plus 4 : tailles égales ; très variables ; une moitié d'ordres 20 fois plus petits | 3,94 ; 4,28 ; 4,18 % | 3,94 ; 4,45 ; 4,36 % |
+| au plus 8 : les mêmes | 18,25 ; 18,45 ; 18,11 % | 18,25 ; 19,23 ; 19,20 % |
+
+### Changements d'interface (en plus)
+
+- `boucle ouvrir` : option `--mesures-en-recul` ; `cmd_ouvrir` lit `mesures_en_recul`. Le champ `reculs_annonces` devient `{"mesures", "raison"}`.
+- `boucle fermer` : pour les étapes sans liste, ne plus donner ni `--sortie` ni `--rapport` (sauf la place fixe exacte). Le champ `rapport` du tour est la
+  copie gardée. `juge_lance` gagne `projet` et `ecrit_dans`.
+- `essais` : nouveau genre `ouverture` (ne compte aucun essai), fonction `inscrire_ouverture`, `_verrou(lecture=...)`.
+- `comparer` : `journees_de_perte` gagne `stops_entiers_candidat`, `stops_entiers_ecart` (parfois vide), `stops_entiers_min`.
+
+### À faire ailleurs (en plus)
+
+- **`labo/banc/tour_etape2.py`** et `essais_banc.py` : passer aussi `mesures_en_recul` (noms exacts) à `cmd_ouvrir` ; une phrase seule est refusée.
+- **Portes** : `juge_lance.projet` et la copie du rapport permettent de contrôler un tour sans liste. Vérifier aussi que chaque tour a sa
+  ligne « ouverture » au compteur, avec la bonne empreinte.
+- **Tours déjà ouverts** avec l'ancienne machine : sans ligne « ouverture », leurs annonces ne valent plus. Les fermer avant la réunion.
+- **Famille G** : à relancer à la réunion.
+
+### Décisions à noter (en plus)
+
+- Pertes rares : au moins 5 stops entiers équivalents, pour le candidat et pour l'écart, sauf avance de plus de 15 stops.
+- Reculs : trois mesures au plus par tour, par leur nom exact, annoncées avant d'avoir vu la liste, à n'importe quelle étape.
+- Rang des comparaisons : confirmer qu'il se compte par étape (V8).
