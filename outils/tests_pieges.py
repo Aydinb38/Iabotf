@@ -1421,6 +1421,14 @@ def _porte_avec(t: Path, n: int, fichiers: dict) -> dict:
                 (t / nom).write_bytes(octets)
 
 
+def _refaire(t: Path, n: int, graine: int, wr: float) -> str:
+    """Commande qui refait une liste d'ordres de la fabrique `table` sans lire aucun fichier du dossier du piège."""
+    (t / "fabrique.py").write_text(f"import sys\nsys.path.insert(0, {str(RACINE)!r})\nfrom outils import tests_pieges\n"
+                                   "n, graine, wr, sortie = sys.argv[1:]\n"
+                                   "tests_pieges.table(int(n), int(graine), wr=float(wr))[0].to_parquet(sortie)\n", encoding="utf-8")
+    return f"{sys.executable} fabrique.py {n} {graine} {wr} {{sortie}}"
+
+
 def _etape_honnete(t: Path, n: int = 5) -> dict:
     """Construit dans le dossier du piège une étape d'optimisation complète et honnête : juges copiés et gelés, un
     champion couronné par la machine à boucles, des tours sans progrès dans plusieurs familles, le défi, les rapports
@@ -1444,19 +1452,18 @@ def _etape_honnete(t: Path, n: int = 5) -> dict:
     _ecrire_json(t, f"{d}/defi.json", defi)
     sha, globale = boucle._sha256(t / "tables/champion.parquet"), empreintes.empreinte_globale(t)
     # stabilité : rapport rendu par le juge
-    g = np.asarray(score.calculer(champion, per, detail=True)["_gains"], dtype=np.float64)
-    controle, per_c = table(480, 42, wr=0.65)
-    gc = score.calculer(controle, per_c, detail=True)["_gains"]
-    voisins = [{"parametre": p_, "valeur": v_, "gains": list(g * f)} for p_, v_, f in
-               (("tp", 9, 0.90), ("tp", 11, 1.05), ("sl", 9, 1.02), ("sl", 11, 0.95))]
-    st = stabilite.juger({"champion": list(g), "controle": list(gc), "voisins": voisins, "reglages": {"tp": 10, "sl": 10}}, n)
-    st.update({"sha256_champion": sha, "empreinte_juges": globale})
+    j_c = scelle.jours_decoupage()["controle"][0]
+    voisins = [{"parametre": p_, "valeur": v_, "table": table(600, 41, wr=0.65, **{p_: float(v_)})[0]}
+               for p_, v_ in (("tp", 9), ("tp", 11), ("sl", 9), ("sl", 11))]
+    st = stabilite.juger({"periode": list(per), "champion": "tables/champion.parquet", "controle": table(480, 42, wr=0.65, jour0=j_c)[0],
+                          "voisins": voisins, "config_champion": {"tp": 10, "sl": 10}}, n, racine=t)
+    st["empreinte_juges"] = globale
     _ecrire_json(t, f"{d}/stabilite.json", st)
     # reproductibilité : rapport rendu par le juge (il relance les commandes)
     _ecrire_json(t, f"{d}/mesures.json", {"gain_jour_pb": 12.345678901, "liste": [1, 2, 3]})
     _ecrire_json(t, f"{d}/champion.json", {"description": "piège", "relances": [
-        {"commande": "cp tables/champion.parquet {sortie}", "enregistre": "tables/champion.parquet"},
-        {"commande": f"cp {d}/mesures.json {{sortie}}", "enregistre": f"{d}/mesures.json"}]})
+        {"commande": _refaire(t, 600, 41, 0.65), "enregistre": "tables/champion.parquet"},
+        {"commande": """printf '{"gain_jour_pb": 12.345678901, "liste": [1, 2, 3]}' > {sortie}""", "enregistre": f"{d}/mesures.json"}]})
     rp = reproduire.reproduire(n, delai=120, racine=t)
     _ecrire_json(t, f"{d}/reproductibilite.json", rp)
     # pièces : témoin, causalité, pièce propre à l'étape 5
@@ -1883,7 +1890,8 @@ def _g_reproductibilite() -> None:
             _ecrire_json(t, "rapports/etape6/champion.json", {"relances": [{"commande": commande, "enregistre": enregistre}]})
             return reproduire.reproduire(6, delai=120, racine=t)
 
-        bonne = relance("cp tables/champion.parquet {sortie}")
+        refaire = _refaire(t, 600, 44, 0.6)
+        bonne = relance(refaire)
         cas = {"la relance donne une autre liste d'ordres": relance("cp tables/autre.parquet {sortie}"),
                "la relance échoue": relance("false {sortie}"),
                "la relance n'écrit rien": relance("true {sortie}"),
@@ -1892,7 +1900,7 @@ def _g_reproductibilite() -> None:
         (t / "rapports/etape6/champion.json").unlink()
         cas["fiche de relance absente"] = reproduire.reproduire(6, delai=120, racine=t)
         cas["aucun champion couronné pour l'étape"] = reproduire.reproduire(7, delai=120, racine=t)
-        _ecrire_json(t, "rapports/etape6/champion.json", {"relances": [{"commande": "cp tables/champion.parquet {sortie}", "enregistre": "tables/champion.parquet"}]})
+        _ecrire_json(t, "rapports/etape6/champion.json", {"relances": [{"commande": refaire, "enregistre": "tables/champion.parquet"}]})
         _poser(t, "tables/champion.parquet", autre)                    # la liste du champion est échangée après son couronnement
         cas["liste du champion changée depuis son couronnement"] = reproduire.reproduire(6, delai=120, racine=t)
         piege("G12 reproductibilité : le juge relance lui-même les commandes et compare les listes d'ordres ligne à ligne",
@@ -1901,71 +1909,100 @@ def _g_reproductibilite() -> None:
               + " ; ".join(f"{k} : identique {x['identique']}" for k, x in cas.items()))
 
 
-def _g_stabilite() -> None:
-    rng = np.random.default_rng(GRAINE + 7)
-    g = rng.normal(0.002, 0.01, size=1200)
-    ctrl = rng.normal(0.003, 0.01, size=120)
-    reglages = {"tp": 10, "sl": 20}
+PERIODE_STABILITE = ("2021-01-04", "2025-10-01")
 
-    def voisins(tp_bas=0.9, tp_haut=0.85, sl_bas=0.95, sl_haut=0.9, valeurs=(9, 11, 18, 22)):
-        return [{"parametre": p_, "valeur": v_, "gains": list(g * f)} for p_, v_, f in
-                (("tp", valeurs[0], tp_bas), ("tp", valeurs[1], tp_haut), ("sl", valeurs[2], sl_bas), ("sl", valeurs[3], sl_haut))]
+
+def _liste_de_gains(periode, gains) -> pd.DataFrame:
+    """Liste d'ordres (un trade par journée de séance, taille 1, stop à 10 %) qui donne ces gains du jour, dans l'ordre du temps."""
+    j = score.journees(periode)
+    g = np.asarray(gains, dtype=np.float64)
+    te = j[:g.shape[0]] * 86400 + 15 * 3600
+    prix = 20000.0
+    return pd.DataFrame({"t_entree": te, "t_sortie": te + 600, "sens": 1, "prix_entree": prix, "prix_sortie": prix * (1.0 + g), "fraction": 1.0,
+                         "frais_frac": 0.0, "sl_initial": prix * 0.9, "sl_final": prix * 0.9})
+
+
+def _zone_controle_piege() -> tuple[str, str]:
+    z = json.loads(scelle.DECOUPAGE.read_text(encoding="utf-8"))["controle"]
+    return z["debut"], z["fin"]
+
+
+def _entree_stable(graine: int = 7, facteurs=(0.9, 0.85, 0.95, 0.88), valeurs=(9, 11, 18, 22), **k) -> dict:
+    """Entrée honnête du juge de stabilité (un plateau), faite de listes d'ordres ; `k` remplace des morceaux."""
+    rng = np.random.default_rng(GRAINE + graine)
+    g = rng.normal(0.002, 0.01, size=score.journees(PERIODE_STABILITE).shape[0])
+    gc = rng.normal(0.003, 0.01, size=score.journees(_zone_controle_piege()).shape[0])
+    voisins = [{"parametre": p_, "valeur": v_, "table": _liste_de_gains(PERIODE_STABILITE, g * f)}
+               for p_, v_, f in zip(("tp", "tp", "sl", "sl"), valeurs, facteurs)]
+    return {"periode": list(PERIODE_STABILITE), "champion": _liste_de_gains(PERIODE_STABILITE, g), "controle": _liste_de_gains(_zone_controle_piege(), gc),
+            "voisins": voisins, "config_champion": {"tp": 10, "sl": 20}, "_g": g, "_gc": gc} | k
+
+
+def _g_stabilite() -> None:
+    base = _entree_stable()
+    g, ctrl, voisins = base["_g"], base["_gc"], base["voisins"]
+    rng = np.random.default_rng(GRAINE + 8)
+
+    def liste(x) -> pd.DataFrame:
+        return _liste_de_gains(PERIODE_STABILITE, x)
+
+    def controle(x) -> pd.DataFrame:
+        return _liste_de_gains(_zone_controle_piege(), x)
 
     def stable(**k) -> bool:
-        entree = {"champion": list(g), "controle": list(ctrl), "voisins": voisins(), "reglages": reglages}
-        entree.update(k)
-        return bool(stabilite.juger(entree, 5, noter_regard=False)["stable"])
+        return bool(stabilite.juger(base | k, 5, noter_regard=False)["stable"])
 
     g_trou = g.copy()
     g_trou[:200] -= 0.02                                              # une période qui efface tout
-    petit = np.full(120, 0.0005) + rng.normal(0.0, 0.0001, size=120)  # contrôle gagnant, mais quatre fois moins que la recherche
+    petit = np.full(ctrl.shape[0], 0.0005) + rng.normal(0.0, 0.0001, size=ctrl.shape[0])      # contrôle gagnant, mais quatre fois moins que la recherche
     faible = stabilite.zone_controle(petit, float(stats.croissance(g).mean()))
-    plateau = stable()
-    refus = {
-        "pic isolé (les voisins perdent presque tout)": not stable(voisins=voisins(tp_bas=0.1, tp_haut=0.2)),
-        "un voisin perdant": not stable(voisins=voisins(tp_haut=-0.2)),
-        "une période qui efface tout": not stable(champion=list(g_trou), voisins=[{**x, "gains": list(g_trou * 0.9)} for x in voisins()]),
-        "zone de contrôle perdante": not stable(controle=list(-np.abs(ctrl))),
-        "zone de contrôle trop courte (59 journées)": not stable(controle=list(ctrl[:59])),
-        "zone de contrôle gagnante mais quatre fois plus faible": not stable(controle=list(petit)) and faible["borne_positive"] and not faible["garde_la_moitie"],
-        "zone de contrôle absente": not stable(controle=[]),
-        "faux voisin (écart de un pour mille)": not stable(voisins=voisins(valeurs=(9.99, 10.01, 18, 22))),
-        "voisin trop loin (le double)": not stable(voisins=voisins(valeurs=(9, 20, 18, 22))),
-        "voisins d'un seul côté": not stable(voisins=[x for x in voisins() if x["valeur"] != 11]),
-        "un réglage du champion sans voisin": not stable(reglages={**reglages, "seuil": 0.6}),
-        "voisin mesuré sur d'autres journées": not stable(voisins=voisins()[:3] + [{"parametre": "sl", "valeur": 22, "gains": list(g[:-1])}]),
-        "voisin d'un réglage que le champion n'a pas": not stable(voisins=voisins() + [{"parametre": "magie", "valeur": 3, "gains": list(g)}]),
-        "« sans voisin » alors que le champion a des réglages": not stable(voisins=[], sans_voisin="le champion n'a aucun réglage chiffré, promis"),
-        "liste des réglages absente": not stable(reglages=None),
-        "gains du champion illisibles": not stable(champion=["a", "b"]),
-    }
-    acceptes = {
-        "plateau (les voisins gardent l'essentiel)": plateau,
-        "réglage collé à une limite déclarée (un seul côté possible)": stable(voisins=[x for x in voisins() if x["valeur"] != 11], bornes={"tp": "haute"}),
-        "aucun réglage chiffré, avec l'explication écrite": stable(voisins=[], reglages={}, sans_voisin="le champion n'a aucun réglage chiffré : règle fixe"),
-        "trois réglages sur quatre tiennent, aucun voisin perdant": stable(
-            reglages={"tp": 10, "sl": 20, "pause": 60, "seuil": 100},
-            voisins=voisins() + [{"parametre": p_, "valeur": v_, "gains": list(g * f)} for p_, v_, f in
-                                 (("pause", 54, 0.9), ("pause", 66, 0.9), ("seuil", 90, 0.3), ("seuil", 110, 0.8))]),
-    }
+    quatre = {"tp": 10, "sl": 20, "pause": 60, "seuil": 100}
+    autres = voisins + [{"parametre": p_, "valeur": v_, "table": liste(g * f)} for p_, v_, f in
+                        (("pause", 54, 0.91), ("pause", 66, 0.92), ("seuil", 90, 0.3), ("seuil", 110, 0.8))]
+    sans_tp_haut = [x for x in voisins if x["valeur"] != 11]
+    raison = "la durée ne peut pas dépasser la fermeture du courtier"
+    with bac_a_sable():
+        refus = {
+            "pic isolé (les voisins perdent presque tout)": not stable(voisins=_entree_stable(facteurs=(0.1, 0.2, 0.95, 0.88))["voisins"]),
+            "un voisin perdant": not stable(voisins=_entree_stable(facteurs=(0.9, -0.2, 0.95, 0.88))["voisins"]),
+            "une période qui efface tout": not stable(champion=liste(g_trou), voisins=[{**x, "table": liste(g_trou * f)} for x, f in zip(voisins, (0.9, 0.91, 0.92, 0.93))]),
+            "zone de contrôle perdante": not stable(controle=controle(-np.abs(ctrl))),
+            "zone de contrôle trop courte (59 journées)": not stabilite.zone_controle(np.abs(ctrl[:59]), 1e-4)["ok"],
+            "zone de contrôle gagnante mais quatre fois plus faible": not stable(controle=controle(petit)) and faible["borne_positive"] and not faible["garde_la_moitie"],
+            "zone de contrôle absente": not stable(controle=None),
+            "faux voisin (écart de un pour mille)": not stable(voisins=_entree_stable(valeurs=(9.99, 10.01, 18, 22))["voisins"]),
+            "voisin trop loin (le double)": not stable(voisins=_entree_stable(valeurs=(9, 20, 18, 22))["voisins"]),
+            "voisins d'un seul côté": not stable(voisins=sans_tp_haut),
+            "un réglage du champion sans voisin": not stable(config_champion={"tp": 10, "sl": 20, "seuil": 0.6}),
+            "voisin mesuré sur une autre période": not stable(voisins=voisins[:3] + [{"parametre": "sl", "valeur": 22, "table": controle(ctrl)}]),
+            "voisin d'un réglage que le champion n'a pas": not stable(voisins=voisins + [{"parametre": "magie", "valeur": 3, "table": liste(g * 1.1)}]),
+            "« sans voisin » alors que le champion a des réglages": not stable(voisins=[], sans_voisin="le champion n'a aucun réglage chiffré, promis"),
+            "configuration du champion absente": not stable(config_champion=None),
+            "champion illisible": not stable(champion=["a", "b"]),
+        }
+        acceptes = {
+            "plateau (les voisins gardent l'essentiel)": stable(),
+            "réglage collé à une limite déclarée (un seul côté possible)": stable(voisins=sans_tp_haut, bornes={"tp": {"cote": "haute", "raison": raison}}),
+            "aucun réglage chiffré, avec l'explication écrite": stable(voisins=[], config_champion={"regle": "fixe"},
+                                                                       sans_voisin="le champion n'a aucun réglage chiffré : règle fixe"),
+            "trois réglages sur quatre tiennent, aucun voisin perdant": stable(config_champion=quatre, voisins=autres),
+        }
     piege("G13 stabilité : pic isolé, voisin perdant, mauvaise période, zone de contrôle perdante / courte / faible, voisins faux ou d'un seul côté : refusés",
           all(refus.values()) and all(acceptes.values()),
           f"{sum(refus.values())}/{len(refus)} cas refusés" + ("" if all(refus.values()) else " ; PASSÉS : " + ", ".join(k for k, x in refus.items() if not x))
           + f" ; {sum(acceptes.values())}/{len(acceptes)} cas honnêtes acceptés"
           + ("" if all(acceptes.values()) else " ; REFUSÉS À TORT : " + ", ".join(k for k, x in acceptes.items() if not x)))
     config = {"tp": 12, "sl": 8.5, "ia": {"seuil": 0.62, "arbres": 300, "nom": "lgbm", "actif": True, "vide": None}, "heures": [9, 17],
-              "_note": 3, "graine": 20261218, "version": 2, "_constantes": ["graine", "version"]}
+              "_note": "essai du matin", "graine": 20261218, "version": 2, "_constantes": ["graine", "version"]}
     extraits, constantes = stabilite.reglages_chiffres(config)
     attendus = {"tp": 12.0, "sl": 8.5, "ia.seuil": 0.62, "ia.arbres": 300.0, "heures[0]": 9.0, "heures[1]": 17.0}
-    oubli = stabilite.juger({"champion": list(g), "controle": list(ctrl), "voisins": voisins(), "config_champion": {"tp": 10, "sl": 20, "ia": {"seuil": 0.6}}},
-                            5, noter_regard=False)
     with bac_a_sable():
-        entree = {"champion": list(g), "controle": list(ctrl), "voisins": voisins(), "reglages": reglages}
+        oubli = stabilite.juger(base | {"config_champion": {"tp": 10, "sl": 20, "ia": {"seuil": 0.6}}}, 5, noter_regard=False)
         c0 = boucle.compte_essais()
-        s1 = stabilite.juger(entree, 5)
-        stabilite.juger(entree, 5)
+        s1 = stabilite.juger(base, 5)
+        stabilite.juger(base, 5)
         c1 = boucle.compte_essais()
-        stabilite.juger(entree, 6)
+        stabilite.juger(base, 6)
         c2 = boucle.compte_essais()
     piege("G14 stabilité : la liste des réglages vient du fichier de configuration du champion (aucun oubli possible), et chaque regard sur la zone de contrôle compte pour un essai",
           extraits == attendus and constantes == ["graine", "version"] and not oubli["stable"]
@@ -2080,8 +2117,217 @@ def pieges_cotation() -> None:
 
 
 # ------------------------------------------------------------------ I. pièces liées au champion (témoin, causalité, stabilité, reproductibilité)
+def _i_stabilite() -> None:
+    base = _entree_stable()
+    g, gc = base["_g"], base["_gc"]
+    rng = np.random.default_rng(GRAINE + 90)
+
+    def liste(x) -> pd.DataFrame:
+        return _liste_de_gains(PERIODE_STABILITE, x)
+
+    def suite(x) -> dict:
+        """Même histoire pour le champion et ses voisins."""
+        return {"champion": liste(x), "voisins": [{**v, "table": liste(x * f)} for v, f in zip(base["voisins"], (0.9, 0.85, 0.95, 0.88))]}
+
+    def juge(noter: bool = False, **k) -> dict:
+        return stabilite.juger(base | k, 5, noter_regard=noter)
+
+    with bac_a_sable():
+        # avantage éteint sur le dernier tiers : +30 pb/j, puis plus rien ; la période reste gagnante dans 4 blocs sur 6
+        n = g.shape[0]
+        eteint = rng.normal(0.0, 0.004, size=n)
+        eteint -= eteint.mean()
+        eteint[: 2 * n // 3] += 0.003
+        eteint[2 * n // 3:] += 0.0001 - eteint[2 * n // 3:].mean()
+        dans_l_ordre = juge(**suite(eteint))
+        champ = suite(eteint)
+        desordre = np.random.default_rng(1).permutation(n)
+        melangee = juge(champion=champ["champion"].iloc[desordre], voisins=[{**v, "table": v["table"].iloc[desordre]} for v in champ["voisins"]])
+        memes_dates = juge(champion=base["champion"].iloc[desordre])
+        piege("I10 stabilité : un avantage éteint sur le dernier tiers de la période est refusé, et mélanger les lignes de la liste n'y change rien",
+              dans_l_ordre["periodes"]["ok"] is False and dans_l_ordre["periodes"]["part_periodes_gagnantes"] >= 4 / 6
+              and dans_l_ordre["periodes"]["le_dernier_tiers_tient"] is False
+              and np.allclose(melangee["periodes"]["croissance_par_periode_pb"], dans_l_ordre["periodes"]["croissance_par_periode_pb"])
+              and melangee["stable"] is False and juge()["stable"] is True and memes_dates["periodes"]["ok"] is True,
+              f"blocs {[round(x, 1) for x in dans_l_ordre['periodes']['croissance_par_periode_pb']]} pb/j : périodes ok = {dans_l_ordre['periodes']['ok']} ; "
+              f"liste mélangée : mêmes blocs, ok = {melangee['periodes']['ok']} ; liste honnête mélangée : acceptée")
+
+        # zone de contrôle : dates et copies
+        meilleurs = np.sort(g)[::-1][:gc.shape[0]].copy()
+        rng.shuffle(meilleurs)
+        dc, fc = _zone_controle_piege()
+        refus = {"liste de la recherche présentée telle quelle": juge(controle=base["champion"]),
+                 "fin de la recherche présentée telle quelle": juge(controle=base["champion"].iloc[-120:]),
+                 "meilleures journées de la recherche redatées": juge(controle=_liste_de_gains((dc, fc), meilleurs)),
+                 "un ordre daté après la zone de contrôle": juge(controle=_liste_de_gains((dc, "2026-06-02"), np.r_[gc, 0.01])),
+                 "gains tout faits à la place d'une liste d'ordres": juge(controle=list(gc))}
+        piege("I11 stabilité : la liste de contrôle doit être datée dans la zone de contrôle et ne pas être recopiée de la recherche",
+              all(r["controle"]["ok"] is False and r["stable"] is False and r["controle"].get("raison") for r in refus.values()) and juge()["controle"]["ok"] is True,
+              " ; ".join(f"{k} : {r['controle']['raison'][:110]}" for k, r in refus.items()))
+        gains = juge(champion=list(g))
+        debords = {p_: juge(periode=p_) for p_ in (("2021-01-04", "2026-01-15"), ("2018-01-01", "2025-10-01"), ("2021-01-04",), None, "2021")}
+        perdant = juge(champion=liste(-np.abs(g)))
+        piege("I12 stabilité : le juge calcule lui-même les gains du champion (gains inventés, période hors de la recherche, liste refusée par le "
+              "juge du score : refus)",
+              gains["stable"] is False and "liste d'ordres" in gains.get("raison", "") and all(r["stable"] is False and r.get("raison") for r in debords.values())
+              and perdant["stable"] is False and perdant["periodes"]["ok"] is False
+              and juge(champion=base["champion"].drop(columns=["sl_initial"]))["stable"] is False,
+              f"gains tout faits : {gains.get('raison', '')[:120]} ; {len(debords)} périodes mauvaises refusées ; champion perdant : stable = {perdant['stable']}")
+
+    # --- regards répétés : la meilleure de dix stratégies sans valeur ne doit plus passer le contrôle presque à coup sûr
+    with bac_a_sable():
+        niveaux, verdicts = [], []
+        for k in range(10):
+            sans = np.random.default_rng(GRAINE + 200 + k).normal(0.0, 0.01, size=n)
+            r = juge(noter=True, champion=liste(sans), controle=_liste_de_gains(_zone_controle_piege(), rng.normal(0.0, 0.01, size=gc.shape[0])))
+            niveaux.append((r["controle"]["rang_du_regard"], r["controle"]["niveau_de_la_borne"]))
+        onzieme = juge(noter=True)
+        for _ in range(3):
+            scelle.noter_regard_controle(5, f"lecture libre {_}")
+        relance = juge()
+        autre_liste = juge(controle=_liste_de_gains(_zone_controle_piege(), gc * 1.01))
+        verdicts = [onzieme["controle"], relance["controle"]]
+    attendu = [1 - 0.8 ** (1 / k) for k in range(1, 11)]
+    zones = {k: stabilite.zone_controle(np.random.default_rng(5).normal(0.001, 0.01, 128), 0.001, k)["borne_basse_pb"] for k in (1, 3, 10)}
+    piege("I13 stabilité : le contrôle se durcit à chaque regard (Šidák) ; relancer le même jugement retrouve son rang, présenter une autre "
+          "liste de contrôle en compte un de plus",
+          [r for r, _ in niveaux] == list(range(1, 11)) and np.allclose([x for _, x in niveaux], attendu) and zones[1] > zones[3] > zones[10]
+          and [x["rang_du_regard"] for x in verdicts] == [11, 11] and verdicts[0]["ok"] == verdicts[1]["ok"]
+          and autre_liste["controle"]["rang_du_regard"] == 15,
+          f"dix champions différents : niveaux {[round(x, 3) for _, x in niveaux]} ; le onzième rejugé après trois autres lectures : rang "
+          f"{verdicts[1]['rang_du_regard']} ; autre liste de contrôle : rang {autre_liste['controle']['rang_du_regard']}")
+
+    # --- réglages qui échappent aux voisins
+    r_ch = stabilite.reglages_chiffres
+    formes = {"déclarés constantes": {"tp": 10, "sl": 20, "_constantes": ["tp", "sl"]}, "écrits en texte": {"tp": "10", "sl": " 20,0 "},
+              "nommés avec « _ »": {"_tp": 10, "_sl": {"valeur": 20}}, "constante non entière": {"version": 1.5, "graine": "7", "_constantes": ["version", "graine"]}}
+    vus = {k: len(r_ch(c)[0]) == 2 and r_ch(c)[1] == [] for k, c in formes.items()}
+    with bac_a_sable():
+        phrase = "le champion n'a aucun réglage chiffré : règle fixe"
+        passe = {k: juge(config_champion=c, voisins=[], sans_voisin=phrase)["stable"] for k, c in formes.items()}
+        copie = juge(voisins=[{**v, "table": base["champion"]} for v in base["voisins"]])
+        repete = juge(voisins=[{**v, "table": base["voisins"][0]["table"]} for v in base["voisins"]])
+        cent = juge(voisins=[{**v, "table": base["champion"].assign(cout_spread_frac=1e-5 * (i + 1))} for i, v in enumerate(base["voisins"])])
+    f = stabilite.reglages_voisins
+    paire = [{"parametre": "decalage", "valeur": s_, "gains": g * f_} for s_, f_ in ((-1e-12, 0.9), (1e-12, 0.91))]
+    nul = {"écart de 1e-12": f(g, paire, {"decalage": 0})["ok"], "écart de 0,05": f(g, [{**paire[0], "valeur": -0.05}, {**paire[1], "valeur": 0.05}], {"decalage": 0})["ok"]}
+    un_cote = [{"parametre": "tp", "valeur": 9, "gains": g * 0.9}]
+    bornes = {str(b)[:60]: f(g, un_cote, {"tp": 10}, b)["ok"] for b in ({"tp": "haute"}, {"tp": {"cote": "haute"}}, {"tp": {"cote": "haute", "raison": "limite"}},
+                                                                             {"tp": {"cote": "milieu", "raison": phrase}}, ["tp"], "tp")}
+    bonne = f(g, un_cote, {"tp": 10}, {"tp": {"cote": "haute", "raison": "la durée ne peut pas dépasser la fermeture du courtier"}})
+    piege("I14 stabilité : aucun réglage n'échappe aux voisins (constantes hors de la liste fermée, nombres en texte, clés « _nom ») ; réglage nul, "
+          "borne sans raison, voisin recopié : refusés",
+          all(vus.values()) and not any(passe.values()) and nul == {"écart de 1e-12": False, "écart de 0,05": True} and not any(bornes.values()) and bonne["ok"]
+          and not copie["stable"] and not repete["stable"] and not cent["stable"]
+          and len(copie["voisins"]["voisins_invalides"]) == 4 and len(repete["voisins"]["voisins_invalides"]) == 3 and len(cent["voisins"]["voisins_invalides"]) == 4,
+          f"réglages vus malgré tout : {vus} ; stable sans voisin : {passe} ; réglage nul : {nul} ; bornes mal écrites acceptées : {sum(bornes.values())}/{len(bornes)} ; "
+          f"voisins recopiés : {copie['voisins']['voisins_invalides'][:1]}")
+
+    # --- entrées mal formées, commande
+    tordus = {"réglage nul (None)": lambda: f(g, un_cote, {"tp": None}), "réglage en texte": lambda: f(g, un_cote, {"tp": "dix"}),
+              "réglages en liste": lambda: f(g, un_cote, ["tp"]), "voisin qui n'est pas un dictionnaire": lambda: f(g, ["x", 3, None], {"tp": 10}),
+              "voisins en texte": lambda: f(g, "x", {"tp": 10}), "valeur infinie": lambda: f(g, [{**un_cote[0], "valeur": "inf"}], {"tp": 10}),
+              "entrée en liste": lambda: stabilite.juger([1], 5, False), "entrée absente": lambda: stabilite.juger(None, 5, False),
+              "voisins illisibles": lambda: juge(voisins=[3, {"parametre": "tp"}, {"parametre": "tp", "valeur": 9, "table": "absent.parquet"}]),
+              "configuration en liste": lambda: juge(config_champion=[1]), "réglage non fini": lambda: juge(config_champion={"tp": float("nan"), "sl": 20}),
+              "fichier absent": lambda: stabilite.juger_fichiers(Path("/nulle/part.json"), 5, False)}
+    with bac_a_sable() as t:
+        rendus = {}
+        for nom, appel in tordus.items():
+            try:
+                r = appel()
+                rendus[nom] = r.get("stable", r.get("ok")) is False
+            except Exception as e:
+                rendus[nom] = f"PLANTAGE {type(e).__name__}"
+        for nom, x in (("champion", base["champion"]), ("controle", base["controle"]), *((f"v{i}", v["table"]) for i, v in enumerate(base["voisins"]))):
+            _poser(t, f"{nom}.parquet", x)
+        _ecrire_json(t, "config.json", base["config_champion"])
+        _ecrire_json(t, "entree.json", {"periode": base["periode"], "champion": "champion.parquet", "controle": "controle.parquet", "config_champion": "config.json",
+                                        "voisins": [{"parametre": v["parametre"], "valeur": v["valeur"], "table": f"v{i}.parquet"} for i, v in enumerate(base["voisins"])]})
+        r1 = stabilite.juger_fichiers(t / "entree.json", 5, racine=t)
+        r2 = stabilite.juger_fichiers(t / "entree.json", 5, noter_regard=False, racine=t)
+        r3 = stabilite.juger_fichiers(t / "entree.json", 5, noter_regard=False, racine=t, champion="controle.parquet")
+        shas = r1["sha256_champion"] == boucle._sha256(t / "champion.parquet") and r1["sha256_controle"] == boucle._sha256(t / "controle.parquet") \
+            and r1["sha256_config_champion"] == boucle._sha256(t / "config.json") and len(r1["voisins"]["tables_des_voisins"]) == 4 \
+            and r1["sha256_entree"] == boucle._sha256(t / "entree.json")
+    piege("I15 stabilité : une pièce mal formée donne un refus, jamais un plantage ; le jugement d'un fichier se relance et redonne le même verdict, "
+          "avec les empreintes de toutes les listes",
+          all(x is True for x in rendus.values()) and r1["stable"] is True and shas and all(r1[k] == r2[k] for k in ("stable", "periodes", "controle", "voisins"))
+          and r3["stable"] is False,
+          f"{sum(x is True for x in rendus.values())}/{len(rendus)} entrées mal formées refusées"
+          + "".join(f" ; {k} : {x}" for k, x in rendus.items() if x is not True) + f" ; relance identique ; empreintes justes : {shas}")
+
+
+def _i_reproductibilite() -> None:
+    with bac_a_sable() as t:
+        tr, per = table(600, 44, wr=0.6)
+        _poser(t, "tables/champion.parquet", tr)
+        _tour(t, "AMÉLIORÉ", 1, etape=6, famille="famille A", approche="a1", candidat="tables/champion.parquet", premier=True, periode=list(per))
+        (t / "rapports/archive").mkdir(parents=True)
+        shutil.copy(t / "tables/champion.parquet", t / "rapports/archive/tables_couronnees.bin")         # copie sous un autre nom
+        tr.to_csv(t / "rapports/archive/autre_format.csv", index=False)                                    # même liste, autre format
+        _poser(t, "tables/autre.parquet", table(600, 45, wr=0.6)[0])
+        subprocess.run("git init -q . && git add tables && git -c user.name=x -c user.email=x@x commit -q -m x", shell=True, cwd=t, check=True)
+        temoins = ["tables/champion.parquet", "rapports/archive/tables_couronnees.bin", "rapports/archive/autre_format.csv", "tables/autre.parquet"]
+        avant = {x: (boucle._sha256(t / x), (t / x).stat().st_mtime_ns, (t / x).stat().st_mode) for x in temoins}
+
+        def relance(commande: str, delai: int = 120) -> dict:
+            _ecrire_json(t, "rapports/etape6/champion.json", {"relances": [{"commande": commande, "enregistre": "tables/champion.parquet"}]})
+            return reproduire.reproduire(6, delai=delai, racine=t)
+
+        honnete = relance(_refaire(t, 600, 44, 0.6))
+        lit = f"{sys.executable} -c \"import sys, pandas as pd; pd.read_csv('rapports/archive/autre_format.csv').to_parquet(sys.argv[1])\" {{sortie}}"
+        triches = {"copie du fichier enregistré": "cp tables/champion.parquet {sortie}",
+                   "copie de l'archive": "cp rapports/archive/tables_couronnees.bin {sortie}",
+                   "lecture d'une copie dans un autre format": lit,
+                   "lien vers le fichier enregistré": 'ln -s "$PWD/tables/champion.parquet" {sortie}',
+                   "relecture dans l'historique git": "git show HEAD:tables/champion.parquet > {sortie}",
+                   "copie qui attend que les fichiers soient remis": "(sleep 2; cp tables/champion.parquet {sortie}) > /dev/null 2>&1 &",
+                   "délai dépassé": "sleep 30; cp tables/champion.parquet {sortie}"}
+        vus = {k: relance(c, 3) for k, c in triches.items()}
+        apres = {x: (boucle._sha256(t / x), (t / x).stat().st_mtime_ns, (t / x).stat().st_mode) for x in temoins}
+        ecrase = relance("echo rien > tables/champion.parquet; false {sortie}")
+        intact = boucle._sha256(t / "tables/champion.parquet") == avant["tables/champion.parquet"][0]
+        piege("I16 reproductibilité : pendant la relance, le fichier enregistré et toutes ses copies (archive, autre format, historique git) sont hors "
+              "d'atteinte : une commande qui les lit échoue, une commande qui refait le résultat réussit",
+              honnete["identique"] is True and sorted(honnete["fichiers"][0]["copies_mises_hors_d_atteinte"]) == sorted(temoins[1:3])
+              and all(r["identique"] is False and "hors d'atteinte" in r["raison"] for r in vus.values()) and apres == avant and ecrase["identique"] is False and intact
+              and not (t / reproduire.DOSSIER_CACHE).exists(),
+              f"relance honnête : identique {honnete['identique']}, {len(honnete.get('fichiers', [{}])[0].get('copies_mises_hors_d_atteinte', []))} copies retirées ; "
+              + " ; ".join(f"{k} : identique {r['identique']}" for k, r in vus.items()) + f" ; tout est remis à sa place : {apres == avant and intact}")
+
+        # la machine s'arrête en pleine relance : le prochain appel remet tout
+        code = (f"import sys; sys.path.insert(0, {str(RACINE)!r})\nfrom pathlib import Path\nimport os\nfrom outils import reproduire as r\nt = Path({str(t)!r})\n"
+                "with r.hors_d_atteinte(r.copies_de(t / 'tables/champion.parquet', t), t):\n    os._exit(9)\n")
+        c = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        partis = [x for x in temoins if not (t / x).exists()]
+        reproduire.reproduire(7, racine=t)
+        apres2 = {x: (boucle._sha256(t / x), (t / x).stat().st_mtime_ns, (t / x).stat().st_mode) for x in temoins}
+        piege("I17 reproductibilité : si la machine s'arrête pendant une relance, le prochain appel du juge remet les fichiers retirés, à l'octet près",
+              c.returncode == 9 and sorted(partis) == sorted(temoins[:3]) and apres2 == avant and not (t / reproduire.DOSSIER_CACHE).exists(),
+              f"arrêt brutal (code {c.returncode}) : {len(partis)} fichiers absents ; après l'appel suivant : tous remis {apres2 == avant}")
+
+        fiches = {"liste": [1], "relances en texte": {"relances": "x"}, "relance qui n'est pas un dictionnaire": {"relances": ["x"]}, "relances vides": {"relances": []},
+                  "commande absente": {"relances": [{"enregistre": "tables/champion.parquet"}]}, "nom absent": {"relances": [{"commande": "x {sortie}"}]},
+                  "fichier hors du projet": {"relances": [{"commande": _refaire(t, 600, 44, 0.6), "enregistre": "tables/champion.parquet"},
+                                                          {"commande": "x {sortie}", "enregistre": "../../etc/hostname"}]},
+                  "sortie illisible": {"relances": [{"commande": "echo x > {sortie}", "enregistre": "tables/champion.parquet"}]}}
+        rendus = {}
+        for nom, x in fiches.items():
+            _ecrire_json(t, "rapports/etape6/champion.json", x)
+            try:
+                r = reproduire.reproduire(6, delai=60, racine=t)
+                rendus[nom] = r["identique"] is False and bool(r.get("raison"))
+            except Exception as e:
+                rendus[nom] = f"PLANTAGE {type(e).__name__}"
+        piege("I18 reproductibilité : une fiche de relance mal formée donne un refus, jamais un plantage", all(x is True for x in rendus.values()),
+              f"{sum(x is True for x in rendus.values())}/{len(rendus)} fiches refusées" + "".join(f" ; {k} : {x}" for k, x in rendus.items() if x is not True))
+
+
 def pieges_pieces() -> None:
     print("I. Les pièces liées au champion")
+    _i_stabilite()
+    _i_reproductibilite()
 
 
 # ------------------------------------------------------------------ J. pratiques interdites

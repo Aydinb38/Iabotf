@@ -1,33 +1,52 @@
 """JUGE — stabilité d'un résultat (§5, porte, ligne 4) : il tient sur plusieurs périodes ET avec des réglages voisins.
 
-Trois contrôles, tous exigés. La mesure est la croissance du capital réinvesti (moyenne de log(1 + gain du jour)),
-comme pour le score.
+Le juge reçoit des LISTES D'ORDRES (celle du champion sur la zone de recherche, celle du champion sur la zone de
+contrôle, une par réglage voisin) et calcule lui-même les gains de chaque journée avec outils/score.py : une journée a
+donc toujours sa date, l'ordre du temps ne dépend pas du fichier, et une liste refusée par le juge du score est refusée
+ici. La mesure est la croissance du capital réinvesti (moyenne de log(1 + gain du jour)), comme pour le score.
+Trois contrôles, tous exigés :
 
-  PÉRIODES   les journées testées (zone de recherche, hors échantillon) sont coupées en N_BLOCS blocs consécutifs
-             de même taille ; la croissance doit être > 0 dans au moins PART_BLOCS des blocs, et le pire bloc ne
-             doit pas perdre plus que ce que gagne le bloc moyen (pas de période qui efface tout).
-  CONTRÔLE   sur la zone de contrôle (jamais utilisée pour régler) : au moins 60 journées, une borne basse à 20 %
-             positive, ET une croissance au moins égale à la moitié de celle de la zone de recherche (un résultat
-             qui s'effondre dès qu'il sort des données où il a été cherché est refusé).
-             Chaque regard est compté (outils/scelle.py) et entre dans la correction du nombre d'essais.
+  PÉRIODES   les journées testées (dans la zone de recherche) sont coupées en N_BLOCS blocs consécutifs de même taille ;
+             la croissance doit être > 0 dans au moins PART_BLOCS des blocs, le pire bloc ne doit pas perdre plus que ce
+             que gagne le bloc moyen, et le dernier tiers de la période doit garder au moins PART_FIN de la croissance
+             moyenne (un avantage éteint est refusé).
+  CONTRÔLE   toute la zone de contrôle, dont les dates sont prises dans labo/config/decoupage.json (jamais choisies) : au
+             moins 60 journées, une borne basse positive, ET une croissance au moins égale à la moitié de celle de la zone
+             de recherche. Un ordre daté hors de la zone, ou une liste recopiée de la recherche, est un refus.
+             Le niveau de la borne basse est 20 % pour le premier regard, et il est durci (Šidák) selon le RANG du regard :
+             au k-ième, 1 − 0,8^(1/k). Le rang est lu dans le registre du gardien (outils/scelle.py, `rang_du_regard`) :
+             chaque lecture de la zone compte ; les lectures d'une même journée faites pour un même champion (leur motif
+             porte « champion <12 premiers caractères de l'empreinte de sa liste> ») comptent ensemble pour une, mais
+             présenter plusieurs listes de contrôle pour un même champion compte à chaque fois. Le même champion rejugé
+             avec la même liste de contrôle retrouve son rang : relancer ne change pas le verdict.
   VOISINS    pour CHAQUE réglage chiffré du champion, on teste une valeur un peu plus basse ET une un peu plus haute
-             (écart de 5 % à 25 % ; pour un réglage entier, la valeur d'à côté si elle représente au moins 5 %),
-             sur les mêmes journées que le champion. Un réglage « tient » si ses deux voisins gardent au moins la
-             moitié de la croissance du champion. Il faut : les deux côtés testés pour chaque réglage, au moins
-             PART_REGLAGES des réglages qui tiennent, et aucun voisin perdant : on est sur un plateau, pas sur un pic.
-             La liste des réglages est extraite par ce script du fichier de configuration du champion (toutes les
-             valeurs chiffrées) ; « sans_voisin » n'est accepté que si cette extraction ne trouve aucun réglage.
+             (écart de 5 % à 25 % ; pour un réglage entier, la valeur d'à côté si elle représente au moins 5 % ; pour un
+             réglage nul, au moins ECART_NUL d'écart : l'exprimer dans une unité où cela a un sens), sur les mêmes
+             journées que le champion. Un réglage « tient » si ses deux voisins gardent au moins la moitié de la croissance
+             du champion. Il faut : les deux côtés testés pour chaque réglage, au moins PART_REGLAGES des réglages qui
+             tiennent, et aucun voisin perdant : on est sur un plateau, pas sur un pic. Un voisin qui a exactement les
+             gains du champion, ou d'un autre voisin, est refusé (liste recopiée, ou réglage sans effet : le retirer).
+             La liste des réglages est extraite par ce script du fichier de configuration du champion : toutes les valeurs
+             chiffrées, y compris un nombre écrit en texte et une clé qui commence par « _ ». Seuls les noms de
+             CONSTANTES_ADMISES peuvent être déclarés dans `_constantes`. Un réglage collé à une limite n'a besoin que
+             d'un côté si `bornes` dit lequel et pourquoi (raison écrite). « sans_voisin » n'est accepté que si
+             l'extraction ne trouve aucun réglage.
 
 Le rapport affiche aussi le résultat corrigé du nombre total d'essais (Deflated Sharpe Ratio, compteur automatique).
 
-Entrée : un fichier JSON
-    {"champion": [gain de chaque jour], "controle": [gain de chaque jour de la zone de contrôle],
-     "voisins": [{"parametre": "tp", "valeur": 10, "gains": [...]}, ...],
-     "reglages": {"tp": 12, ...}  (ou --config-champion fichier.json),
-     "bornes": {"pause_s": "basse"}  (réglage collé à une limite : un seul côté possible, écrit dans le rapport),
+Entrée : un fichier JSON (chemins relatifs à la racine du projet)
+    {"periode": ["2021-01-01", "2025-12-01"]            la période du champion (ou une liste de périodes),
+     "champion": "rapports/.../champion.parquet",       sa liste d'ordres sur la zone de recherche,
+     "controle": "rapports/.../controle.parquet",       sa liste d'ordres sur la zone de contrôle,
+     "config_champion": "rapports/.../config.json",     son fichier de configuration,
+     "voisins": [{"parametre": "tp", "valeur": 10, "table": "rapports/.../tp_10.parquet"}, ...],
+     "bornes": {"pause_s": {"cote": "basse", "raison": "phrase d'au moins 20 caractères"}},   côté impossible,
      "sans_voisin": "raison écrite si le champion n'a aucun réglage chiffré"}
 
     python outils/stabilite.py --entree rapports/etape5/stabilite_entree.json --sortie rapports/etape5/stabilite.json --etape 5
+    --champion t.parquet          remplace « champion » de l'entrée
+    --config-champion c.json      remplace « config_champion » de l'entrée
+Code retour : 0 si le résultat est stable, 1 sinon (entrée illisible comprise : raison écrite dans le rapport).
 """
 from __future__ import annotations
 
@@ -35,6 +54,7 @@ import argparse
 import datetime as _dt
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -44,16 +64,21 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from outils import scelle, stats  # noqa: E402
+from outils import scelle, score, stats  # noqa: E402
 
 N_BLOCS = 6
 PART_BLOCS = 2.0 / 3.0
 PART_REGLAGES = 0.75
+PART_FIN = 0.50              # part de la croissance moyenne que garde le dernier tiers (mesure : rapports/etape1/corrections/pieces.md)
 PART_GAIN = 0.50
 ECART_MIN, ECART_MAX = 0.05, 0.25
+ECART_NUL = 0.05             # écart absolu minimal d'un voisin quand le réglage du champion vaut zéro
+CONSTANTES_ADMISES = ("graine", "version")      # seuls nombres entiers qui peuvent ne pas être des réglages
+RAISON_MIN = 20              # longueur minimale d'une raison écrite
 JOURS_CONTROLE_MIN = 60
 NIVEAU_CONTROLE = 0.20
 PART_CONTROLE = 0.50
+PART_RECOPIEE_MAX = 0.50     # part des trades du contrôle retrouvés à l'identique (sens et prix) dans la recherche
 PB = 1e4
 MOTIF_REGARD = "contrôle de stabilité de la porte"
 
@@ -71,60 +96,83 @@ def par_periodes(gains, n_blocs: int = N_BLOCS) -> dict:
     moy = np.array([g[bords[i]:bords[i + 1]].mean() for i in range(n_blocs)])
     part = float((moy > 0).mean())
     pire = float(moy.min())
-    ok = bool(part >= PART_BLOCS - 1e-12 and g.mean() > 0 and pire >= -abs(float(moy.mean())))
-    return {"ok": ok, "croissance_par_periode_pb": [float(x) * PB for x in moy], "part_periodes_gagnantes": part,
+    fin = float(g[bords[n_blocs - n_blocs // 3]:].mean())
+    tient = bool(fin >= PART_FIN * g.mean())
+    ok = bool(part >= PART_BLOCS - 1e-12 and g.mean() > 0 and pire >= -abs(float(moy.mean())) and tient)
+    return {"ok": ok, "croissance_du_dernier_tiers_pb": fin * PB, "le_dernier_tiers_tient": tient, "croissance_par_periode_pb": [float(x) * PB for x in moy], "part_periodes_gagnantes": part,
             "pire_periode_pb": pire * PB, "croissance_pb": float(g.mean()) * PB, "n_periodes": n_blocs, "n_jours": int(n)}
 
 
-def zone_controle(gains, croissance_recherche: float) -> dict:
+def niveau_du_controle(rang: int) -> float:
+    """Niveau de la borne basse au `rang`-ième regard sur la zone de contrôle (Šidák)."""
+    return 1.0 - (1.0 - NIVEAU_CONTROLE) ** (1.0 / max(1, int(rang)))
+
+
+def zone_controle(gains, croissance_recherche: float, rang: int = 1) -> dict:
     """gains : gains du jour sur la zone de contrôle ; croissance_recherche : croissance moyenne du champion sur la
-    zone de recherche (par jour)."""
+    zone de recherche (par jour) ; rang : combientième regard sur la zone."""
     try:
         g = _croissances(gains)
     except ValueError as e:
         return {"ok": False, "raison": str(e)}
     if g.shape[0] < JOURS_CONTROLE_MIN:
         return {"ok": False, "raison": f"zone de contrôle trop courte ({g.shape[0]} journées, minimum {JOURS_CONTROLE_MIN})"}
-    borne = stats.borne_basse(g, niveau=NIVEAU_CONTROLE)
+    niveau = niveau_du_controle(rang)
+    borne = stats.borne_basse(g, niveau=niveau)
     m = float(g.mean())
     tient = bool(croissance_recherche > 0 and m >= PART_CONTROLE * croissance_recherche)
-    return {"ok": bool(borne > 0 and tient), "croissance_pb": m * PB, "borne_basse_20pct_pb": borne * PB,
+    return {"ok": bool(borne > 0 and tient), "croissance_pb": m * PB, "rang_du_regard": int(rang), "niveau_de_la_borne": niveau, "borne_basse_pb": borne * PB,
             "croissance_recherche_pb": float(croissance_recherche) * PB,
             "part_de_la_croissance_de_recherche": m / croissance_recherche if croissance_recherche > 0 else None,
             "borne_positive": bool(borne > 0), "garde_la_moitie": tient,
             "part_journees_gagnantes": float((g > 0).mean()), "n_jours": int(g.shape[0])}
 
 
+def _nombre(v) -> float | None:
+    """La valeur se lit-elle comme un nombre ? (un nombre écrit en texte compte)"""
+    if isinstance(v, bool) or not isinstance(v, (int, float, str)):
+        return None
+    try:
+        x = float(v.strip().replace(",", ".")) if isinstance(v, str) else float(v)
+    except (ValueError, OverflowError):
+        return None
+    return x if np.isfinite(x) or not isinstance(v, str) else None
+
+
 def reglages_chiffres(config: dict) -> tuple[dict, list]:
-    """Tous les réglages chiffrés d'un fichier de configuration (clés imbriquées jointes par un point).
-    Les clés qui commencent par « _ » sont ignorées ; la liste `_constantes` (noms complets) désigne des nombres
-    qui ne sont pas des réglages (graine, version) : ils sont écartés mais écrits dans le rapport."""
-    constantes = [str(x) for x in (config.get("_constantes") or [])]
+    """Tous les réglages chiffrés d'un fichier de configuration (clés imbriquées jointes par un point), nombres écrits en
+    texte et clés « _nom » compris. Rend (réglages, nombres écartés) : `_constantes` ne peut écarter que des nombres
+    entiers dont le nom est dans CONSTANTES_ADMISES ; toute autre déclaration est sans effet."""
+    declarees = config.get("_constantes") if isinstance(config, dict) else None
+    declarees = [str(x) for x in declarees] if isinstance(declarees, (list, tuple)) else []
     reglages: dict[str, float] = {}
+    ecartes: list[str] = []
 
     def parcourir(prefixe: str, v) -> None:
-        if isinstance(v, bool) or v is None or isinstance(v, str):
-            return
-        if isinstance(v, (int, float)):
-            if prefixe not in constantes:
-                reglages[prefixe] = float(v)
-        elif isinstance(v, dict):
+        if isinstance(v, dict):
             for k, x in v.items():
-                if not str(k).startswith("_"):
+                if prefixe or k != "_constantes":
                     parcourir(f"{prefixe}.{k}" if prefixe else str(k), x)
         elif isinstance(v, (list, tuple)):
             for i, x in enumerate(v):
                 parcourir(f"{prefixe}[{i}]", x)
+        elif _nombre(v) is not None:
+            if prefixe in declarees and prefixe.rsplit(".", 1)[-1] in CONSTANTES_ADMISES and isinstance(v, int):
+                ecartes.append(prefixe)
+            else:
+                reglages[prefixe] = _nombre(v)
 
     parcourir("", config)
-    return reglages, [c for c in constantes]
+    return reglages, ecartes
 
 
 def _voisin_valide(vc: float, vv: float) -> tuple[bool, str]:
+    if not (np.isfinite(vv) and np.isfinite(vc)):
+        return False, "valeur non finie"
     if vv == vc:
         return False, "valeur identique à celle du champion"
     if vc == 0:
-        return True, "réglage nul : toute valeur non nulle est un voisin"
+        return abs(vv) >= ECART_NUL, f"réglage nul : écart de {abs(vv):g} (au moins {ECART_NUL:g})"
     ecart = abs(vv - vc) / abs(vc)
     if float(vc).is_integer() and float(vv).is_integer() and abs(vv - vc) == 1 and ecart >= ECART_MIN - 1e-9:
         return True, "valeur entière d'à côté"
@@ -133,10 +181,30 @@ def _voisin_valide(vc: float, vv: float) -> tuple[bool, str]:
     return False, f"écart {100 * ecart:.0f} % hors de [5 %, 25 %]"
 
 
+def _bornes_valides(bornes, noms) -> tuple[dict, list[str]]:
+    """{nom: "basse" | "haute"} pour les limites déclarées avec leur raison, et la liste des déclarations refusées."""
+    if not bornes:
+        return {}, []
+    if not isinstance(bornes, dict):
+        return {}, ["bornes : un dictionnaire {réglage: {cote, raison}} est attendu"]
+    bonnes, refus = {}, []
+    for nom, b in bornes.items():
+        if nom not in noms:
+            refus.append(f"borne de « {nom} » : n'est pas un réglage du champion")
+        elif not isinstance(b, dict) or b.get("cote") not in ("basse", "haute"):
+            refus.append(f"borne de « {nom} » : écrire {{\"cote\": \"basse\" ou \"haute\", \"raison\": \"...\"}}")
+        elif not isinstance(b.get("raison"), str) or len(b["raison"].strip()) < RAISON_MIN:
+            refus.append(f"borne de « {nom} » : raison écrite absente ou trop courte")
+        else:
+            bonnes[nom] = b["cote"]
+    return bonnes, refus
+
+
 def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, bornes: dict | None = None,
                      sans_voisin: str | None = None) -> dict:
     """champion : gains du jour du champion ; voisins : [{parametre, valeur, gains}] sur les mêmes journées ;
-    reglages : {nom: valeur du champion} pour TOUS ses réglages chiffrés ; bornes : {nom: "basse" | "haute"}."""
+    reglages : {nom: valeur du champion} pour TOUS ses réglages chiffrés ; bornes : {nom: {"cote": "basse" | "haute",
+    "raison": "..."}}. Un voisin qui a exactement les gains du champion ou d'un autre voisin est refusé."""
     try:
         c0 = _croissances(champion)
     except ValueError as e:
@@ -144,16 +212,28 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
     g0 = float(c0.mean())
     if reglages is None:
         return {"ok": False, "raison": "liste des réglages du champion absente (reglages ou --config-champion)", "n_voisins": 0}
+    if not isinstance(reglages, dict):
+        return {"ok": False, "raison": "réglages du champion illisibles : un dictionnaire {nom: valeur} est attendu", "n_voisins": 0}
+    illisibles = [str(k) for k, v in reglages.items() if _nombre(v) is None]
+    if illisibles:
+        return {"ok": False, "raison": f"réglages du champion illisibles : {illisibles[:5]}", "n_voisins": 0}
     if not reglages:
-        if sans_voisin and len(sans_voisin.strip()) >= 20:
+        if isinstance(sans_voisin, str) and len(sans_voisin.strip()) >= RAISON_MIN:
             return {"ok": True, "raison": "aucun réglage chiffré : " + sans_voisin.strip(), "n_voisins": 0, "reglages": {}}
         return {"ok": False, "raison": "aucun réglage chiffré et aucune explication (sans_voisin)", "n_voisins": 0}
-    bornes = bornes or {}
+    raisons_des_bornes = bornes
+    bornes, invalides = _bornes_valides(bornes, reglages)
     par_reglage: dict[str, dict] = {}
-    invalides, lignes = [], []
+    lignes = []
+    deja_vus = [("champion", c0)]
     for nom, vc in reglages.items():
-        par_reglage[nom] = {"valeur_champion": float(vc), "cotes": set(), "tient": True, "borne": bornes.get(nom)}
+        par_reglage[nom] = {"valeur_champion": _nombre(vc), "cotes": set(), "tient": True, "borne": bornes.get(nom)}
+    if not isinstance(voisins or [], (list, tuple)):
+        voisins, invalides = [], invalides + ["liste des voisins illisible"]
     for v in voisins or []:
+        if not isinstance(v, dict):
+            invalides.append(f"voisin illisible : {str(v)[:60]!r} n'est pas un dictionnaire")
+            continue
         nom = str(v.get("parametre"))
         if nom not in par_reglage:
             invalides.append(f"{nom} : n'est pas un réglage du champion")
@@ -172,6 +252,11 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
         if cv.shape != c0.shape:
             invalides.append(f"{nom}={vv:g} : {cv.shape[0]} journées au lieu de {c0.shape[0]} (mêmes journées exigées)")
             continue
+        copie = next((qui for qui, x in deja_vus if np.allclose(cv, x, rtol=1e-9, atol=1e-15)), None)
+        if copie:
+            invalides.append(f"{nom}={vv:g} : exactement les gains de « {copie} » (liste recopiée, ou réglage sans effet)")
+            continue
+        deja_vus.append((f"{nom}={vv:g}", cv))
         gm = float(cv.mean())
         garde = bool(g0 > 0 and gm >= PART_GAIN * g0)
         lignes.append({"parametre": nom, "valeur": vv, "valeur_champion": vc, "croissance_pb": gm * PB, "garde": garde,
@@ -193,7 +278,7 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
     ok = bool(g0 > 0 and not invalides and not incomplets and not perdants and part >= PART_REGLAGES - 1e-12)
     return {"ok": ok, "part_reglages_qui_tiennent": part, "part_voisins_qui_tiennent": float(np.mean([x["garde"] for x in lignes])) if lignes else 0.0,
             "croissance_champion_pb": g0 * PB, "reglages": {k: v["valeur_champion"] for k, v in par_reglage.items()},
-            "reglages_sans_les_deux_cotes": incomplets, "reglages_a_une_limite": {k: v for k, v in bornes.items() if k in par_reglage},
+            "reglages_sans_les_deux_cotes": incomplets, "reglages_a_une_limite": {k: raisons_des_bornes[k] for k in bornes},
             "reglages_qui_ne_tiennent_pas": sorted(set(par_reglage) - set(tiennent)), "voisins_perdants": perdants,
             "voisins": lignes, "voisins_invalides": invalides, "n_voisins": len(lignes), "n_reglages": len(par_reglage)}
 
@@ -211,26 +296,184 @@ def correction_essais(champion) -> dict:
             "resiste": bool(d.get("dsr") is not None and np.isfinite(d.get("dsr", np.nan)) and d["dsr"] >= 0.95)}
 
 
-def juger(entree: dict, etape: int, noter_regard: bool = True) -> dict:
+# ------------------------------------------------------------------ zone de contrôle : rang du regard, copie
+
+def _motif(sha_champion: str, sha_controle: str) -> str:
+    return f"{MOTIF_REGARD} : champion {sha_champion[:12]}, liste de contrôle {sha_controle[:12]}"
+
+
+def rang_du_regard(regards: list, motif: str) -> int:
+    """Combientième regard sur la zone de contrôle est celui-ci ? On compte les lectures inscrites jusqu'à la première
+    fois où ce jugement (même champion, même liste de contrôle) a été inscrit, lui compris ; s'il ne l'est pas encore,
+    il vient après toutes les autres. Pour un même champion : autant de regards que de journées de lecture, ou que de
+    listes de contrôle différentes présentées à ce juge si elles sont plus nombreuses."""
+    regards = [r if isinstance(r, dict) else {} for r in regards] if isinstance(regards, list) else []
+    premiere = next((i for i, r in enumerate(regards) if r.get("motif") == motif), None)
+    a_compter = regards + [{"motif": motif, "quand": scelle._maintenant()}] if premiere is None else regards[:premiere + 1]
+    autres, jours, listes = 0, {}, {}
+    for r in a_compter:
+        texte = str(r.get("motif", ""))
+        m = re.search(r"champion ([0-9a-f]{12})", texte)
+        if not m:
+            autres += 1
+            continue
+        jours.setdefault(m.group(1), set()).add(str(r.get("quand", ""))[:10])
+        listes.setdefault(m.group(1), set()).update([texte] if texte.startswith(MOTIF_REGARD) else [])
+    return autres + sum(max(len(jours[c]), len(listes[c])) for c in jours)
+
+
+def _part_recopiee(controle, recherche) -> float:
+    """Part des ordres du contrôle dont le sens et les deux prix se retrouvent à l'identique dans la recherche."""
+    cles = ["sens", "prix_entree", "prix_sortie"]
+    if len(controle) == 0:
+        return 0.0
+    vus = set(map(tuple, recherche[cles].astype(float).to_numpy().tolist()))
+    return float(np.mean([tuple(x) in vus for x in controle[cles].astype(float).to_numpy().tolist()]))
+
+
+def _zone(nom: str) -> tuple[str, str]:
+    d = scelle._config()[nom]
+    return d["debut"], d["fin"]
+
+
+# ------------------------------------------------------------------ le juge
+
+def _table(x, racine: Path):
+    """Liste d'ordres (tableau déjà lu, ou chemin d'un fichier) et empreinte de ce qui a été lu."""
+    import pandas as pd
+    if isinstance(x, pd.DataFrame):
+        return x, score.empreinte_table(x)
+    if not isinstance(x, (str, Path)):
+        raise ValueError(f"une liste d'ordres est attendue (tableau ou chemin), pas {type(x).__name__} : les gains sont calculés par le juge")
+    chemin = racine / x
+    return score.lire_table(chemin), hashlib.sha256(chemin.read_bytes()).hexdigest()
+
+
+def _gains(table, periode, quoi: str) -> np.ndarray:
+    """Gains du jour calculés par le juge du score ; une liste qu'il refuse est refusée ici."""
+    sc = score.calculer(table, periode, detail=True)
+    if sc.get("verdict") != "OK":
+        raise ValueError(f"{quoi} : le juge du score répond {sc.get('verdict')} {[str(x)[:160] for x in sc.get('raisons', [])[:2]]}")
+    return np.asarray(sc["_gains"], dtype=np.float64)
+
+
+def _periode_de_recherche(periode):
+    """Période du champion, vérifiée : toute entière dans la zone de recherche."""
+    if not isinstance(periode, (list, tuple)) or not periode:
+        raise ValueError("période du champion absente")
+    paires = [tuple(periode)] if isinstance(periode[0], str) else [tuple(x) for x in periode]
+    d, f = _zone("recherche")
+    for p in paires:
+        if len(p) != 2 or not all(isinstance(x, str) for x in p):
+            raise ValueError(f"période illisible : {p}")
+        a, b = (_dt.date.fromisoformat(x) for x in p)
+        if not _dt.date.fromisoformat(d) <= a < b <= _dt.date.fromisoformat(f):
+            raise ValueError(f"période du champion {p} hors de la zone de recherche [{d}, {f})")
+    return paires if len(paires) > 1 else paires[0]
+
+
+def _voisins_lus(voisins, periode, racine: Path, empreintes_lues: list) -> list:
+    """Remplace la liste d'ordres de chaque voisin par ses gains du jour ; un voisin illisible le reste (il sera refusé)."""
+    if not isinstance(voisins or [], (list, tuple)):
+        return voisins
+    lus = []
+    for v in voisins or []:
+        if not isinstance(v, dict):
+            lus.append(v)
+            continue
+        x = {"parametre": v.get("parametre"), "valeur": v.get("valeur")}
+        try:
+            table, sha = _table(v.get("table"), racine)
+            empreintes_lues.append({**x, "table": str(v["table"]) if isinstance(v["table"], (str, Path)) else None, "sha256": sha})
+            x["gains"] = _gains(table, periode, f"voisin {x['parametre']}={x['valeur']}")
+        except Exception as e:                                # voisin absent, illisible ou refusé par le juge du score
+            x["gains"] = f"{type(e).__name__} : {e}"[:300]
+        lus.append(x)
+    return lus
+
+
+def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RACINE) -> dict:
+    """Juge la stabilité. `entree` : voir l'en-tête (les listes d'ordres et la configuration peuvent aussi être données
+    déjà lues). Même entrée → même verdict. Une pièce absente ou illisible donne un refus écrit, jamais une erreur.
+    `noter_regard=False` : vérifier un rapport déjà rendu, sans inscrire de nouveau regard."""
+    vide = {"ok": False}
+    res = {"juge": "outils/stabilite.py", "etape": int(etape), "stable": False,
+           "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "periodes": vide, "controle": vide, "voisins": vide, "correction_du_nombre_d_essais": None}
+    racine = Path(racine)
     try:
-        p = par_periodes(entree["champion"])
-        g0 = float(_croissances(entree["champion"]).mean())
-    except (KeyError, ValueError) as e:
-        p, g0 = {"ok": False, "raison": f"gains du champion illisibles : {e}"}, float("nan")
-    if noter_regard:
-        scelle.noter_regard_controle(etape, MOTIF_REGARD)
-    c = zone_controle(entree.get("controle", []), g0) if np.isfinite(g0) else {"ok": False, "raison": "champion illisible"}
-    reglages = entree.get("reglages")
-    constantes = []
-    if reglages is None and isinstance(entree.get("config_champion"), dict):
-        reglages, constantes = reglages_chiffres(entree["config_champion"])
-    v = reglages_voisins(entree.get("champion", []), entree.get("voisins", []), reglages, entree.get("bornes"),
-                         entree.get("sans_voisin"))
-    v["nombres_declares_constants"] = constantes
-    return {"juge": "outils/stabilite.py", "etape": int(etape),
-            "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "stable": bool(p["ok"] and c["ok"] and v["ok"]), "periodes": p, "controle": c, "voisins": v,
-            "correction_du_nombre_d_essais": correction_essais(entree["champion"]) if p.get("n_jours") else None}
+        if not isinstance(entree, dict):
+            raise ValueError("un dictionnaire est attendu")
+        periode = _periode_de_recherche(entree.get("periode"))
+        champion, sha = _table(entree.get("champion"), racine)
+        res |= {"periode": entree["periode"], "periode_controle": list(_zone("controle")), "sha256_champion": sha}
+        gains = _gains(champion, periode, "champion")
+    except Exception as e:
+        return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
+    res["periodes"] = par_periodes(gains)
+    res["controle"] = _juger_controle(entree.get("controle"), champion, sha, float(_croissances(gains).mean()), etape, noter_regard, racine, res)
+    res["voisins"] = _juger_voisins(entree, gains, periode, racine, res)
+    res["stable"] = bool(res["periodes"]["ok"] and res["controle"]["ok"] and res["voisins"]["ok"])
+    try:
+        res["correction_du_nombre_d_essais"] = correction_essais(gains)
+    except Exception as e:                                    # affichage seulement : un journal abîmé ne change pas le verdict
+        res["correction_du_nombre_d_essais"] = {"erreur": f"{type(e).__name__} : {e}"[:200]}
+    return res
+
+
+def _juger_controle(controle, champion, sha: str, g0: float, etape: int, noter_regard: bool, racine: Path, res: dict) -> dict:
+    try:
+        table, sha_c = _table(controle, racine)
+        res["sha256_controle"] = sha_c
+        motif = _motif(sha, sha_c)
+        regards = scelle.lire_registre().get("regards_controle") or []
+        # le regard est inscrit AVANT de juger ; le même jugement à la même étape n'est pas un nouveau regard
+        if noter_regard and not any(isinstance(r, dict) and r.get("motif") == motif and r.get("etape") == int(etape) for r in regards):
+            scelle.noter_regard_controle(etape, motif)
+            regards = scelle.lire_registre()["regards_controle"]
+        rang = rang_du_regard(regards, motif)
+        infos = {"motif_du_regard": motif, "regard_inscrit": any(isinstance(r, dict) and r.get("motif") == motif for r in regards)}
+        c = zone_controle(_gains(table, _zone("controle"), "liste de la zone de contrôle"), g0, rang) | infos
+        part = _part_recopiee(table, champion)
+        if part > PART_RECOPIEE_MAX:
+            c |= {"ok": False, "raison": f"{100 * part:.0f} % des ordres de la zone de contrôle ont le sens et les prix d'un ordre de la recherche : liste recopiée"}
+        return c | {"part_recopiee_de_la_recherche": part}
+    except Exception as e:
+        return {"ok": False, "raison": f"{type(e).__name__} : {e}"[:500]}
+
+
+def _juger_voisins(entree: dict, gains: np.ndarray, periode, racine: Path, res: dict) -> dict:
+    try:
+        config = entree.get("config_champion")
+        if isinstance(config, (str, Path)):
+            brut = (racine / config).read_bytes()
+            res["sha256_config_champion"] = hashlib.sha256(brut).hexdigest()
+            config = json.loads(brut)
+        if not isinstance(config, dict):
+            raise ValueError("fichier de configuration du champion absent ou illisible (config_champion)")
+        reglages, constantes = reglages_chiffres(config)
+        lues: list = []
+        v = reglages_voisins(gains, _voisins_lus(entree.get("voisins"), periode, racine, lues), reglages, entree.get("bornes"),
+                             entree.get("sans_voisin"))
+        declarees = config.get("_constantes") if isinstance(config.get("_constantes"), (list, tuple)) else []
+        return v | {"nombres_declares_constants": constantes, "constantes_refusees": [str(x) for x in declarees if str(x) not in constantes],
+                    "tables_des_voisins": lues}
+    except Exception as e:
+        return {"ok": False, "raison": f"{type(e).__name__} : {e}"[:500], "n_voisins": 0}
+
+
+def juger_fichiers(entree: Path, etape: int, noter_regard: bool = True, racine: Path = RACINE, **remplace) -> dict:
+    """Juge un fichier d'entrée. Pour vérifier un rapport : même fichier, même étape, `noter_regard=False` → même verdict
+    (`stable`, `periodes`, `controle`, `voisins`)."""
+    sha = None
+    try:
+        brut = Path(entree).read_bytes()
+        sha = hashlib.sha256(brut).hexdigest()
+        lu = json.loads(brut)
+        lu = lu | {k: v for k, v in remplace.items() if v is not None} if isinstance(lu, dict) else lu
+    except Exception as e:
+        return juger(None, etape, noter_regard, racine) | {"sha256_entree": sha, "raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
+    return juger(lu, etape, noter_regard, racine) | {"sha256_entree": sha}
 
 
 def main() -> int:
@@ -239,24 +482,14 @@ def main() -> int:
     a.add_argument("--entree", required=True)
     a.add_argument("--sortie", required=True)
     a.add_argument("--etape", type=int, required=True)
-    a.add_argument("--config-champion", default=None, help="fichier de configuration du champion : ses réglages chiffrés en sont extraits")
-    a.add_argument("--champion", default=None, help="fichier du champion (son empreinte est notée dans le rapport)")
+    a.add_argument("--config-champion", default=None, help="fichier de configuration du champion (remplace celui de l'entrée)")
+    a.add_argument("--champion", default=None, help="liste d'ordres du champion (remplace celle de l'entrée)")
     x = a.parse_args()
-    brut = Path(x.entree).read_bytes()
-    entree = json.loads(brut)
-    if x.config_champion:
-        entree.pop("reglages", None)
-        entree["config_champion"] = json.loads(Path(x.config_champion).read_text(encoding="utf-8"))
-    res = juger(entree, x.etape)
-    res["sha256_entree"] = hashlib.sha256(brut).hexdigest()
+    res = juger_fichiers(Path(x.entree), x.etape, champion=x.champion, config_champion=x.config_champion)
     res["empreinte_juges"] = empreintes.empreinte_globale()
-    if x.config_champion:
-        res["sha256_config_champion"] = hashlib.sha256(Path(x.config_champion).read_bytes()).hexdigest()
-    if x.champion:
-        res["sha256_champion"] = hashlib.sha256(Path(x.champion).read_bytes()).hexdigest()
     Path(x.sortie).parent.mkdir(parents=True, exist_ok=True)
     Path(x.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
-    print("STABLE" if res["stable"] else "PAS STABLE", json.dumps({k: res[k]["ok"] for k in ("periodes", "controle", "voisins")}))
+    print("STABLE" if res["stable"] else "PAS STABLE", json.dumps({k: res[k]["ok"] for k in ("periodes", "controle", "voisins")}), res.get("raison") or "")
     return 0 if res["stable"] else 1
 
 
