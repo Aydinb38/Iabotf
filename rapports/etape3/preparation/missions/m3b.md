@@ -1,64 +1,81 @@
-# Mission M3b — pièces de la porte 3, défi, limite atteinte, livraison du jeu, répétition de la porte
+# Mission M3b — pièces de la porte 3, défi, limite atteinte, livraison du jeu
 
-À relire par le chef de projet au moment du lancement (rapports de M0, M1, M2 et du banc B2b, juges gelés, D124 écrit dans les juges).
+À relire par le chef de projet au moment du lancement (rapports de M0, M1, M2 et du banc B2b ; juges gelés ; vérifier que
+D099 et D124 sont bien dans les juges gelés).
 Elle part quand M1, M2 et le banc B2b sont réunis et que les juges sont gelés, **en même temps que M3a**, avec laquelle elle
-n'échange que par les formats de `occ_formats.py`. La répétition de la porte vient en dernier, quand M3a est réunie.
+n'échange que par les formats de `occ_formats.py` et par les commandes nommées ici. La batterie complète et les quatre
+répétitions de la porte ne sont **pas** pour toi : elles demandent le travail de M3a et feront la mission M3c.
 Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m3b`, branche `etape3/m3b`. Verrou : celui du texte qui t'a lancé.
 
 ## À lire d'abord
 
 `rapports/etape3/preparation/missions/CONSIGNES.md` ; `rapports/etape3/preparation/conception_labo.md` en entier (ta
-mission : « M3b » ; sections 0, 6.4, 6.5, 6.6, 7, 8 et 9) ; les rapports de M0, M1 et M2 et leur code ; `outils/porte.py` en
-entier (formats de `champion.json`, `defi.json`, `limite_atteinte.json` ; pièces et critères de l'étape 3 ; lignes du bot ;
-les deux lignes du rejeu au tick, D124), `outils/stabilite.py`, `outils/reproduire.py`, `outils/rejouer_ticks.py`,
-`outils/temoin.py`, `outils/causalite.py`, `outils/scelle.py` (regards sur la zone de contrôle) ; `labo/banc/pieces.py`, les
-programmes et le rapport du banc B2b (fiche du champion, répétition de la porte 2, lancement d'une porte de plus de deux
-heures) ; les rapports `rapports/etape1/corrections/derniere.md`, `ultime.md` et `limite.md` (changements d'interface) ; les
-décisions D099, D106, D108, D118, D120, D124, D130, D132, D133.
+mission : « M3b » ; sections 0, 6.4, 6.5, 6.6, 7, 8 et 9) ; les fiches de mission `m1.md` et `m2.md` (leurs « définitions »
+priment sur le plan) ; les rapports de M0, M1 et M2 et leur code ; `outils/porte.py` en entier (formats de `champion.json`,
+`defi.json`, `limite_atteinte.json` ; pièces et critères de l'étape 3 ; lignes du bot ; les deux lignes du rejeu au tick,
+D124), `outils/stabilite.py`, `outils/reproduire.py`, `outils/rejouer_ticks.py`, `outils/temoin.py`, `outils/causalite.py`,
+`outils/scelle.py` (regards sur la zone de contrôle) ; `labo/banc/pieces.py`, les programmes et le rapport du banc B2b
+(fiche du champion, `labo/banc/repetition_porte.py`, lancement d'une porte de plus de deux heures) ; les rapports
+`rapports/etape1/corrections/derniere.md`, `ultime.md` et `limite.md` (changements d'interface) ; les décisions D099, D106,
+D108, D118, D120, D124, D130, D132, D133, D135 à D137.
 
 ## Tes fichiers
 
-`labo/experiences/occasions/occ_pieces.py`, `occ_defi.py`, `occ_limite.py`, `occ_livrer.py`, `occ_essais.py` (qui appelle les
-batteries de toutes les équipes), `occ_essais_porte.py`, et ton rapport `rapports/etape3/preparation/construction/m3b.md`.
+`labo/experiences/occasions/occ_pieces.py`, `occ_defi.py`, `occ_limite.py`, `occ_livrer.py`, `occ_essais_pieces.py` (ta
+batterie), et ton rapport `rapports/etape3/preparation/construction/m3b.md`.
+
+## Le bac à sable
+
+Tous tes essais tournent dans la **copie provisoire du projet** de M2 (`occ_bac.py`), sur le modèle de la répétition de la
+porte 2 : portes 1 et 2 franchies **dans la copie**, zone de contrôle fabriquée (décembre 2025 à mai 2026) et ticks
+fabriqués de tous les mois jugés (M0 les fournit), registre des regards de la copie. Dans cette copie, la porte et les juges
+tournent en vrai, **avec** enregistrement. Dans le vrai dépôt, `outils/porte.py` ne se lance jamais, même avec
+`--sans-enregistrer` (pour les portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle).
 
 ## Ce que tu livres
 
 1. **`occ_pieces.py`** (6.5) : la fiche du champion et toutes les pièces de la porte 3 — pour un champion **neuf** (bot de
    règles, mode court ou réserve : générateur, config, voisins, relances, témoin, causalité, rejeu au tick, zone de contrôle
    regardée **une fois**, après le défi) et pour un champion **hérité** (`--herite` : fiche de l'étape 2 recopiée, `etape` à 3,
-   rien de réappris, refus si un octet a changé).
+   rien de réappris, refus si un octet a changé). `--juges-du-jour` : après un couronnement, le témoin, la causalité et le
+   rejeu au tick du champion du jour, **sans** la zone de contrôle (la marche de M3a l'appelle). Les pièces affichent les
+   constantes du langage (`occ_regles.constantes()`) et, en mode réserve, la table des seuils admis avec son empreinte.
 2. **`occ_defi.py`** : le dossier donné aux relecteurs neufs, puis `defi.json` avec ses familles regroupées, au format que la
    porte lit.
 3. **`occ_limite.py`** : `limite_atteinte.json`, **tiré de ce que la porte affiche** (lignes fausses, tours jugés, familles,
    indices, preuves) ; refus si une ligne fausse n'est pas négociable ; jamais écrit avant que les conditions soient réunies.
-4. **`occ_livrer.py`** (7) : après la porte 3 seulement, le jeu pour l'étape 4 (une ligne par situation, colonnes du plan,
-   plis, zone, fraîcheur par signal, `variantes_triees`), sans afficher **aucun** gain : des comptes de lignes et des empreintes.
-5. **`occ_essais.py`** : toute la section 9 du plan en une commande, batteries des autres équipes comprises, et les essais
-   croisés que personne d'autre ne peut faire : **bot contre cache** avec les vrais fichiers de M1 ; bruit pur complet (trois
-   marchés entiers, chaîne complète jusqu'au verdict : aucun gagnant) ; signal planté retrouvé de bout en bout.
-6. **`occ_essais_porte.py`** : les quatre répétitions de la porte 3.
+4. **`occ_livrer.py`** (7) : après la porte 3 seulement — il lit `rapports/portes/porte_3.json` de sa racine et exige
+   `franchie` = vrai, écrit par `outils/porte.py`. Il appelle alors `occ_issues --livraison` (M1) pour les issues de la
+   fenêtre jugée, puis écrit le jeu pour l'étape 4 (une ligne par situation, colonnes du plan, plis, zone, fraîcheur par
+   signal, `variantes_triees`), sans afficher **aucun** gain : des comptes de lignes et des empreintes. Pour
+   `regle_proche_etape_2`, il ajoute à la déclaration par le texte (M2b) le compte des minutes communes sur l'amorce, avec la
+   seconde fonction de M2 ; aucun gain n'y entre.
 
-## À prouver (tout en bac à sable, sur le marché fabriqué ; la porte y tourne en entier, avec `--sans-enregistrer`)
+## À prouver (batterie `occ_essais_pieces.py` : « TOUT TIENT » ou le nom de l'échec ; tout dans la copie provisoire)
 
-1. **Les quatre répétitions chronométrées de la porte 3**, ligne par ligne :
-   a. bot en mode court, cinq réglages, dix voisins, gagnant : la porte s'ouvre ;
-   b. le même, négatif au tick : refusé sans limite atteinte ; ouvert par la limite atteinte quand la ligne du score exact y est
-      nommée avec ses preuves ; **jamais** ouvert si le rejeu lui-même est faux (ordres non retrouvés, ticks manquants) ;
-   c. bot en mode réserve, vingt signaux, huit voisins ;
-   d. champion hérité avec modèles appris, repris du bac à sable de la répétition de la porte 2, réserve A vide : la porte
-      s'ouvre par la limite atteinte, avec la ligne de la réserve citée.
-   La durée mesurée fixe le nombre de réglages permis (au-delà de 3 h, un champion neuf en mode court passe à quatre réglages).
-2. Fiche héritée refusée si un octet a changé (générateur, config, modèle, liste, voisin).
-3. Zone de contrôle : jamais lue avant les pièces ; **aucun regard inscrit deux fois le même jour** ; une reprise un autre jour
-   compte un regard de plus, et c'est écrit ; en bac à sable seulement : jamais la vraie zone pendant la construction.
-4. `limite_atteinte.json` refusé si : onze tours jugés ; trois familles ; un seul indice ; une preuve qui n'est pas un rapport
-   de tour jugé ; une ligne non négociable fausse ; une ligne fausse non nommée.
-5. Livraison : colonnes, types, plis et validations de la section 7 ; règle neutre marquée sur le bon pli ; fraîcheur par
-   signal ; **aucun gain affiché ni écrit hors du jeu** ; refus avant la porte 3 ; refus de toute date de la zone de contrôle.
-6. Bruit pur complet : aucun gagnant. Signal planté : retrouvé de bout en bout, jusqu'à la porte.
-7. `occ_essais.py` : « TOUT TIENT », durée mesurée ; chaque protection a sa mutation.
-8. Le lancement d'une porte de plus de deux heures, fait comme celui de la porte 2 (programme du banc B2b), réussi une fois en
-   bac à sable.
+1. **Pièces d'un champion neuf**, modes court et réserve : chaque pièce vient du bot et des juges, aucune d'un chiffre écrit à
+   la main ; la porte de la copie accepte la fiche (les lignes du bot : générateur, config, voisins, relances) ; une pièce
+   retouchée d'un octet est refusée.
+2. **Fiche héritée** refusée si un octet a changé (générateur, config, modèle, liste, voisin).
+3. **Zone de contrôle** : jamais lue avant les pièces ni par `--juges-du-jour` ; **aucun regard inscrit deux fois le même
+   jour** ; une reprise un autre jour compte un regard de plus, et c'est écrit ; dans la copie seulement : jamais la vraie
+   zone pendant la construction.
+4. **`limite_atteinte.json`** refusé si : onze tours jugés ; trois familles ; un seul indice ; une preuve qui n'est pas un
+   rapport de tour jugé ; une ligne non négociable fausse ; une ligne fausse non nommée. Accepté par la porte de la copie
+   avec douze tours jugés, quatre familles, deux indices et la ligne du score nommée avec ses preuves ; **jamais** quand le
+   rejeu au tick lui-même est faux (ordres non retrouvés, ticks manquants : D124).
+5. **Livraison** : colonnes, types, plis et validations de la section 7 ; règle neutre marquée sur le bon pli ; fraîcheur par
+   signal ; **aucun gain affiché ni écrit hors du jeu** (journal, nom de fichier, ordre des lignes) ; refus sans
+   `porte_3.json`, avec un `porte_3.json` non franchi, ou écrit par autre chose que la porte ; refus de toute date de la zone
+   de contrôle.
+6. **Bot contre cache**, avec les vrais programmes de M1 et de M2 : sur le marché fabriqué, les occasions du bot (modes court
+   et réserve) lancé mois par mois sont exactement les lignes vraies du masque calculé sur le cache : mêmes minutes, mêmes
+   sens, 0 différence ; et l'issue lue dans les fichiers d'issues pour ces lignes est celle que le moteur donne aux ordres du bot.
+7. **Défi** : le dossier ne contient aucun gain de la zone de contrôle ; `defi.json` accepté par la porte de la copie ; refusé
+   s'il précède le dernier couronnement.
+8. **Le lancement d'une porte de plus de deux heures**, fait comme celui de la porte 2 (programme du banc B2b), réussi une
+   fois dans la copie provisoire.
+9. Mutations : une par protection. Durées mesurées de chaque pièce.
 
 ## Ce que le vérificateur attaque
 
@@ -66,10 +83,11 @@ Un chiffre écrit à la main dans une pièce ; une pièce que la porte accepte a
 relance) ; un champion hérité dont un fichier a bougé ; une limite atteinte écrite trop tôt, recopiée, ou qui excuse une
 vérité ; la ligne de la réserve vraie avec une réserve gonflée (niveau B compté, bruit compté) ; un regard sur la zone de
 contrôle avant l'heure ou compté de travers ; un gain qui fuit à la livraison (journal, nom de fichier, ordre des lignes) ;
-une issue de la fenêtre jugée fabriquée avant la porte ; un pli qui apprend sur une ligne dont l'issue n'était pas connue ;
-une répétition qui passe parce que le bac à sable est trop gentil (rejoue-la avec un champion truqué de ta main).
+une issue de la fenêtre jugée fabriquée avant la porte, ou avec un faux `porte_3.json` ; un pli qui apprend sur une ligne
+dont l'issue n'était pas connue ; un écart d'une minute entre le bot et le cache ; un essai qui passe parce que la copie est
+trop gentille (rejoue-le avec un champion truqué de ta main) ; un fichier écrit dans le vrai dépôt.
 
 ## Interdits (en plus des consignes)
 
-Lire la vraie zone de contrôle ; modifier `labo/banc/` ou un juge ; écrire un chiffre à la main dans une pièce ; lancer la
-vraie porte.
+Lire la vraie zone de contrôle ; lancer `outils/porte.py` dans le vrai dépôt, sous quelque forme que ce soit ; modifier
+`labo/banc/` ou un juge ; écrire un chiffre à la main dans une pièce.

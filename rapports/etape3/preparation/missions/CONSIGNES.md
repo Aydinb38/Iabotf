@@ -10,7 +10,9 @@ Personne ne répondra à une question : décide, note ta décision dans ton rapp
    texte » en tête : c'est le plan. Ta mission est une de ses « Missions de construction », précisée par ta fiche de mission
    (`rapports/etape3/preparation/missions/<mission>.md`). En cas de désaccord entre les deux, la fiche de mission l'emporte.
 3. `docs/REGLES_PORTAGE.md` pour tout ce qui peut finir dans le robot.
-4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D134.
+4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D137. D135 fixe qui écrit quoi entre les missions (une seule évaluation
+   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137 donne les précisions venues de la relecture
+   des fiches de mission.
 
 Si le plan se trompe (un fait du code le contredit), ne le suis pas en silence et ne l'ignore pas non plus : écris l'écart dans
 ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui est juste.
@@ -31,11 +33,16 @@ ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui 
 - Fenêtre jugée (2021-01-01 à 2025-12-01) : pendant la construction, **aucune issue, aucun gain, aucune liste d'ordres** n'y est
   calculé sur de vraies données. Seul le calcul des variables y est permis quand ta fiche de mission le dit (pour chronométrer),
   et il n'affiche que des durées, des comptes et des empreintes.
-- Tout ce qui mesure un gain pendant la construction tourne sur un **marché fabriqué** (`occ_fabrique.py`, mission M0).
+- Tout ce qui mesure un gain pendant la construction tourne sur un **marché fabriqué** (`occ_fabrique.py`, mission M0). Un
+  marché fabriqué peut porter des dates de la fenêtre jugée ou de la zone de contrôle : seulement sous une racine provisoire,
+  jamais dans les dossiers de données du vrai dépôt.
 - Les vraies données se lisent seulement par les chemins permis du laboratoire (`labo/banc/zones.py`, `labo/donnees/acces.py`,
   `labo/marche.py`), jamais par un chemin de fichier écrit à la main.
 - Le compteur d'essais, le journal des boucles et le registre du scellé du vrai dépôt ne sont jamais écrits par un essai : les
-  essais travaillent dans un bac à sable (un dossier provisoire qui tient lieu de racine du projet).
+  essais travaillent dans un bac à sable (un dossier provisoire qui tient lieu de racine du projet). Il y en a deux sortes :
+  le bac à sable du processus (les racines sont remplacées dans le programme en cours ; un autre processus ne le voit pas) et
+  la **copie provisoire du projet** sur disque (`occ_bac.py`, mission M2), la seule que voient les juges quand ils lancent un
+  bot dans un processus neuf.
 
 ## 4. Tes fichiers et ceux des autres
 
@@ -59,8 +66,9 @@ ton rapport, section « Écarts avec le plan », avec la preuve, et fais ce qui 
   du projet (`labo/experiences/export_modele/mt5.py`, qui appelle `outils/mt5/compiler.sh` et `tester.sh`) : il prend seul le
   verrou de MT5, un passage à la fois. Un passage dure moins de cinq minutes.
 - N'arrête jamais un programme que tu n'as pas lancé. Pas de réseau, pas d'installation de paquet, pas de compte.
-- Ne lance jamais `outils/porte.py` sans `--sans-enregistrer` dans le vrai dépôt, ni `outils/empreintes.py geler`, ni la batterie
-  `outils/tests_pieges.py` sans lettre.
+- Ne lance jamais `outils/porte.py` dans le vrai dépôt ni dans ton espace de travail, même avec `--sans-enregistrer` (pour les
+  portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle) : la porte ne tourne que dans une copie provisoire
+  du projet. Ne lance jamais non plus `outils/empreintes.py geler`, ni la batterie `outils/tests_pieges.py` sans lettre.
 
 ## 6. Git
 

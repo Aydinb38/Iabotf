@@ -1,9 +1,13 @@
 # Mission M2b — le catalogue traduit en signaux
 
 À relire par le chef de projet au moment du lancement (rapports de M0 et de M2, catalogue au format 2).
-Elle part quand M2 (le langage) et la passe de complément du catalogue sont réunies. Plusieurs personnes y travaillent :
-un trieur, des traducteurs par lots, **un relecteur par lot qui n'a rien traduit**, un assembleur.
+Elle part quand M2 (le langage) et le catalogue sont réunis. Plusieurs personnes y travaillent : un trieur, des traducteurs
+par lots, **un relecteur par lot qui n'a rien traduit**, un assembleur, un vérificateur.
 Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m2b`, branche `etape3/m2b`. Aucun calcul lourd, aucune donnée de marché.
+
+**Elle se fait en plusieurs passes.** La première traite toutes les hypothèses d'étape 3. Les suivantes, après chaque lot de
+primitives (mission M2c), ne traitent que les hypothèses que ce lot débloque (le texte de lancement donne leur liste) : les
+fichiers des passes d'avant ne sont pas retouchés, sauf pour une ligne que le vérificateur refuse.
 
 ## À lire d'abord
 
@@ -13,7 +17,7 @@ Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m2b`, branche `etape3/m
 hors de portée) ; `labo/portable/variables.py` (la `TABLE`) ; `docs/recherche/catalogue_etape3.json` ;
 `rapports/etape3/preparation/mission_synthese_idees.md` (les règles de vérité : elles valent ici) ; pour chaque hypothèse, ses
 fiches dans la section 3 de `docs/recherche/sources/complement_etape3.md` ; `labo/banc/signaux.py` (règles de l'étape 2) ;
-les décisions D127, D129, D134, D135.
+les décisions D127, D129, D134 à D137.
 
 ## Le but
 
@@ -22,10 +26,13 @@ Chaque hypothèse d'étape 3 du catalogue (hors `retirees`) finit dans **un** é
 
 | État | Quand |
 |---|---|
-| `traduite` | toutes ses variables sont des lignes jouables de la `TABLE` : elle a ses signaux dans la table (un alias par sens) |
-| `attend une primitive` | il lui manque une ou plusieurs primitives : elles sont décrites (une phrase précise chacune, sans calcul caché), regroupées, et l'hypothèse porte le numéro de son lot |
+| `traduite` | toutes ses variables sont des lignes jouables de la `TABLE` : elle a ses signaux dans la table |
+| `attend une primitive` | il lui manque une ou plusieurs primitives : elles sont décrites (une phrase précise chacune, sans calcul caché, avec les colonnes de bougies qu'elles lisent), regroupées, et l'hypothèse porte le nom de son lot |
 | `information seulement` | elle a besoin d'une des 12 variables hors de portée (D127) ou n'a aucune condition de prix : écrite avec `generable=False` |
 | `non testable` | donnée absente chez nous, ou règle trop vague pour être écrite sans inventer : avec la raison |
+
+Chaque entrée porte aussi : sa famille, son gain attendu et son coût (recopiés du catalogue), ses alias, et, s'il y a lieu,
+`transposee` = vrai et `famille_controlee` (voir les règles 8 et 9).
 
 ## Règles de traduction (elles priment)
 
@@ -33,42 +40,60 @@ Chaque hypothèse d'étape 3 du catalogue (hors `retirees`) finit dans **un** é
 2. **Aucun seuil inventé, aucun souvenir de marché.** Un seuil donné par la source dans une unité que le socle sait lire devient
    `F(valeur, "Nxxx")`. Tout autre seuil est réglable : `R(nom)`, et sa valeur viendra des raretés mesurées. Un seuil en points
    d'une source n'est pas converti de tête : il devient réglable, et la fiche est citée.
-3. **Un sens par ligne.** « Les deux » fait deux alias. Un sens que la fiche n'étaye pas est une autre hypothèse, déjà marquée
-   « non étayée » dans le catalogue : on ne le fabrique pas ici.
+3. **Un alias par sens et par tranche.** « Les deux » sens fait deux alias. Une hypothèse qui nomme plusieurs tranches fait un
+   alias par tranche nommée, avec les mêmes conditions, sauf si la fiche dit « toute la journée » (une seule ligne, tranche
+   entière). Un sens ou une tranche que la fiche n'étaye pas n'est pas fabriqué ici.
 4. **Quatre conditions au plus, reliées par ET.** Une idée à deux branches fait deux signaux. Une idée qui ne tient pas dans le
    langage (ordre en attente, stop suiveur, sortie spéciale, mémoire d'un trade passé) est écrite pour sa **situation d'entrée**
    seulement ; le reste est noté pour les étapes 5 à 7, sans être traduit.
 5. **Les sorties ne se traduisent pas** : à l'étape 3 il y a trois sorties fixes pour tous.
 6. `raison` : une phrase tirée de la fiche, qui dit pourquoi un avantage pourrait exister. `fiches` : celles de l'hypothèse.
-7. **Règles proches de l'étape 2** : déclarées par la fonction que M2 a livrée.
-8. Personne ne regarde un gain, ni même une donnée de marché : cette mission est un travail de texte.
+7. **Règles proches de l'étape 2** : déclarées par le texte seulement, avec la première fonction de M2 (même variable, même
+   opérateur, même sens qu'une règle du banc). Le compte des minutes communes se fera à la livraison du jeu, pas ici.
+8. **Hypothèse faite pour un autre indice.** L'indice du robot n'est pas connu pendant la traduction, et il ne change rien à
+   l'écriture : une hypothèse se traduit pour « l'indice du robot », quel que soit l'indice de sa source. Si la source parle
+   d'un autre indice que ceux que l'hypothèse nomme comme valables partout, l'entrée porte `transposee` = vrai, avec l'indice
+   de la source : le rapport des tours le redira. Une tranche propre à une place (« ouverture de Francfort ») reste celle de
+   la fiche : le plan des tours la gardera si l'indice du robot cote à cette heure.
+9. **Familles hors des treize de la fiche** (calendrier et annonces, nouvelles et chocs, flux, modèle appris) : traduites
+   comme les autres ; le plan les rangera dans les tours de complément. **Témoin négatif** : l'entrée dit quelle famille il
+   contrôle (`famille_controlee`), d'après sa fiche ; il sera mesuré dans le tour de cette famille.
+10. Personne ne regarde un gain, ni même une donnée de marché : cette mission est un travail de texte. La règle « condition de
+    prix utile » (20 %) demande des données : elle sera vérifiée au tri rapide de chaque tour, pas ici.
 
 ## Déroulement
 
 1. **Trier** (une personne) : la liste de travail, dans l'ordre du plan (gain attendu ÷ coût, puis fréquence, puis
    identifiant), coupée en lots d'une quinzaine d'hypothèses de la même famille ; l'état prévu de chacune ; la liste des
-   primitives demandées, dédoublonnée et regroupée en lots de primitives (les plus demandées par les hypothèses à gain
-   « élevé » ou « moyen » d'abord).
-2. **Traduire** (une personne par lot, en même temps) : chacune écrit dans **son** fichier `occ_table_<famille>.py` ou dans un
-   fichier de lot que l'assembleur réunira ; jamais deux personnes dans le même fichier.
+   primitives demandées, dédoublonnée et regroupée en **lots de primitives** de même nature (les plus demandées par les
+   hypothèses à gain « élevé » ou « moyen » d'abord), chacun avec les hypothèses qui l'attendent ; le nombre d'alias prévu par
+   famille (un tour mesure 18 signaux-sens au plus : le trieur signale les familles qui dépassent).
+2. **Traduire** (une personne par lot, en même temps) : chacune écrit dans **son** fichier
+   `labo/experiences/occasions/occ_table_<nom>.py` (nom en minuscules, sans accent ni chiffre : la famille, suivie d'une lettre
+   s'il y a plusieurs lots) ; jamais deux personnes dans le même fichier. Elle peut vérifier son seul fichier avec
+   `occ_regles.verifier(signaux, catalogue)`.
 3. **Relire** (une autre personne par lot, contexte neuf) : chaque ligne est comparée à sa fiche, mot à mot, et reçoit un
    verdict signé dans `m2b_relecture.json` : `fidèle`, `corrigée` (avec la correction) ou `refusée` (avec la raison).
-   **100 % des lignes**, les états « non testable » et « information seulement » compris.
+   **100 % des lignes**, les états « non testable », « information seulement » et « attend une primitive » compris.
 4. **Assembler** (une personne) : la table réunie, `occ_regles.verifier()` sans défaut, la batterie de M2 relancée, les
    comptes par famille et par tranche, le tableau famille × tranche (matin et après-midi des États-Unis et au moins une tranche
    européenne doivent être couverts, sinon c'est écrit), et le rapport `rapports/etape3/preparation/construction/m2b.md`.
+5. **Vérifier** (une personne au contexte neuf, qui n'a ni traduit, ni relu, ni assemblé), puis réparer.
 
-Les lots de primitives ne s'écrivent pas ici : chacun fera une petite mission à part (Python, jumelle MQL5, essai d'égalité
-dans le vrai MT5, batterie du socle), entre deux tours, dans l'ordre du plan.
+Les primitives ne s'écrivent pas ici : chaque lot est une mission M2c (Python, jumelle MQL5, essai d'égalité dans le vrai
+MT5, batterie du socle). Une primitive qui lirait une colonne que le juge ne donne pas au bot (sens des ticks, spread, second
+indice) rend l'hypothèse « information seulement » : elle n'est pas demandée à M2c.
 
 ## À prouver
 
-1. Chaque hypothèse d'étape 3 du catalogue a un état et une raison ; aucune hypothèse retirée (D134) n'est traduite.
+1. Chaque hypothèse d'étape 3 du catalogue a un état et une raison ; aucune hypothèse retirée (D134, D136) n'est traduite.
 2. `occ_regles.verifier()` : aucun défaut ; chaque alias est unique ; chaque constante a son origine.
 3. Relecture signée de 100 % des lignes ; pour dix lignes tirées avec une graine, le rapport montre la fiche et la règle côte à côte.
 4. Aucun seuil chiffré sans fiche : la liste de `occ_regles.constantes()` est dans le rapport, chaque valeur avec sa fiche.
 5. Le tableau famille × tranche, et la liste des tranches et des familles sans signal jouable, avec la raison.
-6. La liste des lots de primitives, avec pour chacun les hypothèses qui l'attendent.
+6. La liste des lots de primitives : pour chacun, ses primitives (phrase précise, colonnes lues, historique nécessaire), les
+   hypothèses qui l'attendent, et combien sont à gain « élevé » ou « moyen ».
+7. Le nombre d'alias par famille, et les familles qui dépassent 18 signaux-sens.
 
 ## Interdits (en plus des consignes)
 
