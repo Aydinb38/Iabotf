@@ -1,6 +1,7 @@
 version=1
-etat=complet
+etat=complet_avec_trous
 regle=REGLE_NEW_YORK_7
+essais=0
 ticks=426
 sans_prix=0
 reculs=0
@@ -10,4 +11,5 @@ premier_serveur=1761966000582
 dernier_serveur=1762731000007
 octets=20070
 jours_vides=2025.11.10 2025.11.11 2025.11.12 2025.11.13 2025.11.14 2025.11.17 2025.11.18 2025.11.19 2025.11.20 2025.11.21 2025.11.24 2025.11.25 2025.11.26 2025.11.27 2025.11.28
+jours_en_erreur=
 fin=1

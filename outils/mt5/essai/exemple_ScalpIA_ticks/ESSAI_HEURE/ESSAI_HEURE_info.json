@@ -6,7 +6,7 @@
  "decimales": 2,
  "terminal_connecte": false,
  "serveur": "",
- "cree_utc": "2026-12-22T03:58:50",
+ "cree_utc": "2026-12-22T04:19:45",
  "colonnes": ["temps_ms_utc", "temps_ms_serveur", "bid", "ask", "drapeaux"],
  "heure": {
   "regle": "REGLE_NEW_YORK_7",
@@ -23,10 +23,10 @@
  "dernier_ms_utc": 1762723800007,
  "premier_ms_serveur": 1760918400000,
  "dernier_ms_serveur": 1762731000007,
- "duree_s": 8.4,
+ "duree_s": 8.8,
  "complet": true,
  "mois": [
-  {"mois": "2025-10", "etat": "complet", "repris": false, "ticks": 582, "octets": 27402, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1760907600000, "dernier_ms_utc": 1761953400581, "jours_vides": ["2025.10.02", "2025.10.03", "2025.10.06", "2025.10.07", "2025.10.08", "2025.10.09", "2025.10.10", "2025.10.13", "2025.10.14", "2025.10.15", "2025.10.16", "2025.10.17"], "jours_en_erreur": []},
-  {"mois": "2025-11", "etat": "complet", "repris": false, "ticks": 426, "octets": 20070, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1761955200582, "dernier_ms_utc": 1762723800007, "jours_vides": ["2025.11.10", "2025.11.11", "2025.11.12", "2025.11.13", "2025.11.14", "2025.11.17", "2025.11.18", "2025.11.19", "2025.11.20", "2025.11.21", "2025.11.24", "2025.11.25", "2025.11.26", "2025.11.27", "2025.11.28"], "jours_en_erreur": []}
+  {"mois": "2025-10", "etat": "complet", "regle": "REGLE_NEW_YORK_7", "essais": 0, "repris": false, "ticks": 582, "octets": 27402, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1760907600000, "dernier_ms_utc": 1761953400581, "jours_vides": [], "jours_en_erreur": []},
+  {"mois": "2025-11", "etat": "complet_avec_trous", "regle": "REGLE_NEW_YORK_7", "essais": 0, "repris": false, "ticks": 426, "octets": 20070, "sans_prix": 0, "reculs": 0, "premier_ms_utc": 1761955200582, "dernier_ms_utc": 1762723800007, "jours_vides": ["2025.11.10", "2025.11.11", "2025.11.12", "2025.11.13", "2025.11.14", "2025.11.17", "2025.11.18", "2025.11.19", "2025.11.20", "2025.11.21", "2025.11.24", "2025.11.25", "2025.11.26", "2025.11.27", "2025.11.28"], "jours_en_erreur": []}
  ]
 }

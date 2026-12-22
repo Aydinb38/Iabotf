@@ -1,0 +1,15 @@
+version=1
+etat=complet
+regle=REGLE_NEW_YORK_7
+essais=0
+ticks=582
+sans_prix=0
+reculs=0
+premier_utc=1760907600000
+dernier_utc=1761953400581
+premier_serveur=1760918400000
+dernier_serveur=1761964200581
+octets=27402
+jours_vides=
+jours_en_erreur=
+fin=1

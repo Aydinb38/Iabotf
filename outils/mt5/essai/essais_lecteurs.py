@@ -9,6 +9,8 @@ fabriqués (aucun compte, aucun prix du courtier) :
     exemple_mesure_hors_ligne.json          MesureCompte sur NAS100.r, E35, AUS200.x ; CHINAH absent
     exemple_ScalpIA_ticks/ESSAI_HEURE/      ExporterTicks sur un tick par demi-heure, du 20/10 au 10/11/2025
                                             (les deux passages à l'heure d'hiver, européen puis américain)
+    exemple_deux_regles/ESSAI_HEURE/        même symbole : octobre gardé avec la règle New York (MT5 avait perdu deux jours),
+                                            novembre refait avec la règle européenne
 Les valeurs d'un compte connecté sont FABRIQUÉES par `connecter` à partir du premier fichier.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -37,6 +40,7 @@ from labo.donnees.exness import lire_zip  # noqa: E402
 
 MESURE = json.loads((ICI / "exemple_mesure_hors_ligne.json").read_text(encoding="utf-8"))
 TICKS = ICI / "exemple_ScalpIA_ticks" / "ESSAI_HEURE"
+DEUX_REGLES = ICI / "exemple_deux_regles" / "ESSAI_HEURE"
 MOIS_REEL = False
 
 
@@ -151,6 +155,86 @@ class LectureMesure(Base):
         # même tronqué, un fichier avec un numéro est refusé pour cette raison
         self.assertEqual(self.mesure(json.dumps(cas[0])[:2000])[0], 3)
 
+    def test_champs_inconnus_et_nombres_suspects(self):
+        """Liste blanche : une clé que MesureCompte n'écrit pas fait refuser le fichier, à n'importe quel niveau."""
+        def nas(d): return d["indices"]["NAS100"]
+        cas = {
+            "racine.account": lambda d: d.update(account=87654321),
+            "racine.numero": lambda d: d.update(numero=87654321),
+            "racine.holder": lambda d: d.update(holder="Jean Dupont"),
+            "terminal.numero": lambda d: d["terminal"].update(numero=87654321),
+            "terminal.account": lambda d: d["terminal"].update(account="87654321"),
+            "parametres.compte": lambda d: d["parametres"].update(compte=1234),
+            "compte.remarque": lambda d: d["compte"].update(remarque="M. Jean Dupont"),
+            "fiche.numero": lambda d: nas(d)["fiche"].update(numero=87654321),
+            "ligne horaire": lambda d: nas(d)["ticks"]["par_heure_utc"]["1"].update(id=87654321),
+            "silence": lambda d: nas(d)["ticks"]["silences"].update({"1": [{"debut": "2026-12-21T00:00:00",
+                                                                           "fin": "2026-12-21T01:00:00", "minutes": 60, "x": 1}]}),
+            "cle numero": lambda d: d.update({"87654321": 1}),
+            "nom d'indice": lambda d: d["indices"].update({"87654321": {"statut": "absent"}}),
+            "compte.levier": lambda d: d["compte"].update(levier=87654321),
+            "compte.ordres": lambda d: d["compte"].update(ordres_en_attente_max=87654321),
+            "compte.stop_out": lambda d: d["compte"].update(stop_out=87654321.0),
+            "terminal.build": lambda d: d["terminal"].update(build=87654321),
+            "texte d'erreur": lambda d: nas(d)["erreurs"].append("compte 87654321 refuse"),
+            "description": lambda d: nas(d)["fiche"].update(description="compte 87654321"),
+        }
+        for nom, f in cas.items():
+            with self.subTest(cas=nom):
+                d = connecter()
+                f(d)
+                code, so, se = self.mesure(d, "--ecrire", self.t / "p")
+                self.assertEqual(code, 3)
+                self.assertNotIn("87654321", so + se)
+                self.assertNotIn("Dupont", so + se)
+                self.assertFalse((self.t / "p").exists())
+        # une clé écrite deux fois cacherait la première valeur
+        texte = json.dumps(connecter()).replace('"levier": 100', '"levier": 87654321, "levier": 100')
+        self.assertEqual(self.mesure(texte)[0], 1)
+        # un fichier normal avec les erreurs que le script écrit vraiment reste accepté
+        d = connecter()
+        nas(d)["erreurs"] = ["CopyTicksRange, jour 2026.12.07 : erreur 4403", "OrderCalcMargin achat_1_lot : erreur 4756"]
+        self.assertEqual(self.mesure(d)[0], 0)
+
+    def test_valeur_du_tick(self):
+        """valeur_tick n'est dite mesurée que si le calcul de MT5 (OrderCalcProfit) la confirme."""
+        def cas(fiche=None, vp=0.01, devise="USD", compte="USD"):
+            d = connecter()
+            x = d["indices"]["NAS100"]
+            x["fiche"].update(fiche or {}, devise_profit=devise)
+            x["marges"].update(valeur_point_achat_1_lot=vp)
+            d["compte"]["devise"] = compte
+            code, so, _ = self.mesure(d, "--ecrire", self.t / "p")
+            self.assertEqual(code, 0)
+            ind = json.loads((self.t / "p/indices_fusion.mesure.json").read_text(encoding="utf-8"))["indices"]["NAS100"]
+            c = ind["mesure"]["champs"]
+            return c["valeur_tick"]["verdict"], c["valeur_tick"]["mesure"], c["swap_long"]["mesure"], so
+        v, m, swap, _ = cas()
+        self.assertEqual((v, m, swap), ("confirmé", 0.01, -4.531))
+        self.assertEqual(cas(vp=0.0100004)[:2], ("confirmé", 0.01))      # arrondi au centime
+        futures = {"mode_calcul": "SYMBOL_CALC_MODE_FUTURES", "tick_taille": 0.25, "tick_valeur": 5.0}
+        v, m, swap, so = cas(futures, vp=0.2)                            # l'essai du relecteur : facteur 20
+        self.assertEqual((v, m), ("CONTREDIT", 0.2))
+        self.assertAlmostEqual(swap, 20 * -4.531, 2)
+        self.assertIn("mode de calcul SYMBOL_CALC_MODE_FUTURES", so)
+        self.assertEqual(cas(futures, vp=None)[:3], ("non mesuré", None, None))
+        v, m, swap, so = cas(vp=0.2)                                     # mode CFD, mais MT5 compte autrement
+        self.assertEqual((v, m, swap), ("CONTREDIT", 0.2, None))
+        self.assertEqual(cas(vp=None)[:2], ("non mesuré", None))
+        # devises différentes : le taux de change déduit est affiché, et comparé à celui du projet s'il est connu
+        v, m, _, so = cas(vp=0.01 / 0.8, compte="EUR")
+        self.assertEqual((v, m), ("confirmé", 0.01))
+        self.assertIn("1 EUR = 0,8 USD (à vérifier", so)
+        fiche = dict(connecter()["indices"]["NAS100"]["fiche"], devise_profit="EUR")
+        self.assertEqual(lec.valeur_du_tick(fiche, 0.01 / 0.93, "USD", 0.93649)[0], 0.01)
+        self.assertIsNone(lec.valeur_du_tick(fiche, 0.2, "USD", 0.93649)[0])
+        self.assertIsNone(lec.valeur_du_tick(dict(fiche, mode_calcul="SYMBOL_CALC_MODE_FUTURES"), 0.2, "USD", 0.93649)[0])
+
+    def test_autre_societe_signalee(self):
+        d = connecter()
+        d["compte"]["societe"] = "Autre Courtier"
+        self.assertIn("la société n'est pas Fusion Markets", self.mesure(d)[1])
+
     def test_tronque_a_tous_les_endroits(self):
         texte = json.dumps(connecter(), indent=1)
         for n in range(0, len(texte.rstrip()) - 1, 997):
@@ -239,7 +323,7 @@ class ImportTicks(Base):
         self.assertEqual(n, 1008)
 
     def test_import_simple(self):
-        code, _, se = self.lancer(imp, TICKS, "--sortie", self.t / "s", "--s1")
+        code, so, se = self.lancer(imp, TICKS, "--sortie", self.t / "s", "--s1")
         self.assertEqual((code, se), (0, ""))
         t, b, a, rejets = lire_zip(self.t / "s/brut/ESSAI_HEURE/Fusion_ESSAI_HEURE_2025_10.zip")
         x, _ = imp.lire_csv(TICKS / "ESSAI_HEURE_2025_10.csv")
@@ -247,6 +331,9 @@ class ImportTicks(Base):
         r = json.loads((self.t / "s/brut/ESSAI_HEURE/resume_import.json").read_text(encoding="utf-8"))
         self.assertEqual(r["ticks_ecrits"], 1008)
         self.assertTrue((self.t / "s/s1/ESSAI_HEURE/2025_10.npz").exists())
+        # les jours de semaine sans tick sont signalés à l'écran, pas seulement dans le résumé
+        self.assertIn("2025-11 : 15 jour(s) de semaine sans aucun tick", so)
+        self.assertNotIn("2025-10 : 12 jour(s)", so)                     # avant le premier tick : pas un trou
 
     def test_regle_contredite(self):
         self.assertEqual(self.lancer(imp, TICKS, "--sortie", self.t / "s", "--regle", "europe_est")[0], 1)
@@ -298,6 +385,75 @@ class ImportTicks(Base):
         self.assertEqual((m["spreads_nuls"], m["spreads_negatifs"], m["hors_ordre"], m["doublons_exacts"]), (1, 1, 1, 1))
         self.assertEqual(m["ticks"], 582 + 1 - 3)
 
+    def test_mois_dont_aucun_tick_ne_passe_le_filtre(self):
+        """Spreads tous négatifs avec --s1 : pas de plantage, l'archive et le résumé sont écrits, le mois est signalé."""
+        def croiser(l):
+            return [",".join([a, b, k, v, f]) for a, b, v, k, f in (x.split(",") for x in l)]
+        d = self.copie()
+        self.modifier(d, croiser)
+        code, so, se = self.lancer(imp, d, "--sortie", self.t / "s", "--s1")
+        self.assertEqual((code, se), (0, ""))
+        self.assertIn("2025-10 : aucun tick utilisable d'après le filtre du laboratoire", so)
+        r = json.loads((self.t / "s/brut/ESSAI_HEURE/resume_import.json").read_text(encoding="utf-8"))
+        self.assertIsNone(r["mois"][0]["s1"])
+        self.assertEqual(r["mois"][0]["spreads_negatifs"], 582)
+        self.assertEqual([f.name for f in (self.t / "s/s1/ESSAI_HEURE").glob("*.npz")], ["2025_11.npz"])
+
+    def test_deux_regles_dans_un_dossier(self):
+        """Dossier écrit par MT5 : octobre gardé avec l'ancienne règle, novembre avec la nouvelle."""
+        x, _ = imp.lire_csv(TICKS / "ESSAI_HEURE_2025_10.csv")
+        y, _ = imp.lire_csv(TICKS / "ESSAI_HEURE_2025_11.csv")
+        serveur = np.concatenate([x["serveur"], y["serveur"]])
+        for regle, options in (("europe_est", ()), ("new_york_7", ("--forcer",))):
+            code, so, se = self.lancer(imp, DEUX_REGLES, "--sortie", self.t / regle, "--regle", regle, *options)
+            self.assertEqual((code, se), (0, ""))
+            self.assertIn("n'ont pas tous la même règle d'heure", so)
+            r = json.loads((self.t / regle / "brut/ESSAI_HEURE/resume_import.json").read_text(encoding="utf-8"))
+            self.assertEqual((r["deja_dans_le_mois_precedent"], r["ticks_ecrits"]), (2, 1008))
+            t = np.concatenate([lire_zip(self.t / regle / f"brut/ESSAI_HEURE/Fusion_ESSAI_HEURE_2025_{m}.zip")[0] for m in (10, 11)])
+            self.assertTrue(np.array_equal(t, imp.vers_utc_ms(serveur, (regle, 0))))
+        self.assertEqual(self.lancer(imp, DEUX_REGLES, "--sortie", self.t / "s")[0], 1)       # règle de l'export contredite
+
+    def test_info_mal_typee(self):
+        def heure(**k): return lambda i: i["heure"].update(k)
+        def mois(**k): return lambda i: i["mois"][0].update(k)
+        for f in (heure(decalage_mesure_s="7200"), heure(decalage_mesure_s=True), lambda i: i["heure"].pop("decalage_mesure_s"),
+                  lambda i: i.update(cree_utc="hier"), lambda i: i.pop("cree_utc"), mois(jours_vides=3), mois(ticks="582"),
+                  lambda i: i["mois"][0].pop("regle"), lambda i: i.update(nom_de_fichier="../x"),
+                  lambda i: i.update(serveur="Demo 87654321")):
+            d = self.copie()
+            g = next(d.glob("*_info.json"))
+            i = json.loads(g.read_text())
+            f(i)
+            g.write_text(json.dumps(i))
+            code, so, se = self.lancer(imp, d, "--sortie", self.t / "s")
+            self.assertEqual(code, 1)
+            self.assertNotIn("87654321", so + se)
+
+    def test_noms_refuses(self):
+        for nom in ("..", ".", "-x", "_x", "a/b", "", ".cache"):
+            self.assertEqual(self.lancer(imp, TICKS, "--sortie", self.t / "s", f"--nom={nom}")[0], 2, nom)
+        self.assertFalse((self.t / "s").exists())
+        for base, attendu in (("..", 1), ("_NAS100", 0)):                # nom par défaut, lu dans _info.json
+            d = self.t / "n"
+            shutil.rmtree(d, ignore_errors=True)
+            shutil.copytree(TICKS, d)
+            for f in list(d.iterdir()):
+                f.rename(d / f.name.replace("ESSAI_HEURE", base))
+            g = d / f"{base}_info.json"
+            g.write_text(g.read_text().replace('"nom_de_fichier": "ESSAI_HEURE"', f'"nom_de_fichier": "{base}"'))
+            self.assertEqual(self.lancer(imp, d, "--sortie", self.t / "s2")[0], attendu)
+        self.assertEqual([p.name for p in (self.t / "s2/brut").iterdir()], ["NAS100"])
+
+    def test_mois_vide(self):
+        d = self.copie()
+        self.modifier(d, lambda l: [])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            code, so, se = self.lancer(imp, d, "--sortie", self.t / "s")
+        self.assertEqual((code, se), (0, ""))
+        self.assertIn("2025-10 : aucun tick dans le fichier", so)
+
     def test_fichiers_abimes(self):
         def tronquer(d): (d / "ESSAI_HEURE_2025_10.csv").write_bytes((d / "ESSAI_HEURE_2025_10.csv").read_bytes()[:-9])
         def supprimer(d): (d / "ESSAI_HEURE_2025_11.csv").unlink()
@@ -329,13 +485,32 @@ class ImportTicks(Base):
         c.write_bytes((imp.ENTETE + "\r\n" + "".join(f"{a},{b},{q:.2f},{r:.2f},6\r\n" for a, b, q, r in
                                                      zip(u, s, x["bid"], x["ask"]))).encode())
         i = json.loads(next(TICKS.glob("*_info.json")).read_text())
-        i["mois"] = [{"mois": "2026-07", "etat": "complet", "ticks": len(s), "octets": c.stat().st_size, "jours_vides": []}]
+        i["mois"] = [{"mois": "2026-07", "etat": "complet", "ticks": len(s), "octets": c.stat().st_size, "regle": "REGLE_NEW_YORK_7",
+                      "jours_vides": [], "jours_en_erreur": []}]
         (d / "ESSAI_HEURE_info.json").write_text(json.dumps(i))
         code, so, se = self.lancer(imp, d, "--sortie", self.t / "s", "--s1")
         self.assertEqual((code, se), (0, ""))
         self.assertIn("ZONE SCELLÉE", so)
         self.assertTrue((self.t / "s/scelle/brut/ESSAI_HEURE/Fusion_ESSAI_HEURE_2026_07.zip").exists())
         self.assertFalse((self.t / "s/s1").exists())
+
+    def test_mois_a_cheval_sur_la_zone_scellee(self):
+        """Mai 2026 : la première journée scellée commence le 31 mai à 21:00 UTC. Le mois reste entier dans brut/, comme pour
+        les autres sources, et l'importeur le signale."""
+        limite = imp.scelle.debut_scelle()
+        u = np.arange(limite - 50 * 1800, limite + 5 * 1800, 1800) * 1000
+        s = u + 3 * 3600000
+        d = self.t / "ticks"
+        d.mkdir()
+        c = d / "ESSAI_HEURE_2026_05.csv"
+        c.write_bytes((imp.ENTETE + "\r\n" + "".join(f"{a},{b},1000.00,1000.50,6\r\n" for a, b in zip(u, s))).encode())
+        i = json.loads(next(TICKS.glob("*_info.json")).read_text())
+        i["mois"] = [{"mois": "2026-05", "etat": "complet", "ticks": len(u), "octets": c.stat().st_size, "regle": "REGLE_NEW_YORK_7",
+                      "jours_vides": [], "jours_en_erreur": []}]
+        (d / "ESSAI_HEURE_info.json").write_text(json.dumps(i))
+        code, so, se = self.lancer(imp, d, "--sortie", self.t / "s")
+        self.assertEqual((code, se), (0, ""))
+        self.assertIn("2026-05 : ce mois contient 5 ticks de la zone scellée", so)
 
     def test_aller_retour_mois_reel(self):
         """Mars 2025, AUS200 (Exness, zone de recherche) : UTC -> heure du serveur -> CSV -> import -> même mois."""
@@ -355,7 +530,8 @@ class ImportTicks(Base):
             f.writelines(f"{a},{b},{p:.2f},{q:.2f},6\r\n" for a, b, p, q in zip(t.tolist(), serveur.tolist(), bid.tolist(), ask.tolist()))
         i = json.loads(next(TICKS.glob("*_info.json")).read_text())
         i.update(symbole="AUS200", nom_de_fichier="AUS200", ticks=len(t))
-        i["mois"] = [{"mois": "2025-03", "etat": "complet", "ticks": len(t), "octets": c.stat().st_size, "jours_vides": []}]
+        i["mois"] = [{"mois": "2025-03", "etat": "complet", "ticks": len(t), "octets": c.stat().st_size, "regle": "REGLE_NEW_YORK_7",
+                      "jours_vides": [], "jours_en_erreur": []}]
         (d / "AUS200_info.json").write_text(json.dumps(i))
         code, _, se = self.lancer(imp, d, "--sortie", self.t / "s", "--s1")
         self.assertEqual((code, se), (0, ""))

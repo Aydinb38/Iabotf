@@ -35,6 +35,10 @@ CONFIG = RACINE / "labo" / "config"
 JOURS = ("dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi")
 CLES_JOURS = tuple(str(k) for k in range(7))
 CLES_HEURES = tuple(str(k) for k in range(24))
+# modes où le gain vaut (écart de prix) x taille de contrat x lots, d'après la documentation MQL5 (ENUM_SYMBOL_CALC_MODE) ;
+# en mode FUTURES la formule passe par TickPrice / TickSize
+MODES_CONTRAT = {"SYMBOL_CALC_MODE_FOREX", "SYMBOL_CALC_MODE_FOREX_NO_LEVERAGE", "SYMBOL_CALC_MODE_CFD",
+                 "SYMBOL_CALC_MODE_CFDINDEX", "SYMBOL_CALC_MODE_CFDLEVERAGE"}
 CONFIRME, CONTREDIT, NOUVEAU, ABSENT = "confirmé", "CONTREDIT", "nouveau", "non mesuré"
 
 
@@ -65,18 +69,41 @@ def chercher_secrets(texte: str) -> None:
     Le message ne répète jamais la valeur trouvée."""
     for cle in re.findall(r'"((?:[^"\\]|\\.){1,80})"\s*:', texte):
         if CLES_INTERDITES.search(cle.replace(" ", "_").replace("-", "_")):
-            raise SecretTrouve(f"le champ « {cle} » ressemble à un renseignement personnel")
+            raise SecretTrouve(f"le champ « {re.sub(chr(92) + 'd', 'x', cle)} » ressemble à un renseignement personnel")
     if re.search(r"[A-Za-z]:\\\\+Users\\\\", texte, re.I):
         raise SecretTrouve("un chemin Windows « ...\\Users\\... » contient souvent le nom de la personne")
 
 
-def controler_compte(compte: dict) -> None:
-    for cle in compte:
-        if cle not in CLES_COMPTE and cle != "remarque":
-            raise SecretTrouve(f"le champ « {cle} » de la partie « compte » n'est pas écrit par MesureCompte")
-    for cle, v in compte.items():
-        if isinstance(v, str) and re.search(r"\d{5,}", v):
-            raise SecretTrouve(f"le champ « {cle} » de la partie « compte » contient une longue suite de chiffres")
+# plus grandes valeurs plausibles des nombres du compte et du terminal : au-delà, ce peut être un numéro de compte
+BORNES = {("compte", "devise_decimales"): 8, ("compte", "levier"): 10_000, ("compte", "appel_de_marge"): 100_000,
+          ("compte", "stop_out"): 100_000, ("compte", "ordres_en_attente_max"): 100_000, ("terminal", "build"): 99_999,
+          ("terminal", "ping_ms"): 99_999}
+
+
+def controler_contenu(o, schema, ou: str = "") -> None:
+    """Liste blanche : toute clé que MesureCompte n'écrit pas fait refuser le fichier, à n'importe quel niveau, ainsi que
+    toute suite de 6 chiffres ou plus dans un texte. Les messages ne répètent ni la valeur, ni une clé inconnue.
+
+    `schema` : dictionnaire clé -> sous-schéma ; la clé « * » accepte n'importe quel nom (les indices)."""
+    if isinstance(o, dict):
+        for cle, v in o.items():
+            sous = schema if isinstance(schema, dict) else {}
+            if re.search(r"\d{6,}", cle) or (
+                    cle not in sous and not ("*" in sous and re.fullmatch(r"[A-Za-z0-9._#&+-]{1,31}", cle))):
+                raise SecretTrouve(f"la partie « {ou or 'racine'} » contient un champ que MesureCompte n'écrit pas")
+            controler_contenu(v, sous.get(cle, sous.get("*")), f"{ou}.{cle}" if ou else cle)
+    elif isinstance(o, list):
+        for v in o:
+            controler_contenu(v, schema, ou)
+    elif isinstance(o, str) and re.search(r"\d{6,}", o):
+        raise SecretTrouve(f"le texte « {ou} » contient une longue suite de chiffres")
+
+
+def controler_bornes(d: dict) -> None:
+    for (partie, cle), maxi in BORNES.items():
+        v = d[partie].get(cle) if isinstance(d.get(partie), dict) else None
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) > maxi:
+            raise SecretTrouve(f"le champ « {partie}.{cle} » est un nombre trop grand pour être vrai (numéro de compte ?)")
 
 
 # ---------------------------------------------------------------- forme du fichier
@@ -115,6 +142,7 @@ PREMIER_TICK = {
     "mois_sondes": ENTIER, "limite_trouvee": LOGIQUE,
 }
 TERMINAL = {"build": ENTIER, "connecte": LOGIQUE, "ping_ms": NOMBRE, "algo_trading_autorise": LOGIQUE}
+TERMINAL_ECRIT = {**TERMINAL, "serveur_virtuel_metaquotes": LOGIQUE, "memoire_libre_mo": ENTIER}
 HORLOGE = {
     "heure_serveur": TEXTE, "heure_gmt": TEXTE, "heure_derniere_cotation": TEXTE, "decalage_brut_s": ENTIER,
     "decalage_mesure_s": ENTIER, "regle": TEXTE, "regle_motif": TEXTE, "decalage_applique_s": ENTIER,
@@ -122,6 +150,24 @@ HORLOGE = {
 }
 JAMAIS_NUL = {"par_heure_serveur", "par_heure_utc", "fenetres_observees", "silences", "coefficients",
               "jours_cotes_par_jour_de_semaine", "connecte", "ticks_retenus"}
+
+
+PAR_JOUR, PAR_HEURE = dict.fromkeys(CLES_JOURS), dict.fromkeys(CLES_HEURES, LIGNE_HEURE)
+INDICE = {
+    "statut": TEXTE, "noms_correspondants": {"nom": TEXTE, "mode_trading": TEXTE}, "symbole": TEXTE, "fiche": FICHE,
+    "marges": MARGES, "swaps": {**SWAPS, "coefficients": PAR_JOUR}, "seances_cotation": PAR_JOUR, "seances_trading": PAR_JOUR,
+    "dernier_tick": DERNIER_TICK, "premier_tick": {**PREMIER_TICK, "precision": TEXTE}, "erreurs": list,
+    "ticks": {**TICKS, "unite_des_spreads": TEXTE, "par_heure_serveur": PAR_HEURE, "par_heure_utc": PAR_HEURE,
+              "jours_cotes_par_jour_de_semaine": PAR_JOUR, "fenetres_observees": PAR_JOUR,
+              "silences": dict.fromkeys(CLES_JOURS, {"debut": TEXTE, "fin": TEXTE, "minutes": NOMBRE})},
+}
+# tout ce que MesureCompte écrit, et rien d'autre
+CONTENU = {
+    "format": TEXTE, "version": ENTIER, "a_savoir": TEXTE,
+    "parametres": {"indices": TEXTE, "jours": ENTIER, "minutes_max": ENTIER, "mois_sonde": ENTIER},
+    "compte": CLES_COMPTE, "terminal": TERMINAL_ECRIT, "horloge": HORLOGE, "indices": {"*": INDICE},
+    "indices_mesures": ENTIER, "indices_trouves": ENTIER, "duree_s": NOMBRE, "complet": LOGIQUE,
+}
 
 
 class Controle:
@@ -203,6 +249,14 @@ def _constante_refusee(nom):
     raise ValueError(f"valeur « {nom} » interdite dans un fichier JSON")
 
 
+def _sans_doublon(paires: list) -> dict:
+    """Une clé écrite deux fois cacherait la première valeur : fichier refusé."""
+    d = dict(paires)
+    if len(d) != len(paires):
+        raise ValueError("un champ est écrit deux fois")
+    return d
+
+
 def lire(chemin: Path) -> dict:
     """Lit et contrôle le fichier. Lève MauvaisFichier ou SecretTrouve."""
     try:
@@ -217,7 +271,7 @@ def lire(chemin: Path) -> dict:
         raise MauvaisFichier("le fichier n'est pas un texte UTF-8 (abîmé pendant la copie ?)") from None
     chercher_secrets(texte)
     try:
-        d = json.loads(texte, parse_constant=_constante_refusee)
+        d = json.loads(texte, parse_constant=_constante_refusee, object_pairs_hook=_sans_doublon)
     except RecursionError:
         raise MauvaisFichier("le fichier n'est pas un JSON lisible") from None
     except ValueError as e:
@@ -227,9 +281,9 @@ def lire(chemin: Path) -> dict:
     if not isinstance(d, dict) or d.get("format") != "ScalpIA_mesure_compte":
         raise MauvaisFichier("ce n'est pas un fichier de MesureCompte (champ « format » absent ou différent)")
     if d.get("version") != 1:
-        raise MauvaisFichier(f"version de format inconnue : {d.get('version')!r} (ce lecteur connaît la version 1)")
-    if isinstance(d.get("compte"), dict):
-        controler_compte(d["compte"])
+        raise MauvaisFichier("version de format inconnue (ce lecteur connaît la version 1)")
+    controler_contenu(d, CONTENU)
+    controler_bornes(d)
 
     c = Controle()
     c.objet(d, "compte", CLES_COMPTE, "")
@@ -338,17 +392,56 @@ def comparer_fenetres(ancien: list, mesure: list) -> str:
     return CONTREDIT
 
 
-def swap_en_devise(mode, valeur, fiche, prix):
-    """Swap par lot et par nuit en devise de cotation, ou None si le mode ne permet pas de le calculer ici."""
+def valeur_du_tick(fiche: dict, vp, devise_compte, taux_connu) -> tuple[float | None, float | None, list[str], list[str]]:
+    """Valeur d'un point MT5 pour 1 lot, en devise de cotation : (mesurée, utilisable pour le swap, infos, notes).
+
+    `vp` : valeur du point calculée par MT5 (OrderCalcProfit), en devise du compte. point x contrat n'est qu'une formule :
+    elle n'est rendue comme mesurée que si vp la confirme. `taux_connu` : unités de la devise de cotation pour une unité
+    de la devise du compte, d'après labo/config (None si inconnu)."""
+    point, contrat, mode, devise = (fiche[k] for k in ("point", "taille_contrat", "mode_calcul", "devise_profit"))
+    formule = round(point * contrat, 10) if point and contrat and mode in MODES_CONTRAT else None
+    infos, notes = [], []
+    if mode is not None and mode not in MODES_CONTRAT:
+        notes.append(f"ATTENTION, mode de calcul {mode} : la valeur d'un point n'y vaut pas forcément point x contrat")
+    if not vp:
+        notes.append("valeur du tick non mesurée : MT5 n'a pas calculé de gain (OrderCalcProfit)")
+        return None, formule, infos, notes
+    if not devise or not devise_compte:
+        notes.append("valeur du tick non mesurée : devise de l'indice ou du compte inconnue")
+        return None, formule, infos, notes
+    if devise == devise_compte:
+        if formule is None:
+            return round(vp, 10), round(vp, 10), infos, notes
+        if abs(vp - formule) <= 0.01 * formule:
+            return formule, formule, infos, notes          # l'écart n'est que l'arrondi au centime
+        notes.append(f"ATTENTION : MT5 compte {fr(float(vp))} par point et par lot, la formule point x contrat donne {fr(formule)}")
+        return round(vp, 10), None, infos, notes
+    if formule is None:
+        notes.append(f"valeur du tick non mesurée : MT5 la donne en {devise_compte} ({fr(float(vp))}), pas en {devise}")
+        return None, None, infos, notes
+    taux = formule / vp
+    infos.append(f"taux de change déduit de la valeur du point : 1 {devise_compte} = {fr(taux)} {devise}"
+                 + (f" (attendu environ {fr(float(taux_connu))})" if taux_connu else " (à vérifier : pas de taux connu du projet)"))
+    if taux_connu and abs(taux - taux_connu) > 0.10 * taux_connu:
+        notes.append(f"ATTENTION : ce taux de change n'est pas plausible, la valeur du point mesurée ({fr(float(vp))} "
+                     f"{devise_compte}) ne correspond pas à point x contrat ({fr(formule)} {devise}) : valeur du tick non retenue")
+        return None, None, infos, notes
+    return formule, formule, infos, notes
+
+
+def swap_en_devise(mode, valeur, fiche, prix, valeur_tick):
+    """Swap par lot et par nuit en devise de cotation, ou None si le mode ne permet pas de le calculer ici.
+
+    `valeur_tick` : valeur d'un point pour 1 lot, en devise de cotation (None si elle n'est pas sûre)."""
     if mode == "SYMBOL_SWAP_MODE_DISABLED":
         return 0.0
-    contrat, point = fiche.get("taille_contrat"), fiche.get("point")
-    if valeur is None or mode is None or not contrat:
+    point = fiche.get("point")
+    if valeur is None or mode is None:
         return None
-    if mode == "SYMBOL_SWAP_MODE_POINTS" and point:
-        return valeur * point * contrat
-    if mode in ("SYMBOL_SWAP_MODE_INTEREST_CURRENT", "SYMBOL_SWAP_MODE_INTEREST_OPEN") and prix:
-        return prix * contrat * valeur / 100.0 / 360.0
+    if mode == "SYMBOL_SWAP_MODE_POINTS" and valeur_tick:
+        return valeur * valeur_tick
+    if mode in ("SYMBOL_SWAP_MODE_INTEREST_CURRENT", "SYMBOL_SWAP_MODE_INTEREST_OPEN") and prix and point and valeur_tick:
+        return prix / point * valeur_tick * valeur / 100.0 / 360.0
     if mode == "SYMBOL_SWAP_MODE_CURRENCY_PROFIT":
         return float(valeur)
     if mode == "SYMBOL_SWAP_MODE_CURRENCY_SYMBOL" and fiche.get("devise_base") == fiche.get("devise_profit"):
@@ -370,7 +463,8 @@ def spread_global(ticks: dict) -> dict | None:
             "minimum": min(minis, default=None), "maximum": max(maxis, default=None)}
 
 
-def comparer_indice(nom: str, x: dict, ancien: dict, horaires: dict, saison: str) -> dict:
+def comparer_indice(nom: str, x: dict, ancien: dict, horaires: dict, saison: str,
+                    devise_compte: str | None = None) -> dict:
     """Toutes les comparaisons d'un indice. « champs » : ce qui irait dans indices_fusion.json."""
     f, m, s, t = x["fiche"], x["marges"], x["swaps"], x["ticks"]
     prix = x["dernier_tick"]["ask"] or x["dernier_tick"]["bid"]
@@ -385,14 +479,18 @@ def comparer_indice(nom: str, x: dict, ancien: dict, horaires: dict, saison: str
     champ("devise", f["devise_profit"] or None)
     champ("taille_contrat", contrat)
     champ("point", point)
-    champ("valeur_tick", None if not point or not contrat else round(point * contrat, 10),
+    taux = ((ancien.get("details") or {}).get("taux_de_change_calculateur") or {}).get("unites_de_devise_pour_1_usd")
+    mesuree, pour_swap, infos, notes = valeur_du_tick(f, vp, devise_compte, taux if devise_compte == "USD" else None)
+    r["infos"] += infos
+    r["notes"] += notes
+    champ("valeur_tick", mesuree, tolerance=0.01,
           unite=f"{f['devise_profit'] or 'devise de cotation'} par lot et par point MT5")
     champ("lot_min", f["lot_min"] or None, unite="lots")
     champ("pas_lot", f["pas_lot"] or None, unite="lots")
     champ("lot_max", f["lot_max"] or None, unite="lots")
     champ("stops_level", f["stops_level_points"], unite="points MT5")
     for cle, k in (("swap_long", "long"), ("swap_court", "court")):
-        v = swap_en_devise(s["mode"], s[k], f, prix)
+        v = swap_en_devise(s["mode"], s[k], f, prix, pour_swap)
         champ(cle, None if v is None else round(v, 4), unite="devise de cotation, par lot et par nuit")
         c = r["champs"][cle]
         if c["verdict"] == CONTREDIT and c["ancien"] * c["mesure"] >= 0 and abs(c["ancien"] - c["mesure"]) <= 0.25 * max(
@@ -483,6 +581,8 @@ def afficher(d: dict, comparaisons: dict) -> None:
           f"{fr(c['mode_marge'])} ; ordres en attente au plus : {fr(c['ordres_en_attente_max'])}")
     print(f"  trading autorisé : {fr(c['trading_autorise'])}, robots autorisés : {fr(c['experts_autorises'])}, "
           f"ping {fr(t['ping_ms'])} ms")
+    if c["societe"] is not None and "fusion" not in c["societe"].lower():
+        print("  ATTENTION : la société n'est pas Fusion Markets. Vérifier que MT5 est connecté au bon compte.")
     if c["experts_autorises"] is False:
         print("  ATTENTION : ce compte n'autorise pas les robots.")
     print("HORLOGE")
@@ -589,7 +689,7 @@ def main(argv=None) -> int:
     indices = json.loads((CONFIG / "indices_fusion.json").read_text(encoding="utf-8"))
     horaires = json.loads((CONFIG / "horaires_fusion.json").read_text(encoding="utf-8"))
     saison = saison_de(d)
-    comparaisons = {n: comparer_indice(n, x, indices["indices"][n], horaires["indices"].get(n, {}), saison)
+    comparaisons = {n: comparer_indice(n, x, indices["indices"][n], horaires["indices"].get(n, {}), saison, d["compte"]["devise"])
                     for n, x in d["indices"].items() if x["statut"] == "trouve" and n in indices["indices"]}
     afficher(d, comparaisons)
     if a.ecrire:

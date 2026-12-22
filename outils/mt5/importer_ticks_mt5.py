@@ -46,6 +46,7 @@ ENTETE = "temps_ms_utc,temps_ms_serveur,bid,ask,drapeaux"
 COLONNES = np.dtype([("utc", "i8"), ("serveur", "i8"), ("bid", "f8"), ("ask", "f8"), ("drapeaux", "i8")])
 BID_OU_ASK, DERNIER_OU_VOLUME = 2 | 4, 8 | 16
 H = 3600
+NOM_PERMIS = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")          # commence par une lettre ou un chiffre : ni « .. », ni « -x »
 REGLES = {"new_york_7": "REGLE_NEW_YORK_7", "europe_est": "REGLE_EUROPE_EST", "fixe": "REGLE_FIXE"}
 
 
@@ -61,6 +62,15 @@ def lire_regle(texte: str) -> tuple[str, int]:
     if m and abs(int(m[1])) <= 14 * H:
         return "fixe", int(m[1])
     raise argparse.ArgumentTypeError("new_york_7, europe_est ou fixe:SECONDES attendu (au plus 14 heures)")
+
+
+def regle_du_mois(signature: str) -> tuple[str, int] | None:
+    """Règle d'un fichier CSV, telle qu'ExporterTicks l'écrit pour chaque mois ; None si elle est inconnue."""
+    for nom in ("new_york_7", "europe_est"):
+        if signature == REGLES[nom]:
+            return nom, 0
+    m = re.fullmatch(r"REGLE_FIXE_(-?\d{1,5})", signature)
+    return ("fixe", int(m[1])) if m else None
 
 
 def decalage_a_utc(utc_s: np.ndarray, regle: tuple[str, int]) -> np.ndarray:
@@ -83,6 +93,24 @@ def vers_utc_ms(serveur_ms: np.ndarray, regle: tuple[str, int]) -> np.ndarray:
 
 
 # ---------------------------------------------------------------- lecture
+def lire_date(texte) -> dt.datetime | None:
+    try:
+        return dt.datetime.strptime(texte, "%Y-%m-%dT%H:%M:%S")
+    except (TypeError, ValueError):
+        return None
+
+
+def entier(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def mois_valide(m) -> bool:
+    return (isinstance(m, dict) and all(isinstance(m.get(k), str) for k in ("mois", "etat", "regle"))
+            and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", m["mois"]) is not None
+            and all(entier(m.get(k)) and m[k] >= 0 for k in ("ticks", "octets"))
+            and all(isinstance(m.get(k), list) and all(isinstance(j, str) for j in m[k]) for k in ("jours_vides", "jours_en_erreur")))
+
+
 def lire_info(dossier: Path) -> dict:
     fichiers = sorted(dossier.glob("*_info.json"))
     if len(fichiers) != 1:
@@ -93,14 +121,25 @@ def lire_info(dossier: Path) -> dict:
         raise Refus(f"{fichiers[0].name} illisible ou tronqué ({e})") from None
     if not isinstance(info, dict) or info.get("format") != "ScalpIA_ticks" or info.get("version") != 1:
         raise Refus(f"{fichiers[0].name} n'est pas un compte rendu d'ExporterTicks (format ScalpIA_ticks, version 1)")
-    bon = (isinstance(info.get("symbole"), str) and isinstance(info.get("nom_de_fichier"), str)
-           and isinstance(info.get("decimales"), int) and 0 <= info["decimales"] <= 8
-           and isinstance(info.get("heure"), dict) and isinstance(info["heure"].get("regle"), str)
-           and isinstance(info.get("mois"), list)
-           and all(isinstance(m, dict) and isinstance(m.get("mois"), str) and isinstance(m.get("etat"), str)
-                   and isinstance(m.get("ticks"), int) and isinstance(m.get("octets"), int) for m in info["mois"]))
-    if not bon:
-        raise Refus(f"{fichiers[0].name} : champ absent ou de mauvais type")
+    h = info.get("heure")
+    champs = {
+        "symbole": isinstance(info.get("symbole"), str),
+        "nom_de_fichier": isinstance(info.get("nom_de_fichier"), str)
+                          and re.fullmatch(r"[A-Za-z0-9._-]+", info["nom_de_fichier"]) is not None,
+        "decimales": entier(info.get("decimales")) and 0 <= info["decimales"] <= 8,
+        "complet": isinstance(info.get("complet"), bool),
+        "cree_utc": "cree_utc" in info and (info["cree_utc"] is None or lire_date(info["cree_utc"]) is not None),
+        "heure.regle": isinstance(h, dict) and isinstance(h.get("regle"), str),
+        "heure.decalage_mesure_s": isinstance(h, dict) and "decalage_mesure_s" in h
+                                   and (h["decalage_mesure_s"] is None or entier(h["decalage_mesure_s"])),
+        "mois": isinstance(info.get("mois"), list) and all(mois_valide(m) for m in info["mois"]),
+        "serveur": isinstance(info.get("serveur"), str),
+    }
+    faux = [k for k, bon in champs.items() if not bon]
+    if faux:
+        raise Refus(f"{fichiers[0].name} : champ absent ou de mauvais type : {', '.join(faux)}")
+    if re.search(r"\d{6,}", info["serveur"]):
+        raise Refus(f"{fichiers[0].name} : le champ « serveur » contient une longue suite de chiffres (numéro de compte ?)")
     return info
 
 
@@ -110,6 +149,10 @@ def lire_csv(chemin: Path) -> tuple[np.ndarray, int]:
         entete = f.readline().strip()
         if entete != ENTETE:
             raise Refus(f"{chemin.name} : première ligne inattendue (« {ENTETE} » attendu)")
+        debut = f.tell()
+        if not f.readline().strip():             # en-tête seule : aucun tick (loadtxt afficherait un avertissement technique)
+            return np.zeros(0, dtype=COLONNES), 0
+        f.seek(debut)
         try:
             x = np.loadtxt(f, delimiter=",", dtype=COLONNES, comments=None, ndmin=1)
             rejets = 0
@@ -159,6 +202,28 @@ def relire_et_comparer(chemin: Path, t, bid, ask) -> None:
         raise Refus(f"{chemin.name} : la relecture par labo.donnees.exness ne redonne pas les mêmes ticks")
 
 
+def faire_s1(chemin: Path, sortie: Path, nom: str, am: tuple[int, int]) -> dict | None:
+    """Couche à une seconde d'un mois, faite par le laboratoire. None si son filtre ne garde aucun tick : dans ce cas
+    convertir_mois écrit une couche vide puis s'arrête sur une IndexError ; la couche vide est effacée."""
+    from labo.donnees.convertir import convertir_mois
+    npz = sortie / "s1" / nom / f"{am[0]}_{am[1]:02d}.npz"
+    for f in (npz, npz.with_suffix(".json")):              # reste d'un import précédent
+        f.unlink(missing_ok=True)
+    try:
+        q = convertir_mois(chemin, npz, source="fusion")
+    except (IndexError, ValueError) as e:
+        vide = False
+        if npz.exists():
+            with np.load(npz) as z:
+                vide = z["sec"].size == 0
+            npz.unlink()
+        if not vide:
+            raise Refus(f"{chemin.name} : la couche à une seconde n'a pas pu être faite ({e})") from None
+        return None
+    return {"fichier": str(npz.relative_to(sortie)), "secondes": q["secondes"], "ticks_gardes": q["ticks_gardes"],
+            "pics_retires": q["pics_retires"]}
+
+
 # ---------------------------------------------------------------- import
 def debut_mois_ms(am: tuple[int, int]) -> int:
     return (dt.date(am[0], am[1], 1) - dt.date(1970, 1, 1)).days * 86_400_000
@@ -178,11 +243,8 @@ def verifier_regle(info: dict, regle: tuple[str, int]) -> list[str]:
     if h["regle"] != REGLES[regle[0]] or (regle[0] == "fixe" and h.get("decalage_fixe_s") != regle[1]):
         problemes.append(f"ExporterTicks a appliqué {h['regle']}, l'import demande {REGLES[regle[0]]}")
     mesure = h.get("decalage_mesure_s")
-    if isinstance(mesure, int) and isinstance(info.get("cree_utc"), str):
-        try:
-            quand = dt.datetime.strptime(info["cree_utc"], "%Y-%m-%dT%H:%M:%S")
-        except ValueError:
-            raise Refus("_info.json : date « cree_utc » illisible") from None
+    if mesure is not None and info["cree_utc"] is not None:
+        quand = lire_date(info["cree_utc"])
         attendu = int(decalage_a_utc(np.array([int((quand - dt.datetime(1970, 1, 1)).total_seconds())]), regle)[0])
         if mesure != attendu:
             problemes.append(f"le jour de l'export, le serveur était à UTC {mesure:+d} s ; la règle demandée donne {attendu:+d} s")
@@ -193,7 +255,10 @@ def importer(dossier: Path, sortie: Path, regle=("new_york_7", 0), nom: str | No
              s1: bool = False, forcer: bool = False, dire=print) -> dict:
     info = lire_info(dossier)
     base = info["nom_de_fichier"]
-    nom = nom or base
+    nom = nom or base.lstrip("._-")                       # « #NAS100 » devient « _NAS100 » dans l'export
+    for v in (nom, prefixe):
+        if not NOM_PERMIS.fullmatch(v):
+            raise Refus(f"nom de symbole ou préfixe inutilisable : « {v} » (choisir --nom)")
     avertissements: list[str] = []
 
     def avertir(m):
@@ -226,10 +291,15 @@ def importer(dossier: Path, sortie: Path, regle=("new_york_7", 0), nom: str | No
             raise Refus(f"le mois {cle} est annoncé dans _info.json mais son fichier CSV manque (copie incomplète ?)")
 
     limite_scelle = scelle.debut_scelle() * 1000
+    deux_regles = len({m["regle"] for m in info["mois"] if m["octets"] > 0}) > 1
+    if deux_regles:
+        avertir("les fichiers mensuels n'ont pas tous la même règle d'heure (la règle a changé et un ancien fichier a été "
+                "gardé) : à la jonction, les ticks en double sont écartés, mais il peut manquer une heure")
+    fin_precedente = None                                 # plus grand temps serveur du mois précédent
     attente: dict[tuple[int, int], list[np.ndarray]] = {}     # mois UTC -> morceaux (colonnes : t, bid, ask)
     resume_mois: list[dict] = []
     total = {"lignes_lues": 0, "lignes_rejetees": 0, "sans_prix": 0, "sans_bid_ni_ask": 0, "reculs_serveur": 0,
-             "utc_different_du_fichier": 0}
+             "utc_different_du_fichier": 0, "deja_dans_le_mois_precedent": 0}
 
     def ecrire(am):
         morceaux = attente.pop(am)
@@ -243,19 +313,25 @@ def importer(dossier: Path, sortie: Path, regle=("new_york_7", 0), nom: str | No
         doublons = int(((np.diff(t) == 0) & (np.diff(bid) == 0) & (np.diff(ask) == 0)).sum())
         ecart = ask - bid
         en_scelle = debut_mois_ms(am) >= limite_scelle
+        # comme pour les autres sources, le mois à cheval sur le début de la zone scellée reste entier dans brut/ :
+        # labo.donnees.acces.lire_ticks et charger_s1 s'arrêtent à la frontière tant que la zone est verrouillée
+        apres = 0 if en_scelle else int((t >= limite_scelle).sum())
         chemin = (sortie / "scelle" / "brut" if en_scelle else sortie / "brut") / nom / f"{prefixe}_{nom}_{am[0]}_{am[1]:02d}.zip"
         ecrire_zip(chemin, nom, t, bid, ask, info["decimales"])
         relire_et_comparer(chemin, t, bid, ask)
         m = {"mois": f"{am[0]:04d}-{am[1]:02d}", "zone_scellee": en_scelle, "fichier": str(chemin.relative_to(sortie)),
              "ticks": int(t.size), "premier": iso(t[0]), "dernier": iso(t[-1]), "hors_ordre": reculs,
              "doublons_exacts": doublons, "spreads_nuls": int((ecart == 0).sum()), "spreads_negatifs": int((ecart < 0).sum()),
+             "ticks_apres_le_debut_de_la_zone_scellee": apres,
              "etat_de_l_export": annonces.get(f"{am[0]:04d}-{am[1]:02d}", {}).get("etat", "non annoncé")}
+        if apres:
+            avertir(f"{m['mois']} : ce mois contient {apres} ticks de la zone scellée (la première journée de séance scellée "
+                    f"commence le {iso(limite_scelle)}). Ne le lire que par labo.donnees.acces, qui s'arrête à la frontière")
         if s1 and not en_scelle:
-            from labo.donnees.convertir import convertir_mois
-            npz = sortie / "s1" / nom / f"{am[0]}_{am[1]:02d}.npz"
-            q = convertir_mois(chemin, npz, source="fusion")
-            m["s1"] = {"fichier": str(npz.relative_to(sortie)), "secondes": q["secondes"], "ticks_gardes": q["ticks_gardes"],
-                       "pics_retires": q["pics_retires"]}
+            m["s1"] = faire_s1(chemin, sortie, nom, am)
+            if m["s1"] is None:
+                avertir(f"{m['mois']} : aucun tick utilisable d'après le filtre du laboratoire (spreads tous nuls ou négatifs ?) : "
+                        f"pas de couche à une seconde pour ce mois")
         resume_mois.append(m)
         dire(f"  {m['mois']} : {m['ticks']} ticks, hors ordre {reculs}, doublons {doublons}, spreads nuls {m['spreads_nuls']}, "
              f"négatifs {m['spreads_negatifs']}{', ZONE SCELLÉE' if en_scelle else ''}")
@@ -268,21 +344,38 @@ def importer(dossier: Path, sortie: Path, regle=("new_york_7", 0), nom: str | No
             avertir(f"{chemin.name} n'est pas cité par _info.json (reste d'un export précédent ?)")
         elif annonce["etat"] in ("incomplet", "ancien_garde"):
             avertir(f"{cle} : export « {annonce['etat']} », des ticks peuvent manquer (relancer ExporterTicks)")
+        if annonce and annonce["jours_vides"]:
+            jours = annonce["jours_vides"]
+            avertir(f"{cle} : {len(jours)} jour(s) de semaine sans aucun tick (jour férié, ou ticks manquants : relancer "
+                    f"ExporterTicks) : {', '.join(jours)}")
         if annonce and chemin.stat().st_size != annonce["octets"]:
             raise Refus(f"{chemin.name} : {chemin.stat().st_size} octets, {annonce['octets']} annoncés (copie tronquée ?)")
         if annonce and annonce["etat"] != "ancien_garde" and x.size + rejets != annonce["ticks"]:
             raise Refus(f"{chemin.name} : {x.size + rejets} lignes, {annonce['ticks']} annoncées")
         if rejets:
             avertir(f"{chemin.name} : {rejets} ligne(s) illisible(s) écartée(s)")
+        if x.size == 0:
+            avertir(f"{cle} : aucun tick dans le fichier")
+            continue
         total["lignes_lues"] += int(x.size)
         total["lignes_rejetees"] += rejets
         total["reculs_serveur"] += int((np.diff(x["serveur"]) < 0).sum())
+        regle_fichier = regle_du_mois(annonce["regle"]) if annonce else None
+        if regle_fichier is None:
+            avertir(f"{chemin.name} : règle d'heure du fichier inconnue, sa colonne UTC n'est pas contrôlée")
+        else:
+            faux = int((vers_utc_ms(x["serveur"], regle_fichier) != x["utc"]).sum())
+            if faux:
+                raise Refus(f"{chemin.name} : l'heure UTC recalculée diffère de celle du fichier sur {faux} ticks alors que "
+                            f"la règle est la même (fichier modifié, ou erreur dans un des deux programmes)")
+        maxi = int(x["serveur"].max())
+        if deux_regles and fin_precedente is not None:
+            deja = x["serveur"] <= fin_precedente
+            total["deja_dans_le_mois_precedent"] += int(deja.sum())
+            x = x[~deja]
+        fin_precedente = maxi if fin_precedente is None else max(maxi, fin_precedente)
         utc = vers_utc_ms(x["serveur"], regle)
-        differents = int((utc != x["utc"]).sum())
-        total["utc_different_du_fichier"] += differents
-        if differents and not contradictions:
-            raise Refus(f"{chemin.name} : l'heure UTC recalculée diffère de celle du fichier sur {differents} ticks alors que "
-                        f"la règle est la même (fichier modifié, ou erreur dans un des deux programmes)")
+        total["utc_different_du_fichier"] += int((utc != x["utc"]).sum())
         prix = np.isfinite(x["bid"]) & np.isfinite(x["ask"]) & (x["bid"] > 0) & (x["ask"] > 0)
         cotation = ~(((x["drapeaux"] & BID_OU_ASK) == 0) & ((x["drapeaux"] & DERNIER_OU_VOLUME) != 0))
         total["sans_prix"] += int((~prix).sum())
@@ -311,10 +404,11 @@ def importer(dossier: Path, sortie: Path, regle=("new_york_7", 0), nom: str | No
         avertir(f"mois sans aucun tick au milieu de la période : {', '.join(manquants)}")
     if total["utc_different_du_fichier"]:
         avertir(f"{total['utc_different_du_fichier']} ticks n'ont pas la même heure UTC que dans le fichier (règle différente)")
-    vides = {m["mois"]: m["jours_vides"] for m in info["mois"] if m.get("jours_vides") and m["ticks"] > 0}
+    vides = {m["mois"]: m["jours_vides"] for m in info["mois"] if m["jours_vides"] and m["ticks"] > 0}
+    heure = {k: info["heure"].get(k) for k in ("regle", "decalage_fixe_s", "motif", "decalage_mesure_s", "decalage_brut_s")}
     resume = {"format": "ScalpIA_import_ticks", "version": 1, "symbole_courtier": info["symbole"], "nom": nom,
               "source": "fusion", "serveur": info.get("serveur"), "regle_heure": {"nom": regle[0], "decalage_fixe_s": regle[1] or None},
-              "regle_de_l_export": info["heure"], "decimales": info["decimales"],
+              "regle_de_l_export": heure, "decimales": info["decimales"],
               "ticks_ecrits": sum(m["ticks"] for m in resume_mois), **total, "mois": resume_mois,
               "mois_manquants": manquants, "jours_de_semaine_sans_tick": vides, "avertissements": avertissements,
               "relecture": "chaque archive a été relue par labo.donnees.exness.lire_zip : ticks identiques"}
@@ -344,8 +438,8 @@ def main(argv=None) -> int:
     p.add_argument("--forcer", action="store_true")
     a = p.parse_args(argv)
     for v in (a.nom, a.prefixe):
-        if v is not None and not re.fullmatch(r"[A-Za-z0-9._-]+", v):
-            print(f"ERREUR : nom refusé : {v!r} (lettres, chiffres, . _ -)", file=sys.stderr)
+        if v is not None and not NOM_PERMIS.fullmatch(v):
+            print(f"ERREUR : nom refusé : {v!r} (lettres, chiffres, . _ - ; le premier signe est une lettre ou un chiffre)", file=sys.stderr)
             return 2
     if not a.dossier.is_dir():
         print(f"ERREUR : dossier introuvable : {a.dossier}", file=sys.stderr)
@@ -357,7 +451,7 @@ def main(argv=None) -> int:
     try:
         r = importer(a.dossier, a.sortie, a.regle, a.nom, a.prefixe, a.s1, a.forcer)
     except Refus as e:
-        print(f"ERREUR : {e}.", file=sys.stderr)
+        print(f"ERREUR : {e}.\nImport non terminé : ne pas utiliser ce qui a pu être écrit dans {a.sortie}.", file=sys.stderr)
         return 1
     except OSError as e:
         print(f"ERREUR : lecture ou écriture impossible : {e}", file=sys.stderr)

@@ -1,0 +1,15 @@
+version=1
+etat=complet_avec_trous
+regle=REGLE_EUROPE_EST
+essais=0
+ticks=428
+sans_prix=0
+reculs=0
+premier_utc=1761955200580
+dernier_utc=1762723800007
+premier_serveur=1761962400580
+dernier_serveur=1762731000007
+octets=20164
+jours_vides=2025.11.10 2025.11.11 2025.11.12 2025.11.13 2025.11.14 2025.11.17 2025.11.18 2025.11.19 2025.11.20 2025.11.21 2025.11.24 2025.11.25 2025.11.26 2025.11.27 2025.11.28
+jours_en_erreur=
+fin=1
