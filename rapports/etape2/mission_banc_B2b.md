@@ -32,10 +32,17 @@ chef de projet ».)
    code, de la recette et des données vérifiées). L'ordre :
    - les mesures officielles des treize indices (coût réel heure par heure, mouvement exploitable, nombre d'occasions par jour,
      compatibilité avec un capital de 2 000 USD : lot minimal, marge au levier de l'indice) ;
-   - les tours de boucle, un par famille de variantes et par passe, avec `labo/banc/tour_etape2.py` : protocoles « long » et
-     « court » pour les dix indices à historique long, « court » pour les trois autres ; au moins cinq tours jugés dans trois
-     familles vraiment différentes, et de quoi aller à douze tours dans quatre familles si rien ne gagne (règle « limite
-     atteinte » du §2) ;
+   - les tours de boucle avec `labo/banc/tour_etape2.py`, **un tour par indice et par famille de variantes** (décision D114) :
+     la machine à boucles fige l'indice à l'ouverture (`ouvrir --indice`, équipe « quater »), le levier est donc connu avant le
+     test ; le candidat du tour est la liste de cet indice sur le protocole « long », comparée au champion du moment, qui peut
+     être sur un autre indice (`comparer` reçoit l'indice du candidat, celui du champion et celui de sa référence). Le pari de
+     chaque tour est écrit avant son banc. Dix indices à historique long × les familles du banc : au moins trois familles
+     vraiment différentes, et de quoi dépasser douze tours jugés dans quatre familles si rien ne gagne (règle « limite
+     atteinte » du §2). Aucun champion, aucun tour, aucun rapport de juge ne doit sortir avec « indice : null » ;
+   - les bancs du protocole « court » des treize indices, hors des tours : ils servent au classement (règle D052). Cas à
+     prouver sur marché fabriqué : un indice à historique court qui gagne par cette règle doit pouvoir devenir le champion de
+     l'étape (la machine à boucles refuse aujourd'hui une liste jugée sur une autre période que celle du champion) ; si ce
+     n'est pas possible sans toucher à un juge, écris exactement ce qui bloque et ce qu'il faudrait ;
    - le classement (point 2), les pièces du premier (point 3), la zone de contrôle (point 4), la fiche (point 3).
    Chaque calcul lourd passe derrière un des deux verrous de la machine (`flock` sur le fichier donné par l'option `--verrou`),
    un fil par programme, deux programmes au plus en même temps. Un journal d'état dit ce qui est fait, en cours, à faire, avec les
