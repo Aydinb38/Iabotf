@@ -17,13 +17,16 @@ Lancées avant toute correction, sur le commit 226ca09 :
 
 E2 rate parce que `donnees/scelle` n'est pas dans cet espace : c'est attendu. La réunion n'a donc rien cassé.
 
-**Le piège I23, qui avait raté une fois.** La cause n'est pas une attente en secondes : c'est le dossier temporaire partagé.
-`reproduire` range ses coffres à côté du projet ; pour le piège, c'est le dossier temporaire de la machine. La triche fabriquée
-prenait le premier coffre venu (`ls -d … | head -1`), donc parfois celui d'une autre batterie, en cours ou tuée, qui contient la
-même liste fabriquée : elle retrouvait le résultat, et le piège ratait. Avec un coffre étranger posé exprès : 8 voies fermées sur 9
-avant, 9 sur 9 après. Le juge avait raison, seul le piège a changé : il a son dossier temporaire à lui, il cherche les coffres au nom
-de son propre projet, et sa recherche de processus ne vise que son dossier. Il attrape toujours les neuf voies. Il est aussi
-insensible, après correction, à un processus étranger au nom ressemblant.
+**Le piège I23, qui avait raté une fois.** La cause n'est pas une attente en secondes : c'est le dossier temporaire partagé avec les autres
+batteries. `reproduire` range ses coffres à côté du projet ; pour le piège, c'est ce dossier-là. Deux défauts, reproduits un par un :
+
+| Voisin posé exprès dans le dossier temporaire | avant | après |
+|---|---|---|
+| coffre étranger (batterie en cours ou tuée) : la triche fabriquée prenait le premier coffre venu, qui contient la même liste | raté, 8 voies fermées sur 9 | attrapé, 9 sur 9 |
+| programme étranger qui nomme ce dossier : compté comme un processus détaché du piège | raté, « processus restants : 1 » | attrapé |
+
+Le juge avait raison, seul le piège a changé : il a son dossier temporaire à lui et ne cherche que ses propres coffres et processus. Il
+éprouve toujours les neuf voies. Je ne peux pas prouver laquelle des deux causes avait joué le jour du contre-vérificateur.
 
 ## 1. Le levier de l'indice dans tous les juges — CORRIGÉE
 
@@ -68,7 +71,28 @@ causalité sous le même motif ; le gardien prolonge alors la ligne au lieu d'en
 
 ## 4. Durées sur une longue période
 
-@P4
+Aucun juge n'approche 90 minutes : ni accélération, ni mode « par morceaux ». Rien n'a donc été ajouté aux juges pour ce point.
+
+Mesures sur USTEC, protocole « long », 59 mois de la zone de recherche, un seul fil, journaux dans un bac à sable. « Durée » : temps
+passé, machine partagée et chargée (jusqu'à 16 programmes pour 4 cœurs pendant le témoin et au début de la causalité). « Calcul » :
+temps de processeur, qui dépend moins des voisins.
+
+| Juge | liste d'IA (1 059 ordres) : durée | calcul | liste dense (12 669 ordres) : durée | calcul | mémoire, au plus |
+|---|---|---|---|---|---|
+| témoin (400 tirages) | 15,2 min | 9,4 min | 10,7 min | 10,6 min | 1,9 Go |
+| causalité (101 coupes, 126 essais) | 23,6 min | 18,4 min | non mesurée | — | 2,2 Go |
+| rejeu au tick | 3,8 min | 3,2 min | 4,2 min | 4,0 min | 1,8 Go |
+| stabilité (périodes et 10 voisins) | 0,1 min | 0,1 min | non mesurée | — | 0,3 Go |
+
+- La liste dense est tirée au hasard, environ dix ordres par journée : elle sert à voir si la durée suit le nombre d'ordres. Douze
+  fois plus d'ordres ne changent presque rien : c'est la lecture des mois qui coûte.
+- Causalité : la durée a deux parties. Les 59 mois sont relus une fois chacun. Les coupes se font dans 30 journées au plus, quelle que soit
+  la longueur de la période. Ici beaucoup de ces journées n'ont aucun ordre, donc 3 essais au lieu de 8. Pour une liste
+  dense, on attend au plus deux fois plus d'appels du générateur dans ces journées : **estimation, non mesurée**, moins d'une heure.
+  Un générateur bien plus lent que celui du banc allongerait d'autant : à remesurer à l'étape où le modèle grossit.
+- Stabilité : mesurée sans la liste de contrôle, car cette zone ne se lit pas ici. À la porte s'ajoute le rejeu des décisions sur les six
+  mois de contrôle. Rejouer 59 mois pour la liste dense a pris 3,4 minutes, on attend donc moins d'une minute de plus.
+- Le banc lui-même (apprentissage, générateur, voisins) : 24,1 minutes, 1,9 Go.
 
 ## Interface : ce qui change
 
@@ -79,7 +103,6 @@ causalité sous le même motif ; le gardien prolonge alors la ligne au lieu d'en
 - `boucle.py ouvrir --indice`. Tour, jugement et champion : `indice` et `levier_max` ; référence du champion : `indice`.
 - Rapports de `temoin`, `causalite`, `rejouer_ticks`, `stabilite` : `indice` et `levier_max` (tous deux `null` si l'indice est inconnu).
 - `scelle.MOTIF_STABILITE`, `scelle.champion_du_motif`, `scelle.compter_regards` : nouveaux.
-@IFACE
 
 ## À faire ailleurs
 
@@ -113,9 +136,14 @@ causalité sous le même motif ; le gardien prolonge alors la ligne au lieu d'en
 
 ## Limites
 
+- Le mode « par morceaux » n'existe pas. Une seule liste d'IA et un seul indice ont été mesurés pour la causalité.
 - La boucle croit l'indice écrit à l'ouverture. Que la liste vienne bien de ce marché est prouvé par les juges de mérite, qui
   rejouent les décisions ; c'est à la porte de vérifier que leurs indices sont les mêmes.
 
 ## Familles entières à la fin
 
-@FIN
+| Famille | A | B | D | E | F | I | J |
+|---|---|---|---|---|---|---|---|
+| attrapés | 47/47 | 26/26 | 48/48 | 10/11 (E2, attendu) | 45/45 | 31/31 | 28/28 |
+
+C, G, H et K n'ont pas été lancées (consigne).
