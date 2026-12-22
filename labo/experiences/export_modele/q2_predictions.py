@@ -5,6 +5,7 @@ from pathlib import Path
 
 import lightgbm as lgb
 import numpy as np
+import pandas as pd
 
 from . import exporter, modeles, mt5
 from .fonctions_portables import probabilite
@@ -50,13 +51,15 @@ def decisions(python: np.ndarray, mql5: np.ndarray, seuils) -> int:
 def essai(nom: str, travail: Path, n: int) -> dict:
     reglages, arbres, categories = modeles.MODELES[nom]
     fichier = travail / f"modele_{nom}.txt"
-    booster = modeles.entrainer(fichier, reglages, arbres, categories)
+    grandes = nom in modeles.AVEC_GRANDES
+    booster = modeles.entrainer(fichier, reglages, arbres, categories, grandes=grandes)
     m = exporter.lire(fichier)
-    x, compte = modeles.vecteurs(np.random.default_rng(modeles.GRAINE + 1), m, n)
+    x, compte = modeles.vecteurs(np.random.default_rng(modeles.GRAINE + 1), m, n, grandes)
     brut = booster.predict(x, raw_score=True, num_threads=1)
     lus, c, p = mt5.faire(f"q2_{nom}", programme(m), {"vecteurs": x}, {"scores": np.float64}, travail)
     tab, si, pexp, pport, _ = lus["scores"].reshape(5, n)
     res = {"modele": {"reglages": {k: v for k, v in reglages.items()}, "arbres": m.nb_arbres, "feuilles": int(m.feuille.size),
+                      "mots_du_plus_grand_ensemble_de_categories": int(m.cat_mots.max(initial=0)),
                       "noeuds_categoriels": int((m.regle & 1).sum()),
                       "noeuds_qui_connaissent_les_absents": int((((m.regle >> 2) & 3) > 0).sum())},
            "entrees": compte, "compilation": {k: c[k] for k in ("resultat", "duree_s", "source_octets", "ex5_octets")},
@@ -126,7 +129,40 @@ def contre_epreuve(nom: str, travail: Path, n: int) -> dict:
     return {regle[0]: {"vecteurs_differents": mt5.comparer(brut, s[k])["differentes"]} for k, regle in enumerate(regles)}
 
 
+REFUS = ("trois classes", "Poisson", "racine (reg_sqrt)", "feuilles lineaires", "cross_entropy_lambda", "entraine avec moins l'infini",
+         "categories pandas")
+
+
+def refus(travail: Path) -> dict:
+    """Ce que l'exportateur doit refuser (Python seul) : {cas : message, ou None s'il a accepte a tort}."""
+    r = np.random.default_rng(modeles.GRAINE + 2)
+    x = r.standard_normal((3000, 4))
+    y = x[:, 0] + 0.1 * r.standard_normal(3000)
+    infini = x.copy()
+    infini[r.random(3000) < 0.3, 0] = -np.inf
+    cas = {"trois classes": (x, r.integers(0, 3, 3000), {"objective": "multiclass", "num_class": 3}),
+           "Poisson": (x, np.abs(y), {"objective": "poisson"}),
+           "racine (reg_sqrt)": (x, y, {"objective": "regression", "reg_sqrt": True}),
+           "feuilles lineaires": (x, y, {"objective": "regression", "linear_tree": True}),
+           "cross_entropy_lambda": (x, (y > 0) * 1.0, {"objective": "cross_entropy_lambda"}),
+           "entraine avec moins l'infini": (infini, y + 3.0 * np.isinf(infini[:, 0]), {"objective": "regression"}),
+           "categories pandas": (pd.DataFrame({"a": x[:, 0], "b": pd.Categorical(np.where(x[:, 1] > 0, "haut", "bas"))}), y,
+                                 {"objective": "regression"})}
+    res = {}
+    for nom, (a, b, reglages) in cas.items():
+        f = travail / "modele_refus.txt"
+        lgb.train(modeles.BASE | reglages, lgb.Dataset(a, b, params={"verbosity": -1}), 3).save_model(f)
+        try:
+            exporter.lire(f)
+            res[nom] = None
+        except exporter.NonPorte as e:
+            res[nom] = str(e)
+    return res
+
+
 def lancer(travail: Path, n: int = 240_000) -> dict:
     res = {"graine": modeles.GRAINE, "modeles": {k: essai(k, travail, n) for k in modeles.MODELES}}
+    res["build_mt5"] = res["modeles"]["classes"]["build_mt5"]
     res["contre_epreuve_une_regle_changee"] = {k: contre_epreuve(k, travail, n) for k in REGLES_CHANGEES}
+    res["refus"] = refus(travail)
     return res

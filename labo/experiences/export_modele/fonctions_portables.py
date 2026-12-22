@@ -7,7 +7,7 @@ import numpy as np
 from numba import njit
 
 
-@njit
+@njit(error_model="numpy")
 def puissance2(k):
     base, res = (0.5 if k < 0 else 2.0), 1.0
     n = -k if k < 0 else k
@@ -20,7 +20,7 @@ def puissance2(k):
     return res
 
 
-@njit
+@njit(error_model="numpy")
 def exp_portable(x):
     if x != x:
         return x
@@ -41,7 +41,7 @@ def exp_portable(x):
     return y * puissance2(k1) * puissance2(k - k1)
 
 
-@njit
+@njit(error_model="numpy")
 def log_portable(v):
     if v != v:
         return v
@@ -65,7 +65,7 @@ def log_portable(v):
     return kd * 0.6931471803691238 - ((h - (s * (h + r) + kd * 1.9082149292705877e-10)) - f)
 
 
-@njit
+@njit(error_model="numpy")
 def exp_tableau(x):
     s = np.empty_like(x)
     for i in range(x.size):
@@ -73,7 +73,7 @@ def exp_tableau(x):
     return s
 
 
-@njit
+@njit(error_model="numpy")
 def log_tableau(x):
     s = np.empty_like(x)
     for i in range(x.size):
@@ -81,7 +81,7 @@ def log_tableau(x):
     return s
 
 
-@njit
+@njit(error_model="numpy")
 def probabilite(score, sigmoide):
     s = np.empty_like(score)
     for i in range(score.size):

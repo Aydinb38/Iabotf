@@ -60,7 +60,7 @@ def boucle(expression: str, arguments: str, sortie, fastmath=False):
     return appel
 
 
-@njit
+@njit(error_model="numpy")
 def arrondi_c(x):
     """Arrondi au plus proche, demis loin de zero, sans l'erreur de x+0.5 (celui du langage C)."""
     t = math.trunc(x) * 1.0 if abs(x) < 4503599627370496.0 else x
@@ -69,7 +69,7 @@ def arrondi_c(x):
     return math.copysign(t, x)
 
 
-@njit
+@njit(error_model="numpy")
 def arrondi_demi(x):
     return np.floor(x + 0.5)
 
@@ -84,6 +84,7 @@ def operations() -> list:
     ajoute("a - b", "a-b", "ab", numpy=lambda d: d["a"] - d["b"], numba="a-b")
     ajoute("a * b", "a*b", "ab", numpy=lambda d: d["a"] * d["b"], numba="a*b")
     ajoute("a / b (b non nul)", "a/d", "ad", numpy=lambda d: d["a"] / d["d"], numba="a/d")
+    ajoute("a / b (b peut etre nul)", "a/b", "ab", numpy=lambda d: d["a"] / d["b"], numba="a/b")
     ajoute("a / constante (3 ; 100 ; 0,1)", "a/3.0+a/100.0+a/0.1", "a", numpy=lambda d: d["a"] / 3.0 + d["a"] / 100.0 + d["a"] / 0.1,
            numba="a/3.0+a/100.0+a/0.1")
     ajoute("a * b + c", "a*b+c", "abc", numpy=lambda d: d["a"] * d["b"] + d["c"], numba="a*b+c")
@@ -107,7 +108,9 @@ def operations() -> list:
     ajoute("MathLog", "MathLog(p)", "p", numpy=lambda d: np.log(d["p"]), numba="math.log(p)")
     ajoute("MathLog10", "MathLog10(p)", "p", numpy=lambda d: np.log10(d["p"]), numba="math.log10(p)")
     ajoute("MathPow", "MathPow(p,q)", "pq", numpy=lambda d: np.power(d["p"], d["q"]), numba="p**q")
-    ajoute("MathPow(a,2)", "MathPow(a,2.0)", "a", numpy=lambda d: d["a"] ** 2, numba="a*a")
+    ajoute("MathPow(a, parametre reel valant 2)", "MathPow(a,InpDeux)", "a", numba="a*a")
+    ajoute("MathPow(a, parametre entier valant 2)", "MathPow(a,InpDeuxEntier)", "a", numba="a*a")
+    ajoute("MathPow(a,2), 2 en toutes lettres", "MathPow(a,2.0)", "a", numpy=lambda d: d["a"] ** 2, numba="a*a")
     ajoute("MathTanh", "MathTanh(q)", "q", numpy=lambda d: np.tanh(d["q"]), numba="math.tanh(q)")
     ajoute("MathSin", "MathSin(g)", "g", numpy=lambda d: np.sin(d["g"]), numba="math.sin(g)")
     ajoute("MathCos", "MathCos(g)", "g", numpy=lambda d: np.cos(d["g"]), numba="math.cos(g)")
@@ -124,6 +127,11 @@ def operations() -> list:
     ajoute("float * float", "(float)a*(float)b", "ab", F, numpy=lambda d: f32(d, "a") * f32(d, "b"), numba="np.float32(a)*np.float32(b)")
     ajoute("float / float", "(float)n/(float)j", "nj", F, numpy=lambda d: f32(d, "n") / f32(d, "j"), numba="np.float32(n)/np.float32(j)")
     ajoute("float * double", "(float)a*b", "ab", numpy=lambda d: f32(d, "a").astype(D) * d["b"], numba="np.float64(np.float32(a))*b")
+    o.append(("MathSqrt(float)", "(double)MathSqrt((float)MathAbs(n))", D, "n",
+              {"racine_calculee_en_double": lambda d: np.sqrt(np.abs(f32(d, "n")).astype(D)),
+               "racine_calculee_en_float": lambda d: np.sqrt(np.abs(f32(d, "n"))).astype(D)}))
+    o.append(("MathSqrt((double)float)", "MathSqrt((double)(float)MathAbs(n))", D, "n",
+              {"numpy": lambda d: np.sqrt(np.abs(f32(d, "n")).astype(D))}))
     # entiers
     ajoute("entier vers reel : (double)i", "(double)i", "i", numpy=lambda d: d["i"].astype(D), numba="float(i)")
     ajoute("reel vers entier : (int)n", "(long)(int)n", "n", L, numpy=lambda d: d["n"].astype(np.int32).astype(L), numba="int(n)")
@@ -136,6 +144,25 @@ def operations() -> list:
     return o
 
 
+# Les egalites sur lesquelles s'appuient les regles du rapport : {operation : manieres Python qui doivent donner 0 difference}.
+# essais.attendus les juge une par une ; une mesure absente compte comme non tenue.
+_DEUX = ("numpy", "numba")
+SURES = {k: _DEUX for k in (
+    "a + b", "a - b", "a * b", "a / b (b non nul)", "a / b (b peut etre nul)", "a / constante (3 ; 100 ; 0,1)", "a * b + c",
+    "a * b - c * a", "(a + b) + c, puis - b", "MathSqrt", "MathAbs", "MathFloor", "MathCeil", "MathMod (fmod)",
+    "MathPow(a,2), 2 en toutes lettres", "(float)a", "float + float", "float * float", "float / float", "float * double",
+    "entier vers reel : (double)i", "reel vers entier : (int)n", "reel vers entier : (long)n")} | {
+    "min ecrit a la main : (a<b) ? a : b": ("numba",), "max ecrit a la main : (a>b) ? a : b": ("numba",),
+    "comparaisons (<, <=, ==, !=)": ("numba",), "MathRound": ("arrondi_c",), "MathMin": ("comparaison",), "MathMax": ("comparaison",),
+    "entier / entier": ("vers_zero",), "entier % entier": ("fmod_entier",),
+    "MathSqrt(float)": ("racine_calculee_en_float",), "MathSqrt((double)float)": ("numpy",),
+    "exponentielle portable (FonctionsPortables)": ("jumeau_python",), "logarithme portable (FonctionsPortables)": ("jumeau_python",),
+    "logarithme portable, tous les nombres": ("jumeau_python",)}
+# Ce que font les cas speciaux : True = le programme MQL5 s'arrete
+ARRETS = {"reel / 0.0": False, "0.0 / 0.0": False, "MathMod(1,0)": False, "MathLog(0)": False, "MathLog(-1)": False, "MathSqrt(-1)": False,
+          "MathExp(1000)": False, "1e308*10": False, "entier / 0": True, "entier % 0": True}
+
+
 # Ce qui arrete le programme ou rend une valeur speciale : chaque cas dans son propre passage s'il est mortel
 CAS = [("reel / 0.0", "g_un/g_zero"), ("0.0 / 0.0", "g_zero/g_zero"), ("MathMod(1,0)", "MathMod(g_un,g_zero)"),
        ("MathLog(0)", "MathLog(g_zero)"), ("MathLog(-1)", "MathLog(-g_un)"), ("MathSqrt(-1)", "MathSqrt(-g_un)"),
@@ -146,6 +173,7 @@ CAS = [("reel / 0.0", "g_un/g_zero"), ("0.0 / 0.0", "g_zero/g_zero"), ("MathMod(
 def _programme(ops: list, prem: int) -> str:
     noms = sorted({v for x in ops for v in x[3]})
     s = Path(__file__).with_name("FonctionsPortables.mqh").read_text(encoding="ascii").replace("PREFIXE_", "F_")
+    s += "input double InpDeux=2.0;\ninput int InpDeuxEntier=2;\n"
     s += "".join(f"{'long' if v in 'ij' else 'double'} g_{v}[];\n" for v in noms)
     for k, (_, expr, sortie, args, _) in enumerate(ops):
         locaux = " ".join(f"const {'long' if v in 'ij' else 'double'} {v}=g_{v}[t];" for v in args)

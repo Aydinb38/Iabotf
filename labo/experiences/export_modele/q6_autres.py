@@ -10,20 +10,22 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
 
 from . import mt5
+from .modeles import LIMITES
 from .exporter import code_fonctions_portables, nombre, tableau
 from .fonctions_portables import exp_portable, probabilite
 
 GRAINE = 20261225
 N, NV = 200_000, 20
+N_LIMITES = 60_000           # vecteurs de plus : 30 % des entrees remplacees par NaN, infinis, zeros signes, nombres extremes
 COUCHES = (16, 8)            # deux couches cachees, puis une sortie
 
 
-@njit
+@njit(error_model="numpy")
 def tanh_portable(x):
     return 1.0 - 2.0 / (exp_portable(2.0 * x) + 1.0)
 
 
-@njit
+@njit(error_model="numpy")
 def logistique(x, moyenne, echelle, poids, biais):
     s = np.empty(x.shape[0])
     for i in range(x.shape[0]):
@@ -35,7 +37,7 @@ def logistique(x, moyenne, echelle, poids, biais):
 
 
 def _reseau(activation):
-    @njit
+    @njit(error_model="numpy")
     def f(x, moyenne, echelle, tailles, poids, biais):
         s = np.empty(x.shape[0])
         e, r = np.empty(64), np.empty(64)
@@ -58,12 +60,12 @@ def _reseau(activation):
     return f
 
 
-@njit
+@njit(error_model="numpy")
 def redresseur(x):
     return x if x > 0.0 else 0.0
 
 
-@njit
+@njit(error_model="numpy")
 def tanh_systeme(x):
     return np.tanh(x)
 
@@ -111,6 +113,9 @@ double OnTester()
 def lancer(travail: Path) -> dict:
     r = np.random.default_rng(GRAINE)
     x = r.standard_normal((N, NV)) * 10.0 ** r.uniform(-3, 3, NV) + r.uniform(-5, 5, NV)
+    r2, dur = np.random.default_rng(GRAINE + 1), x[:N_LIMITES].copy()
+    cases = r2.random(dur.shape) < 0.3 * (np.arange(N_LIMITES)[:, None] % 2) + 0.02    # une ligne sur deux n'a que peu de cas limites
+    dur[cases] = r2.choice(LIMITES, int(cases.sum()))
     app = x[:10000]
     moyenne, echelle = app.mean(axis=0), app.std(axis=0)
     z = (app - moyenne) / echelle
@@ -121,7 +126,7 @@ def lancer(travail: Path) -> dict:
     for a, nom in (("relu", "reseau_redresseur"), ("tanh", "reseau_tanh")):
         g = MLPClassifier(COUCHES, activation=a, max_iter=30, random_state=0).fit(z, y)
         modeles[nom] = (g, g.coefs_, g.intercepts_)
-    res = {"vecteurs": N, "variables": NV, "couches": list(COUCHES), "graine": GRAINE, "modeles": {}}
+    res = {"vecteurs": N, "vecteurs_limites": N_LIMITES, "variables": NV, "couches": list(COUCHES), "graine": GRAINE, "modeles": {}}
     zz = (x - moyenne) / echelle
     for nom, (g, w, b) in modeles.items():
         tailles = np.array([NV] + [v.shape[1] for v in w])
@@ -140,15 +145,22 @@ def lancer(travail: Path) -> dict:
                        + tableau("double", "R_moyenne", moyenne, nombre) + tableau("double", "R_echelle", echelle, nombre)
                        + tableau("double", "R_poids", poids, nombre) + tableau("double", "R_biais", biais, nombre)
                        + code_fonctions_portables("R"))
-            lus, c, p = mt5.faire(f"q6_{nom}{suffixe}"[:40], donnees + PROGRAMME.replace("@ACTIVATION@", mq), {"vecteurs": x},
+            lus, c, p = mt5.faire(f"q6_{nom}{suffixe}"[:40], donnees + PROGRAMME.replace("@ACTIVATION@", mq), {"vecteurs": np.concatenate([x, dur])},
                                   {"scores": np.float64}, travail)
-            s, pport, pexp = lus["scores"].reshape(3, N)
-            jumeau = logistique(x, moyenne, echelle, poids, biais[0]) if g is None else _reseau(act)(x, moyenne, echelle, tailles, poids, biais)
+            t3 = lus["scores"].reshape(3, N + N_LIMITES)
+            s, pport, pexp = t3[:, :N]
+
+            def boucle(v):
+                return logistique(v, moyenne, echelle, poids, biais[0]) if g is None else _reseau(act)(v, moyenne, echelle, tailles, poids, biais)
+            jumeau, jumeau_dur = boucle(x), boucle(dur)
             res["build_mt5"] = p["build"]
             res["modeles"][nom + suffixe] = {
                 "poids": int(poids.size + biais.size), "us_par_prediction": mt5.valeur(p, "us"),
                 "score_boucle_numba": mt5.comparer(jumeau, s), "score_bibliotheque": mt5.comparer(biblio, s),
                 "probabilite_portable": mt5.comparer(probabilite(jumeau, 1.0), pport),
+                "score_boucle_numba_entrees_limites": mt5.comparer(jumeau_dur, t3[0, N:]) | {
+                    "scores_non_finis": int((~np.isfinite(jumeau_dur)).sum())},
+                "probabilite_portable_entrees_limites": mt5.comparer(probabilite(jumeau_dur, 1.0), t3[1, N:]),
                 "probabilite_numpy_contre_MathExp": mt5.comparer(1.0 / (1.0 + np.exp(-s)), pexp),
                 "decisions_score_positif_changees_bibliotheque": int(((biblio > 0) != (s > 0)).sum())}
     return res

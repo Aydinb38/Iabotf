@@ -2,13 +2,16 @@
 
 Un programme d'essai est un « Expert Advisor » dont tout le travail se fait dans OnTester (mode 3 du testeur, « calculs
 mathematiques » : ni compte, ni reseau, ni donnees de marche). Il lit et ecrit des fichiers binaires dans Common\\Files\\scalpia.
-Tous les fichiers de cette experience commencent par « export_ » et sont effaces apres lecture.
+Tous les fichiers de cette experience commencent par « export_ », portent un numero de passage tire au sort (deux passages en meme
+temps ne se melangent pas) et sont effaces apres lecture. Le programme MQL5 relit un jeton et le rend transforme : on est sur de
+lire la sortie de CE passage. Un avertissement de MetaEditor est un echec (un nombre tronque ne donne qu'un avertissement).
 """
 from __future__ import annotations
 
 import os
 import pwd
 import re
+import secrets
 import shutil
 import subprocess
 import threading
@@ -86,9 +89,11 @@ def compiler(source: Path, delai: int = DELAI_S) -> dict:
     ligne = re.search(r"^Result: .*$", texte, re.M)
     duree = re.search(r"avertissement\(s\), ([0-9.]+) s", texte)
     place = re.search(r"dans le terminal : .*\\MQL5\\Experts\\(.*)\.ex5", texte)
+    avertissements = re.search(r"(\d+) warnings?", ligne.group(0)) if ligne else None
     messages = [x for x in texte.splitlines() if re.search(r"error|warning|ERREUR", x) and not x.startswith("Result")][:5]
     return {"ok": bool(place) and r.returncode in (0, 1), "propre": r.returncode == 0, "code": r.returncode,
-            "resultat": ligne.group(0).strip() if ligne else None, "messages": messages, "memoire_metaeditor_mo": round(memoire[0] / 1e6),
+            "resultat": ligne.group(0).strip() if ligne else None,
+            "avertissements": int(avertissements.group(1)) if avertissements else None, "messages": messages, "memoire_metaeditor_mo": round(memoire[0] / 1e6),
             "duree_s": float(duree.group(1)) if duree else None, "source_octets": source.stat().st_size,
             "ex5_octets": ex5.stat().st_size if ex5.exists() else None, "expert": place.group(1) if place else None}
 
@@ -97,7 +102,10 @@ def compiler_options(source: Path, options: tuple) -> dict:
     """Compile avec des options de MetaEditor (par exemple "/avx2"), par le lanceur de ce dossier."""
     r = subprocess.run([str(Path(__file__).with_name("compiler_options.sh")), str(source), *options], capture_output=True, text=True)
     n = source.stem
-    return {"ok": r.returncode == 0, "resultat": (r.stdout.strip().splitlines() or [r.stderr[-500:]])[-1],
+    ligne = (r.stdout.strip().splitlines() or [r.stderr[-500:]])[-1]
+    avertissements = re.search(r"(\d+) warnings?", ligne)
+    return {"ok": r.returncode == 0, "resultat": ligne, "avertissements": int(avertissements.group(1)) if avertissements else None,
+            "messages": r.stdout.strip().splitlines()[:5],
             "expert": f"ScalpIA\\{n}\\{n}"}
 
 
@@ -129,41 +137,65 @@ def valeur(passage: dict, cle: str) -> float:
     return float(m.group(1))
 
 
+MASQUE = 0x5A5A5A5A
+FIN = """
+double OnTester()
+  {
+   long jeton[];
+   if(!Lire("export_jeton.bin",jeton)) return(-1);
+   const double rendu=Travail();
+   jeton[0]=jeton[0]^@MASQUE@;
+   if(!Ecrire("export_retour.bin",jeton)) return(-1);
+   return(rendu);
+  }
+"""
+
+
 def faire(nom: str, corps: str, entrees: dict, sorties: dict, travail: Path, tolerer_critique: bool = False, options: tuple = ()):
     """Ecrit le programme, le compile, donne les entrees {nom: tableau}, l'execute et relit les sorties {nom: type}.
+    `corps` definit « double OnTester() » et nomme ses fichiers « export_xxx.bin » ; les vrais noms portent le numero du passage.
     Rend (tableaux lus, compilation, passage)."""
-    dossier = travail / f"export_{nom}"
-    dossier.mkdir(parents=True, exist_ok=True)
-    source = dossier / f"export_{nom}.mq5"
-    source.write_text(ENTETE + corps, encoding="ascii")
-    c = compiler_options(source, options) if options else compiler(source)
-    if not c["ok"]:
-        raise Echec(f"compilation de {nom} : {c}")
-    COMMUN.mkdir(parents=True, exist_ok=True)
+    numero, jeton = secrets.token_hex(4), secrets.randbits(62)
+    prog = f"export_{nom}_{numero}"
+    if corps.count("double OnTester()") != 1:
+        raise Echec(f"{nom} : le programme doit definir « double OnTester() » une fois")
+    texte = corps.replace("double OnTester()", "double Travail()") + FIN.replace("@MASQUE@", str(MASQUE))
+    dossier = travail / prog
+    dossier.mkdir(parents=True)
+    source = dossier / f"{prog}.mq5"
+    source.write_text(ENTETE + texte.replace('"export_', f'"export_{numero}_'), encoding="ascii")
+
+    def fichier(f):
+        return COMMUN / f"export_{numero}_{f}.bin"
     try:
-        for f in sorties:
-            (COMMUN / f"export_{f}.bin").unlink(missing_ok=True)
-        for f, a in entrees.items():
-            np.ascontiguousarray(a).tofile(COMMUN / f"export_{f}.bin")
-        p = executer(c["expert"], nom, travail)
-        lus = {f: np.fromfile(COMMUN / f"export_{f}.bin", dtype=t) for f, t in sorties.items()
-               if (COMMUN / f"export_{f}.bin").exists()}
+        c = compiler_options(source, options) if options else compiler(source)
+        if not c["ok"]:
+            raise Echec(f"compilation de {nom} : {c}")
+        if c["avertissements"] != 0:
+            raise Echec(f"compilation de {nom} avec avertissement, refusee : {c}")
+        COMMUN.mkdir(parents=True, exist_ok=True)
+        for f, a in (entrees | {"jeton": np.array([jeton], np.int64)}).items():
+            np.ascontiguousarray(a).tofile(fichier(f))
+        p = executer(c["expert"], f"{nom}_{numero}", travail)
+        lus = {f: np.fromfile(fichier(f), dtype=t) for f, t in sorties.items() if fichier(f).exists()}
+        retour = np.fromfile(fichier("retour"), dtype=np.int64) if fichier("retour").exists() else np.zeros(0, np.int64)
     finally:
-        for f in list(entrees) + list(sorties):
-            (COMMUN / f"export_{f}.bin").unlink(missing_ok=True)
-    if (p["erreurs"] or p["critique"] or p["code"] != 0 or len(lus) != len(sorties)) and not tolerer_critique:
-        raise Echec(f"execution de {nom} : {p}")
+        _effacer(prog, numero)
+    if not tolerer_critique:
+        if p["erreurs"] or p["critique"] or p["code"] != 0 or len(lus) != len(sorties):
+            raise Echec(f"execution de {nom} : {p}")
+        if retour.tolist() != [jeton ^ MASQUE]:
+            raise Echec(f"execution de {nom} : le jeton du passage n'est pas revenu ({retour.tolist()})")
     return lus, c, p
 
 
-def nettoyer() -> None:
-    """Enleve du terminal les programmes et les fichiers de cette experience (et rien d'autre)."""
-    for d in (TERMINAL / "MQL5" / "Experts" / "ScalpIA").glob("export_*"):
-        shutil.rmtree(d, ignore_errors=True)
-    for f in list(COMMUN.glob("export_*")) + list((TERMINAL / "scalpia").glob("test_export_*")) \
-            + list((TERMINAL / "scalpia" / "rapports").glob("export_*")) \
-            + list((TERMINAL / "MQL5" / "Profiles" / "Tester").glob("*export_*")):
-        f.unlink(missing_ok=True)
+def _effacer(prog: str, numero: str) -> None:
+    """Enleve du terminal ce que CE passage y a mis (tous les noms portent son numero : aucun autre passage n'est touche)."""
+    shutil.rmtree(TERMINAL / "MQL5" / "Experts" / "ScalpIA" / prog, ignore_errors=True)
+    for dossier, motif in ((COMMUN, f"export_{numero}_*"), (TERMINAL / "scalpia", f"test_{prog}*"),
+                           (TERMINAL / "scalpia" / "rapports", f"{prog}*"), (TERMINAL / "MQL5" / "Profiles" / "Tester", f"*{prog}*")):
+        for f in dossier.glob(motif):
+            f.unlink(missing_ok=True)
 
 
 # ----------------------------------------------------------------------------------------------------------------

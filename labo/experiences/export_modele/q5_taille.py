@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import lightgbm as lgb
 import numpy as np
 
 from . import exporter, modeles, mt5
@@ -59,16 +58,19 @@ def lancer(travail: Path, noter=None, ancien: dict | None = None, seulement: set
     res = {"vecteurs": VECTEURS, "delai_max_compilation_s": mt5.DELAI_S, "memoire_max_mo": MEMOIRE_MAX_MO, "essais": []}
     boosters = {}
     for f in FEUILLES:
-        chemin = travail / f"modele_taille_{f}.txt"
-        boosters[f] = lgb.Booster(model_file=str(chemin)) if chemin.exists() else \
-            modeles.entrainer(chemin, {"objective": "regression", "num_leaves": f}, max(ARBRES))
+        if seulement and not any(s[2] == f for s in seulement):
+            continue
+        # toujours reentraine : un modele laisse par un ancien passage n'est jamais repris
+        boosters[f] = modeles.entrainer(travail / f"modele_taille_{f}.txt", {"objective": "regression", "num_leaves": f}, max(ARBRES))
     for forme in exporter.FORMES:
         rates, faits = [], []                 # tailles (en feuilles) deja refusees ; (feuilles, memoire) deja compilees
         for a in ARBRES:
             for f in FEUILLES:
                 total = a * f
                 garde = gardes.get((forme, a, f))
-                if garde and (forme, a, f) not in seulement:
+                if seulement and (forme, a, f) not in seulement:
+                    if not garde:
+                        continue
                     res["essais"].append(garde)
                     if "memoire_metaeditor_mo" in garde:
                         faits.append((total, garde["memoire_metaeditor_mo"]))

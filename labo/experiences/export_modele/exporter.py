@@ -12,7 +12,8 @@ Le morceau donne, pour le prefixe P :
   double    P_Prevision(const double score)    regression : la prevision (le score, divise par le nombre d'arbres pour une foret)
 
 Deux ecritures : « tableaux » (tableaux a plat parcourus par une boucle) et « si_sinon » (une fonction de if/else par arbre).
-Ce qui n'est pas porte est refuse avec un message : plusieurs classes, feuilles lineaires, objectif transforme, categories pandas.
+Ce qui n'est pas porte est refuse avec un message : plusieurs classes, feuilles lineaires, objectif transforme, categories pandas,
+seuil egal au plus grand nombre (modele entraine avec des infinis). Liste essayee : q2_predictions.refus.
 
 Regles de LightGBM reproduites (verifiees par essais.py) :
   - une entree de valeur absolue <= 1e-35 (en simple precision) vaut zero ;
@@ -125,9 +126,11 @@ def lire(chemin) -> Modele:
                  colle("variable", np.int32), colle("seuil", np.float64), colle("regle", np.int32), colle("gauche", np.int32),
                  colle("droite", np.int32), colle("cat_debut", np.int32), colle("cat_mots", np.int32),
                  colle("ensemble", np.uint32), colle("feuille", np.float64))
-    if np.isnan(mod.seuil).any() or (mod.seuil == -np.inf).any() or (np.abs(mod.seuil) == PLUS_GRAND).any() \
-            or not np.isfinite(mod.feuille).all():
-        raise NonPorte("seuil ou feuille manquant, ou seuil egal a moins l'infini ou au plus grand nombre")
+    if (np.abs(mod.seuil) == PLUS_GRAND).any() or (mod.seuil == -np.inf).any():
+        raise NonPorte("seuil egal au plus grand nombre (positif ou negatif) ou a moins l'infini : le modele a ete entraine avec des infinis ou "
+                       "des nombres enormes ; les remplacer par NaN avant l'entrainement")
+    if np.isnan(mod.seuil).any() or not np.isfinite(mod.feuille).all():
+        raise NonPorte("seuil ou feuille manquant ou infini")
     mod.seuil[mod.seuil == np.inf] = PLUS_GRAND          # voir « seuil infini » en tete de fichier
     return mod
 
@@ -187,7 +190,7 @@ def _tableaux(m: Modele, p: str) -> str:
     cat = bool((m.regle & 1).any())
     if cat:
         s += tableau("uint", f"{p}_ensemble", m.ensemble) + tableau("int", f"{p}_cat_debut", m.cat_debut)
-        s += tableau("ushort", f"{p}_cat_mots", m.cat_mots) + _dans_ensemble(p)
+        s += tableau(petit(m.cat_mots), f"{p}_cat_mots", m.cat_mots) + _dans_ensemble(p)
     branche_cat = (f"         if((r&1)!=0)\n           {{\n"
                    f"            n={p}_DansEnsemble(v,{p}_cat_debut[n],{p}_cat_mots[n]) ? {p}_gauche[n] : {p}_droite[n];\n"
                    f"            continue;\n           }}\n") if cat else ""

@@ -26,7 +26,7 @@ def lancer(travail: Path) -> dict:
         reference[k] = np.zeros(q4_chaines.N)
         q4_chaines.NUMBA[k](x4, w, reference[k])
     prog3 = q3_fonctions._programme(ops, 0)
-    prog4 = q4_chaines.PROGRAMME.replace("@CALCULS@", ",".join(calculs)).replace("@FENETRES@", str(w))
+    prog4 = q4_chaines.PROGRAMME.replace("@TOURS@", str(q4_chaines.TOURS)).replace("@CALCULS@", ",".join(calculs)).replace("@FENETRES@", str(w))
     noms = sorted({v for x in ops for v in x[3]})
     sorties = {f"op{k}": x[2] for k, x in enumerate(ops)}
     normal, _, _ = mt5.faire("q3o_normal", prog3, {v: d[v] for v in noms}, sorties, travail)

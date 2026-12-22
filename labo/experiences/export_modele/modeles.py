@@ -16,6 +16,10 @@ LIMITES = np.array([0.0, -0.0, np.nan, np.inf, -np.inf, 1e-35, -1e-35, float(np.
                     -1.7976931348623157e308, 1e-20, -1e-20, 1.0, -1.0, -0.5, 0.5, 31.0, 32.0, 63.9, 1e6, 2147483647.0,
                     2147483648.0, 1e18, -2147483649.0])
 
+# numeros de categorie tres grands : au-dela de 2 097 151, un ensemble de categories depasse 65 535 mots de 32 bits
+GRANDES = np.array([3, 70000, 2097151, 2097152, 2100000, 3000000, 9000001])
+AVEC_GRANDES = {"grandes_categories"}
+
 BASE = {"verbosity": -1, "num_threads": 1, "seed": GRAINE, "deterministic": True, "force_row_wise": True,
         "learning_rate": 0.05, "num_leaves": 31, "min_data_in_leaf": 5, "min_sum_hessian_in_leaf": 0.0}
 # nom : (reglages, nombre d'arbres, colonnes de categories)
@@ -27,10 +31,11 @@ MODELES = {
     "categories": ({"objective": "regression_l1", "min_data_per_group": 5, "cat_smooth": 1.0}, 200, CATEGORIES),
     "foret": ({"objective": "binary", "boosting": "rf", "bagging_fraction": 0.6, "bagging_freq": 1}, 100, []),
     "foret_regression": ({"objective": "regression", "boosting": "rf", "bagging_fraction": 0.6, "bagging_freq": 1}, 60, []),
+    "grandes_categories": ({"objective": "regression", "num_leaves": 15, "min_data_per_group": 1, "cat_smooth": 0.1}, 20, [19]),
 }
 
 
-def nombres(rng, n: int) -> np.ndarray:
+def nombres(rng, n: int, grandes: bool = False) -> np.ndarray:
     """Entrees d'allure variee : gaussiennes, entiers, prix a deux decimales, tres grandes et tres petites echelles, trous."""
     x = rng.standard_normal((n, NB_VARIABLES))
     x[:, 4:7] = rng.integers(-5, 30, size=(n, 3))
@@ -40,6 +45,8 @@ def nombres(rng, n: int) -> np.ndarray:
     x[:, 18:20] = rng.integers(0, [12, 70], size=(n, 2))
     x[rng.random(x.shape) < 0.05] = 0.0
     x[rng.random(x.shape) < 0.05] = np.nan
+    if grandes:
+        x[:, 19] = np.where(np.isnan(x[:, 19]), np.nan, rng.choice(GRANDES, n))
     return x
 
 
@@ -49,10 +56,12 @@ def cible(rng, x: np.ndarray) -> np.ndarray:
     return s + rng.standard_normal(x.shape[0])
 
 
-def entrainer(chemin: Path, reglages: dict, arbres: int, categories=(), lignes: int = 20000):
+def entrainer(chemin: Path, reglages: dict, arbres: int, categories=(), lignes: int = 20000, grandes: bool = False):
     rng = np.random.default_rng(GRAINE)
-    x = nombres(rng, lignes)
+    x = nombres(rng, lignes, grandes)
     y = cible(rng, x)
+    if grandes:
+        y += 2.0 * np.isin(x[:, 19], [3, 2100000, 9000001])
     p = BASE | reglages
     if p["objective"] == "binary":
         y = (y > np.median(y)).astype(float)
@@ -61,10 +70,12 @@ def entrainer(chemin: Path, reglages: dict, arbres: int, categories=(), lignes: 
     return lgb.Booster(model_file=str(chemin))
 
 
-def vecteurs(rng, m: Modele, n: int):
+def vecteurs(rng, m: Modele, n: int, grandes: bool = False):
     """n vecteurs : un tiers tires au sort, un tiers avec des valeurs exactement sur un seuil du modele ou juste a cote,
     un tiers avec des valeurs limites. Rend (vecteurs, compte des valeurs de chaque sorte)."""
-    x = nombres(rng, n)
+    x = nombres(rng, n, grandes)
+    if grandes:                                             # aussi des numeros voisins, inconnus du modele
+        x[:, 19] += rng.integers(-1, 2, n) * (rng.random(n) < 0.3)
     noeuds = np.flatnonzero((m.regle & 1) == 0)
     tiers = n // 3
     # valeurs sur un seuil : dans chaque vecteur du deuxieme tiers, huit noeuds tires au sort imposent la valeur de leur variable
