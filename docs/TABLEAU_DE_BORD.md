@@ -1,15 +1,15 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 15:16 UTC.*
+*Mis à jour : 2026-12-22, vers 16:16 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
-| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une dernière relecture indépendante a fait 119 remarques sur les outils de mesure. Quatre équipes de correction ont fini et leur travail est réuni, dont celle des « portes » (les contrôles de fin d'étape) ; chacune a été attaquée par un relecteur qui n'avait pas écrit le code, et les défauts qu'il a trouvés sont corrigés (13 pour les portes, dont deux graves). Une équipe travaille encore sur les restes des outils de mesure ; une dernière passe et un contrôle final des 119 remarques suivront, puis les outils seront figés. En parallèle, quatre préparations avancent : le banc de l'étape 2, la recherche d'idées de l'étape 3, le socle de calcul commun au laboratoire et au robot, et l'étude des réseaux de neurones que le robot peut embarquer. |
+| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une relecture indépendante avait fait 119 remarques sur les outils de mesure. Quatre équipes de correction ont fini et leur travail est réuni ; une cinquième finit. Cinq contrôleurs neufs viennent de revérifier les 119 remarques sur le code réuni : **115 sont corrigées, 1 est écartée avec sa raison, 3 restent ouvertes**, et ils ont trouvé 10 cas voisins. Une dernière équipe de correction les fermera, puis tout sera relancé et figé. |
 | Indice choisi | Pas encore officiel. Répétition avec les outils corrigés : le **NAS100** a de loin le coût le plus faible par rapport à son mouvement (0,28), devant GER40 (0,39), US30 (0,45) et US500 (0,53). L'E35 est le plus cher (2,33). |
 | Meilleur score (gain prudent par jour) | Pas encore de score officiel : les outils de mesure doivent d'abord être figés. |
 | Trades par jour / win rate | Pas encore mesurés officiellement. |
 | Verdict | Aucun. Le bot n'existe pas encore. |
-| Prochaine étape | Fin des corrections, tous les pièges relancés, contrôle final des 119 remarques, outils de mesure figés ; ensuite, classement officiel des 13 indices. |
+| Prochaine étape | Dernière passe de correction (les 3 remarques ouvertes et les 10 cas voisins), tous les pièges relancés d'un seul tenant, réglage du simulateur refait, contrôle final des 119 remarques, outils de mesure figés ; ensuite, classement officiel des 13 indices. |
 
 ## Ce qui est acquis
 - **13 indices sur 14** ont de vrais ticks (10 sur plus de 6 ans, 3 depuis mars 2024). Le CA60 n'a aucune source publique de ticks : il ne peut pas être testé honnêtement.
@@ -30,7 +30,8 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (107 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (112 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête. En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas) bloque toujours.
+- Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.
 - Ce que vous seul pouvez faire est listé dans `docs/A_FAIRE_PAR_MOI.md`.
