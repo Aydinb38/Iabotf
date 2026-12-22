@@ -115,6 +115,7 @@ Part des étapes de bruit (20 tours × 8 variantes) avec un faux progrès, au te
 | 99,5 % | 150 | 7,8 % (10 %) | 0 % | 12,5 % (11 %) | 0 % |
 | 99,5 % | 200 | 5,5 % (3,2 %) | 0 % | 4,5 % (4 %) | 0 % |
 | 99,5 % | 300 | 0 % (0 %) | 0 % | 0 % (0 %) | 0 % |
+| 99,5 % | 500 | 0 % (0,5 %) | 0 % (0,5 %) | non mesuré | non mesuré |
 | 99 % | 100 | 2 % (1,8 %) | 0 % | 1 % (1,5 %) | 0 % |
 | 99 % | 150 à 300 | 0 à 0,5 % | 0 à 0,5 % | 0 à 0,5 % | 0 à 0,5 % |
 | 99 % | 500 | 2,8 % (2,5 %) | 2,8 % (2,5 %) | non mesuré | non mesuré |
@@ -125,11 +126,8 @@ Autres cas mesurés :
 - 200 variantes par tour, 100 journées, liées : 100 % à 99,5 % de gagnants et 75,5 % à 99,2 %, ramenés à 0 % ;
 - module à 99,7 % et 99,8 % : jusqu'à 100 % sans garde, 0 % avec. Avec 200 variantes : jusqu'à 100 %, ramené à 0 %.
 
-La case « 99,5 %, 500 journées liées, champion sans trade » de la table à 400 étapes n'a pas été menée au bout ; un premier passage de
-100 étapes y donnait 0 %.
-
 **Choix des seuils.** Dans ces tables, 2 journées suffisent déjà contre un champion sans trade. 5 laisse une marge et ne coûte presque
-rien. Pour l'avance, 5, 8, 10 et 12 stops laissent passer jusqu'à 83 %, 32,5 %, 12 % et 4 % ; 15 est le premier à 0,5 % au plus partout.
+rien. Pour l'avance, 5, 8, 10 et 12 stops laissent passer jusqu'à 100 %, 32,5 %, 12 % et 4 % ; 15 est le premier à 0,5 % au plus partout.
 
 **Puissance restante** (une comparaison, une variante, 400 tirages ; avantage en petits gains par jour, un trade gagnant = 1) :
 
