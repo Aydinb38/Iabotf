@@ -1,9 +1,10 @@
 """Refait tous les essais de la mission « reseaux » et ecrit rapports/etape4/preparation/export_reseaux.json.
 
-Usage : python3 -m labo.experiences.export_reseaux.essais [--questions 1,2,3,4,5,6] [--travail DOSSIER] [--sortie FICHIER] [--env DOSSIER]
+Usage : python3 -m labo.experiences.export_reseaux.essais [--questions 1,2,3,4,5,6] [--travail DOSSIER] [--sortie FICHIER] [--env DOSSIER] [--reunir FICHIER]
 Une question non demandee garde sa derniere reponse dans le fichier (c'est dit a la fin).
 --env : environnement de la bibliotheque d'entrainement (installer.sh) ; sinon la variable RESEAUX_ENV, sinon /tmp/scalpia_reseaux_env. S'il
 manque, la partie facultative de la question 6 est sautee et c'est dit.
+--reunir : les questions non demandees et absentes du fichier de sortie sont reprises d'un autre fichier de resultats (passage coupe en deux).
 La variable VERROU_LOURD (chemin d'un fichier) fait passer chaque mesure d'entrainement derriere ce verrou (machine partagee).
 
 Le verdict juge une liste ecrite d'egalites (mesures_attendues) ; une mesure absente compte comme un echec ; chaque contre-epreuve (une
@@ -132,6 +133,7 @@ def main() -> int:
     a.add_argument("--travail", help="dossier de travail (par defaut : un dossier neuf, efface a la fin)")
     a.add_argument("--sortie", default=str(SORTIE))
     a.add_argument("--env", default=os.environ.get("RESEAUX_ENV", "/tmp/scalpia_reseaux_env"))
+    a.add_argument("--reunir")
     o = a.parse_args()
     if o.travail:
         Path(o.travail).mkdir(parents=True, exist_ok=True)
@@ -153,6 +155,9 @@ def refaire(o, travail: Path, sortie: Path) -> int:
     rap["commande"] = "python3 -m labo.experiences.export_reseaux.essais"
     rap["versions"] = {"python": platform.python_version(), "numpy": np.__version__, "numba": numba.__version__}
     rep = rap.setdefault("questions", {})
+    if o.reunir:
+        autre = json.loads(Path(o.reunir).read_text(encoding="utf-8")).get("questions", {})
+        rep |= {q: autre[q] for q in TITRES if q in autre and q not in rep and not autre[q].get("en_cours")}
     jugees = [q for q in TITRES if q in demandees or q in rep]
     pannes = []
 
