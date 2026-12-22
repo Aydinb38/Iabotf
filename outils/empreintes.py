@@ -88,7 +88,8 @@ HORS_JUGES = [
     "labo/donnees/telecharger_exness.py", "labo/donnees/ranger_scelle.py",
 ]
 # Dossiers de recherche : on y ajoute librement du code, sauf un fichier ou un dossier au nom d'un module (voir `_modules_reserves`).
-DOSSIERS_RECHERCHE = ["labo/banc/", "labo/mesures/", "labo/experiences/"]
+# labo/portable/ : le socle des variables écrit deux fois (Python et MQL5) ; il calcule, il ne juge rien (D116).
+DOSSIERS_RECHERCHE = ["labo/banc/", "labo/mesures/", "labo/experiences/", "labo/portable/"]
 AUTRE_ROBOT = ("MQL5", "tools", "results")       # dossiers de la racine qui ne sont pas à ce projet : jamais regardés
 DOSSIERS_DONNEES = ["donnees/s1", "donnees/brut", "donnees/scelle/s1", "donnees/scelle/brut"]
 DOSSIERS_DONNEES_FACULTATIFS = ["donnees/secondaire/alpari"]       # ticks lus par labo/donnees/alpari.py

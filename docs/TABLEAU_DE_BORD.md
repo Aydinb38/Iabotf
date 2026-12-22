@@ -1,10 +1,10 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 16:16 UTC.*
+*Mis à jour : 2026-12-22, vers 19:47 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
-| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une relecture indépendante avait fait 119 remarques sur les outils de mesure. Quatre équipes de correction ont fini et leur travail est réuni ; une cinquième finit. Cinq contrôleurs neufs viennent de revérifier les 119 remarques sur le code réuni : **115 sont corrigées, 1 est écartée avec sa raison, 3 restent ouvertes**, et ils ont trouvé 10 cas voisins. Une dernière équipe de correction les fermera, puis tout sera relancé et figé. |
+| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Une relecture indépendante avait fait 119 remarques sur les outils de mesure. Cinq équipes de correction ont fini ; cinq contrôleurs neufs ont revérifié les 119 remarques sur le code réuni : **115 sont corrigées, 1 est écartée avec sa raison, 3 restent ouvertes**, avec 10 cas voisins. La **dernière équipe de correction travaille dessus en ce moment** ; ensuite tout sera relancé et figé. Pendant ce temps, les étapes 2, 3 et 4 sont préparées en avance. |
 | Indice choisi | Pas encore officiel. Répétition avec les outils corrigés : le **NAS100** a de loin le coût le plus faible par rapport à son mouvement (0,28), devant GER40 (0,39), US30 (0,45) et US500 (0,53). L'E35 est le plus cher (2,33). |
 | Meilleur score (gain prudent par jour) | Pas encore de score officiel : les outils de mesure doivent d'abord être figés. |
 | Trades par jour / win rate | Pas encore mesurés officiellement. |
@@ -20,6 +20,7 @@
 - Un progrès n'est gardé que s'il dépasse ce que le hasard peut fabriquer : plus j'essaie de variantes dans une étape, plus la barre monte. Une idée déjà essayée à une étape précédente ne peut pas revenir comme une idée neuve.
 - La recherche d'idées de l'étape 3 a fini une première passe : **219 idées** d'occasions gardées, tirées de 1 786 pages et études réellement lues, chaque citation rouverte par un vérificateur. Ce qu'elle dit sans fard : aucune source ne montre un scalping fréquent sur CFD d'indice qui gagne après frais sur des données jamais vues ; la taille d'un mouvement se prévoit, son sens très peu ; les occasions se serrent sur le matin et l'après-midi des États-Unis. La recherche continue jusqu'à ce que de nouvelles sources n'apportent plus rien.
 - **Le modèle d'IA pourra être mis dans le fichier du robot sans rien perdre** : essai fait dans le vrai MetaTrader 5, 8 modèles, 240 000 calculs chacun, résultats identiques au dernier chiffre près entre le laboratoire et MT5. Limite : essayé sur une seule machine, et les prix de votre courtier ne sont pas encore comparés à ceux du laboratoire.
+- **Les calculs du robot seront les mêmes que ceux du laboratoire** : les heures de marché, les bougies d'une minute et 103 mesures du marché ont été écrites deux fois (pour le laboratoire et pour MetaTrader 5) et comparées dans le vrai MT5 : 1 802 comparaisons, aucune différence, même au dernier chiffre. Un relecteur indépendant y a trouvé un vrai défaut (une mesure qui lisait un prix arrivé après la décision) : corrigé. Limite : sans compte, je n'ai pas pu vérifier l'heure du serveur de votre courtier ni le retard possible des prix d'un second indice.
 - Les essais faits pendant les répétitions (40 384) sont comptés comme les autres : la barre à passer en tient compte.
 - Le levier est compté par indice : 20 sur les grands indices, 10 sur les autres (à confirmer sur votre compte).
 - Les données depuis le 1ᵉʳ juin 2026 sont **scellées** : elles ne serviront qu'une fois, pour l'épreuve finale. Elles n'ont jamais été ouvertes.
@@ -30,7 +31,7 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (112 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (117 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête. En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas) bloque toujours.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.

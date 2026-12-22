@@ -47,3 +47,42 @@ Commande qui refait toutes les mesures (environ 50 minutes, 260 égalités jugé
 
 À partir de l'étape 3, toute variable et tout signal qui peut finir dans le robot s'écrit dans ce style, avec son jumeau MQL5 essayé au
 bit près dans le vrai MT5 (décision D094). Le banc de l'étape 2 ne sert qu'à classer les indices : il reste tel qu'il est.
+
+## Le socle des heures, des bougies et des variables (préparation de l'étape 3, décision D117)
+
+Origine : `rapports/etape3/preparation/socle_portable.md` et `socle_portable.json`. Code : `labo/portable/` (chaque partie écrite deux
+fois, Python et MQL5). Commande qui refait tout (34 minutes, **1 802 égalités jugées, 0 différence**, vrai MT5 build 6415, chaque
+mesure abîmée exprès pour contrôler le juge de l'essai) : `python3 -m labo.portable.essais --verrou <fichier de verrou>`.
+
+Ce que le socle fournit : les heures des 14 indices (calendrier embarqué de 2019 à 2030), les bougies d'une minute reconstruites
+tick par tick sur le prix milieu, 43 primitives et une table de 103 variables, lue par l'évaluateur Python et par le générateur MQL5.
+
+Règles à suivre à partir de l'étape 3 :
+
+1. **Toute variable passe par la table** (`labo/portable/variables.py`). Ajouter une variable : une ligne dans `TABLE` ; si la
+   primitive est nouvelle, l'écrire dans `primitives.py` et `Primitives.mqh` (mêmes opérations, même ordre), avec son historique dans
+   `PRIMITIVES`, ses arguments permis dans `ARGUMENTS` et une contre-épreuve dans `essai_variables.MUTATIONS` ; puis
+   `python3 -m labo.portable.generer` ; puis la commande entière, verdict « TOUT TIENT ». Ne jamais modifier `labo/portable/genere/` à la main.
+2. **Une fenêtre compte des bougies finies, jamais des minutes.** Une variation à travers un trou de plus de 3 minutes ne compte pas
+   dans une volatilité ; il faut au moins la moitié de variations comptées, sinon la valeur manque.
+3. **Un prix « à telle heure »** est celui de la dernière bougie connue, vieille d'au plus 10 minutes ; sinon il manque.
+4. **Instant de décision** : le premier tick valable d'une nouvelle minute. Si ce tick saute de plus de 0,3 % par rapport au dernier
+   tick gardé (vieux de moins de deux minutes), il est suspect : le robot attend le tick suivant. Une variable lit les bougies finies
+   et, de la bougie qui s'ouvre, seulement son heure et son ouverture.
+5. **Second indice** : seulement ses ticks d'avant la minute ; son dernier tick ne compte pas s'il est encore suspect et qu'aucun tick
+   suivant ne l'a jugé. Ses bougies se lisent avec `bougies.du_laboratoire` (relecture des ticks), jamais avec la couche d'une seconde.
+6. **Historique avant de décider** : les 14 journées de séance précédentes entières et au moins 2 400 bougies, pour les deux indices
+   (en pratique : un mois de ticks au démarrage, et jeter les deux premières bougies). Sinon la valeur est manquante, jamais fausse.
+7. **Une valeur qui manque reste manquante** : jamais remplacée par 0 ou −1.
+8. **Variables en `float64`** du jeu de données jusqu'au modèle (le banc de l'étape 2 rangeait en `float32` : ne pas le reprendre).
+9. **Six ans se calculent par morceaux** ou avec `noms=[...]` (1,7 Go si toutes les colonnes sont gardées, 71 Mo par morceaux).
+
+Ce qui reste risqué, à mesurer sur le compte (étape 10) :
+
+- les ticks du second indice peuvent arriver en retard en direct : les 7 variables `autre*` et `avance*` en dépendent, et elles
+  seules (voir D117 : le modèle est aussi jugé sans elles) ;
+- les ticks et le spread de la source ne sont pas ceux du courtier : les variables de ticks (`vitesse*`, `rang_ticks60`, `deseq*`,
+  `d_moyt_*`) et de spread (`cout_sigma`, `spread_hab3`) prendront d'autres valeurs chez lui ;
+- le décalage de l'heure du serveur, en direct et dans le testeur, n'a pas pu être essayé sans compte ;
+- un indice coté à trois décimales demande de changer l'échelle du socle (centièmes de point) et de refaire l'essai ;
+- les jours fériés hors des États-Unis ne sont pas dans le calendrier ; le CA60 n'a pas de séance principale connue.
