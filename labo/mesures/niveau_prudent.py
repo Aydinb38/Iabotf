@@ -11,7 +11,7 @@ zone scellée (140) et la limite ; puis la limite et la durée de la marche en a
 Niveau retenu : le plus grand dont la part de faux gains, PLUS deux erreurs de mesure, reste sous 5 % dans tous les
 scénarios. Le rapport porte l'empreinte de outils/stats.py et de cette mesure : il ne vaut que pour ces fichiers-là.
 
-    python -m labo.mesures.niveau_prudent        → rapports/etape1/niveau_prudent.json (une dizaine de minutes, un cœur)
+    python -m labo.mesures.niveau_prudent        → rapports/etape1/niveau_prudent.json (environ dix minutes, un cœur)
 """
 from __future__ import annotations
 
@@ -113,7 +113,7 @@ def main() -> int:
     }
     (RACINE / "rapports" / "etape1" / "niveau_prudent.json").write_text(json.dumps(res, indent=1, ensure_ascii=False), encoding="utf-8")
     for k, v in pires.items():
-        print(f"séries {k}es, pire scénario + 2 erreurs :", {nv: round(100 * x, 2) for nv, x in v.items()}, "→ niveau retenu", retenus[k])
+        print(f"série {k}, pire scénario + 2 erreurs :", {nv: round(100 * x, 2) for nv, x in v.items()}, "→ niveau retenu", retenus[k])
     print("niveaux du juge", stats.NIVEAU_PRUDENT, stats.NIVEAU_PRUDENT_COURT, "| conforme", res["conforme"])
     return 0 if res["conforme"] else 1
 

@@ -64,9 +64,29 @@ par case (erreur de mesure au plus 0,9 point).
 
 Le niveau annoncé (10 % par étape, 5 % par test) est tenu dans toutes les cases : il ne change pas.
 
-@@V200@@
+Même essai avec 200 variantes par tour (400 étapes par case, erreur de mesure jusqu'à 1,3 point) : 0,0 à 6,8 % au niveau 0,10
+et 0,0 à 4,8 % au niveau 0,05 ; le plus haut est « journées liées » à 300 journées.
 
-@@PUISSANCE@@
+**Puissance** : part des vrais écarts acceptés, en % (nouveau test / ancien test), au niveau 0,05 du comparateur ; 400
+séries par case, 150 à 1 250 journées.
+
+| Journées, loi, écart de Sharpe annuel | rang 1, 1 variante | rang 1, 8 var. | rang 5, 8 var. | rang 20, 8 var. | rang 1, 200 var. |
+|---|---|---|---|---|---|
+| 60, normale, 4 | 34 / 45 | 8 / 16 | 0 / 3 | 0 / 0 | 0 / 3 |
+| 60, scalpeur 98 %, 4 | 19 / 46 | 0 / 20 | 0 / 6 | 0 / 2 | 0 / 6 |
+| 150, normale, 4 | 76 / 80 | 40 / 53 | 10 / 19 | 2 / 5 | 7 / 16 |
+| 150, scalpeur 98 %, 4 | 62 / 79 | 20 / 51 | 2 / 26 | 0 / 9 | 0 / 22 |
+| 300, normale, 2 | 48 / 53 | 18 / 22 | 4 / 6 | 0 / 1 | 2 / 4 |
+| 300, normale, 4 | 98 / 99 | 84 / 94 | 46 / 66 | 18 / 34 | 42 / 61 |
+| 300, scalpeur 98 %, 2 | 46 / 55 | 15 / 30 | 2 / 12 | 0 / 4 | 1 / 10 |
+| 300, scalpeur 98 %, 4 | 94 / 96 | 70 / 84 | 26 / 62 | 4 / 39 | 19 / 58 |
+| 1 250, normale, 2 | 99 / 99 | 94 / 95 | 73 / 79 | 40 / 53 | 67 / 73 |
+| 1 250, liées 0,3, 2 | 90 / 91 | 69 / 75 | 33 / 43 | 13 / 17 | 28 / 35 |
+| 1 250, scalpeur 98 %, 2 | 99 / 100 | 91 / 97 | 67 / 79 | 33 / 50 | 61 / 75 |
+| 1 250, toutes, 4 | 100 / 100 | 100 / 100 | 99 à 100 | 97 à 100 | 99 à 100 |
+
+Sur la marche en avant (1 250 journées), la perte est modérée. Sur 300 journées ou moins, elle est forte dès que le rang ou
+le nombre de variantes monte : c'est le prix du taux tenu, une partie des acceptations de l'ancien test étant de la chance.
 
 **D039 doit devenir** : voir « décisions » plus bas.
 **Limite** : une perte trop rare pour figurer dans les journées jugées n'est vue par aucun test (écrit dans l'en-tête).
@@ -102,7 +122,16 @@ nouveau : la porte en a besoin pour recalculer le verdict. Piège A36 (ordres fa
   journées ; niveau retenu = le plus grand dont le taux + 2 erreurs de mesure reste sous 5 % ; empreintes de `stats.py`
   et de la mesure dans le rapport. **A24** passe à 600 journées et **A28** à la nouvelle limite. Piège B12.
 
-@@NIVEAU@@
+Mesure enregistrée (`rapports/etape1/niveau_prudent.json`, 6 000 séries par loi, 3 000 à 1 250 journées), part de faux gains du pire scénario :
+
+| Journées | niveau 2,5 % | niveau 1 % | niveau employé |
+|---|---|---|---|
+| 100 | 7,1 % | 4,2 % | 1 % |
+| 140 | 6,5 % | 3,7 % | 1 % |
+| 500 | 4,3 % | 2,3 % | 2,5 % |
+| 1250 | 3,7 % | 1,7 % | 2,5 % |
+
+Avec deux erreurs de mesure en plus : 4.75 % au niveau 1 % (séries courtes), 4.88 % au niveau 2,5 % (séries longues). Niveaux retenus : 1 % et 2,5 %, ceux du juge (`conforme` vrai).
 
 Pourquoi 500 : à 2,5 %, une mesure séparée (8 000 séries, taux du pire cas) donne 5,2 % à 250 journées, 4,5 % à 400 et
 4,3 % à 500. À 400, il ne reste presque pas de marge une fois l'erreur de mesure ajoutée. À 60 journées, 1 % ne suffit
@@ -196,6 +225,11 @@ Autres :
 - Borne basse : 2,5 % à partir de 500 journées, 1 % en dessous, pas de score sous 100 journées.
 - Le levier (20) se juge aussi sur le capital restant après les pertes de la journée.
 - `score` et `comparer` passent par le gardien des zones ; après l'épreuve, seule la période annoncée se recalcule.
+
+## État des pièges
+
+Familles A et B lancées ensemble sur les juges corrigés : 58/58 attrapés (16 minutes, machine partagée).
+Les autres familles n'ont pas été lancées (consigne).
 
 ## Note sur les commits
 
