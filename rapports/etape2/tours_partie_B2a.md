@@ -180,8 +180,9 @@ jeu de données changé fait refaire le banc.
 - Essais du relecteur rejoués sur ce code. Ses trois chemins d'acceptation sont fermés (la suite de ce script, points 9 et 10, s'arrête sur un
   dossier que le script crée deux fois ; elle n'a pas été rejouée). Neuf tours tués au hasard et deux programmes tués : tous identiques,
   compte égal, aucun double.
-- Réel, DE30 + SPN35 par la ligne de commande : tué par `kill -9` à trois moments puis repris, et mené par deux programmes : 18 fichiers
-  identiques et 51 essais à chaque fois.
+- Réel, DE30 + SPN35 par la ligne de commande : tué par `kill -9` à trois moments puis repris, et mené par deux programmes à la
+  fois, un verrou chacun (DE30 par le premier, SPN35 par l'aide) : 18 fichiers identiques et 51 essais à chaque fois (à deux programmes,
+  l'ordre des lignes du compteur mis à part).
 - Réel, trousse entière sur SPN35 : neuf étapes en code 0, dont la causalité (causal, 89 coupes, 131 s) et la reproduction (identique).
   La trousse d'USTEC et de NETH25, et les voisins de l'apprentissage, n'ont pas été relancés : leur calcul n'a pas changé.
 
