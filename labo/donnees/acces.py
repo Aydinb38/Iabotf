@@ -141,7 +141,7 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
     d = _minuit(f"{y:04d}-{m:02d}-01")
     f = _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01")
     ds, dc = scelle.debut_scelle(), scelle.debut_controle()
-    if d < ds < f and scelle.lire_registre()["etat"] != "OUVERT":
+    if d < ds < f and not scelle.scelle_lisible():
         f = ds
     if d < dc < f and not regard_controle:
         f = dc
@@ -167,22 +167,29 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
 
 
 # Champs de la fiche d'un mois qui ne disent rien des prix : comptes, trous, dates. Liste fermée : un champ nouveau n'est
-# pas rendu pour un mois scellé tant qu'il n'est pas ajouté ici.
+# pas rendu pour un mois gardé tant qu'il n'est pas ajouté ici.
 CHAMPS_SANS_PRIX = ("fichier", "source", "vide", "ticks_bruts", "lignes_rejetees", "ticks_gardes", "hors_ordre", "doublons_exacts",
                     "spread_invalide", "pics_retires", "echelle", "secondes", "premier_ms", "dernier_ms", "dt_median_ms",
                     "nb_trous_2min", "trous", "duree_s")
 
 
-def meta_mois(sym: str, y: int, m: int) -> dict | None:
-    """Fiche de qualité d'un mois. Pour un mois scellé, tant que la zone n'est pas ouverte : les comptes seulement
-    (ni prix extrêmes, ni spreads)."""
+def meta_mois(sym: str, y: int, m: int, regard_controle: tuple | None = None) -> dict | None:
+    """Fiche de qualité d'un mois. Les comptes seulement (ni prix extrêmes, ni spreads) pour un mois qui touche la zone
+    scellée tant qu'elle n'est pas lisible, et pour un mois qui touche la zone de contrôle. Avec `regard_controle`, la fiche d'un
+    mois de contrôle est entière, et le regard est inscrit."""
     ch = chemin_mois(sym, y, m).with_suffix(".json")
     if not ch.exists():
         return None
     fiche = json.loads(ch.read_text())
-    if _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01") > scelle.debut_scelle() and scelle.lire_registre()["etat"] != "OUVERT":
-        return {k: v for k, v in fiche.items() if k in CHAMPS_SANS_PRIX}
-    return fiche
+    d, f = _minuit(f"{y:04d}-{m:02d}-01"), _minuit(f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01")
+    ds, dc = scelle.debut_scelle(), scelle.debut_controle()
+    cache = f > ds and not scelle.scelle_lisible()
+    if not cache and f > dc and d < ds:
+        if regard_controle:
+            _garde(d, min(f, ds), f"meta_mois {sym} {y}-{m:02d}", regard_controle, sym, couche="fiche")
+        else:
+            cache = True
+    return {k: v for k, v in fiche.items() if k in CHAMPS_SANS_PRIX} if cache else fiche
 
 
 def symboles() -> list[str]:

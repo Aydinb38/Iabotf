@@ -16,6 +16,7 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
 * La zone scellée ne s'ouvre qu'une fois, à l'étape 10, porte 9 franchie avec les juges actuels, pour UN robot (l'empreinte
   annoncée est le SHA-256 de mt5/ScalpIA.ex5) et UNE période annoncée d'avance : elle part de la première journée scellée,
   compte au moins JOURS_EPREUVE_MIN journées ouvrables et ne dépasse pas aujourd'hui.
+* Aucune lecture du scellé ne passe tant que l'ouverture n'est pas enregistrée dans git (dernier commit).
 * Un seul verdict : `inscrire_verdict` garde au registre la liste d'ordres jugée et son verdict. La première inscription est
   définitive ; une autre liste, ou un autre verdict pour la même liste, est refusé. Après usage la zone passe à l'état
   UTILISE et ne se rouvre plus.
@@ -115,7 +116,7 @@ def _registre_perdu(etat: str) -> dict:
     état qui fait tout refuser."""
     reg = _vide()
     try:
-        for _, contenu in empreintes.versions_git(REGISTRE)[:1]:
+        for _, contenu in empreintes.versions_git(REGISTRE, brouille=True)[:1]:
             reg |= json.loads(contenu)
     except (empreintes.ErreurGit, ValueError, TypeError):
         pass
@@ -157,6 +158,22 @@ def _modifier():
                                     f"git checkout HEAD -- {REGISTRE}")
         yield reg
         _ecrire(reg)
+
+
+def _ouverture_enregistree(reg: dict) -> bool:
+    """Le dernier commit contient-il cette ouverture ? Tant que non, rien ne se lit : une ouverture que git ne connaît pas
+    s'oublierait en reprenant le registre d'avant."""
+    try:
+        tete = json.loads(empreintes.tete_git(REGISTRE) or b"{}")
+    except (empreintes.ErreurGit, ValueError):
+        return False
+    return isinstance(tete, dict) and tete.get("etat") == "OUVERT" and tete.get("ouvertures") == reg["ouvertures"]
+
+
+def scelle_lisible() -> bool:
+    """La zone scellée peut-elle être lue maintenant : ouverte, et l'ouverture enregistrée dans git ?"""
+    reg = lire_registre()
+    return reg["etat"] == "OUVERT" and _ouverture_enregistree(reg)
 
 
 def _maintenant() -> str:
@@ -223,13 +240,17 @@ def verifier(debut_s: int, fin_s: int, motif: str = "", regard_controle: tuple |
         with _modifier() as reg:
             ligne = {"quand": _maintenant(), "debut": debut_s, "fin": fin_s, "motif": str(motif)}
             etat = reg["etat"]
-            if etat == "OUVERT":
+            lisible = etat == "OUVERT" and _ouverture_enregistree(reg)
+            if lisible:
                 reg.setdefault("lectures_scelle", []).append(ligne | {"indice": indice, "couche": couche or "secondes"})
                 reg["nb_lectures_scelle"] = reg.get("nb_lectures_scelle", 0) + 1
             else:
                 reg["refus"] = (reg["refus"] + [ligne])[-200:]
                 reg["nb_refus"] = reg.get("nb_refus", 0) + 1
-        if etat != "OUVERT":
+        if etat == "OUVERT" and not lisible:
+            raise AccesScelleRefuse(f"Données scellées ouvertes, mais l'ouverture n'est pas encore enregistrée dans git : enregistrer "
+                                    f"d'abord le registre (git add {REGISTRE} puis git commit), puis relire.")
+        if not lisible:
             raise AccesScelleRefuse(
                 f"Données scellées (à partir de la journée de séance du {date_debut('scelle')}) : "
                 f"accès refusé tant que l'étape 10 ne les a pas ouvertes (état : {etat}).")
@@ -317,16 +338,35 @@ def _periode_epreuve(periode) -> tuple[_dt.date, _dt.date]:
     return d0, d1
 
 
+def _deja_ouvert_ailleurs() -> str:
+    """Une ouverture déjà enregistrée dans git, sur une autre branche ou dans un commit abandonné ("" : aucune)."""
+    try:
+        for commit, contenu in empreintes.versions_git(REGISTRE, partout=True):
+            try:
+                reg = json.loads(contenu)
+            except ValueError:
+                continue
+            if isinstance(reg, dict) and (reg.get("ouvertures") or reg.get("etat") in ("OUVERT", "UTILISE")):
+                return f"git connaît déjà une ouverture (commit {commit[:8]})"
+    except empreintes.ErreurGit as e:
+        return str(e)
+    return ""
+
+
 def ouvrir(etape: int, empreinte: str, motif: str, periode=None) -> None:
     """Ouvre la zone scellée, une seule fois, pour un seul robot. `empreinte` : SHA-256 de mt5/ScalpIA.ex5, qui doit exister.
     `periode` = (début, fin) ISO, fin exclue : la période qui sera jugée, annoncée avant de voir le moindre résultat.
-    La porte 9 est réévaluée et doit être franchie. Le registre doit prolonger ses versions de git."""
+    La porte 9 est réévaluée et doit être franchie. Le registre doit prolonger ses versions de git, et aucune branche ne doit
+    connaître d'ouverture. Rien ne se lit ensuite avant que le registre ouvert soit enregistré dans git."""
     etat = lire_registre()["etat"]
     if etat != "VERROUILLE":
         raise AccesScelleRefuse(f"Ouverture refusée : état {etat} (les données scellées ne servent qu'une fois).")
     git = empreintes.prolonge_git(REGISTRE)
-    if not git["prolonge"] and (git["depot"] or RACINE in REGISTRE.resolve().parents):
+    if not git["prolonge"] and (git["depot"] or RACINE in Path(os.path.abspath(REGISTRE)).parents):
         raise AccesScelleRefuse(f"Ouverture refusée : registre du scellé : {git['raison']}.")
+    deja = _deja_ouvert_ailleurs()
+    if deja:
+        raise AccesScelleRefuse(f"Ouverture refusée : {deja} (les données scellées ne servent qu'une fois).")
     if etape != 10:
         raise AccesScelleRefuse("Ouverture refusée : seule l'étape 10 peut ouvrir les données scellées.")
     d0, d1 = _periode_epreuve(periode)
@@ -416,7 +456,8 @@ def main() -> int:
     try:
         if a.cmd == "ouvrir":
             ouvrir(a.etape, a.empreinte, a.motif, a.periode)
-            print("Données scellées OUVERTES (usage unique).")
+            print(f"Données scellées OUVERTES (usage unique). Enregistrer maintenant le registre dans git : rien ne se lit avant.\n"
+                  f"    git add {REGISTRE} && git commit -m \"ouverture des données scellées\"")
         else:
             pieces = None
             if a.dossier:

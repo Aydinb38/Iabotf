@@ -37,6 +37,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[1]
 REGISTRE = RACINE / "docs" / "EMPREINTES.json"
 NOM_DONNEES = "EMPREINTES_DONNEES.json"          # à côté du registre des juges
+MOTIF_MIN = 20                                   # caractères d'un motif de regel
 
 JUGES = [
     # le score et les méthodes statistiques
@@ -241,13 +242,42 @@ class ErreurGit(RuntimeError):
     """Le fichier est dans un dépôt git, mais git ne répond pas : on ne peut rien prouver."""
 
 
+def _depots(fichier: Path) -> list[Path]:
+    """Dossiers portant un « .git » au-dessus de `fichier`, du plus proche au plus lointain. Le chemin est pris tel qu'il est
+    écrit, sans suivre les liens. Pour un fichier du projet, on ne regarde pas plus haut que RACINE."""
+    parents = list(Path(os.path.abspath(fichier)).parents)
+    if RACINE in parents:
+        parents = parents[:parents.index(RACINE) + 1]
+    return [d for d in parents if os.path.lexists(d / ".git")]
+
+
 def _depot(fichier: Path) -> Path | None:
-    """Racine du dépôt git qui contient `fichier` (le fichier et ses dossiers peuvent manquer), ou None."""
-    return next((d for d in Path(fichier).resolve().parents if (d / ".git").exists()), None)
+    """Racine du dépôt git qui contient `fichier` (le fichier et ses dossiers peuvent manquer), ou None hors d'un dépôt.
+
+    Lève ErreurGit si le lien entre le fichier et son dépôt est brouillé : un second « .git » (même vide) posé entre les
+    deux, un lien symbolique sur le chemin, ou une racine que git ne confirme pas. Sinon il suffirait de poser un de
+    ceux-là pour que git réponde « jamais enregistré »."""
+    depots = _depots(fichier)
+    if not depots:
+        return None
+    chemin, depot = Path(os.path.abspath(fichier)), depots[-1]
+    if len(depots) > 1:
+        raise ErreurGit(f"un « .git » de trop dans {depots[0]} : il cache l'historique de {depot}")
+    if RACINE in chemin.parents and depot != RACINE:
+        raise ErreurGit(f"le « .git » de {depot} n'est pas celui du projet ({RACINE})")
+    lien = next((p for p in (chemin, *chemin.parents) if depot in p.parents and p.is_symlink()), None)
+    if lien is not None:
+        raise ErreurGit(f"lien symbolique sur le chemin du registre : {lien}")
+    code, sortie = _git(depot, "rev-parse", "--show-toplevel")
+    if code != 0:
+        raise ErreurGit("git refuse de lire ce dépôt")
+    if os.path.realpath(os.fsdecode(sortie.rstrip(b"\n"))) != os.path.realpath(depot):
+        raise ErreurGit(f"git ne reconnaît pas {depot} comme racine du dépôt")
+    return depot
 
 
 def _git(depot: Path, *args: str) -> tuple[int, bytes]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"GIT_LITERAL_PATHSPECS": "1"}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")} | {"GIT_LITERAL_PATHSPECS": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
     try:
         r = subprocess.run(["git", *args], cwd=depot, capture_output=True, env=env)
     except OSError as e:
@@ -255,32 +285,81 @@ def _git(depot: Path, *args: str) -> tuple[int, bytes]:
     return r.returncode, r.stdout
 
 
-def versions_git(fichier: Path) -> list[tuple[str, bytes]]:
+def _a_un_commit(depot: Path) -> bool:
+    """La branche courante a-t-elle un commit ? Lève ErreurGit si elle est vide alors que le dépôt en a (branche orpheline)."""
+    if _git(depot, "rev-parse", "-q", "--verify", "HEAD")[0] == 0:
+        return True
+    code, sortie = _git(depot, "rev-list", "--all", "--reflog", "-n", "1")
+    if code != 0 or sortie.strip():
+        raise ErreurGit("la branche courante n'a aucun commit, alors que le dépôt en a")
+    return False
+
+
+def _contenu(depot: Path, commit: str, rel: str) -> bytes | None:
+    """Le fichier `rel` dans ce commit ; None s'il n'y est vraiment pas. Un objet que git ne sait pas lire est une panne."""
+    code, contenu = _git(depot, "show", f"{commit}:{rel}")
+    if code == 0:
+        return contenu
+    code, sortie = _git(depot, "ls-tree", commit, "--", rel)
+    if code != 0 or sortie.strip():
+        raise ErreurGit(f"git ne sait pas lire la version du commit {commit[:8]} (dépôt abîmé ou incomplet)")
+    return None
+
+
+def versions_git(fichier: Path, partout: bool = False, brouille: bool = False) -> list[tuple[str, bytes]]:
     """Versions de `fichier` enregistrées sur la branche courante (ligne principale), de la plus récente à la plus
-    ancienne : (commit, contenu). Vide hors d'un dépôt, ou si git ne l'a jamais connu. Lève ErreurGit si git échoue."""
-    depot = _depot(fichier)
-    if depot is None:
+    ancienne : (commit, contenu). Vide hors d'un dépôt, ou si git ne l'a jamais connu. Lève ErreurGit si git échoue.
+    `partout` : sur toutes les branches, et dans le journal local des branches (commits abandonnés compris).
+    `brouille` : répondre avec le dépôt le plus haut même si le chemin est brouillé (voir `_depot`)."""
+    depot = next(iter(_depots(fichier)[-1:]), None) if brouille else _depot(fichier)
+    if depot is None or not _a_un_commit(depot):
         return []
-    if _git(depot, "rev-parse", "--git-dir")[0] != 0:
-        raise ErreurGit("git refuse de lire ce dépôt")
-    if _git(depot, "rev-parse", "-q", "--verify", "HEAD")[0] != 0:
-        return []                                                  # dépôt sans aucun commit
-    rel = Path(fichier).resolve().relative_to(depot).as_posix()
-    code, sortie = _git(depot, "log", "--first-parent", "--format=%H", "HEAD", "--", rel)
+    rel = Path(os.path.abspath(fichier)).relative_to(depot).as_posix()
+    ou = ("--full-history", "--all", "--reflog") if partout else ("--first-parent",)
+    code, sortie = _git(depot, "log", *ou, "--format=%H", "HEAD", "--", rel)
     if code != 0:
         raise ErreurGit("historique git illisible")
-    res = []
-    for c in sortie.decode().split():
-        code, contenu = _git(depot, "show", f"{c}:{rel}")
-        if code == 0:                                              # sinon : le commit a effacé le fichier
-            res.append((c, contenu))
-    return res
+    versions = [(c, _contenu(depot, c, rel)) for c in sortie.decode().split()]
+    return [(c, x) for c, x in versions if x is not None]          # None : le commit a effacé le fichier
+
+
+def tete_git(fichier: Path) -> bytes | None:
+    """Contenu de `fichier` dans le dernier commit de la branche courante ; None s'il n'y est pas (ou hors d'un dépôt)."""
+    depot = _depot(fichier)
+    if depot is None or not _a_un_commit(depot):
+        return None
+    return _contenu(depot, "HEAD", Path(os.path.abspath(fichier)).relative_to(depot).as_posix())
 
 
 # Champs des registres .json qui ont le droit de changer
 _LIBRES = ("dernier_gel", "commit", "globale", "n_fichiers", "octets", "refus")    # refus : 200 derniers, comptés par nb_refus
 _REGELES = ("juges", "fichiers")                                                   # changent si l'historique dit pourquoi
 _ETATS = ("VERROUILLE", "OUVERT", "UTILISE")
+
+
+def _regels_mal_dits(avant: dict, apres: dict, champ: str) -> list[str]:
+    """Empreintes changées entre deux versions d'un registre sans un regel complet : chaque entrée ajoutée à l'historique a
+    une date et un motif, et ses valeurs avant/après mènent de l'ancienne empreinte à la nouvelle."""
+    ajouts = (apres.get("historique") or [])[len(avant.get("historique") or []):]
+    ecarts = [f"historique : regel ajouté sans date, sans motif d'au moins {MOTIF_MIN} caractères ou sans liste de changements" for h in ajouts
+              if not (isinstance(h, dict) and isinstance(h.get("quand"), str) and h["quand"].strip() and isinstance(h.get("motif"), str)
+                      and len(h["motif"].strip()) >= MOTIF_MIN and isinstance(h.get("changes"), dict) and h["changes"])]
+    if ecarts:
+        return ecarts[:1]
+    a, b = avant[champ], apres[champ]
+    for f in sorted(set(a) | set(b) | {f for h in ajouts for f in h["changes"]}):
+        valeur = a.get(f)
+        for h in ajouts:
+            if f in h["changes"]:
+                x = h["changes"][f]
+                if not isinstance(x, dict) or "apres" not in x or x.get("avant") != valeur:
+                    ecarts.append(f"{champ} : regel de {f} : valeurs avant/après fausses ou absentes")
+                    break
+                valeur = x["apres"]
+        else:
+            if valeur != b.get(f):
+                ecarts.append(f"{champ} : {f} changé sans regel inscrit")
+    return ecarts[:5]
 
 
 def _reculs(avant, apres, ou: str = "") -> list[str]:
@@ -303,10 +382,7 @@ def _reculs(avant, apres, ou: str = "") -> list[str]:
             if k not in apres:
                 ecarts.append(f"{nom} : effacé")
             elif not ou and k in _REGELES and isinstance(v, dict) and isinstance(apres[k], dict):
-                n = len(avant.get("historique") or [])
-                dits = {f for h in (apres.get("historique") or [])[n:] for f in (h.get("changes") or {})}
-                changes = {f for f in set(v) | set(apres[k]) if v.get(f) != apres[k].get(f)}
-                ecarts += [f"{nom} : {f} changé sans regel inscrit" for f in sorted(changes - dits)[:5]]
+                ecarts += _regels_mal_dits(avant, apres, k)
             else:
                 ecarts += _reculs(v, apres[k], nom)
         return ecarts
@@ -348,10 +424,11 @@ def prolonge_git(fichier: Path, histoire: bool = True) -> dict:
     * hors d'un dépôt git : prolonge = False et depot = False. Sans historique, rien ne peut être prouvé, et dans le
       doute le juge refuse : supprimer .git ne doit pas ouvrir la porte. Un bac à sable qui veut une réponse vraie
       fait « git init » et enregistre ses registres ;
-    * git en panne : prolonge = False, connu = True (dans le doute, le fichier est tenu pour connu)."""
+    * git en panne, version que git ne sait pas lire, second « .git » ou lien symbolique sur le chemin : prolonge = False,
+      connu = True (dans le doute, le fichier est tenu pour connu)."""
     fichier = Path(fichier)
     existe = fichier.is_file()
-    rep = {"prolonge": False, "depot": _depot(fichier) is not None, "connu": False, "existe": existe, "versions": 0, "ecarts": []}
+    rep = {"prolonge": False, "depot": bool(_depots(fichier)), "connu": False, "existe": existe, "versions": 0, "ecarts": []}
     if not rep["depot"]:
         return rep | {"raison": "hors d'un dépôt git : rien ne prouve que ce fichier est complet"}
     try:
@@ -413,8 +490,8 @@ def _registre_donnees(motif: str, racine: Path, registre: Path, regel: bool) -> 
     """Contenu du registre des données (sans l'écrire)."""
     ancien = lire(registre)
     _controler_registre(registre, ancien, regel)
-    if regel and (not motif or len(motif.strip()) < 20):
-        raise SystemExit("regel refusé : motif obligatoire (au moins 20 caractères : quels fichiers, pourquoi)")
+    if regel and (not motif or len(motif.strip()) < MOTIF_MIN):
+        raise SystemExit(f"regel refusé : motif obligatoire (au moins {MOTIF_MIN} caractères : quels fichiers, pourquoi)")
     photo = _photo_donnees(racine)
     historique = (ancien or {}).get("historique", [])
     if ancien is not None:
@@ -479,8 +556,8 @@ def geler(motif: str, racine: Path = RACINE, registre: Path = REGISTRE, regel: b
         raise SystemExit(f"gel refusé : fichiers importés par un juge sans être des juges : {oublies}")
     ancien = lire(registre)
     _controler_registre(registre, ancien, regel)
-    if regel and (not motif or len(motif.strip()) < 20):
-        raise SystemExit("regel refusé : motif obligatoire (au moins 20 caractères : quel bug, dans quel juge)")
+    if regel and (not motif or len(motif.strip()) < MOTIF_MIN):
+        raise SystemExit(f"regel refusé : motif obligatoire (au moins {MOTIF_MIN} caractères : quel bug, dans quel juge)")
     historique = (ancien or {}).get("historique", [])
     if ancien is not None:
         av = ancien["juges"]

@@ -187,3 +187,35 @@ Le dernier cas était d'abord passé : K4 regardait la liste des fichiers ajout�
 - Les juges sont la fermeture de leurs imports ; un fichier de code inconnu dans `outils/`, `labo/` (hors recherche) ou à la racine est un écart.
 - Les données converties et les archives sont gelées par taille et SHA-256 dans `docs/EMPREINTES_DONNEES.json`.
 - Un mois scellé verrouillé ne montre que des comptes, ni prix ni spreads.
+
+---
+
+# Après la contre-vérification
+
+Repris un par un : les points « partielle » (A06, A10, A11) et les neuf défauts nouveaux V1 à V9. Aucun n'a été jugé infondé.
+
+## V1 (A10, A06) — un registre coupé de git sans rien réécrire — CORRIGÉE
+- Le chemin d'un registre est pris tel qu'il est écrit, sans suivre les liens. Pour un fichier du projet, seul le dépôt de la racine du projet compte.
+- Refus (git tenu pour en panne, donc fichier « connu ») : un second `.git`, même vide, entre le registre et la racine ; un lien symbolique sur
+  le chemin ; une racine que git ne confirme pas ; une version que git ne sait pas lire (`git ls-tree` dit que le fichier y est) ; une branche
+  courante sans aucun commit alors que le dépôt en a. Les `git replace` sont ignorés.
+- Même brouillé, le compte des regards reste celui de git (avant : 9 → 0). Exception : objets git détruits, plus rien ne peut être compté, mais tout est refusé.
+- En plus du reproche : `ouvrir` cherche une ouverture dans **toutes** les branches et dans le journal local de git. Le cas 8 du contre-vérificateur
+  (branche repartie d'avant l'ouverture) était accepté ; il est refusé, comme une ouverture dans un commit abandonné.
+
+Pièges : K5 (six façons de couper `docs/` de git), K7 (les mêmes sur `rapports/scelle`, plus les deux cas de branches).
+
+## V2 (A06) — ouverture pas enregistrée dans git — CORRIGÉE
+À l'état OUVERT, toute lecture du scellé est refusée (et consignée) tant que le dernier commit ne contient pas cette ouverture : même état, même liste
+d'ouvertures. L'ouverture oubliée puis refaite reste possible, mais aucune donnée n'a alors été lue. `scelle.scelle_lisible()` donne la réponse aux lecteurs.
+Pièges : K7 (pas enregistrée ; remplacée par celle d'un autre bot), E10.
+
+Limite : ce qui est inscrit **après** l'ouverture (lectures, verdict, fermeture) s'oublie encore si on ne l'enregistre pas. Voir « à faire ailleurs », 12.
+
+## V8 — regel sans motif ni valeurs — CORRIGÉE
+Chaque entrée ajoutée à l'historique doit avoir une date, un motif d'au moins 20 caractères et des valeurs avant/après qui mènent de l'ancienne empreinte à
+la nouvelle. Piège : K5 (cinq entrées fausses refusées, la bonne acceptée).
+
+## V9 — prix des mois de contrôle — CORRIGÉE
+`acces.meta_mois` ne rend que les comptes pour un mois qui touche la zone de contrôle (novembre 2025 compris : ses deux dernières heures y sont). Nouvel argument
+`regard_controle` : fiche entière, regard compté. Personne d'autre que les pièges n'appelle cette fonction aujourd'hui. Piège : E10 (« mois libre » = octobre 2025).

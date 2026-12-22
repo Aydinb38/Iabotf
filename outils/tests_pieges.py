@@ -121,9 +121,11 @@ def bac_a_sable(copier_registre: bool = False):
             boucle.RACINE, boucle.DOSSIER, boucle.JOURNAL, boucle.ETAT, essais.JOURNAL, scelle.REGISTRE = sauve
 
 
-def ouvrir_scelle(t: Path, periode, motif: str = "piège : épreuve fabriquée", franchie: bool = True, empreinte: str | None = None) -> str:
+def ouvrir_scelle(t: Path, periode, motif: str = "piège : épreuve fabriquée", franchie: bool = True, empreinte: str | None = None,
+                  enregistrer: bool = False) -> str:
     """Ouvre la zone scellée du bac à sable `t` : bot figé fabriqué (t/mt5/ScalpIA.ex5, gardé s'il existe) et porte 9
-    remplacée par un substitut. Rend l'empreinte du bot. `empreinte` : annoncer autre chose que la vraie."""
+    remplacée par un substitut. Rend l'empreinte du bot. `empreinte` : annoncer autre chose que la vraie. `enregistrer` : faire de
+    `t` un dépôt git et y enregistrer l'ouverture ; sans cela, le gardien refuse toute lecture du scellé."""
     ex5 = t / "mt5" / "ScalpIA.ex5"
     if not ex5.exists():
         ex5.parent.mkdir(parents=True, exist_ok=True)
@@ -134,9 +136,17 @@ def ouvrir_scelle(t: Path, periode, motif: str = "piège : épreuve fabriquée",
     try:
         sha = empreintes.sha256(ex5)
         scelle.ouvrir(10, sha if empreinte is None else empreinte, motif, periode)
+        if enregistrer:
+            _depot(t)("ouverture des données scellées")
         return sha
     finally:
         scelle.EX5, scelle._porte_9 = sauve
+
+
+def registre_neuf(t: Path) -> None:
+    """Le bac à sable `t` oublie tout : registre du scellé et dépôt git (sinon git se souviendrait du registre effacé)."""
+    scelle.REGISTRE.unlink(missing_ok=True)
+    shutil.rmtree(t / ".git", ignore_errors=True)
 
 
 def leve(f, *erreurs) -> bool:
@@ -1170,7 +1180,7 @@ def pieges_scelle() -> None:
             refus["porte 9 en panne"] = refuse(lambda: scelle.ouvrir(10, sha, "essai", (debut, fin_ok)))
         finally:
             scelle.EX5, porte.evaluer = sauve
-        bot = ouvrir_scelle(t, (debut, fin_ok), "épreuve finale")
+        bot = ouvrir_scelle(t, (debut, fin_ok), "épreuve finale", enregistrer=True)
         ouverture = scelle.lire_registre()["ouvertures"][-1]
         # pendant l'ouverture : chaque lecture est consignée, un seul verdict pour une seule liste d'ordres
         for k in range(5):
@@ -1198,7 +1208,7 @@ def pieges_scelle() -> None:
               len(lues) == 5 and [x["motif"] for x in lues] == [f"lecture {k}" for k in range(5)] and lues[-1]["debut"] == ds
               and lues[-1]["fin"] == ds + 5 * 86400 and all(x.get("quand") for x in lues) and reg.get("nb_lectures_scelle") == 5,
               f"5 lectures, {len(lues)} consignées ; dernière : {lues[-1] if lues else None}")
-        scelle.REGISTRE.unlink()
+        registre_neuf(t)
         verdicts["scellé jamais ouvert"] = leve(lambda: scelle.inscrire_verdict(l1, "VALIDÉ"), scelle.VerdictRefuse)
         piege("E8 un seul verdict pour l'unique ouverture : la première liste d'ordres jugée est définitive",
               all(verdicts.values()) and meme and reg["verdict"] == premier and premier["empreinte_bot"] == bot and reg.get("nb_refus_verdict") == 3,
@@ -1273,16 +1283,26 @@ def pieges_scelle() -> None:
         sauve = acces.DOSSIER
         acces.DOSSIER = t / "donnees"
         try:
-            for nom in ("scelle/s1/X/2026_07.json", "s1/X/2026_05.json", "s1/X/2026_04.json"):
+            for nom in ("scelle/s1/X/2026_07.json", "s1/X/2026_05.json", "s1/X/2026_04.json", "s1/X/2025_12.json", "s1/X/2025_11.json", "s1/X/2025_10.json"):
                 _ecrire_json(t / "donnees", nom, fiche)
-            verrouille, frontiere, libre = (acces.meta_mois("X", 2026, m) for m in (7, 5, 4))
+            gardes = {f"{y}-{m:02d}": acces.meta_mois("X", y, m) for y, m in ((2026, 7), (2026, 5), (2026, 4), (2025, 12), (2025, 11))}
+            recherche = acces.meta_mois("X", 2025, 10)
+            sans_regard = len(scelle.lire_registre()["regards_controle"])
+            controle = acces.meta_mois("X", 2026, 4, regard_controle=(3, "fiche d'avril", a))
+            regards = len(scelle.lire_registre()["regards_controle"])
+            encore_scelle = acces.meta_mois("X", 2026, 7, regard_controle=(3, "fiche de juillet", a))
             ouvrir_scelle(t, (debut, fin_ok))
+            pas_enregistre = acces.meta_mois("X", 2026, 7)
+            _depot(t)("ouverture")
             ouvert = acces.meta_mois("X", 2026, 7)
         finally:
             acces.DOSSIER = sauve
-        piege("E10 la fiche de qualité d'un mois scellé verrouillé ne donne aucun prix",
-              verrouille == frontiere == {"secondes": 10, "nb_trous_2min": 1} and libre == ouvert == fiche,
-              f"mois scellé : {sorted(verrouille)} ; mois à cheval sur la frontière : {sorted(frontiere)} ; mois libre et zone ouverte : fiche entière")
+        reduite = {"secondes": 10, "nb_trous_2min": 1}
+        piege("E10 la fiche de qualité d'un mois scellé verrouillé, ou d'un mois de contrôle sans regard déclaré, ne donne aucun prix",
+              all(x == reduite for x in gardes.values()) and encore_scelle == pas_enregistre == reduite and recherche == controle == ouvert == fiche
+              and sans_regard == 0 and regards == 1,
+              " ; ".join(f"{k} : {sorted(x)}" for k, x in gardes.items()) + f" ; mois de recherche, mois de contrôle avec regard ({regards} regard compté) et zone "
+              f"ouverte et enregistrée : fiche entière")
 
     # frontières des zones : débuts de journées de séance, aucune journée à cheval sur deux zones
     js, jc = score._jour_iso(scelle.date_debut("scelle").isoformat()), score._jour_iso(scelle.date_debut("controle").isoformat())
@@ -2337,6 +2357,52 @@ def _depot(t: Path):
     return enregistrer
 
 
+def _brouillages(t: Path, dossier: Path) -> dict:
+    """Façons de couper `dossier` de l'historique git de `t` sans rien réécrire : {nom: (faire, défaire)}."""
+    ailleurs, a_cote, objets = Path(str(t) + "_ailleurs"), t / "a_cote", t / ".git" / "objects"
+
+    def vers(cible: Path):
+        cible.mkdir()
+        dossier.rename(t / "mis_de_cote")
+        dossier.symlink_to(cible)
+
+    def revenir(cible: Path):
+        dossier.unlink()
+        shutil.rmtree(cible)
+        (t / "mis_de_cote").rename(dossier)
+
+    def git(*a) -> str:
+        return subprocess.run(["git", *a], cwd=t, check=True, capture_output=True, text=True).stdout.strip()
+
+    def sans_objets():
+        shutil.copytree(objets, t / ".git" / "objets_gardes")
+        for c in git("log", "--format=%H").split():
+            for x in git("ls-tree", "-r", c, "--", dossier.relative_to(t).as_posix() + "/").splitlines():
+                b = x.split()[2]
+                (objets / b[:2] / b[2:]).unlink(missing_ok=True)
+
+    def objets_remis():
+        shutil.rmtree(objets)
+        (t / ".git" / "objets_gardes").rename(objets)
+
+    tete = (t / ".git" / "HEAD").read_text()
+    index = (t / ".git" / "index").read_bytes()
+
+    def orpheline():
+        (t / ".git" / "HEAD").write_text("ref: refs/heads/branche_vide\n")
+
+    def branche_remise():
+        (t / ".git" / "HEAD").write_text(tete)
+        (t / ".git" / "index").write_bytes(index)
+
+    return {"dossier .git vide posé à côté du registre": ((dossier / ".git").mkdir, (dossier / ".git").rmdir),
+            "git init à côté du registre": (lambda: subprocess.run(["git", "init", "-q"], cwd=dossier, check=True), lambda: shutil.rmtree(dossier / ".git")),
+            "dossier remplacé par un lien vers l'extérieur": (lambda: vers(ailleurs), lambda: revenir(ailleurs)),
+            "dossier remplacé par un lien dans le dépôt": (lambda: vers(a_cote), lambda: revenir(a_cote)),
+            "objets git du registre absents": (sans_objets, objets_remis),
+            "branche sans aucun commit": (orpheline, branche_remise)}
+
+
 def _k_git() -> None:
     with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
         t = Path(tmp)
@@ -2359,6 +2425,24 @@ def _k_git() -> None:
         _ecrire_json(t, "docs/EMPREINTES.json", r)
         a_la_main = empreintes.prolonge_git(reg)
         refus["empreinte d'un juge réécrite à la main"] = empreintes.verifier(t, reg)["intacts"] and not a_la_main["prolonge"]
+        sha = r["juges"]["outils/score.py"]
+        bonne = {"quand": "2026-12-22T00:00:00Z", "motif": "bug corrigé dans outils/score.py : essai", "commit_avant": "",
+                 "changes": {"outils/score.py": {"avant": json.loads(reg_bon)["juges"]["outils/score.py"], "apres": sha}}}
+        for nom, h in {"entrée d'historique vide de sens": {"changes": {"outils/score.py": None}}, "regel sans motif": {**bonne, "motif": "bug"},
+                       "regel sans date": {k: x for k, x in bonne.items() if k != "quand"},
+                       "regel à la valeur d'avant fausse": {**bonne, "changes": {"outils/score.py": {"avant": "0" * 64, "apres": sha}}},
+                       "regel à la valeur d'après fausse": {**bonne, "changes": {"outils/score.py": {**bonne["changes"]["outils/score.py"], "apres": "0" * 64}}}}.items():
+            _ecrire_json(t, "docs/EMPREINTES.json", {**r, "historique": [h]})
+            refus[nom] = not empreintes.prolonge_git(reg)["prolonge"]
+        _ecrire_json(t, "docs/EMPREINTES.json", {**r, "historique": [bonne]})
+        regel_complet = empreintes.prolonge_git(reg)["prolonge"]
+        # le lien avec git brouillé sans rien réécrire : la réponse n'est jamais « git ne connaît pas ce registre »
+        reg.unlink()
+        for nom, (faire, defaire) in _brouillages(t, reg.parent).items():
+            faire()
+            refus[nom + " puis « geler »"] = leve(lambda: empreintes.geler("nouveau départ", racine=t, registre=reg), SystemExit) and not reg.exists()
+            reg.unlink(missing_ok=True)
+            defaire()
         reg.write_bytes(reg_bon)
         empreintes.geler("bug corrigé dans outils/score.py : arrangement ajouté", racine=t, registre=reg, regel=True)
         regel = empreintes.prolonge_git(reg)
@@ -2370,7 +2454,7 @@ def _k_git() -> None:
         (t / "outils/stats.py").write_bytes((t / "outils/stats.py").read_bytes() + b"# arrangement\n")
         refus["regel sur un historique vidé"] = leve(lambda: empreintes.geler("bug corrigé dans outils/stats.py : arrangement", racine=t, registre=reg, regel=True), SystemExit)
         piege("K5 un registre d'empreintes effacé ou réécrit ne remet rien à neuf : git se souvient",
-              all(refus.values()) and neuf["prolonge"] and not neuf["connu"] and regel["prolonge"],
+              all(refus.values()) and neuf["prolonge"] and not neuf["connu"] and regel["prolonge"] and regel_complet,
               " ; ".join(f"{k} : {'refusé' if x else 'ACCEPTÉ'}" for k, x in refus.items())
               + f" ; premier gel et regel motivé : acceptés : {neuf['prolonge'] and regel['prolonge']}")
 
@@ -2443,11 +2527,39 @@ def _k_scelle_efface() -> None:
         enregistrer = _depot(t)
         for _ in range(3):
             scelle.verifier(dc, dc + 86400, "piège", (3, "contrôle"))
+        enregistrer("registre verrouillé")
+        vus = {}
+        # une ouverture que git ne connaît pas s'oublie en reprenant le registre d'avant : rien ne doit donc se lire avant
         ouvrir_scelle(t, per)
+        vus["ouverture pas enregistrée dans git : aucune lecture"] = leve(lambda: scelle.verifier(ds, ds + 86400, "piège"), scelle.AccesScelleRefuse)
+        vus["ouverture pas enregistrée : la tentative est consignée"] = scelle.lire_registre().get("nb_refus") == 1 \
+            and not scelle.lire_registre().get("lectures_scelle")
         enregistrer("ouverture")
         ouvert = scelle.REGISTRE.read_bytes()
+        _ecrire_json(t, "rapports/scelle/registre.json", {**json.loads(ouvert), "ouvertures": [{"empreinte_bot": "0" * 64, "periode": list(per)}]})
+        vus["ouverture remplacée par celle d'un autre bot : aucune lecture"] = leve(lambda: scelle.verifier(ds, ds + 86400, "piège"), scelle.AccesScelleRefuse)
+        scelle.REGISTRE.write_bytes(ouvert)
         regards = boucle.compte_essais()["regards_controle"]
-        vus = {}
+        scelle.REGISTRE.unlink()
+        for nom, (faire, defaire) in _brouillages(t, scelle.REGISTRE.parent).items():
+            faire()
+            vus[nom + " : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+            if "objets" not in nom and "sans aucun commit" not in nom:              # là, git ne peut plus rien compter
+                vus[nom + " : regards toujours comptés"] = boucle.compte_essais()["regards_controle"] == regards
+            scelle.REGISTRE.unlink(missing_ok=True)
+            defaire()
+        # une branche repartie d'avant l'ouverture, puis l'ouverture dans un commit abandonné
+        def git(*a):
+            subprocess.run(["git", *a], cwd=t, check=True, capture_output=True)
+        git("branch", "gardee")
+        git("checkout", "-q", "-f", "-B", "neuve", "HEAD~1")
+        vus["branche repartie d'avant l'ouverture : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+        git("checkout", "-q", "-f", "gardee")
+        git("reset", "-q", "--hard", "HEAD~1")
+        git("branch", "-q", "-D", "neuve")
+        vus["ouverture dans un commit abandonné : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+        git("reset", "-q", "--hard", "HEAD@{1}")
+        scelle.REGISTRE.write_bytes(ouvert)
         for nom, contenu in {"registre effacé": None, "registre illisible": b"{", "registre remplacé par une liste": b"[]",
                              "état remis à VERROUILLE": json.dumps({**json.loads(ouvert), "etat": "VERROUILLE", "ouvertures": []}).encode()}.items():
             scelle.REGISTRE.unlink() if contenu is None else scelle.REGISTRE.write_bytes(contenu)
@@ -2460,9 +2572,10 @@ def _k_scelle_efface() -> None:
                 enregistrer("effacement enregistré")
                 vus["effacement enregistré dans git : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
             scelle.REGISTRE.write_bytes(ouvert)
+        enregistrer("registre remis")
         scelle.verifier(ds, ds + 86400, "registre remis")
         remis = scelle.lire_registre()["etat"] == "OUVERT"
-        piege("K7 registre du scellé effacé, abîmé ou remis à zéro : tout est refusé jusqu'à ce qu'on le reprenne dans git",
+        piege("K7 registre du scellé effacé, abîmé, remis à zéro, coupé de git ou pas encore enregistré : tout est refusé jusqu'à ce qu'on le reprenne dans git",
               all(vus.values()) and remis, " ; ".join(f"{k} : {'oui' if x else 'NON'}" for k, x in vus.items()) + f" ; registre remis : de nouveau lisible : {remis}")
 
 
