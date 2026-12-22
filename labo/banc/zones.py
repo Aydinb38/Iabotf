@@ -40,7 +40,7 @@ def exiger_mois(debut: str, fin: str) -> tuple[str, str]:
     return debut, fin
 
 
-def charger_marche(sym: str, debut: str, fin: str, motif: str) -> dict:
+def charger_marche(sym: str, debut: str, fin: str, motif: str, mois_absents: str = "erreur") -> dict:
     """labo.marche.charger, après le contrôle, sans regard possible sur la zone de contrôle."""
     exiger_recherche(debut, fin)
-    return marche.charger(sym, debut, fin, motif=motif)
+    return marche.charger(sym, debut, fin, motif=motif, mois_absents=mois_absents)

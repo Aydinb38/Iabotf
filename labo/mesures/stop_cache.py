@@ -43,7 +43,7 @@ def essai(sym, debut, fin, mult_sl, duree=300, graine=1, selection="tous"):
     o = {"t_dec": t, "sens": sens, "sl": mult_sl * sp, "tp": 2 * mult_sl * sp, "duree_max": np.full(t.shape[0], duree), "t_limite": tl}
     r = moteur.simuler(m, o, **marche.parametres_moteur())
     pris = moteur.portefeuille(r, o, jour_de_seance(t), max_positions=1)
-    tb = moteur.vers_table(r, o, selection=pris)
+    tb = moteur.vers_table(r, o, selection=pris, sec=sec)
     pe, ps, s, sl0 = (tb[c].to_numpy() for c in ("prix_entree", "prix_sortie", "sens", "sl_initial"))
     dist0 = s * (pe - sl0)
     dep = s * (sl0 - ps)

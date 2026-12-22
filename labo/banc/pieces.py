@@ -1,0 +1,419 @@
+"""Pièces d'un champion du banc : tout ce que les juges de la porte demandent, fabriqué en une commande.
+
+    python3 -m labo.banc.pieces USTEC --variante NOM --protocole long [--seulement ETAPE ...] [--apprentissage] [--fils 1]
+    python3 -m labo.banc.pieces USTEC --variante NOM --protocole essai --bac-a-sable DOSSIER          (répétition)
+
+Le banc et la liste officielle de la variante doivent exister (labo/banc/etape2.py ; dans un bac à sable, l'étape « banc » les fait).
+Chaque étape tourne dans son propre programme (le juge de causalité se recopie lui-même : il ne doit pas hériter de fils
+d'exécution) et laisse sa pièce dans rapports/etape2/bancs/<variante>/pieces/<SYM>_<protocole>/ :
+
+    generateur     le module labo/banc/champions/etape2_<SYM>.py, puis l'égalité, mois par mois et au bit près, entre ce que rend le
+                   générateur et les décisions de la liste officielle, et entre les deux listes d'ordres -> generateur.json
+    voisins        la liste d'ordres de chaque réglage voisin (−10 % et +10 %, ou l'entier d'à côté) et l'entrée du juge de stabilité
+                   -> stabilite_entree.json, config_champion.json, voisins/*.parquet. SANS la zone de contrôle : la liste de contrôle
+                   se fait une seule fois, à la porte ; tant qu'elle manque, le juge répond « stable : faux »
+    temoin         outils/temoin.py -> temoin.json
+    causalite      outils/causalite.py -> causalite.json
+    rejeu          outils/rejouer_ticks.py -> rejeu_ticks.json
+    stabilite      outils/stabilite.py sur l'entrée ci-dessus, sans inscrire de regard -> stabilite_sans_controle.json
+    relances       la commande qui refait la liste à partir de rien, au format de outils/reproduire.py -> relances.json
+    reproduction   (bac à sable seulement) outils/reproduire.py dans une copie du projet -> reproductibilite.json
+
+Avant chaque étape, le rapport du banc, ses décisions et sa recette doivent être ceux que le banc a écrits (empreintes SHA-256).
+
+Code retour. 0 : toutes les pièces sont faites et chaque juge a pu juger, même si sa réponse est non (« ne bat pas le hasard ») ; ces
+réponses sont nommées. 1 : une étape est EN PANNE, nommée avec sa raison : elle a planté, un juge a refusé l'entrée ou n'a pas reconnu
+la liste ou les décisions, le générateur ou la relance ne redonnent pas la liste (`panne`, aussi dans pieces.json).
+
+Les réglages voisins. Le champion est une marche en avant : son trade, sa sévérité et son modèle changent d'un pli à l'autre. Ses
+réglages sont donc écrits en deux groupes dans config_champion.json :
+  - ceux du jeu, sans réapprendre : `risque`, et des facteurs qui valent 1 chez le champion et multiplient, dans tous les plis,
+    l'objectif, le stop, la durée et l'exigence (le seuil de note, s'il y a un modèle). La liste du voisin vient du générateur ;
+  - ceux de l'apprentissage et du choix (`modele`, `selection`), avec --apprentissage : tout le banc est refait pour chaque voisin,
+    sans rien inscrire au compteur (un voisin n'est jamais candidat : il ne sert qu'à juger le champion), avec le nombre de fils
+    du banc jugé et non celui de la commande : un autre nombre de fils changerait aussi le modèle.
+Un réglage dont les deux voisins donnent exactement les gains du champion n'a pas d'effet : le juge demande de le retirer de la
+configuration ; il est alors nommé dans pieces.json (`reglages_sans_effet`).
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import datetime as _dt
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import numpy as np
+
+RACINE = Path(__file__).resolve().parents[2]
+if str(RACINE) not in sys.path:
+    sys.path.insert(0, str(RACINE))
+
+from labo.banc import etape2, generateur, modele, zones  # noqa: E402
+from outils import boucle, empreintes, essais, scelle, score  # noqa: E402
+
+ETAPES = ("generateur", "voisins", "temoin", "causalite", "rejeu", "stabilite", "relances")
+REPETITION = ("banc", *ETAPES, "reproduction")
+ELAN_CIVIL = 38                                      # jours civils avant chaque mois : au moins l'élan du générateur
+SUITE = 5
+FACTEURS_DU_JEU = ("objectif", "stop", "duree", "exigence")
+SANS_CHIFFRE = {"lambda_l2": "penalite_des_feuilles"}          # le juge de stabilité refuse un chiffre dans un nom de réglage
+
+
+def installer(bac: Path) -> None:
+    """Rapports et journaux dans `bac` (même rangement que le projet) : rien n'est écrit dans les vrais."""
+    bac = bac.resolve()
+    if bac == RACINE or RACINE.is_relative_to(bac):
+        raise ValueError("le bac à sable ne peut pas être le projet lui-même")
+    etape2.RACINE, etape2.DOSSIER = bac, bac / "rapports" / "etape2"
+    boucle.RACINE, boucle.DOSSIER = bac, bac / "rapports" / "boucles"
+    boucle.JOURNAL, boucle.ETAT = boucle.DOSSIER / "journal.jsonl", boucle.DOSSIER / "etat.json"
+    essais.JOURNAL = bac / "rapports" / "essais" / "journal.jsonl"
+    registre = bac / "rapports" / "scelle" / "registre.json"
+    if not registre.exists() and scelle.REGISTRE.exists():
+        registre.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(scelle.REGISTRE, registre)
+    scelle.REGISTRE = registre
+
+
+class Champion:
+    """Les fichiers d'un champion et l'endroit de ses pièces."""
+
+    def __init__(self, sym: str, protocole: str, v: dict, fils: int = 1, n_tirages: int = 200):
+        self.sym, self.protocole, self.v, self.fils, self.n_tirages = sym, protocole, v, fils, n_tirages
+        self.ch = etape2.chemins(v["nom"], sym, protocole)
+        self.dossier = self.ch["rapport"].parent / "pieces" / f"{sym}_{protocole}"
+        self.periode = etape2.periode_du_juge(sym, protocole)
+
+    @property
+    def dans_un_bac(self) -> bool:
+        return etape2.RACINE != RACINE
+
+    def module(self) -> tuple[str, Path]:
+        """(nom donné au juge, dossier du module)."""
+        if self.dans_un_bac:
+            return f"etape2_{self.sym}_essai:decisions", etape2.RACINE / "champions"
+        return f"labo.banc.champions.etape2_{self.sym}:decisions", RACINE / "labo" / "banc" / "champions"
+
+    def fils_du_banc(self) -> int:
+        """Fils d'exécution de l'apprentissage du banc jugé (`fils`, lui, ne sert qu'à l'étape « banc »)."""
+        return int(etape2.rapport_a_jour(self.sym, self.protocole, self.v)["fils"])
+
+    def ecrire(self, nom: str, res: dict) -> dict:
+        etape2._ecrire(self.dossier / nom, res)
+        return res
+
+    def relatif(self, chemin: Path) -> str:
+        return str(Path(chemin).resolve().relative_to(etape2.RACINE.resolve()))
+
+
+# ------------------------------------------------------------------ le générateur sur toute la période
+def listes_du_generateur(sym: str, periode: tuple[str, str], recette: Path, voisins: dict[str, dict], motif: str, modele_de_liste) -> dict:
+    """{nom: (décisions, liste d'ordres)} du générateur sur toute la période, mois par mois, pour chaque jeu de facteurs.
+    `modele_de_liste` : une liste d'ordres quelconque, dont une liste vide reprend les colonnes."""
+    import pandas as pd
+    from outils import rejouer_ticks
+    f = generateur.pour(recette)
+    morceaux = {nom: [] for nom in voisins}
+    for bloc in rejouer_ticks._blocs(*zones.exiger_recherche(*periode)):
+        a = (_dt.date.fromisoformat(bloc["iso_a"]) - _dt.timedelta(days=ELAN_CIVIL)).isoformat()
+        m = zones.charger_marche(sym, a, rejouer_ticks._fin_de_bloc(bloc, periode[1], SUITE), motif, mois_absents="tolerer")
+        d = generateur.lignes_du_marche(m, sym)
+        for nom, facteurs in voisins.items():
+            o, table = generateur.decider(m, f.recette, f.modeles, facteurs, d, avec_liste=True)
+            if table is None:
+                continue
+            g = (o["t_dec"] >= bloc["d"]) & (o["t_dec"] < bloc["f"])
+            morceaux[nom].append(({c: x[g] for c, x in o.items()}, table[g]))
+        del m, d
+    res = {}
+    for nom, x in morceaux.items():
+        if not x:                                                          # aucun réglage retenu dans aucun pli : liste vide, pas une panne
+            res[nom] = (generateur._vide(), modele_de_liste.iloc[:0].copy())
+            continue
+        table = pd.concat([t for _, t in x], ignore_index=True)
+        table["groupe"] = np.arange(len(table), dtype=np.int64)
+        res[nom] = ({c: np.concatenate([o[c] for o, _ in x]) for c in generateur.COLONNES}, table)
+    return res
+
+
+def faire_banc(c: Champion) -> dict:
+    if not c.dans_un_bac:
+        raise ValueError("le banc du vrai champion se fait dans un tour de boucle (labo/banc/tour_etape2.py), pas ici")
+    etape2.banc(c.sym, c.protocole, c.v, c.fils)
+    off = etape2.officiel(c.sym, c.protocole, c.v)
+    return {"ordres": off["moteur"]["ordres"], "verdict": off["score"]["verdict"], "score": off["score"].get("score"), "moteur": off["moteur"]}
+
+
+def faire_generateur(c: Champion) -> dict:
+    nom, dossier = c.module()
+    module = generateur.ecrire_module(c.ch["recette"], dossier, nom.partition(":")[0].rpartition(".")[2])
+    dec, liste = dict(np.load(c.ch["decisions"])), score.lire_table(c.ch["table"])
+    decisions, table = listes_du_generateur(c.sym, c.periode, c.ch["recette"], {"champion": {}}, "pièces : générateur du champion", liste)["champion"]
+    ecarts = generateur.ecarts(decisions, dec)
+    return c.ecrire("generateur.json", {"generateur": nom, "module": str(module), "decisions": int(decisions["t_dec"].shape[0]), "decisions_de_la_liste": int(len(liste)),
+                                        "ecarts": ecarts, "memes_decisions_au_bit_pres": not ecarts,
+                                        "meme_liste_d_ordres": score.empreinte_table(table) == score.empreinte_table(liste)})
+
+
+# ------------------------------------------------------------------ réglages voisins
+def config_du_champion(c: Champion, apprentissage: bool) -> dict:
+    """Tous les réglages chiffrés du champion, sous des noms sans chiffre. Les grilles de la variante (trades, quantiles) y sont par le
+    fichier de la variante : ce que le champion en a retenu est couvert par les facteurs."""
+    v = c.v
+    facteurs = {k: 1.0 for k in FACTEURS_DU_JEU if k != "exigence" or v["genre"] != "signaux"}
+    variante = etape2.RACINE / "labo" / "banc" / "variantes" / f"{v['nom']}.json"
+    if c.dans_un_bac:
+        etape2._ecrire(variante, v)
+    config = {"symbole": c.sym, "variante": c.relatif(variante), "recette": c.relatif(c.ch["recette"]), "genre": v["genre"].replace("_", " "),
+              "risque": float(v["risque"]), "facteurs": facteurs}
+    if apprentissage:
+        config["selection"] = dict(v["selection"])
+        if v["genre"] != "signaux":
+            tout = {k: x for k, x in modele.PARAMS.items() if isinstance(x, (int, float)) and not isinstance(x, bool) and k != "verbose"}
+            tout |= {"tours_max": modele.TOURS_MAX, "arret": modele.ARRET, "un_sur": modele.UN_SUR} | (v.get("modele") or {})
+            config |= {"graine": int(tout.pop("seed")), "_constantes": ["graine"]}
+            config["modele"] = {SANS_CHIFFRE.get(k, k): x for k, x in tout.items()}
+    return config
+
+
+def valeurs_voisines(x: float) -> tuple[float, float]:
+    """Une valeur un peu plus basse et une un peu plus haute, au sens du juge (5 à 25 %, ou l'entier d'à côté)."""
+    if isinstance(x, int):
+        pas = max(1, round(0.1 * x))
+        return x - pas, x + pas
+    return round(0.9 * x, 12), round(1.1 * x, 12)
+
+
+def _voisins_du_jeu(c: Champion, config: dict) -> list[dict]:
+    demandes, lignes = {}, []
+    for nom, x in [(f"facteurs.{k}", y) for k, y in config["facteurs"].items()] + [("risque", config["risque"])]:
+        cle = nom.partition(".")[2] or nom
+        for i, y in enumerate(valeurs_voisines(x)):
+            etiquette = f"{cle}_{'bas' if i == 0 else 'haut'}"
+            demandes[etiquette] = {cle: y / x}
+            lignes.append({"parametre": nom, "valeur": y, "etiquette": etiquette})
+    listes = listes_du_generateur(c.sym, c.periode, c.ch["recette"], demandes, "pièces : réglages voisins", score.lire_table(c.ch["table"]))
+    return [x | {"liste": listes[x["etiquette"]][1]} for x in lignes]
+
+
+def _voisins_de_l_apprentissage(c: Champion, config: dict) -> list[dict]:
+    lignes, noms, fils = [], {y: x for x, y in SANS_CHIFFRE.items()}, c.fils_du_banc()
+    for groupe in ("selection", "modele"):
+        for nom, x in config.get(groupe, {}).items():
+            if isinstance(x, str):
+                continue
+            for i, y in enumerate(valeurs_voisines(x)):
+                v = copy.deepcopy(c.v)
+                v.setdefault(groupe, {})[noms.get(nom, nom)] = y
+                etiquette = f"{nom}_{'bas' if i == 0 else 'haut'}"
+                with tempfile.TemporaryDirectory(prefix="scalpia_voisin_") as tmp:
+                    _, dec = etape2.calculer(c.sym, c.protocole, v, fils, Path(tmp))
+                liste, _, _ = etape2.table_officielle(c.sym, dec, c.periode, "pièces : réglages voisins")
+                lignes.append({"parametre": f"{groupe}.{nom}", "valeur": y, "etiquette": etiquette, "liste": liste})
+                print(f"  voisin {groupe}.{nom} = {y} : {len(liste)} ordres", flush=True)
+    return lignes
+
+
+def faire_voisins(c: Champion, apprentissage: bool) -> dict:
+    config = config_du_champion(c, apprentissage)
+    lignes = _voisins_du_jeu(c, config) + (_voisins_de_l_apprentissage(c, config) if apprentissage else [])
+    levier = score.levier_du_compte(c.sym)
+
+    def gains(table) -> np.ndarray:
+        sc = score.calculer(table, c.periode, detail=True, levier_max=levier)
+        return np.asarray(sc.get("_gains", []), dtype=np.float64)
+
+    g0, sans_effet = gains(score.lire_table(c.ch["table"])), []
+    pareil = [x["etiquette"] for x in lignes if (g := gains(x["liste"])).shape == g0.shape and np.allclose(g, g0, rtol=1e-9, atol=1e-15)]
+    for nom in dict.fromkeys(x["parametre"] for x in lignes):
+        if all(x["etiquette"] in pareil for x in lignes if x["parametre"] == nom):
+            groupe, _, cle = nom.partition(".")
+            sans_effet.append(nom)
+            del (config[groupe] if cle else config)[cle or groupe]
+    dossier = c.dossier / "voisins"
+    shutil.rmtree(dossier, ignore_errors=True)
+    dossier.mkdir(parents=True)
+    entree = {"periode": list(c.periode), "champion": c.relatif(c.ch["table"]), "symbole": c.sym, "config_champion": c.relatif(c.dossier / "config_champion.json"), "voisins": []}
+    for x in lignes:
+        if x["parametre"] in sans_effet:
+            continue
+        chemin = dossier / f"{x['etiquette']}.parquet"
+        x["liste"].to_parquet(chemin, index=False)
+        entree["voisins"].append({"parametre": x["parametre"], "valeur": x["valeur"], "table": c.relatif(chemin)})
+    c.ecrire("config_champion.json", {k: x for k, x in config.items() if x != {}})
+    c.ecrire("stabilite_entree.json", entree)
+    return {"voisins": len(entree["voisins"]), "reglages_sans_effet": sans_effet, "voisins_identiques_au_champion": [x for x in pareil if x.rpartition("_")[0] not in {y.rpartition(".")[2] for y in sans_effet}],
+            "avec_apprentissage": apprentissage, "manque": ["controle", "decisions_controle"]}
+
+
+# ------------------------------------------------------------------ juges
+def faire_temoin(c: Champion) -> dict:
+    from outils import temoin
+    r = temoin.juger_fichiers(c.sym, c.periode, c.ch["decisions"], c.ch["table"], c.n_tirages, n_variantes=max(1, essais.compte(etape2.ETAPE)["n_variantes"]))
+    return c.ecrire("temoin.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+
+
+def faire_causalite(c: Champion) -> dict:
+    from outils import causalite
+    nom, dossier = c.module()
+    generateur.ecrire_module(c.ch["recette"], dossier, nom.partition(":")[0].rpartition(".")[2])       # celui de cette variante, pas d'une autre
+    if c.dans_un_bac:
+        sys.path.insert(0, str(dossier))
+    r = causalite.juger_fichiers(nom, c.sym, c.periode, c.ch["decisions"], c.ch["table"])
+    return c.ecrire("causalite.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+
+
+def faire_rejeu(c: Champion) -> dict:
+    from outils import rejouer_ticks
+    r, table = rejouer_ticks.juger_fichiers(c.sym, c.periode, c.ch["decisions"], c.ch["table"])
+    c.ecrire("rejeu_ticks.json", r | {"empreinte_juges": empreintes.empreinte_globale()})
+    if len(table):
+        table.to_parquet(c.dossier / "liste_au_tick.parquet", index=False)
+    return r
+
+
+def faire_stabilite(c: Champion) -> dict:
+    """Périodes et voisins seulement : sans liste de contrôle, le juge s'arrête avant tout regard sur cette zone."""
+    from outils import stabilite
+    entree = json.loads((c.dossier / "stabilite_entree.json").read_text(encoding="utf-8"))
+    if "controle" in entree or "decisions_controle" in entree:
+        raise ValueError("cette étape ne juge jamais la zone de contrôle : c'est le travail de la porte")
+    return c.ecrire("stabilite_sans_controle.json", stabilite.juger(entree, etape2.ETAPE, noter_regard=False, racine=etape2.RACINE))
+
+
+def faire_relances(c: Champion) -> dict:
+    commande = (f"python3 -m labo.banc.etape2 officiel {c.sym} --variante {c.v['nom']} --protocole {c.protocole} "
+                f"--fils {c.fils_du_banc()} --sortie {{sortie}}")
+    return c.ecrire("relances.json", {"description": f"{c.sym}, variante {c.v['nom']}, protocole {c.protocole} : lecture du jeu de données, apprentissage, choix de "
+                                                     "chaque pli et moteur, à partir de rien",
+                                      "relances": [{"commande": commande, "enregistre": c.relatif(c.ch["table"])}]})
+
+
+def faire_reproduction(c: Champion) -> dict:
+    """outils/reproduire.py dans une COPIE du projet (il déplace des fichiers pendant la relance) ; les données y sont des liens."""
+    if not c.dans_un_bac:
+        raise ValueError("pour le vrai champion : python3 outils/reproduire.py --etape 2, à la porte, sans rien d'autre qui travaille dans le projet")
+    copie = etape2.RACINE / "copie_du_projet"
+    shutil.rmtree(copie, ignore_errors=True)
+    copie.mkdir()
+    for nom in ("labo", "outils", "docs"):
+        shutil.copytree(RACINE / nom, copie / nom, ignore=shutil.ignore_patterns("__pycache__"))
+    (copie / "donnees").mkdir()
+    for x in (RACINE / "donnees").iterdir():
+        if x.is_dir():
+            (copie / "donnees" / x.name).symlink_to(x.resolve())
+    etape2._ecrire(copie / "labo" / "banc" / "variantes" / f"{c.v['nom']}.json", c.v)
+    (copie / "rapports" / "scelle").mkdir(parents=True)
+    shutil.copy(scelle.REGISTRE, copie / "rapports" / "scelle" / "registre.json")
+    fiche = json.loads((c.dossier / "relances.json").read_text(encoding="utf-8"))
+    liste = fiche["relances"][0]["enregistre"]
+    (copie / liste).parent.mkdir(parents=True)
+    shutil.copy(c.ch["table"], copie / liste)
+    etape2._ecrire(copie / "rapports" / "etape2" / "champion.json", fiche)
+    sc = etape2._lire(c.ch["score"])
+    etape2._ecrire(copie / "rapports" / "boucles" / "etat.json", {"champions": {"2": {
+        "table": liste, "sha256": sc["sha256_table"], "empreinte_table": sc["score"].get("empreinte_table") or score.empreinte_table(score.lire_table(c.ch["table"])),
+        "periode": list(c.periode), "score": sc["score"].get("score") or 0.0}}})
+    r = subprocess.run([sys.executable, "outils/reproduire.py", "--etape", "2"], cwd=copie, capture_output=True, text=True)
+    res = etape2._lire(copie / "rapports" / "etape2" / "reproductibilite.json") or {"identique": False, "raison": (r.stdout + r.stderr)[-2000:]}
+    shutil.rmtree(copie, ignore_errors=True)
+    return c.ecrire("reproductibilite.json", res)
+
+
+def en_clair(etape: str, r: dict) -> dict:
+    """L'essentiel de chaque réponse, pour pieces.json et l'écran."""
+    cles = {"generateur": ("memes_decisions_au_bit_pres", "meme_liste_d_ordres", "decisions", "ecarts"),
+            "temoin": ("bat_le_hasard", "p_valeur", "memes_ordres_que_le_champion", "score_strategie", "raison", "raisons"),
+            "causalite": ("causal", "memes_decisions_que_le_champion", "n_coupes", "essais", "n_ecarts", "raison"),
+            "rejeu": ("tient_au_tick", "memes_ordres_que_le_champion", "score_rapide", "score_au_tick", "raisons"),
+            "reproduction": ("identique", "n_ecarts", "raison", "erreur", "duree_s")}
+    if etape == "stabilite":
+        return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "controle": r["controle"].get("raison"),
+                "voisins": {k: r["voisins"].get(k) for k in ("ok", "raison", "n_voisins", "reglages_sans_les_deux_cotes", "reglages_qui_ne_tiennent_pas", "voisins_invalides", "voisins_perdants")}}
+    return {k: r.get(k) for k in cles[etape]} if etape in cles else r
+
+
+REPONSES = {"temoin": "bat_le_hasard", "causalite": "causal", "rejeu": "tient_au_tick", "stabilite": "stable"}
+
+
+def panne(etape: str, r: dict) -> str | None:
+    """Pourquoi cette étape n'a pas donné sa pièce, None si elle l'a donnée. `r` : réponse de l'étape (`en_clair`). Un juge qui a
+    jugé et répond non n'est pas en panne ; un juge qui a refusé l'entrée, ou qui n'a pas reconnu le champion, l'est."""
+    if etape == "generateur" and not (r["memes_decisions_au_bit_pres"] and r["meme_liste_d_ordres"]):
+        return f"le générateur ne redonne pas la liste du champion : {r['ecarts'] or 'les ordres diffèrent'}"
+    if etape == "temoin" and (r["raison"] or not r["memes_ordres_que_le_champion"]):
+        return r["raison"] or "liste non reconnue"
+    if etape == "causalite" and ((r["raison"] or "").startswith("entrée refusée") or not r["memes_decisions_que_le_champion"]):
+        return r["raison"] or "décisions non reconnues"
+    if etape == "rejeu":                                                   # seul un refus sur le score est un verdict
+        autres = [x for x in r["raisons"] or [] if "score au tick" not in x]
+        return " ; ".join(autres) or (None if r["memes_ordres_que_le_champion"] else "liste non reconnue")
+    if etape == "stabilite":
+        v = r["voisins"]
+        return r["raison"] or (v["raison"] if not v["ok"] else None) or (f"voisins invalides : {v['voisins_invalides']}" if v["voisins_invalides"] else None)
+    if etape == "reproduction" and not r["identique"]:
+        return f"la relance ne redonne pas la liste : {r['raison'] or r['n_ecarts']}"
+    return None
+
+
+def faire(c: Champion, etape: str, apprentissage: bool = False) -> dict:
+    t0 = time.time()
+    resume = etape2._lire(c.dossier / "pieces.json") or {"symbole": c.sym, "variante": c.v["nom"], "protocole": c.protocole, "etapes": {}}
+    resume["etapes"][etape] = {"panne": "étape commencée, jamais finie"}       # si elle plante, l'ancienne réponse ne reste pas
+    c.ecrire("pieces.json", resume)
+    if etape != "banc":
+        etape2.rapport_a_jour(c.sym, c.protocole, c.v)
+    f = {"banc": faire_banc, "generateur": faire_generateur, "temoin": faire_temoin, "causalite": faire_causalite, "rejeu": faire_rejeu,
+         "stabilite": faire_stabilite, "relances": faire_relances, "reproduction": faire_reproduction}
+    r = en_clair(etape, faire_voisins(c, apprentissage) if etape == "voisins" else f[etape](c))
+    r |= {"panne": panne(etape, r), "duree_s": round(time.time() - t0, 1)}
+    resume["etapes"][etape] = r
+    c.ecrire("pieces.json", resume)
+    print(json.dumps({"etape": etape, **r}, ensure_ascii=False, default=float), flush=True)
+    return r
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("symbole")
+    p.add_argument("--variante", required=True)
+    p.add_argument("--protocole", required=True, choices=("long", "court", "essai"))
+    p.add_argument("--seulement", nargs="+", default=None, choices=REPETITION, help="étapes à faire (toutes par défaut, dans l'ordre)")
+    p.add_argument("--apprentissage", action="store_true", help="voisins : aussi ceux des réglages de l'apprentissage (banc refait à chaque fois)")
+    p.add_argument("--fils", type=int, default=1, help="étape « banc » seulement : les voisins et la relance prennent les fils du banc jugé")
+    p.add_argument("--bac-a-sable", default=None, metavar="DOSSIER", help="répétition : rapports et journaux dans ce dossier")
+    a = p.parse_args()
+    if a.bac_a_sable:
+        installer(Path(a.bac_a_sable))
+    elif a.protocole == "essai":
+        p.error("le protocole « essai » ne sert qu'à la mise au point : donner --bac-a-sable")
+    etapes = a.seulement or (REPETITION if a.bac_a_sable else ETAPES)
+    c = Champion(a.symbole, a.protocole, etape2.lire_variante(a.variante), a.fils)
+    if len(etapes) == 1:
+        return 1 if faire(c, etapes[0], a.apprentissage)["panne"] else 0
+    base = [x for x in sys.argv[1:]]
+    if "--seulement" in base:                                              # les étapes sont redonnées une à une
+        i = base.index("--seulement")
+        base = base[:i] + base[i + 1 + len(a.seulement):]
+    codes = {e: subprocess.run([sys.executable, "-m", "labo.banc.pieces", *base, "--seulement", e], cwd=RACINE).returncode for e in etapes}
+    code, texte = bilan(codes, (etape2._lire(c.dossier / "pieces.json") or {}).get("etapes", {}))
+    print(texte)
+    return code
+
+
+def bilan(codes: dict[str, int], reponses: dict[str, dict]) -> tuple[int, str]:
+    """(code retour, phrase) de la trousse, d'après le code de chaque étape et sa réponse dans pieces.json."""
+    pannes = [f"{e} ({(reponses.get(e) or {}).get('panne') or f'code {x}'})" for e, x in codes.items() if x]
+    non = [e for e in codes if e in REPONSES and not codes[e] and not reponses[e][REPONSES[e]]]
+    dit = f"EN PANNE : {' ; '.join(pannes)}" if pannes else "PIÈCES FAITES"
+    return int(bool(pannes)), dit + (f". Le juge a répondu non : {', '.join(non)}" if non else "")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

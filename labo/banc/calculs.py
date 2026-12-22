@@ -4,7 +4,11 @@ Ces calculs servent au TRI rapide (des milliers de variantes). Les scores offici
 du moteur (labo/moteur.py) et du juge (outils/score.py) : voir labo/banc/etape2.py, commande « officiel ».
 
 Taille des positions (convention de l'étape 2, à optimiser à l'étape 7) : chaque trade risque la même part du
-capital `risque` si son stop est touché ; fraction = risque × prix / distance du stop, plafonnée par le levier.
+capital `risque` si son stop est touché ; fraction = risque × prix / distance du stop, plafonnée par le levier DE L'INDICE
+(`levier_de(sym)` : 19,5 sur les grands indices, 9,75 sur les petits, décision D065).
+
+Spread trop large : aucune décision n'est proposée à un instant où le spread dépasse `interdits.SPREAD_MAX` (la constante du juge,
+en part du prix). Le spread de l'instant est connu à la décision ; la règle est la même pour tous les indices.
 """
 from __future__ import annotations
 
@@ -12,11 +16,15 @@ import numpy as np
 from numba import njit
 
 from labo import etiquettes, marche
-from outils import score, stats
+from outils import interdits, rejouer_ticks, score, stats
 
 RISQUE = 0.005          # part du capital risquée par trade (convention de comparaison, voir docs/DECISIONS.md)
-LEVIER_MAX = score.LEVIER_DE_TAILLE      # le plafond des tailles de la liste officielle (score.plafonner_tailles)
 MARGE_FERMETURE_S = int(marche.config()["marge_admission_s"])
+
+
+def levier_de(sym: str) -> float:
+    """Plafond des tailles sur cet indice : celui de sa liste officielle (`score.plafonner_tailles`)."""
+    return score.levier_de_taille(sym)
 
 
 def indice_mult(d: dict, valeur: float) -> int:
@@ -38,13 +46,21 @@ def issue(d: dict, tp: float, sl: float, duree_s: int, sens: int):
     return etiquettes.issue(d, indice_mult(d, tp), indice_mult(d, sl), indice_horizon(d, duree_s), sens)
 
 
+def spread_permis(prix: np.ndarray, demi: np.ndarray) -> np.ndarray:
+    """Vrai quand le spread de l'instant ne dépasse pas le plafond du juge des interdits (part du prix)."""
+    return 2.0 * np.asarray(demi, dtype=np.float64) <= interdits.SPREAD_MAX * np.asarray(prix, dtype=np.float64)
+
+
 def eligibles(d: dict, duree_s: int) -> np.ndarray:
     """Décisions admises pour un trade de durée maximale `duree_s` : il tient, avec la marge d'admission, avant la fin
     utilisable de `labo.marche.limites` (fenêtre du courtier visé et horaire habituel de la source, connus à la
-    décision), et son échéance est observée dans les données lues (sinon son issue ne serait qu'une estimation)."""
+    décision), et le spread n'est pas au-dessus du plafond du juge.
+
+    Rien ici ne lit l'avenir, et le générateur du champion (labo/banc/generateur.py) applique les mêmes règles. En particulier, une
+    décision dont l'échéance n'est pas dans les données lues (la source s'arrête avant la fin de la période) est gardée : à la
+    décision, personne ne le sait. Son trade est valorisé à la dernière cotation connue, par l'échelle comme par le moteur."""
     besoin = duree_s + MARGE_FERMETURE_S
-    observee = d["t_ech"][:, indice_horizon(d, duree_s)] < etiquettes.JAMAIS - 1
-    return d["valide"] & (d["sec_avant_fin"].astype(np.int64) >= besoin) & observee
+    return d["valide"] & (d["sec_avant_fin"].astype(np.int64) >= besoin) & spread_permis(d["prix"], d["demi"])
 
 
 def traverse_silence(d: dict, duree_s: int) -> np.ndarray:
@@ -71,15 +87,30 @@ def une_a_la_fois(t_dec: np.ndarray, duree: np.ndarray, candidat: np.ndarray) ->
                           np.ascontiguousarray(candidat, dtype=np.bool_))
 
 
-def fraction(prix: np.ndarray, unite: np.ndarray, sl: float, risque: float = RISQUE, levier: float = LEVIER_MAX) -> np.ndarray:
-    """Taille demandée par trade (notionnel / capital) : `risque` perdu si le stop (`sl` unités) est touché, sous le levier."""
+def fraction(prix: np.ndarray, unite: np.ndarray, sl, risque: float, levier: float) -> np.ndarray:
+    """Taille demandée par trade (notionnel / capital) : `risque` perdu si le stop (`sl` unités, un nombre ou un par trade) est
+    touché, sous le `levier` de l'indice (`levier_de`)."""
     prix = np.asarray(prix, dtype=np.float64)
-    return np.minimum(risque * prix / np.maximum(sl * np.asarray(unite, dtype=np.float64), 1e-12), levier)
+    return np.minimum(risque * prix / np.maximum(np.asarray(sl, dtype=np.float64) * np.asarray(unite, dtype=np.float64), 1e-12), levier)
 
 
-def rendement(d: dict, pnl_points: np.ndarray, sl: float, risque: float = RISQUE, levier: float = LEVIER_MAX) -> np.ndarray:
+def rendement(d: dict, pnl_points: np.ndarray, sl, risque: float, levier: float) -> np.ndarray:
     """Rendement de chaque trade en part du capital : taille × résultat / prix."""
     return fraction(d["prix"], d["unite"], sl, risque, levier) * pnl_points / d["prix"].astype(np.float64)
+
+
+def retenir(table, levier: float) -> tuple:
+    """Ordres gardés d'une liste du moteur, avec leur taille : une position à la fois, tailles que le compte permet, ordres sans
+    place retirés. Le banc et le générateur du champion passent tous les deux ici : ils gardent donc les mêmes ordres.
+    Rend (liste, comptes). Rien n'y lit l'avenir : un ordre dépend de ceux qui étaient ouverts ou finis avant lui."""
+    n = len(table)
+    libre = rejouer_ticks.une_position_a_la_fois(table["t_dec"].to_numpy(np.int64), table["t_sortie"].to_numpy(np.int64), np.ones(n, bool))
+    table = table[libre].reset_index(drop=True)
+    demandees = table["fraction"].to_numpy(np.float64)
+    tailles = score.plafonner_tailles(table, levier=levier) if len(table) else demandees
+    place = tailles > 0
+    return table.assign(fraction=tailles)[place].reset_index(drop=True), {
+        "position_encore_ouverte": int((~libre).sum()), "sans_place": int((~place).sum()), "tailles_reduites": int((place & (tailles < demandees)).sum())}
 
 
 def gains_du_jour(jour: np.ndarray, r: np.ndarray, jours_tous: np.ndarray) -> np.ndarray:
