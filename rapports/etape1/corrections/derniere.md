@@ -124,7 +124,8 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
    G42 (RATÉ, 0 sur 6 avant, attrapé après).
 5. **Un tour dit ses essais (D110)** : le rapport de chaque tour jugé, et du tout premier départ, dit `essais` (ou `n_reglages_essayes`) ; sinon la
    somme de ceux de ses bancs. Le compteur doit en porter au moins autant sous ce tour. G43 (RATÉ, 3 sur 6 avant, attrapé après).
-6. **Frais durs rejoués (D111)** : `verdict_final` rejoue les décisions au spread × 1,5 et refuse une liste présentée différente. G36.
+6. **Frais durs rejoués (D111)** : `verdict_final` rejoue les décisions au spread × 1,5 et refuse une liste présentée différente. G36 :
+   sans ce rejeu (variante fautive), la liste décalée d'un quart de spread rend « VALIDÉ », code 0 (RATÉ).
 7. **Verdict relu (T205)** : toutes les pièces, dont `temoins.json`, sont comparées au registre, et le verdict refait au verdict inscrit. G35
    (RATÉ avec l'ancienne comparaison).
 8. **Moteurs (D112)** : heure limite absente, vide ou infinie, et prix ou demi-spread vides ou infinis : même refus dans les deux moteurs. C12
@@ -189,7 +190,15 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
 
 ## 7. Toutes les familles
 
-@@FAMILLES@@
+Lancées une par une sur un clone du commit 6e81f6f (aucun fichier de `outils/` ni de `labo/` n'a changé depuis). Machine partagée : les durées varient.
+
+| Famille | A | B | C | D | E | F | G | H | I | J | K |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| attrapés | 49/49 | 27/27 | 23/23 | 48/48 | 10/11 | 48/48 | 45/45 | 1/1 | 32/32 | 28/28 | 11/11 |
+| secondes | 14 | 758 | 9 | 810 | 19 | 105 | 527 | 2 | 460 | 19 | 123 |
+
+322 pièges sur 323. Seul E2 rate, comme prévu : `donnees/scelle` n'est pas dans cet espace. A, E, F, H et J ont tourné en entier une fois de plus sur un
+code voisin, G par morceaux, avec le même résultat ; la batterie d'un seul tenant n'a pas été lancée deux fois (consigne : chef de projet).
 
 ## Changements d'interface
 
