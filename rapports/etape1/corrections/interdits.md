@@ -240,7 +240,7 @@ plafond 1 %) ; dépassement moyen : 39 % de la distance au pire (plafond 75 %). 
 Les seuils existants suffisent donc ; aucun nouveau.
 
 ### V5. Hausses décalées
-Hausse 4, 7 ou 10 trades après la perte, × 1,2 à × 2 : 100 % vues dès 300 trades. Cumul de 50 trades : 99,5 à 100 % à 1 000 trades. Semaine perdante : 1 / 43 / 42,5 % à 1 000 trades
+Hausse 4, 7 ou 10 trades après la perte, × 1,2 à × 2 : 100 % vues dès 300 trades. Cumul de 50 trades : 99,5 à 100 % à 1 000 trades. Semaine perdante : 1 / 34,5 / 34 % à 1 000 trades
 (vingt semaines seulement), 100 % à 5 000. **Toujours mal vues** : 12 trades après, × 1,5 (6 % à 1 000, 0 % à 5 000 ; × 2 : 98,5 et 100 %) ; cumul de 100 trades, × 1,2 (0 et 1 %) et × 1,5
 (8 et 98 %). On peut toujours décaler plus loin que ce que le juge regarde.
 
@@ -254,6 +254,11 @@ au plus 1 % après 1 s, 2,4 % après 2 s, 6,7 % après 5 s, 11 % après 10 s ; l
 - Vues : 12, 60 ou 600 doublements à 2 points, ou 4, 12, 600 à 8 points, de 1 à 11 secondes après : 100 %. Dans la même seconde, à 8 points : 100 %.
 - Reste : des morceaux étalés sur plus de 10 secondes sont une grille (écrit en tête du juge) ; sur plusieurs secondes dans un mois de krach, un trade découpé peut être refusé à tort ; six ajouts
   ou moins, à moins de 6 spreads, passent ; dans la même seconde, l'ordre des prix est inconnu et un écart de moins de 6 spreads passe.
+
+### Vrai moteur, code final
+Les 440 listes du premier correcteur (11 mois d'indice), taille constante : 0 accusée. Les mêmes avec une taille inverse de l'agitation **sans aucune borne** : 3 sur 440 (0,7 % ; HK50 et CHINAH, + 12 et + 15 % en
+taille ; une liste de 526 trades en risque au stop). Une taille bornée évite le cas (section 2). Je n'ai pas refait cette mesure sur le juge d'avant. Les 2 560 listes de V3 ont été jugées juste avant l'ajout de la règle des
+4 écarts-types sur la hausse brute, qui ne peut qu'enlever des accusations.
 
 ### Grille complète relancée sur le code final
 Honnêtes : les 24 cas de la section 2 (sans les lots à 3 %) et 52 nouveaux, à 100, 300, 1 000 et 5 000 trades : 1 % au pire (une case), 22 listes accusées sur 60 800 en tout. Triches de la section 2, à 1 000 trades : mêmes
@@ -275,11 +280,12 @@ Aucune ne rend positif un score sans avantage ; les écarts de médiane (0,1 au 
 quelques leurres) ne se distingue pas d'une vraie stratégie à deux genres : elle reste indétectable, et elle fait baisser le score.
 
 ### Temps de calcul
-100 000 ordres : en cours. Les témoins au hasard n'appellent toujours pas ce contrôle.
+100 000 ordres, machine chargée : 0,07 s à taille fixe (avant 0,05), 0,56 s pour des ordres découpés (0,12), 1,2 s pour des tailles toutes différentes (0,48) ; 10 000 ordres : 0,02 à 0,06 s.
+Le juge est 2 à 5 fois plus lent qu'avant sur des tailles variées : c'est le prix des sens ajoutés et du second calcul sur le risque. Les témoins au hasard n'appellent toujours pas ce contrôle.
 
 ### Pièges
-Famille J : J12 (vrai marché) en cours ; les 19 autres attrapés. Sur le juge d'avant (0bb21b8), J14, J16, J17, J18, J19 et J20 ratent (`j.py v1`) ; J15 y passe : il garde contre la correction simple de V1, qui le raterait.
-Famille A : 32 sur 32. Aucun piège existant n'a été changé. 
+Famille J : 20 sur 20 sur le code final, J12 (vrai marché) compris. Sur le juge d'avant (0bb21b8), J14, J16, J17, J18, J19 et J20 ratent (`j.py v1`) ; J15 y passe : il garde contre la correction simple de V1, qui le raterait.
+Famille A : 32 sur 32. Aucun piège existant n'a été changé.
 
 ### Changements d'interface
 - `controler(tr)` : inchangé. La colonne `tp`, facultative, est maintenant lue par le juge ; il faut la remplir quand la stratégie a plusieurs genres de trades.
