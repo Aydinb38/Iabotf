@@ -39,7 +39,7 @@ sable) : **aucun chiffre de gain de ce rapport n'est un résultat du projet**.
 
 ## Essais
 
-`python3 -m labo.banc.essais_banc` : **tout est vert** (625 s sur une machine chargée). `--reel` sur USTEC : **tout est vert** (161 s).
+`python3 -m labo.banc.essais_banc` : **tout est vert** (206 vérifications, 569 s, relancé après la dernière correction ; ne rien écrire dans `rapports/` pendant l'essai, il le voit et devient rouge). `--reel` sur USTEC : **tout est vert** (161 s).
 
 - **Tours** : recul annoncé qui passe (AMÉLIORÉ, annonce au journal) ; recul non annoncé qui annule (AMÉLIORÉ demandé, RIEN DE MIEUX
   inscrit, champion inchangé) ; même liste représentée avec l'annonce après coup (RIEN DE MIEUX) ; quatre annonces mal faites
@@ -55,7 +55,7 @@ sable) : **aucun chiffre de gain de ce rapport n'est un résultat du projet**.
   tué par `kill -9` pendant le second banc puis repris par `--reprendre` ; mené par deux programmes, chacun derrière un des deux verrous
   de la machine (USTEC d'un côté, NETH25 par l'aide). Les 18 fichiers sont les mêmes octets et 51 essais sont inscrits dans tous les cas.
   À deux programmes, seul l'ordre des lignes du compteur change.
-- Vérifié aussi, sur les treize indices et toute la zone de recherche : le banc n'admet aucune décision les jours fériés que le juge du
+- Vérifié aussi, sur les treize indices, de décembre 2020 à novembre 2025 : le banc n'admet aucune décision les jours fériés que le juge du
   score ne compte pas. Un voisin a donc toujours les mêmes journées que le champion.
 
 ## Durées et mémoire (un fil)
