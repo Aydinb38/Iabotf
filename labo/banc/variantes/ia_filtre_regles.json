@@ -1,0 +1,52 @@
+{
+ "nom": "ia_filtre_regles",
+ "famille": "ia qui filtre des règles",
+ "genre": "ia_filtre",
+ "description": "une règle simple donne le sens et l'instant ; un modèle (arbres boostés) apprend le gain net du trade de cette règle, sur ses seuls signaux, et n'en garde que les meilleurs ; la règle, le trade et la sévérité joués sont les mieux notés sur tout ce qui précède",
+ "regles": [
+  "elan15_1_suivre",
+  "elan15_1_contre",
+  "cassure60_suivre",
+  "cassure60_contre",
+  "bruit_1_suivre",
+  "moyenne_jour_1_contre",
+  "depart_seance_suivre",
+  "suite5_contre"
+ ],
+ "filtre": "toutes_heures",
+ "trades": [
+  [
+   4.0,
+   4.0,
+   1800
+  ],
+  [
+   8.0,
+   4.0,
+   3600
+  ]
+ ],
+ "quantiles": [
+  0.5,
+  0.7,
+  0.8,
+  0.9,
+  0.95
+ ],
+ "selection": {
+  "critere": "borne_basse",
+  "min_trades": 30
+ },
+ "risque": 0.005,
+ "modele": {
+  "learning_rate": 0.05,
+  "num_leaves": 15,
+  "min_data_in_leaf": 300,
+  "feature_fraction": 0.6,
+  "bagging_fraction": 0.7,
+  "lambda_l2": 10.0,
+  "tours_max": 400,
+  "arret": 40,
+  "un_sur": 2
+ }
+}

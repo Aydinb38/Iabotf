@@ -9,12 +9,14 @@ from __future__ import annotations
 import numpy as np
 
 
-def regles(X: np.ndarray, noms: list[str]) -> dict[str, tuple[str, np.ndarray]]:
-    """Renvoie {nom de la règle: (famille, sens)} ; sens est un tableau int8."""
+def regles(X: np.ndarray, noms: list[str], seulement: str | None = None) -> dict[str, tuple[str, np.ndarray]]:
+    """Renvoie {nom de la règle: (famille, sens)} ; sens est un tableau int8. `seulement` : ne garder que cette règle."""
     c = {n: X[:, i] for i, n in enumerate(noms)}
     R: dict[str, tuple[str, np.ndarray]] = {}
 
     def ajoute(nom: str, famille: str, sens: np.ndarray, contre: bool = True) -> None:
+        if seulement is not None and not seulement.startswith(nom + "_"):
+            return
         s = sens.astype(np.int8)
         R[nom + "_suivre"] = (famille, s)
         if contre:
@@ -56,6 +58,8 @@ def regles(X: np.ndarray, noms: list[str]) -> dict[str, tuple[str, np.ndarray]]:
     # 10. témoins : toujours acheter / toujours vendre
     R["toujours_acheter"] = ("temoin", np.ones(X.shape[0], np.int8))
     R["toujours_vendre"] = ("temoin", -np.ones(X.shape[0], np.int8))
+    if seulement is not None and seulement not in R:
+        raise ValueError(f"règle inconnue : {seulement}")
     return R
 
 

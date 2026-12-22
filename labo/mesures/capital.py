@@ -8,7 +8,8 @@ lot minimal) ; la vraie valeur sera lue sur le compte par outils/mt5/MesureCompt
 Pour chaque hypothèse et chaque stop, la « finesse » est le plus petit ordre rapporté à la taille que le banc veut prendre
 (`risque` du capital perdu au stop, levier plafonné comme la liste officielle). Le robot arrondit sa taille vers le bas au pas
 de lot : il perd donc, à chaque trade, entre 0 et « finesse » de sa taille, soit la moitié en moyenne. Verdict :
-    incompatible              le plus petit ordre dépasse le levier du compte européen (20), ou dépasse la taille visée
+    incompatible              le plus petit ordre dépasse le levier du compte sur cet indice (champ `levier_retenu` de
+                              indices_fusion.json : 20 ou 10), ou dépasse la taille visée
                               (finesse > 100 % : aucun trade du banc ne peut être pris sans risquer plus que prévu) ;
     compatible avec réserve   finesse entre 10 et 100 % : les trades passent, mais avec une taille nettement rabotée ;
     compatible                finesse d'au plus 10 % (en moyenne, au plus 5 % de la taille perdue à l'arrondi ; 10 % est aussi
@@ -27,7 +28,6 @@ RACINE = Path(__file__).resolve().parents[2]
 CONFIG = RACINE / "labo" / "config" / "indices_fusion.json"
 CHANGE = RACINE / "labo" / "banc" / "change_indicatif.json"
 CAPITAL = score.CAPITAL_REFERENCE
-LEVIER_EUROPE = score.LEVIER_MAX
 LOTS_MIN = (0.01, 0.1)
 FINESSE_BONNE = 0.10
 OK, RESERVE, NON = "compatible", "compatible avec réserve", "incompatible"
@@ -59,13 +59,13 @@ def juger(fusion: str, prix: float, stops: dict[str, float], risque: float, lot_
     if not stops or not prix > 0 or not all(s > 0 for s in stops.values()):
         raise ValueError(f"{fusion} : prix et stops positifs exigés")
     ordre = lot_min * valeur_du_lot_usd(fusion, prix)
-    levier = ordre / capital
+    levier, permis, plafond = ordre / capital, score.levier_du_compte(fusion), score.levier_de_taille(fusion)
     par_stop, pire = {}, OK
     for nom, s in stops.items():
-        visee = min(risque / s, score.LEVIER_DE_TAILLE)
+        visee = min(risque / s, plafond)
         finesse = levier / visee
-        if levier > LEVIER_EUROPE:
-            v, raison = NON, f"le plus petit ordre demande un levier de {levier:.1f}, au-dessus de {LEVIER_EUROPE:g}"
+        if levier > permis:
+            v, raison = NON, f"le plus petit ordre demande un levier de {levier:.1f}, au-dessus de {permis:g}"
         elif finesse > 1.0:
             v, raison = NON, (f"le plus petit ordre ({levier:.2f} × le capital) dépasse la taille visée ({visee:.2f}) : il perdrait "
                               f"{_pct(levier * s)} du capital au stop au lieu de {_pct(risque)}")
@@ -77,9 +77,9 @@ def juger(fusion: str, prix: float, stops: dict[str, float], risque: float, lot_
                          "pas_dans_la_taille_visee": int(1.0 / finesse + 1e-9), "verdict": v, "raison": raison}
         pire = v if GRAVITE[v] > GRAVITE[pire] else pire
     dur = max(par_stop.values(), key=lambda x: x["finesse"])
-    return {"lot_min": lot_min, "plus_petit_ordre_usd": ordre, "levier_du_plus_petit_ordre": levier, "par_stop": par_stop, "verdict": pire,
+    return {"lot_min": lot_min, "levier_du_compte": permis, "plus_petit_ordre_usd": ordre, "levier_du_plus_petit_ordre": levier, "par_stop": par_stop, "verdict": pire,
             "raison": dur["raison"], "perte_au_stop_pct": dur["perte_au_stop_pct"], "finesse": dur["finesse"],
-            "capital_pour_prendre_les_trades_usd": capital * max(dur["finesse"], levier / LEVIER_EUROPE),
+            "capital_pour_prendre_les_trades_usd": capital * max(dur["finesse"], levier / permis),
             "capital_pour_etre_compatible_usd": capital * dur["finesse"] / FINESSE_BONNE}
 
 
