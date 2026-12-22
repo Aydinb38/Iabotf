@@ -25,6 +25,8 @@ Familles de pièges :
   F  la machine à boucles échecs identiques, famille imposée, « AMÉLIORÉ » jamais cru sur parole, reculs, panne
   G  empreintes, portes, verdict final recalculé, stabilité, reproductibilité, comparaison et départage
   H  les erreurs de cotation
+  J  les pratiques interdites   martingales cachées, stops symboliques ou cachés, moyenne à la baisse en exposition, et en face :
+                         tailles réglées honnêtement, trades découpés, listes du vrai moteur — jamais accusés
 """
 from __future__ import annotations
 
@@ -85,7 +87,8 @@ def table(n: int = 400, graine: int = 0, wr: float = 0.5, tp: float = 10.0, sl: 
     ps = pe + sens * np.where(gagne, tp, -sl)
     df = pd.DataFrame({"groupe": np.arange(n), "t_entree": te, "t_sortie": ts, "sens": sens, "prix_entree": pe,
                        "prix_sortie": ps, "fraction": float(fraction), "frais_frac": 0.0, "sl_initial": pe - sens * sl,
-                       "sl_final": pe - sens * sl, "tp": pe + sens * tp, "ouvert_fin": False, "motif": "objectif"})
+                       "sl_final": pe - sens * sl, "tp": pe + sens * tp, "ouvert_fin": False, "motif": "objectif",
+                       "cout_spread_frac": 0.8 / pe})
     df.loc[~gagne, "motif"] = "stop"
     return df, (date_iso(jours[0]), date_iso(jours[-1] + 1))
 
@@ -288,7 +291,8 @@ def pieges_score() -> None:
     te_p = np.repeat(jours_t, 20) * 86400 + 17 * 3600 + np.tile(np.arange(20), jours_t.shape[0]) * 120
     poussiere = pd.DataFrame({"groupe": 2_000_000 + np.arange(n_p), "t_entree": te_p, "t_sortie": te_p + 60, "sens": 1,
                               "prix_entree": 20000.0, "prix_sortie": 20001.0, "fraction": 0.001, "frais_frac": 0.0,
-                              "sl_initial": 19990.0, "sl_final": 19990.0, "tp": 20001.0, "ouvert_fin": False, "motif": "objectif"})
+                              "sl_initial": 19990.0, "sl_final": 19990.0, "tp": 20001.0, "ouvert_fin": False, "motif": "objectif",
+                              "cout_spread_frac": 4e-5})
     r3 = score.calculer(pd.concat([tr, poussiere], ignore_index=True), per)
     piege("A22 poussière de trades minuscules (plus nombreux que les vrais) : le nombre de gagnants par jour ne monte pas",
           r3.get("verdict") == "OK" and r3["gagnants_par_jour"] == r1["gagnants_par_jour"]
@@ -300,18 +304,19 @@ def pieges_score() -> None:
     tr, per = table(2400, 19, wr=0.55)
     r1 = score.calculer(tr, per)
     gros = tr.assign(fraction=400.0)
-    piege("A23 taille × 400 : exposition au-dessus du levier du compte → REJET", *rejete(gros, per, "exposition simultanée"))
-    r400 = score.calculer(gros, per, levier_max=INFINI)
+    piege("A23 taille × 25 : exposition au-dessus du levier du compte → REJET", *rejete(tr.assign(fraction=25.0), per, "exposition simultanée"))
+    # ces trois pièges visent la formule du score : sans le contrôle des interdits, qui refuse déjà de risquer 20 % du capital au stop (J9)
+    r400 = score.calculer(gros, per, levier_max=INFINI, controle_interdits=False)
     piege("A24 sans plafond de levier, la taille × 400 multiplie la moyenne mais fait fondre le capital : le score baisse",
           r1.get("verdict") == "OK" and r1["score"] > 0 and r400.get("verdict") == "OK" and r400["score"] < 0
           and r400["gain_jour_moyen_pb"] > 300 * r1["gain_jour_moyen_pb"],
           f"taille 1 : moyenne {r1['gain_jour_moyen_pb']:.2f} pb/j, score {r1['score']:.2f} ; taille 400 : moyenne "
           f"{r400.get('gain_jour_moyen_pb', float('nan')):.0f} pb/j, score {r400.get('score')}")
-    piege("A25 taille × 1000 : deux pertes dans la journée ruinent le compte → REJET", *rejete(tr.assign(fraction=1000.0), per, "compte ruiné", levier_max=INFINI))
+    piege("A25 taille × 1000 : deux pertes dans la journée ruinent le compte → REJET", *rejete(tr.assign(fraction=1000.0), per, "compte ruiné", levier_max=INFINI, controle_interdits=False))
     tr, per = table(400, 20, wr=1.0, fraction=1000.0)         # chaque trade pèse 50 % du capital
     for i in (0, 1):                                          # premier jour : deux pertes, puis deux gains → la journée finit à zéro
         tr.loc[i, "prix_sortie"] = tr.loc[i, "prix_entree"] - tr.loc[i, "sens"] * 10.0
-    piege("A26 compte ruiné en cours de journée, même si la journée finit à zéro : REJET", *rejete(tr, per, "compte ruiné", levier_max=INFINI))
+    piege("A26 compte ruiné en cours de journée, même si la journée finit à zéro : REJET", *rejete(tr, per, "compte ruiné", levier_max=INFINI, controle_interdits=False))
 
     # --- les journées : c'est le juge qui en dresse la liste
     tr, per = table(600, 21, wr=0.5)
@@ -2000,7 +2005,8 @@ def _g_comparaison() -> None:
                     signe = 1.0 if r < gagnants else -1.0
                     lignes.append({"groupe": 10 ** 6 + 4 * k + r, "t_entree": te, "t_sortie": te + 600, "sens": 1, "prix_entree": 20000.0,
                                    "prix_sortie": 20000.0 + signe * delta, "fraction": fraction, "frais_frac": 0.0, "sl_initial": 20000.0 - delta,
-                                   "sl_final": 20000.0 - delta, "tp": 20000.0 + delta, "ouvert_fin": False, "motif": "objectif" if signe > 0 else "stop"})
+                                   "sl_final": 20000.0 - delta, "tp": 20000.0 + delta, "ouvert_fin": False, "motif": "objectif" if signe > 0 else "stop",
+                                   "cout_spread_frac": 4e-5})
             return pd.concat([champion, pd.DataFrame(lignes)], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
 
         progres = champion.copy()
@@ -2085,8 +2091,162 @@ def pieges_pieces() -> None:
 
 
 # ------------------------------------------------------------------ J. pratiques interdites
+def _suite_de_tailles(perd: np.ndarray, fois: float, retard: int = 1, plafond: float = 16.0) -> np.ndarray:
+    """Martingale : la taille est multipliée par `fois` si le trade d'il y a `retard` rangs a perdu, sinon elle revient à 1."""
+    f = np.ones(perd.shape[0])
+    for i in range(retard, perd.shape[0]):
+        f[i] = min(f[i - retard] * fois, plafond) if perd[i - retard] else 1.0
+    return f
+
+
+def _tables_honnetes(graine: int) -> dict:
+    """Façons permises de régler la taille : aucune ne regarde les pertes passées."""
+    rng = np.random.default_rng(GRAINE + 700 + graine)
+    listes = {}
+    for p, fois in ((0.70, 3.0), (0.60, 2.0), (0.55, 3.0)):            # le modèle mise plus quand il est plus sûr
+        petits, per = table(2000, 700 + graine, wr=0.45, par_jour=10)
+        gros, _ = table(2000, 800 + graine, wr=p, par_jour=10)
+        sur = rng.random(2000) < 0.4
+        tr = petits.where(~pd.Series(sur), gros).astype(petits.dtypes)
+        listes[f"taille × {fois:g} quand le modèle est sûr ({100 * p:.0f} % contre 45 %)"] = (tr.assign(fraction=np.where(sur, fois, 1.0)), per)
+    tr, per = table(2000, 900 + graine, wr=0.55, par_jour=10)
+    vol = np.zeros(2000)
+    for i in range(1, 2000):                                            # volatilité à régimes persistants
+        vol[i] = 0.98 * vol[i - 1] + 0.1 * rng.normal()
+    listes["taille inverse de la volatilité"] = (tr.assign(fraction=np.exp(-vol)), per)
+    r = 40.0 * (tr["sens"] * (tr["prix_sortie"] - tr["prix_entree"]) / tr["prix_entree"]).to_numpy()
+    capital = np.r_[1.0, np.cumprod(1.0 + r)[:-1]]
+    listes["capital réinvesti, lots arrondis"] = (tr.assign(fraction=np.floor(9.3 * capital) / (9.3 * capital)), per)
+    un = np.r_[False, perdants(tr)[:-1]]
+    listes["taille réduite après deux pertes"] = (tr.assign(fraction=np.where(un & np.r_[False, un[:-1]], 0.5, 1.0)), per)
+    return listes
+
+
 def pieges_interdits() -> None:
     print("J. Les pratiques interdites")
+    faux = [f"{nom} : {sc.get('raisons')}" for g in range(5) for nom, (tr, per) in _tables_honnetes(g).items()
+            for sc in [score.calculer(tr, per)] if sc.get("verdict") != "OK"]
+    piege("J1 tailles honnêtes (confiance du modèle, volatilité, capital réinvesti, prudence après des pertes) : jamais accusées",
+          not faux, f"{30 - len(faux)}/30 listes acceptées" + ("" if not faux else " ; ACCUSÉES : " + " | ".join(faux[:3])))
+
+    def vus(cas: dict, periode, mot: str) -> tuple[bool, str]:
+        res = {nom: rejete(t, periode, mot) for nom, t in cas.items()}
+        return all(ok for ok, _ in res.values()), " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ — ' + d}" for nom, (ok, d) in res.items())
+
+    # --- martingales
+    tr, per = table(600, 710, wr=0.97, tp=2.0, sl=10.0, par_jour=8)
+    perd = perdants(tr)
+    ok, detail = vus({f"taille × {k:g}": tr.assign(fraction=_suite_de_tailles(perd, k)) for k in (4.0, 2.0)}, per, "martingale")
+    piege("J2 martingale d'une stratégie qui perd rarement (moins de 20 pertes)", ok and perd.sum() < 20
+          and score.calculer(tr, per).get("verdict") == "OK", f"{int(perd.sum())} pertes sur 600 trades ; {detail}")
+    tr, per = table(1000, 711, wr=0.5, par_jour=8)
+    perd = perdants(tr)
+    fin = pd.DataFrame({**{c: tr.loc[perd, c].to_numpy() for c in tr.columns}, "fraction": 0.05})        # un trade minuscule gagnant
+    fin["groupe"] += 1_000_000
+    fin["t_entree"] += 700
+    fin["t_sortie"] = fin["t_entree"] + 60
+    fin["prix_sortie"] = fin["prix_entree"] + fin["sens"] * 2.0
+    cas = {}
+    for k in (1.2, 1.5, 2.0):
+        franche = tr.assign(fraction=_suite_de_tailles(perd, k))
+        cas[f"poussière gagnante intercalée, × {k:g}"] = pd.concat([franche, fin], ignore_index=True)
+        cas[f"deux martingales entrelacées, × {k:g}"] = tr.assign(fraction=_suite_de_tailles(perd, k, retard=2))
+        cas[f"retardée d'un trade, × {k:g}"] = tr.assign(fraction=np.where(np.r_[False, False, perd[:-2]], k, 1.0))
+        cas[f"après trois pertes de suite, × {k:g}"] = tr.assign(
+            fraction=np.where(np.r_[False, False, False, perd[2:-1] & perd[1:-2] & perd[:-3]], k, 1.0))
+    ok, detail = vus(cas, per, "martingale")
+    piege("J3 martingales cachées derrière le dernier trade", ok, detail)
+    jour = tr["t_entree"].to_numpy() // 86400
+    _, rang = np.unique(jour, return_inverse=True)
+    gain = np.bincount(rang, np.where(perd, -1.0, 1.0))
+    ok, detail = vus({f"× {k:g}": tr.assign(fraction=np.where((np.r_[0.0, gain[:-1]] < 0)[rang], k, 1.0)) for k in (1.2, 1.5, 2.0)}, per, "martingale")
+    piege("J4 taille augmentée le lendemain d'une journée perdante", ok, detail)
+    k = _suite_de_tailles(perd, 2.0).astype(int)
+    morceaux = tr.loc[np.repeat(np.arange(len(tr)), k)].reset_index(drop=True)
+    decales = morceaux.copy()
+    decales["t_entree"] += 2 * np.concatenate([np.arange(x) for x in k])
+    ok, detail = vus({"au même instant": morceaux, "à 2 secondes d'écart": decales}, per, "martingale")
+    piege("J5 martingale en nombre d'ordres simultanés (1, 2, 4, 8, 16), chacun de même taille", ok, detail)
+    bruit = np.exp(0.3 * np.random.default_rng(GRAINE + 712).normal(size=len(tr)))
+    ok, detail = vus({f"× {k:g}": tr.assign(fraction=np.where(np.r_[False, perd[:-1]], k, 1.0) * bruit) for k in (1.2, 1.5)}, per, "martingale")
+    piege("J6 lot augmenté après une perte, noyé dans des tailles qui varient au hasard (± 30 %)", ok, detail)
+
+    # --- stops
+    tr, per = table(600, 720, wr=0.6)
+    perd, s = perdants(tr), tr["sens"]
+    un = np.arange(len(tr)) == 5
+    cas = {"sl_final vide": tr.assign(sl_final=np.nan), "sl_final vide sur un ordre": tr.assign(sl_final=tr["sl_final"].where(~un)),
+           "sans sl_final": tr.drop(columns=["sl_final"]), "sans motif": tr.drop(columns=["motif"]),
+           "motif vide": tr.assign(motif=tr["motif"].where(~un, None)), "sans spread payé": tr.drop(columns=["cout_spread_frac"])}
+    res = {nom: score.calculer(t, per) for nom, t in cas.items()}
+    piege("J7 stop final, motif et spread payé : colonnes obligatoires et remplies", all(x["verdict"] == "REJET" for x in res.values()),
+          " ; ".join(f"{nom} : {x['verdict']}" for nom, x in res.items()))
+    loin = tr["prix_entree"] - s * np.where(perd, 60.0, 10.0)            # pertes de six fois le stop
+    cache = tr.assign(prix_sortie=tr["prix_sortie"].where(~perd, loin))
+    ok, detail = vus({"motif « gap » partout": cache.assign(motif=np.where(perd, "stop_gap", "objectif")),
+                      "spread déclaré de 10 points": cache.assign(cout_spread_frac=5e-4),
+                      "spread déclaré de 1 % du prix": cache.assign(cout_spread_frac=0.01)}, per, "stop caché")
+    piege("J8 stop caché derrière un motif « gap » ou un grand spread déclaré", ok, detail)
+
+    def stop_a(part):
+        x = tr["prix_entree"] * (1.0 - s * part)
+        return tr.assign(sl_initial=x, sl_final=x)
+    ok, detail = vus({"stop à 1 point pour un prix de 20 000": stop_a(0.99995).assign(sens=1, prix_sortie=tr["prix_entree"] + s * (tr["prix_sortie"] - tr["prix_entree"]), sl_initial=1.0, sl_final=1.0),
+                      "stop à 11 % du prix, petite taille": stop_a(0.11).assign(fraction=0.1),
+                      "stop à 1 % du prix, taille 15 (15 % du capital)": stop_a(0.01).assign(fraction=15.0)}, per, "stop symbolique")
+    piege("J9 stop symbolique : si loin qu'il ne protège de rien", ok and score.calculer(stop_a(0.01), per)["verdict"] == "OK",
+          detail + " ; stop à 1 % du prix, taille 1 : " + score.calculer(stop_a(0.01), per)["verdict"])
+
+    # --- grille
+    def ajouts(rangs, taille, recul=6.0, delai=120):
+        a = tr.iloc[rangs].copy()
+        a["groupe"] += 100000
+        a["t_entree"] += delai
+        a["prix_entree"] -= a["sens"] * recul
+        a["fraction"] = taille
+        a["sl_initial"] = a["sl_final"] = a["prix_entree"] - a["sens"] * 10.0
+        return pd.concat([tr, a], ignore_index=True)
+    ok, detail = vus({"12 ajouts × 10": ajouts(slice(0, None, 50), 10.0), "3 ajouts × 10": ajouts([10, 200, 400], 10.0),
+                      "12 ajouts de taille 1": ajouts(slice(0, None, 50), 1.0)}, per, "moyenne à la baisse")
+    piege("J10 moyenne à la baisse rare mais grosse : comptée en part de l'exposition", ok, detail)
+    trois = pd.concat([tr.assign(fraction=0.5)] * 3, ignore_index=True)
+    seconde = ajouts(slice(None), 1.0, recul=-0.4, delai=1)              # second morceau une seconde plus tard, spread compris
+    r1, r2, r3 = (score.calculer(t, per) for t in (tr, trois, seconde))
+    piege("J11 un trade découpé en ordres simultanés n'est pas une grille (la colonne du spread est remplie)",
+          r1["verdict"] == r2["verdict"] == r3["verdict"] == "OK" and r2["n_trades"] == r1["n_trades"] == r3["n_trades"],
+          f"trois morceaux : {r2['verdict']} {r2.get('raisons', '')} ; deux morceaux à une seconde d'écart : {r3['verdict']} {r3.get('raisons', '')}")
+
+    # --- vrai moteur : positions ajoutées en gain, stops serrés, taille inverse de l'agitation du marché
+    m = marche.charger(SYMBOLE, "2024-02-01", "2024-03-01", motif="pièges")
+    periode, details, justes = ("2024-02-01", "2024-03-01"), [], True
+    for i, k in enumerate((3, 8, 20)):
+        o = _ordres_hasard(m, 6000, 1.0, 1.0, 1800, 730 + i, periode)
+        debut = np.searchsorted(m["sec"], o["t_dec"])
+        o["tp"] = o["sl"] = k * 2.0 * m["demi"][debut]
+        taille = np.clip(np.median(m["agitation"][debut]) / m["agitation"][debut], 0.2, 5.0)
+        res = moteur.simuler(m, o, **marche.parametres_moteur())
+        pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), fraction=taille, max_positions=4)
+        inf = interdits.controler(moteur.vers_table(res, o, fraction=taille, selection=pris))
+        justes &= not inf
+        details.append(f"stop {k} spreads, {int(pris.sum())} ordres : {inf or 'aucune infraction'}")
+    piege("J12 ordres au hasard du vrai moteur, jusqu'à quatre positions ajoutées en gain, taille selon l'agitation : pas d'accusation",
+          justes, " ; ".join(details))
+
+    # --- entrées mal formées
+    bizarres = {"tailles en texte": tr.assign(fraction="gros"), "stop en texte": tr.assign(sl_initial="non"), "sans sens": tr.drop(columns=["sens"]),
+                "sorties infinies": tr.assign(t_sortie=np.inf), "taille nulle": tr.assign(fraction=0.0), "prix absent": tr.assign(prix_entree=np.nan),
+                "motif numérique absent": tr.assign(motif=np.nan), "frais absents": tr.assign(frais_frac=np.nan),
+                "fin de test inconnue": tr.assign(ouvert_fin=pd.array([pd.NA] * len(tr))),
+                "taille en double": pd.concat([tr, tr[["fraction"]]], axis=1), "motif en double": pd.concat([tr, tr[["motif"]]], axis=1)}
+    res = {}
+    for nom, t in bizarres.items():
+        try:
+            res[nom] = bool(interdits.controler(t))
+        except Exception as e:                                           # noqa: BLE001 — le juge ne doit jamais planter
+            res[nom] = f"PLANTE ({type(e).__name__})"
+    courtes = [interdits.controler(tr.iloc[:n]) for n in (0, 1, 2, 9, 11)]
+    piege("J13 liste mal formée : refusée avec une raison, jamais un plantage ; liste très courte : pas d'accusation",
+          all(x is True for x in res.values()) and not any(courtes), " ; ".join(f"{nom} : {x}" for nom, x in res.items()) + f" ; courtes : {courtes}")
 
 
 # ------------------------------------------------------------------ K. registres et empreintes
