@@ -80,6 +80,9 @@ HORS_JUGES = [
     "outils/analyser_demo.py",
     "outils/concordance.py",
     "outils/mt5/essai/exness_vers_ticks.py", "outils/mt5/essai/generer_ticks_essai.py",
+    # outils du propriétaire (mesure du compte, export des ticks) et outils prévus pour les étapes 9 à 11 : ils ne jugent rien
+    "outils/mt5/lire_mesure_compte.py", "outils/mt5/importer_ticks_mt5.py", "outils/mt5/essai/essais_lecteurs.py",
+    "outils/mt5/comparer_testeur.py", "outils/mt5/exporter_modele.py", "outils/mt5/construire_ea.py",
     "labo/donnees/telecharger_exness.py", "labo/donnees/ranger_scelle.py",
 ]
 # Dossiers de recherche : on y ajoute librement du code, sauf un fichier ou un dossier au nom d'un module (voir `_modules_reserves`).

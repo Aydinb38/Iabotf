@@ -154,7 +154,10 @@ def lire_ticks(sym: str, y: int, m: int, motif: str = "", regard_controle: tuple
     else:
         from labo.donnees.exness import lire_zip
         zone = DOSSIER / "scelle" / "brut" if d >= ds else DOSSIER / "brut"
-        t, bid, ask, rejets = lire_zip(zone / sym / f"Exness_{sym}_{y}_{m:02d}.zip")
+        # source « fusion » : ticks du courtier exportés par outils/mt5/ExporterTicks.mq5 puis rangés par
+        # outils/mt5/importer_ticks_mt5.py, au même format d'archive que ceux d'Exness
+        prefixe = "Fusion" if source == "fusion" else "Exness"
+        t, bid, ask, rejets = lire_zip(zone / sym / f"{prefixe}_{sym}_{y}_{m:02d}.zip")
     # quelques archives contiennent des ticks hors de l'ordre du temps : on les remet en ordre (tri stable, comme
     # labo/donnees/convertir.py), sinon le moteur au tick et la couche d'une seconde ne verraient pas le même marché
     if t.shape[0] > 1 and (np.diff(t) < 0).any():
