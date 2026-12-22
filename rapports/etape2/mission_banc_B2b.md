@@ -137,3 +137,23 @@ Décisions à lire avant : D114 et D118 à D120.
 - Aucune lecture de la zone de contrôle (2025-12-01 à 2026-06-01) ni de la zone scellée (à partir du 2026-06-01).
 - Un seul fil par programme ; moins de dix minutes sous le verrou à chaque fois quand c'est possible.
 - Français simple. Aucun nom de modèle d'IA ni de son éditeur dans les fichiers ou les messages de commit.
+
+## Complément du chef de projet (ajouté à 20:06 UTC, pendant le travail de l'équipe)
+
+La dernière passe sur les juges vient d'écrire ce qu'elle attend du banc. Son rapport est dans ton espace :
+`rapports/etape1/corrections/derniere.md`, sections « Changements d'interface » et « À faire ailleurs ». Lis-les. Pour le banc de
+l'étape 2, sans quoi la porte 2 restera fermée :
+
+1. chaque tour s'ouvre avec `--indice` (c'est le point 0.1), et son rapport porte `essais` au premier niveau, égal à ce que le
+   compteur porte sous ce tour (c'est le point 7) ;
+2. `defi.json` porte `familles` (point 5) ; les dates se lisent dans `labo/config/periodes_jugees.json` (point 2) ;
+3. pour NETH25, SPN35 et CHINAH : protocole court seulement, donc ni `table_long`, ni `score_long`, ni `verdict_long` dans
+   `classement.json` ;
+4. les reculs s'annoncent (`mesures_en_recul`, `reculs_acceptes`) **avant** de voir la liste au banc (point 0.3) ;
+5. les Sharpe des bancs s'inscrivent au compteur avec `jours` et en précision entière ;
+6. les relances de la reproductibilité n'ont ni réseau, ni lecture hors du projet et de `donnees/` : le générateur et tout ce
+   qu'il importe ne lisent rien d'autre (pas de fichier du dossier temporaire, pas de cache hors du projet) ;
+7. chaque pièce chiffrée porte `periode`, égale à celle du champion.
+
+Un point déjà fait se prouve par son essai. La répétition générale (point 8) doit passer par chacun : un classement fabriqué avec au
+moins un indice à historique court, et un champion fabriqué dont la ligne « Reproductibilité » passe vraiment.
