@@ -248,13 +248,16 @@ def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: flo
 
     marche : sec, mo, mh, ml, mc (prix milieu en points), n (ticks par seconde), demi (demi-spread du broker visé,
              en points), gliss (glissement de stop attendu à chaque seconde, en points). Un marché sans `demi`, `gliss`
-             ou `n` est refusé : voir labo/marche.py (`charger`, `habiller`).
+             ou `n` est refusé : voir labo/marche.py (`charger`, `habiller`). Un coût absent (NaN) ou infini aussi.
     ordres : t_dec (secondes Unix), sens (+1/-1), tp, sl (points), duree_max (secondes, 0 = sans),
              t_limite (secondes Unix : fin de séance, obligatoire sauf `sans_limite=True`).
     """
     for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss"):
         if cle not in marche:
             raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
+    for cle in ("demi", "gliss", "agitation"):              # la somme n'est finie que si toutes les valeurs le sont
+        if cle in marche and not np.isfinite(np.asarray(marche[cle], dtype=np.float64).sum()):
+            raise ValueError(f"marché aux coûts illisibles : colonne « {cle} » avec des valeurs absentes ou infinies")
     if "t_limite" not in ordres and not sans_limite:
         raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
     t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)

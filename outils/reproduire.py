@@ -5,6 +5,10 @@ Chaque étape décrit comment refaire son résultat dans rapports/etape<N>/champ
      "relances": [{"commande": "python3 -m labo.experiences.e3_t012 --sortie {sortie}",
                    "enregistre": "rapports/etape3/tables/t012.parquet"}, ...]}
 
+Si la liste d'ordres du champion n'est plus à sa place, la relance est comparée à la copie gardée à son couronnement
+(`copie_table` de etat.json), et le rapport le dit (`compare_a`). Si elle y est, mais a changé, la relance est refusée : la
+commande pourrait la relire et en refaire la bonne.
+
 La liste d'ordres du champion couronné par la machine à boucles (rapports/boucles/etat.json) doit figurer parmi les
 fichiers relancés. `reproduire.py` relance chaque commande vers un fichier temporaire, puis compare avec le fichier
 enregistré : pour une liste d'ordres (.parquet, .csv), mêmes colonnes, mêmes lignes, valeurs numériques égales à 1e-9
@@ -14,6 +18,7 @@ HORS D'ATTEINTE. Une relance doit REFAIRE le résultat, pas le relire. Pendant c
   - le fichier enregistré et toutes ses copies dans le projet (tous les dossiers sont fouillés, donnees/ et __pycache__
     compris : mêmes octets sous n'importe quel nom, donc l'archive des tables couronnées ; ou, pour une liste d'ordres,
     même contenu dans un autre .parquet ou .csv) sont retirés de leur place, ainsi que l'historique (.git) ;
+  - les listes des autres champions gardées par la machine à boucles (rapports/boucles/champions/) aussi ;
   - ils sont gardés dans un coffre À CÔTÉ du projet, dossier au nom tiré au hasard qui n'est jamais donné à la commande. Si
     quelque chose l'ouvre quand même (même par `remettre`), cela se voit et la relance est refusée ;
   - à la fin de la commande, tous ses processus sont arrêtés, même détachés, et sa sortie est mise de côté, AVANT la
@@ -53,6 +58,7 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 TOLERANCE = 1e-9
+CHAMPIONS = Path("rapports") / "boucles" / "champions"     # copies des listes couronnées, gardées par la machine à boucles
 PREFIXE_COFFRE = ".scalpia_coffre_"
 JAMAIS_LU = 86400 * 10 ** 9                                # date de dernière lecture donnée aux fichiers du coffre : le 2 janvier 1970
 IGNORER = ("quand", "duree_s", "duree", "date", "horodatage", "temps_calcul_s")
@@ -160,6 +166,12 @@ def copies_de(fichier: Path, racine: Path) -> list[Path]:
             if pareil:
                 trouves.append(c)
     return trouves
+
+
+def _champions_gardes(racine: Path) -> list[Path]:
+    """Tous les fichiers du dossier où la machine à boucles garde les listes couronnées (fichiers cachés compris)."""
+    d = racine / CHAMPIONS
+    return sorted(c for c in d.rglob("*") if c.is_file() and not c.is_symlink()) if d.is_dir() else []
 
 
 def _nom_des_coffres(racine: Path) -> str:
@@ -389,24 +401,28 @@ def _reproduire(etape: int, delai: int, racine: Path) -> dict:
         return {"raison": "aucun champion couronné par la machine à boucles pour cette étape"}
     if champion["table"] not in [x.get("enregistre") for x in relances]:
         return {"raison": f"la liste d'ordres du champion ({champion['table']}) n'est pas parmi les fichiers relancés"}
-    if not (racine / champion["table"]).exists() or _sha(racine / champion["table"]) != champion.get("sha256"):
-        return {"raison": "la liste d'ordres du champion a changé depuis son couronnement"}
+    presente = os.path.lexists(racine / champion["table"])
+    intacte = champion["table"] if presente else champion.get("copie_table")
+    if not (intacte and (racine / intacte).is_file() and _sha(racine / intacte) == champion.get("sha256")):
+        return {"raison": "la liste d'ordres du champion a changé depuis son couronnement" if presente else
+                "la liste d'ordres du champion a disparu, et sa copie du couronnement a disparu ou changé"}
     sha_fiche = _sha(fiche)
     fichiers, tous_ecarts = [], []
     debut = _dt.datetime.now(_dt.timezone.utc)
     for x in relances:
         commande, nom = x.get("commande"), x.get("enregistre")
-        valide = isinstance(commande, str) and "{sortie}" in commande and isinstance(nom, str) and (racine / nom).is_file() \
-            and (racine / nom).resolve().is_relative_to(racine)
+        reference = intacte if nom == champion["table"] else nom
+        valide = isinstance(commande, str) and "{sortie}" in commande and isinstance(nom, str) and (racine / reference).is_file() \
+            and (racine / reference).resolve().is_relative_to(racine)
         if not valide:
             return {"raison": f"relance invalide ou fichier enregistré absent : {nom}"}
-        r = _une_relance(commande, (racine / nom).resolve(), delai, racine)
+        r = _une_relance(commande, (racine / reference).resolve(), delai, racine)
         if "raison" in r:
             return r
-        fichiers.append({"enregistre": nom, "sha256": _sha(racine / nom), "commande": commande, "n_ecarts": len(r["ecarts"]),
+        fichiers.append({"enregistre": nom, "compare_a": reference, "sha256": _sha(racine / reference), "commande": commande, "n_ecarts": len(r["ecarts"]),
                          "copies_mises_hors_d_atteinte": r["copies"], "ouvertures_du_coffre_surveillees": r["surveille"]})
         tous_ecarts += [f"{nom} : {e}" for e in r["ecarts"]]
-    if _sha(racine / champion["table"]) != champion["sha256"]:
+    if _sha(racine / intacte) != champion["sha256"]:
         return {"raison": "la liste d'ordres du champion a changé pendant la relance"}
     return {"identique": not tous_ecarts, "ecarts": tous_ecarts[:50], "n_ecarts": len(tous_ecarts), "fichiers": fichiers,
             "sha256_champion": champion["sha256"], "sha256_fiche": sha_fiche,
@@ -419,6 +435,7 @@ def _une_relance(commande: str, enregistre: Path, delai: int, racine: Path) -> d
     """Relance une commande, le fichier enregistré et ses copies hors d'atteinte ; met sa sortie de côté avant de les
     remettre, puis compare."""
     copies = copies_de(enregistre, racine)
+    copies += [c for c in _champions_gardes(racine) if c not in copies]
     with tempfile.TemporaryDirectory(prefix="scalpia_repro_") as tmp, tempfile.TemporaryDirectory(prefix="scalpia_repro_") as cote:
         sortie, gardee = Path(tmp) / ("resultat" + enregistre.suffix), Path(cote) / ("resultat" + enregistre.suffix)
         surveille = _lectures_visibles(Path(cote))

@@ -7,3 +7,5 @@
 *.feather
 *.bin
 *.tmp
+# Coffre de secours de outils/reproduire.py : fichiers retirés le temps d'une relance.
+.hors_d_atteinte/

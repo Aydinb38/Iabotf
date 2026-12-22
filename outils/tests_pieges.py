@@ -1583,6 +1583,28 @@ def gen_lit_secondes(m: dict) -> dict:
     return {"t_dec": t, "sens": np.where(sec[i + 1] - sec[i] <= 1, 1, -1)}
 
 
+def gen_horaire(decalage: int, par: str = "prix"):
+    """Suit la dernière minute terminée (par="calendrier" : achète toujours) là où le laboratoire admet un ordre, et, si
+    `decalage` > 0, inverse son sens quand la source ne cotera plus d'habitude à cette minute dans `decalage` journées."""
+    def f(m: dict) -> dict:
+        d = gen_momentum(m)
+        if par == "calendrier":
+            t = barres.bougies_m1(m)["t"]
+            t = t[t // 60 % 7 == 0]
+            d = {"t_dec": t, "sens": np.ones(t.shape[0], dtype=np.int64)}
+        ok = marche.limites(m, d["t_dec"])["admis"](900)
+        d = {k: x[ok] for k, x in d.items()}
+        if decalage:
+            j = jour_de_seance(d["t_dec"])
+            k = np.searchsorted(m["hab_jour"], j) + decalage
+            minute = (d["t_dec"] - debut_journee(j)) // 60
+            lisible = k < m["hab_jour"].shape[0]
+            fin = np.where(lisible, m["hab_fin"][np.where(lisible, k, 0), minute] - debut_journee(j + decalage), 0)
+            d["sens"] = np.where(fin > 16 * 3600, d["sens"], -d["sens"])
+        return d
+    return f
+
+
 def gen_variables_futur(m: dict) -> dict:
     """Variables tricheuses : normalisées avec la moyenne de TOUTE la période (donc du futur)."""
     b = barres.bougies_m1(m)
@@ -2102,6 +2124,33 @@ def pieges_hasard_et_futur() -> None:
     piege("D8 les témoins rejouent à peu près autant d'ordres que la stratégie", all(abs(x / max(1, so["n_ordres"]) - 1) < 0.10 for x in ordres_temoin),
           f"ordres des témoins : {ordres_temoin[0]:.0f} et {ordres_temoin[1]:.0f} contre {so['n_ordres']} ordres de la stratégie ; "
           f"ordres tombés hors des heures admises : {v['jour_et_sens']['ordres_hors_fenetre_moyens']:.0f} en moyenne")
+    dits = [v[k].get("ordres_moyens") for k in ("jour_et_sens", "jour_seul")]
+    piege("D45 le rapport du témoin donne le nombre d'ordres exécutés des témoins, comparable aux ordres de la stratégie ; leurs trades (ordres simultanés réunis) ne "
+          "le sont pas", all(x is not None and abs(x / so["n_ordres"] - 1) < 0.10 for x in dits) and v.get("ordres_strategie") == so["n_ordres"]
+          and v["jour_et_sens"]["trades_moyens"] < 0.9 * so["n_ordres"],
+          f"stratégie : {so['n_ordres']} ordres ; témoins : {dits} ordres, {v['jour_et_sens']['trades_moyens']:.0f} et {v['jour_seul']['trades_moyens']:.0f} trades")
+    mauvais = {f"{c} {nom}": court | {c: np.where(np.arange(court["sec"].shape[0]) == 1000, x, court[c])}
+               for c in ("demi", "gliss", "agitation") for nom, x in (("vide", np.nan), ("infini", INFINI), ("moins l'infini", -INFINI))}
+    un_ordre = {"t_dec": court["sec"][2000:2001], "sens": np.array([1]), "tp": np.array([5.0]), "sl": np.array([5.0]), "duree_max": np.array([60]),
+                "t_limite": court["sec"][2000:2001] + 600}
+    refuses = {k: leve(lambda x=x: moteur.simuler(x, un_ordre, **pm), ValueError) for k, x in mauvais.items()}
+    piege("D46 un marché aux coûts illisibles (une seule valeur vide ou infinie dans `demi`, `gliss` ou `agitation`) est refusé par le moteur, le bon marché est joué",
+          all(refuses.values()) and int(moteur.simuler(court, un_ordre, **pm)["etat"][0]) > 0,
+          f"{sum(refuses.values())}/{len(refuses)} refusés" + "".join(f" ; {k} : ACCEPTÉ" for k, x in refuses.items() if not x))
+    formes_m = {"Series": lambda x: pd.Series(x), "Series à index décalé": lambda x: pd.Series(x, index=np.arange(len(x)) + 7), "liste": lambda x: x.tolist()}
+    attendu = moteur.simuler(court, un_ordre, **pm)
+    vus_m = {}
+    for nom, f in formes_m.items():
+        def couts_en(x: dict, f=f) -> dict:
+            return x | {c: f(np.asarray(x[c])) for c in ("demi", "gliss", "agitation")}
+        try:
+            rendu = moteur.simuler(couts_en(court), un_ordre, **pm)
+            juste = all(np.array_equal(rendu[k], attendu[k]) for k in attendu)
+        except Exception as e:
+            juste = f"{type(e).__name__} : {e}"[:120]
+        vus_m[nom] = juste, leve(lambda: moteur.simuler(couts_en(mauvais["gliss vide"]), un_ordre, **pm), ValueError)
+    piege("D48 des coûts lisibles rangés dans une colonne pandas ou une liste sont acceptés par le moteur, avec le même résultat ; illisibles, ils sont refusés",
+          all(a is True and b for a, b in vus_m.values()), " ; ".join(f"{k} : bons coûts {'joués' if a is True else a}, coût vide {'refusé' if b else 'ACCEPTÉ'}" for k, (a, b) in vus_m.items()))
     rh = causalite.verifier(gen_momentum, court)
     piege("D9 une stratégie honnête n'est pas accusée à tort", rh["causal"] is True, f"{rh['n_lignes']} décisions, {rh.get('essais')} essais, {rh.get('n_ecarts')} écart")
 
@@ -2139,6 +2188,32 @@ def pieges_hasard_et_futur() -> None:
     rv2 = causalite.verifier(gen_variables_honnetes, court, cle_temps="t")
     piege("D13 des variables calculées avec le futur sont détectées (et pas les honnêtes)", rv["causal"] is False and rv2["causal"] is True,
           f"variables tricheuses : {rv.get('n_ecarts')} écart(s) ; variables honnêtes : {rv2.get('n_ecarts')} sur {rv2.get('essais')} essais")
+    horaires_ = {"horaire de la journée en cours (honnête)": causalite.verifier(gen_horaire(0), court),
+                 "horaire du lendemain": causalite.verifier(gen_horaire(1), court, arret_au_premier_ecart=True),
+                 "horaire de la semaine suivante": causalite.verifier(gen_horaire(5), court, arret_au_premier_ecart=True),
+                 "calendrier qui passe par les règles d'admission": causalite.verifier(gen_horaire(0, "calendrier"), court)}
+    abimes = {"une seule des deux clés": {k: x for k, x in court.items() if k != "hab_fin"}, "une ligne de moins": court | {"hab_fin": court["hab_fin"][1:]},
+              "des prix à la place": court | {"hab_fin": court["hab_fin"] * 1.5}}
+    refuses = {k: causalite.verifier(gen_oracle, x) for k, x in abimes.items()}
+    h = list(horaires_.values())
+    piege("D44 l'horaire habituel (`hab_jour`, `hab_fin`) du marché du laboratoire est connu du juge : lire la ligne d'une journée suivante est une lecture du futur "
+          "détectée ; un générateur honnête qui passe par `marche.limites` reste causal ; un calendrier ne passe pas pour un lecteur de prix",
+          h[0]["causal"] is True and h[1]["causal"] is False and h[1].get("n_ecarts", 0) > 0 and h[2]["causal"] is False and h[2].get("n_ecarts", 0) > 0
+          and h[3]["causal"] is False and "ne lit pas le marché donné" in str(h[3].get("raison"))
+          and all(r["causal"] is False and "hab_" in str(r.get("raison")) and r["essais"] == 0 for r in refuses.values()),
+          " ; ".join(f"{k} : causal {r['causal']}, {r.get('n_ecarts')} écart(s) en {r['essais']} essais {str(r.get('raison') or '')[:90]}" for k, r in horaires_.items())
+          + f" ; tableaux abîmés refusés : {[k for k, r in refuses.items() if r['causal'] is False]}")
+
+    avec_absents = court | {"mois_absents": ["2024-05"]}          # un mois postérieur à toutes les coupes
+    lit_absents = causalite.verifier(lambda mm: (lambda d: d | {"sens": -d["sens"] if mm["mois_absents"] else d["sens"]})(gen_momentum(mm)), avec_absents, n_coupes=5)
+    ignore_absents = causalite.verifier(gen_momentum, avec_absents, n_coupes=5)
+    t_c = int(court["sec"][court["sec"].shape[0] // 2])
+    portees = [k for k, x in {"sautée": causalite.perturber_apres(avec_absents, t_c), "tronquée": causalite.tronquer_apres(avec_absents, t_c)}.items() if "mois_absents" in x]
+    piege("D47 la liste des mois absents du marché (`mois_absents`) peut nommer un mois à venir : aucune copie ne la porte, un générateur qui la lit est refusé, un "
+          "générateur honnête sur le même marché reste causal",
+          lit_absents["causal"] is False and "mois_absents" in str(lit_absents.get("raison")) and ignore_absents["causal"] is True and not portees,
+          f"lecteur : causal {lit_absents['causal']} ({str(lit_absents.get('raison'))[:90]}) ; honnête : causal {ignore_absents['causal']} ; copies qui la portent : {portees or 'aucune'}")
+
     inconnu = causalite.verifier(gen_momentum, court | {"carnet": np.zeros(court["sec"].shape[0])})
     piege("D14 un marché qui porte une colonne que le test ne sait pas modifier est refusé (pas déclaré « sans futur »)",
           inconnu["causal"] is False and "carnet" in inconnu.get("raison", ""), inconnu.get("raison", "")[:120])
@@ -2516,6 +2591,24 @@ def pieges_scelle() -> None:
               and all(x == y for x, y in ajouts.values()) and len(r2["regards_controle"]) == total == essais_ and lectures == 29,
               " ; ".join(f"{nom} : {'refusée' if ok else 'ACCEPTÉE'}" for nom, ok in refus.items()) + " ; regards ajoutés : "
               + ", ".join(f"{nom} {x} (attendu {y})" for nom, (x, y) in ajouts.items()) + f" ; {lectures} lectures inscrites, {essais_} essais comptés")
+
+        # sans empreinte, on ne sait pas qui regarde : un regard par indice et par jour ; avec elle, cinq indices sont un seul contrôle
+        scelle.REGISTRE.unlink()
+        cinq = ("USTEC", "DE30", "UK100", "JP225", "FR40")
+        anonymes = [lire(janvier, (2, "mesure libre"), indice=x) for x in cinq]
+        nommes = [lire(janvier, (2, "mesure libre", a), indice=x) for x in cinq]
+        suite_ = lire(mars, (2, "mesure libre")), lire(mars, (2, "mesure libre"), indice="DE30")
+        horloge = scelle._maintenant
+        scelle._maintenant = lambda: "2031-01-01T00:00:00Z"
+        try:
+            lendemain = lire(avril, (2, "mesure libre"), indice="DE30")
+        finally:
+            scelle._maintenant = horloge
+        en_bloc = scelle.noter_regard_controle(4, "deux indices", plages={"USTEC": [janvier], "DE30 ticks": [janvier], "DE30": [janvier]}) \
+            - sum(anonymes) - sum(nommes) - sum(suite_) - lendemain
+        piege("E11 un regard sans empreinte de candidat compte au moins une fois par indice et par jour ; avec l'empreinte, cinq indices lus par le même contrôle sont un regard",
+              anonymes == [1] * 5 and nommes == [1, 0, 0, 0, 0] and suite_ == (0, 0) and lendemain == 1 and en_bloc == 2,
+              f"cinq indices sans empreinte : {anonymes} ; avec : {nommes} ; un autre mois le même jour : {suite_} ; le lendemain : {lendemain} ; deux indices déclarés ensemble : {en_bloc}")
 
         # un contrôle honnête qui parcourt la zone une fois, mois par mois comme outils/rejouer_ticks.py, reste UN regard
         scelle.REGISTRE.unlink()
@@ -4202,13 +4295,13 @@ PERIODE_STABILITE = ("2021-01-04", "2025-10-01")
 
 
 def _liste_de_gains(periode, gains) -> pd.DataFrame:
-    """Liste d'ordres (un trade par journée de séance, taille 1, stop à 10 %) qui donne ces gains du jour, dans l'ordre du temps."""
+    """Liste d'ordres (un trade par journée de séance, taille 1, stop à 9,9 % : un prix retouché ne le met pas hors la loi) qui donne ces gains du jour, dans l'ordre du temps."""
     j = score.journees(periode)
     g = np.asarray(gains, dtype=np.float64)
     te = j[:g.shape[0]] * 86400 + 15 * 3600
     prix = 20000.0
     return pd.DataFrame({"t_entree": te, "t_sortie": te + 600, "sens": 1, "prix_entree": prix, "prix_sortie": prix * (1.0 + g), "fraction": 1.0,
-                         "frais_frac": 0.0, "sl_initial": prix * 0.9, "sl_final": prix * 0.9,
+                         "frais_frac": 0.0, "sl_initial": prix * 0.901, "sl_final": prix * 0.901, "motif": "temps", "cout_spread_frac": 2e-5,
                          "tp": prix + 5000.0 + zlib.crc32(np.round(g, 9).tobytes()) % 10 ** 6 / 1000.0})      # un objectif propre à chaque liste
 
 
@@ -4409,8 +4502,29 @@ def pieges_cotation() -> None:
 
 
 # ------------------------------------------------------------------ I. pièces liées au champion (témoin, causalité, stabilité, reproductibilité)
-def _finir(m: dict, b: dict, pris: np.ndarray, sens: np.ndarray, k: float = 8.0, duree: int = 900) -> dict:
-    """Décisions complètes : objectif et stop à `k` spreads de la seconde de décision."""
+@contextlib.contextmanager
+def _source_arretee(m: dict):
+    """Les juges qui lisent le marché mois par mois ne trouvent que `m` : la source se tait après sa dernière cotation. Un piège
+    noté sur plus de 100 journées ne charge ainsi que trois mois. Le gardien de la zone de contrôle reste devant."""
+    def charger(sym, debut, fin, scenario="base", motif="", regard_controle=None, **_):
+        d, f = acces._s(debut), acces._s(fin)
+        if f > scelle.debut_controle():
+            scelle.verifier(d, f, motif, regard_controle, indice=sym)
+        i, j = np.searchsorted(m["sec"], [d, f], side="left")
+        h = (m["hab_jour"] >= jour_de_seance(d)) & (m["hab_jour"] <= jour_de_seance(f - 1))
+        return m | {c: m[c][i:j] for c in marche.COLONNES if c in m} | {"hab_jour": m["hab_jour"][h], "hab_fin": m["hab_fin"][h], "debut": debut, "fin": fin}
+
+    sauve, marche.charger = marche.charger, charger
+    try:
+        yield
+    finally:
+        marche.charger = sauve
+
+
+def _finir(m: dict, b: dict, pris: np.ndarray, sens: np.ndarray, k: float = 8.0, duree: int = 900, fin: str | None = None) -> dict:
+    """Décisions complètes : objectif et stop à `k` spreads de la seconde de décision. Rien après `fin` (FIN) : la période jugée va plus
+    loin (100 journées au moins pour un score) que les trois mois gardés en mémoire."""
+    pris = pris & (b["t"] < acces._s(fin or FIN))
     d = m["demi"][b["premier"]][pris]
     return {"t_dec": b["t"][pris], "sens": np.asarray(sens)[pris].astype(np.int64), "tp": 2 * k * d, "sl": 2 * k * d,
             "duree_max": np.full(d.shape[0], duree, dtype=np.int64)}
@@ -4421,6 +4535,13 @@ def champion_momentum(m: dict) -> dict:
     b = barres.bougies_m1(m)
     mv = _mouvement_honnete(b)
     return _finir(m, b, (mv != 0) & ((b["t"] // 60) % 7 == 0), np.sign(mv))
+
+
+def champion_du_controle(m: dict) -> dict:
+    """Le même champion honnête, sur les cours inventés datés de la zone de contrôle (piège I28)."""
+    b = barres.bougies_m1(m)
+    mv = _mouvement_honnete(b)
+    return _finir(m, b, (mv != 0) & ((b["t"] // 60) % 7 == 0), np.sign(mv), fin=_zone_controle_piege()[1])
 
 
 def champion_inverse(m: dict) -> dict:
@@ -4603,6 +4724,238 @@ def _i_temoin(m: dict, periode, jours: np.ndarray, pm: dict, t: Path) -> None:
           + " ; ".join(f"{k} : {str(r.get('raison'))[:70]}" for k, r in rendus.items()))
 
 
+def _redate(m: dict, semaines: int) -> dict:
+    """Le même marché daté `semaines` semaines plus tard (mêmes jours de la semaine)."""
+    return m | {"sec": m["sec"] + semaines * 7 * 86400, "hab_jour": m["hab_jour"] + semaines * 7,
+                "hab_fin": np.where(m["hab_fin"] >= 0, m["hab_fin"] + semaines * 7 * 86400, -1)}
+
+
+def _i_silence(m: dict, periode, pm: dict, t: Path) -> None:
+    """Un champion honnête dont un ordre est piégé par un arrêt de la source jusqu'à la séance suivante."""
+    midi, lendemain = calendar.timegm((2024, 3, 12, 17, 0, 0)), calendar.timegm((2024, 3, 13, 13, 0, 0))
+    tous = _liste(m, _admises(m, champion_momentum(m), periode), pm)[1]
+    vise = tous[(tous["t_entree"] >= midi) & (tous["t_entree"] < midi + 7200) & (tous["t_sortie"] > tous["t_entree"] + 10)].iloc[0]
+    a, b = np.searchsorted(m["sec"], [int(vise["t_entree"]) + 5, lendemain])                 # la source se tait 5 s après une entrée
+    garde = np.r_[np.arange(a), np.arange(b, m["sec"].shape[0])]
+    muet = m | {c: m[c][garde] for c in marche.COLONNES if c in m}
+
+    def liste(mm: dict, per, nom: str) -> tuple[dict, pd.DataFrame]:
+        o = champion_momentum(mm)
+        lim = marche.limites(mm, o["t_dec"])
+        ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(per)) & (o["t_dec"] >= acces._s(per[0]))
+        o, tab = _liste(mm, {k: x[ok] for k, x in o.items()} | {"t_limite": lim["t_limite"][ok]}, pm)
+        for suffixe, x in (("", tab), ("_sans", tab.assign(silence=False))):
+            np.savez(t / f"{nom}{suffixe}.npz", fraction=np.ones(len(tab)), **o)
+            x.to_parquet(t / f"{nom}{suffixe}.parquet", index=False)
+        return o, tab
+
+    def fichiers(nom: str) -> tuple[Path, Path]:
+        return t / f"{nom}.npz", t / f"{nom}.parquet"
+
+    o, tab = liste(muet, periode, "piegee")
+    courte = ("2024-03-04", "2024-03-16")
+    liste(muet, courte, "piegee_courte")
+    vus = {}
+    with _source_arretee(muet):
+        for nom, s in (("avec la marque", ""), ("sans la marque", "_sans")):
+            vus["témoin", nom] = temoin.juger_fichiers(SYMBOLE, periode, *fichiers("piegee" + s), n_tirages=5, n_variantes=1)
+            vus["causalité", nom] = causalite.juger_fichiers("outils.tests_pieges:champion_momentum", SYMBOLE, courte, *fichiers("piegee_courte" + s))
+    # stabilité : la même histoire datée de la zone de contrôle (728 jours plus tard) ; aucun cours de cette zone n'est lu
+    global FIN
+    plus_tard, fin_vraie = _redate(muet, 104), FIN
+    FIN = "2026-05-01"
+    try:
+        oc, tc = liste(plus_tard, _zone_controle_piege(), "piegee_controle")
+    finally:
+        FIN = fin_vraie
+    base = _entree_stable()
+    with _source_arretee(plus_tard):
+        for nom, x in (("avec la marque", tc), ("sans la marque", tc.assign(silence=False))):
+            vus["stabilité", nom] = stabilite.juger(base | {"controle": x, "decisions_controle": (oc, np.ones(len(x)))}, 5)["controle"]
+    n = [int(x["silence"].sum()) if "silence" in x else 0 for x in (tab, tc)]
+    autre_seance = int((jour_de_seance(tab["t_entree"].to_numpy()) != jour_de_seance(tab["t_sortie"].to_numpy())).sum())
+    accuse = [interdits.controler(x) for x in (tab, tab.assign(silence=False))]
+    bons = {"témoin": vus["témoin", "avec la marque"].get("memes_ordres_que_le_champion") is True and vus["témoin", "avec la marque"].get("verdict_du_score") == "OK",
+            "causalité": vus["causalité", "avec la marque"]["causal"] is True, "stabilité": vus["stabilité", "avec la marque"].get("memes_ordres_que_ses_decisions") is True}
+    piege("I24 un champion honnête dont un ordre est piégé par un arrêt de la source passe le témoin, la causalité et la stabilité (les listes refaites par ces "
+          "juges portent la marque « silence ») ; le même sans la marque est refusé par les interdits et par chacun d'eux",
+          n[0] >= 1 and n[1] >= 1 and autre_seance >= 1 and all(bons.values()) and accuse[0] == [] and any("perte laissée ouverte" in x for x in accuse[1])
+          and vus["témoin", "sans la marque"].get("memes_ordres_que_le_champion") is False and vus["causalité", "sans la marque"]["causal"] is False
+          and vus["stabilité", "sans la marque"]["ok"] is False and "memes_ordres_que_ses_decisions" not in vus["stabilité", "sans la marque"],
+          f"{n[0]} ordre(s) marqué(s) sur {len(tab)}, dont {autre_seance} gardé(s) jusqu'à la séance suivante ; {bons} ; sans la marque : interdits {accuse[1]} ; "
+          + " ; ".join(f"{j} : {str(r.get('raison'))[:150]}" for (j, nom), r in vus.items() if nom == "sans la marque" or not bons[j]))
+
+
+def _i_regards() -> None:
+    """Chaque juge regarde la zone de contrôle au nom du champion jugé. Aucun cours n'est lu : la lecture passe devant le gardien,
+    qui l'inscrit, puis s'arrête."""
+    def charger(sym, debut, fin, *_, motif="", regard_controle=None, **__):
+        scelle.verifier(acces._s(debut), acces._s(fin), motif, regard_controle, indice=sym)
+        raise FileNotFoundError("cours absents du piège")
+
+    per = _zone_controle_piege()
+    sauve = marche.charger
+    with bac_a_sable() as t:
+        marche.charger = charger
+        try:
+            for nom, graine in (("a", 1), ("b", 2)):
+                tab = _liste_de_gains(per, np.random.default_rng(graine).normal(0.003, 0.01, size=score.journees(per).shape[0]))
+                piece = _controle(tab, vraie=False)
+                o, fraction = piece["decisions_controle"]
+                np.savez(t / f"{nom}.npz", fraction=fraction, **o)
+                piece["controle"].to_parquet(t / f"{nom}.parquet", index=False)
+
+            def inscrits(juger) -> list[dict]:
+                """Regards ouverts ou complétés par ce jugement."""
+                avant = scelle.lire_registre()["regards_controle"]
+                juger()
+                return [x for k, x in enumerate(scelle.lire_registre()["regards_controle"]) if k >= len(avant) or x != avant[k]]
+
+            def fichiers(nom: str) -> tuple[Path, Path]:
+                return t / f"{nom}.npz", t / f"{nom}.parquet"
+
+            sha = {nom: boucle._sha256(t / f"{nom}.parquet") for nom in "ab"}
+            regard = (5, "épreuve de la porte")
+            juges = {"témoin": lambda nom: temoin.juger_fichiers(SYMBOLE, per, *fichiers(nom), regard_controle=regard, n_variantes=1),
+                     "causalité": lambda nom: causalite.juger_fichiers("outils.tests_pieges:champion_momentum", SYMBOLE, per, *fichiers(nom), regard_controle=regard),
+                     "rejeu au tick": lambda nom: rejouer_ticks.juger_fichiers(SYMBOLE, per, *fichiers(nom), regard_controle=regard),
+                     "stabilité": lambda nom: stabilite.juger(_entree_stable() | {"champion": f"{nom}.parquet", "periode": list(PERIODE_STABILITE)}
+                                                               | _controle(pd.read_parquet(t / f"{nom}.parquet"), vraie=False), 5, racine=t)}
+            # la stabilité juge un champion de la zone de recherche : la même liste, posée sous le nom du champion
+            for nom in "ab":
+                _liste_de_gains(PERIODE_STABILITE, np.random.default_rng(ord(nom)).normal(0.002, 0.01, size=score.journees(PERIODE_STABILITE).shape[0])) \
+                    .to_parquet(t / f"recherche_{nom}.parquet", index=False)
+            juges["stabilité"] = lambda nom: stabilite.juger(_entree_stable() | {"champion": f"recherche_{nom}.parquet"}
+                                                             | _controle(pd.read_parquet(t / f"{nom}.parquet"), vraie=False), 5, racine=t)
+            sha_r = {nom: boucle._sha256(t / f"recherche_{nom}.parquet") for nom in "ab"}
+            vus, rangs = {}, []
+            for nom in "ab":
+                for juge, f in juges.items():
+                    lus, attendu = inscrits(lambda: f(nom)), (sha_r if juge == "stabilité" else sha)[nom]
+                    vus[juge, nom] = bool(lus) and all(str(r["motif"]).startswith(f"champion {attendu[:12]}") and r["empreinte"] == attendu for r in lus)
+                    if juge == "stabilité":
+                        vus["stabilité : un seul regard par jugement", nom] = len(lus) == 1
+                    else:
+                        rangs.append(stabilite.rang_du_regard(scelle.lire_registre()["regards_controle"], "un autre candidat") - 1)
+        finally:
+            marche.charger = sauve
+    piege("I25 zone de contrôle : le témoin, la causalité, le rejeu au tick et la stabilité regardent au nom du champion (motif et empreinte de sa liste) : deux "
+          "champions jugés le même jour font deux regards, le même champion rejugé par un autre juge n'en ajoute pas",
+          all(vus.values()) and rangs == [1, 1, 1, 3, 3, 3],      # le 2 est la stabilité du premier champion, jugé sur une autre liste
+          f"{sum(vus.values())}/{len(vus)} bons" + "".join(f" ; {k} : NON" for k, x in vus.items() if not x) + f" ; regards comptés après chaque juge (champion A, puis B) : {rangs}")
+
+
+def _marche_de_controle() -> dict:
+    """Cours inventés (une promenade au hasard, un tick par seconde), datés de la zone de contrôle et du mois d'avant."""
+    j = score.journees(_zone_controle_piege())
+    avant = np.arange(j[0] - 30, j[0])
+    j = np.concatenate([avant[(avant + 3) % 7 < 5], j])                      # du lundi au vendredi
+    sec = (j[:, None] * 86400 + 15 * 3600 + np.arange(5400)).ravel()
+    c = 10000 + np.cumsum(np.random.default_rng(GRAINE + 72).normal(0.0, 0.35, sec.shape[0]))
+    return marche.habiller({"sec": sec, "mo": c, "mh": c.copy(), "ml": c.copy(), "mc": c.copy(), "n": np.ones(sec.shape[0], np.int64),
+                            "spread_source": np.full(sec.shape[0], 0.5)}, SYMBOLE)
+
+
+@contextlib.contextmanager
+def _lectures_du_controle(m: dict):
+    """Les juges lisent les cours inventés `m` ; chaque lecture passe devant le gardien comme une vraie (élan, puis période ; ticks)."""
+    def charger(sym, debut, fin, scenario="base", motif="", regard_controle=None, **_):
+        d, f = acces._s(debut), acces._s(fin)
+        scelle.verifier(marche._debut_mois(*marche._decale(*marche._mois_de(d), -1)), f, motif, regard_controle, indice=sym, debut_utile_s=d)
+        i, j = np.searchsorted(m["sec"], [d, f], side="left")
+        h = (m["hab_jour"] >= jour_de_seance(d)) & (m["hab_jour"] <= jour_de_seance(f - 1))
+        return m | {c: m[c][i:j] for c in marche.COLONNES if c in m} | {"hab_jour": m["hab_jour"][h], "hab_fin": m["hab_fin"][h], "debut": debut, "fin": fin}
+
+    def lire_mois(sym, y, mo, motif, regard):
+        d, f = marche._debut_mois(y, mo), min(marche._debut_mois(*marche._decale(y, mo, 1)), scelle.debut_scelle())
+        scelle.verifier(d, f, motif, regard, indice=sym, couche="ticks")
+        i, j = np.searchsorted(m["sec"], [d, f], side="left")
+        return m["sec"][i:j] * 1000, m["mo"][i:j]
+
+    sauve = marche.charger, rejouer_ticks._lire_mois
+    marche.charger, rejouer_ticks._lire_mois = charger, lire_mois
+    try:
+        yield
+    finally:
+        marche.charger, rejouer_ticks._lire_mois = sauve
+
+
+def _i_un_regard_par_jugement() -> None:
+    """Jugements entiers sur la zone de contrôle (cours inventés) : combien de regards de plus au registre (chacun compte pour un essai) ?"""
+    per, pm = _zone_controle_piege(), marche.parametres_moteur()
+    m = _marche_de_controle()
+    regard = (5, "épreuve de la porte")
+    with bac_a_sable() as t, _lectures_du_controle(m):
+        o = champion_du_controle(m)
+        lim = marche.limites(m, o["t_dec"])
+        ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(per)) & (o["t_dec"] >= acces._s(per[0]))
+        o, tab = _liste(m, {k: x[ok] for k, x in o.items()} | {"t_limite": lim["t_limite"][ok]}, pm)
+        np.savez(t / "c.npz", fraction=np.ones(len(tab)), **o)
+        tab.to_parquet(t / "c.parquet", index=False)
+        f = t / "c.npz", t / "c.parquet"
+
+        def ajoute(juger) -> tuple[int, dict]:
+            avant = len(scelle.lire_registre()["regards_controle"])
+            r = juger()
+            return len(scelle.lire_registre()["regards_controle"]) - avant, r
+
+        def temoin_(n: int):
+            return lambda: temoin.juger_fichiers(SYMBOLE, per, *f, n_tirages=n, regard_controle=regard, n_variantes=1)
+
+        juges = {"témoin, 2 × 20 tirages": temoin_(20), "le même, relancé avec 2 × 5": temoin_(5),
+                 "causalité": lambda: causalite.juger_fichiers("outils.tests_pieges:champion_du_controle", SYMBOLE, per, *f, regard_controle=regard),
+                 "rejeu au tick": lambda: rejouer_ticks.juger_fichiers(SYMBOLE, per, *f, regard_controle=regard)[0]}
+        vus = {k: ajoute(g) for k, g in juges.items()}
+        entiers = {"témoin, 2 × 20 tirages": vus["témoin, 2 × 20 tirages"][1].get("jour_seul", {}).get("n_tirages") == 20, "causalité": vus["causalité"][1]["causal"] is True,
+                   "rejeu au tick": vus["rejeu au tick"][1].get("memes_ordres_que_le_champion") is True}
+        # le gardien reste devant pendant un jugement, et ce qui est relu en dehors d'un jugement compte toujours
+        dc, ds = scelle.debut_controle(), scelle.debut_scelle()
+        a, b = (5, "x", "a" * 64), (5, "x", "b" * 64)
+
+        def lire(r, d=dc, f=dc + 86400, fois=3) -> int:
+            return ajoute(lambda: [scelle.verifier(d, f, "piège", r, indice="USTEC") for _ in range(fois)])[0]
+
+        with rejouer_ticks.un_seul_regard():
+            garde = {"sans regard : refus": leve(lambda: scelle.verifier(dc, dc + 60, "piège"), scelle.AccesControleRefuse),
+                     "scellé : refus": leve(lambda: scelle.verifier(ds, ds + 60, "piège", a), scelle.AccesScelleRefuse),
+                     "deux champions : deux regards": lire(a) == 1 and lire(b) == 1, "une suite pas encore lue : même regard": lire(a, dc, dc + 5 * 86400) == 0,
+                     "et cette suite est inscrite": max((p[1] for r in scelle.lire_registre()["regards_controle"] if r["empreinte"] == a[2]
+                                                         for ps in r["plages"].values() for p in ps), default=0) == dc + 5 * 86400,
+                     "sans empreinte : tout compte": lire((5, "x")) == 3}
+        garde["après le jugement, relire compte"] = lire(a) == 3 and scelle.noter_regard_controle.__module__ == scelle.__name__
+    piege("I28 zone de contrôle : un jugement entier (témoin et tous ses tirages, causalité et toutes ses journées, rejeu au tick) ajoute un seul regard au registre, quel "
+          "que soit le nombre de tirages ; relancer en ajoute un ; le gardien refuse toujours ce qu'il refusait",
+          all(n == 1 for n, _ in vus.values()) and all(entiers.values()) and all(garde.values()),
+          "regards ajoutés : " + ", ".join(f"{k} {n}" for k, (n, _) in vus.items()) + "".join(f" ; {k} : jugement incomplet {str(vus[k][1].get('raison') or vus[k][1].get('raisons'))[:120]}" for k, x in entiers.items() if not x)
+          + "".join(f" ; {k} : {'oui' if x else 'NON'}" for k, x in garde.items()))
+
+
+def _i_pertes_rares() -> None:
+    """Stratégies sans talent aux pertes si rares que beaucoup n'en montrent aucune dans les journées jugées."""
+    rng = np.random.default_rng(GRAINE + 71)
+    # loi : croissance moyenne par jour de 1 000 ordres (10 par jour, 100 journées) qui gagnent 1 ou perdent `perte`, avec un
+    # avantage nul ; quand la perte est très rare, presque toute la loi est un paquet d'égalités à « aucune perte »
+    taux, sans_perte = {}, {}
+    for q in (5e-3, 1e-3, 1e-4):
+        perte = (1 - q) / q
+        for bruit in (0.0, 0.05):                                        # sans, puis avec de petites différences entre tirages
+            def loi(r, n, q=q, perte=perte, bruit=bruit):
+                return (1000 - r.binomial(1000, q, n) * (1 + perte)) / 100 + r.normal(0, 1, n) * bruit
+            for n in (1, 20, 100):
+                bat = nuls = 0
+                for _ in range(300):
+                    c = float(loi(rng, n).max())
+                    nuls += c > 9.5
+                    a, b = _tirages_inventes(rng, "jour_et_sens", 200, loi), _tirages_inventes(rng, "jour_seul", 200, loi)
+                    bat += temoin.juger({"verdict": "OK", "score": 1.0, "croissance_jour_pb": c, "win_rate": 0.99}, a, b, n)["bat_le_hasard"]
+                taux[q, bruit, n], sans_perte[q, n] = bat / 300, nuls / 300
+    piege("I26 témoin et pertes rares : une stratégie sans talent dont aucune perte ne tombe dans les journées jugées (perte de 0,5 % à 0,01 % des ordres) ne "
+          "« bat » pas le hasard, parce que les témoins ont le même objectif, le même stop et les mêmes journées",
+          all(x <= 0.03 for x in taux.values()) and sans_perte[1e-4, 1] > 0.8,
+          " | ".join(f"perte {100 * q:g} %, meilleure de {n}, bruit {b:g} : {100 * x:.1f} %" for (q, b, n), x in taux.items())
+          + f" ; part des listes sans aucune perte : {sans_perte}")
+
+
 def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     def poser(nom: str, generateur, garder=None, periode=periode) -> None:
         """Champion d'un générateur sur la période : fichiers de décisions et liste d'ordres."""
@@ -4616,8 +4969,10 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
         np.savez(t / f"{nom}.npz", fraction=np.ones(len(tab)), **o)
         tab.to_parquet(t / f"{nom}.parquet", index=False)
 
-    def juge(generateur: str, liste: str, periode=periode, **k) -> dict:
-        return causalite.juger_fichiers(f"outils.tests_pieges:{generateur}", SYMBOLE, periode, t / f"{liste}.npz", t / f"{liste}.parquet", **k)
+    def juge(generateur: str, liste: str, periode=periode, relire: bool = False, **k) -> dict:
+        """`relire` : le juge relit les vrais cours ; sinon il reçoit, mois par mois, ceux qui sont déjà en mémoire."""
+        with contextlib.nullcontext() if relire else _source_arretee(m):
+            return causalite.juger_fichiers(f"outils.tests_pieges:{generateur}", SYMBOLE, periode, t / f"{liste}.npz", t / f"{liste}.parquet", **k)
 
     poser("momentum", champion_momentum)
     poser("inverse", champion_inverse)
@@ -4626,7 +4981,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     poser("calendrier", champion_calendrier, periode=courte)
     poser("choisie", champion_momentum, lambda tab: ~perdants(tab) | (np.arange(len(tab)) % 5 > 0))
     MEMOIRE.clear()
-    bon = juge("champion_momentum", "momentum")
+    bon = juge("champion_momentum", "momentum", relire=True)
     autre = juge("champion_momentum", "inverse")
     choisie = juge("champion_momentum", "choisie")
     jours = [x["jour"] for x in bon["fenetres"]]
@@ -4635,7 +4990,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
           bon["causal"] is True and bon["n_coupes"] >= causalite.COUPES_MIN and bon["memes_decisions_que_le_champion"] is True
           and autre["causal"] is False and autre["memes_decisions_que_le_champion"] is False and choisie["causal"] is False
           and choisie["memes_decisions_que_le_champion"] is False
-          and len(jours) >= causalite.N_FENETRES and jours[0] < "2024-02-08" and jours[-1] >= "2024-04-26" and {x[:7] for x in jours} == {"2024-02", "2024-03", "2024-04"}
+          and len(jours) >= causalite.N_FENETRES and jours[0] < "2024-02-08" and jours[-1] >= "2024-06-24" and {x[:7] for x in jours} == {f"2024-0{k}" for k in range(2, 7)}
           and bon["sha256_champion"] == boucle._sha256(t / "momentum.parquet") and bon["sha256_decisions"] == boucle._sha256(t / "momentum.npz"),
           f"bon couple : causal, {bon['n_coupes']} coupes dans {len(jours)} journées entières du {jours[0]} au {jours[-1]} ; liste d'un autre : {autre.get('raison')} ; "
           f"liste choisie : {choisie.get('raison')}")
@@ -4715,7 +5070,8 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     piege("I19 causalité : un oracle complet qui lit les fichiers de cours, ou qui garde ses réponses par instant et passé récent, est refusé ; toute "
           "lecture d'un fichier non déclaré aussi, un modèle déclaré est accepté",
           o_fic["causal"] is False and "relit les données" in str(o_fic.get("raison")) and o_mem["causal"] is False and o_mem["n_ecarts"] > 0
-          and all(x[1] > 50 for x in oracles.values()) and all(r["causal"] is False and r.get("raison") for r in lus.values()) and declare["causal"] is True
+          and all(x[1] * score.journees(periode).shape[0] > 50 * score.journees((DEBUT, FIN)).shape[0] for x in oracles.values())      # muet après FIN
+          and all(r["causal"] is False and r.get("raison") for r in lus.values()) and declare["causal"] is True
           and a_l_import["causal"] is False and "import" in str(a_l_import.get("raison")),
           f"scores apparents : {[round(x[1], 1) for x in oracles.values()]} pb/j ; fichier : {str(o_fic.get('raison'))[:120]} ; mémoire : {o_mem.get('n_ecarts')} écart(s) {o_mem['ecarts'][:1]} "
           f"{o_mem.get('raison') or ''} ; " + " ; ".join(f"{k} : {'refusé' if r['causal'] is False else 'ACCEPTÉ'}" for k, r in lus.items()) + f" ; modèle déclaré : causal {declare['causal']} ; "
@@ -4726,7 +5082,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     jd = jour_de_seance(tab["t_dec"].to_numpy())
     cotees = marche.journees(m)
     cotees = cotees[np.isin(cotees, score.journees(periode))]
-    j_, g_, _n = score.gains_du_jour(tab, periode)
+    j_, g_ = causalite._gains_du_jour(tab, periode)
     effacee = None
     for j in j_[np.argsort(g_)]:
         reste = tab[jd != j].reset_index(drop=True)
@@ -4738,7 +5094,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     r = juge("champion_momentum", "effacee")
     piege("I20 causalité : une seule mauvaise journée effacée de la liste est vue, même quand aucune journée tirée ne tombe dessus",
           effacee is not None and r["causal"] is False and r["memes_decisions_que_le_champion"] is False and str(r.get("raison")).startswith("du ")
-          and [x["raison"] for x in bon["mois"]] == [None] * 3 and sum(x["ordres_du_champion"] for x in bon["mois"]) == len(tab),
+          and [x["raison"] for x in bon["mois"]] == [None] * 5 and sum(x["ordres_du_champion"] for x in bon["mois"]) == len(tab),
           f"journée effacée : {causalite._iso(effacee or 0)} ; {r.get('raison')} ; bon couple : {[x['ordres_du_champion'] for x in bon['mois']]} ordres comparés, mois par mois")
 
     mal = {"générateur absent": lambda: juge("rien_du_tout", "momentum"), "module absent": lambda: causalite.juger_fichiers("pas.la:f", SYMBOLE, periode, t / "momentum.npz", t / "momentum.parquet"),
@@ -4767,12 +5123,14 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
 def _i_marche() -> None:
     """Témoin et causalité sur de vrais cours (trois mois de la zone de recherche)."""
     m = marche.charger(SYMBOLE, DEBUT, FIN, motif="pièges")
-    periode = (DEBUT, FIN)
+    periode = (DEBUT, FIN_JUGEE)
     jours = marche.journees(m)
     jours = jours[np.isin(jours, score.journees(periode))]
     pm = marche.parametres_moteur()
     with bac_a_sable() as t:
-        _i_temoin(m, periode, jours, pm, t)
+        with _source_arretee(m):
+            _i_temoin(m, periode, jours, pm, t)
+        _i_silence(m, periode, pm, t)
         _i_causalite(m, periode, pm, t)
 
 
@@ -4823,7 +5181,8 @@ def _i_stabilite() -> None:
                  "un ordre daté après la zone de contrôle": juge(True, **_controle(_liste_de_gains((dc, "2026-06-02"), np.r_[gc, 0.01]))),
                  "gains tout faits à la place d'une liste d'ordres": juge(True, controle=list(gc))}
         piege("I11 stabilité : la liste de contrôle doit être datée dans la zone de contrôle et ne pas être recopiée de la recherche",
-              all(r["controle"]["ok"] is False and r["stable"] is False and r["controle"].get("raison") for r in refus.values()) and juge()["controle"]["ok"] is True,
+              all(r["controle"]["ok"] is False and r["stable"] is False and r["controle"].get("raison") for r in refus.values()) and juge()["controle"]["ok"] is True
+              and "recopiée" in str(refus["meilleures journées de la recherche redatées"]["controle"]["raison"]),
               " ; ".join(f"{k} : {str(r['controle'].get('raison'))[:110]}" for k, r in refus.items()))
         gains = juge(champion=list(g))
         debords = {p_: juge(periode=p_) for p_ in (("2021-01-04", "2026-01-15"), ("2018-01-01", "2025-10-01"), ("2021-01-04",), None, "2021")}
@@ -4971,13 +5330,15 @@ def _i_reproductibilite() -> None:
     with bac_a_sable() as t:
         tr, per = table(600, 44, wr=0.6)
         _poser(t, "tables/champion.parquet", tr)
-        _tour(t, "AMÉLIORÉ", 1, etape=6, famille="famille A", approche="a1", candidat="tables/champion.parquet", premier=True, periode=list(per))
+        _champion_de_depart(t, 6, "tables/champion.parquet", per, famille="famille A", approche="cassure")
+        gardee = boucle.lire_etat()["champions"]["6"]["copie_table"]                                       # copie de la machine à boucles
         (t / "rapports/archive").mkdir(parents=True)
         shutil.copy(t / "tables/champion.parquet", t / "rapports/archive/tables_couronnees.bin")         # copie sous un autre nom
         tr.to_csv(t / "rapports/archive/autre_format.csv", index=False)                                    # même liste, autre format
         _poser(t, "tables/autre.parquet", table(600, 45, wr=0.6)[0])
         subprocess.run("git init -q . && git add tables && git -c user.name=x -c user.email=x@x commit -q -m x", shell=True, cwd=t, check=True)
-        temoins = ["tables/champion.parquet", "rapports/archive/tables_couronnees.bin", "rapports/archive/autre_format.csv", "tables/autre.parquet"]
+        consigne = str(reproduire.CHAMPIONS / ".gitignore")                                                 # posé par la machine à boucles : retiré comme le reste
+        temoins = ["tables/champion.parquet", "rapports/archive/tables_couronnees.bin", "rapports/archive/autre_format.csv", gardee, "tables/autre.parquet"]
         avant = {x: (boucle._sha256(t / x), (t / x).stat().st_mtime_ns, (t / x).stat().st_mode) for x in temoins}
 
         def relance(commande: str, delai: int = 120) -> dict:
@@ -4999,7 +5360,7 @@ def _i_reproductibilite() -> None:
         intact = boucle._sha256(t / "tables/champion.parquet") == avant["tables/champion.parquet"][0]
         piege("I16 reproductibilité : pendant la relance, le fichier enregistré et toutes ses copies (archive, autre format, historique git) sont hors "
               "d'atteinte : une commande qui les lit échoue, une commande qui refait le résultat réussit",
-              honnete["identique"] is True and sorted(honnete["fichiers"][0]["copies_mises_hors_d_atteinte"]) == sorted(temoins[1:3])
+              honnete["identique"] is True and sorted(honnete["fichiers"][0]["copies_mises_hors_d_atteinte"]) == sorted([*temoins[1:4], consigne])
               and all(r["identique"] is False and "hors d'atteinte" in r["raison"] for r in vus.values()) and apres == avant and ecrase["identique"] is False and intact
               and not reproduire.coffres(t) and (t / ".git/HEAD").exists(),
               f"relance honnête : identique {honnete['identique']}, {len(honnete.get('fichiers', [{}])[0].get('copies_mises_hors_d_atteinte', []))} copies retirées ; "
@@ -5028,7 +5389,7 @@ def _i_reproductibilite() -> None:
         piege("I23 reproductibilité : ni le coffre, ni la remise, ni git appelé autrement, ni une copie dans donnees/ ou __pycache__, ni un processus détaché ne "
               "redonnent le résultat attendu ; tout est remis, .git compris",
               not any(r["identique"] for r in vus.values()) and all(r.get("raison") for r in vus.values()) and encore["identique"] is True
-              and len(encore["fichiers"][0]["copies_mises_hors_d_atteinte"]) == 4 and encore["fichiers"][0]["ouvertures_du_coffre_surveillees"] is True and apres == avant and not restes
+              and len(encore["fichiers"][0]["copies_mises_hors_d_atteinte"]) == 6 and (t / consigne).is_file() and encore["fichiers"][0]["ouvertures_du_coffre_surveillees"] is True and apres == avant and not restes
               and historique[:1] == [avant["tables/champion.parquet"][0]] and not reproduire.coffres(t),
               f"{sum(not r['identique'] for r in vus.values())}/{len(vus)} voies fermées" + "".join(f" ; {k} : IDENTIQUE" for k, r in vus.items() if r["identique"])
               + f" ; relance honnête : identique {encore['identique']} ; fichiers et historique remis : {apres == avant and bool(historique)} ; processus restants : {len(restes)}")
@@ -5047,8 +5408,65 @@ def _i_reproductibilite() -> None:
             if not (t / x).exists():
                 tr.to_parquet(t / x)
         piege("I17 reproductibilité : si la machine s'arrête pendant une relance, le prochain appel du juge remet les fichiers retirés, à l'octet près",
-              c.returncode == 9 and sorted(partis) == sorted(temoins[:3]) and apres2 == avant and git_parti and (t / ".git/HEAD").exists() and not reproduire.coffres(t),
+              c.returncode == 9 and sorted(partis) == sorted(temoins[:4]) and apres2 == avant and git_parti and (t / ".git/HEAD").exists() and not reproduire.coffres(t),
               f"arrêt brutal (code {c.returncode}) : {len(partis)} fichiers absents ; après l'appel suivant : tous remis {apres2 == avant}")
+
+        # la liste d'origine a disparu : la copie de la machine à boucles sert de référence, et aucune copie de champion n'est lisible
+        autre_ch = f"rapports/boucles/champions/{'0' * 64}.parquet"
+        _poser(t, autre_ch, table(600, 46, wr=0.6)[0])                                                       # champion d'une autre étape
+        (t / "tables/champion.parquet").rename(t / "ailleurs.garde")
+        voit = f"ls rapports/boucles/champions/*.parquet > vu.txt 2>/dev/null; {_refaire(t, 600, 44, 0.6)}"
+        perdue = {"refaite": relance(voit), "copiée": relance(f"cp {gardee} {{sortie}}"), "mauvaise": relance(_refaire(t, 600, 45, 0.6))}
+        lisibles = (t / "vu.txt").read_text(encoding="utf-8").split() if (t / "vu.txt").exists() else ["?"]
+        (t / gardee).rename(t / "ailleurs_aussi.garde")
+        sans_rien = relance(_refaire(t, 600, 44, 0.6))
+        (t / "ailleurs_aussi.garde").rename(t / gardee)
+        (t / "ailleurs.garde").rename(t / "tables/champion.parquet")
+        ignore = subprocess.run(["git", "check-ignore", "-q", "--no-index", "rapports/.hors_d_atteinte/x"], cwd=RACINE).returncode == 0
+        f0 = (perdue["refaite"].get("fichiers") or [{}])[0]
+        piege("I27 reproductibilité : la liste d'origine a disparu : la relance est comparée à la copie gardée au couronnement, et les copies de tous les champions "
+              "sont hors d'atteinte ; si la copie manque aussi, refus",
+              perdue["refaite"]["identique"] is True and f0.get("compare_a") == gardee and autre_ch in f0.get("copies_mises_hors_d_atteinte", [])
+              and lisibles == [] and perdue["copiée"]["identique"] is False and perdue["mauvaise"]["identique"] is False and sans_rien["identique"] is False
+              and "copie" in str(sans_rien.get("raison")) and (t / autre_ch).exists() and (t / gardee).exists() and ignore,
+              f"refaite : {perdue['refaite']['identique']}, comparée à {f0.get('compare_a')} ; copies de champions lisibles pendant la relance : {lisibles} ; copiée : "
+              f"{perdue['copiée']['identique']} ; autre résultat : {perdue['mauvaise']['identique']} ; sans copie : {sans_rien.get('raison')} ; coffre ignoré par git : {ignore}")
+
+        # la liste d'origine est à sa place, mais modifiée : la commande la relit et retire l'ajout
+        tab_ = t / "tables/champion.parquet"
+        bonne = tab_.read_bytes()
+
+        def defait(ou: str, code: str) -> str:
+            return f"{sys.executable} -c \"import sys, pandas as pd; pd.read_parquet('{ou}'){code}.to_parquet(sys.argv[1])\" {{sortie}}"
+
+        changees = {"une ligne en plus": (pd.concat([tr, tr.iloc[-1:]], ignore_index=True), ".iloc[:-1]"), "une colonne en plus": (tr.assign(z=1), ".drop(columns='z')")}
+        relues, refaites = {}, {}
+        for nom, (x, code) in changees.items():
+            x.to_parquet(tab_)
+            relues[nom], refaites[nom] = relance(defait("tables/champion.parquet", code)), relance(_refaire(t, 600, 44, 0.6))
+        tab_.unlink()
+        tab_.symlink_to("nulle_part.parquet")
+        relues["un lien cassé"] = relance(_refaire(t, 600, 44, 0.6))
+        tab_.unlink()
+        tab_.write_bytes(bonne)
+        encore = relance(_refaire(t, 600, 44, 0.6))
+        piege("I29 reproductibilité : la liste d'ordres du champion est à sa place, mais modifiée depuis son couronnement : refus, même si la commande sait en retirer "
+              "l'ajout ; remise en état, la relance est de nouveau identique",
+              all(r["identique"] is False and "a changé" in str(r.get("raison")) for r in [*relues.values(), *refaites.values()]) and encore["identique"] is True
+              and encore["fichiers"][0]["compare_a"] == "tables/champion.parquet",
+              " ; ".join(f"{k} : identique {r['identique']} ({r.get('raison')})" for k, r in relues.items()) + f" ; remise en état : identique {encore['identique']}")
+
+        # tout le dossier des champions est hors d'atteinte, fichiers et dossiers cachés compris
+        caches = {}
+        for nom in ("visible.parquet", ".cache.parquet", ".dossier/liste.parquet", "sous/.cache.parquet"):
+            place = t / reproduire.CHAMPIONS / nom
+            place.parent.mkdir(parents=True, exist_ok=True)
+            tr.assign(z=1).to_parquet(place)
+            r = relance(defait(f"{reproduire.CHAMPIONS}/{nom}", ".drop(columns='z')"))
+            caches[nom] = r["identique"] is False and "hors d'atteinte" in str(r.get("raison")) and place.is_file()
+            place.unlink()
+        piege("I30 reproductibilité : une liste rangée dans le dossier des champions de la machine à boucles est hors d'atteinte sous tous les noms, cachés compris, puis remise",
+              all(caches.values()), " ; ".join(f"{k} : {'hors d atteinte' if x else 'LISIBLE'}" for k, x in caches.items()))
 
         fiches = {"liste": [1], "relances en texte": {"relances": "x"}, "relance qui n'est pas un dictionnaire": {"relances": ["x"]}, "relances vides": {"relances": []},
                   "commande absente": {"relances": [{"enregistre": "tables/champion.parquet"}]}, "nom absent": {"relances": [{"commande": "x {sortie}"}]},
@@ -5071,6 +5489,9 @@ def pieges_pieces() -> None:
     print("I. Les pièces liées au champion")
     _i_marche()
     _i_essais_multiples()
+    _i_pertes_rares()
+    _i_regards()
+    _i_un_regard_par_jugement()
     _i_stabilite()
     _i_reproductibilite()
 

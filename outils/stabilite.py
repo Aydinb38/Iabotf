@@ -378,7 +378,7 @@ def correction_essais(champion) -> dict:
 # ------------------------------------------------------------------ zone de contrôle : rang du regard, copie
 
 def _motif(sha_champion: str, sha_controle: str) -> str:
-    return f"{MOTIF_REGARD} : champion {sha_champion[:12]}, liste de contrôle {sha_controle[:12]}"
+    return f"champion {sha_champion[:12]} : {MOTIF_REGARD}, liste de contrôle {sha_controle[:12]}"
 
 
 def rang_du_regard(regards: list, motif: str) -> int:
@@ -397,10 +397,10 @@ def rang_du_regard(regards: list, motif: str) -> int:
         if not m:
             autres += 1
             continue
-        if texte.startswith(MOTIF_REGARD) and texte in listes.get(m.group(1), ()):
+        if MOTIF_REGARD in texte and texte in listes.get(m.group(1), ()):
             continue
         jours.setdefault(m.group(1), set()).add(str(r.get("quand", ""))[:10])
-        listes.setdefault(m.group(1), set()).update([texte] if texte.startswith(MOTIF_REGARD) else [])
+        listes.setdefault(m.group(1), set()).update([texte] if MOTIF_REGARD in texte else [])
     return autres + sum(max(len(jours[c]), len(listes[c])) for c in jours)
 
 
@@ -431,9 +431,9 @@ def _table(x, racine: Path):
     return score.lire_table(chemin), hashlib.sha256(chemin.read_bytes()).hexdigest()
 
 
-def _gains(table, periode, quoi: str) -> np.ndarray:
+def _gains(table, periode, quoi: str, regard=None) -> np.ndarray:
     """Gains du jour calculés par le juge du score ; une liste qu'il refuse est refusée ici."""
-    sc = score.calculer(table, periode, detail=True)
+    sc = score.calculer(table, periode, detail=True, regard_controle=regard)
     if sc.get("verdict") != "OK":
         raise ValueError(f"{quoi} : le juge du score répond {sc.get('verdict')} {[str(x)[:160] for x in sc.get('raisons', [])[:2]]}")
     return np.asarray(sc["_gains"], dtype=np.float64)
@@ -505,7 +505,7 @@ def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RA
     return res
 
 
-def _prouver_le_controle(entree: dict, table, etape: int, motif: str, racine: Path, res: dict) -> None:
+def _prouver_le_controle(entree: dict, table, regard: tuple, racine: Path, res: dict) -> None:
     """Les décisions du champion, rejouées sur les vrais cours de la zone de contrôle, donnent-elles bien cette liste ?"""
     from outils import rejouer_ticks, temoin
     symbole, d = entree.get("symbole"), entree.get("decisions_controle")
@@ -515,7 +515,7 @@ def _prouver_le_controle(entree: dict, table, etape: int, motif: str, racine: Pa
         res["sha256_decisions_controle"] = hashlib.sha256((racine / d).read_bytes()).hexdigest()
         d = rejouer_ticks.lire_decisions(racine / d)
     ordres, fraction = d
-    refus, _ = temoin.lier(symbole, _zone("controle"), {"controle": (ordres, fraction, table)}, motif=motif, regard_controle=(int(etape), motif))
+    refus, _ = temoin.lier(symbole, _zone("controle"), {"controle": (ordres, fraction, table)}, motif=regard[1], regard_controle=regard)
     if refus["controle"]:
         raise ValueError(f"liste de contrôle refusée : {refus['controle']}")
 
@@ -526,10 +526,11 @@ def _juger_controle(entree: dict, champion, sha: str, g0: float, etape: int, not
         table, sha_c = _table(entree.get("controle"), racine)
         res["sha256_controle"], res["symbole"] = sha_c, entree.get("symbole")
         motif = _motif(sha, sha_c)
+        regard = (int(etape), motif, sha)
         regards = scelle.lire_registre().get("regards_controle") or []
         # le regard est inscrit AVANT de juger ; le même jugement à la même étape n'est pas un nouveau regard
         if noter_regard and not any(isinstance(r, dict) and r.get("motif") == motif and r.get("etape") == int(etape) for r in regards):
-            scelle.noter_regard_controle(etape, motif)
+            scelle.noter_regard_controle(*regard, plages={"liste de contrôle": [(scelle.debut_controle(), scelle.debut_scelle())]})
             regards = scelle.lire_registre()["regards_controle"]
         infos |= {"motif_du_regard": motif, "regard_inscrit": any(isinstance(r, dict) and r.get("motif") == motif for r in regards)}
         if not infos["regard_inscrit"]:
@@ -539,8 +540,8 @@ def _juger_controle(entree: dict, champion, sha: str, g0: float, etape: int, not
         infos["part_recopiee_de_la_recherche"] = part
         if part > PART_RECOPIEE_MAX:
             return infos | {"ok": False, "rang_du_regard": rang, "raison": f"{100 * part:.0f} % des ordres de la zone de contrôle ont le sens et les prix d'un ordre de la recherche : liste recopiée"}
-        gains = _gains(table, _zone("controle"), "liste de la zone de contrôle")
-        _prouver_le_controle(entree, table, etape, motif, racine, res)
+        gains = _gains(table, _zone("controle"), "liste de la zone de contrôle", regard)
+        _prouver_le_controle(entree, table, regard, racine, res)
         return zone_controle(gains, g0, rang) | infos | {"memes_ordres_que_ses_decisions": True}
     except Exception as e:
         return infos | {"ok": False, "raison": f"{type(e).__name__} : {e}"[:500]}

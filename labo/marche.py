@@ -8,11 +8,15 @@
     marche["demi"]                                   demi-spread du compte visé (points) : heure, agitation, scénario
     marche["gliss"]                                  glissement de stop attendu (points), selon la volatilité du moment
     marche["spread_source"]                          spread de la source à la clôture de la seconde (information seule)
+    marche["hab_jour"], ["hab_fin"]                  horaire habituel de la source : une ligne par journée de séance
 
 CE QU'UN GÉNÉRATEUR D'ORDRES A LE DROIT DE LIRE pour décider à la seconde i (premier tick de la seconde) :
 toutes les colonnes des secondes strictement antérieures, et pour la seconde i elle-même seulement `sec`, `mo`,
 `agitation` et `demi`. Les colonnes `mh`, `ml`, `mc`, `n`, `gliss` et `spread_source` de la seconde i contiennent déjà
 toute la seconde : les lire est une lecture du futur (détectée par outils/causalite.py).
+De `hab_jour` et `hab_fin`, une stratégie ne lit que la ligne de la journée de séance EN COURS (et des précédentes) : la ligne
+d'une journée suivante se calcule avec des journées qui n'ont pas encore eu lieu, la lire est donc aussi une lecture du futur
+(détectée de même). `limites` et `fin_habituelle` ne lisent que la ligne de la journée de chaque instant demandé.
 
 Fin utilisable d'une décision (`limites`) : la plus proche de la fin de la fenêtre officielle du courtier visé et de la
 fin HABITUELLE de cotation de la source de ticks. L'horaire habituel d'une journée de séance est connu la veille : il

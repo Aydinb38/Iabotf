@@ -111,6 +111,8 @@ COLONNES_BRUTES = ("sec", "mo", "mh", "ml", "mc", "n", "spread_source")
 COLONNES_DERIVEES = ("agitation", "demi", "gliss")
 COLONNES_CONNUES = COLONNES_BRUTES + COLONNES_DERIVEES
 DATES = ("debut", "fin")     # renseignements retirés des copies : ils serviraient à relire les données ou de clé de mémoire
+RETIRES = DATES + ("mois_absents",)      # la liste des mois sans fichier peut nommer un mois à venir : retirée aussi
+HABITUDES = ("hab_jour", "hab_fin")      # horaire habituel de la source, une ligne par journée de séance (labo/marche.py)
 RENSEIGNEMENTS = DATES + ("symbole", "scenario", "multiplicateur_gliss", "mois_absents")
 PART_CHANGE_MIN = 0.10       # part minimale des essais où la sortie change après la coupe (mesure : rapports/etape1/corrections/pieces.md)
 ESSAIS_INVERSES_MIN = 5      # essais où la sortie a quelque chose après la coupe, pour pouvoir conclure
@@ -138,14 +140,29 @@ def _est_tableau(v, m: int) -> bool:
         return False
 
 
+def _habitudes_en_regle(marche: dict) -> bool:
+    """Les deux tableaux de l'horaire habituel sont absents, ou ensemble et bien formés : des journées croissantes, et une
+    ligne d'heures entières (une par minute) pour chacune."""
+    from labo.marche import MINUTES
+    if not any(c in marche for c in HABITUDES):
+        return True
+    try:
+        j, f = (np.asarray(marche[c]) for c in HABITUDES)
+    except (KeyError, TypeError, ValueError):
+        return False
+    return bool(j.ndim == 1 and f.shape == (j.shape[0], MINUTES) and j.dtype.kind == f.dtype.kind == "i" and (np.diff(j) > 0).all())
+
+
 def cles_refusees(marche: dict) -> list[str]:
     """Liste blanche : colonnes connues (un nombre par seconde) et renseignements simples connus, rien d'autre. Rend les
     clés que le test refuse, parce qu'il ne saurait pas les modifier."""
     if not isinstance(marche, dict) or "sec" not in marche:
         return ["marché sans colonne « sec »"]
     m = np.shape(marche["sec"])[0] if np.ndim(marche["sec"]) == 1 else -1
-    refus = []
+    refus = [] if _habitudes_en_regle(marche) else [c for c in HABITUDES if c in marche]
     for c, v in marche.items():
+        if c in HABITUDES:
+            continue
         if c in COLONNES_CONNUES:
             ok = np.ndim(v) == 1 and np.shape(v)[0] == m and np.asarray(v).dtype.kind in "iuf"
         elif c == "multiplicateur_gliss":
@@ -160,8 +177,8 @@ def cles_refusees(marche: dict) -> list[str]:
 
 
 def _copie(marche: dict) -> dict:
-    """Copie sans les dates de la période."""
-    return {c: (np.array(v, copy=True) if isinstance(v, np.ndarray) else v) for c, v in marche.items() if c not in DATES}
+    """Copie sans les dates de la période ni la liste des mois absents."""
+    return {c: (np.array(v, copy=True) if isinstance(v, np.ndarray) else v) for c, v in marche.items() if c not in RETIRES}
 
 
 # ------------------------------------------------------------------ lectures fermées, appels dans un processus neuf
@@ -273,7 +290,7 @@ def lectures_fermees(declares=(), importation: bool = False):
     from labo.donnees import acces
     garde, tentatives = acces._garde, []
 
-    def refuser(d, f, motif, regard):
+    def refuser(d, f, motif, *_, **__):
         tentatives.append(f"{motif} [{d}, {f})")
         raise PermissionError("lecture de données pendant le test de causalité : le générateur ne lit que le marché donné")
 
@@ -428,19 +445,43 @@ def _rhabiller(m: dict) -> dict:
     return m
 
 
-def perturber_apres(marche: dict, t_coupe: int, graine: int = GRAINE, signe: int = 0, retirer: float = PART_RETIREE) -> dict:
+def _habitudes_apres(m: dict, t_coupe: int, rng=None) -> dict:
+    """Horaire habituel des journées qui suivent celle de la coupe : il se calcule avec des journées à venir. Sa ligne est
+    retirée (sans `rng`), ou changée (heures décalées, minutes ouvertes devenues fermées et l'inverse)."""
+    if not all(c in m for c in HABITUDES):
+        return m
+    from outils.temps import jour_de_seance
+    jours, fins = (np.asarray(m[c]) for c in HABITUDES)
+    k = int(np.searchsorted(jours, int(jour_de_seance(np.array([int(t_coupe)]))[0]), side="right"))
+    if rng is None:
+        return m | {"hab_jour": jours[:k].copy(), "hab_fin": fins[:k].copy()}
+    fins, n = fins.copy(), jours.shape[0] - k
+    if n:
+        suite, minuit = fins[k:], jours[k:, None] * 86400
+        decalees = suite + 60 * rng.integers(-240, 241, size=(n, 1))
+        inverse = rng.random((n, 1)) < 0.5                    # une journée sur deux : ouvert devient fermé, fermé devient ouvert
+        fins[k:] = np.where(suite >= 0, np.where(inverse, -1, decalees), np.where(inverse, minuit + 60 * rng.integers(0, 1440, size=(n, 1)), -1))
+    return m | {"hab_fin": fins}
+
+
+def perturber_apres(marche: dict, t_coupe: int, graine: int = GRAINE, signe: int = 0, retirer: float = PART_RETIREE,
+                   horaire: bool = True) -> dict:
     """Copie du marché où tout ce qui suit l'instant t_coupe est modifié.
 
     La seconde qui contient la première cotation à partir de t_coupe garde son heure et son ouverture (connues à la
     décision) ; son plus haut, son plus bas, sa clôture, son nombre de ticks et toutes les secondes suivantes sont
-    changés. `signe` : sens du saut de prix (+1, −1 ; 0 = tiré au hasard)."""
+    changés. `signe` : sens du saut de prix (+1, −1 ; 0 = tiré au hasard). `horaire` : change aussi l'horaire habituel des
+    journées qui suivent celle de la coupe."""
     sec = np.asarray(marche["sec"])
     m = sec.shape[0]
     k = int(np.searchsorted(sec, t_coupe, side="left"))
+    germe = [int(graine) % (2 ** 32), int(t_coupe) % (2 ** 32), 1 + int(np.sign(signe))]
     out = _copie(marche)
+    if horaire:
+        out = _habitudes_apres(out, t_coupe, np.random.default_rng([*germe, 1]))
     if k >= m:
         return _rhabiller(out)
-    rng = np.random.default_rng([int(graine) % (2 ** 32), int(t_coupe) % (2 ** 32), 1 + int(np.sign(signe))])
+    rng = np.random.default_rng(germe)
     niveau = abs(float(np.asarray(marche["mc"], dtype=np.float64)[max(0, k - 1)]))
     pas = max(1e-9, 2e-5 * niveau)
     s = float(np.sign(signe)) if signe else float(rng.choice(np.array([-1.0, 1.0])))
@@ -486,7 +527,7 @@ def tronquer_apres(marche: dict, t_coupe: int) -> dict:
     sec = np.asarray(marche["sec"])
     m = sec.shape[0]
     k = int(np.searchsorted(sec, t_coupe, side="left"))
-    out = _copie(marche)
+    out = _habitudes_apres(_copie(marche), t_coupe)
     if k >= m:
         return _rhabiller(out)
     for c in COLONNES_CONNUES:
@@ -644,11 +685,19 @@ def _change_apres(ref, mod, T: int, tolerance: float) -> bool | None:
     return any(c not in c1 or not _egal(a[g0], c1[c][g1], tolerance) for c, a in c0.items() if c == "sens" or "sens" not in c0)
 
 
+def _horaire_change(marche: dict, T: int) -> bool:
+    """Une coupe à T change-t-elle l'horaire habituel d'une journée suivante ? L'admission des ordres change alors sans que
+    le générateur ait lu un prix : un tel essai ne prouve pas qu'il lit le marché donné."""
+    from outils.temps import jour_de_seance
+    h = marche.get("hab_jour")
+    return h is not None and len(h) > 0 and int(h[-1]) > int(jour_de_seance(np.array([int(T)]))[0])
+
+
 def _essais(appeler, marche: dict, ref, coupes: dict, rng, graine: int, tolerance: float, arret: bool) -> dict:
     """Compare la sortie de référence à celle des marchés modifiés, coupe par coupe."""
     bilan = {"ecarts": [], "essais": 0, "changements": 0, "essais_inverses": 0}
 
-    def essayer(T: int, nom: str, fabrique):
+    def essayer(T: int, nom: str, fabrique, inverse: bool = True):
         bilan["essais"] += 1
         try:
             mod = appeler(fabrique)
@@ -658,7 +707,7 @@ def _essais(appeler, marche: dict, ref, coupes: dict, rng, graine: int, toleranc
             bilan["ecarts"].append({"coupe": T, "essai": nom, "colonne": "-", "detail": f"plantage : {e}"[:300]})
             return
         bilan["ecarts"].extend(_comparer(ref, mod, T, tolerance, nom))
-        change = None if nom == "troncature" else _change_apres(ref, mod, T, tolerance)
+        change = None if not inverse else _change_apres(ref, mod, T, tolerance)
         if change is not None:
             bilan["essais_inverses"] += 1
             bilan["changements"] += int(change)
@@ -673,11 +722,12 @@ def _essais(appeler, marche: dict, ref, coupes: dict, rng, graine: int, toleranc
         if arret and bilan["ecarts"]:
             break
         if genre == "troncature":
-            essayer(T, "troncature", lambda T=T: tronquer_apres(marche, T))
-        elif genre == "saut":
-            essayer(T, "saut vers le haut" if sg > 0 else "saut vers le bas", lambda T=T, sg=sg: perturber_apres(marche, T, graine, sg))
+            essayer(T, "troncature", lambda T=T: tronquer_apres(marche, T), False)
+        elif genre == "saut":                                 # vers le haut : l'horaire habituel des journées suivantes change aussi
+            essayer(T, "saut vers le haut" if sg > 0 else "saut vers le bas", lambda T=T, sg=sg: perturber_apres(marche, T, graine, sg, horaire=sg > 0),
+                    sg < 0 or not _horaire_change(marche, T))
         else:
-            essayer(T, "seconde quelconque", lambda T=T: perturber_apres(marche, T, graine, 0))
+            essayer(T, "seconde quelconque", lambda T=T: perturber_apres(marche, T, graine, 0, horaire=False))
     return bilan
 
 
@@ -693,7 +743,7 @@ def _refus_inverse(changements: int, essais: int) -> str | None:
 def _rapport_vide() -> dict:
     return {"causal": False, "n_coupes": 0, "essais": 0, "n_lignes": 0, "colonnes_comparees": [], "ecarts": [],
             "methode": "données modifiées après l'instant de coupe (prix dans les deux sens, ticks, secondes cotées, "
-                       "coûts recalculés) et marché tronqué ; les lignes datées avant ou à la coupe doivent rester identiques, "
+                       "coûts recalculés, horaire habituel des journées suivantes) et marché tronqué ; les lignes datées avant ou à la coupe doivent rester identiques, "
                        "celles d'après doivent changer",
             "limites": LIMITES}
 
@@ -747,12 +797,21 @@ def _iso(jour: int) -> str:
     return (_dt.date(1970, 1, 1) + _dt.timedelta(days=int(jour))).isoformat()
 
 
-def _choisir_fenetres(jours: np.ndarray, table, periode, rng) -> list[int]:
-    """Une journée par tranche de la période, plus les journées les plus gagnantes du champion."""
+def _gains_du_jour(table, periode, regard=None) -> tuple[np.ndarray, np.ndarray]:
+    """(journées, gains du jour) d'une liste d'ordres, calculés par le juge du score ; une période trop courte pour un score
+    convient. Une liste refusée par le juge du score est refusée ici."""
     from outils import score
+    sc = score.calculer(table, periode, detail=True, regard_controle=regard)
+    if "_gains" not in sc:
+        raise ValueError(f"liste d'ordres refusée par le juge du score : {[str(x)[:160] for x in sc.get('raisons', [])[:2]]}")
+    return np.asarray(sc["_jours"], dtype=np.int64), np.asarray(sc["_gains"], dtype=np.float64)
+
+
+def _choisir_fenetres(jours: np.ndarray, table, periode, rng, regard=None) -> list[int]:
+    """Une journée par tranche de la période, plus les journées les plus gagnantes du champion."""
     tranches = np.array_split(jours, min(N_FENETRES, jours.shape[0]))
     choix = {int(x[int(rng.integers(x.shape[0]))]) for x in tranches}
-    j, g, _ = score.gains_du_jour(table, periode)
+    j, g = _gains_du_jour(table, periode, regard)
     for k in np.argsort(-g, kind="stable")[:N_MEILLEURES]:
         if g[k] > 0 and j[k] in jours:
             choix.add(int(j[k]))
@@ -906,7 +965,7 @@ def _une_fenetre(generateur, m: dict, symbole: str, jour: int, champion: dict, r
         if ecart:
             return r | {"raison": ecart}
         t, cols, seules, _ = appeler(lambda: _rhabiller(_copie(m)))
-        faux = appeler(lambda: perturber_apres(m, t0, graine, 1))      # un marché entièrement faux : un essai inverse de plus
+        faux = appeler(lambda: perturber_apres(m, t0, graine, 1, horaire=False))      # un marché entièrement faux : un essai inverse de plus
     except RelectureRefusee:
         raise
     except Exception as e:
@@ -977,7 +1036,7 @@ def _juger_les_journees(generateur, symbole: str, periodes, per, jours: np.ndarr
                         taille: float | None, n_coupes: int, scenario: str, regard_controle, fenetres_vues: list) -> dict:
     """Coupes dans les journées tirées ; s'arrête à la première preuve d'une lecture du futur."""
     rng = np.random.default_rng([GRAINE, zlib.crc32(np.ascontiguousarray(ordres["t_dec"]).tobytes())])
-    fenetres = _choisir_fenetres(jours, table, per, rng)
+    fenetres = _choisir_fenetres(jours, table, per, rng, regard_controle)
     par_fenetre = -(-n_coupes // len(fenetres))
     total = {"n_coupes": 0, "essais": 0, "changements": 0, "essais_inverses": 0, "n_lignes": 0}
     raison, ecarts = None, []
@@ -1020,9 +1079,11 @@ def juger_fichiers(generateur: str, symbole: str, periode, decisions: Path, tabl
         res |= {"periode": [list(x) for x in temoin._periodes(periode)], "sha256_decisions": sha(decisions), "sha256_champion": sha(table)}
         infos = _decrire(str(generateur))
         res |= {"sha256_module": sha(infos["source"]), "sha256_fichiers": {x: sha(RACINE / x) for x in infos["fichiers"]}}
+        regard_controle = rejouer_ticks.regard_du_champion(regard_controle, res["sha256_champion"])
         ordres, fraction = rejouer_ticks.lire_decisions(Path(decisions))
-        return res | juger_champion(str(generateur), symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
-                                    scenario=scenario, regard_controle=regard_controle)
+        with rejouer_ticks.un_seul_regard():
+            return res | juger_champion(str(generateur), symbole, periode, ordres, fraction, score.lire_table(table), n_coupes=n_coupes,
+                                        scenario=scenario, regard_controle=regard_controle)
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 

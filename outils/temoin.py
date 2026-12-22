@@ -15,6 +15,9 @@ rapporté), et l'heure limite de sortie est celle du jour tiré.
 
     valeur p = part des témoins qui font au moins aussi bien que la stratégie (la plus grande des deux témoins).
 
+Ordres et trades : le juge du score réunit en un trade les ordres simultanés de même sens, et ceux d'un témoin se chevauchent.
+« ordres_moyens » se compare donc aux ordres de la stratégie ; « trades_moyens » ne se compare à rien.
+
 Une stratégie n'a de mérite que si elle bat nettement les DEUX témoins : un objectif minuscule avec un stop immense
 donne un win rate énorme au témoin aussi.
 
@@ -70,7 +73,8 @@ SEUIL_P = 0.01
 N_TIRAGES_MIN = 200
 PART_TIRAGES_VALIDES = 0.80
 LIGNES_PAR_LOT = 8_000_000  # ordres tirés gardés en même temps (mémoire) : le nombre de lots ne change pas le résultat
-COLONNES_GARDEES = ["t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction", "sl_initial"]
+COLONNES_GARDEES = list(score.COLONNES)      # tout ce que le juge du score exige d'une liste d'ordres
+JOURS_DE_SUITE = 7          # jours lus après chaque mois : tout ordre finit avec sa séance, ou à la reprise d'un arrêt (4,59 jours au pire)
 
 
 class Tirages(dict):
@@ -108,10 +112,11 @@ def _blocs_du_marche(symbole: str, periodes: list[tuple], scenario: str, motif: 
     `lecture()` charge le mois et les quelques jours qui suivent, pour finir les positions de ses dernières heures."""
     from labo import marche as _marche
     from outils import rejouer_ticks
-    blocs = rejouer_ticks._blocs(min(a for a, _ in periodes), max(b for _, b in periodes))
+    fin = max(b for _, b in periodes)
+    blocs = rejouer_ticks._blocs(min(a for a, _ in periodes), fin)
     for i, x in enumerate(blocs):
         def lecture(x=x):
-            return _marche.charger(symbole, x["iso_a"], x["iso_b"], scenario=scenario, motif=motif, regard_controle=regard)
+            return _marche.charger(symbole, x["iso_a"], rejouer_ticks._fin_de_bloc(x, fin, JOURS_DE_SUITE), scenario=scenario, motif=motif, regard_controle=regard)
         yield (None if i == 0 else x["d"]), (None if i == len(blocs) - 1 else x["f"]), lecture
 
 
@@ -146,7 +151,7 @@ def rejouer_listes(symbole: str, periode, listes: dict, *, scenario: str = "base
             x["t_limite"] = lim
             r = moteur.simuler(m, x, **pm)
             compte[nom][0] += int((r["etat"] == 0).sum())
-            morceaux[nom].append(moteur.vers_table(r, x, fraction=np.asarray(frac)[g], groupe=g))
+            morceaux[nom].append(moteur.vers_table(r, x, fraction=np.asarray(frac)[g], groupe=g, sec=m["sec"]))
     vide = pd.DataFrame(columns=["t_dec", *COLONNES_GARDEES, "tp"])
     tables = {nom: (pd.concat(x, ignore_index=True) if x else vide, *compte[nom]) for nom, x in morceaux.items()}
     return tables, np.array(sorted(j for j, k in secondes.items() if k >= 3600), dtype=np.int64)
@@ -253,15 +258,17 @@ def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict) -> 
         o["t_limite"] = lim["t_limite"][admis]
         frac = frac[admis]
     res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, **parametres_moteur)
+    # pas de marques « silence » ici : elles n'excusent rien au juge des interdits, qui ne lit pas les listes des témoins
     return moteur.vers_table(res, o, fraction=frac)[COLONNES_GARDEES], hors
 
 
-def _tirer_sur(blocs, fuseau: str, jours: np.ndarray, preparations: list[dict], parametres_moteur: dict, periode) -> list[Tirages]:
+def _tirer_sur(blocs, fuseau: str, jours: np.ndarray, preparations: list[dict], parametres_moteur: dict, periode, regard=None) -> list[Tirages]:
     """Joue et note tous les tirages préparés. `blocs()` rend le marché par morceaux (début, fin, lecture) : chaque
-    ordre est joué sur le morceau de son instant de décision."""
+    ordre est joué sur le morceau de son instant de décision. « refus » : raisons du juge du score pour les tirages qu'il
+    n'a pas voulu noter, et leur nombre."""
     debut_jours = _debut_journee(jours)
     sorties = [{k: np.full(p["n_tirages"], np.nan) for k in ("scores", "croissances_pb", "win_rates", "gains_moyens_pb")}
-               | {k: np.zeros(p["n_tirages"]) for k in ("n_trades", "n_hors_fenetre")} for p in preparations]
+               | {k: np.zeros(p["n_tirages"]) for k in ("n_trades", "n_ordres", "n_hors_fenetre")} | {"refus": {}} for p in preparations]
     a_faire = [(i, b) for i, p in enumerate(preparations) for b in range(p["n_tirages"])]
     par_lot = max(1, LIGNES_PAR_LOT // max(1, max(p["n"] for p in preparations)))
     for debut_lot in range(0, len(a_faire), par_lot):
@@ -283,9 +290,13 @@ def _tirer_sur(blocs, fuseau: str, jours: np.ndarray, preparations: list[dict], 
             tab = morceaux[0] if len(morceaux) == 1 else pd.concat(morceaux, ignore_index=True)
             tables[q] = []
             # un témoin n'est pas un candidat : ni contrôle des interdits ni plafond de levier (ses ordres peuvent se chevaucher)
-            sc = score.calculer(tab, periode, controle_interdits=False, levier_max=float("inf"))
-            if sc.get("verdict") in ("OK", "TROP_COURT"):
-                r = sorties[i]
+            sc = score.calculer(tab, periode, controle_interdits=False, levier_max=float("inf"), regard_controle=regard)
+            r = sorties[i]
+            r["n_ordres"][b] = len(tab)
+            if sc.get("verdict") not in ("OK", "TROP_COURT"):
+                raison = str((sc.get("raisons") or [sc.get("verdict")])[0])[:160]
+                r["refus"][raison] = r["refus"].get(raison, 0) + 1
+            else:
                 r["scores"][b] = sc["score"] if sc.get("score") is not None else sc.get("score_indicatif", np.nan)
                 r["croissances_pb"][b] = sc.get("croissance_jour_pb", np.nan)
                 r["win_rates"][b] = sc.get("win_rate", np.nan)
@@ -358,7 +369,7 @@ def _un_temoin(c: float, t: dict, seuil: float = SEUIL_P) -> dict:
     v = v[np.isfinite(v)]
     valide = bool(t["n_tirages"] >= N_TIRAGES_MIN and v.shape[0] >= PART_TIRAGES_VALIDES * t["n_tirages"])
     if v.shape[0] == 0:
-        return {"mode": t.get("mode"), "valide": False, "p_valeur": 1.0, "n_tirages": 0, "bat": False}
+        return {"mode": t.get("mode"), "valide": False, "p_valeur": 1.0, "n_tirages": 0, "bat": False, "refus_du_score": dict(t.get("refus") or {})}
     p = stats.p_valeur_temoin(c, v)
     hors_de_portee = bool(1.0 / (1.0 + v.shape[0]) >= seuil)
     pc = p_calculee(c, v)
@@ -367,7 +378,8 @@ def _un_temoin(c: float, t: dict, seuil: float = SEUIL_P) -> dict:
             "bat": bat, "graine": t.get("graine"),
             "croissance_moyenne_pb": float(v.mean()), "croissance_q95_pb": float(np.quantile(v, 0.95)),
             "croissance_max_pb": float(v.max()), "win_rate_moyen": float(np.nanmean(t["win_rates"])),
-            "trades_moyens": float(np.mean(t["n_trades"])), "ordres_hors_fenetre_moyens": float(np.mean(t["n_hors_fenetre"])),
+            "trades_moyens": float(np.mean(t["n_trades"])), "ordres_moyens": float(np.mean(t["n_ordres"])) if "n_ordres" in t else None,
+            "refus_du_score": dict(t.get("refus") or {}), "ordres_hors_fenetre_moyens": float(np.mean(t["n_hors_fenetre"])),
             "n_tirages": int(v.shape[0])}
 
 
@@ -397,7 +409,9 @@ def juger(score_strategie: dict, temoin_sens: dict, temoin_jour: dict, n_variant
     p = max(a["p_valeur"], b["p_valeur"])
     q95 = max(a.get("croissance_q95_pb", np.inf), b.get("croissance_q95_pb", np.inf))
     valides = a["valide"] and b["valide"]
-    return {
+    raison = {} if valides else {"raison": f"témoins non valides : {a['n_tirages']} et {b['n_tirages']} tirages notés (au moins {N_TIRAGES_MIN} demandés, "
+                                           f"{PART_TIRAGES_VALIDES:.0%} notés) ; refus du juge du score : {a['refus_du_score'] | b['refus_du_score']}"[:500]}
+    return raison | {
         "bat_le_hasard": bool(valides and a["bat"] and b["bat"] and p < SEUIL_P and float(s) > 0 and float(c) > q95),
         "p_valeur": float(p),
         "p_calculee": max(a.get("p_calculee", 1.0), b.get("p_calculee", 1.0)),
@@ -407,6 +421,7 @@ def juger(score_strategie: dict, temoin_sens: dict, temoin_jour: dict, n_variant
         "gain_strategie_pb": float(c),
         "gain_temoin_moyen_pb": max(a.get("croissance_moyenne_pb", np.nan), b.get("croissance_moyenne_pb", np.nan)),
         "gain_temoin_q95_pb": float(q95),
+        "ordres_strategie": score_strategie.get("n_ordres"), "trades_strategie": score_strategie.get("n_trades"),
         "win_rate_strategie": score_strategie.get("win_rate"),
         "win_rate_temoin_moyen": a.get("win_rate_moyen"),
         "avantage_win_rate": (score_strategie.get("win_rate") or 0.0) - (a.get("win_rate_moyen") or 0.0),
@@ -425,8 +440,10 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirage
            "n_tirages_demandes": n_tirages, "n_variantes": n_variantes,
            "graines": {"jour_et_sens": stats.GRAINE, "jour_seul": stats.GRAINE + 1}}
     try:
-        return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
-                                     _nombre_de_variantes(n_variantes))
+        from outils import rejouer_ticks
+        with rejouer_ticks.un_seul_regard():                  # chaque tirage repasse la même période au gardien
+            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
+                                         _nombre_de_variantes(n_variantes))
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 
@@ -442,11 +459,12 @@ def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_contro
     o, frac = rejouer_ticks.lire_decisions(decisions)
     tab = score.lire_table(table)
     motif = "témoin au hasard"
+    regard_controle = rejouer_ticks.regard_du_champion(regard_controle, infos["sha256_champion"])
     refus, jours = lier(symbole, periodes, {"champion": (o, frac, tab)}, scenario=scenario, motif=motif, regard_controle=regard_controle)
     infos |= {"n_decisions": int(o["t_dec"].shape[0]), "n_ordres": int(len(tab)), "memes_ordres_que_le_champion": refus["champion"] is None}
     if refus["champion"]:
         return infos | {"raison": refus["champion"]}
-    sc = score.calculer(tab, per)
+    sc = score.calculer(tab, per, regard_controle=regard_controle)
     infos |= {"score_strategie": sc.get("score"), "verdict_du_score": sc.get("verdict"), "raisons_du_score": sc.get("raisons", [])}
     if sc.get("verdict") != "OK":
         return infos | {"raison": "score de la stratégie absent, refusé ou non fini"}
@@ -454,7 +472,7 @@ def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_contro
     preparations = [_preparer(True, o, jours, frac, n_tirages, graine, mode)
                     for mode, graine in (("jour_et_sens", stats.GRAINE), ("jour_seul", stats.GRAINE + 1))]
     a, b = _tirer_sur(lambda: _blocs_du_marche(symbole, periodes, scenario, motif, regard_controle), fuseau_de({"symbole": symbole}),
-                      jours, preparations, _marche.parametres_moteur(), per)
+                      jours, preparations, _marche.parametres_moteur(), per, regard_controle)
     return infos | juger(sc, a, b, n_variantes)
 
 
@@ -473,7 +491,7 @@ def main() -> int:
     p.add_argument("--sortie", required=True)
     a = p.parse_args()
     periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
-    comptees = int(essais.compte(a.etape)["n_essais"])
+    comptees = max(int(essais.compte(a.etape)["n_essais"]), int(essais.nombre_variantes(a.etape)))
     res = juger_fichiers(a.symbole, periode, Path(a.decisions), Path(a.table), a.tirages,
                          (a.etape, a.regard_controle) if a.regard_controle else None, n_variantes=max(1, comptees, a.variantes))
     res["etape"] = a.etape
