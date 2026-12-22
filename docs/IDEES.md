@@ -68,6 +68,8 @@ Le journal chiffré de chaque essai est dans `rapports/boucles/journal.jsonl` (t
 | GF-7 | 4 | Garde-fou | Calibration des probabilités : aucune, sigmoïde ou isotonique — pas d'isotonique sous 1 000 exemples | bibliographie, `docs/recherche/SYNTHESE.md` : IA H8 (S19, S36) | moyen | faible | à tester | |
 | GF-8 | 9 | Garde-fou | Parité des décisions Python, MT5 et démo — au moins 90 % de trades appariés | bibliographie, `docs/recherche/SYNTHESE.md` : PRA H20 (S27, S10) ; IA S38 | élevé | moyen | à tester | |
 | GF-9 | 5 | Garde-fou | TP, SL et durée fixes comme référence à battre par toute gestion de stop | bibliographie, `docs/recherche/SYNTHESE.md` : PRA H10, H11 (S46, S48) ; IA H4, H14 ; TEND K25 | moyen | faible | à tester | |
+| PORT-1 | 3-9 | Portage | Écrire chaque variable et chaque signal de la réserve dans le style portable (boucles simples, fenêtre recalculée en entier, fonctions portables), avec un jumeau MQL5 essayé au bit près dans le vrai MT5 | préparation de l'étape 9, `rapports/etape9/preparation/export_modele.md`, `docs/REGLES_PORTAGE.md` | évite tout écart entre laboratoire et robot | moyen (bibliothèque à écrire une fois) | décidé (D094) | Les écritures usuelles (numpy, pandas, somme glissante) changent jusqu'à 3 décisions sur 100 000 |
+| PORT-2 | 4-9 | Portage | Modèle au format ONNX lu par MT5, si un modèle à séquences (réseau récurrent) bat nettement les arbres boostés à l'étape 4 : mesurer alors la part de décisions changées par la simple précision | idée propre, non mesurée | permet des modèles que le portage à la main ne couvre pas | élevé (égalité à remesurer, fichier unique à préserver) | en réserve | |
 
 ## Notes
 
