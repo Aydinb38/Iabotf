@@ -84,7 +84,7 @@ Plafond du juge pour la médiane d'une liste : 10 pb.
 | Reproductibilité | **identique**, aucun écart (35 s), dans une copie du projet | non refait |
 | Témoins au hasard | **panne du juge** : `KeyError : 'iso_b'` | liste reconnue ; ne bat pas le hasard, p = 0,20 (193 s) |
 | Causalité | **panne du juge** : même cause | **causal**, mêmes décisions, 60 coupes, 110 essais, 60 changements sur 60 (454 s), sur la semaine du 3 au 8 mai 2020 |
-| Stabilité | non fait sur le réel (essai vert sur marché fabriqué) | 10 voisins lus, aucun refusé ; « pas stable » : tous perdent, comme le champion |
+| Stabilité | 10 voisins lus, aucun refusé ; « pas stable » : tous perdent, comme le champion ; pas de liste de contrôle, donc arrêt avant cette zone | idem |
 
 - La colonne de droite vient d'une **copie** du projet, hors du dépôt, avec les fichiers de l'équipe « bis » (état de son travail au
   commit a03c4f3 ou juste avant). Ici, aucun juge n'a été touché. **À refaire après la réunion des deux branches.**
@@ -112,7 +112,7 @@ La commande `duree` s'arrête avant les journées de test et ne montre aucun gai
   l'autre, listes officielles en plus (1 à 2 minutes par indice, estimé). USTEC a servi de mesure pour tous : c'est une supposition.
 - Conseil : **un fil par programme** (sinon le modèle change), deux programmes à la fois au plus (environ 4 Go) tant que la machine est partagée.
 - `ia_choix_du_trade` sur « long » est près des 10 minutes sous le verrou : le lancer seul.
-- Pièces d'un champion « long » (59 mois) : réglages voisins 229 s pour six mois, donc environ 40 minutes ; égalité du générateur
+- Pièces d'un champion « long » (59 mois) : réglages voisins 142 et 229 s pour six mois, donc 25 à 40 minutes ; égalité du générateur
   environ 10 minutes ; témoins et causalité à mesurer. **Tout cela dépasse 10 minutes** : prévoir un créneau.
 
 ## Essais
