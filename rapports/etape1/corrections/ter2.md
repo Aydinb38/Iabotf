@@ -77,7 +77,7 @@ B27 le contrôle et ratait sur cette version.
 
 ## Familles relancées en entier sur le code final
 
-A 46/46, F 42/42, J 27/27, B @@B@@. C, D, E, G, H, I et K n'ont pas été lancées. J lit un mois réel de la zone de recherche : elle est passée
+A 46/46, F 42/42, J 27/27, B 27/27 (18 minutes). C, D, E, G, H, I et K n'ont pas été lancées. J lit un mois réel de la zone de recherche : elle est passée
 derrière le verrou. Les liens de `donnees/` manquaient dans l'espace de travail ; ils ont été refaits comme dans les autres (rien dans git).
 
 **Incident** : l'essai de mesure a d'abord fabriqué des listes de 1 260 journées qui débordaient sur la zone de contrôle, hors du bac à sable.
