@@ -1,7 +1,7 @@
 """Calculs communs des bancs d'essai : issue d'un trade d'après l'échelle, une position à la fois, gains du jour.
 
 Ces calculs servent au TRI rapide (des milliers de variantes). Les scores officiels d'un champion viennent toujours
-du moteur (labo/moteur.py) et du juge (outils/score.py) : voir labo/banc/officiel.py.
+du moteur (labo/moteur.py) et du juge (outils/score.py) : voir labo/banc/etape2.py, commande « officiel ».
 
 Taille des positions (convention de l'étape 2, à optimiser à l'étape 7) : chaque trade risque la même part du
 capital `risque` si son stop est touché ; fraction = risque × prix / distance du stop, plafonnée par le levier.
@@ -12,9 +12,10 @@ import numpy as np
 from numba import njit
 
 from labo import etiquettes, marche
+from outils import score, stats
 
 RISQUE = 0.005          # part du capital risquée par trade (convention de comparaison, voir docs/DECISIONS.md)
-LEVIER_MAX = 20.0       # levier le plus bas annoncé pour les grands indices (entité européenne) : plafond prudent
+LEVIER_MAX = score.LEVIER_DE_TAILLE      # le plafond des tailles de la liste officielle (score.plafonner_tailles)
 MARGE_FERMETURE_S = int(marche.config()["marge_admission_s"])
 
 
@@ -70,12 +71,15 @@ def une_a_la_fois(t_dec: np.ndarray, duree: np.ndarray, candidat: np.ndarray) ->
                           np.ascontiguousarray(candidat, dtype=np.bool_))
 
 
+def fraction(prix: np.ndarray, unite: np.ndarray, sl: float, risque: float = RISQUE, levier: float = LEVIER_MAX) -> np.ndarray:
+    """Taille demandée par trade (notionnel / capital) : `risque` perdu si le stop (`sl` unités) est touché, sous le levier."""
+    prix = np.asarray(prix, dtype=np.float64)
+    return np.minimum(risque * prix / np.maximum(sl * np.asarray(unite, dtype=np.float64), 1e-12), levier)
+
+
 def rendement(d: dict, pnl_points: np.ndarray, sl: float, risque: float = RISQUE, levier: float = LEVIER_MAX) -> np.ndarray:
-    """Rendement de chaque trade en part du capital : fraction × résultat / prix."""
-    prix = d["prix"].astype(np.float64)
-    dist = sl * d["unite"].astype(np.float64)
-    fraction = np.minimum(risque * prix / np.maximum(dist, 1e-12), levier)
-    return fraction * pnl_points / prix
+    """Rendement de chaque trade en part du capital : taille × résultat / prix."""
+    return fraction(d["prix"], d["unite"], sl, risque, levier) * pnl_points / d["prix"].astype(np.float64)
 
 
 def gains_du_jour(jour: np.ndarray, r: np.ndarray, jours_tous: np.ndarray) -> np.ndarray:
@@ -87,13 +91,22 @@ def gains_du_jour(jour: np.ndarray, r: np.ndarray, jours_tous: np.ndarray) -> np
     return g
 
 
+def score_rapide(g: np.ndarray) -> float | None:
+    """Même formule que le score officiel, en points de base par jour, sur des gains du jour du tri : borne basse de la
+    croissance du capital réinvesti. Le niveau de prudence est celui du juge pour cette durée (`stats.niveau_prudent`) et,
+    comme chez lui, il n'y a pas de score sous `score.JOURS_MIN` journées. Compte ruiné : pas de score non plus."""
+    if g.shape[0] < score.JOURS_MIN or (g <= -1.0).any():
+        return None
+    return float(np.expm1(stats.borne_basse(np.log1p(g))) * score.PB)
+
+
 def resume(g: np.ndarray, r: np.ndarray) -> dict:
-    """Mesures rapides (tri) : la borne basse officielle vient de outils/score.py."""
-    from outils import stats
+    """Mesures rapides (tri) : le score officiel vient de outils/score.py, sur la liste d'ordres du moteur."""
     nj = g.shape[0]
     nt = r.shape[0]
     gagn = r > 0
-    return {"score_pb": stats.borne_basse(g) * 1e4 if nj >= 2 else float("nan"), "gain_jour_pb": float(g.mean()) * 1e4 if nj else 0.0,
+    return {"score_pb": score_rapide(g), "niveau_borne": stats.niveau_prudent(nj) if nj >= score.JOURS_MIN else None,
+            "gain_jour_pb": float(g.mean()) * 1e4 if nj else 0.0,
             "trades_par_jour": nt / nj if nj else 0.0, "win_rate": float(gagn.mean()) if nt else float("nan"),
             "gagnants_par_jour": float(gagn.sum()) / nj if nj else 0.0,
             "gain_par_trade_pb": float(r.mean()) * 1e4 if nt else 0.0, "n_trades": int(nt), "n_jours": int(nj),

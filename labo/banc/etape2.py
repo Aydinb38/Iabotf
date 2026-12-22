@@ -1,10 +1,10 @@
 """Étape 2 — banc d'essai commun aux indices : mesures heure par heure, signaux simples, modèle d'IA simple.
 
-    python3 -m labo.banc.etape2 mesures    USTEC [...]                     -> rapports/etape2/mesures/<SYM>.json
+    python3 -m labo.banc.etape2 mesures    USTEC [...] [--mois 2024-08 2024-08]  -> rapports/etape2/mesures/<SYM>.json
     python3 -m labo.banc.etape2 banc       USTEC [...] --variante NOM [--protocole long|court|essai] [--fils 2]
-                                              -> rapports/etape2/bancs/<NOM>/<SYM>_<protocole>.json  (+ _decisions.npz)
+                                              -> rapports/etape2/bancs/<NOM>/<SYM>_<protocole>.json  (+ _proposees.npz)
     python3 -m labo.banc.etape2 officiel   USTEC [...] --variante NOM [--protocole ...]
-                                              -> .../<SYM>_<protocole>.parquet (liste d'ordres du moteur) et _score.json (juge)
+                      -> .../<SYM>_<protocole>.parquet (liste d'ordres du moteur), _decisions.npz (les mêmes, à rejouer) et _score.json (juge)
     python3 -m labo.banc.etape2 classement --variante NOM                  -> rapports/etape2/bancs/<NOM>/classement.json
 
 Une VARIANTE du banc est un fichier labo/banc/variantes/<NOM>.json (genre « ia » ou « signaux », trades proposés,
@@ -21,15 +21,21 @@ Sélection glissante : le réglage utilisé sur une période de test est celui q
 du pli et sur les périodes de test PRÉCÉDENTES (déjà passées) ; aucun réglage retenu -> pas de trade.
 Un jour d'isolement sépare apprentissage, validation et test.
 
-Sur les journées de test, le banc ne mesure et ne publie QUE le réglage qu'il a choisi sans les voir : une seule
-liste d'ordres par indice et par protocole. C'est elle qui est comptée comme essai (outils/essais.py, inscrit par
-labo/banc/tour_etape2.py). Le score officiel vient du moteur (labo/moteur.py) et du juge (outils/score.py).
+Sur les journées de test, le banc ne publie QUE le réglage qu'il a choisi sans les voir : une seule liste d'ordres par
+indice et par protocole. TOUS les réglages de la grille sont pourtant des essais : le rapport donne leur nombre
+(`n_reglages_essayes`) et leurs Sharpe journaliers, rangés du plus petit au plus grand et sans nom (on ne peut donc pas s'en
+servir pour choisir) ; labo/banc/tour_etape2.py les inscrit au compteur (outils/essais.py).
+Le score officiel vient du moteur (labo/moteur.py) et du juge (outils/score.py). Tailles : celles que le compte permet
+(`score.plafonner_tailles`), écrites dans la liste d'ordres ET dans le fichier des décisions, que relisent le rejeu au tick et
+le témoin au hasard. Les données sont lues par morceaux de trois mois au plus, dans la zone de recherche seulement
+(labo/banc/zones.py).
 """
 from __future__ import annotations
 
 import argparse
 import datetime as _dt
 import hashlib
+import inspect
 import json
 import sys
 import time
@@ -42,12 +48,16 @@ if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
 from labo import couts, horaires, marche, moteur  # noqa: E402
-from labo.banc import calculs, jeu, modele, signaux  # noqa: E402
-from outils import empreintes, scelle, score, stats  # noqa: E402
+from labo.banc import calculs, jeu, modele, signaux, zones  # noqa: E402
+from labo.donnees import acces  # noqa: E402
+from labo.mesures import capital  # noqa: E402
+from outils import empreintes, rejouer_ticks, score, stats  # noqa: E402
+from outils.temps import date_iso  # noqa: E402
 
 DOSSIER = RACINE / "rapports" / "etape2"
 VARIANTES = RACINE / "labo" / "banc" / "variantes"
 FIN_RECHERCHE = "2025-11"
+RECENT = "2024-03"                  # premier mois commun aux 13 indices : les mesures « récentes » partent de là
 PERIODES = {"long": ("2021-01-01", "2025-12-01"), "court": ("2025-01-01", "2025-12-01")}
 TRADES_MESURES = [(2.0, 2.0, 600), (4.0, 4.0, 1800), (8.0, 8.0, 7200)]   # profils décrits par la commande « mesures »
 SANS_DONNEES = {"CA60": "aucune source publique de ticks trouvée pour cet indice (ni Exness, ni Alpari, ni Dukascopy) : "
@@ -82,6 +92,8 @@ def lire_variante(nom: str) -> dict:
     v = json.loads((VARIANTES / f"{nom}.json").read_text(encoding="utf-8"))
     if v.get("nom") != nom:
         raise ValueError(f"variante {nom} : le champ « nom » ne correspond pas au fichier")
+    if "niveau" in v["selection"]:
+        raise ValueError(f"variante {nom} : le niveau de prudence ne se règle pas, c'est celui du juge (stats.niveau_prudent)")
     return v
 
 
@@ -122,6 +134,53 @@ def periode_du_juge(sym: str, protocole: str) -> tuple[str, str]:
             (_dt.date(1970, 1, 1) + _dt.timedelta(days=p[-1]["test"][1])).isoformat())
 
 
+def mois_a_lire(sym: str, protocole: str) -> tuple[str, str]:
+    """Premier et dernier mois (AAAA-MM) dont le protocole a besoin, pas un de plus."""
+    p = plis(sym, protocole)
+    return (max(date_iso(min(x["ajust"][0] for x in p))[:7], debut_donnees(sym)), date_iso(max(x["test"][1] for x in p) - 1)[:7])
+
+
+def mois_manquants(sym: str, protocole: str) -> list[str]:
+    """Mois du jeu de données que le protocole demande et qui ne sont pas construits. Le tout premier mois d'un indice peut
+    manquer : ses premières semaines servent d'élan."""
+    debut, fin = mois_a_lire(sym, protocole)
+    mois = [(f"{y}-{m:02d}", jeu.chemin(sym, y, m)) for y, m in jeu.mois_entre(debut, fin)]
+    return [nom for nom, ch in mois if not ch.exists() and nom != debut_donnees(sym)]
+
+
+def _souder(morceaux: list[dict]) -> dict:
+    """Met bout à bout des dictionnaires de tableaux, champ par champ, en libérant les morceaux au passage."""
+    return {k: np.concatenate([m.pop(k) for m in morceaux]) for k in list(morceaux[0])}
+
+
+BASE = ("t_dec", "jour", "X", "unite", "prix", "demi")
+UTILES = ("pa", "pv", "da", "dv", "ok")
+
+
+def lire_jeu(sym: str, debut: str, fin: str, profils: list[tuple], colonnes: list[str] | None = None) -> tuple[dict, dict]:
+    """Lit le jeu de données par morceaux de trois mois au plus et ne garde que l'utile : (décisions, issues par profil).
+
+    Les échelles complètes (tous les objectifs, stops et durées) sont réduites aux profils demandés avant de lire la suite.
+    `colonnes` : indicateurs gardés (tous par défaut)."""
+    bases, issues, noms = [], {tr: [] for tr in profils}, None
+    for a, b in jeu.blocs_de_mois(debut, fin):
+        premier = debut_donnees(sym)
+        d = jeu.charger(sym, a, b, mois_absents="tolerer")
+        absents = [x for x in d["mois_absents"] if x != premier]
+        if absents:
+            raise FileNotFoundError(f"jeu {jeu.VERSION} {sym} : mois absents : {', '.join(absents)}")
+        noms = list(d["noms"])
+        for tr in profils:
+            c = modele.cibles(d, tr[0], tr[1], int(tr[2]))
+            issues[tr].append({k: c[k] for k in UTILES})
+        bases.append({k: d[k] for k in BASE})
+        if colonnes is not None:
+            bases[-1]["X"] = d["X"][:, [noms.index(x) for x in colonnes]].copy()
+        del d
+    res = _souder(bases) | {"noms": noms if colonnes is None else list(colonnes), "symbole": sym}
+    return res, {tr: _souder(m) | {"tp": tr[0], "sl": tr[1], "duree": int(tr[2])} for tr, m in issues.items()}
+
+
 def _masque(jour: np.ndarray, bornes: tuple[int, int]) -> np.ndarray:
     return (jour >= bornes[0]) & (jour < bornes[1])
 
@@ -140,16 +199,10 @@ def _note(echantillon: np.ndarray, sel: dict) -> float:
     if echantillon.shape[0] < 2:
         return float("-inf")
     if sel["critere"] == "borne_basse":
-        return float(stats.borne_basse(echantillon, niveau=float(sel["niveau"])))
+        return float(stats.borne_basse(echantillon))          # au niveau de prudence du juge pour cette durée
     if sel["critere"] == "moyenne":
         return float(echantillon.mean())
     raise ValueError(f"critère de sélection inconnu : {sel['critere']}")
-
-
-def _fraction(d: dict, k: np.ndarray, sl: float, risque: float) -> np.ndarray:
-    prix = d["prix"][k].astype(np.float64)
-    dist = sl * d["unite"][k].astype(np.float64)
-    return np.minimum(risque * prix / np.maximum(dist, 1e-12), calculs.LEVIER_MAX)
 
 
 def _decisions(d: dict, k: np.ndarray, sens: np.ndarray, tr: tuple, risque: float, pnl: np.ndarray, duree: np.ndarray) -> dict:
@@ -157,7 +210,7 @@ def _decisions(d: dict, k: np.ndarray, sens: np.ndarray, tr: tuple, risque: floa
     tp, sl, dmax = tr
     u = d["unite"][k].astype(np.float64)
     return {"t_dec": d["t_dec"][k].astype(np.int64), "sens": sens.astype(np.int64), "tp": tp * u, "sl": sl * u,
-            "duree_max": np.full(k.shape[0], int(dmax), np.int64), "fraction": _fraction(d, k, sl, risque),
+            "duree_max": np.full(k.shape[0], int(dmax), np.int64), "fraction": calculs.fraction(d["prix"][k], d["unite"][k], sl, risque),
             "jour": d["jour"][k].astype(np.int64), "pnl_echelle": pnl.astype(np.float64), "duree_echelle": duree.astype(np.int64)}
 
 
@@ -174,26 +227,34 @@ def _concat(morceaux: list[dict]) -> dict:
 
 
 # ------------------------------------------------------------------ mesures descriptives
-def mesures(sym: str) -> dict:
-    """Coût réel heure par heure, mouvement exploitable, occasions par jour (avec un devin parfait)."""
-    d = jeu.charger(sym, debut_donnees(sym), FIN_RECHERCHE)
+def mesures(sym: str, debut: str | None = None, fin: str | None = None) -> dict:
+    """Coût réel heure par heure, mouvement exploitable, occasions par jour (avec un devin parfait), compatibilité avec le
+    capital. Mois [debut, fin] (AAAA-MM, inclus) : toute la zone de recherche par défaut."""
+    debut, fin = debut or debut_donnees(sym), fin or FIN_RECHERCHE
+    d, cib = lire_jeu(sym, debut, fin, TRADES_MESURES, ["min_jour", "cout_sigma", "l_sigma_pb"])
     X = d["X"]
     col = {n: i for i, n in enumerate(d["noms"])}
     t = d["t_dec"]
     heure = (X[:, col["min_jour"]] // 60).astype(np.int64)
     cs = X[:, col["cout_sigma"]].astype(np.float64)
     sig_pb = np.exp(X[:, col["l_sigma_pb"]].astype(np.float64))
-    spread_pb = 2.0 * d["demi"].astype(np.float64) / d["prix"].astype(np.float64) * 1e4
-    recent = t >= _s("2024-03-01")
+    prix, u = d["prix"].astype(np.float64), d["unite"].astype(np.float64)
+    sp = 2.0 * d["demi"].astype(np.float64)
+    spread_pb = sp / prix * 1e4
+    recent = t >= _s(RECENT + "-01")
+    if not recent.any():
+        raise ValueError(f"{sym} : aucune décision depuis {RECENT} entre {debut} et {fin}, rien à décrire")
     jours = jours_de(d, np.ones(t.shape[0], bool))
     jours_recents = jours_de(d, recent)
-    res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "source": source(sym), "periode": [debut_donnees(sym), FIN_RECHERCHE],
+    dernier = t >= _s(date_iso(int(t[-1]) // 86400)[:7] + "-01")
+    res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "source": source(sym), "periode": [debut, fin], "recent_depuis": RECENT,
            "n_decisions": int(t.shape[0]), "n_jours": int(jours.shape[0]), "minutes_ouvertes_par_jour": float(t.shape[0] / max(1, jours.shape[0])),
-           "prix_median_recent": float(np.median(d["prix"][recent])), "spread_points_median_recent": float(np.median(2.0 * d["demi"][recent])),
+           "prix_median_recent": float(np.median(prix[recent])), "prix_median_dernier_mois": float(np.median(prix[dernier])),
+           "spread_points_median_recent": float(np.median(sp[recent])),
            "spread_pb_median_recent": float(np.median(spread_pb[recent])),
            "sigma_1min_pb_median_recent": float(np.median(sig_pb[recent])), "cout_sur_sigma_median_recent": float(np.median(cs[recent])),
            "cout_sur_sigma_median": float(np.median(cs))}
-    # heure par heure (période récente commune à tous les indices : depuis 2024-03)
+    # heure par heure (période récente commune à tous les indices)
     par_heure = []
     for h in range(24):
         m = recent & (heure == h)
@@ -203,31 +264,38 @@ def mesures(sym: str) -> dict:
                           "sigma_1min_pb": float(np.median(sig_pb[m])), "cout_sur_sigma": float(np.median(cs[m]))})
     res["par_heure"] = par_heure
     # mouvement exploitable et occasions : pour chaque trade type, avec un devin qui choisit toujours le bon sens
-    devin = []
+    devin, stops = [], {}
     for (tp, sl, duree) in TRADES_MESURES:
-        c = modele.cibles(d, tp, sl, duree)
+        c = cib[(tp, sl, duree)]
         ok = c["ok"] & recent
-        u = d["unite"].astype(np.float64)
-        sp = 2.0 * d["demi"].astype(np.float64)
         mieux = np.maximum(c["pa"], c["pv"])
         hasard = 0.5 * (c["pa"] + c["pv"])
         # occasion = le bon sens gagne au moins 3 fois le spread, net ; comptées sans chevauchement
         occasion = ok & (mieux >= 3.0 * sp)
         duree_m = np.where(c["pa"] >= c["pv"], c["da"], c["dv"])
         pris = calculs.une_a_la_fois(t, duree_m, occasion)
+        stops[f"{tp:g}x{sl:g}_{duree}s"] = float(np.median(sl * u[ok] / prix[ok]))
         devin.append({"objectif": tp, "stop": sl, "duree_s": duree,
                       "hasard_en_unites": float(np.mean(hasard[ok] / u[ok])), "hasard_en_spreads": float(np.mean(hasard[ok] / sp[ok])),
                       "devin_en_unites": float(np.mean(mieux[ok] / u[ok])), "devin_en_spreads": float(np.mean(mieux[ok] / sp[ok])),
                       "part_decisions_occasion": float(occasion.sum() / max(1, ok.sum())),
                       "occasions_par_jour_sans_chevauchement": float(pris.sum() / max(1, jours_recents.shape[0])),
-                      "duree_moyenne_s": float(np.mean(duree_m[ok]))})
+                      "stop_median_pb": 1e4 * stops[f"{tp:g}x{sl:g}_{duree}s"], "duree_moyenne_s": float(np.mean(duree_m[ok]))})
     res["devin"] = devin
+    res["capital"] = capital.compatibilite(res["fusion"], res["prix_median_dernier_mois"], stops, calculs.RISQUE)
     return res
 
 
 # ------------------------------------------------------------------ banc de signaux simples
+def nombre_de_regles() -> int:
+    """Nombre de règles simples du banc (elles ne dépendent pas des données)."""
+    noms = list(jeu.indicateurs.NOMS)
+    return len(signaux.regles(np.zeros((1, len(noms)), np.float32), noms))
+
+
 def banc_signaux(sym: str, protocole: str, v: dict) -> tuple[dict, dict]:
-    d = jeu.charger(sym, debut_donnees(sym), FIN_RECHERCHE)
+    profils = [tuple(x) for x in v["trades"]]
+    d, cib = lire_jeu(sym, *mois_a_lire(sym, protocole), profils)
     t, jour = d["t_dec"], d["jour"].astype(np.int64)
     sel = v["selection"]
     risque = float(v["risque"])
@@ -236,9 +304,8 @@ def banc_signaux(sym: str, protocole: str, v: dict) -> tuple[dict, dict]:
     col = {n: i for i, n in enumerate(d["noms"])}
     heure = (d["X"][:, col["min_jour"]] // 60).astype(np.int64)
     pris: dict[tuple, dict] = {}
-    for tr in [tuple(x) for x in v["trades"]]:
-        tp, sl, duree = tr
-        c = modele.cibles(d, tp, sl, int(duree))
+    for tr in profils:
+        sl, c = tr[1], cib[tr]
         for nom, (famille, sens) in regles.items():
             for nf, mf in filtres.items():
                 cand = c["ok"] & mf & (sens != 0)
@@ -250,7 +317,7 @@ def banc_signaux(sym: str, protocole: str, v: dict) -> tuple[dict, dict]:
                 r = calculs.rendement({"prix": d["prix"][k], "unite": d["unite"][k]}, pnl, sl, risque=risque)
                 pris[(nom, nf, tr)] = {"k": k, "sens": sens[k], "pnl": pnl, "r": r, "jour": jour[k], "duree": dur[k], "famille": famille}
     res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "protocole": protocole, "genre": "signaux",
-           "n_reglages_proposes": len(pris), "plis": []}
+           "n_reglages_essayes": len(regles) * len(filtres) * len(profils), "n_reglages_avec_assez_de_signaux": len(pris), "plis": []}
     hors = {"jours": [], "gains": []}
     dec, tous_r, toutes_heures = [], [], []
     for pli in plis(sym, protocole):
@@ -290,23 +357,28 @@ def banc_signaux(sym: str, protocole: str, v: dict) -> tuple[dict, dict]:
         hors["gains"] += [float(x) for x in g_test]
         tous_r.append(r_test)
         toutes_heures.append(hh)
+    jt = np.asarray(hors["jours"], dtype=np.int64)
+    par_reglage = []
+    for x in pris.values():
+        m = np.isin(x["jour"], jt)
+        par_reglage.append(calculs.gains_du_jour(x["jour"][m], x["r"][m], jt))
+    res["sharpes_des_reglages"] = _sharpes(par_reglage)
     return _fin_banc(res, hors, tous_r, toutes_heures), _concat(dec)
 
 
 # ------------------------------------------------------------------ modèle d'IA simple
 def banc_ia(sym: str, protocole: str, v: dict, fils: int = 2) -> tuple[dict, dict]:
-    d = jeu.charger(sym, debut_donnees(sym), FIN_RECHERCHE)
+    profils = [tuple(x) for x in v["trades"]]
+    d, cib = lire_jeu(sym, *mois_a_lire(sym, protocole), profils)
     jour = d["jour"].astype(np.int64)
     sel = v["selection"]
     risque = float(v["risque"])
     col = {n: i for i, n in enumerate(d["noms"])}
     heure = (d["X"][:, col["min_jour"]] // 60).astype(np.int64)
-    profils = [tuple(x) for x in v["trades"]]
     quantiles = [float(q) for q in v["quantiles"]]
-    cib = {tr: modele.cibles(d, tr[0], tr[1], int(tr[2])) for tr in profils}
     reglages = [(tr, q) for tr in profils for q in quantiles]
     res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "protocole": protocole, "genre": "ia",
-           "n_reglages_proposes": len(reglages), "plis": []}
+           "n_reglages_essayes": len(reglages), "plis": []}
     passe = {rg: [] for rg in reglages}                      # gains du jour des périodes de test déjà passées, par réglage
     hors = {"jours": [], "gains": []}
     dec, tous_r, toutes_heures = [], [], []
@@ -365,7 +437,15 @@ def banc_ia(sym: str, protocole: str, v: dict, fils: int = 2) -> tuple[dict, dic
         hors["gains"] += [float(x) for x in g]
         tous_r.append(r)
         toutes_heures.append(hh)
+    res["sharpes_des_reglages"] = _sharpes([np.concatenate(x) for x in passe.values() if x])
     return _fin_banc(res, hors, tous_r, toutes_heures), _concat(dec)
+
+
+def _sharpes(gains: list[np.ndarray]) -> list[float]:
+    """Sharpe journalier de chaque réglage de la grille sur les journées de test, rangés par valeur : ils ne disent pas lequel
+    est lequel. Ils ne servent qu'à la correction du nombre d'essais (variance des Sharpe, outils/stats.py)."""
+    s = [stats.sharpe(np.log1p(np.maximum(g, -0.999999))) for g in gains]
+    return sorted(round(x, 6) for x in s if np.isfinite(x))
 
 
 def _fin_banc(res: dict, hors: dict, tous_r: list, toutes_heures: list) -> dict:
@@ -381,8 +461,20 @@ def _fin_banc(res: dict, hors: dict, tous_r: list, toutes_heures: list) -> dict:
 def chemins(nom_variante: str, sym: str, protocole: str) -> dict:
     base = DOSSIER / "bancs" / nom_variante
     racine = f"{sym}_{protocole}"
-    return {"rapport": base / f"{racine}.json", "decisions": base / f"{racine}_decisions.npz",
+    return {"rapport": base / f"{racine}.json", "proposees": base / f"{racine}_proposees.npz", "decisions": base / f"{racine}_decisions.npz",
             "table": base / f"{racine}.parquet", "score": base / f"{racine}_score.json"}
+
+
+def _sha256(chemin: Path) -> str:
+    return hashlib.sha256(chemin.read_bytes()).hexdigest()
+
+
+def empreinte_du_code() -> str:
+    """Empreinte des programmes du banc qui font les chiffres (dossier libre : il n'est pas dans les juges)."""
+    h = hashlib.sha256()
+    for nom in ("calculs", "etape2", "indicateurs", "jeu", "modele", "signaux"):
+        h.update((RACINE / "labo" / "banc" / f"{nom}.py").read_bytes())
+    return h.hexdigest()
 
 
 def banc(sym: str, protocole: str, v: dict, fils: int = 2) -> dict:
@@ -398,70 +490,127 @@ def banc(sym: str, protocole: str, v: dict, fils: int = 2) -> dict:
     dec = {key: x[ordre] for key, x in dec.items()}
     ch = chemins(v["nom"], sym, protocole)
     ch["rapport"].parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(ch["decisions"], **dec)
-    res.update({"variante": v, "sha256_variante": empreinte_variante(v), "n_decisions": int(dec["t_dec"].shape[0]),
+    np.savez_compressed(ch["proposees"], **dec)
+    res.update({"variante": v, "sha256_variante": empreinte_variante(v), "sha256_code": empreinte_du_code(),
+                "sha256_proposees": _sha256(ch["proposees"]), "mois_lus": list(mois_a_lire(sym, protocole)), "n_decisions": int(dec["t_dec"].shape[0]),
                 "empreinte_juges": empreintes.empreinte_globale(), "temps_calcul_s": round(time.time() - t0, 1)})
     _ecrire(ch["rapport"], res)
     return res
 
 
 # ------------------------------------------------------------------ table officielle (moteur) et score (juge)
-def table_officielle(sym: str, dec: dict, motif: str) -> tuple:
-    """Rejoue les décisions dans le moteur, mois par mois. Rend (liste d'ordres au format du juge, renseignements)."""
+def _avec_silences(m: dict) -> dict:
+    """Option `sec` de moteur.vers_table (colonne « silence »), si cette version du moteur la connaît ; sinon rien."""
+    return {"sec": m["sec"]} if "sec" in inspect.signature(moteur.vers_table).parameters else {}
+
+
+def simuler_par_mois(sym: str, dec: dict, periode: tuple[str, str], motif: str) -> tuple:
+    """Rejoue les décisions dans le moteur, mois par mois, avec la règle de fin de lecture du rejeu au tick : quelques jours
+    de suite après chaque mois, doublés tant qu'un ordre reste ouvert, jamais au-delà de la période jugée (donc jamais
+    au-delà de la zone de recherche). Rend (liste d'ordres où `groupe` est le rang de la décision, décisions non admises)."""
     import pandas as pd
+    debut, fin = zones.exiger_recherche(*periode)
+    t_dec, fin_s, pm = dec["t_dec"], acces._s(fin), marche.parametres_moteur()
+    tables, non_admises = [], np.zeros(t_dec.shape[0], bool)
+    for bloc in rejouer_ticks._blocs(debut, fin):
+        sel = np.where((t_dec >= bloc["d"]) & (t_dec < bloc["f"]))[0]
+        if sel.shape[0] == 0:
+            continue
+        suite = rejouer_ticks.JOURS_DE_SUITE
+        while True:
+            iso_b = rejouer_ticks._fin_de_bloc(bloc, fin, suite)
+            b = min(acces._s(iso_b), fin_s)
+            m = None                                                  # libère l'ancien marché avant de lire le nouveau
+            m = zones.charger_marche(sym, bloc["iso_a"], iso_b, motif)
+            o = {k: dec[k][sel] for k in ("t_dec", "sens", "tp", "sl", "duree_max")}
+            lim = marche.limites(m, o["t_dec"], sym)
+            o["t_limite"] = lim["t_limite"]
+            r = moteur.simuler(m, o, **pm)
+            if b >= fin_s or not rejouer_ticks._inacheve(r, b):
+                break
+            suite = max(1, 2 * suite)
+        admis = lim["admis"](o["duree_max"])
+        non_admises[sel] = ~admis
+        tables.append(moteur.vers_table(r, o, dec["fraction"][sel], selection=admis, groupe=sel, **_avec_silences(m)))
+    if tables:
+        return pd.concat(tables, ignore_index=True), non_admises
+    r = {k: np.zeros(0, np.int8 if k == "etat" else np.int64 if k.startswith("t_") else np.float64)
+         for k in ("etat", "t_entree", "prix_entree", "t_sortie", "prix_sortie", "prix_ref", "demi_entree")}
+    o = {k: dec[k][:0] for k in ("t_dec", "sens", "tp", "sl")}
+    return moteur.vers_table(r, o, np.zeros(0), **_avec_silences({"sec": np.zeros(0, np.int64)})), non_admises
+
+
+def table_officielle(sym: str, dec: dict, periode: tuple[str, str], motif: str) -> tuple:
+    """Liste d'ordres officielle d'une suite de décisions. Rend (liste au format du juge, décisions gardées, renseignements).
+
+    Sont retirées : les décisions hors de la période jugée ou non admises par `marche.limites` (le rejeu au tick les
+    refuserait), celles prises alors que la position précédente est encore ouverte dans le moteur, celles que le moteur
+    n'exécute pas, et les ordres pour lesquels le compte n'a plus de place (taille 0 rendue par `score.plafonner_tailles`).
+    Les décisions gardées portent les tailles de la liste, ligne pour ligne : les rejouer redonne exactement la liste."""
     t_dec = dec["t_dec"]
-    morceaux, ecart_max, n_ecarts, non_executes = [], 0.0, 0, 0
-    frontiere = scelle.date_debut("controle")
-    pm = marche.parametres_moteur()
-    if t_dec.shape[0]:
-        premier = _dt.datetime.fromtimestamp(int(t_dec[0]), _dt.timezone.utc).date().replace(day=1)
-        dernier = _dt.datetime.fromtimestamp(int(t_dec[-1]), _dt.timezone.utc).date()
-        d0 = premier
-        while d0 <= dernier:
-            d1 = (d0.replace(day=28) + _dt.timedelta(days=4)).replace(day=1)
-            sel = np.where((t_dec >= _s(d0.isoformat())) & (t_dec < _s(d1.isoformat())))[0]
-            if sel.shape[0]:
-                fin = min(d1 + _dt.timedelta(days=2), frontiere)
-                m = marche.charger(sym, d0.isoformat(), fin.isoformat(), motif=motif)
-                o = {key: dec[key][sel] for key in ("t_dec", "sens", "tp", "sl", "duree_max")}
-                o["t_limite"] = marche.limites(m, o["t_dec"], sym)["t_limite"]
-                r = moteur.simuler(m, o, **pm)
-                morceaux.append(moteur.vers_table(r, o, dec["fraction"][sel]))
-                fait = r["etat"] > 0
-                non_executes += int((~fait).sum())
-                pnl = o["sens"] * (r["prix_sortie"] - r["prix_entree"])
-                e = np.abs(pnl[fait] - dec["pnl_echelle"][sel][fait])
-                if e.shape[0]:
-                    ecart_max = max(ecart_max, float(e.max()))
-                    n_ecarts += int((e > 1e-3 * np.maximum(1.0, np.abs(pnl[fait]))).sum())
-            d0 = d1
-    if morceaux:
-        table = pd.concat(morceaux, ignore_index=True)
-        table["groupe"] = np.arange(len(table))
-    else:
-        table = moteur.vers_table({"etat": np.zeros(0, np.int8), "t_entree": np.zeros(0, np.int64), "prix_entree": np.zeros(0),
-                                   "t_sortie": np.zeros(0, np.int64), "prix_sortie": np.zeros(0), "prix_ref": np.zeros(0),
-                                   "demi_entree": np.zeros(0)},
-                                  {"t_dec": np.zeros(0, np.int64), "sens": np.zeros(0, np.int64), "tp": np.zeros(0), "sl": np.zeros(0)},
-                                  np.zeros(0))
-    chevauchements = int((table["t_entree"].to_numpy()[1:] < table["t_sortie"].to_numpy()[:-1]).sum()) if len(table) > 1 else 0
-    return table, {"decisions": int(t_dec.shape[0]), "ordres": int(len(table)), "non_executes": non_executes,
-                   "ecart_max_avec_l_echelle_points": ecart_max, "ecarts_avec_l_echelle": n_ecarts, "chevauchements": chevauchements}
+    if (np.diff(t_dec) < 0).any():
+        raise ValueError("décisions non triées par instant")
+    dehors = (t_dec < acces._s(periode[0])) | (t_dec >= acces._s(periode[1]))
+    table, non_admises = simuler_par_mois(sym, dec, periode, motif)
+    executes = len(table)
+    libre = rejouer_ticks.une_position_a_la_fois(table["t_dec"].to_numpy(np.int64), table["t_sortie"].to_numpy(np.int64), np.ones(executes, bool))
+    table = table[libre].reset_index(drop=True)
+    demandees = table["fraction"].to_numpy(np.float64)
+    tailles = score.plafonner_tailles(table) if len(table) else demandees
+    place = tailles > 0
+    reduites = int((place & (tailles < demandees)).sum())
+    table = table.assign(fraction=tailles)[place].reset_index(drop=True)
+    k = table["groupe"].to_numpy(np.int64)
+    gardees = {key: x[k] for key, x in dec.items()} | {"fraction": table["fraction"].to_numpy(np.float64)}
+    table["groupe"] = np.arange(len(table), dtype=np.int64)
+    pnl = (table["sens"] * (table["prix_sortie"] - table["prix_entree"])).to_numpy(np.float64)
+    ecart = np.abs(pnl - gardees["pnl_echelle"])
+    stops = (np.abs(table["prix_entree"] - table["sl_initial"]) / table["prix_entree"]).to_numpy(np.float64)
+    return table, gardees, {
+        "decisions": int(t_dec.shape[0]), "hors_periode": int(dehors.sum()), "non_admises": int(non_admises.sum()),
+        "non_executees": int(t_dec.shape[0] - dehors.sum() - non_admises.sum()) - executes, "position_encore_ouverte": int((~libre).sum()),
+        "sans_place": int((~place).sum()), "tailles_reduites": reduites, "ordres": int(len(table)),
+        "encore_ouverts_a_la_fin": int(table["ouvert_fin"].astype(bool).sum()),
+        "silences_traverses": int(table["silence"].sum()) if "silence" in table.columns else None,
+        "stop_median_part_du_prix": float(np.median(stops)) if len(table) else None,
+        "ecart_max_avec_l_echelle_points": float(ecart.max()) if len(table) else 0.0,
+        "ecarts_avec_l_echelle": int((ecart > 1e-3 * np.maximum(1.0, np.abs(pnl))).sum())}
+
+
+def par_periode(sc: dict, longueur: int) -> list[dict]:
+    """Résultat du juge découpé par année (`longueur` = 4 caractères de la date) ou par mois (7) : stabilité."""
+    noms = np.array([date_iso(j)[:longueur] for j in sc["_jours"]])
+    trades = np.array([date_iso(j)[:longueur] for j in sc["_trades"]["jour"]], dtype=noms.dtype)
+    r = sc["_trades"]["r"].to_numpy(np.float64)
+    res = []
+    for nom in np.unique(noms):
+        m, mt = noms == nom, trades == nom
+        res.append({"periode": str(nom), "n_jours": int(m.sum()), "croissance_jour_pb": float(np.expm1(sc["_croissances"][m].mean())) * score.PB,
+                    "trades_par_jour": float(mt.sum() / m.sum()), "win_rate": float((r[mt] > 0).mean()) if mt.any() else None,
+                    "part_journees_gagnantes": float((sc["_gains"][m] > 0).mean())})
+    return res
 
 
 def officiel(sym: str, protocole: str, v: dict) -> dict:
     """Liste d'ordres officielle (moteur) et score du juge pour la variante sur un indice."""
     ch = chemins(v["nom"], sym, protocole)
-    z = np.load(ch["decisions"])
+    rapport = _lire(ch["rapport"])
+    if not rapport or rapport.get("sha256_variante") != empreinte_variante(v) or rapport.get("sha256_proposees") != _sha256(ch["proposees"]):
+        raise ValueError(f"{sym} {protocole} : pas de banc à jour pour cette version de la variante {v['nom']} (relancer la commande « banc »)")
+    z = np.load(ch["proposees"])
     dec = {key: z[key] for key in z.files}
-    table, infos = table_officielle(sym, dec, f"étape 2 : table officielle {v['nom']} {sym} {protocole}")
-    table.to_parquet(ch["table"], index=False)
     periode = periode_du_juge(sym, protocole)
-    sc = score.calculer(table, periode)
+    table, gardees, infos = table_officielle(sym, dec, periode, f"étape 2 : table officielle {v['nom']} {sym} {protocole}")
+    table.to_parquet(ch["table"], index=False)
+    np.savez_compressed(ch["decisions"], **gardees)
+    sc = score.calculer(table, periode, detail=True)
+    ok = sc.get("verdict") == "OK"
     res = {"symbole": sym, "fusion": horaires.nom_fusion(sym), "protocole": protocole, "variante": v["nom"],
            "sha256_variante": empreinte_variante(v), "periode": list(periode), "table": str(ch["table"].relative_to(RACINE)),
-           "sha256_table": hashlib.sha256(ch["table"].read_bytes()).hexdigest(), "moteur": infos,
+           "sha256_table": _sha256(ch["table"]), "decisions": str(ch["decisions"].relative_to(RACINE)),
+           "sha256_decisions": _sha256(ch["decisions"]), "moteur": infos,
            "score": {key: x for key, x in sc.items() if not key.startswith("_")},
+           "par_annee": par_periode(sc, 4) if ok else [], "par_mois": par_periode(sc, 7) if ok else [],
            "empreinte_juges": empreintes.empreinte_globale()}
     _ecrire(ch["score"], res)
     return res
@@ -482,48 +631,125 @@ def _cle(x: dict, protocole: str) -> tuple:
             x.get("cout_sur_sigma") if x.get("cout_sur_sigma") is not None else 1e18)
 
 
+def ranger(lignes: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Range les indices (règle D052) et dit sur quelle période chaque comparaison a été faite. Rend (ordre, comparaisons).
+
+    Les indices à historique long se rangent entre eux sur le protocole « long ». Un indice à historique court se place juste
+    derrière le dernier indice long qu'il ne bat PAS sur le protocole « court » (mêmes journées) : il ne passe donc devant un
+    indice long que s'il l'a battu sur la période commune. Les indices courts se rangent entre eux sur « court »."""
+    longs = sorted([x for x in lignes if x.get("verdict_long")], key=lambda x: _cle(x, "long"))
+    courts = sorted([x for x in lignes if not x.get("verdict_long") and x.get("verdict_court")], key=lambda x: _cle(x, "court"))
+    comparaisons = [{"devant": a["indice"], "derriere": b["indice"], "protocole": "long", "periode": list(PERIODES["long"]),
+                     "scores": [a.get("score_long"), b.get("score_long")]} for a, b in zip(longs, longs[1:])]
+    places = []
+    for x in courts:
+        battus = [_cle(x, "court") < _cle(y, "court") for y in longs]
+        places.append(max([i + 1 for i, bat in enumerate(battus) if not bat], default=0))
+        for y, bat in zip(longs, battus):
+            a, b = (x, y) if bat else (y, x)
+            comparaisons.append({"devant": a["indice"], "derriere": b["indice"], "protocole": "court", "periode": list(PERIODES["court"]),
+                                 "scores": [a.get("score_court"), b.get("score_court")]})
+    comparaisons += [{"devant": a["indice"], "derriere": b["indice"], "protocole": "court", "periode": list(PERIODES["court"]),
+                      "scores": [a.get("score_court"), b.get("score_court")]} for a, b in zip(courts, courts[1:])]
+    ordre = []
+    for i in range(len(longs) + 1):
+        ordre += [x for x, p in zip(courts, places) if p == i] + longs[i:i + 1]
+    return ordre, comparaisons
+
+
+def refus_de_place(x: dict) -> str | None:
+    """Raison pour laquelle un indice classé ne peut être ni premier ni challenger (le challenger peut devenir le premier)."""
+    p = "long" if x.get("verdict_long") else "court"
+    if x.get(f"score_{p}") is None:
+        return f"pas de score du juge sur le protocole {p} (verdict {x.get(f'verdict_{p}')})"
+    if not x.get(f"n_trades_{p}"):
+        return "aucun trade : la variante n'a rien trouvé à y jouer, son score nul ne mesure rien"
+    c = x.get("capital")
+    if not c:
+        return "compatibilité avec le capital pas encore mesurée (commande « mesures »)"
+    if c["exclu"]:
+        return f"incompatible avec {c['capital_usd']:g} USD pour les deux lots minimaux supposés"
+    return None
+
+
+def _resultats(sym: str) -> dict:
+    """Ce que chaque variante déjà passée au banc a donné sur l'indice, par genre (signaux simples, modèle d'IA simple)."""
+    res: dict = {"signaux": {}, "ia": {}}
+    for f in sorted((DOSSIER / "bancs").glob(f"*/{sym}_*.json")):
+        x = _lire(f) or {}
+        if x.get("genre") not in res or x.get("protocole") not in PERIODES or f.name != f"{sym}_{x['protocole']}.json":
+            continue
+        h = x.get("hors_echantillon") or {}
+        sc = _lire(f.with_name(f"{sym}_{x['protocole']}_score.json")) or {}
+        s = (sc.get("score") or {}) if sc.get("sha256_variante") == x.get("sha256_variante") else {}
+        res[x["genre"]].setdefault(x["variante"]["nom"], {})[x["protocole"]] = {
+            "score_du_tri_pb": h.get("score_pb"), "gain_jour_pb": h.get("gain_jour_pb"), "trades_par_jour": h.get("trades_par_jour"),
+            "win_rate": h.get("win_rate"), "score_officiel": s.get("score"), "verdict_officiel": s.get("verdict")}
+    return res
+
+
+def _capital(me: dict, stop: float | None, risque: float) -> dict | None:
+    """Compatibilité avec le capital : le stop médian de la liste d'ordres si elle existe, sinon ceux des mesures."""
+    if "capital" not in me:
+        return None
+    return capital.compatibilite(me["fusion"], me["prix_median_dernier_mois"], {"stop médian de la liste d'ordres": stop}, risque) if stop else me["capital"]
+
+
 def classement(v: dict) -> dict:
     """Classe les indices par le score du juge (§3) obtenu par la même variante du banc.
 
     Règle écrite avant les mesures (docs/DECISIONS.md, D052) : le premier et le challenger sont les deux meilleurs
-    scores du protocole long (le plus de journées hors échantillon) ; un indice sans historique long ne prend l'une de
-    ces places que si son score du protocole court dépasse celui de l'indice qu'il déloge, sur les mêmes journées.
-    À score égal : le plus de trades gagnants par jour (§3), puis le coût le plus bas rapporté à l'agitation."""
-    lignes = []
+    scores du protocole long (le plus de journées hors échantillon) ; un indice sans historique long ne passe devant un
+    indice que s'il l'a battu sur le protocole court, sur les mêmes journées.
+    À score égal : le plus de trades gagnants par jour (§3), puis le coût le plus bas rapporté à l'agitation.
+    Un indice sans score, sans aucun trade, ou incompatible avec le capital pour les deux lots minimaux supposés garde son
+    rang mais ne peut être ni premier ni challenger."""
+    lignes, juges = [], set()
     for sym in symboles():
         me = _lire(DOSSIER / "mesures" / f"{sym}.json") or {}
         x = {"indice": horaires.nom_fusion(sym), "symbole_source": sym, "source": source(sym),
              "cout_sur_sigma": me.get("cout_sur_sigma_median_recent"), "spread_pb": me.get("spread_pb_median_recent"),
              "minutes_ouvertes_par_jour": me.get("minutes_ouvertes_par_jour"),
-             "occasions_devin_par_jour": {f"{int(dv['objectif'])}x{int(dv['stop'])}_{dv['duree_s']}s": dv["occasions_par_jour_sans_chevauchement"]
-                                          for dv in me.get("devin", [])}}
-        for protocole in ("long", "court"):
+             "cout_heure_par_heure": me.get("par_heure"),
+             "mouvement_exploitable": {f"{dv['objectif']:g}x{dv['stop']:g}_{dv['duree_s']}s": {"devin_en_spreads": dv["devin_en_spreads"],
+                                                                                             "devin_en_unites": dv["devin_en_unites"]}
+                                       for dv in me.get("devin", [])},
+             "occasions_devin_par_jour": {f"{dv['objectif']:g}x{dv['stop']:g}_{dv['duree_s']}s": dv["occasions_par_jour_sans_chevauchement"]
+                                          for dv in me.get("devin", [])},
+             "resultats_par_genre": _resultats(sym)}
+        stop = None
+        for protocole in ("court", "long"):
             sc = (_lire(chemins(v["nom"], sym, protocole)["score"]) or {})
             s = sc.get("score") or {}
             if not sc:
                 continue
             if sc.get("sha256_variante") != empreinte_variante(v):
                 raise ValueError(f"{sym} {protocole} : score calculé avec une autre version de la variante")
+            juges.add(sc.get("empreinte_juges"))
+            stop = (sc.get("moteur") or {}).get("stop_median_part_du_prix") or stop
             x.update({f"score_{protocole}": s.get("score"), f"verdict_{protocole}": s.get("verdict"),
                       f"gain_jour_{protocole}_pb": s.get("gain_jour_moyen_pb"), f"trades_par_jour_{protocole}": s.get("trades_par_jour"),
                       f"gagnants_par_jour_{protocole}": s.get("gagnants_par_jour"), f"win_rate_{protocole}": s.get("win_rate"),
                       f"part_journees_gagnantes_{protocole}": s.get("part_journees_gagnantes"), f"n_jours_{protocole}": s.get("n_jours"),
+                      f"part_journees_sans_trade_{protocole}": s.get("part_journees_sans_trade"),
                       f"n_trades_{protocole}": s.get("n_trades"), f"table_{protocole}": sc.get("table"),
-                      f"sha256_table_{protocole}": sc.get("sha256_table")})
+                      f"sha256_table_{protocole}": sc.get("sha256_table"), f"stabilite_par_annee_{protocole}": sc.get("par_annee"),
+                      f"part_mois_positifs_{protocole}": float(np.mean([m["croissance_jour_pb"] > 0 for m in sc["par_mois"]])) if sc.get("par_mois") else None})
+        x["capital"] = _capital(me, stop, float(v["risque"]))
         lignes.append(x)
-    longs = sorted([x for x in lignes if x.get("score_long") is not None], key=lambda x: _cle(x, "long"))
-    courts = [x for x in lignes if x.get("score_long") is None]
-    ordre = list(longs)
-    for x in sorted(courts, key=lambda x: _cle(x, "court")):
-        # place d'un indice sans historique long : devant les indices qu'il bat sur le protocole court
-        pos = next((i for i, y in enumerate(ordre) if _cle(x, "court") < _cle(y, "court")), len(ordre))
-        ordre.insert(pos, x)
+    if len(juges) > 1:
+        raise ValueError("classement : les scores ont été calculés avec des juges différents ; relancer la commande « officiel » sur tous les indices")
+    ordre, comparaisons = ranger(lignes)
     for i, x in enumerate(ordre):
-        x["rang"] = i + 1
+        x["rang"], x["refus_de_place"] = i + 1, refus_de_place(x)
+    places = [x["indice"] for x in ordre if x["refus_de_place"] is None]
+    absents = [x["indice"] for x in lignes if x not in ordre]
     res = {"variante": v["nom"], "sha256_variante": empreinte_variante(v), "periodes": {k: list(p) for k, p in PERIODES.items()},
-           "regle": classement.__doc__.split("\n\n", 1)[1].strip(), "classement": ordre, "indices_sans_donnees": dict(SANS_DONNEES),
-           "premier": ordre[0]["indice"] if ordre else None, "challenger": ordre[1]["indice"] if len(ordre) > 1 else None,
-           "empreinte_juges": empreintes.empreinte_globale()}
+           "indices_par_protocole": {p: [x["indice"] for x in ordre if x.get(f"verdict_{p}")] for p in ("long", "court")},
+           "regle": classement.__doc__.split("\n\n", 1)[1].strip(), "classement": ordre, "comparaisons": comparaisons,
+           "indices_sans_donnees": dict(SANS_DONNEES), "indices_pas_encore_mesures": absents, "complet": not absents,
+           "premier": places[0] if places else None, "challenger": places[1] if len(places) > 1 else None,
+           "juges_a_jour": juges <= {empreintes.empreinte_globale()}, "empreinte_juges": empreintes.empreinte_globale()}
     _ecrire(DOSSIER / "bancs" / v["nom"] / "classement.json", res)
     return res
 
@@ -535,19 +761,21 @@ def main() -> int:
     p.add_argument("--variante", default=None)
     p.add_argument("--protocole", default=None, choices=("long", "court", "essai"))
     p.add_argument("--fils", type=int, default=2)
+    p.add_argument("--mois", nargs=2, default=(None, None), metavar=("DEBUT", "FIN"), help="mesures : mois lus (AAAA-MM, inclus)")
     a = p.parse_args()
     if a.commande == "classement":
         res = classement(lire_variante(a.variante))
         for x in res["classement"]:
             print(json.dumps({k: x.get(k) for k in ("rang", "indice", "score_long", "score_court", "trades_par_jour_long", "win_rate_long",
-                                                    "trades_par_jour_court", "win_rate_court", "cout_sur_sigma")}, ensure_ascii=False, default=float))
-        print(json.dumps({"premier": res["premier"], "challenger": res["challenger"]}, ensure_ascii=False))
+                                                    "trades_par_jour_court", "win_rate_court", "cout_sur_sigma", "refus_de_place")}
+                             | {"capital": (x.get("capital") or {}).get("verdicts")}, ensure_ascii=False, default=float))
+        print(json.dumps({"premier": res["premier"], "challenger": res["challenger"], "complet": res["complet"]}, ensure_ascii=False))
         return 0
     v = lire_variante(a.variante) if a.commande != "mesures" else None
     for sym in a.symboles:
         t0 = time.time()
         if a.commande == "mesures":
-            res = mesures(sym)
+            res = mesures(sym, *a.mois)
             res["empreinte_juges"] = empreintes.empreinte_globale()
             res["temps_calcul_s"] = round(time.time() - t0, 1)
             _ecrire(DOSSIER / "mesures" / f"{sym}.json", res)

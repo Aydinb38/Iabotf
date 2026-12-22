@@ -2,7 +2,7 @@
  "nom": "signaux_simples",
  "famille": "signaux simples",
  "genre": "signaux",
- "description": "dix familles de règles simples (suivre / contre), trois filtres d'heures, trois trades symétriques ; la règle jouée sur une période est la mieux notée (borne basse à 2,5 %) sur tout ce qui précède",
+ "description": "dix familles de règles simples (suivre / contre), trois filtres d'heures, trois trades symétriques ; la règle jouée sur une période est la mieux notée (borne basse au niveau de prudence du juge) sur tout ce qui précède",
  "trades": [
   [
    2.0,
@@ -27,7 +27,6 @@
  ],
  "selection": {
   "critere": "borne_basse",
-  "niveau": 0.025,
   "min_trades": 100
  },
  "risque": 0.005
