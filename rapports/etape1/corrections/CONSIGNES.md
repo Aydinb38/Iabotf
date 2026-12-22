@@ -42,8 +42,7 @@ Les règles du projet sont dans `docs/REGLES.md` ; les décisions déjà prises 
 7. Style : le code, les commentaires et les messages sont en français simple, comme l'existant ; pas de dépendance nouvelle ;
    fonctions courtes ; pas de refonte hors sujet.
 8. Enregistre dans git, sur ta branche seulement (`git add` des fichiers modifiés, jamais `git add -A`) : un ou plusieurs commits au
-   message français clair. Termine chaque message de commit par ces deux lignes exactement :
-   `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>` puis `Claude-Session: https://claude.ai/code/session_014Uj53JvnD2vk5TNiHXTSvd`.
+   message français clair. Termine chaque message de commit par les lignes d'attribution que ta session te demande (décision D064).
    N'écris aucun nom de modèle ailleurs. Ne pousse rien (`git push` interdit), ne change pas de branche.
 9. Écris ton rapport `rapports/etape1/corrections/<ton nom>.md` (et enregistre-le dans git) : pour chaque remarque — statut
    (corrigée / corrigée en partie / écartée avec la raison), ce qui a changé (fichier, fonction), le ou les pièges, la mesure ;

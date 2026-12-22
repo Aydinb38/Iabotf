@@ -20,7 +20,7 @@
 - Relecture finale faite (six rapports dans `rapports/etape1/relecture/`) : **avis unanime « ne pas geler en l'état »**. Défauts à corriger : A01–A23 et N01–N04 (machine), N101–N109 et N201–N208 (moteur), T101–T114 et T201–T207 (statistiques), plus les remarques S/M/P restées « partielles ».
 - Déjà corrigé et enregistré : marché ancré au mois (D055, pièges D26-D27), rejeu au tick mois par mois, fin utilisable d'une décision par l'horaire habituel de la source (D056, N104/N206 ; pièges D5, D28), jeu de données v3 (D057, à reconstruire).
 
-### En route — campagne de corrections (sous-agents correcteurs sur Opus, chacun dans son espace git)
+### En route — campagne de corrections (sous-agents correcteurs, chacun dans son espace git)
 - Consignes et missions : `rapports/etape1/corrections/CONSIGNES.md`, `mission_<nom>.md`. Rapports attendus : `rapports/etape1/corrections/<nom>.md`.
 - Espaces de travail (dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/wt/<nom>`, branches locales `corr/<nom>`, base `e15591f`) :
   `compteur` (score, stats, comparer, essais, puis `boucles` pour la machine à boucles), `interdits`, `scelle` (gardien, empreintes), `pieces` (témoin, causalité, stabilité, reproductibilité), `moteur` (rejeu au tick, calibrage, pièges C ; à lancer après l'enregistrement de D056).
@@ -38,7 +38,7 @@
 5. Étape 2 : adapter le banc (`labo/banc/etape2.py`, variantes dans `labo/banc/variantes/`) aux juges corrigés (compteur d'essais, « point de départ », même période), écrire `labo/banc/tour_etape2.py`, mesures + tours de boucle (au moins 5 tours et 3 familles), classement, stabilité, défi par un sous-agent, porte 2.
 
 ### Économie d'usage
-- La limite hebdomadaire du modèle principal a été atteinte le 2026-12-19 (reprise le 2026-12-22). Règle depuis : le travail bien spécifié et toutes les relectures vont à des sous-agents Opus ; le fil principal décide, réunit et vérifie.
+- La limite hebdomadaire du modèle principal a été atteinte le 2026-12-19 (reprise le 2026-12-22). Règle depuis : le travail bien spécifié et toutes les relectures vont à des sous-agents (autre réserve d'usage) ; le fil principal décide, réunit et vérifie.
 
 ### Promis au propriétaire, à construire aux étapes 9 à 11
 - `MesureCompte.mq5` (caractéristiques réelles, spread par heure, ping), `ExporterTicks.mq5` (ticks du courtier, utile pour le CA60), outil de comparaison « testeur officiel MT5 contre moteur » : voir `docs/A_FAIRE_PAR_MOI.md`.
