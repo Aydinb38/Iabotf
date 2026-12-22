@@ -2267,7 +2267,7 @@ def _i_temoin(m: dict, periode, jours: np.ndarray, pm: dict, t: Path) -> None:
           relance == honnete and honnete["tirages_du_juge"] is True and sur_parole["tirages_du_juge"] is False and "sans-marche" not in aide and "--variantes" in aide
           and all(r["bat_le_hasard"] is False and r["p_valeur"] == 1.0 and r.get("raison") for r in rendus.values()),
           f"graines {honnete['graines']} ; relance identique : {relance == honnete} ; tirages relus d'un fichier : signalés ; "
-          + " ; ".join(f"{k} : {r['raison'][:70]}" for k, r in rendus.items()))
+          + " ; ".join(f"{k} : {str(r.get('raison'))[:70]}" for k, r in rendus.items()))
 
 
 def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
@@ -2320,11 +2320,11 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     causalite.verifier(lambda x: (dates_vues.append(set(causalite.DATES) & set(x)), gen_momentum(x))[1], court, n_coupes=2)
     piege("I7 causalité, contrôle inverse : un générateur qui répond de mémoire, relit les cours ou ne regarde pas les prix est refusé ; les copies "
           "ne portent plus les dates de la période",
-          v_mem["causal"] is False and v_mem["controle_inverse"]["changements"] == 0 and "ne lit pas le marché donné" in v_mem["raison"]
+          v_mem["causal"] is False and v_mem["controle_inverse"]["changements"] == 0 and "ne lit pas le marché donné" in str(v_mem.get("raison"))
           and causalite._refus_inverse(0, 46) is not None and causalite._refus_inverse(14, 46) is None      # 14 sur 46 : mesuré sur un champion honnête
-          and v_rel["causal"] is False and "relit les données" in v_rel["raison"] and v_cal["causal"] is False and j_mem["causal"] is False
-          and j_cal["causal"] is False and j_cal["memes_decisions_que_le_champion"] is True and "ne lit pas le marché donné" in j_cal["raison"] and len(dates_vues) > 5 and not any(dates_vues) and causalite.verifier(champion_momentum, court, n_coupes=5)["causal"] is True,
-          f"mémoire : {v_mem['raison'][:90]} ; relecture : {v_rel['raison'][:80]} ; calendrier : {v_cal['controle_inverse']} ; au juge du champion : mémoire : "
+          and v_rel["causal"] is False and "relit les données" in str(v_rel.get("raison")) and v_cal["causal"] is False and j_mem["causal"] is False
+          and j_cal["causal"] is False and j_cal["memes_decisions_que_le_champion"] is True and "ne lit pas le marché donné" in str(j_cal.get("raison")) and len(dates_vues) > 5 and not any(dates_vues) and causalite.verifier(champion_momentum, court, n_coupes=5)["causal"] is True,
+          f"mémoire : {str(v_mem.get('raison'))[:90]} ; relecture : {str(v_rel.get('raison'))[:80]} ; calendrier : {v_cal['controle_inverse']} ; au juge du champion : mémoire : "
           f"{str(j_mem.get('raison'))[:110]} ; calendrier : {str(j_cal.get('raison'))[:80]}")
 
     bougies = barres.bougies_m1(court)

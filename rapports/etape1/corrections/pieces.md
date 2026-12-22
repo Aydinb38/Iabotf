@@ -177,3 +177,29 @@ famille ; le piège visé doit rater (tableau en fin de rapport).
 - La stabilité est jugée sur des listes d'ordres ; le dernier tiers garde la moitié de la croissance ; le contrôle porte sur toute la zone et son niveau est corrigé par Šidák selon le rang du regard.
 - Seuls « graine » et « version » (entiers) peuvent être déclarés constantes ; une borne exige sa raison écrite.
 - Une relance de reproductibilité se fait sans le fichier attendu, ses copies ni l'historique git.
+
+## Résultats
+- Famille I : 18/18 attrapés (420 à 490 s) ; famille D : 27/27 ; famille G : 17/17. Les autres familles n'ont pas été lancées (consigne) : la batterie
+  entière reste à lancer après la réunion des branches.
+- Défauts d'origine remis un à un dans une copie du projet ; le piège visé rate à chaque fois :
+
+| Défaut remis | Piège qui rate |
+|---|---|
+| témoin : décisions jamais comparées à la liste ; objectifs non comparés | I1 |
+| témoin : seuil non corrigé du nombre de variantes | I2 |
+| témoin : tirages lus d'un fichier non signalés | I4 |
+| causalité : générateur jamais comparé au champion | I5 |
+| causalité : coupes sans comparaison | I6 |
+| causalité : pas de contrôle inverse ; lectures permises ; dates laissées dans les copies | I7 |
+| causalité : clés inconnues acceptées | I8 |
+| stabilité : dernier tiers non contrôlé | I10 |
+| stabilité : contrôle recopié non vu | I11 |
+| stabilité : période du champion non vérifiée | I12 |
+| stabilité : contrôle jamais durci | I13 |
+| stabilité : toute constante admise ; texte ignoré ; clé « _nom » ignorée ; voisin recopié ; réglage nul sans écart minimal | I14 |
+| stabilité : voisin mal formé | I15 |
+| reproductibilité : rien hors d'atteinte ; archive oubliée ; historique git lisible | I16 |
+| reproductibilité : pas de remise après un arrêt | I17 |
+
+- Non essayés ainsi : I3 (identité mois par mois), I9 et I18 (entrées mal formées) ; ils comparent ou refusent directement.
+- Coût : `temoin.juger_fichiers` 46 s pour trois mois et 200 tirages ; `causalite.juger_fichiers` 1 à 3 min 40 s pour 26 à 30 journées.
