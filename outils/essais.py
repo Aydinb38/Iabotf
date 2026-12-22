@@ -28,6 +28,11 @@ Le journal sert à trois choses :
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
 numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
 une erreur (`JournalAbime`), jamais un compte plus petit ; une ligne qui le rendrait illisible n'est pas écrite (ValueError).
+À côté du journal, `temoin.json` garde sa longueur, son empreinte et son total après chaque ajout : le journal ne peut que
+s'allonger. Des lignes effacées ou réécrites se voient, même remplacées par d'autres : plus rien ne s'inscrit, ne se compare ni ne se ferme avant
+qu'il soit remis depuis git. Pour réunir deux journaux : ajouter les lignes neuves à la fin. Un journal d'avant cette règle n'a pas de témoin : il en
+reçoit un au premier ajout ; un tour de boucle ouvert depuis l'exige. Limite : le journal et son témoin ramenés ENSEMBLE à un état plus ancien
+ne se voient ici que si le total descend sous celui que la machine à boucles a lu ; la porte, elle, relit l'histoire de git.
 La lecture et l'ajout se font sous un verrou : deux juges lancés en même temps ne reçoivent pas le même rang, et personne ne
 lit un journal absent pendant que git change de branche.
 
@@ -48,6 +53,7 @@ import argparse
 import contextlib
 import datetime as _dt
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -266,11 +272,44 @@ def remplacer(chemin: Path, octets: bytes) -> None:
         neuf.unlink(missing_ok=True)
 
 
+def temoin() -> Path:
+    """Le fichier qui garde la longueur et l'empreinte du journal, à côté de lui."""
+    return JOURNAL.with_name("temoin.json")
+
+
+def _contenu() -> bytes:
+    return JOURNAL.read_bytes().rstrip(b"\n") if JOURNAL.exists() else b""
+
+
+def _garder_temoin() -> None:
+    octets = _contenu()
+    remplacer(temoin(), json.dumps({"octets": len(octets), "sha256": hashlib.sha256(octets).hexdigest(), "quand": _maintenant()}).encode("utf-8"))
+
+
+def _exiger_temoin(tour_neuf: int | None = None) -> None:
+    """JournalAbime si le journal ne commence plus par ce qu'il contenait au dernier ajout, ou si son témoin a disparu. `tour_neuf` : le
+    tour qui s'ouvre, dont l'ouverture va s'inscrire."""
+    if not temoin().exists():
+        if any(t.get("temoin_des_essais") and t["id"] != tour_neuf for t in _tours()):
+            raise JournalAbime(f"le témoin du journal des essais ({temoin().name}) a disparu ; remettre le dossier depuis git")
+        return
+    try:
+        garde = json.loads(temoin().read_text(encoding="utf-8"))
+        n, sha = int(garde["octets"]), str(garde["sha256"])
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError) as e:
+        raise JournalAbime(f"témoin du journal des essais illisible ({type(e).__name__}) ; remettre le dossier depuis git") from None
+    octets = _contenu()
+    if n < 0 or hashlib.sha256(octets[:n]).hexdigest() != sha or octets[n:n + 1] not in (b"", b"\n"):
+        raise JournalAbime("journal des essais changé : des lignes déjà inscrites ont été effacées ou réécrites ; le remettre depuis git")
+
+
 def _ajouter(ligne: dict) -> None:
-    """Ajoute une ligne, relue comme `lire` la relira : ce qui rendrait le journal illisible n'est jamais écrit."""
+    """Ajoute une ligne, relue comme `lire` la relira : ce qui rendrait le journal illisible n'est jamais écrit, et rien ne s'ajoute à un
+    journal qui a perdu des lignes."""
     defaut = _defaut(ligne)
     if defaut:
         raise ValueError(f"essai non inscrit : {defaut}")
+    _exiger_temoin(ligne["tour"] if ligne["genre"] == "ouverture" else None)
     octets = (json.dumps(ligne, ensure_ascii=False) + "\n").encode("utf-8")
     with open(JOURNAL, "ab+") as f:
         if f.seek(0, os.SEEK_END):
@@ -278,6 +317,7 @@ def _ajouter(ligne: dict) -> None:
             if f.read(1) != b"\n":                   # dernière ligne sans fin de ligne : ne pas s'y coller
                 octets = b"\n" + octets
         f.write(octets)
+    _garder_temoin()
 
 
 def _duree(jours) -> int | None:
@@ -357,7 +397,10 @@ def total_inscrit() -> int:
 
 
 def exiger_rien_perdu() -> int:
-    """Le compte lu maintenant, ou JournalAbime s'il est plus petit que le dernier compte gardé par la machine à boucles."""
+    """Le compte lu maintenant, ou JournalAbime si des lignes ont été effacées ou réécrites depuis le dernier ajout (`_exiger_temoin`), ou
+    s'il est plus petit que le dernier compte gardé par la machine à boucles."""
+    with _verrou(lecture=True):
+        _exiger_temoin()
     lu, garde = total_inscrit(), max((t["nb_essais_lus"] for t in _tours() if _entier(t.get("nb_essais_lus"), 0)), default=0)
     if lu < garde:
         raise JournalAbime(f"journal des essais raccourci : {lu} essais lus, la machine à boucles en avait lu {garde} ; le remettre depuis git")
@@ -518,10 +561,12 @@ def retirer_couronnement(ligne: dict) -> None:
         raise ValueError("essais.retirer_couronnement : seul un repère de champion peut être retiré, jamais un essai")
     texte = json.dumps(ligne, ensure_ascii=False)
     with _verrou():
+        _exiger_temoin()
         lignes = JOURNAL.read_text(encoding="utf-8").split("\n") if JOURNAL.exists() else []
         if texte in lignes:
             del lignes[len(lignes) - 1 - lignes[::-1].index(texte)]
             remplacer(JOURNAL, "\n".join(lignes).encode("utf-8"))
+            _garder_temoin()
 
 
 def compte(etape: int | None = None, depuis: str | None = None, tour: int | None = None) -> dict:

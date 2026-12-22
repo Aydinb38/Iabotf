@@ -52,7 +52,8 @@ affichés pour être relus. Un voisin dont le réglage change l'apprentissage a 
   5. Reproductibilité  outils/reproduire.py relancé. Rien d'autre ne doit tourner dans le projet pendant ce temps.
   6. Juges intacts     empreintes inchangées, compteur des essais jamais diminué.
   7. Nombre d'essais   le champion résiste à la correction du nombre de variantes de l'étape, lu dans le compteur.
-  Périodes jugées      tours, champion, classement et pièces sont jugés sur une fenêtre fixée d'avance ; historique court : la courte.
+  Périodes jugées      tours, champion, classement et pièces sont jugés sur une fenêtre fixée d'avance ; historique court : la courte ;
+                       historique long : la longue (la courte seulement face à un champion à historique court).
   Indice et levier     champion, tours jugés et rapports des juges portent leur indice et le levier que le compte y donne.
   Essais inscrits      le rapport de chaque tour jugé dit ses variantes (« essais », au moins 1), et le compteur les porte sous ce
                        tour (D110). Limite : des listes notées hors de tout tour et de tout banc, et tues, ne se voient pas.
@@ -66,7 +67,8 @@ LIMITE ATTEINTE (§2) : rapports/etape<N>/limite_atteinte.json {"lignes": [...],
 permet de passer si seules des lignes négociables restent fausses après LIMITE_TOURS tours jugés dans LIMITE_FAMILLES
 familles. Chaque preuve est le rapport d'un tour jugé de l'étape. « Le champion bat les deux témoins au hasard » peut être excusé (D099) :
 cela dit si le bot est bon, pas si le chiffre est vrai ; à partir de l'étape 3 il faut alors des tours jugés sur au moins LIMITE_INDICES
-indices, dont celui du champion (l'indice est celui que la machine à boucles a écrit) ; à l'étape 2, le classement en tient lieu. Un témoin
+indices, dont celui du champion (l'indice est celui que la machine à boucles a écrit) ; à l'étape 2, le classement en tient lieu : les deux lignes ne s'excusent donc
+jamais ensemble. Un témoin
 qui n'a pas pu juger, ou contredit par son rapport, ne s'excuse pas. La porte affiche chaque ligne excusée, porte_<N>.json la garde, et
 VERDICT.md la cite en tête (outils/verifier_livraison.py). À l'étape 10, rien ne s'excuse. Jamais négociables : la porte précédente, le
 défi, un tour ouvert, un progrès caché, la fiche, la causalité (recherche et contrôle), la configuration et les voisins, la liste de
@@ -419,16 +421,14 @@ def _familles(tours: list[dict], n: int, racine: Path) -> tuple[list[str], list[
     les a mis dans le même groupe, ou si outils/boucle.py les dit identiques (`meme_nom`) ; un nom que le défi n'a pas rangé ne compte pas."""
     j = _dict(Path(racine) / "rapports" / f"etape{n}" / "defi.json")
     groupes = [] if _defauts_des_groupes(j) else j["familles"]
-    vues: list[tuple[int, list[str]]] = []                           # (groupe, noms qui comptent pour lui)
+    vues: list[tuple[set, list[str]]] = []                           # (groupes réunis, noms réunis) : l'ordre des tours n'y change rien
     absentes: list[str] = []
     for nom in dict.fromkeys(t["famille"] for t in tours):
-        g = next((i for i, x in enumerate(groupes) if boucle._norme(nom) in [boucle._norme(y) for y in x["noms"]]), None)
-        if g is None:
-            absentes.append(nom)
-            continue
-        memes = [v for v in vues if v[0] == g or any(boucle.meme_nom(nom, x) for x in v[1])]
-        vues = [v for v in vues if v not in memes] + [(memes[0][0] if memes else g, [x for v in memes for x in v[1]] + [nom])]
-    return [groupes[g]["groupe"] for g, _ in vues], absentes
+        siens = {i for i, x in enumerate(groupes) if boucle._norme(nom) in [boucle._norme(y) for y in x["noms"]]}
+        absentes += [] if siens else [nom]
+        memes = [v for v in vues if v[0] & siens or any(boucle.meme_nom(nom, x) for x in v[1])]
+        vues = [v for v in vues if v not in memes] + [(siens.union(*(v[0] for v in memes)), [nom, *(x for v in memes for x in v[1])])]
+    return [groupes[min(g)]["groupe"] for g, _ in vues if g], absentes
 
 
 def _dire_familles(f: list[str], absentes: list[str]) -> str:
@@ -574,7 +574,8 @@ def _fenetres_jugees(n: int, m: dict, d: Path, racine: Path):
     classement et les pièces chiffrées."""
     defauts, fenetres = [], boucle.protocoles(racine)
     for x in _tours_a_juger(n):
-        refus = boucle.refus_de_fenetre(x.get("periode"), x.get("indice"), racine)
+        battu = x.get("champion_battu") if isinstance(x.get("champion_battu"), dict) else {}
+        refus = boucle.refus_de_fenetre(x.get("periode"), x.get("indice"), racine, battu.get("indice"))
         defauts += [f"tour {x['id']} : {refus}"] if refus else []
     refus = boucle.refus_de_fenetre(_periodes(m.get("periode")), m.get("symbole"), racine)
     defauts += [f"champion : {refus}"] if refus else []
@@ -583,8 +584,10 @@ def _fenetres_jugees(n: int, m: dict, d: Path, racine: Path):
         periodes = classement.get("periodes") if isinstance(classement.get("periodes"), dict) else {}
         defauts += [] if periodes else ["classement.json : « periodes » absent"]
         defauts += [f"classement.json, « periodes » : {k} = {x}, ce n'est pas ce protocole" for k, x in periodes.items() if k not in fenetres or _periodes(x) != [list(fenetres[k])]]
-        defauts += [f"classement.json : {x.get('indice')} a un historique court, il n'a pas de score sur le protocole long" for x in _liste(classement.get("classement"))
-                    if any(x.get(f"{c}_long") is not None for c in ("table", "score", "verdict")) and boucle.historique_court(x.get("indice"), racine)]
+        for x in _liste(classement.get("classement")):
+            court, dit = boucle.historique_court(x.get("indice"), racine), [c for c in ("table", "score", "verdict") if x.get(f"{c}_long") is not None]
+            defauts += [f"classement.json : {x.get('indice')} a un historique court, il n'a pas de score sur le protocole long"] if court and dit else []
+            defauts += [f"classement.json : {x.get('indice')} a un historique long, son score sur le protocole long manque"] if not court and "table" not in dit else []
     for _, nom, _ in PIECES.get(n, []):
         piece = _dict(d / nom)
         defauts += [f"{nom} : « periode » {piece.get('periode')!r}, ce n'est pas la période jugée du champion"] if piece and (
@@ -1054,18 +1057,21 @@ COMPTES_DE_L_ETAPE, COMPTE_GENERAL = ("essais", "n_reglages_essayes"), "n_essais
 
 
 def _nombre_annonce(v) -> int:
-    """Un compte d'essais écrit par un rapport. Illisible (texte, vrai ou faux, vide, négatif, non fini) : refus, jamais zéro."""
+    """Un compte d'essais écrit par un rapport. Illisible (texte, vrai ou faux, vide, négatif, à virgule, non fini) : refus, jamais zéro."""
     if isinstance(v, list):
         return len(v)
-    _exiger(_nombre(v) and v >= 0, f"compte d'essais illisible : {v!r} (un nombre est attendu)"[:200])
-    return int(math.ceil(v))
+    _exiger(_nombre(v) and v >= 0 and v == int(v), f"compte d'essais illisible : {v!r} (un nombre entier est attendu)"[:200])
+    return int(v)
 
 
 def _comptes(x, dessus: bool = True):
     """Les comptes d'essais d'un rapport, à tous les niveaux : (clé, nombre, « au premier niveau »). Dans un résultat de
-    outils/causalite.py (reconnu à « n_coupes »), « essais » compte des coupes du marché : ce n'est pas un réglage essayé."""
+    outils/causalite.py (reconnu à « n_coupes »), « essais » compte des coupes du marché, ici et dans son « controle_inverse » :
+    ce ne sont pas des réglages essayés."""
     if isinstance(x, dict):
         for k, v in x.items():
+            if k == "controle_inverse" and "n_coupes" in x and isinstance(v, dict) and set(v) == {"changements", "essais"}:
+                continue
             if k in (*COMPTES_DE_L_ETAPE, COMPTE_GENERAL) and not isinstance(v, dict) and not (k == "essais" and "n_coupes" in x):
                 yield k, _nombre_annonce(v), dessus
             yield from _comptes(v, False)
@@ -1343,7 +1349,7 @@ def _une_fois(f):
     return appel
 
 
-LIGNE_DU_TEMOIN = "Pièce : le champion bat les deux témoins au hasard"
+LIGNE_DU_TEMOIN, LIGNE_DU_CLASSEMENT = "Pièce : le champion bat les deux témoins au hasard", "Pièce : classement de tous les indices"
 # lignes des juges lourds : (nom, négociable) ; la relecture par liens ne les refait pas, elle les cherche dans porte_<n>.json
 LIGNES_DU_BOT = (("Fiche du champion (champion.json)", False), (LIGNE_DU_TEMOIN, True),
                  ("Pièce : le champion ne lit pas le futur", False), ("Pièce : la configuration pilote le bot, et chaque voisin sort du même bot", False),
@@ -1400,8 +1406,10 @@ def limite_atteinte(n: int, lignes: list[dict], racine: Path = RACINE) -> dict |
         return None
     familles, declarees, preuves = _familles(juges, n, racine)[0], j.get("lignes"), j.get("preuves")
     indices = sorted({t["indice"] for t in juges if t.get("indice")})          # écrits par la machine à l'ouverture des tours
-    au_hasard = n > boucle.PREMIERE_ETAPE_NOTEE and any(x["ligne"] == LIGNE_DU_TEMOIN for x in fausses)
-    if au_hasard and (len(indices) < LIMITE_INDICES or not (_couronnes(n) and _couronnes(n)[-1].get("indice") in indices)):
+    au_hasard, noms = any(x["ligne"] == LIGNE_DU_TEMOIN for x in fausses), [x["ligne"] for x in fausses]
+    if au_hasard and n == boucle.PREMIERE_ETAPE_NOTEE and LIGNE_DU_CLASSEMENT in noms:
+        return None                                                            # le classement y prouve qu'un autre indice a été essayé
+    if au_hasard and n > boucle.PREMIERE_ETAPE_NOTEE and (len(indices) < LIMITE_INDICES or not (_couronnes(n) and _couronnes(n)[-1].get("indice") in indices)):
         return None                                                            # §2 : « change de famille d'idées, puis d'indice »
     rapports = {t.get("rapport") for t in juges}
     ok = len(juges) >= LIMITE_TOURS and len(familles) >= LIMITE_FAMILLES and isinstance(declarees, list) \
@@ -1439,7 +1447,9 @@ def _defauts_du_symbole(sym: str, s: dict, racine: Path, debut_scelle: str, debu
     d += [] if len(libres) >= 1 and s["n_mois"] == len(_mois_entre(s["premier_mois"], s["dernier_mois"])) - len(s["mois_manquants"]) else ["nombre de mois faux"]
     d += ["mois manquants ou vides"] if s["mois_manquants"] or s["mois_vides"] else []
     d += ["heures suspectes"] if len(h["mois_suspects"]) > q.PART_MOIS_SUSPECTS_MAX * h["mois_mesures"] else []
-    d += [] if h["mois_mesures"] >= 0.8 * len([m for m in libres if m < debut_controle[:7]]) else ["test d'heure mesurable sur trop peu de mois"]
+    recherche = len([m for m in libres if m < debut_controle[:7]])     # seuls ces mois donnent leurs prix (un rapport d'avant cette règle en compte plus)
+    d += [] if h["mois_a_mesurer"] == recherche and h["mois_mesures"] <= recherche else [f"test d'heure fait sur {h['mois_mesures']} mois, la recherche en a {recherche}"]
+    d += [] if h["mois_mesures"] >= 0.8 * recherche else ["test d'heure mesurable sur trop peu de mois"]
     d += [] if 0 < s["ticks_gardes"] <= s["ticks_bruts"] and s["hors_ordre"] <= 1e-6 * s["ticks_bruts"] else ["ticks absents ou hors ordre"]
     trous = s["minutes_de_trous_inattendus"] / s["minutes_attendues"]
     d += [] if trous <= q.PART_TROUS_MAX and abs(trous - s["part_de_trous_inattendus"]) < 1e-4 else ["trop de trous, ou part des trous fausse"]

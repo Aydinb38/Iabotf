@@ -56,7 +56,8 @@ Essais (outils/essais.py)
   * tous comptés, ratés compris : un tour fermé compte au moins un essai, PANNE comprise ; un candidat refusé avant la
     comparaison est inscrit avant le refus. `essais` = nombre d'essais inscrits pendant ce tour ;
   * chaque tour garde le nombre d'essais lus dans tout le journal (`nb_essais_lus`). S'il a baissé depuis, le journal a été effacé ou
-    raccourci : rien ne s'ouvre, ne se compare ni ne se ferme tant qu'il n'est pas remis depuis git ;
+    raccourci : rien ne s'ouvre, ne se compare ni ne se ferme tant qu'il n'est pas remis depuis git. Pareil si une ligne inscrite
+    depuis, même pendant le tour, a été effacée ou réécrite (témoin du journal, outils/essais.py) ;
   * aux étapes 2 à 8, fermer un échec sans liste d'ordres demande une raison d'au moins 20 caractères (--sans-candidat).
   * un regard sur la zone de contrôle compte pour un essai. Les juges lancés au nom d'une même liste jugée par la boucle à cette
     étape (témoin, causalité, rejeu au tick, stabilité) comptent ensemble un regard par journée de lecture, à partir du moment
@@ -594,7 +595,7 @@ def _ouvrir(a) -> int:
     tour = {"id": nid, "etape": a.etape, "idee": a.idee, "famille": a.famille, "approche": a.approche,
             "pari": a.pari, "abandon_si": a.abandon, "changement": a.changement, "reculs_annonces": reculs, "debut": _maintenant(),
             "branche": branche, "branche_principale": principale, "sans_branche": a.sans_branche,
-            "etat_git": etat_git, **compte, "nb_essais_lus": lus, "verdict": None}
+            "etat_git": etat_git, **compte, "nb_essais_lus": lus, "temoin_des_essais": True, "verdict": None}
     _ecrire_journal([*tours, tour])
     try:
         essais.inscrire_ouverture(a.etape, nid, _empreinte_ouverture(tour))
@@ -785,13 +786,16 @@ def historique_court(indice: str, racine: Path | None = None) -> bool:
     return min(mois, default="9999-12") > debut[:7]
 
 
-def refus_de_fenetre(periode, indice: str | None, racine: Path | None = None) -> str | None:
-    """Pourquoi cette période ne peut pas être jugée aux étapes 2 à 8 pour cet indice (None : elle le peut)."""
+def refus_de_fenetre(periode, indice: str | None, racine: Path | None = None, compare_a: str | None = None) -> str | None:
+    """Pourquoi cette période ne peut pas être jugée aux étapes 2 à 8 pour cet indice (None : elle le peut). Un indice à historique
+    long se juge sur le protocole long ; le court ne lui sert que face à `compare_a`, l'indice à historique court du champion en place."""
     p = protocole_de(periode, racine)
     if p is None:
         return f"la période {periode} n'est aucune des fenêtres fixées d'avance ({', '.join(f'{k} {a} → {b}' for k, (a, b) in protocoles(racine).items())})"
     if p == "long" and indice is not None and historique_court(indice, racine):
         return f"{indice} a un historique court : il n'a que le protocole court"
+    if p == "court" and indice is not None and not historique_court(indice, racine) and not (compare_a is not None and historique_court(compare_a, racine)):
+        return f"{indice} a un historique long : il se juge sur le protocole long"
     return None
 
 
@@ -1098,12 +1102,12 @@ def _fermer_branche(tour: dict, v: str) -> None:
     personne n'y écrit pendant ce temps, et un échec le rend tel qu'il était."""
     from outils import essais
     with essais._verrou():
-        avant = essais.JOURNAL.read_bytes() if essais.JOURNAL.exists() else None
+        avant = {f: f.read_bytes() for f in (essais.JOURNAL, essais.temoin()) if f.exists()}
         try:
             _git_fermer(tour, v)
         except (OSError, ValueError, SystemExit):
-            if avant is not None:
-                _remplacer(essais.JOURNAL, avant.decode("utf-8"))
+            for f, octets in avant.items():
+                essais.remplacer(f, octets)
             raise
 
 

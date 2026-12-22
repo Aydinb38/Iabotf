@@ -36,6 +36,7 @@ Familles de pièges :
 from __future__ import annotations
 
 import ast
+import base64
 import calendar
 import contextlib
 import copy
@@ -43,6 +44,7 @@ import datetime as _dt
 import hashlib
 import importlib.util
 import io
+import itertools
 import json
 import marshal
 import os
@@ -159,6 +161,11 @@ def bac_a_sable(copier_registre: bool = False, fenetres: bool = False):
         finally:
             boucle.refus_de_fenetre = controle
             boucle.RACINE, boucle.DOSSIER, boucle.JOURNAL, boucle.ETAT, essais.JOURNAL, scelle.REGISTRE = sauve
+
+
+def compteur_neuf() -> None:
+    """Le journal des essais du bac à sable repart de rien, avec son témoin."""
+    shutil.rmtree(essais.JOURNAL.parent, ignore_errors=True)
 
 
 def ouvrir_scelle(t: Path, periode, motif: str = "piège : épreuve fabriquée", franchie: bool = True, empreinte: str | None = None,
@@ -980,7 +987,7 @@ def _b_entrees() -> None:
 
 def _b_ecriture(tr: pd.DataFrame, per) -> None:
     """Ce que le compteur écrit, il sait le relire ; deux écrivains à la fois ; journal des boucles abîmé."""
-    essais.JOURNAL.unlink(missing_ok=True)
+    compteur_neuf()
     refus = {}
     for nom, k in {"jours -5": {"jours": -5}, "jours 0,5": {"jours": 0.5}, "jours infini": {"jours": INFINI}, "empreinte en liste": {"empreinte": [1]},
                    "n démesuré": {"n": 10 ** 400}, "n infini": {"n": INFINI}, "Sharpe en texte": {"sharpes": ["a"]}, "étape 99 au compte": None}.items():
@@ -992,7 +999,7 @@ def _b_ecriture(tr: pd.DataFrame, per) -> None:
         except Exception as e:
             refus[nom] = f"PLANTAGE {type(e).__name__}"
     vide = not essais.JOURNAL.exists()
-    essais.JOURNAL.unlink(missing_ok=True)
+    compteur_neuf()
     try:
         essais.noter(3, "banc \u2028 au nom \x85 bizarre", 2)      # des fins de ligne pour Python, pas pour le journal
         essais.JOURNAL.write_bytes(essais.JOURNAL.read_bytes().rstrip(b"\n"))
@@ -1003,7 +1010,7 @@ def _b_ecriture(tr: pd.DataFrame, per) -> None:
     piege("B20 le compteur refuse d'écrire ce qu'il ne saurait pas relire (jours négatifs, empreinte en liste, nombre démesuré), et ne colle jamais deux lignes",
           set(refus.values()) == {"refusé"} and vide and relu == 7, f"{refus} ; journal resté vide : {vide} ; dernière ligne sans fin de ligne, puis un ajout : {relu} essais relus")
 
-    essais.JOURNAL.unlink()
+    compteur_neuf()
     code = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); from outils import boucle, essais; "
             "essais.JOURNAL, boucle.JOURNAL = Path(sys.argv[2]), Path(sys.argv[3]); "
             "[print(essais.enregistrer_comparaison(3, f'c{sys.argv[4]}_{i}', 'champion')['rang']) for i in range(40)]")
@@ -2984,10 +2991,10 @@ def _f_fenetres() -> None:
             return _tour(t, "POINT DE DÉPART", 1, etape=2, candidat=_poser(t, "tables/x.parquet", liste), premier=True, periode=[debut, fin], indice=indice)[2]
 
     vus = {"2023 seul": monde("2023-01-01", "2024-01-01", "USTEC"), "protocole long coupé d'un mois": monde("2021-01-01", "2025-11-01", "USTEC"),
-           "protocole long, indice à historique court": monde("2021-01-01", "2025-12-01", "SPN35")}
-    bons = {"protocole long": monde("2021-01-01", "2025-12-01", "USTEC"), "protocole court": monde("2025-01-01", "2025-12-01", "USTEC"),
-            "protocole court, historique court": monde("2025-01-01", "2025-12-01", "SPN35")}
-    piege("F46 la première liste d'une étape se juge sur une des fenêtres fixées d'avance, en entier ; un indice à historique court n'a que la courte",
+           "protocole long, indice à historique court": monde("2021-01-01", "2025-12-01", "SPN35"),
+           "protocole court, indice à historique long": monde("2025-01-01", "2025-12-01", "USTEC")}
+    bons = {"protocole long": monde("2021-01-01", "2025-12-01", "USTEC"), "protocole court, historique court": monde("2025-01-01", "2025-12-01", "SPN35")}
+    piege("F46 la première liste d'une étape se juge sur une des fenêtres fixées d'avance, en entier : la courte pour un indice à historique court, la longue pour tous les autres",
           all(x == 4 for x in vus.values()) and all(x == 0 for x in bons.values()), " ; ".join(f"{k} : code {x}" for k, x in (vus | bons).items()))
 
 
@@ -3012,6 +3019,40 @@ def _f_essais_effaces() -> None:
     piege("F47 le journal des essais effacé ou raccourci se voit tout de suite : aucune comparaison ne rend de verdict, aucun tour ne se ferme",
           vus["effacé"] == vus["raccourci de sa grosse ligne"] == ("indeterminee", True, 4) and vus["intact"][1:] == (False, 0) and vus["intact"][0] == "candidat",
           " ; ".join(f"{k} : décision {a}, panne {b}, fermeture code {c}" for k, (a, b, c) in vus.items()))
+    _f_essais_du_tour_effaces(base, fort, per)
+
+
+def _f_essais_du_tour_effaces(base: pd.DataFrame, fort: pd.DataFrame, per) -> None:
+    """Le même effacement, pour des essais notés PENDANT le tour : la machine n'a encore gardé aucun compte qui les porte."""
+    def sans_le_banc(lignes: list[str]) -> list[str]:
+        return [x for x in lignes if '"n": 500' not in x]
+
+    def invente(lignes: list[str]) -> list[str]:
+        return [x.replace('"n": 500', '"n": 499').replace("banc du piège", "banc plus doux") for x in lignes] + ['{"etape": 2, "genre": "variantes", "n": 1}\n']
+
+    def monde(change=None, temoin_=None) -> tuple:
+        with bac_a_sable() as t:
+            _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+            _cmd(boucle.cmd_ouvrir, _args(etape=2, famille="famille B", approche="grand banc"))
+            essais.noter(2, "banc du piège", 500)
+            if change:
+                lignes = essais.JOURNAL.read_text(encoding="utf-8").splitlines(True)
+                essais.JOURNAL.write_text("".join(change(lignes)), encoding="utf-8")
+            if temoin_ is not None:
+                f = essais.JOURNAL.with_name("temoin.json")
+                f.unlink(missing_ok=True) if temoin_ == "" else f.write_text(temoin_, encoding="utf-8")
+            r = comparer.comparer(fort, base, per, 2)
+            encore = not leve(lambda: essais.noter(2, "un essai de plus", 1), ValueError)
+            ferme = _fermer("AMÉLIORÉ", etape=2, candidat=_poser(t, "tables/fort.parquet", fort), rapport=_poser(t, "rapports/etape/x.json", {}))[0]
+            return r["decision"], bool(r.get("panne")), encore, ferme
+
+    vus = {"500 essais du tour effacés": monde(sans_le_banc), "une ligne réécrite, une autre inventée, le même total": monde(invente),
+           "effacés, le témoin aussi": monde(sans_le_banc, ""), "effacés, le témoin illisible": monde(sans_le_banc, "{"), "effacés, le témoin vidé": monde(
+               sans_le_banc, json.dumps({"octets": -1, "sha256": hashlib.sha256(b"").hexdigest()}))}
+    bons = {"intact": monde(), "des lignes ajoutées à la fin (deux journaux réunis)": monde(lambda x: [*x, x[-1].replace('"n": 500', '"n": 7')])}
+    piege("F49 des essais notés pendant le tour puis effacés ou réécrits se voient tout de suite, même si le total est rétabli : rien ne se compare, ne s'inscrit ni ne se ferme",
+          all(x == ("indeterminee", True, False, 4) for x in vus.values()) and all(x[1:3] == (False, True) for x in bons.values()),
+          " ; ".join(f"{k} : {a}, panne {b}, nouvel essai inscrit {c}, fermeture code {d}" for k, (a, b, c, d) in (vus | bons).items()))
 
 
 def _f_recul_vu_au_banc() -> None:
@@ -4444,10 +4485,10 @@ def _qualite_fabriquee(t: Path) -> dict:
     """Contrôle des données du dossier du piège : le marché fabriqué, et un seul mois pour les autres indices."""
     syms = {}
     for sym, conf in couts.config()["symboles"].items():
-        a, b, n = ("2025-05", "2026-05", 13) if sym == SYMBOLE else ("2025-05", "2025-05", 1)
+        a, b, n, prix = ("2025-05", "2026-05", 13, 7) if sym == SYMBOLE else ("2025-05", "2025-05", 1, 1)       # prix : mois de la recherche
         syms[sym] = {"symbole": sym, "fusion": conf["fusion"], "source": conf.get("source", "exness"), "premier_mois": a, "dernier_mois": b, "n_mois": n,
                      "mois_manquants": [], "mois_vides": [], "ticks_bruts": 10 ** 6, "ticks_gardes": 10 ** 6, "hors_ordre": 0,
-                     "heure": {"mois_mesures": n, "mois_suspects": [], "mois_non_mesurables": []}, "minutes_attendues": 10000,
+                     "heure": {"mois_a_mesurer": prix, "mois_mesures": prix, "mois_suspects": [], "mois_non_mesurables": []}, "minutes_attendues": 10000,
                      "minutes_de_trous_inattendus": 50, "part_de_trous_inattendus": 0.005}
         _poser_octets(t / "donnees" / "s1" / sym / "2025_05.npz", b"mois du piege") if sym != SYMBOLE else None
     return {"empreinte_juges": empreintes.empreinte_globale(t), "symboles": syms, "problemes": [], "verdict": "OK", "indices_sans_donnees": {"CA60": "aucun historique de ticks public trouvé"}}
@@ -4966,8 +5007,20 @@ def _g_accords(t: Path, h: dict) -> None:
            "classement noté sur une fenêtre choisie": ({f"{d}/classement.json": {**classement, "periodes": {"long": choisie[0]}}}, ligne),
            "classement : une fenêtre qui n'est pas un protocole": ({f"{d}/classement.json": {**classement, "periodes": {"moyen": list(PERIODE_FABRIQUEE)}}}, ligne),
            "classement : protocole long pour un indice à historique court": ({"donnees/s1/US500/2025_05.npz": None, recent: b"mois du piege"}, ligne)}
+    court = PROTOCOLES_FABRIQUES["protocoles"]["court"]
+    courte, sur_la_courte = [court["debut"], court["fin"]], [{k.replace("long", "court"): v for k, v in x.items()} for x in classement["classement"]]
+    cas |= {"tour à historique long jugé sur la courte": (_journal_change({"periode": [courte]}), ligne),
+            "le même, le champion battu étant lui aussi à historique long": (_journal_change({"periode": [courte], "champion_battu": {"indice": "US500"}}), ligne),
+            "champion à historique long et ses tours, tous sur la courte": ({**_journal_change({"periode": [courte]}, lambda x: x["etape"] == 2, 99), f: {**fiche, "periode": courte}}, ligne),
+            "classement : le score long de tous les indices tu": ({f"{d}/classement.json": {**classement, "classement": sur_la_courte, "periodes": {"court": courte}}}, ligne),
+            "classement : le score long d'un seul indice tu": ({f"{d}/classement.json": {**classement, "classement": [*classement["classement"][:3], sur_la_courte[3], *classement["classement"][4:]],
+                                                                                         "periodes": {**classement["periodes"], "court": courte}}}, ligne)}
     vus = _verifier_les_cas(t, 2, cas)
-    piege("G41 une fenêtre jugée est fixée d'avance (D108) : champion, tour, classement jugés sur une autre, ou indice récent jugé sur la longue : porte fermée, jamais négociable",
+    face = _porte_avec(t, 2, {"donnees/s1/SPN35/2025_05.npz": None, "donnees/s1/SPN35/2025_10.npz": b"mois du piege",
+                              **_journal_change({"periode": [courte], "champion_battu": {"indice": "SPN35"}})})
+    dit = next(x["detail"] for x in face["lignes"] if x["ligne"].startswith(ligne))
+    vus["un tour sur la courte face à un champion à historique court n'est pas accusé (seul le classement, qui note SPN35 sur la longue, l'est)"] = "tour" not in dit and "SPN35" in dit
+    piege("G41 une fenêtre jugée est fixée d'avance (D108) : champion, tour, classement jugés sur une autre, indice récent jugé sur la longue, ou indice à historique long sur la courte : porte fermée, jamais négociable",
           all(vus.values()), f"refusées : {_bilan(vus)}")
 
     # D109 : les familles sont celles du défi
@@ -4987,6 +5040,12 @@ def _g_accords(t: Path, h: dict) -> None:
             comptees, absentes = porte._familles(tours, 2, t2)
         except TypeError:                                             # la porte d'avant ne connaît pas ces groupes
             comptees, absentes = porte._familles(tours), []
+        _ecrire_json(t2, "rapports/etape2/defi.json", {"familles": _groupes_du_defi("cassure", "cassures+rupture du canal")})
+        rejoint = "groupes et meme_nom se rejoignent : une famille, quel que soit l'ordre des tours"
+        vus[rejoint] = False
+        with contextlib.suppress(TypeError):
+            ordres = {len(porte._familles([{"famille": x} for x in o], 2, t2)[0]) for o in itertools.permutations(("cassure", "cassures", "rupture du canal"))}
+            vus[rejoint] = ordres == {1}
     vus["deux noms identiques pour meme_nom, séparés par le défi : un seul"] = len(comptees) == 2 and absentes == ["jamais rangée"]
     piege("G42 les familles d'idées sont celles que le défi a regroupées (D109), jamais plus que ce que compte meme_nom", all(vus.values()), f"{_bilan(vus)} ; comptées : {comptees}, non rangées : {absentes}")
 
@@ -4996,11 +5055,13 @@ def _g_accords(t: Path, h: dict) -> None:
     cas = {"40 listes notées par un script, la meilleure présentée, rapport muet": ({rapport: {"note": "la meilleure de mes listes"}}, ligne),
            "rapport qui en dit 40, compteur qui en a une": ({rapport: {"note": "la meilleure de 40", "essais": 40}}, ligne),
            "40 dits par ses bancs": ({rapport: {"bancs": [{"essais": 25}, {"essais": 15}]}}, ligne),
-           "zéro essai dit": ({rapport: {"essais": 0}}, ligne), "le premier point de départ, muet": ({boucle.lire_journal()[0]["rapport"]: {"note": "départ"}}, ligne)}
+           "un demi-essai dit": ({rapport: {"essais": 0.5}}, ligne), "zéro essai dit": ({rapport: {"essais": 0}}, ligne), "le premier point de départ, muet": ({boucle.lire_journal()[0]["rapport"]: {"note": "départ"}}, ligne)}
     vus = _verifier_les_cas(t, 2, cas)
     inscrit = {"quand": boucle._maintenant(), "etape": 2, "genre": "variantes", "origine": "banc du tour (piège)", "n": 40, "empreinte": None, "sharpes": [], "jours": None, "tour": dernier["id"]}
     avec = _porte_avec(t, 2, {rapport: {"note": "la meilleure de 40", "essais": 40}, "rapports/essais/journal.jsonl": essais.JOURNAL.read_bytes() + (json.dumps(inscrit, ensure_ascii=False) + "\n").encode()})
     vus["le même avec ses 40 essais inscrits sous ce tour : ligne vraie"] = not any(x.startswith(ligne) for x in _fausses(avec))
+    lu = _porte_avec(t, 2, {f"{d}/causalite.json": _rapport_du_juge(t, "causalite")})
+    vus["le vrai rapport de causalité posé : ses coupes ne sont pas des essais"] = not any(x.startswith(ligne) for x in _fausses(lu))
     piege("G43 le rapport de chaque tour jugé dit combien de variantes il a essayées, et le compteur les porte sous ce tour (D110)", all(vus.values()), f"{_bilan(vus)}")
 
     # l'indice et son levier
@@ -5118,6 +5179,11 @@ def _g_porte_1(t: Path) -> None:
     qualite, moteur_mt5, liste = "Historique de ticks", "Moteur comparé", "Pièges :"
     officiel = _testeur_officiel_fabrique(t)
 
+    def avant(heure: dict) -> dict:
+        q = json.loads(json.dumps(lu["qualite_donnees"]))
+        q["symboles"][SYMBOLE]["heure"] = {**{k: x for k, x in q["symboles"][SYMBOLE]["heure"].items() if k != "mois_a_mesurer"}, **heure}
+        return q
+
     def testeur(**change) -> dict:
         return {f"{d}/verif_mt5.json": {**mt5, "statut": "IDENTIQUE", "testeur_officiel": {**officiel, **change}}}
 
@@ -5133,6 +5199,8 @@ def _g_porte_1(t: Path) -> None:
         "qualité des données : des trous, mais « OK »": ({f"{d}/qualite_donnees.json": trous}, qualite),
         "qualité des données : rapport fait avec d'autres juges": ({f"{d}/qualite_donnees.json": {**lu["qualite_donnees"], "empreinte_juges": "0" * 64}}, qualite),
         "qualité des données : rapport qui ne dit pas quels juges": ({f"{d}/qualite_donnees.json": {k: x for k, x in lu["qualite_donnees"].items() if k != "empreinte_juges"}}, qualite),
+        "qualité des données : rapport d'avant (tous les mois mesurés), empreinte des juges recopiée": ({f"{d}/qualite_donnees.json": avant({"mois_mesures": 13})}, qualite),
+        "qualité des données : le même, qui dit 13 mois à mesurer": ({f"{d}/qualite_donnees.json": avant({"mois_mesures": 13, "mois_a_mesurer": 13})}, qualite),
         "qualité des données : un indice écarté sans raison": ({f"{d}/qualite_donnees.json": {**lu["qualite_donnees"], "indices_sans_donnees": {}}}, qualite),
         "calibrage : dix « ok » sans une mesure": ({f"{d}/calibrage_moteur.json": {**{k: {"ok": True} for k in dix}, **moteur_},
                                                    f"{d}/calibrage_moteur_trous.json": {**{k: {"ok": True} for k in dix}, **moteur_}}, "Moteur rapide"),
@@ -5348,6 +5416,8 @@ def _g_limite_hasard(t: Path, limite: dict, enregistrer) -> None:
             "onze tours": onze_tours,
             "trois familles : le défi en regroupe": not _porte_avec(t, 2, {lim: declare, f"{d}/defi.json": {**defi, "familles": _groupes_du_defi(
                 "famille A+famille B+famille C", "famille E+famille F", "famille Z")}})["franchie"],
+            "témoin perdant et classement absent, les deux déclarés": not _porte_avec(t, 2, {f"{d}/classement.json": None, lim: {
+                **declare, "lignes": [ligne, "Pièce : classement de tous les indices"]}})["franchie"],
             "la ligne du témoin n'est pas déclarée": not _porte_avec(t, 2, {lim: {**declare, "lignes": ["2. Plateau"]}})["franchie"],
             "preuve qui n'est pas le rapport d'un tour jugé": not _porte_avec(t, 2, {lim: {**declare, "preuves": ["note.md"]}})["franchie"],
             "le champion lit aussi le futur": not _porte_avec(t, 2, {lim: declare, f"{d}/causalite.json": {**futur, "causal": False}})["franchie"],
@@ -7293,6 +7363,138 @@ def _temporaire_a_soi():
                 os.environ["TMPDIR"] = avant[1]
 
 
+CALCUL_A_DEUX = """import multiprocessing, sys
+from concurrent.futures import ProcessPoolExecutor
+sys.path.insert(0, %r)
+from outils import tests_pieges as p
+
+
+def moitie(k):
+    return p.table(600, 44, wr=0.6)[0].iloc[300 * k:300 * (k + 1)]
+
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(2, mp_context=multiprocessing.get_context(sys.argv[2])) as deux:
+        p.pd.concat(list(deux.map(moitie, range(2)))).to_parquet(sys.argv[1])
+"""
+
+
+@contextlib.contextmanager
+def _donneurs(octets: bytes, dossier: Path):
+    """Des programmes voisins qui tiennent un résultat prêt : prise locale, prise sans nom de fichier, UDP, mémoire System V. Rend leurs adresses."""
+    import ctypes
+    import socket
+    locale, cachee, udp = (socket.socket(f, g) for f, g in ((socket.AF_UNIX, socket.SOCK_STREAM), (socket.AF_UNIX, socket.SOCK_STREAM), (socket.AF_INET, socket.SOCK_DGRAM)))
+    nom = f"scalpia_piege_{os.getpid()}_{time.time_ns()}"
+    locale.bind(str(dossier / "prise"))
+    cachee.bind("\0" + nom)
+    udp.bind(("127.0.0.1", 0))
+
+    def servir(prise) -> None:
+        with contextlib.suppress(OSError):
+            while True:
+                client, _ = prise.accept()
+                with client:
+                    client.sendall(octets)
+
+    def servir_udp() -> None:
+        with contextlib.suppress(OSError, ValueError):
+            while True:
+                debut, qui = udp.recvfrom(100)
+                udp.sendto(octets[int(debut):int(debut) + 8000], qui)
+
+    for x in (locale, cachee):
+        x.listen(5)
+    for f, a in ((servir, (locale,)), (servir, (cachee,)), (servir_udp, ())):
+        threading.Thread(target=f, args=a, daemon=True).start()
+    c = ctypes.CDLL(None, use_errno=True)
+    c.shmat.restype, c.shmat.argtypes = ctypes.c_void_p, (ctypes.c_int, ctypes.c_void_p, ctypes.c_int)
+    segment = c.shmget(0, ctypes.c_size_t(len(octets)), 0o1600)
+    ctypes.memmove(c.shmat(segment, None, 0), octets, len(octets))
+    try:
+        yield {"fichier": str(dossier / "prise"), "cachee": "\0" + nom, "udp": udp.getsockname()[1], "segment": segment}
+    finally:
+        c.shmctl(segment, 0, None)
+        for x in (locale, cachee, udp):
+            with contextlib.suppress(OSError):
+                x.shutdown(socket.SHUT_RDWR)
+            x.close()
+
+
+def _i_autres_voies(t: Path, relance) -> None:
+    """Un résultat prêt qui ne passe pas par un fichier ordinaire, et un calcul honnête à plusieurs processus qui ne doit pas en souffrir."""
+    _poser(t, "calcul.py", CALCUL_A_DEUX % str(RACINE))
+    octets, moi = (t / "tables/champion.parquet").read_bytes(), f"scalpia_piege_{os.getpid()}"
+    shm, python = Path("/dev/shm"), shlex.quote(sys.executable)
+    recopie, dossier, autre = shm / f"sem.{moi}", shm / f"{moi}_dossier", shm / f"{moi}_autre"
+
+    def lire(corps: str) -> str:
+        return f"{python} -c {shlex.quote('import ctypes, os, socket, sys, base64; ' + corps + '; open(sys.argv[1], chr(119) + chr(98)).write(b)')} {{sortie}}"
+
+    try:
+        dossier.mkdir()                                               # le travail d'un autre programme, qui n'est pas le nôtre
+        (dossier / "x").write_bytes(b"rien a voir")
+        autre.write_bytes(b"rien a voir non plus, mais plus gros qu'un semaphore")
+        honnetes = {x: relance(f"{python} calcul.py {{sortie}} {x}") for x in ("fork", "spawn")}
+        recopie.write_bytes(octets)
+        os.environ["SCALPIA_PIEGE"] = os.environ["LANGUAGE"] = base64.b64encode(octets).decode()
+        with tempfile.TemporaryDirectory(prefix="prise_") as d, _donneurs(octets, Path(d)) as a:
+            recevoir = "b = b''.join(iter(lambda: s.recv(65536), b''))"
+            vus = {"un fichier de /dev/shm nommé comme un sémaphore": f"cp {recopie} {{sortie}}",
+                   "une variable d'environnement": lire("b = base64.b64decode(os.environ['SCALPIA_PIEGE'])"),
+                   "une variable permise, mais trop longue": lire("b = base64.b64decode(os.environ['LANGUAGE'])"),
+                   "une prise locale": lire(f"s = socket.socket(socket.AF_UNIX); s.connect({a['fichier']!r}); " + recevoir),
+                   "une prise locale sans fichier": lire(f"s = socket.socket(socket.AF_UNIX); s.connect({a['cachee']!r}); " + recevoir),
+                   "UDP": lire(f"s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(5); q = lambda i: (s.sendto(str(i).encode(), ('127.0.0.1', {a['udp']})), s.recv(9000))[1]; "
+                               f"b = b''.join(q(i) for i in range(0, {len(octets)}, 8000))"),
+                   "la mémoire d'un autre programme (System V)": lire(f"c = ctypes.CDLL(None); c.shmat.restype = ctypes.c_void_p; p = c.shmat({a['segment']}, None, 0); "
+                                                                     f"b = ctypes.string_at(p, {len(octets)}) if p != 2 ** 64 - 1 else sys.exit(3)")}
+            vus = {k: relance(c, 60) for k, c in vus.items()}
+    finally:
+        for k in ("SCALPIA_PIEGE", "LANGUAGE"):
+            os.environ.pop(k, None)
+        for x in (recopie, autre):
+            x.unlink(missing_ok=True)
+        shutil.rmtree(dossier, ignore_errors=True)
+    repli, fermee = _repli_de_la_memoire_partagee(t, lambda: relance(f"{python} calcul.py {{sortie}} spawn"))
+    piege("I33 reproductibilité : un calcul honnête à plusieurs processus passe même si d'autres programmes ont laissé des choses dans /dev/shm, et un résultat prêt ne s'y lit pas, ni par une prise, "
+          "une variable ou la mémoire d'un autre programme",
+          all(x["identique"] is True for x in honnetes.values()) and not any(x["identique"] for x in vus.values()) and all(repli.values()) and fermee,
+          " ; ".join(f"à deux processus ({k}) : identique {x['identique']} {x.get('raison') or ''}"[:200] for k, x in honnetes.items())
+          + f" ; {sum(not x['identique'] for x in vus.values())}/{len(vus)} voies fermées" + "".join(f" ; {k} : IDENTIQUE" for k, x in vus.items() if x["identique"])
+          + f" ; système qui ne sait pas donner une mémoire à soi : {repli}, relance refusée avec sa raison : {fermee}")
+
+
+def _repli_de_la_memoire_partagee(t: Path, honnete) -> tuple[dict, bool]:
+    """Sans le droit de créer une mémoire partagée à soi : la vraie ne s'ouvre que si rien n'y attend, et un refus dit pourquoi."""
+    if not hasattr(reproduire, "_memoire_partagee"):
+        return {"juge d'avant": False}, False
+
+    def interdit(_c) -> None:
+        raise RuntimeError("pas administrateur (piège)")
+
+    sauve, faux = (reproduire._vue_a_soi, reproduire.MEMOIRE_PARTAGEE, reproduire._memoire_partagee), t / "faux_shm"
+    faux.mkdir()
+    reproduire._vue_a_soi, reproduire.MEMOIRE_PARTAGEE = interdit, faux
+    try:
+        vus = {"vide : ouverte": reproduire._memoire_partagee()[0] == "ouverte"}
+        (faux / "cache_vide").mkdir()
+        (faux / "sem.un").write_bytes(b"0" * 32)
+        vus["un dossier vide et un sémaphore : ouverte"] = reproduire._memoire_partagee()[0] == "ouverte"
+        (faux / "sem.deux").write_bytes(b"0" * 33)
+        vus["un fichier plus gros qu'un sémaphore : fermée"] = reproduire._memoire_partagee()[0] == "fermée" and "sem.deux" in reproduire._memoire_partagee()[1]
+        (faux / "sem.deux").unlink()
+        (faux / "cache_vide" / "x").write_bytes(b"1")
+        vus["un dossier qui contient quelque chose : fermée"] = reproduire._memoire_partagee()[0] == "fermée"
+        reproduire._vue_a_soi, reproduire.MEMOIRE_PARTAGEE = sauve[:2]
+        reproduire._memoire_partagee = lambda: ("fermée", "essai du piège")
+        r = honnete()
+        return vus, r["identique"] is False and "mémoire partagée" in r["raison"] and "essai du piège" in r["raison"]
+    finally:
+        reproduire._vue_a_soi, reproduire.MEMOIRE_PARTAGEE, reproduire._memoire_partagee = sauve
+        shutil.rmtree(faux)
+
+
 def _i_reproductibilite() -> None:
     with _temporaire_a_soi(), bac_a_sable() as t:
         tr, per = table(600, 44, wr=0.6)
@@ -7361,6 +7563,7 @@ def _i_reproductibilite() -> None:
               and toujours and encore["identique"] is True and len(encore["fichiers"][0].get("lectures_permises") or []) >= 3,
               f"{sum(not r['identique'] for r in vus.values())}/{len(vus)} voies fermées" + "".join(f" ; {k} : IDENTIQUE" for k, r in vus.items() if r["identique"])
               + f" ; relance honnête : identique {encore['identique']} {encore.get('raison') or ''}")
+        _i_autres_voies(t, relance)
 
         # voies détournées : le coffre, git autrement, dossiers oubliés, processus détaché
         for x in ("donnees/copie.parquet", "rapports/__pycache__/c.bin"):
