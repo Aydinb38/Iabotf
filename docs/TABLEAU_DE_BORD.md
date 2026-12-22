@@ -1,6 +1,6 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-22, vers 10:45 UTC.*
+*Mis à jour : 2026-12-22, vers 10:05 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|

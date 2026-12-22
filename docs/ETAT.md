@@ -1,6 +1,6 @@
 # ÉTAT DU PROJET ScalpIA — à relire après chaque coupure ou compaction
 
-**Dernière mise à jour : 2026-12-22, vers 10:45 UTC (session 1 ; vague 1 des corrections réunie, vague 2 lancée)**
+**Dernière mise à jour : 2026-12-22, vers 10:05 UTC (session 1 ; vague 1 des corrections réunie, vague 2 lancée)**
 
 ## Étape en cours : 1 (fin : corrections demandées par la relecture finale, puis gel des juges et porte 1) — étape 2 préparée en avance
 
@@ -23,7 +23,7 @@
 ### En route — vague 2 des corrections (quatre équipes de sous-agents, chacune dans son espace git)
 - **Vague 1 finie et réunie** dans la branche principale (sept branches : `corr/mt5outils`, `corr/scelle`, `corr/compteur`, `corr/interdits`, `corr/moteur`, `corr/pieces`, `corr/silence`, plus `etape2/banc`). Décisions D058 à D076. Pièges sur le code réuni (tête `56e1454`) : A et F 77/77, J 25/25, B, C, E, K bons avant la dernière réunion ; **D, G et I à remettre d'aplomb** (désaccords entre branches) : c'est le premier point des équipes « bis » (D, I) et « portes » (G).
 - Contrôle des 119 remarques de relecture fait (D069) : état de chacune dans le dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/edition/relecture_etat_0228a7e.json` (71 corrigées, 41 en cours, 7 sans propriétaire, toutes réparties depuis).
-- **Quatre flux lancés le 2026-12-22 vers 10:40 UTC, base `56e1454` (ne pas les relancer tant qu'ils tournent ; résultats de chaque agent dans `/root/.claude/projects/-home-user-Iabotf/3c8b6b04-e779-57c8-8b2f-f501e5caff5d/subagents/workflows/<identifiant>/journal.jsonl`)** :
+- **Quatre flux lancés le 2026-12-22 vers 09:57 UTC, base `56e1454` (ne pas les relancer tant qu'ils tournent ; résultats de chaque agent dans `/root/.claude/projects/-home-user-Iabotf/3c8b6b04-e779-57c8-8b2f-f501e5caff5d/subagents/workflows/<identifiant>/journal.jsonl`)** :
   - « portes » : mission `rapports/etape1/corrections/mission_portes.md`, espace `/tmp/claude-0/s/414212951476/scratchpad/wt/portes`, branche `corr/portes`, flux `wf_2bfc448e-174`, verrou `lourd.lock` ;
   - « bis » : `mission_bis.md` (causalité, témoin, stabilité, reproductibilité, pièges D et I), espace `wt/bis`, branche `corr/bis`, flux `wf_63e1e815-4e7`, verrou `lourd2.lock` ;
   - « ter » : `mission_ter.md` (machine à boucles, compteur, comparaison, score, un point du juge des interdits ; pièges A, B, F, J), espace `wt/ter`, branche `corr/ter`, flux `wf_1cfb02a8-8e3`, sans verrou ;
@@ -31,7 +31,7 @@
   - Scripts des flux : `/tmp/claude-0/s/414212951476/scratchpad/edition/wf_{portes,bis,ter,etape2b}.js` (relance après une coupure : `Workflow({scriptPath, args: {"base": "56e1454"}, resumeFromRunId})` ; chaque consigne dit quoi faire d'un travail coupé).
 - Règle de mémoire : deux calculs lourds au plus à la fois (verrous `/tmp/claude-0/s/414212951476/scratchpad/lourd.lock` et `/tmp/claude-0/s/414212951476/scratchpad/lourd2.lock`), toujours en arrière-plan, `NUMBA_NUM_THREADS=1`. Une tâche de fond est tuée au bout de deux heures : découper.
 - Jeu de données v3 : **construit** pour les 13 indices (823 mois, `donnees/jeux/v3/`).
-- Répétitions faites sur le code réuni (chiffres provisoires, juges non gelés) : calibrage du moteur bon sur 11 indices (SPN35 et CHINAH en cours de répétition) ; mesures de l'étape 2 sur 13 indices (coût médian rapporté au mouvement : NAS100 0,28 ; GER40 0,39 ; US30 0,45 ; US500 0,53 ; FRA40 0,62 ; JP225 0,74 ; AUS200 0,90 ; HK50 0,93 ; NETH25 0,93 ; UK100 1,04 ; CHINAH 1,11 ; EUSTX50 1,39 ; E35 2,33).
+- Répétitions faites sur le code réuni (chiffres provisoires, juges non gelés) : calibrage du moteur bon sur les 13 indices (SPN35 et CHINAH compris : 6 mois vérifiés, écart général −0,0001 spread par ordre ; le calibrage complet ne prend que quelques minutes) ; mesures de l'étape 2 sur 13 indices (coût médian rapporté au mouvement : NAS100 0,28 ; GER40 0,39 ; US30 0,45 ; US500 0,53 ; FRA40 0,62 ; JP225 0,74 ; AUS200 0,90 ; HK50 0,93 ; NETH25 0,93 ; UK100 1,04 ; CHINAH 1,11 ; EUSTX50 1,39 ; E35 2,33).
 
 ### Prochaines actions
 1. À la fin de chaque flux : lire le résultat du réparateur dans le journal, chercher les noms interdits dans le diff, réunir la branche (`git merge --no-ff`), relancer les familles de pièges touchées, noter les décisions (prochaine : D077).
