@@ -6,21 +6,37 @@
     - candidat rejeté ou trop court  → le champion reste ;
     - champion rejeté ou trop court  → décision « indeterminee » : la comparaison n'a pas eu lieu, le candidat ne
       gagne jamais par forfait.
-* On compare la croissance du capital réinvesti, journée par journée (log(1 + gain du jour)), par bootstrap
-  stationnaire apparié (outils/stats.py). La valeur p est corrigée deux fois de l'effet de sélection :
-    - par le nombre de variantes parmi lesquelles le candidat a été choisi (variantes inscrites pour l'étape
-      depuis la comparaison précédente, outils/essais.py) ;
+* On compare la croissance du capital réinvesti, journée par journée (log(1 + gain du jour)), par un test apparié
+  (outils/stats.py). La valeur p est corrigée deux fois de l'effet de sélection :
+    - par le nombre de variantes parmi lesquelles le candidat a été choisi (toutes les variantes et listes notées
+      dans l'étape depuis le dernier champion couronné par une hausse du score, outils/essais.py) ;
     - par le rang de la comparaison dans l'étape : la k-ième doit passer le seuil 5 % / (k × (k + 1))
       (5 % pour le test du score et 5 % pour celui du départage : 10 % en tout sur une étape entière).
   Ces deux nombres viennent du compteur automatique, pas de l'appelant.
-* Il faut au moins 30 journées où les deux versions diffèrent : en dessous, rien ne peut être conclu.
-* Départage (§3) : si l'écart de score est dans le bruit, le candidat ne remplace le champion que si son score
-  n'est pas plus bas ET que son surplus de trades gagnants (de taille normale) par jour est lui-même au-delà du
-  bruit, avec le même seuil. Une victoire au départage n'est pas une hausse du score : elle est marquée
-  « par_departage » et le score de référence de l'étape ne monte pas.
+* Il faut au moins 30 journées où les gains des deux versions diffèrent vraiment : en dessous, rien ne peut être conclu.
+  Couper les trades du champion en morceaux ne fait pas une nouvelle version : cela ne déplace le gain r d'un trade de
+  taille f que d'un demi r² / f au plus (chaque morceau est rapporté à son propre prix d'entrée). Deux gains du jour plus
+  proches que la somme des r² / f du champion ce jour-là sont donc tenus pour égaux.
+* SCORE OFFICIEL du champion : celui de la dernière vraie hausse. Il est rendu dans `score_officiel` (après la décision)
+  et `score_officiel_avant` ; le score mesuré de chaque table est dans `candidat` et `champion`. C'est le score officiel
+  que doivent afficher la machine à boucles, la porte et le tableau de bord.
+* Départage (§3, « à score équivalent, le plus de trades gagnants par jour ») : le candidat ne remplace le champion que si
+    (a) la comparaison des scores ne tranche pas (ni hausse au-delà du bruit, ni gain moyen plus bas) ;
+    (b) son surplus de trades gagnants (de taille normale) par jour est au-delà du bruit, avec le même seuil corrigé ;
+    (c) son score n'est pas sous le score officiel du champion.
+  Une victoire au départage est marquée « par_departage » et NE CHANGE PAS le score officiel : parmi des versions
+  équivalentes, seules les plus chanceuses passent (c), et leur score mesuré monte par pur hasard. Pour la même raison,
+  une vraie hausse contre un champion venu d'un départage n'ajoute au score officiel que l'écart mesuré avec lui.
 * Tout ce qui recule (nombre de trades, win rate, journées gagnantes, perte maximale, dépendance aux meilleurs
   jours) est listé dans « reculs » : quand deux objectifs s'opposent, le gain du jour tranche (§2), mais la machine
   à boucles n'accepte un tour qui recule ailleurs que si ce recul est accepté par écrit (outils/boucle.py).
+* La zone scellée ne sert jamais à choisir entre deux versions, même ouverte. La zone de contrôle exige un regard
+  déclaré (`regard_controle=(étape, motif)`), inscrit au registre.
+* Un candidat qui ne peut pas être comparé (refusé, trop court, trop peu de journées différentes) est quand même inscrit
+  au compteur des essais. La décision est inscrite aussi : `essais.couronner` ne remet le nombre de variantes à zéro que
+  pour une liste que ce juge a déclarée gagnante sans départage. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
+* L'étape est celle du tour de boucle ouvert, lue dans le journal des boucles : un autre numéro est remplacé par le bon
+  (champ `etape` du résultat), et refusé si aucun tour ne permet de trancher.
 
 Ce que ce juge ne peut pas voir dans une liste d'ordres : si les journées jugées ont servi à régler le candidat.
 Les tables doivent venir de la marche en avant (hors échantillon) ; la zone de contrôle, puis la zone scellée,
@@ -45,7 +61,7 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from outils import essais, score, stats  # noqa: E402
+from outils import essais, scelle, score, stats  # noqa: E402
 
 JOURS_DIFFERENTS_MIN = 30
 NIVEAU_PAR_TEST = stats.NIVEAU_BRUIT / 2.0
@@ -70,70 +86,124 @@ def _resume(s: dict) -> dict:
     return {k: s.get(k) for k in RESUME}
 
 
+def _empreinte(tr) -> str | None:
+    """Empreinte d'une table ; None si ce n'en est pas une (le juge du score dira pourquoi)."""
+    try:
+        return score.empreinte_table(tr)
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+        return None
+
+
+def _journees_differentes(sc: dict, sh: dict) -> int:
+    """Nombre de journées où les gains des deux listes diffèrent de plus que ce que déplace un simple découpage."""
+    tolerance = np.zeros(sh["_jours"].shape[0])
+    if len(sh["_trades"]):
+        r, taille = (sh["_trades"][c].to_numpy(np.float64) for c in ("r", "taille"))
+        np.add.at(tolerance, np.searchsorted(sh["_jours"], sh["_trades"]["jour"].to_numpy(np.int64)), r ** 2 / taille)
+    return int((np.abs(sc["_gains"] - sh["_gains"]) > tolerance + 1e-12).sum())
+
+
+def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | None = None) -> None:
+    """Un candidat jugé mais pas comparé reste un essai (§6 : tous les essais sont comptés)."""
+    if isinstance(tr, pd.DataFrame):                 # sinon ce n'est pas une liste d'ordres : rien à compter
+        essais.noter(etape, "outils/comparer.py (candidat non comparé)", 1, sharpes=sc.get("sharpe_jour"), jours=sc.get("n_jours"),
+                     empreinte=_empreinte(tr), genre="score", tour=tour)
+
+
 def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etape: int,
-             tr_reference: pd.DataFrame | None = None) -> dict:
+             tr_reference: pd.DataFrame | None = None, score_officiel: float | None = None,
+             regard_controle: tuple | None = None, tour: int | None = None) -> dict:
     """Renvoie la décision ('candidat', 'champion' ou 'indeterminee') et toutes les mesures.
 
-    periode : celle du juge du score (début, fin) ; etape : étape du projet, pour le compteur automatique des essais ;
-    tr_reference : dernier champion couronné par une vraie hausse du score (facultatif) : une victoire au départage
-    n'est accordée que si le score du candidat n'est pas plus bas que le sien non plus."""
-    sc = score.calculer(tr_candidat, periode, detail=True)
-    sh = score.calculer(tr_champion, periode, detail=True)
-    res: dict = {"juge": "outils/comparer.py", "etape": int(etape),
+    periode : celle du juge du score (début, fin) ; etape : étape du projet (1 à 11), pour le compteur des essais ;
+    tr_reference : liste d'ordres du dernier champion couronné par une vraie hausse du score (à donner dès que le
+    champion en place a gagné au départage) ; score_officiel : le score officiel gardé par la machine à boucles, s'il
+    est plus bas que celui de la référence. Sans l'un ni l'autre, le score officiel est celui du champion.
+    regard_controle : (étape, motif) si la période touche la zone de contrôle ; tour : le tour de boucle ouvert, quand
+    la machine à boucles appelle le juge."""
+    res: dict = {"juge": "outils/comparer.py", "etape": etape,
                  "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                 "candidat": _resume(sc), "champion": _resume(sh), "reculs": [], "par_departage": False}
+                 "candidat": None, "champion": None, "reculs": [], "par_departage": False,
+                 "score_officiel_avant": None, "score_officiel": None}
+
+    def rendre(decision: str, raison: str, rejets=None) -> dict:
+        res.update({"decision": decision, "raison": raison, **({} if rejets is None else {"raisons_rejet": rejets})})
+        return res
+
+    try:
+        etape, tour_ouvert = essais.etape_du_tour(etape, tour, _empreinte(tr_candidat), _empreinte(tr_champion))
+        res["etape"] = etape
+        essais.lire()
+        annonce = None if score_officiel is None else float(score_officiel)
+        if annonce is not None and not np.isfinite(annonce):
+            raise ValueError("score officiel non fini")
+    except (TypeError, ValueError) as e:
+        return rendre("indeterminee", f"aucune comparaison possible : {e}", [str(e)])
+    sc = score.calculer(tr_candidat, periode, detail=True, regard_controle=regard_controle)
+    sh = score.calculer(tr_champion, periode, detail=True, regard_controle=regard_controle)
+    res.update({"candidat": _resume(sc), "champion": _resume(sh)})
     if sh.get("verdict") != "OK":
-        res.update({"decision": "indeterminee", "raison": "champion refusé par le juge du score : aucune comparaison possible",
-                    "raisons_rejet": sh.get("raisons", [])})
-        return res
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
+        return rendre("indeterminee", "champion refusé par le juge du score : aucune comparaison possible", sh.get("raisons", []))
+    if scelle.zone_de_jour(int(sh["_jours"][-1])) == "scelle":
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
+        return rendre("indeterminee", "les données scellées ne servent jamais à choisir entre deux versions")
+    officiels = [sh["score"]] if tr_reference is None and annonce is None else [] if annonce is None else [annonce]
+    if tr_reference is not None:
+        sr = score.calculer(tr_reference, periode, regard_controle=regard_controle)
+        if sr.get("verdict") != "OK":
+            _inscrire_non_compare(etape, tr_candidat, sc, tour)
+            return rendre("indeterminee", "champion de référence refusé par le juge du score : score officiel inconnu", sr.get("raisons", []))
+        officiels.append(sr["score"])
+    officiel, barre = min(officiels), max(officiels)      # on annonce le plus bas, on exige le plus haut
+    res.update({"score_officiel_avant": officiel, "score_officiel": officiel})
     if sc.get("verdict") != "OK":
-        res.update({"decision": "champion", "raison": "candidat refusé par le juge du score",
-                    "raisons_rejet": sc.get("raisons", [])})
-        return res
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
+        return rendre("champion", "candidat refusé par le juge du score", sc.get("raisons", []))
     if not np.array_equal(sc["_jours"], sh["_jours"]):
-        res.update({"decision": "indeterminee", "raison": "les deux tables ne couvrent pas les mêmes journées"})
-        return res
-    cc, ch = sc["_croissances"], sh["_croissances"]
-    n_diff = int((sc["_gains"] != sh["_gains"]).sum())
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
+        return rendre("indeterminee", "les deux tables ne couvrent pas les mêmes journées")
+    n_diff = _journees_differentes(sc, sh)
     res["n_jours_differents"] = n_diff
     if n_diff < JOURS_DIFFERENTS_MIN:
-        res.update({"decision": "champion", "raison": f"trop peu de journées différentes ({n_diff}, minimum "
-                                                      f"{JOURS_DIFFERENTS_MIN}) : rien ne peut être conclu"})
-        return res
+        if sc["empreinte_table"] != sh["empreinte_table"]:
+            _inscrire_non_compare(etape, tr_candidat, sc, tour)
+        return rendre("champion", f"trop peu de journées différentes ({n_diff}, minimum {JOURS_DIFFERENTS_MIN}) : "
+                                  f"rien ne peut être conclu")
     place = essais.enregistrer_comparaison(etape, sc["empreinte_table"], sh["empreinte_table"], sharpe=sc.get("sharpe_jour"),
-                                           jours=sc.get("n_jours"))
+                                           jours=sc.get("n_jours"), tour=tour)
     # deux tests par comparaison (score, puis départage) : chacun reçoit la moitié du risque d'erreur
-    cmp_ = stats.comparaison_appariee(cc, ch, rang=place["rang"], variantes=place["variantes"], niveau=NIVEAU_PAR_TEST)
-    cmp_g = stats.comparaison_appariee(sc["_gagnants_jour"], sh["_gagnants_jour"], rang=place["rang"],
-                                       variantes=place["variantes"], niveau=NIVEAU_PAR_TEST)
-    score_reference = None
-    if tr_reference is not None:
-        sr = score.calculer(tr_reference, periode)
-        score_reference = sr.get("score") if sr.get("verdict") == "OK" else None
+    commun = dict(rang=place["rang"], variantes=place["variantes"], niveau=NIVEAU_PAR_TEST)
+    cmp_ = stats.comparaison_appariee(sc["_croissances"], sh["_croissances"], **commun)
+    cmp_g = stats.comparaison_appariee(sc["_gagnants_jour"], sh["_gagnants_jour"], **commun)
     for cle, signe in SUIVIS:
         a, b = sc.get(cle), sh.get(cle)
         if a is None or b is None or not (np.isfinite(a) and np.isfinite(b)):
             continue
         if signe * (a - b) < -1e-12:
             res["reculs"].append({"mesure": cle, "champion": float(b), "candidat": float(a)})
-    if cmp_["au_dela_du_bruit"] and sc["score"] > sh["score"]:
-        decision, raison = "candidat", "score au-delà du bruit"
-    elif cmp_["ecart_moyen"] >= 0 and sc["score"] >= sh["score"] and cmp_g["au_dela_du_bruit"] \
-            and (score_reference is None or sc["score"] >= score_reference):
-        decision, raison = "candidat", "écart de score dans le bruit, mais plus de trades gagnants par jour, au-delà du bruit (§3)"
+    hausse = bool(cmp_["au_dela_du_bruit"] and sc["score"] > max(sh["score"], barre))
+    score_indetermine = bool(not cmp_["au_dela_du_bruit"] and cmp_["ecart_moyen"] >= 0)
+    if hausse:
+        rendre("candidat", "score au-delà du bruit")
+        res["score_officiel"] = sc["score"] if officiel >= sh["score"] else officiel + sc["score"] - sh["score"]
+    elif score_indetermine and cmp_g["au_dela_du_bruit"] and sc["score"] >= barre:
+        rendre("candidat", "écart de score dans le bruit, mais plus de trades gagnants par jour, au-delà du bruit (§3) ; "
+                           "le score officiel ne change pas")
         res["par_departage"] = True
     else:
-        decision, raison = "champion", "pas d'amélioration au-delà du bruit"
+        rendre("champion", "pas d'amélioration au-delà du bruit")
+    essais.inscrire_decision(etape, sc["empreinte_table"], sh["empreinte_table"], res["decision"], res["par_departage"], tour=tour_ouvert)
     res.update({
-        "decision": decision, "raison": raison,
         "comparaison": {"ecart_croissance_pb": cmp_["ecart_moyen"] * score.PB, "borne_basse_pb": cmp_["borne_basse"] * score.PB,
                         "p_valeur": cmp_["p_valeur"], "p_ajustee": cmp_["p_ajustee"], "seuil": cmp_["seuil"],
                         "rang_dans_l_etape": cmp_["rang"], "variantes_du_candidat": cmp_["variantes"],
                         "au_dela_du_bruit": cmp_["au_dela_du_bruit"], "n_tirages": cmp_["n_tirages"],
-                        "hors_de_portee": cmp_["hors_de_portee"], "comparaison_deja_vue": place["deja_vue"]},
+                        "hors_de_portee": cmp_["hors_de_portee"], "methode": cmp_["methode"],
+                        "comparaison_deja_vue": place["deja_vue"]},
         "departage": {"surplus_gagnants_par_jour": cmp_g["ecart_moyen"], "p_valeur": cmp_g["p_valeur"],
                       "p_ajustee": cmp_g["p_ajustee"], "seuil": cmp_g["seuil"], "au_dela_du_bruit": cmp_g["au_dela_du_bruit"],
-                      "score_de_reference": score_reference},
+                      "score_indetermine": score_indetermine, "score_de_reference": barre},
     })
     return res
 
@@ -146,16 +216,21 @@ def main() -> int:
     p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), default=(None, None))
     p.add_argument("--periodes", default=None)
     p.add_argument("--etape", type=int, required=True)
+    p.add_argument("--reference", default=None, help="liste d'ordres du champion de référence, si le champion a gagné au départage")
+    p.add_argument("--score-officiel", type=float, default=None, help="score officiel du champion, s'il est plus bas que celui de la référence")
+    p.add_argument("--regard-controle", default=None, help="motif du regard si la période touche la zone de contrôle")
     p.add_argument("--sortie", required=True)
     a = p.parse_args()
     periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
-    res = comparer(score.lire_table(a.candidat), score.lire_table(a.champion), periode, a.etape)
+    res = comparer(score.lire_table(a.candidat), score.lire_table(a.champion), periode, a.etape,
+                   tr_reference=score.lire_table(a.reference) if a.reference else None, score_officiel=a.score_officiel,
+                   regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None)
     res["entrees"] = {"candidat": a.candidat, "champion": a.champion, "periode": periode,
                       "sha256_candidat": empreinte_fichier(a.candidat), "sha256_champion": empreinte_fichier(a.champion)}
     res["empreinte_juges"] = empreintes.empreinte_globale()
     Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
     Path(a.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
-    print(json.dumps({k: res[k] for k in ("decision", "raison", "par_departage") if k in res}, ensure_ascii=False))
+    print(json.dumps({k: res[k] for k in ("decision", "raison", "par_departage", "score_officiel") if k in res}, ensure_ascii=False))
     return 0
 
 
