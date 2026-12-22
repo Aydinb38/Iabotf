@@ -116,7 +116,35 @@ Avant (essai) : `meta_mois` rendait `prix_min` et `prix_max` d'un mois scellé. 
   il ratait déjà avant ces corrections et n'a pas été touché. À relancer dans le dépôt principal.
 - G : seuls G1 à G10, G13, G14 et G17 ont été relancés (les fonctions qui appellent le gardien ou les empreintes) : tous attrapés.
 
-(Tableau des corrections défaites une à une : essai en cours.)
+## Corrections défaites une à une
+
+| Correction retirée du nouveau code | Pièges E et K qui ratent alors (hors E2) |
+|---|---|
+| aucune | aucun |
+| ouvrir sans contrôle du .ex5 | E3 |
+| ouvrir sans porte 9 | E3 |
+| période trop courte acceptée | E3 |
+| fin dans l'avenir acceptée | E3 |
+| lectures non consignées | E7 |
+| second verdict accepté | E8 |
+| relecture non comptée | E4, E9, K7 |
+| empreinte ignorée dans la clé | E4 |
+| élan non compté | E9 |
+| toute lecture compte (pas de regroupement) | E4, E9, K6 |
+| sans verrou | E9 (puis arrêt) |
+| prix des mois scellés rendus | E10 |
+| registre effacé = neuf | K7 |
+| registre raccourci accepté à l'ouverture | K7 |
+| geler recrée un registre connu | K5 |
+| regel sur un registre réécrit | K5 |
+| prolonge : HEAD seul | K6 |
+| exness hors des juges | K1 (puis arrêt) |
+| intrus non vus | K2 |
+| lecteurs hors du groupe moteur_ticks | K3 |
+| contrôle complet des données = tailles | K4 |
+| fichier de données ajouté non vu | K4 |
+
+Le dernier cas était d'abord passé : K4 regardait la liste des fichiers ajoutés, pas la réponse « intacts ». Le piège a été renforcé, puis le cas relancé.
 
 ## Changements d'interface
 - `scelle.ouvrir` : mêmes arguments, mais exige le vrai `.ex5`, la porte 9 et la période raisonnable. Nouveaux noms : `scelle.EX5`, `scelle._porte_9`.

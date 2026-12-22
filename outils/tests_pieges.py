@@ -2297,17 +2297,23 @@ def _k_donnees() -> None:
         bon = [empreintes.verifier_donnees(t, complet=c)["intacts"] for c in (False, True)]
         f = t / "donnees/scelle/s1/X/2026_01.npz"
         vrai = f.read_bytes()
+
+        def ecart(genre: str, nom: str) -> bool:
+            """Le contrôle rapide range ce fichier dans `genre`, et ne dit plus « intacts »."""
+            v = empreintes.verifier_donnees(t)
+            return v[genre] == [nom] and not v["intacts"]
+
         vus = {}
         f.write_bytes(vrai + b"!")
-        vus["taille changée"] = empreintes.verifier_donnees(t)["changes"] == ["donnees/scelle/s1/X/2026_01.npz"]
+        vus["taille changée"] = ecart("changes", "donnees/scelle/s1/X/2026_01.npz")
         f.write_bytes(b"?" * len(vrai))
         meme_taille = [empreintes.verifier_donnees(t, complet=c)["intacts"] for c in (False, True)]
         vus["même taille, autre contenu (contrôle complet)"] = meme_taille == [True, False]
         f.unlink()
-        vus["fichier retiré"] = empreintes.verifier_donnees(t)["absents"] == ["donnees/scelle/s1/X/2026_01.npz"]
+        vus["fichier retiré"] = ecart("absents", "donnees/scelle/s1/X/2026_01.npz")
         f.write_bytes(vrai)
         _poser(t, "donnees/s1/X/2026_03.npz", "un mois de plus")
-        vus["fichier ajouté"] = empreintes.verifier_donnees(t)["nouveaux"] == ["donnees/s1/X/2026_03.npz"]
+        vus["fichier ajouté"] = ecart("nouveaux", "donnees/s1/X/2026_03.npz")
         refus = {"second gel": leve(lambda: empreintes.geler_donnees("encore un gel des données", t), SystemExit),
                  "regel sans motif": leve(lambda: empreintes.geler_donnees("x", t, regel=True), SystemExit)}
         r2 = empreintes.geler_donnees("mois de mars ajouté à la zone de recherche", t, regel=True)
