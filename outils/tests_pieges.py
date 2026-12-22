@@ -3968,7 +3968,7 @@ def _j_silences(m: dict, periode) -> None:
           "d'accusation, et leur perte reste dans le score", not propre and sc.get("verdict") == "TROP_COURT" and comptee
           and bool(marque[gardee].all()) and int(gardee.sum()) > 3 and int(au_dela.sum()) > 3 and all(any(mot in x for x in accusee) for mot in ("stop caché", "perte laissée")),
           f"{len(tab)} ordres, {int(marque.sum())} piégés, dont {int(gardee.sum())} jusqu'à la séance suivante et {int(au_dela.sum())} sortis à plus de 1,3 distance au-delà du stop "
-          f"(pire : {float(gains[marque].min()) * 1e4:.0f} pb) ; infractions : {propre or 'aucune'} ; score : {sc.get('verdict')} ; la même liste sans les marques : {[x[:60] for x in accusee]}")
+          f"(pire : {float(gains[marque].min(initial=0.0)) * 1e4:.0f} pb) ; infractions : {propre or 'aucune'} ; score : {sc.get('verdict')} ; la même liste sans les marques : {[x[:60] for x in accusee]}")
 
     une = np.flatnonzero(marque)[:1]
     autre_seance = "gardées d'une séance à l'autre"
