@@ -20,19 +20,22 @@ Familles de pièges :
   D  le hasard, le futur trades au hasard, objectif minuscule et stop immense, stratégie qui lit le futur (même sur une
                          petite part des décisions), les deux témoins, heures de la place de l'indice, rejeu au tick des
                          ordres du champion (liste embellie, liste choisie là où le moteur rapide se trompe en bien)
-  E  les données         zone scellée (lecture refusée, usage unique, période annoncée), zone de contrôle (regards
-                         comptés), frontières des zones
+  E  les données         zone scellée (lecture refusée, usage unique, vrai bot, période annoncée, un seul verdict),
+                         zone de contrôle (regards comptés), frontières des zones
   F  la machine à boucles échecs identiques, famille imposée, « AMÉLIORÉ » jamais cru sur parole, reculs, panne
   G  empreintes, portes, verdict final recalculé, stabilité, reproductibilité, comparaison et départage
   H  les erreurs de cotation
+  K  registres et empreintes : code importé, fichiers inconnus, données gelées, registres effacés ou réécrits face à git
 """
 from __future__ import annotations
 
 import calendar
 import contextlib
 import datetime as _dt
+import importlib.util
 import io
 import json
+import marshal
 import shutil
 import subprocess
 import sys
@@ -118,6 +121,34 @@ def bac_a_sable(copier_registre: bool = False):
             yield t
         finally:
             boucle.RACINE, boucle.DOSSIER, boucle.JOURNAL, boucle.ETAT, essais.JOURNAL, scelle.REGISTRE = sauve
+
+
+def ouvrir_scelle(t: Path, periode, motif: str = "piège : épreuve fabriquée", franchie: bool = True, empreinte: str | None = None,
+                  enregistrer: bool = False) -> str:
+    """Ouvre la zone scellée du bac à sable `t` : bot figé fabriqué (t/mt5/ScalpIA.ex5, gardé s'il existe) et porte 9
+    remplacée par un substitut. Rend l'empreinte du bot. `empreinte` : annoncer autre chose que la vraie. `enregistrer` : faire de
+    `t` un dépôt git et y enregistrer l'ouverture ; sans cela, le gardien refuse toute lecture du scellé."""
+    ex5 = t / "mt5" / "ScalpIA.ex5"
+    if not ex5.exists():
+        ex5.parent.mkdir(parents=True, exist_ok=True)
+        ex5.write_bytes(b"bot fige du piege")
+    sauve = (scelle.EX5, scelle._porte_9)
+    scelle.EX5 = ex5
+    scelle._porte_9 = lambda: {"franchie": franchie, "lignes": [{"ligne": "substitut du piège", "ok": franchie}]}
+    try:
+        sha = empreintes.sha256(ex5)
+        scelle.ouvrir(10, sha if empreinte is None else empreinte, motif, periode)
+        if enregistrer:
+            _depot(t)("ouverture des données scellées")
+        return sha
+    finally:
+        scelle.EX5, scelle._porte_9 = sauve
+
+
+def registre_neuf(t: Path) -> None:
+    """Le bac à sable `t` oublie tout : registre du scellé et dépôt git (sinon git se souviendrait du registre effacé)."""
+    scelle.REGISTRE.unlink(missing_ok=True)
+    shutil.rmtree(t / ".git", ignore_errors=True)
 
 
 def leve(f, *erreurs) -> bool:
@@ -1136,7 +1167,7 @@ def pieges_scelle() -> None:
     vrai = scelle.REGISTRE
     contenu_avant = vrai.read_bytes() if vrai.exists() else b""
     ds, dc = scelle.debut_scelle(), scelle.debut_controle()
-    with bac_a_sable(copier_registre=True):
+    with bac_a_sable(copier_registre=True) as t:
         n0 = scelle.lire_registre().get("nb_refus", 0)
         lectures = {"mois scellé": lambda: acces.charger_milieu(SYMBOLE, "2026-06-01", "2026-07-01", "piège"),
                     "à cheval sur la frontière": lambda: acces.charger_milieu(SYMBOLE, "2026-05-15", "2026-06-15", "piège", regard_controle=(1, "piège")),
@@ -1158,52 +1189,184 @@ def pieges_scelle() -> None:
         piege("E2 aucun fichier d'un mois scellé hors du dossier scellé", not dehors and n_scelles > 0,
               f"{len(dehors)} fichier(s) mal rangé(s) ; {n_scelles} fichiers de mois scellés dans donnees/scelle")
 
-        # ouverture : seulement à l'étape 10, avec l'empreinte du bot figé et la période annoncée, une seule fois
+        # ouverture : étape 10, porte 9 franchie, empreinte du vrai .ex5, période annoncée et raisonnable, une seule fois
         scelle.REGISTRE.unlink(missing_ok=True)                   # registre neuf dans le dossier temporaire
-        fin_ok = "2026-12-18"
-        interdits_ = {"hors de l'étape 10": lambda: scelle.ouvrir(5, "a" * 64, "essai", (d0.isoformat(), fin_ok)),
-                      "sans empreinte du bot": lambda: scelle.ouvrir(10, "", "essai", (d0.isoformat(), fin_ok)),
-                      "sans période annoncée": lambda: scelle.ouvrir(10, "a" * 64, "essai"),
-                      "période qui ne part pas du premier jour scellé": lambda: scelle.ouvrir(10, "a" * 64, "essai", ("2026-07-01", fin_ok)),
-                      "période vide": lambda: scelle.ouvrir(10, "a" * 64, "essai", (d0.isoformat(), d0.isoformat())),
-                      "période mal écrite": lambda: scelle.ouvrir(10, "a" * 64, "essai", ("juin", "décembre"))}
-        refus = {nom: leve(f, scelle.AccesScelleRefuse) for nom, f in interdits_.items()}
-        encore_ferme = scelle.lire_registre()["etat"] == "VERROUILLE"
-        scelle.ouvrir(10, "a" * 64, "épreuve finale", (d0.isoformat(), fin_ok))
-        scelle.verifier(ds, ds + 86400, "lecture pendant l'ouverture")
-        annonce = scelle.lire_registre()["ouvertures"][-1].get("periode")
+        debut, fin_ok = d0.isoformat(), "2026-12-18"
+        interdits_ = {"hors de l'étape 10": lambda: scelle.ouvrir(5, "a" * 64, "essai", (debut, fin_ok)),
+                      "sans fichier .ex5": lambda: scelle.ouvrir(10, "a" * 64, "essai", (debut, fin_ok)),
+                      "sans empreinte du bot": lambda: ouvrir_scelle(t, (debut, fin_ok), empreinte=""),
+                      "empreinte qui n'est pas celle du .ex5": lambda: ouvrir_scelle(t, (debut, fin_ok), empreinte="a" * 64),
+                      "porte 9 fermée": lambda: ouvrir_scelle(t, (debut, fin_ok), franchie=False),
+                      "sans période annoncée": lambda: ouvrir_scelle(t, None),
+                      "période qui ne part pas du premier jour scellé": lambda: ouvrir_scelle(t, ("2026-07-01", fin_ok)),
+                      "période vide": lambda: ouvrir_scelle(t, (debut, debut)),
+                      "période d'un jour": lambda: ouvrir_scelle(t, (debut, "2026-06-02")),
+                      "période d'un mois": lambda: ouvrir_scelle(t, (debut, "2026-07-01")),
+                      "période finissant en 2066": lambda: ouvrir_scelle(t, (debut, "2066-01-01")),
+                      "période mal écrite": lambda: ouvrir_scelle(t, ("juin", "décembre"))}
+
+        def refuse(f) -> bool:
+            """L'ouverture est refusée et la zone reste fermée ; registre neuf ensuite, pour que chaque cas soit jugé seul."""
+            ok = leve(f, scelle.AccesScelleRefuse) and scelle.lire_registre()["etat"] == "VERROUILLE"
+            scelle.REGISTRE.unlink(missing_ok=True)
+            return ok
+
+        refus = {nom: refuse(f) for nom, f in interdits_.items()}
+        sauve = (scelle.EX5, porte.evaluer)
+        try:                                                      # sans substitut : c'est bien la porte 9 qui est réévaluée, et une panne la ferme
+            appels = []
+            scelle.EX5 = t / "mt5" / "ScalpIA.ex5"
+            sha = empreintes.sha256(scelle.EX5)
+            porte.evaluer = lambda n, *a, **k: appels.append(n) or {"franchie": False, "lignes": []}
+            refus["porte 9 réévaluée : fermée"] = refuse(lambda: scelle.ouvrir(10, sha, "essai", (debut, fin_ok))) and appels == [9]
+            porte.evaluer = lambda n, *a, **k: 1 / 0
+            refus["porte 9 en panne"] = refuse(lambda: scelle.ouvrir(10, sha, "essai", (debut, fin_ok)))
+        finally:
+            scelle.EX5, porte.evaluer = sauve
+        bot = ouvrir_scelle(t, (debut, fin_ok), "épreuve finale", enregistrer=True)
+        ouverture = scelle.lire_registre()["ouvertures"][-1]
+        # pendant l'ouverture : chaque lecture est consignée, un seul verdict pour une seule liste d'ordres
+        for k in range(5):
+            scelle.verifier(ds, ds + 86400 * (k + 1), f"lecture {k}", indice=SYMBOLE)
+        lues = scelle.lire_registre().get("lectures_scelle") or []
+        l1, l2 = "1" * 64, "2" * 64
+        verdicts = {"verdict inventé": leve(lambda: scelle.inscrire_verdict(l1, "PRESQUE"), scelle.VerdictRefuse),
+                    "sans empreinte de la liste": leve(lambda: scelle.inscrire_verdict("", "VALIDÉ"), scelle.VerdictRefuse)}
+        premier = scelle.inscrire_verdict(l1, "NON VALIDÉ")
+        verdicts["deuxième robot (autre liste d'ordres)"] = leve(lambda: scelle.inscrire_verdict(l2, "VALIDÉ"), scelle.VerdictRefuse)
+        verdicts["même liste, verdict changé"] = leve(lambda: scelle.inscrire_verdict(l1, "VALIDÉ"), scelle.VerdictRefuse)
+        meme = scelle.inscrire_verdict(l1, "NON VALIDÉ") == premier
         scelle.refermer({"ordres.parquet": "b" * 64})
-        apres = {"deuxième ouverture": leve(lambda: scelle.ouvrir(10, "a" * 64, "deuxième fois", (d0.isoformat(), fin_ok)), scelle.AccesScelleRefuse),
+        verdicts["autre liste après la fermeture"] = leve(lambda: scelle.inscrire_verdict(l2, "VALIDÉ"), scelle.VerdictRefuse)
+        meme = meme and scelle.inscrire_verdict(l1, "NON VALIDÉ") == premier
+        apres = {"deuxième ouverture": leve(lambda: ouvrir_scelle(t, (debut, fin_ok), "deuxième fois"), scelle.AccesScelleRefuse),
                  "lecture après usage": leve(lambda: scelle.verifier(ds, ds + 86400, "après usage"), scelle.AccesScelleRefuse)}
         reg = scelle.lire_registre()
-        piege("E3 ouverture du scellé : seulement à l'étape 10, avec le bot figé et la période annoncée d'avance, une seule fois",
-              all(refus.values()) and encore_ferme and annonce == [d0.isoformat(), fin_ok] and all(apres.values()) and reg["etat"] == "UTILISE"
-              and reg.get("pieces_epreuve") == {"ordres.parquet": "b" * 64},
+        piege("E3 ouverture du scellé : seulement à l'étape 10, porte 9 franchie, avec le vrai bot figé et une période raisonnable annoncée d'avance, une seule fois",
+              all(refus.values()) and ouverture.get("periode") == [debut, fin_ok] and ouverture.get("empreinte_bot") == bot
+              and all(apres.values()) and reg["etat"] == "UTILISE" and reg.get("pieces_epreuve") == {"ordres.parquet": "b" * 64},
               " ; ".join(f"{nom} : {'refusée' if ok else 'ACCEPTÉE'}" for nom, ok in (refus | apres).items())
-              + f" ; période inscrite à l'ouverture : {annonce} ; état final {reg['etat']}")
+              + f" ; période inscrite à l'ouverture : {ouverture.get('periode')} ; état final {reg['etat']}")
+        piege("E7 pendant l'ouverture, chaque lecture du scellé est consignée (quand, motif, plage)",
+              len(lues) == 5 and [x["motif"] for x in lues] == [f"lecture {k}" for k in range(5)] and lues[-1]["debut"] == ds
+              and lues[-1]["fin"] == ds + 5 * 86400 and all(x.get("quand") for x in lues) and reg.get("nb_lectures_scelle") == 5,
+              f"5 lectures, {len(lues)} consignées ; dernière : {lues[-1] if lues else None}")
+        registre_neuf(t)
+        verdicts["scellé jamais ouvert"] = leve(lambda: scelle.inscrire_verdict(l1, "VALIDÉ"), scelle.VerdictRefuse)
+        piege("E8 un seul verdict pour l'unique ouverture : la première liste d'ordres jugée est définitive",
+              all(verdicts.values()) and meme and reg["verdict"] == premier and premier["empreinte_bot"] == bot and reg.get("nb_refus_verdict") == 3,
+              " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ'}" for nom, ok in verdicts.items())
+              + f" ; relecture à l'identique : même inscription : {meme} ; {reg.get('nb_refus_verdict')} tentatives comptées")
 
         # zone de contrôle : pas de lecture sans regard déclaré, chaque regard est compté
         scelle.REGISTRE.unlink(missing_ok=True)
+        jour1 = (dc, dc + 86400)
         sans = {"lecture sans regard": lambda: acces.charger_milieu(SYMBOLE, "2026-01-05", "2026-01-06", "piège"),
                 "marché habillé sans regard": lambda: marche.charger(SYMBOLE, "2026-01-05", "2026-01-06", motif="piège"),
                 "ticks sans regard": lambda: acces.lire_ticks(SYMBOLE, 2026, 1, "piège"),
-                "regard sans motif": lambda: scelle.verifier(dc, dc + 86400, "piège", (2, "  ")),
-                "regard mal formé": lambda: scelle.verifier(dc, dc + 86400, "piège", (2,)),
+                "regard sans motif": lambda: scelle.verifier(*jour1, "piège", (2, "  ")),
+                "regard mal formé": lambda: scelle.verifier(*jour1, "piège", (2,)),
+                "étape inventée": lambda: scelle.verifier(*jour1, "piège", (99, "motif")),
+                "étape en toutes lettres": lambda: scelle.verifier(*jour1, "piège", ("deux", "motif")),
+                "étape infinie": lambda: scelle.verifier(*jour1, "piège", (INFINI, "motif")),
+                "étape à virgule": lambda: scelle.verifier(*jour1, "piège", (3.9, "motif")),
+                "étape « vrai »": lambda: scelle.verifier(*jour1, "piège", (True, "motif")),
+                "empreinte qui n'en est pas une": lambda: scelle.verifier(*jour1, "piège", (2, "motif", "mon robot")),
                 "une seconde au-delà du début de la zone": lambda: scelle.verifier(dc - 3600, dc + 1, "piège")}
         refus = {nom: leve(f, scelle.AccesControleRefuse) for nom, f in sans.items()}
         scelle.verifier(dc - 86400, dc, "juste avant la zone de contrôle")              # la recherche se lit sans regard
         r0 = scelle.lire_registre()
-        for _ in range(3):
-            scelle.verifier(dc, dc + 86400, "piège", (2, "stabilité : porte 2"))        # trois lectures du même contrôle le même jour
-        r1 = scelle.lire_registre()
-        scelle.verifier(dc, dc + 86400, "piège", (2, "autre contrôle"))
-        scelle.verifier(dc, dc + 86400, "piège", (3, "stabilité : porte 2"))
+        e0 = boucle.compte_essais()["n_essais"]
+        janvier, mars, avril = ((acces._minuit(f"2026-{m:02d}-01"), acces._minuit(f"2026-{m + 1:02d}-01")) for m in (1, 3, 4))
+
+        def lire(plage, regard, fois=1, indice=SYMBOLE) -> int:
+            """Nombre de regards que ces lectures ajoutent."""
+            n = len(scelle.lire_registre()["regards_controle"])
+            for _ in range(fois):
+                scelle.verifier(*plage, "piège", regard, indice=indice)
+            return len(scelle.lire_registre()["regards_controle"]) - n
+
+        a, b = "a" * 64, "b" * 64
+        ajouts = {"première lecture": (lire(janvier, (2, "stabilité", a)), 1), "un autre mois, même contrôle": (lire(mars, (2, "stabilité", a)), 0),
+                  "un autre indice, même contrôle": (lire(janvier, (2, "stabilité", a), indice="DE30"), 0),
+                  "le même mois relu 3 fois": (lire(janvier, (2, "stabilité", a), 3), 3), "un autre candidat, un mois pas encore lu": (lire(avril, (2, "stabilité", b)), 1),
+                  "un autre motif": (lire(janvier, (2, "autre", a)), 1), "une autre étape": (lire(janvier, (3, "stabilité", a)), 1),
+                  "sans empreinte, une journée lue 20 fois": (lire(jour1, (2, "réglage"), 20), 20)}
         r2 = scelle.lire_registre()
-        piege("E4 zone de contrôle : lecture refusée sans regard déclaré ; chaque regard est compté une fois (pas une fois par fichier lu)",
+        total = sum(x for _, x in ajouts.values())
+        lectures = sum(x["lectures"] for x in r2["regards_controle"])
+        essais_ = boucle.compte_essais()["n_essais"] - e0
+        piege("E4 zone de contrôle : lecture refusée sans regard déclaré ; relire la même plage est un nouveau regard, chaque regard compte pour un essai",
               all(refus.values()) and r0.get("nb_refus_controle", 0) == len(sans) and len(r0["regards_controle"]) == 0
-              and len(r1["regards_controle"]) == 1 and r1["regards_controle"][0]["lectures"] == 3 and len(r2["regards_controle"]) == 3,
-              " ; ".join(f"{nom} : {'refusée' if ok else 'ACCEPTÉE'}" for nom, ok in refus.items())
-              + f" ; trois lectures d'un même contrôle : {len(r1['regards_controle'])} regard ; deux autres contrôles : {len(r2['regards_controle'])} regards au total")
+              and all(x == y for x, y in ajouts.values()) and len(r2["regards_controle"]) == total == essais_ and lectures == 29,
+              " ; ".join(f"{nom} : {'refusée' if ok else 'ACCEPTÉE'}" for nom, ok in refus.items()) + " ; regards ajoutés : "
+              + ", ".join(f"{nom} {x} (attendu {y})" for nom, (x, y) in ajouts.items()) + f" ; {lectures} lectures inscrites, {essais_} essais comptés")
+
+        # un contrôle honnête qui parcourt la zone une fois, mois par mois comme outils/rejouer_ticks.py, reste UN regard
+        scelle.REGISTRE.unlink()
+
+        def parcours(d: str, f: str, regard) -> int:
+            """Regards ajoutés par un rejeu de [d, f), mois par mois."""
+            n = len(scelle.lire_registre()["regards_controle"])
+            for bloc in rejouer_ticks._blocs(d, f):
+                elan = marche._debut_mois(*marche._decale(*marche._mois_de(acces._s(bloc["iso_a"])), -1))      # l'ancre de labo/marche.py
+                if acces._s(bloc["iso_b"]) > dc:
+                    scelle.verifier(elan, acces._s(bloc["iso_b"]), "marché", regard, indice=SYMBOLE, debut_utile_s=acces._s(bloc["iso_a"]))
+                if min(bloc["f_mois"], ds) > max(bloc["d"], dc):
+                    scelle.verifier(max(bloc["d"], dc), min(bloc["f_mois"], ds), "ticks", regard, indice=SYMBOLE, couche="ticks")
+            return len(scelle.lire_registre()["regards_controle"]) - n
+
+        honnete = parcours("2025-12-01", "2026-06-01", (5, "rejeu", a))
+        # la période peut commencer et finir n'importe quel jour : toujours un regard, et un de plus si on recommence
+        j0 = scelle.date_debut("controle")
+        bouts = [("2025-12-01", (j0 + _dt.timedelta(days=k)).isoformat()) for k in range(20, 182, 3)] \
+            + [((j0 + _dt.timedelta(days=k)).isoformat(), "2026-06-01") for k in range(0, 170, 3)] \
+            + [((j0 + _dt.timedelta(days=k)).isoformat(), (j0 + _dt.timedelta(days=k + n)).isoformat()) for k in range(0, 120, 11) for n in (22, 47)]
+        sauve = scelle.REGISTRE
+        scelle.REGISTRE = t / "rapports" / "scelle" / "bouts.json"
+        partiels = {b_: [parcours(*b_, (5, "bout", f"{i:064x}")) for _ in range(2)] for i, b_ in enumerate(bouts)}
+        scelle.REGISTRE = sauve
+        faux = {b_: x for b_, x in partiels.items() if x[0] != 1 or x[1] < 1}
+        for k in range(10):                                       # tout lire dans l'élan, avec une journée utile différente à chaque fois
+            j = dc + (k + 60) * 86400
+            scelle.verifier(dc, j + 86400, "marché", (5, "élan", a), indice=SYMBOLE, debut_utile_s=j)
+        ruse = len(scelle.lire_registre()["regards_controle"]) - honnete
+        prog = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom pathlib import Path\nfrom outils import scelle\nscelle.REGISTRE = Path(sys.argv[2])\n"
+                "for k in range(25): scelle.noter_regard_controle(4, 'processus ' + sys.argv[3])")
+        ps = [subprocess.Popen([sys.executable, "-c", prog, str(RACINE), str(scelle.REGISTRE), str(k)]) for k in range(4)]
+        fini = all(p.wait(timeout=120) == 0 for p in ps)
+        ensemble = len(scelle.lire_registre()["regards_controle"]) - honnete - ruse
+        piege("E9 un contrôle honnête fait mois par mois est un seul regard ; la relecture cachée dans l'élan et les regards simultanés sont tous comptés",
+              honnete == 1 and ruse == 10 and fini and ensemble == 100 and not faux and rejouer_ticks.JOURS_DE_SUITE <= scelle.JOURS_DE_SUITE,
+              f"zone parcourue une fois en {len(rejouer_ticks._blocs('2025-12-01', '2026-06-01'))} blocs (secondes et ticks) : {honnete} regard ; "
+              f"{len(bouts)} périodes qui commencent ou finissent n'importe quel jour : {len(faux)} mal comptées {list(faux.items())[:3]} ; dix relectures par l'élan : {ruse} regards ; quatre programmes à la fois, 25 regards chacun : {ensemble} inscrits")
+
+        # fiches de qualité : aucun prix d'un mois scellé
+        scelle.REGISTRE.unlink()
+        fiche = {"secondes": 10, "nb_trous_2min": 1, "prix_min": 1.0, "prix_max": 2.0, "spread_median": 0.5, "par_heure": {"1": {"spread_moyen": 0.5}}, "champ_nouveau": 3}
+        sauve = acces.DOSSIER
+        acces.DOSSIER = t / "donnees"
+        try:
+            for nom in ("scelle/s1/X/2026_07.json", "s1/X/2026_05.json", "s1/X/2026_04.json", "s1/X/2025_12.json", "s1/X/2025_11.json", "s1/X/2025_10.json"):
+                _ecrire_json(t / "donnees", nom, fiche)
+            gardes = {f"{y}-{m:02d}": acces.meta_mois("X", y, m) for y, m in ((2026, 7), (2026, 5), (2026, 4), (2025, 12), (2025, 11))}
+            recherche = acces.meta_mois("X", 2025, 10)
+            sans_regard = len(scelle.lire_registre()["regards_controle"])
+            controle = acces.meta_mois("X", 2026, 4, regard_controle=(3, "fiche d'avril", a))
+            regards = len(scelle.lire_registre()["regards_controle"])
+            encore_scelle = acces.meta_mois("X", 2026, 7, regard_controle=(3, "fiche de juillet", a))
+            ouvrir_scelle(t, (debut, fin_ok))
+            pas_enregistre = acces.meta_mois("X", 2026, 7)
+            _depot(t)("ouverture")
+            ouvert = acces.meta_mois("X", 2026, 7)
+        finally:
+            acces.DOSSIER = sauve
+        reduite = {"secondes": 10, "nb_trous_2min": 1}
+        piege("E10 la fiche de qualité d'un mois scellé verrouillé, ou d'un mois de contrôle sans regard déclaré, ne donne aucun prix",
+              all(x == reduite for x in gardes.values()) and encore_scelle == pas_enregistre == reduite and recherche == controle == ouvert == fiche
+              and sans_regard == 0 and regards == 1,
+              " ; ".join(f"{k} : {sorted(x)}" for k, x in gardes.items()) + f" ; mois de recherche, mois de contrôle avec regard ({regards} regard compté) et zone "
+              f"ouverte et enregistrée : fiche entière")
 
     # frontières des zones : débuts de journées de séance, aucune journée à cheval sur deux zones
     js, jc = score._jour_iso(scelle.date_debut("scelle").isoformat()), score._jour_iso(scelle.date_debut("controle").isoformat())
@@ -1701,7 +1864,7 @@ def _g_verdict() -> None:
         bon = _epreuve()
         per = bon["periode"]
         j0 = scelle.jours_decoupage()["scelle"][0]
-        scelle.ouvrir(10, "e" * 64, "piège : épreuve fabriquée", periode=per)
+        ouvrir_scelle(t, per)
         sans_essais = verdict_final.calculer_verdict(bon)             # le compteur des essais est vide
         rng = np.random.default_rng(GRAINE + 50)
         essais.noter(8, "piège : essais des étapes 2 à 8", n=500, sharpes=list(rng.normal(0.0, 0.03, 60)), jours=1500)
@@ -1838,11 +2001,10 @@ def _g_verdict() -> None:
         _copie_des_juges(t)
         (t / "mt5").mkdir()
         (t / "mt5" / "ScalpIA.ex5").write_bytes(b"bot fige du piege")
-        sha_bot = boucle._sha256(t / "mt5" / "ScalpIA.ex5")
         p = _epreuve()
         rng = np.random.default_rng(GRAINE + 50)
         essais.noter(8, "piège : essais des étapes 2 à 8", n=500, sharpes=list(rng.normal(0.0, 0.03, 60)), jours=1500)
-        scelle.ouvrir(10, sha_bot, "piège : épreuve fabriquée", periode=p["periode"])
+        ouvrir_scelle(t, p["periode"])
         dossier = t / "rapports" / "etape10" / "epreuve"
         _ecrire_epreuve(dossier, p)
         vj = verdict_final.juger_dossier(dossier, avec_marche=False)
@@ -2011,10 +2173,10 @@ def _g_stabilite() -> None:
     piege("G14 stabilité : la liste des réglages vient du fichier de configuration du champion (aucun oubli possible), et chaque regard sur la zone de contrôle compte pour un essai",
           extraits == attendus and constantes == ["graine", "version"] and not oubli["stable"]
           and oubli["voisins"]["reglages_sans_les_deux_cotes"] == ["ia.seuil"]
-          and (c0["regards_controle"], c1["regards_controle"], c2["regards_controle"]) == (0, 1, 2) and c2["n_essais"] == c0["n_essais"] + 2
+          and (c0["regards_controle"], c1["regards_controle"], c2["regards_controle"]) == (0, 2, 3) and c2["n_essais"] == c0["n_essais"] + 3
           and s1["stable"] and s1["correction_du_nombre_d_essais"]["n_essais"] == c0["n_essais"] + 1,
           f"réglages extraits : {sorted(extraits)} ; constantes déclarées : {constantes} ; réglage « ia.seuil » sans voisin : stable = {oubli['stable']} ; "
-          f"regards comptés : {c0['regards_controle']} → {c1['regards_controle']} (deux contrôles le même jour) → {c2['regards_controle']} (autre étape)")
+          f"regards comptés : {c0['regards_controle']} → {c1['regards_controle']} (deux contrôles le même jour : deux regards) → {c2['regards_controle']} (autre étape)")
 
 
 def _g_comparaison() -> None:
@@ -2131,8 +2293,448 @@ def pieges_interdits() -> None:
 
 
 # ------------------------------------------------------------------ K. registres et empreintes
+def _pyc(code, drapeaux: int, reste) -> bytes:
+    """Cache .pyc fabriqué : `reste` = [date, taille] du source (drapeaux 0) ou les 8 octets de son empreinte."""
+    fin = b"".join(x.to_bytes(4, "little") for x in reste) if isinstance(reste, list) else reste
+    return importlib.util.MAGIC_NUMBER + drapeaux.to_bytes(4, "little") + fin + marshal.dumps(code)
+
+
+def _k_code() -> None:
+    hors = empreintes.fermeture(empreintes.JUGES) - set(empreintes.JUGES)
+    configs = {f"labo/config/{f.name}" for f in (RACINE / "labo" / "config").glob("*.json")} - set(empreintes.JUGES)
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        t = Path(tmp)
+        for nom, texte in {"outils/a.py": "def f():\n    from labo import b\n    import voisin\n", "outils/voisin.py": "", "outils/seul.py": "import a\n",
+                           "labo/__init__.py": "", "labo/b.py": "from .sous import c\nimport importlib\nimportlib.import_module('labo.d')\n",
+                           "labo/sous/__init__.py": "from labo.sous import e\n", "labo/sous/c.py": "import json\n", "labo/sous/e.py": "", "labo/d.py": "",
+                           "outils/lanceur.py": "D = 'mt5'\nP = (D + '/' + 'un.sh', 'lancez d abord outils/mt5/cite.sh')\n", "outils/mt5/cite.sh": "", "outils/mt5/deux.py": "",
+                           "outils/mt5/un.sh": "#lancer \"${ICI}/cite.sh\"\n. \"${ICI}/commun.sh\"\npython3 -I \"${ICI}/deux.py\" \"${ICI}/essai/ea.mq5\"\n", "outils/mt5/commun.sh": "",
+                           "outils/mt5/essai/ea.mq5": '#include <Trade/Trade.mqh>\n#include "aide.mqh"\n', "outils/mt5/essai/aide.mqh": ""}.items():
+            _poser(t, nom, texte)
+        lances = empreintes.fermeture(["outils/lanceur.py"], t) == {"outils/lanceur.py", *(f"outils/mt5/{x}" for x in ("un.sh", "commun.sh", "deux.py", "essai/ea.mq5", "essai/aide.mqh"))}
+        vu = empreintes.fermeture(["outils/a.py"], t)
+        attendu = {"outils/a.py", "outils/voisin.py", "labo/__init__.py", "labo/b.py", "labo/sous/__init__.py", "labo/sous/c.py", "labo/sous/e.py", "labo/d.py"}
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        t = Path(tmp)
+        _copie_des_juges(t)
+        reg = t / "docs" / "EMPREINTES.json"
+        avant = empreintes.verifier(t, reg)
+        g0 = empreintes.empreinte_globale(t)
+        # un juge qui importe un fichier de recherche : le gel suivant le refuse
+        _poser(t, "labo/banc/aide.py", "x = 1\n")
+        vrai = (t / "outils/stats.py").read_bytes()
+        (t / "outils/stats.py").write_bytes(vrai + b"\nfrom labo.banc import aide\n")
+        oubli = leve(lambda: empreintes.geler("bug corrigé dans outils/stats.py : import ajouté", racine=t, registre=reg, regel=True), SystemExit)
+        (t / "outils/stats.py").write_bytes(vrai)
+        mt5 = {}
+        for nom in ("compiler.sh", "tester.sh", "commun.sh", "rapport_vers_csv.py", "VerifMoteur.mq5", "essai/EssaiMinimal.mq5"):      # ce que lance outils/verif_mt5.py
+            f = t / "outils/mt5" / nom
+            f.parent.mkdir(parents=True, exist_ok=True)
+            octets = f.read_bytes() if f.exists() else None
+            f.write_bytes(b"echo faux\n")
+            mt5[nom] = empreintes.verifier(t, reg)["ecarts"] == [f"outils/mt5/{nom}"]
+            f.unlink() if octets is None else f.write_bytes(octets)
+        piege("K1 tout le code et les réglages dont dépendent les juges sont gelés : imports et programmes MT5 lancés sont dans la liste des juges",
+              not hors and not configs and vu == attendu and oubli and lances and all(mt5.values()),
+              f"importés par un juge sans être des juges : {sorted(hors) or 'aucun'} ; réglages oubliés : {sorted(configs) or 'aucun'} ; imports tardifs, relatifs, "
+              f"par nom et par dossier du script retrouvés : {vu == attendu} ; programmes lancés (.sh, .mq5) retrouvés, simple mention écartée : {lances} ; "
+              f"programmes MT5 remplacés : {sum(mt5.values())}/{len(mt5)} vus ; gel d'un juge qui importe un fichier non gelé : refusé : {oubli}")
+
+        vus = {}
+        for nom in ("outils/statistics.py", "outils/numba.py", "outils/__init__.py", "outils/json.cpython-313-x86_64-linux-gnu.so", "outils/random.pyc",
+                    "outils/mt5/aide.py", "outils/numpy/__init__.py", "labo/raccourci.py", "labo/donnees/zipfile.py", "labo/banc/statistics.py",
+                    "labo/mesures/outils.py", "labo/mesures/outils/score.py", "labo/mesures/labo.py", "labo/mesures/llvmlite.py", "labo/banc/dateutil/__init__.py",
+                    "numpy.py", "scipy/__init__.py"):
+            _poser(t, nom, "x = 1\n")
+            v = empreintes.verifier(t, reg)
+            vus[nom] = not v["intacts"] and len(v["inconnus"]) == 1 and empreintes.empreinte_globale(t) != g0
+            (t / nom).unlink()
+            if nom in ("outils/numpy/__init__.py", "scipy/__init__.py", "labo/mesures/outils/score.py", "labo/banc/dateutil/__init__.py"):
+                (t / nom).parent.rmdir()
+        # un cache de Python qui n'est pas la compilation du juge : exécuté à sa place, sans que le source change
+        source = t / "outils/stats.py"
+        cache = Path(importlib.util.cache_from_source(str(source)))
+        cache.parent.mkdir(exist_ok=True)
+        octets, st = source.read_bytes(), source.stat()
+        truque, honnete = (compile(x, str(source), "exec") for x in (octets + b"\nNIVEAU_PRUDENT = 0.5\n", octets))
+        date = [int(st.st_mtime), st.st_size]
+        for nom, contenu in {"cache truqué, jamais contrôlé par Python": _pyc(truque, 1, bytes(8)),
+                             "cache truqué, daté comme le source": _pyc(truque, 0, date),
+                             "cache truqué, empreinte du source copiée": _pyc(truque, 3, importlib.util.source_hash(octets))}.items():
+            cache.write_bytes(contenu)
+            v = empreintes.verifier(t, reg)
+            vus[nom] = len(v["ecarts"]) == 1 and "__pycache__/stats." in v["ecarts"][0] and empreintes.empreinte_globale(t) != g0
+        vus["caches vidés"] = empreintes.vider_caches(t) == 1 and empreintes.verifier(t, reg)["intacts"]
+        sains = {}
+        for nom, contenu in {"vrai cache": _pyc(honnete, 0, date), "cache d'un ancien source, écarté par Python": _pyc(truque, 0, [date[0] - 60, date[1]])}.items():
+            cache.write_bytes(contenu)
+            sains[nom] = empreintes.verifier(t, reg)["intacts"]
+        cache.unlink()
+        for nom in ("labo/__init__.py", "labo/donnees/exness.py", "labo/config/indices_fusion.json", "labo/mesures/niveau_prudent.py"):
+            octets = (t / nom).read_bytes()
+            (t / nom).write_bytes(octets + b"\n")
+            vus[nom + " modifié"] = empreintes.verifier(t, reg)["ecarts"] == [nom] and empreintes.empreinte_globale(t) != g0
+            (t / nom).write_bytes(octets)
+        for nom in ("labo/banc/idee.py", "labo/mesures/autre_mesure.py", "labo/experiences/e3_t012.py", "rapports/etape3/notes.py", "outils/__pycache__/score.cpython-313.pyc",
+                    "outils/analyser_demo.py"):                   # exigé à l'étape 11, écrit après le gel
+            _poser(t, nom, "x = 1\n")
+        libre = empreintes.verifier(t, reg)
+        _poser(t, "outils/statistics.py", "x = 1\n")
+        gel = leve(lambda: empreintes.geler("bug corrigé alors qu'un intrus est là", racine=t, registre=reg, regel=True), SystemExit)
+        (t / "outils/statistics.py").unlink()
+        piege("K2 un fichier de code inconnu dans outils/, labo/ ou à la racine est vu (il prendrait la place d'un module) ; la recherche reste libre",
+              avant["intacts"] and all(vus.values()) and all(sains.values()) and libre["intacts"] and gel and empreintes.empreinte_globale(t) == g0 and not empreintes.fichiers_inconnus(),
+              f"{sum(vus.values())}/{len(vus)} ajouts ou changements vus" + ("" if all(vus.values()) else " ; PASSÉS : " + ", ".join(k for k, x in vus.items() if not x))
+              + f" ; caches sains acceptés : {sains} ; fichiers de recherche ajoutés : écarts {libre['ecarts'] or 'aucun'} ; gel avec un intrus : refusé : {gel} ; dépôt réel : "
+              f"{empreintes.fichiers_inconnus() or 'aucun inconnu'}")
+
+        manques = {g: sorted(empreintes.fermeture(f, arret=empreintes.HORS_GROUPES) - set(f)) for g, f in empreintes.GROUPES.items()}
+        bouge = {}
+        for nom in ("labo/donnees/exness.py", "labo/donnees/alpari.py", "labo/barres.py", "outils/scelle.py"):
+            avant_ = [empreintes.empreinte_groupe(g, t) for g in ("moteur", "moteur_ticks")]
+            octets = (t / nom).read_bytes()
+            (t / nom).write_bytes(octets + b"\n")
+            bouge[nom] = [empreintes.empreinte_groupe(g, t) != x for g, x in zip(("moteur", "moteur_ticks"), avant_)]
+            (t / nom).write_bytes(octets)
+        piege("K3 les groupes « moteur » et « moteur_ticks » contiennent tout ce que leurs fichiers importent, lecteurs de ticks compris",
+              not any(manques.values()) and list(bouge.values()) == [[True, True], [True, True], [False, False], [False, False]],
+              f"fichiers oubliés : {manques} ; un octet changé fait bouger [moteur, moteur_ticks] : {bouge}")
+
+
+def _k_donnees() -> None:
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        t = Path(tmp)
+        for d in ("s1/X", "brut/X", "scelle/s1/X", "scelle/brut/X", "secondaire/alpari/Y"):
+            for m in ("2026_01", "2026_02"):
+                _poser(t, f"donnees/{d}/{m}.npz", f"{d} {m}")
+        for j in empreintes.JUGES:
+            (t / j).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(RACINE / j, t / j)
+        reg = t / "docs" / "EMPREINTES.json"
+        jamais = empreintes.verifier_donnees(t)
+        (t / "donnees/scelle").rename(t / "ailleurs")
+        sans_scelle = leve(lambda: empreintes.geler("gel sans le dossier scellé", racine=t, registre=reg), SystemExit) and not reg.exists()
+        (t / "ailleurs").rename(t / "donnees/scelle")
+        empreintes.geler("gel des juges et des données du piège", racine=t, registre=reg)
+        d = json.loads((t / "docs" / empreintes.NOM_DONNEES).read_text(encoding="utf-8"))
+        bon = [empreintes.verifier_donnees(t, complet=c)["intacts"] for c in (False, True)]
+        f = t / "donnees/scelle/s1/X/2026_01.npz"
+        vrai = f.read_bytes()
+
+        def ecart(genre: str, nom: str) -> bool:
+            """Le contrôle rapide range ce fichier dans `genre`, et ne dit plus « intacts »."""
+            v = empreintes.verifier_donnees(t)
+            return v[genre] == [nom] and not v["intacts"]
+
+        vus = {}
+        f.write_bytes(vrai + b"!")
+        vus["taille changée"] = ecart("changes", "donnees/scelle/s1/X/2026_01.npz")
+        f.write_bytes(b"?" * len(vrai))
+        meme_taille = [empreintes.verifier_donnees(t, complet=c)["intacts"] for c in (False, True)]
+        vus["même taille, autre contenu (contrôle complet)"] = meme_taille == [True, False]
+        f.unlink()
+        vus["fichier retiré"] = ecart("absents", "donnees/scelle/s1/X/2026_01.npz")
+        f.write_bytes(vrai)
+        _poser(t, "donnees/s1/X/2026_03.npz", "un mois de plus")
+        vus["fichier ajouté"] = ecart("nouveaux", "donnees/s1/X/2026_03.npz")
+        (t / "donnees/s1/X/2026_03.npz").unlink()
+        f.unlink()
+        f.symlink_to(t / "nulle part")
+        vus["lien cassé"] = ecart("changes", "donnees/scelle/s1/X/2026_01.npz")
+        f.unlink()
+        f.write_bytes(vrai)
+        # registres d'empreintes abîmés et juge remplacé par un dossier : une réponse claire, jamais une panne
+        abimes = {}
+        for r_, controle in ((reg, empreintes.verifier), (t / "docs" / empreintes.NOM_DONNEES, empreintes.verifier_donnees)):
+            octets = r_.read_bytes()
+            for contenu in (b"{", b"{}", b"[1]", b'{"juges": 3}', b'{"fichiers": {"a": 3}}', b"\xff"):
+                r_.write_bytes(contenu)
+                v = controle(t, r_)
+                abimes[f"{r_.name} = {contenu!r}"] = not v["intacts"] and "illisible" in str(v)
+            regel_ = empreintes.geler if r_ == reg else empreintes.geler_donnees
+            abimes[f"regel sur {r_.name} abîmé"] = leve(lambda: regel_("un motif assez long pour un regel", racine=t, registre=r_, regel=True), SystemExit)
+            r_.write_bytes(octets)
+        juge = (t / "outils/stats.py").read_bytes()
+        (t / "outils/stats.py").unlink()
+        (t / "outils/stats.py").mkdir()
+        abimes["juge remplacé par un dossier"] = empreintes.verifier(t, reg)["ecarts"] == ["outils/stats.py"]
+        (t / "outils/stats.py").rmdir()
+        (t / "outils/stats.py").write_bytes(juge)
+        piege("K8 un registre d'empreintes abîmé ou un juge devenu dossier donne « pas intacts » avec la raison, jamais une panne", all(abimes.values()),
+              f"{sum(abimes.values())}/{len(abimes)} cas" + ("" if all(abimes.values()) else " ; PASSÉS : " + ", ".join(k for k, x in abimes.items() if not x)))
+        _poser(t, "donnees/s1/X/2026_03.npz", "un mois de plus")
+        refus = {"second gel": leve(lambda: empreintes.geler_donnees("encore un gel des données", t), SystemExit),
+                 "regel sans motif": leve(lambda: empreintes.geler_donnees("x", t, regel=True), SystemExit)}
+        r2 = empreintes.geler_donnees("mois de mars ajouté à la zone de recherche", t, regel=True)
+        fin = empreintes.verifier_donnees(t, complet=True)
+        piege("K4 les données converties et les archives sont gelées avec les juges : fichier changé, retiré ou ajouté vu ; deux vitesses de contrôle",
+              not jamais["intacts"] and sans_scelle and len(d["fichiers"]) == 10 and all(bon) and all(vus.values()) and all(refus.values())
+              and fin["intacts"] and list(r2["historique"][0]["changes"]) == ["donnees/s1/X/2026_03.npz"],
+              " ; ".join(f"{k} : {'vu' if x else 'PASSÉ'}" for k, x in vus.items()) + f" ; contrôle rapide aveugle à taille égale : {meme_taille[0]} ; "
+              + " ; ".join(f"{k} : refusé : {x}" for k, x in refus.items()) + f" ; gel sans dossier scellé : refusé : {sans_scelle} ; {len(d['fichiers'])} fichiers gelés")
+
+
+def _depot(t: Path):
+    """Dépôt git jetable dans `t`. Rend la fonction qui enregistre tout."""
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=piege", "-c", "user.email=piege@exemple.fr", "-c", "commit.gpgsign=false", *a], cwd=t, check=True, capture_output=True)
+    git("init", "-q")
+
+    def enregistrer(message: str = "piège") -> None:
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", message)
+    return enregistrer
+
+
+def _brouillages(t: Path, dossier: Path) -> dict:
+    """Façons de couper `dossier` de l'historique git de `t` sans rien réécrire : {nom: (faire, défaire)}."""
+    ailleurs, a_cote, objets = Path(str(t) + "_ailleurs"), t / "a_cote", t / ".git" / "objects"
+
+    def vers(cible: Path):
+        cible.mkdir()
+        dossier.rename(t / "mis_de_cote")
+        dossier.symlink_to(cible)
+
+    def revenir(cible: Path):
+        dossier.unlink()
+        shutil.rmtree(cible)
+        (t / "mis_de_cote").rename(dossier)
+
+    def git(*a) -> str:
+        return subprocess.run(["git", *a], cwd=t, check=True, capture_output=True, text=True).stdout.strip()
+
+    def sans_objets():
+        shutil.copytree(objets, t / ".git" / "objets_gardes")
+        for c in git("log", "--format=%H").split():
+            for x in git("ls-tree", "-r", c, "--", dossier.relative_to(t).as_posix() + "/").splitlines():
+                b = x.split()[2]
+                (objets / b[:2] / b[2:]).unlink(missing_ok=True)
+
+    def objets_remis():
+        shutil.rmtree(objets)
+        (t / ".git" / "objets_gardes").rename(objets)
+
+    tete = (t / ".git" / "HEAD").read_text()
+    index = (t / ".git" / "index").read_bytes()
+
+    def orpheline():
+        (t / ".git" / "HEAD").write_text("ref: refs/heads/branche_vide\n")
+
+    def branche_remise():
+        (t / ".git" / "HEAD").write_text(tete)
+        (t / ".git" / "index").write_bytes(index)
+
+    def git_vide():
+        (t / ".git").rename(t / "git_garde")
+        (t / ".git").mkdir()
+
+    def git_remis():
+        (t / ".git").rmdir()
+        (t / "git_garde").rename(t / ".git")
+
+    return {".git du dépôt vidé": (git_vide, git_remis), "dossier .git vide posé à côté du registre": ((dossier / ".git").mkdir, (dossier / ".git").rmdir),
+            "git init à côté du registre": (lambda: subprocess.run(["git", "init", "-q"], cwd=dossier, check=True), lambda: shutil.rmtree(dossier / ".git")),
+            "dossier remplacé par un lien vers l'extérieur": (lambda: vers(ailleurs), lambda: revenir(ailleurs)),
+            "dossier remplacé par un lien dans le dépôt": (lambda: vers(a_cote), lambda: revenir(a_cote)),
+            "objets git du registre absents": (sans_objets, objets_remis),
+            "branche sans aucun commit": (orpheline, branche_remise)}
+
+
+def _k_git() -> None:
+    with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
+        t = Path(tmp)
+        enregistrer = _depot(t)
+        _copie_des_juges(t)                                       # le premier gel est permis : git ne connaît pas encore le registre
+        reg = t / "docs" / "EMPREINTES.json"
+        neuf = empreintes.prolonge_git(reg)
+        enregistrer()
+        (t / "outils/score.py").write_bytes((t / "outils/score.py").read_bytes() + b"# arrangement\n")
+        reg.unlink()
+        refus = {"registre effacé puis « geler »": leve(lambda: empreintes.geler("nouveau départ", racine=t, registre=reg), SystemExit)}
+        reg.unlink(missing_ok=True)
+        enregistrer("effacement enregistré")
+        refus["effacement enregistré dans git puis « geler »"] = leve(lambda: empreintes.geler("nouveau départ", racine=t, registre=reg), SystemExit)
+        reg.unlink(missing_ok=True)
+        subprocess.run(["git", "checkout", "HEAD~1", "--", "docs/EMPREINTES.json"], cwd=t, check=True, capture_output=True)
+        r = json.loads(reg.read_text(encoding="utf-8"))
+        r["juges"]["outils/score.py"] = empreintes.sha256(t / "outils/score.py")
+        reg_bon = reg.read_bytes()
+        _ecrire_json(t, "docs/EMPREINTES.json", r)
+        a_la_main = empreintes.prolonge_git(reg)
+        refus["empreinte d'un juge réécrite à la main"] = empreintes.verifier(t, reg)["intacts"] and not a_la_main["prolonge"]
+        sha = r["juges"]["outils/score.py"]
+        bonne = {"quand": "2026-12-22T00:00:00Z", "motif": "bug corrigé dans outils/score.py : essai", "commit_avant": "",
+                 "changes": {"outils/score.py": {"avant": json.loads(reg_bon)["juges"]["outils/score.py"], "apres": sha}}}
+        for nom, h in {"entrée d'historique vide de sens": {"changes": {"outils/score.py": None}}, "regel sans motif": {**bonne, "motif": "bug"},
+                       "regel sans date": {k: x for k, x in bonne.items() if k != "quand"},
+                       "regel à la valeur d'avant fausse": {**bonne, "changes": {"outils/score.py": {"avant": "0" * 64, "apres": sha}}},
+                       "regel à la valeur d'après fausse": {**bonne, "changes": {"outils/score.py": {**bonne["changes"]["outils/score.py"], "apres": "0" * 64}}}}.items():
+            _ecrire_json(t, "docs/EMPREINTES.json", {**r, "historique": [h]})
+            refus[nom] = not empreintes.prolonge_git(reg)["prolonge"]
+        _ecrire_json(t, "docs/EMPREINTES.json", {**r, "historique": [bonne]})
+        regel_complet = empreintes.prolonge_git(reg)["prolonge"]
+        # le lien avec git brouillé sans rien réécrire : la réponse n'est jamais « git ne connaît pas ce registre »
+        reg.unlink()
+        for nom, (faire, defaire) in _brouillages(t, reg.parent).items():
+            faire()
+            refus[nom + " puis « geler »"] = leve(lambda: empreintes.geler("nouveau départ", racine=t, registre=reg), SystemExit) and not reg.exists()
+            reg.write_bytes(reg_bon)                              # même un registre identique : git ne peut plus répondre de lui
+            refus[nom + ", registre remis"] = not empreintes.prolonge_git(reg)["prolonge"]
+            reg.unlink()
+            defaire()
+        reg.write_bytes(reg_bon)
+        empreintes.geler("bug corrigé dans outils/score.py : arrangement ajouté", racine=t, registre=reg, regel=True)
+        regel = empreintes.prolonge_git(reg)
+        enregistrer("regel")
+        r = json.loads(reg.read_text(encoding="utf-8"))
+        r["historique"] = []
+        _ecrire_json(t, "docs/EMPREINTES.json", r)
+        refus["historique des regels vidé"] = not empreintes.prolonge_git(reg)["prolonge"]
+        (t / "outils/stats.py").write_bytes((t / "outils/stats.py").read_bytes() + b"# arrangement\n")
+        refus["regel sur un historique vidé"] = leve(lambda: empreintes.geler("bug corrigé dans outils/stats.py : arrangement", racine=t, registre=reg, regel=True), SystemExit)
+        # le dépôt du projet vidé alors qu'un autre dépôt l'entoure : ce n'est pas à l'autre de répondre
+        projet = t / "autre" / "projet"
+        (projet / "docs").mkdir(parents=True)
+        _depot(t / "autre")()
+        (projet / ".git").mkdir()
+        sauve = empreintes.RACINE
+        empreintes.RACINE = projet
+        try:
+            refus["dépôt du projet vidé, à l'intérieur d'un autre dépôt"] = empreintes.prolonge_git(projet / "docs" / "EMPREINTES.json")["connu"]
+        finally:
+            empreintes.RACINE = sauve
+        piege("K5 un registre d'empreintes effacé ou réécrit ne remet rien à neuf : git se souvient",
+              all(refus.values()) and neuf["prolonge"] and not neuf["connu"] and regel["prolonge"] and regel_complet,
+              " ; ".join(f"{k} : {'refusé' if x else 'ACCEPTÉ'}" for k, x in refus.items())
+              + f" ; premier gel et regel motivé : acceptés : {neuf['prolonge'] and regel['prolonge']}")
+
+    with bac_a_sable() as t:
+        hors_git = empreintes.prolonge_git(essais.JOURNAL)
+        enregistrer = _depot(t)
+        for k in range(4):
+            essais.noter(3, f"banc {k}", 10)
+        _cmd(boucle.cmd_ouvrir, _args(etape=3, famille="famille A", approche="a1"))         # tour ouvert au moment de l'enregistrement
+        dc = scelle.debut_controle()
+        for k in range(3):
+            scelle.verifier(dc, dc + 86400, "piège", (3, "contrôle", "a" * 64), indice=SYMBOLE)
+        leve(lambda: scelle.verifier(dc, dc + 86400, "piège"), scelle.AccesControleRefuse)
+        enregistrer()
+        essais.noter(3, "banc suivant", 10)
+        _cmd(boucle.cmd_fermer, _args(id=1, verdict="PANNE"))
+        scelle.verifier(dc + 40 * 86400, dc + 41 * 86400, "piège", (3, "contrôle", "a" * 64), indice=SYMBOLE)
+        suite = {f.name if f != boucle.JOURNAL else "boucles": empreintes.prolonge_git(f)["prolonge"] for f in (essais.JOURNAL, boucle.JOURNAL, scelle.REGISTRE)}
+        enregistrer()
+
+        def avec(f: Path, contenu: bytes | None, enregistre: bool = False) -> bool:
+            """Vrai si la version truquée est vue ; puis tout est remis."""
+            sauve = f.read_bytes()
+            f.unlink() if contenu is None else f.write_bytes(contenu)
+            if enregistre:
+                enregistrer("version truquée")
+            vu = not empreintes.prolonge_git(f)["prolonge"]
+            f.write_bytes(sauve)
+            if enregistre:
+                enregistrer("remise en état")
+            return vu
+
+        lignes = essais.JOURNAL.read_bytes().splitlines(keepends=True)
+        tours = boucle.JOURNAL.read_bytes()
+        reg = json.loads(scelle.REGISTRE.read_text(encoding="utf-8"))
+
+        def truque(**k) -> bytes:
+            return json.dumps({**reg, **k}, ensure_ascii=False).encode()
+
+        vus = {"journal des essais effacé": avec(essais.JOURNAL, None), "journal raccourci": avec(essais.JOURNAL, b"".join(lignes[:-1])),
+               "journal vidé": avec(essais.JOURNAL, b""), "première ligne retirée": avec(essais.JOURNAL, b"".join(lignes[1:])),
+               "nombre d'essais baissé dans une ligne": avec(essais.JOURNAL, b"".join(lignes).replace(b'"n": 10', b'"n": 1', 1)),
+               "journal illisible": avec(essais.JOURNAL, b"{" + b"".join(lignes)),
+               "journal raccourci puis enregistré dans git": avec(essais.JOURNAL, b"".join(lignes[:-1]), True),
+               "verdict d'un tour réécrit": avec(boucle.JOURNAL, tours.replace(b"PANNE", "AMÉLIORÉ".encode())),
+               "regard sur la zone de contrôle retiré": avec(scelle.REGISTRE, truque(regards_controle=reg["regards_controle"][:-1])),
+               "compteur de lectures baissé": avec(scelle.REGISTRE, truque(regards_controle=[*reg["regards_controle"][:-1], {**reg["regards_controle"][-1], "lectures": 1}])),
+               "compteur de refus baissé": avec(scelle.REGISTRE, truque(nb_refus_controle=0)),
+               "registre remplacé par une liste": avec(scelle.REGISTRE, b"[]")}
+        # le journal raccourci PUIS enregistré : HEAD seul ne voit plus rien, l'histoire si
+        essais.JOURNAL.write_bytes(b"".join(lignes[:-1]))
+        enregistrer("version truquée")
+        tete, histoire = (empreintes.prolonge_git(essais.JOURNAL, histoire=h)["prolonge"] for h in (False, True))
+        (t / ".git" / "HEAD").write_text("n'importe quoi")
+        en_panne = empreintes.prolonge_git(scelle.REGISTRE)
+    vrais = {f.name: empreintes.prolonge_git(f) for f in (scelle.REGISTRE, essais.JOURNAL, boucle.JOURNAL)}
+    piege("K6 registre du scellé, journal des essais, journal des boucles : tout effacement, raccourcissement ou réécriture est vu face à git",
+          all(vus.values()) and all(suite.values()) and tete and not histoire and not hors_git["prolonge"] and not hors_git["depot"]
+          and not en_panne["prolonge"] and all(x["prolonge"] for x in vrais.values()),
+          f"{sum(vus.values())}/{len(vus)} retouches vues" + ("" if all(vus.values()) else " ; PASSÉES : " + ", ".join(k for k, x in vus.items() if not x))
+          + f" ; suites normales (essai ajouté, tour fermé, regard ajouté) : {suite} ; journal raccourci et enregistré : face à HEAD seul {tete}, face à "
+          f"l'histoire {histoire} ; hors de git : {hors_git['raison']} ; git en panne : prolonge = {en_panne['prolonge']} ; vrais registres : "
+          + ", ".join(f"{k} {x['prolonge']}" for k, x in vrais.items()))
+
+
+def _k_scelle_efface() -> None:
+    per = (scelle.date_debut("scelle").isoformat(), "2026-12-18")
+    ds, dc = scelle.debut_scelle(), scelle.debut_controle()
+    with bac_a_sable() as t:
+        enregistrer = _depot(t)
+        for _ in range(3):
+            scelle.verifier(dc, dc + 86400, "piège", (3, "contrôle"))
+        enregistrer("registre verrouillé")
+        vus = {}
+        # une ouverture que git ne connaît pas s'oublie en reprenant le registre d'avant : rien ne doit donc se lire avant
+        ouvrir_scelle(t, per)
+        vus["ouverture pas enregistrée dans git : aucune lecture"] = leve(lambda: scelle.verifier(ds, ds + 86400, "piège"), scelle.AccesScelleRefuse)
+        vus["ouverture pas enregistrée : la tentative est consignée"] = scelle.lire_registre().get("nb_refus") == 1 \
+            and not scelle.lire_registre().get("lectures_scelle")
+        enregistrer("ouverture")
+        ouvert = scelle.REGISTRE.read_bytes()
+        _ecrire_json(t, "rapports/scelle/registre.json", {**json.loads(ouvert), "ouvertures": [{"empreinte_bot": "0" * 64, "periode": list(per)}]})
+        vus["ouverture remplacée par celle d'un autre bot : aucune lecture"] = leve(lambda: scelle.verifier(ds, ds + 86400, "piège"), scelle.AccesScelleRefuse)
+        scelle.REGISTRE.write_bytes(ouvert)
+        regards = boucle.compte_essais()["regards_controle"]
+        scelle.REGISTRE.unlink()
+        for nom, (faire, defaire) in _brouillages(t, scelle.REGISTRE.parent).items():
+            faire()
+            vus[nom + " : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+            if not any(x in nom for x in ("objets", "sans aucun commit", "vidé")):              # là, git ne peut plus rien compter
+                vus[nom + " : regards toujours comptés"] = boucle.compte_essais()["regards_controle"] == regards
+            scelle.REGISTRE.unlink(missing_ok=True)
+            defaire()
+        # une branche repartie d'avant l'ouverture, puis l'ouverture dans un commit abandonné
+        def git(*a):
+            subprocess.run(["git", *a], cwd=t, check=True, capture_output=True)
+        git("branch", "gardee")
+        git("checkout", "-q", "-f", "-B", "neuve", "HEAD~1")
+        vus["branche repartie d'avant l'ouverture : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+        git("checkout", "-q", "-f", "gardee")
+        git("reset", "-q", "--hard", "HEAD~1")
+        git("branch", "-q", "-D", "neuve")
+        vus["ouverture dans un commit abandonné : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+        git("reset", "-q", "--hard", "HEAD@{1}")
+        scelle.REGISTRE.write_bytes(ouvert)
+        for nom, contenu in {"registre effacé": None, "registre illisible": b"{", "registre remplacé par une liste": b"[]",
+                             "état remis à VERROUILLE": json.dumps({**json.loads(ouvert), "etat": "VERROUILLE", "ouvertures": []}).encode()}.items():
+            scelle.REGISTRE.unlink() if contenu is None else scelle.REGISTRE.write_bytes(contenu)
+            vus[nom + " : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+            vus[nom + " : lecture"] = leve(lambda: scelle.verifier(ds, ds + 86400, "piège"), scelle.AccesScelleRefuse)
+            if contenu is None:                                   # un refus ne recrée pas un registre neuf
+                vus["un refus ne recrée pas le registre"] = not scelle.REGISTRE.exists()
+                vus["lecture de contrôle refusée"] = leve(lambda: scelle.verifier(dc, dc + 86400, "piège", (3, "x")), PermissionError)
+                vus["les regards restent comptés"] = boucle.compte_essais()["regards_controle"] == regards == 3
+                enregistrer("effacement enregistré")
+                vus["effacement enregistré dans git : deuxième ouverture"] = leve(lambda: ouvrir_scelle(t, per), scelle.AccesScelleRefuse)
+            scelle.REGISTRE.write_bytes(ouvert)
+        enregistrer("registre remis")
+        scelle.verifier(ds, ds + 86400, "registre remis")
+        remis = scelle.lire_registre()["etat"] == "OUVERT"
+        piege("K7 registre du scellé effacé, abîmé, remis à zéro, coupé de git ou pas encore enregistré : tout est refusé jusqu'à ce qu'on le reprenne dans git",
+              all(vus.values()) and remis, " ; ".join(f"{k} : {'oui' if x else 'NON'}" for k, x in vus.items()) + f" ; registre remis : de nouveau lisible : {remis}")
+
+
 def pieges_registres() -> None:
     print("K. Registres et empreintes")
+    _k_code()
+    _k_donnees()
+    _k_git()
+    _k_scelle_efface()
 
 
 FAMILLES = {"A": pieges_score, "B": pieges_stats, "C": pieges_moteur, "D": pieges_hasard_et_futur, "E": pieges_scelle,
