@@ -428,11 +428,13 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
     regard_controle : (étape, motif) si la période touche la zone de contrôle ; le regard est inscrit au registre.
     indice : écrit au registre avec ce regard ; il ne choisit PAS le levier (voir `levier_du_compte`, `levier_max`).
     spread_x : 1 à coût réel. Une liste dont les spreads ont été gonflés (frais durs) donne ici son facteur : les deux plafonds de
-    vraisemblance du spread sont multipliés par lui, rien d'autre. À n'employer que sur une liste acceptée à coût réel."""
+    vraisemblance du spread sont multipliés par lui, rien d'autre. De 1 à `interdits.SPREAD_X_MAX`. Le juge ne sait pas si la liste a
+    vraiment été gonflée : à n'employer que sur une liste acceptée à coût réel, en vérifiant le gonflage (verdict_final.frais_durs)."""
     if not isinstance(tr, pd.DataFrame) or not tr.columns.is_unique:
         return _rejet(["liste d'ordres illisible (tableau attendu, sans colonne en double)"])
-    if isinstance(spread_x, bool) or not isinstance(spread_x, (int, float)) or not 1.0 <= spread_x < float("inf"):
-        return _rejet([f"facteur des spreads invalide : {spread_x!r} (un nombre au moins égal à 1)"])
+    refus_facteur = interdits.facteur_refuse(spread_x)
+    if refus_facteur:
+        return _rejet([refus_facteur])
     manquantes = [c for c in COLONNES if c not in tr.columns]
     if manquantes:
         return _rejet([f"colonnes manquantes : {manquantes}"])

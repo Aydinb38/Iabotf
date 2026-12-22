@@ -298,12 +298,13 @@ def _part_deja_lue(plage: tuple[int, int], lues: list) -> bool:
     return False
 
 
-def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, plages: dict | None = None) -> int:
+def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, plages: dict | None = None, jour: str | None = None) -> int:
     """Consigne une lecture de la zone de contrôle. Renvoie le nombre total de regards (chacun compte pour un essai).
 
     Un regard = (étape, motif, empreinte du candidat). `plages` : {indice et couche: [(début, fin), ...]} en secondes ; sans
-    elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé ; une
-    relecture de ce qu'il a déjà lu en ouvre un nouveau, le même jour ou non. Le nombre de lectures reste inscrit.
+    elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé et de même jour ; un
+    autre jour, ou une relecture de ce qu'il a déjà lu, en ouvre un nouveau. Le nombre de lectures reste inscrit. `jour` : celui où
+    le jugement en cours a commencé (`rejouer_ticks.un_seul_regard`) ; un jugement qui passe minuit reste un seul regard.
     Sans empreinte, on ne sait pas quel candidat regarde : un regard ne vaut alors que pour un indice et une journée."""
     regard = _regard((etape, motif, empreinte))
     if regard is None:
@@ -316,10 +317,11 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
             par_indice.setdefault(k.split(" ")[0] if regard[2] is None else None, []).append((k, p))
     with _modifier() as reg:
         regards, quand = reg["regards_controle"], _maintenant()
+        jour = jour or quand[:10]
         for indice, lues in (par_indice or {None: []}).items():       # rien de la zone dans ces plages : une lecture quand même
             def meme(x: dict) -> bool:
-                return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard \
-                    and (indice is None or (x.get("indice"), str(x.get("quand"))[:10]) == (indice, quand[:10]))
+                return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard and str(x.get("quand"))[:10] == jour \
+                    and (indice is None or x.get("indice") == indice)
 
             r = next((x for x in reversed(regards) if meme(x)), None)
             if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in lues):
