@@ -171,7 +171,7 @@ REGLES_CHANGEES = [
     ("egalite_duree_et_limite", "si la durée maximale et l'instant limite tombent au même instant, c'est la durée qui est notée",
      [("td + duree_max[k] * 1000 < t_fin", "td + duree_max[k] * 1000 <= t_fin", 1)]),
     ("instant_limite_sans_borne", "l'instant limite n'est plus borné : la plus grande valeur déborde une fois en millisecondes",
-     [('np.minimum(col("t_limite", np.int64, SANS_LIMITE), SANS_LIMITE)', 'col("t_limite", np.int64, SANS_LIMITE)', 1)]),
+     [("np.minimum(heures_limites(ordres, n, sans_limite, SANS_LIMITE), SANS_LIMITE)", "heures_limites(ordres, n, sans_limite, SANS_LIMITE)", 1)]),
     ("sortie_tick_a_l_heure_de_l_echeance_ignore", "un tick à l'heure exacte de l'échéance ne décide pas la sortie",
      [("if t[j] >= t_fin:", "if t[j] > t_fin:", 1)]),
     ("sortie_sans_latence", "la sortie au temps est exécutée à la cotation du tick où elle est décidée",

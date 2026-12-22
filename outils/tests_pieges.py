@@ -91,7 +91,10 @@ def noms_declares(chemin: Path = Path(__file__)) -> list[str]:
     appels = [x for x in ast.walk(ast.parse(Path(chemin).read_text(encoding="utf-8"))) if isinstance(x, ast.Call) and getattr(x.func, "id", "") == "piege"]
     if any(not (x.args and isinstance(x.args[0], ast.Constant) and isinstance(x.args[0].value, str)) for x in appels):
         raise ValueError("un piège est déclaré avec un nom calculé : écrire son nom en clair")
-    return [x.args[0].value for x in appels]
+    noms = [x.args[0].value for x in appels]
+    if len(set(noms)) != len(noms):
+        raise ValueError(f"pièges déclarés deux fois : {sorted({x for x in noms if noms.count(x) > 1})[:3]}")
+    return noms
 
 
 def piege(nom: str, attrape: bool, detail: str) -> None:
@@ -5023,7 +5026,9 @@ def _g_malformees(t: Path, h: dict) -> None:
 def _g_ouverture_du_scelle(t: Path, enregistrer) -> None:
     """A23 : après l'unique ouverture, la porte 1 reste franchissable si elle l'était, dans git, avant l'ouverture."""
     fichier = t / "rapports/portes/porte_1.json"
-    time.sleep(1.1)                                                   # le registre et les portes datent à la seconde
+    seconde = int(time.time())
+    while int(time.time()) == seconde:                                # le registre et les portes datent à la seconde : attendre la suivante
+        time.sleep(0.01)
     ouvrir_scelle(t, PERIODE_SCELLEE, enregistrer=True)
     apres = porte.evaluer(1, racine=t)
     with bac_a_sable() as t2:                                         # ouverture sans aucune porte 1 dans l'histoire
@@ -8062,12 +8067,91 @@ def _k_scelle_efface() -> None:
               all(vus.values()) and remis, " ; ".join(f"{k} : {'oui' if x else 'NON'}" for k, x in vus.items()) + f" ; registre remis : de nouveau lisible : {remis}")
 
 
+def _k_projet_jetable(t: Path) -> Path:
+    """Copie jetable du projet : le code, les réglages et la documentation, sans aucune donnée de marché, avec deux listes fabriquées."""
+    p = t / "projet"
+    for dossier in ("outils", "labo", "docs"):
+        shutil.copytree(RACINE / dossier, p / dossier, ignore=shutil.ignore_patterns("__pycache__", "*.ex5", "experiences"))
+    (p / "donnees").mkdir()
+    _poser(p, "o.parquet", table(400, 3, wr=0.6)[0])
+    _poser(p, "c.parquet", table(400, 4, wr=0.62)[0])
+    subprocess.run(["git", "init", "-q", str(p)], check=True, capture_output=True)
+    return p
+
+
+def _k_commandes() -> None:
+    """D098 : chaque juge répond quand on le lance comme sa notice le dit (vrai programme, vrai dossier, limite de temps)."""
+    periode = table(400, 3, wr=0.6)[1]
+    commun = ["--symbole", "USTEC", "--periode", *periode, "--decisions", "rien.npz", "--etape", 3, "--sortie", "r.json"]
+    essais_ = [["noter", "--etape", 2, "--origine", "piège", "--n", 3], ["variantes", "--etape", 2], ["compte", "--etape", 2]]
+    # (juge, arguments, codes attendus, mot attendu) ; les juges de marché et de MT5 s'arrêtent sur l'absence de données ou sur un mois interdit
+    demandes = [("boucle.py", ["ouvrir", "--etape", 3, "--idee", "essai", "--famille", "cassure", "--approche", "matin", "--pari", "un pari de plus", "--abandon",
+                               "si rien ne marche", "--indice", "USTEC", "--sans-branche", "mesure sans changement de code"], (0,), "OUVERT"),
+                ("boucle.py", ["etat"], (0,), "champions"), ("boucle.py", ["compte"], (0,), "n_essais"),
+                ("score.py", ["o.parquet", "--periode", *periode, "--etape", 3, "--indice", "USTEC"], (0,), "verdict"),
+                ("comparer.py", ["--candidat", "c.parquet", "--champion", "o.parquet", "--periode", *periode, "--etape", 3, "--indice", "USTEC", "--indice-champion", "USTEC",
+                                 "--sortie", "r.json"], (0, 1), "decision"),
+                ("temoin.py", [*commun, "--table", "o.parquet"], (1,), "rien.npz"), ("rejouer_ticks.py", [*commun, "--table", "o.parquet"], (1,), "rien.npz"),
+                ("causalite.py", [*commun, "--champion", "o.parquet", "--generateur", "labo.rien:f"], (1,), "rien.npz"),
+                ("stabilite.py", ["--entree", "rien.json", "--sortie", "r.json", "--etape", 3], (1,), "rien.json"),
+                ("scelle.py", ["etat"], (0,), "etat"), ("scelle.py", ["ouvrir", "--etape", 3, "--empreinte", "x", "--motif", "x", "--periode", *PERIODE_SCELLEE], (3,), "refusée"),
+                ("empreintes.py", ["globale"], (0,), ""), ("empreintes.py", ["verifier"], (1,), "jamais enregistrées"),
+                ("reproduire.py", ["--remettre"], (0,), "aucun"), ("reproduire.py", ["--etape", 3], (1,), "champion.json"),
+                ("porte.py", [3, "--sans-enregistrer"], (1,), "PORTE FERMÉE"), ("verifier_livraison.py", [], (1,), "LIVRAISON REFUSÉE"),
+                ("verdict_final.py", ["rien", "--sans-marche"], (1,), "REFUSÉ"), ("qualite_donnees.py", [], (1,), "aucune donnée"), ("concordance.py", [], (1,), "A_REVOIR"),
+                ("calibrer_moteur.py", ["USTEC", "--mois", "2025-10"], (1,), "mois absents"), ("verif_moteur.py", ["USTEC", "2025-10"], (4,), "mois absents"),
+                ("verif_mt5.py", ["USTEC", "2026-03"], (2,), "refusé"), ("tests_pieges.py", ["Z"], (2,), "famille inconnue")]
+    defauts = []
+    with bac_a_sable() as t:
+        p = _k_projet_jetable(t)
+
+        def lancer(juge: str, args: list, codes, mot: str, ou: Path) -> None:
+            nom = f"{juge} {args[0] if args else ''} depuis {'le projet' if ou == p else 'un autre dossier'}"
+            try:
+                r = subprocess.run([sys.executable, str(p / "outils" / juge) if ou != p else f"outils/{juge}", *map(str, args)], cwd=ou, capture_output=True, text=True, timeout=90)
+            except subprocess.TimeoutExpired:
+                defauts.append(f"{nom} : attend sans fin")
+                return
+            dit = r.stdout + r.stderr
+            if r.returncode not in codes or "Traceback" in dit or mot not in dit:
+                defauts.append(f"{nom} : code {r.returncode}, {(dit.strip().splitlines() or ['rien dit'])[-1][:120]}")
+
+        for ou in (p, t):
+            for args in essais_:
+                lancer("essais.py", args, (0,), "variantes", ou)
+        for x in demandes:
+            lancer(*x, p)
+        avec_commande = {f.name for f in (p / "outils").glob("*.py") if '__name__ == "__main__"' in f.read_text(encoding="utf-8")}
+        oublies = sorted(avec_commande - {"essais.py"} - {x[0] for x in demandes})
+    piege("K9 chaque juge répond à sa ligne de commande, lancé comme un script (essais.py : depuis le projet et depuis ailleurs) : ni erreur d'import, ni attente sans fin, ni plantage",
+          not defauts and not oublies, f"{6 + len(demandes)} commandes ; défauts : {defauts[:4] or 'aucun'} ; juges sans essai de commande : {oublies or 'aucun'}")
+
+
+def _k_noms_et_regles() -> None:
+    noms = noms_declares()
+    numeros = [x.split(" ")[0] for x in noms]
+    doubles = sorted({x for x in noms if noms.count(x) > 1} | {x for x in numeros if numeros.count(x) > 1})
+    with bac_a_sable() as t:
+        (t / "p.py").write_text("piege('X1 a', True, '')\npiege('X1 a', True, '')\n", encoding="utf-8")
+        refuse = leve(lambda: noms_declares(t / "p.py"), ValueError)
+    piege("K10 chaque nom et chaque numéro de piège n'est déclaré qu'une fois ; un fichier qui en déclare un deux fois est refusé", not doubles and refuse,
+          f"{len(noms)} pièges déclarés, en double : {doubles or 'aucun'} ; fichier au nom répété refusé : {refuse}")
+    try:
+        n = len(verif_mt5.moteurs_modifies())
+        dit = f"{n} règles changées, chacune trouvée dans le moteur"
+    except verif_mt5.Echec as e:
+        n, dit = 0, str(e)
+    piege("K11 les contre-épreuves de la vérification MT5 s'appliquent toujours au code actuel du moteur au tick (sinon elle échoue au premier essai)", n >= 20, dit)
+
+
 def pieges_registres() -> None:
     print("K. Registres et empreintes")
     _k_code()
     _k_donnees()
     _k_git()
     _k_scelle_efface()
+    _k_commandes()
+    _k_noms_et_regles()
 
 
 FAMILLES = {"A": pieges_score, "B": pieges_stats, "C": pieges_moteur, "D": pieges_hasard_et_futur, "E": pieges_scelle,
