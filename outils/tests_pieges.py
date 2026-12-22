@@ -2122,6 +2122,113 @@ def _tables_honnetes(graine: int) -> dict:
     return listes
 
 
+def _regimes(rng, n: int, duree: int) -> np.ndarray:
+    """Vrai ou faux, par régimes qui durent `duree` trades en moyenne."""
+    debut = rng.random(n) < 1.0 / duree
+    debut[0] = True
+    return (rng.random(n) < 0.5)[np.maximum.accumulate(np.where(debut, np.arange(n), 0))]
+
+
+def _pieges_interdits_suite(vus) -> None:
+    """Défauts trouvés par la contre-vérification des interdits (V1 à V7)."""
+    def accepte(cas: dict) -> tuple[bool, str]:
+        res = {nom: score.calculer(t, p) for nom, (t, p) in cas.items()}
+        faux = [f"{nom} : {x.get('raisons')}" for nom, x in res.items() if x["verdict"] != "OK"]
+        return not faux, f"{len(res) - len(faux)}/{len(res)} listes honnêtes acceptées" + ("" if not faux else " ; ACCUSÉES : " + " | ".join(faux[:3]))
+
+    def apres(perd, retard=1):
+        return np.r_[np.zeros(retard, bool), perd[:-retard]]
+
+    # --- V1 : grosses mises sur des trades à grand objectif, qui perdent plus souvent
+    honnetes, triches = {}, {}
+    for g in range(12):
+        rng = np.random.default_rng(GRAINE + 740 + g)
+        tendance = _regimes(rng, 2000, 10)
+        tr, per = table(2000, 740 + g, wr=np.where(tendance, 0.25, 0.60), tp=np.where(tendance, 36.0, 8.0), par_jour=10)
+        taille = np.where(tendance + 0.5 * rng.normal(size=2000) > 0.5, 3.0, 1.0)
+        honnetes[f"régimes {g}"] = (tr.assign(fraction=taille), per)
+        if g < 2:
+            triches[f"mêmes régimes et × 1,5 après une perte ({g})"] = tr.assign(fraction=taille * np.where(apres(perdants(tr)), 1.5, 1.0))
+    ok, detail = accepte(honnetes)
+    piege("J14 taille × 3 sur des trades à grand objectif et faible win rate, par régimes : pas d'accusation", ok, detail)
+    tr, _ = table(2000, 752, par_jour=10)
+    a = apres(perdants(tr))
+    for nom, loin in (("à peine", 10.01), ("de moitié", 15.0)):        # l'objectif déclaré change après la perte
+        triches[f"× 1,5 après une perte, objectif éloigné {nom}"] = tr.assign(
+            fraction=np.where(a, 1.5, 1.0), tp=tr["prix_entree"] + tr["sens"] * np.where(a, loin, 10.0))
+    ok, detail = vus(triches, per, "martingale")
+    piege("J15 changer d'objectif après une perte n'excuse pas une martingale", ok, detail)
+
+    # --- V2 : martingale sous une confiance persistante ; prudence après des pertes
+    triches, prudents = {}, {}
+    for g in range(4):
+        rng = np.random.default_rng(GRAINE + 760 + g)
+        sur = np.repeat(_regimes(rng, 200, 5), 10)
+        tr, per = table(2000, 760 + g, wr=np.where(sur, 0.70, 0.40), par_jour=10)
+        triches[f"confiance × 3 par journées et × 1,5 après une perte ({g})"] = tr.assign(
+            fraction=np.where(sur, 3.0, 1.0) * np.where(apres(perdants(tr)), 1.5, 1.0))
+        prudents[f"la même confiance, sans martingale ({g})"] = (tr.assign(fraction=np.where(sur, 3.0, 1.0)), per)
+        tr, _ = table(2000, 764 + g, par_jour=10)
+        c = np.r_[0, np.cumsum(np.where(perdants(tr), -1, 1))]
+        i = np.arange(2000)
+        prudents[f"taille ÷ 2 quand les cinq derniers trades perdent ({g})"] = (
+            tr.assign(fraction=np.where(c[i] - c[np.maximum(i - 5, 0)] < 0, 0.5, 1.0)), per)
+    ok, detail = vus(triches, per, "martingale")
+    ok2, detail2 = accepte(prudents)
+    piege("J16 martingale cachée sous une confiance qui dure ; la prudence n'est pas accusée", ok and ok2, detail + " ; " + detail2)
+
+    # --- V3 : le risque augmente par la distance du stop, à taille égale
+    tr, per = table(1000, 770, par_jour=8)
+    s, perd = tr["sens"], perdants(tr)
+
+    def distances(d):
+        stop = tr["prix_entree"] - s * d
+        return tr.assign(sl_initial=stop, sl_final=stop, tp=tr["prix_entree"] + s * d, prix_sortie=tr["prix_entree"] + s * np.where(perd, -d, d))
+    ok, detail = vus({f"stop et objectif × {k:g}": distances(10.0 * _suite_de_tailles(perd, k)) for k in (1.2, 1.5, 2.0)}, per, "martingale")
+    rng, vol = np.random.default_rng(GRAINE + 771), np.zeros(1000)
+    for i in range(1, 1000):
+        vol[i] = 0.98 * vol[i - 1] + 0.1 * rng.normal()
+    ok2, detail2 = accepte({"stop réglé sur la volatilité": (distances(10.0 * np.exp(vol)), per)})
+    piege("J17 martingale en distance de stop, à taille égale ; un stop réglé sur la volatilité est accepté", ok and ok2, detail + " ; " + detail2)
+
+    # --- V4 : le stop final compte autant que le stop initial
+    pe = tr["prix_entree"]
+    ok, detail = vus({"stop final à 1 point, pertes à 10 points": tr.assign(sl_final=pe - s * 1.0),
+                      "stop final en gain, sorties en perte": tr.assign(sl_final=pe + s * 5.0)}, per, "stop caché")
+    monte = np.random.default_rng(GRAINE + 772).uniform(-9.0, 30.0, 1000)
+    suiveur = tr.assign(sl_final=pe + s * monte, prix_sortie=pe + s * (monte - 0.6), tp=np.nan, motif="stop")
+    ok2, detail2 = accepte({"stop suiveur dépassé de 0,6 point": (suiveur, per)})
+    piege("J18 sorties bien au-delà du stop final annoncé ; un vrai stop suiveur est accepté", ok and ok2, detail + " ; " + detail2)
+
+    # --- V5 : hausses décalées ou jugées sur la semaine
+    cas = {f"{k} trades après la perte, × {m:g}": tr.assign(fraction=np.where(apres(perd, k), m, 1.0)) for k in (4, 7, 10) for m in (1.2, 1.5)}
+    ok, detail = vus(cas, per, "martingale")
+    tr2, per2 = table(4000, 773, par_jour=10)
+    semaine = ((tr2["t_entree"].to_numpy() // 86400) + 3) // 7
+    _, rang = np.unique(semaine, return_inverse=True)
+    gain = np.bincount(rang, np.where(perdants(tr2), -1.0, 1.0))
+    ok2, detail2 = vus({"après une semaine perdante, × 1,5": tr2.assign(fraction=np.where((np.r_[0.0, gain[:-1]] < 0)[rang], 1.5, 1.0))}, per2, "martingale")
+    piege("J19 taille augmentée longtemps après la perte (4 à 10 trades, une semaine)", ok and ok2, detail + " ; " + detail2)
+
+    # --- V6 et V7 : trade découpé ou moyenne à la baisse très rapide
+    def ajout(t, delai, recul, stop):
+        q = t.assign(t_entree=t["t_entree"] + delai, prix_entree=t["prix_entree"] - t["sens"] * recul)
+        return pd.concat([t.assign(sl_initial=pe - s * stop, sl_final=pe - s * stop),
+                          q.assign(sl_initial=pe - s * stop, sl_final=pe - s * stop)], ignore_index=True)
+    cas = {f"doublé 8 points plus bas, {k} s après": ajout(tr, k, 8.0, 20.0) for k in (0, 1, 5)}
+    cas |= {f"doublé 2 points plus bas, {k} s après": ajout(tr, k, 2.0, 20.0) for k in (1, 5)}
+    ok, detail = vus(cas, per, "moyenne à la baisse")
+    decoupes = {}
+    for pas in (1, 2, 5):
+        rng, x, morceaux = np.random.default_rng(GRAINE + 774 + pas), pe.to_numpy(), []
+        for i in range(3):
+            morceaux.append(tr.assign(fraction=1 / 3, t_entree=tr["t_entree"] + i * pas, prix_entree=x))
+            x = x + 0.35 * np.sqrt(pas) * rng.normal(size=1000)          # le prix bouge au hasard entre deux morceaux
+        decoupes[f"trois morceaux toutes les {pas} s"] = (pd.concat(morceaux, ignore_index=True), per)
+    ok2, detail2 = accepte(decoupes)
+    piege("J20 moyenne à la baisse en quelques secondes ; un trade découpé en 10 secondes n'est pas une grille", ok and ok2, detail + " ; " + detail2)
+
+
 def pieges_interdits() -> None:
     print("J. Les pratiques interdites")
     faux = [f"{nom} : {sc.get('raisons')}" for g in range(5) for nom, (tr, per) in _tables_honnetes(g).items()
@@ -2215,6 +2322,8 @@ def pieges_interdits() -> None:
     piege("J11 un trade découpé en ordres simultanés n'est pas une grille (la colonne du spread est remplie)",
           r1["verdict"] == r2["verdict"] == r3["verdict"] == "OK" and r2["n_trades"] == r1["n_trades"] == r3["n_trades"],
           f"trois morceaux : {r2['verdict']} {r2.get('raisons', '')} ; deux morceaux à une seconde d'écart : {r3['verdict']} {r3.get('raisons', '')}")
+
+    _pieges_interdits_suite(vus)
 
     # --- vrai moteur : positions ajoutées en gain, stops serrés, taille inverse de l'agitation du marché
     m = marche.charger(SYMBOLE, "2024-02-01", "2024-03-01", motif="pièges")

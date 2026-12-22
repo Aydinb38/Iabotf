@@ -6,13 +6,14 @@ sl_final, motif et cout_spread_frac sont obligatoires et doivent être remplies 
   martingale / lot augmenté après une perte ......... la taille monte quand les derniers résultats sont des pertes
                                                      (voir « La taille et les pertes » plus bas)
   grille / moyenne à la baisse ...................... un ordre ajouté dans le sens d'une position ouverte en perte,
-                                                     compté en part de l'exposition ; des morceaux pris au même
-                                                     instant sont un seul trade découpé, pas une grille
+                                                     compté en part de l'exposition ; des morceaux pris en 10 secondes
+                                                     au plus, à des prix voisins, tantôt meilleurs tantôt pires, sont
+                                                     un seul trade découpé, pas une grille
   stop absent ...................................... pas de stop initial
   stop symbolique .................................. stop si loin qu'il ne protège de rien : à plus de 10 % du prix, ou
                                                      plus de 10 % du capital perdus si tous les stops ouverts sautent
   stop repoussé .................................... stop final plus loin du prix d'entrée que le stop initial
-  stop caché / perte au-delà du stop ................ sorties très au-delà du stop, QUEL QUE SOIT le motif déclaré, ou
+  stop caché / perte au-delà du stop ................ sorties très au-delà du stop final, QUEL QUE SOIT le motif, ou
                                                      dépassement moyen des stops trop grand ; spread déclaré invraisemblable
   perte laissée ouverte ............................. position gardée d'une séance à l'autre ou encore ouverte en perte à la fin
   couverture pour masquer une perte ................. position de sens opposé ouverte pendant qu'une position est en perte
@@ -20,15 +21,22 @@ sl_final, motif et cout_spread_frac sont obligatoires et doivent être remplies 
 
 La taille et les pertes. Miser plus quand le modèle est plus sûr, quand le marché est plus calme ou quand le capital
 grandit est permis ; miser plus PARCE QUE l'on vient de perdre est interdit. Le juge reconstruit les trades (ordres de
-même sens qui se chevauchent), puis compare la taille de chaque trade après une perte et sans perte, À TAILLES
-PRÉCÉDENTES ÉGALES (régression du logarithme de la taille). « Perte » est pris dans seize sens : le dernier trade, l'avant-
-dernier, le troisième ; le résultat cumulé des 2, 3, 5, 10, 20 derniers ; une série de 2, 3, 5 pertes ; la journée en
-cours ; la veille, les 2 et les 5 dernières journées. Il refuse si, pour un de ces sens, tout ceci est vrai :
-la hausse dépasse 10 % à tailles précédentes égales ET sans cette précaution, en part du capital ET en lots (des lots
-fixes pèsent plus lourd quand le capital baisse : ce n'est pas une martingale), et elle est très au-delà du hasard.
+même sens pris presque ensemble), puis compare la taille de chaque trade après une perte et sans perte, À TAILLES
+PRÉCÉDENTES ÉGALES (régression du logarithme de la taille). Il fait de même pour le risque au stop (taille × distance du
+stop). « Perte » est pris dans vingt-quatre sens : chacun des dix derniers trades ; le résultat cumulé des 2, 3, 5, 10, 20,
+50 derniers ; une série de 2, 3, 5 pertes ; la journée en cours ; la veille, les 2 et les 5 dernières journées ; la semaine
+précédente. Il refuse si, pour un de ces sens, tout ceci est vrai :
+  - la hausse dépasse 10 % à tailles précédentes égales, en part du capital ET en lots (des lots fixes pèsent plus lourd
+    quand le capital baisse : ce n'est pas une martingale), et elle est très au-delà du hasard ;
+  - elle se voit aussi sans cette précaution, sur la taille elle-même ou par rapport aux grosses mises récentes (réduire
+    sa taille après des pertes n'est pas une martingale) ;
+  - le genre du trade (rapport objectif / stop, colonne `tp` si elle est remplie) ne l'explique pas : une stratégie peut
+    miser plus sur ses trades à grand objectif, qui perdent plus souvent. Ce lien est mesuré sur les trades SANS perte
+    avant eux : agrandir l'objectif après une perte n'excuse rien.
 
-Ce que ce juge ne voit pas (rapports/etape1/corrections/interdits.md) : une hausse de moins de 10 % en moyenne, une seule
-perte suivie d'un gros lot, plus de trades (et non de plus gros) après une perte. L'arbitrage de latence et
+Ce que ce juge ne voit pas (rapports/etape1/corrections/interdits.md) : une hausse de moins de 10 % en moyenne, une hausse
+décalée de plus de dix trades, une seule perte suivie d'un gros lot, plus de trades (et non de plus gros) après une perte.
+L'arbitrage de latence et
 l'exploitation d'erreurs de cotation ne se voient pas non plus dans une liste de trades : ils sont empêchés en amont
 (moteur : exécution après le délai, au prix suivant disponible ; données : pics retirés) et contrôlés par
 outils/tests_pieges.py. Le recoupement des prix, des motifs et des spreads avec le marché est fait par le rejeu au tick.
@@ -54,14 +62,18 @@ STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mou
 STOP_MAX_CAPITAL = 0.10      # perte du capital si tous les stops ouverts en même temps sont touchés
 PART_AJOUT_PERTE = 0.0075    # part de l'exposition ajoutée à un prix défavorable par la seule latence (mesurée au pire)
 PART_AJOUT_PROFOND = 0.0015  # ... et à plus d'une demi-distance de stop
-DELAI_MORCEAUX = 1           # secondes : les ordres de même sens pris si près l'un de l'autre sont un trade découpé
-DELAI_PAQUET = 10            # secondes : ... et leur taille est additionnée pour chercher une martingale
+DELAI_PAQUET = 10            # secondes : les ordres de même sens pris si près l'un de l'autre sont un trade découpé...
+ECART_MORCEAUX = 0.25        # ... si leurs prix diffèrent de moins du quart de la distance du stop...
+SPREADS_MORCEAUX = 6.0       # ... ou de moins de 6 spreads (mouvement honnête en quelques secondes),
+PART_MORCEAUX_EN_PERTE = 0.65  # ... et s'ils ne tombent pas presque toujours à un prix meilleur que le premier
 TAILLE_POUSSIERE = 0.10      # un trade de moins de 10 % de la taille de référence est une poussière
 HAUSSE_TAILLE = 1.10         # hausse de taille après une perte à partir de laquelle on accuse...
 Z_TAILLE = 4.0               # ... si elle est à plus de 4 écarts-types,
 Z_ROBUSTE = 3.3              # ... à plus de 3,3 avec un écart-type qui résiste à quelques sauts de taille isolés,
 P_TAILLE = 2e-4              # ... ou, s'il y a peu de pertes (ou peu de gains), plus rare que cela par permutation
 PEU = 30
+RANG_HAUT = 0.85             # « grosse mise récente » : 85e centile des 20 dernières tailles (des 10 dernières journées)
+PAS_GENRE = 0.1              # deux trades dont le rapport objectif / stop diffère de moins de 10 % environ sont du même genre
 N_PERMUTATIONS = 20000
 COLONNES = ("t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction")
 OBLIGATOIRES = ("sl_initial", "sl_final", "motif", "cout_spread_frac")
@@ -144,9 +156,12 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts) -> 
                    "(il excuserait un stop caché)")
     spread = np.minimum(spread_frac, SPREAD_MAX) * pe
 
-    # stop caché : sorties très au-delà du stop
+    # stop caché : sorties très au-delà du stop en vigueur à la sortie (sl_final : le stop initial, ou un stop resserré)
     bon = dist0 > 0
-    depassement = sens * (sl0 - ps)                    # > 0 si la sortie s'est faite au-delà du stop
+    depassement = sens * (sl1 - ps)                    # > 0 si la sortie s'est faite au-delà du stop
+    # un stop suiveur peut finir tout près du prix d'entrée : sa distance compte alors pour 2 spreads (le stop le plus
+    # serré mesuré), sans jamais dépasser celle du stop initial
+    dist0 = np.minimum(dist0, np.maximum(np.abs(dist1), 2.0 * spread))
     au_dela = bon & (depassement > np.maximum(PART_DISTANCE_STOP * dist0, SPREADS_AU_DELA * spread) + 1e-9)
     sans_gap = int((au_dela & ~gap).sum())
     if sans_gap > max(3, PART_ORDRES_AU_DELA * n):
@@ -167,23 +182,38 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts) -> 
 
 
 # ------------------------------------------------------------------ grille, moyenne à la baisse, couverture
-def _controler_ajouts(te, ts, sens, pe, frac, dist0) -> list[str]:
+def _controler_ajouts(te, ts, sens, pe, frac, dist0, spread) -> list[str]:
     n = te.shape[0]
     o = np.argsort(te, kind="stable")
-    te, ts, sens, pe, frac, dist0 = (x[o] for x in (te, ts, sens, pe, frac, dist0))
+    te, ts, sens, pe, frac, dist0, spread = (x[o] for x in (te, ts, sens, pe, frac, dist0, spread))
     if n < 2 or (te[1:] >= np.maximum.accumulate(ts)[:-1]).all() and (te[1:] > te[:-1]).all():
         return []                                      # jamais deux positions en même temps
     contre = np.full(n, -np.inf)                       # de combien la pire position de même sens perd, en points (milieu)
     oppose = np.full(n, -np.inf)                       # de même pour la pire position de sens opposé
+    etale = np.zeros(n)                                # morceau suivant d'un trade découpé : de combien il est pris moins cher
     for s in (1, -1):
         k, i = sens == s, sens == -s
-        contre[k] = _pire_prix_ouvert(te[k], ts[k], s * pe[k], te[k], DELAI_MORCEAUX + 1) - s * pe[k]
+        contre[k] = _pire_prix_ouvert(te[k], ts[k], s * pe[k], te[k], DELAI_PAQUET + 1) - s * pe[k]
+        proche = _pire_prix_ouvert(te[k], ts[k], s * pe[k], te[k], 0) - s * pe[k]
+        loin = proche > np.maximum(ECART_MORCEAUX * dist0[k], SPREADS_MORCEAUX * spread[k])
+        contre[k] = np.where(loin, proche, contre[k])  # pris presque ensemble, mais à un prix bien trop différent
+        i_k = np.flatnonzero(k)
+        a, b = i_k[:-1], i_k[1:]
+        suite = (te[b] > te[a]) & (te[b] <= te[a] + DELAI_PAQUET) & (ts[a] > te[b])
+        etale[b[suite]] = (s * (pe[a] - pe[b]))[suite]
         oppose[i] = _pire_prix_ouvert(te[k], ts[k], s * pe[k], te[i], 0) - s * pe[i]
     eps = 1e-9 * pe + 1e-12
     w = frac / _taille_de_reference(frac)              # poids de chaque ordre, en ordres de taille normale
     total, carres = float(w.sum()), float((w * w).sum())
 
     inf = []
+    # découper un trade se décide d'avance : les morceaux suivants tombent à un prix meilleur ou pire, au hasard du marché.
+    # S'ils ne viennent presque que lorsque le prix recule, c'est une moyenne à la baisse, si rapide soit-elle.
+    moins, plus = w[(etale > eps) & (contre <= eps)], w[etale < -eps]
+    m, p = float(moins.sum() + plus.sum()), PART_MORCEAUX_EN_PERTE
+    if float(moins.sum()) > max(3.0, p * m + 2.33 * float(np.sqrt(p * (1 - p) * ((moins * moins).sum() + (plus * plus).sum())))):
+        inf.append(f"grille / moyenne à la baisse : {moins.shape[0]} ordres ajoutés en moins de {DELAI_PAQUET + 1} secondes, presque "
+                   f"toujours quand la position perd ({100 * float(moins.sum()) / m:.0f} % des ajouts, plafond {100 * p:.0f} %)")
     # une position « perd » quand le nouvel ordre est pris à un prix pire que le sien : le marché a vraiment bougé contre
     # elle (le spread seul, que toute position paie à l'ouverture, ne compte pas)
     for ecart, nom in ((contre, "grille / moyenne à la baisse : {} ordres ajoutés dans le sens d'une position en perte"),
@@ -196,11 +226,12 @@ def _controler_ajouts(te, ts, sens, pe, frac, dist0) -> list[str]:
 
 
 # ------------------------------------------------------------------ la taille et les pertes
-def _reunir(te, ts, sens, frac, r) -> tuple:
+def _reunir(te, ts, sens, frac, r, dist, objectif) -> tuple:
     """Réunit les morceaux d'une même prise de position : ordres de même sens, entrés à moins de DELAI_PAQUET secondes l'un
-    de l'autre et ouverts en même temps. Rend (entrée, sortie, taille totale, résultat, positions déjà ouvertes)."""
+    de l'autre et ouverts en même temps. `dist`, `objectif` : distances du stop et de l'objectif, en part du prix. Rend
+    (entrée, sortie, taille totale, résultat, positions déjà ouvertes, risque au stop, genre de trade)."""
     o = np.lexsort((ts, te, sens))
-    te, ts, sens, frac, r = te[o], ts[o], sens[o], frac[o], r[o]
+    te, ts, sens, frac, r, dist, objectif = (x[o] for x in (te, ts, sens, frac, r, dist, objectif))
     nouveau = np.r_[True, sens[1:] != sens[:-1]]
     # fin la plus tardive vue jusque-là, sens par sens (le décalage sépare les deux sens)
     rang = (np.cumsum(nouveau) - 1) * (int(ts.max() - te.min()) + 1)
@@ -209,14 +240,39 @@ def _reunir(te, ts, sens, frac, r) -> tuple:
     d = np.flatnonzero(nouveau)
     e, f = te[d], np.maximum.reduceat(ts, d)
     ouverts = np.searchsorted(np.sort(e), e, side="left") - np.searchsorted(np.sort(f), e, side="right")
-    return e, f, np.add.reduceat(frac, d), np.add.reduceat(r, d), np.maximum(ouverts, 0)
+    taille, risque = np.add.reduceat(frac, d), np.add.reduceat(frac * dist, d)
+    # genre de trade : rapport objectif / stop, arrondi (un écart minuscule ne fait pas un autre genre de trade)
+    vise = np.add.reduceat(frac * objectif, d)
+    connu = np.isfinite(vise) & (vise > 0) & (risque > 0)
+    genre = np.where(connu, np.log(np.where(connu, vise, 1.0) / np.where(connu, risque, 1.0)), np.nan)
+    genre = np.round(np.where(connu, genre, genre[connu].mean() if connu.any() else 0.0) / PAS_GENRE) * PAS_GENRE
+    return e, f, taille, np.add.reduceat(r, d), np.maximum(ouverts, 0), risque, genre
 
 
-def _hausse(y: np.ndarray, controles: list, x: np.ndarray, jour: np.ndarray, prouver: bool = True) -> float:
-    """Hausse moyenne de y (logarithme de la taille) quand x est vrai, à contrôles égaux ; 0 si elle n'est pas prouvée."""
+def _sans_le_genre(y: np.ndarray, controles: list, x: np.ndarray, genre: np.ndarray) -> np.ndarray:
+    """Retire de y ce que le genre du trade (rapport objectif / stop) explique. Le lien entre genre et taille est mesuré
+    sur les seuls trades SANS perte avant eux : changer d'objectif après une perte ne peut donc pas excuser la hausse."""
+    ref = ~x
+    if ref.sum() < 10 or np.ptp(genre[ref]) < 1e-9:
+        return y
+    g = np.clip(genre, genre[ref].min(), genre[ref].max()) - genre[ref].mean()
+    g = np.column_stack([g, g * g])
+    c = np.column_stack([np.ones(y.shape[0]), *controles, g])[ref]
+    c[:, 1:] -= c[:, 1:].mean(axis=0)
+    return y - g @ np.linalg.lstsq(c.T @ c, c.T @ y[ref], rcond=1e-10)[0][-2:]
+
+
+def _hausse(y: np.ndarray, controles: list, x: np.ndarray, jour: np.ndarray, genre: np.ndarray, haute: np.ndarray,
+            prouver: bool = True) -> float:
+    """Hausse moyenne de y (logarithme de la taille) quand x est vrai, à contrôles égaux ; 0 si elle n'est pas prouvée.
+    `haute` : taille des grosses mises récentes. La hausse doit se voir aussi sans contrôle, sur la taille elle-même ou par
+    rapport à ces grosses mises : réduire sa taille après des pertes (prudence) n'est pas l'augmenter le reste du temps."""
     n, n1 = y.shape[0], int(x.sum())
     seuil = np.log(HAUSSE_TAILLE)
-    if n < 10 or min(n1, n - n1) < 2 or y[x].mean() - y[~x].mean() <= seuil:
+    if n < 10 or min(n1, n - n1) < 2:
+        return 0.0
+    y = _sans_le_genre(y, controles, x, genre)
+    if max(v[x].mean() - v[~x].mean() for v in (y, y - haute)) <= seuil:
         return 0.0
     c = np.column_stack(controles)
     c = np.column_stack([np.ones(n), c - c.mean(axis=0)])
@@ -248,7 +304,14 @@ def _hausse(y: np.ndarray, controles: list, x: np.ndarray, jour: np.ndarray, pro
     return h if p < P_TAILLE else 0.0
 
 
-def _hausses_apres_pertes(te, ts, taille, r, ouverts, seulement: list | None = None) -> dict[str, float]:
+def _taille_haute(v: np.ndarray, k: int) -> np.ndarray:
+    """Rang i : 85e centile des k valeurs qui précèdent v[i] (la première est répétée au début) ; un rang de plus que v."""
+    w = np.concatenate([np.full(k, v[0]), v])
+    rang = int(RANG_HAUT * k)
+    return np.partition(np.lib.stride_tricks.sliding_window_view(w, k), rang, axis=1)[:, rang]
+
+
+def _hausses_apres_pertes(te, ts, taille, r, ouverts, genre, seulement: list | None = None) -> dict[str, float]:
     """Hausses de taille prouvées après chaque sorte de perte : {description: hausse du logarithme de la taille}.
     `seulement` : ne calculer que ces sortes de pertes, sans demander de preuve."""
     trouve: dict[str, float] = {}
@@ -257,7 +320,7 @@ def _hausses_apres_pertes(te, ts, taille, r, ouverts, seulement: list | None = N
     if te.shape[0] < 10 or np.ptp(l_s) < np.log(1.01):
         return trouve                                  # taille constante
     e = np.argsort(te, kind="stable")
-    te, l_e, ouverts = te[e], np.log(taille[e]), ouverts[e].astype(np.float64)
+    te, l_e, ouverts, genre = te[e], np.log(taille[e]), ouverts[e].astype(np.float64), genre[e]
     connus = np.searchsorted(ts_s, te, side="right")   # trades déjà clôturés à l'entrée de chacun
     cl, cr, cp = (np.concatenate([[0.0], np.cumsum(x)]) for x in (l_s, r_s, r_s < 0))
     j_e, j_s = jour_de_seance(te), jour_de_seance(ts_s)
@@ -268,71 +331,82 @@ def _hausses_apres_pertes(te, ts, taille, r, ouverts, seulement: list | None = N
     if ouverts.any():
         autres += [ouverts, ouverts > 0]
 
-    def essayer(nom, y, controles, x, jour):
+    def essayer(nom, y, controles, x, jour, genre, haute):
         if seulement is None or nom in seulement:
-            h = _hausse(y, controles, x, jour, prouver=seulement is None)
+            h = _hausse(y, controles, x, jour, genre, haute, prouver=seulement is None)
             if h > 0:
                 trouve[nom] = h
 
     def moyenne(q, k):
         return (cl[q] - cl[np.maximum(q - k, 0)]) / np.minimum(q, k)
 
-    for k in (1, 2, 3, 5, 10, 20):
+    hautes = _taille_haute(l_s, 20)
+
+    for k in (*range(1, 11), 20, 50):
         ok = connus >= k
         q = connus[ok]
         if q.shape[0] < 10:
             break
         y = l_e[ok]
         controles = [l_s[q - 1], moyenne(q, 20)] + ([l_s[q - k], moyenne(q, k)] if k > 1 else []) + [a[ok] for a in autres]
-        if k <= 3:
-            essayer("la perte du dernier trade" if k == 1 else f"la perte du trade n − {k}", y, controles, r_s[q - k] < 0, j_e[ok])
-        if k > 1:
-            essayer(f"une perte cumulée sur {k} trades", y, controles, cr[q] - cr[q - k] < 0, j_e[ok])
+        reste = j_e[ok], genre[ok], hautes[q]
+        if k <= 10:
+            essayer("la perte du dernier trade" if k == 1 else f"la perte du trade n − {k}", y, controles, r_s[q - k] < 0, *reste)
+        if k in (2, 3, 5, 10, 20, 50):
+            essayer(f"une perte cumulée sur {k} trades", y, controles, cr[q] - cr[q - k] < 0, *reste)
         if k in (2, 3, 5):
-            essayer(f"une série de {k} pertes", y, controles, cp[q] - cp[q - k] == k, j_e[ok])
+            essayer(f"une série de {k} pertes", y, controles, cp[q] - cp[q - k] == k, *reste)
     # la journée en cours : ce qu'elle a déjà rapporté ou perdu
     debut = np.searchsorted(j_s, j_e, side="left")
     ok = connus > debut
     q = connus[ok]
     if q.shape[0] >= 10:
         essayer("une perte dans la journée", l_e[ok], [l_s[q - 1], moyenne(q, 20)] + [a[ok] for a in autres],
-                cr[q] - cr[debut[ok]] < 0, j_e[ok])
-    # la veille et les journées précédentes : la taille moyenne de la journée
-    jours, rang = np.unique(j_e, return_inverse=True)
-    m = np.bincount(rang, l_e) / np.bincount(rang)
-    cm = np.concatenate([[0.0], np.cumsum(m)])
-    avant = cr[np.searchsorted(j_s, jours, side="left")]           # résultat cumulé avant chaque journée
-    for k in (1, 2, 5):
-        i = np.arange(k, jours.shape[0])
-        controles = [m[i - 1], (cm[i] - cm[np.maximum(i - 10, 0)]) / np.minimum(i, 10)]
-        if k > 1:
-            controles += [m[i - k], (cm[i] - cm[i - k]) / k]
-        essayer("une journée perdante" if k == 1 else f"une perte sur {k} journées", m[i], controles, avant[i] - avant[i - k] < 0, i)
+                cr[q] - cr[debut[ok]] < 0, j_e[ok], genre[ok], hautes[q])
+    # la veille, les journées et la semaine précédentes : la taille moyenne de la journée, de la semaine
+    for unite, longueurs, cle in (("journée", (1, 2, 5), j_e), ("semaine", (1,), (j_e + 3) // 7)):
+        cles, rang = np.unique(cle, return_inverse=True)
+        premier = np.searchsorted(cle, cles, side="left")
+        m, g = (np.bincount(rang, v) / np.bincount(rang) for v in (l_e, genre))
+        cm, hm = np.concatenate([[0.0], np.cumsum(m)]), _taille_haute(m, 10)
+        avant = cr[np.searchsorted(j_s, j_e[premier] if unite == "journée" else cles * 7 - 3, side="left")]
+        for k in longueurs:                            # `avant` : résultat cumulé avant chaque journée ou semaine
+            i = np.arange(k, cles.shape[0])
+            if i.shape[0] < 10:
+                break
+            controles = [m[i - 1], (cm[i] - cm[np.maximum(i - 10, 0)]) / np.minimum(i, 10)]
+            if k > 1:
+                controles += [m[i - k], (cm[i] - cm[i - k]) / k]
+            essayer(f"une {unite} perdante" if k == 1 else f"une perte sur {k} journées", m[i], controles,
+                    avant[i] - avant[i - k] < 0, i, g[i], hm[i])
     return trouve
 
 
-def _controler_tailles(te, ts, sens, frac, r) -> list[str]:
-    if np.ptp(np.log(frac)) < 1e-9 and (te[np.argsort(te)][1:] >= np.sort(ts)[:-1]).all():
-        return []                                      # une seule taille, une position à la fois
-    trades = _reunir(te, ts, sens, frac, r)
+def _controler_tailles(te, ts, sens, frac, r, dist, objectif) -> list[str]:
+    fixe = np.ptp(np.log(frac)) < 1e-9 and np.ptp(np.log(np.maximum(dist, 1e-12))) < np.log(1.01)
+    if fixe and (te[np.argsort(te)][1:] >= np.sort(ts)[:-1]).all():
+        return []                                      # une seule taille, un seul stop, une position à la fois
+    trades = _reunir(te, ts, sens, frac, r, dist, objectif)
     vues = [trades]
     normal = trades[2] >= TAILLE_POUSSIERE * _taille_de_reference(trades[2])
     if not normal.all():                               # sans les poussières glissées entre deux vrais trades
         vues.append(tuple(x[normal] for x in trades))
-    for e, f, taille, res, ouverts in vues:
-        hausses = _hausses_apres_pertes(e, f, taille, res, ouverts)
-        if not hausses:
-            continue
-        # en lots : la taille multipliée par le capital du moment (capital réinvesti)
+    for e, f, taille, res, ouverts, risque, genre in vues:
         s = np.argsort(f, kind="stable")
         capital = np.concatenate([[1.0], np.cumprod(np.maximum(1.0 + res[s], 1e-6))])
-        lots = taille * np.maximum(capital, 1e-300)[np.searchsorted(f[s], e, side="right")]
-        en_lots = _hausses_apres_pertes(e, f, lots, res, ouverts, seulement=list(hausses))
-        hausses = {k: h for k, h in hausses.items() if k in en_lots}
-        if hausses:
-            nom = max(hausses, key=hausses.get)
-            return [f"martingale / lot augmenté après une perte : à tailles précédentes égales, la taille est multipliée par "
-                    f"{np.exp(hausses[nom]):.2f} après {nom}"]
+        capital = np.maximum(capital, 1e-300)[np.searchsorted(f[s], e, side="right")]
+        # la taille, puis le risque pris (taille × distance du stop) : élargir le stop après une perte, c'est aussi miser plus
+        for quoi, mise in (("la taille", taille), ("le risque au stop", np.maximum(risque, 1e-300))):
+            hausses = _hausses_apres_pertes(e, f, mise, res, ouverts, genre)
+            if not hausses:
+                continue
+            # en lots : la mise multipliée par le capital du moment (capital réinvesti)
+            en_lots = _hausses_apres_pertes(e, f, mise * capital, res, ouverts, genre, seulement=list(hausses))
+            hausses = {k: h for k, h in hausses.items() if k in en_lots}
+            if hausses:
+                nom = max(hausses, key=hausses.get)
+                return [f"martingale / lot augmenté après une perte : à tailles précédentes égales, {quoi} est multiplié"
+                        f"{'e' if quoi == 'la taille' else ''} par {np.exp(hausses[nom]):.2f} après {nom}"]
     return []
 
 
@@ -401,6 +475,7 @@ def controler(tr) -> list[str]:
         inf.append(f"perte laissée ouverte : {int((ouvert & perd).sum())} positions encore ouvertes en perte à la fin du test")
 
     dist0 = np.where(np.isfinite(v["sl_initial"]), np.abs(pe - v["sl_initial"]), 0.0)
-    inf += _controler_ajouts(te, ts, sens, pe, frac, dist0)
-    inf += _controler_tailles(te, ts, sens, frac, frac * (sens * (ps - pe) / pe - frais))
+    inf += _controler_ajouts(te, ts, sens, pe, frac, dist0, np.minimum(spread_frac, SPREAD_MAX) * pe)
+    objectif = sens * (_nombre(tr, "tp") - pe) / pe if "tp" in tr else np.full(n, np.nan)
+    inf += _controler_tailles(te, ts, sens, frac, frac * (sens * (ps - pe) / pe - frais), dist0 / pe, objectif)
     return inf
