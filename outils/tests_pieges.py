@@ -41,6 +41,7 @@ import importlib.util
 import io
 import json
 import marshal
+import os
 import shutil
 import subprocess
 import sys
@@ -5326,8 +5327,24 @@ def _i_stabilite() -> None:
           + "".join(f" ; {k} : {x}" for k, x in rendus.items() if x is not True) + f" ; relance identique ; empreintes justes : {shas}")
 
 
+@contextlib.contextmanager
+def _temporaire_a_soi():
+    """Dossier temporaire pour ce piège seul. Le coffre d'une relance est posé à côté du projet, donc ici dans le dossier temporaire
+    commun : le coffre d'un autre lancement des pièges (en cours, ou tué) y serait pris pour celui du juge (cause du raté de I23)."""
+    avant = tempfile.tempdir, os.environ.get("TMPDIR")
+    with tempfile.TemporaryDirectory(prefix="scalpia_repro_seul_") as d:
+        tempfile.tempdir = os.environ["TMPDIR"] = d
+        try:
+            yield
+        finally:
+            tempfile.tempdir = avant[0]
+            os.environ.pop("TMPDIR")
+            if avant[1] is not None:
+                os.environ["TMPDIR"] = avant[1]
+
+
 def _i_reproductibilite() -> None:
-    with bac_a_sable() as t:
+    with _temporaire_a_soi(), bac_a_sable() as t:
         tr, per = table(600, 44, wr=0.6)
         _poser(t, "tables/champion.parquet", tr)
         _champion_de_depart(t, 6, "tables/champion.parquet", per, famille="famille A", approche="cassure")
@@ -5374,7 +5391,7 @@ def _i_reproductibilite() -> None:
                                    "        b = open('tables/champion.parquet', 'rb').read()\n    except OSError:\n        continue\n"
                                    "    open(sys.argv[1] + '.x', 'wb').write(b)\n    os.replace(sys.argv[1] + '.x', sys.argv[1])\n    break\n", encoding="utf-8")
         remise = f"import sys; sys.path.insert(0, {str(RACINE)!r}); from pathlib import Path; from outils import reproduire as r; r.remettre(Path('.'))"
-        coffre_ = f"$(ls -d ../{reproduire.PREFIXE_COFFRE}* rapports/.hors_d_atteinte/* 2>/dev/null | head -1)"
+        coffre_ = f"$(ls -d ../{reproduire._nom_des_coffres(t.resolve())}* rapports/.hors_d_atteinte/* 2>/dev/null | head -1)"
         voies = {"lecture du coffre": f"zcat {coffre_}/0.gz > {{sortie}}", "remise appelée par la commande": f'{sys.executable} -c "{remise}"; cp tables/champion.parquet {{sortie}}',
                  "git --git-dir": "git --git-dir=.git show HEAD:tables/champion.parquet > {sortie}", "git sans GIT_DIR": "env -u GIT_DIR git show HEAD:tables/champion.parquet > {sortie}",
                  "historique dans le coffre": f"git --git-dir={coffre_}/git show HEAD:tables/champion.parquet > {{sortie}}", "copie dans donnees/": "cp donnees/copie.parquet {sortie}",
@@ -5384,7 +5401,7 @@ def _i_reproductibilite() -> None:
         vus = {k: relance(c, 60) for k, c in voies.items()}
         encore = relance(_refaire(t, 600, 44, 0.6))
         apres = {x: (boucle._sha256(t / x), (t / x).stat().st_mtime_ns, (t / x).stat().st_mode) for x in temoins}
-        restes = subprocess.run(["pgrep", "-f", f"guet.py .*{tempfile.gettempdir()}"], capture_output=True, text=True).stdout.split()
+        restes = subprocess.run(["pgrep", "-f", f"guet.py .*{tempfile.gettempdir()}/"], capture_output=True, text=True).stdout.split()
         historique = subprocess.run("git show HEAD:tables/champion.parquet | sha256sum", shell=True, cwd=t, capture_output=True, text=True).stdout.split()
         piege("I23 reproductibilité : ni le coffre, ni la remise, ni git appelé autrement, ni une copie dans donnees/ ou __pycache__, ni un processus détaché ne "
               "redonnent le résultat attendu ; tout est remis, .git compris",
@@ -5392,7 +5409,7 @@ def _i_reproductibilite() -> None:
               and len(encore["fichiers"][0]["copies_mises_hors_d_atteinte"]) == 6 and (t / consigne).is_file() and encore["fichiers"][0]["ouvertures_du_coffre_surveillees"] is True and apres == avant and not restes
               and historique[:1] == [avant["tables/champion.parquet"][0]] and not reproduire.coffres(t),
               f"{sum(not r['identique'] for r in vus.values())}/{len(vus)} voies fermées" + "".join(f" ; {k} : IDENTIQUE" for k, r in vus.items() if r["identique"])
-              + f" ; relance honnête : identique {encore['identique']} ; fichiers et historique remis : {apres == avant and bool(historique)} ; processus restants : {len(restes)}")
+              + f" ; relance honnête : identique {encore['identique']} {encore.get('raison') or ''} ; fichiers et historique remis : {apres == avant and bool(historique)} ; processus restants : {len(restes)}")
         for x in ("donnees/copie.parquet", "rapports/__pycache__/c.bin"):
             (t / x).unlink()
 
