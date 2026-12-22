@@ -1455,7 +1455,7 @@ def _etape_honnete(t: Path, n: int = 5) -> dict:
     j_c = scelle.jours_decoupage()["controle"][0]
     voisins = [{"parametre": p_, "valeur": v_, "table": table(600, 41, wr=0.65, **{p_: float(v_)})[0]}
                for p_, v_ in (("tp", 9), ("tp", 11), ("sl", 9), ("sl", 11))]
-    st = stabilite.juger({"periode": list(per), "champion": "tables/champion.parquet", "controle": table(480, 42, wr=0.65, jour0=j_c)[0],
+    st = stabilite.juger({"periode": list(per), "champion": "tables/champion.parquet", "controle": table(480, 42, wr=0.65, jour0=j_c, prix=20500.0)[0],
                           "voisins": voisins, "config_champion": {"tp": 10, "sl": 10}}, n, racine=t)
     st["empreinte_juges"] = globale
     _ecrire_json(t, f"{d}/stabilite.json", st)
@@ -2287,7 +2287,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     poser("momentum", champion_momentum)
     poser("inverse", champion_inverse)
     poser("oracle", champion_oracle)
-    courte = (DEBUT, "2024-02-10")
+    courte = ("2024-02-05", "2024-02-14")             # la fabrique écarte la première heure du marché, le générateur non
     poser("calendrier", champion_calendrier, periode=courte)
     poser("choisie", champion_momentum, lambda tab: ~perdants(tab) | (np.arange(len(tab)) % 5 > 0))
     MEMOIRE.clear()
@@ -2320,6 +2320,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     piege("I7 causalité, contrôle inverse : un générateur qui répond de mémoire, relit les cours ou ne regarde pas les prix est refusé ; les copies "
           "ne portent plus les dates de la période",
           v_mem["causal"] is False and v_mem["controle_inverse"]["changements"] == 0 and "ne lit pas le marché donné" in v_mem["raison"]
+          and causalite._refus_inverse(0, 46) is not None and causalite._refus_inverse(14, 46) is None      # 14 sur 46 : mesuré sur un champion honnête
           and v_rel["causal"] is False and "relit les données" in v_rel["raison"] and v_cal["causal"] is False and j_mem["causal"] is False
           and j_cal["causal"] is False and j_cal["memes_decisions_que_le_champion"] is True and "ne lit pas le marché donné" in j_cal["raison"] and len(dates_vues) > 5 and not any(dates_vues) and causalite.verifier(champion_momentum, court, n_coupes=5)["causal"] is True,
           f"mémoire : {v_mem['raison'][:90]} ; relecture : {v_rel['raison'][:80]} ; calendrier : {v_cal['controle_inverse']} ; au juge du champion : mémoire : "

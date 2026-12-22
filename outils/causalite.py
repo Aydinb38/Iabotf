@@ -37,7 +37,8 @@ LIÉ AU CHAMPION (`juger_champion`, et la commande). Le rapport ne vaut que si l
      sans raison (le champion n'aurait gardé que les bonnes), est un refus. Avant, le générateur est appelé une fois sur
      un marché entièrement faux : s'il garde des réponses en mémoire, elles ne sont plus celles du champion ;
   4. les coupes sont faites dans ces mêmes journées, au moins COUPES_MIN en tout.
-Une seule journée et son élan sont en mémoire à la fois.
+Une seule journée et son élan sont en mémoire à la fois. Toute règle qui écarte des décisions (première heure des données,
+pause après une perte...) doit être dans le générateur ou dans `f.portefeuille`, sinon le champion est refusé.
 
 Ce que le générateur d'un champion doit être : une fonction `f(marche) -> colonnes` t_dec, sens, tp, sl, duree_max
 [, fraction : obligatoire si la taille des ordres varie], qui peut porter ces renseignements :
@@ -88,7 +89,7 @@ COLONNES_DERIVEES = ("agitation", "demi", "gliss")
 COLONNES_CONNUES = COLONNES_BRUTES + COLONNES_DERIVEES
 DATES = ("debut", "fin")     # renseignements retirés des copies : ils serviraient à relire les données ou de clé de mémoire
 RENSEIGNEMENTS = DATES + ("symbole", "scenario", "multiplicateur_gliss", "mois_absents")
-PART_CHANGE_MIN = 0.20       # part minimale des essais où la sortie change après la coupe (mesure : rapports/etape1/corrections/pieces.md)
+PART_CHANGE_MIN = 0.10       # part minimale des essais où la sortie change après la coupe (mesure : rapports/etape1/corrections/pieces.md)
 ESSAIS_INVERSES_MIN = 5      # essais où la sortie a quelque chose après la coupe, pour pouvoir conclure
 N_FENETRES = 25              # journées tirées, une par tranche de la période du champion
 N_MEILLEURES = 5             # plus les journées les plus gagnantes : c'est là qu'une triche rare rapporte

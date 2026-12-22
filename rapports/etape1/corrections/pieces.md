@@ -1,0 +1,179 @@
+# Corrections « pieces » : témoin au hasard, causalité, stabilité, reproductibilité
+
+Branche `corr/pieces`. Fichiers : `outils/temoin.py`, `outils/causalite.py`, `outils/stabilite.py`, `outils/reproduire.py`,
+`outils/tests_pieges.py` (famille I ; retouches G3 par sa fabrique, G12, G13, G14).
+Commencé par un premier correcteur coupé par un redémarrage ; son travail (témoin, causalité) a été relu, relancé, puis fini.
+
+Comment les pièges ont été vérifiés : `mutants.py` remet un à un les défauts d'origine dans une copie du projet et relance la
+famille ; le piège visé doit rater (tableau en fin de rapport).
+
+## 1. T105 = T203 — témoin lié à la stratégie : CORRIGÉE
+- `temoin.lier` rejoue les décisions mois par mois et exige la liste d'ordres (`rejouer_ticks.meme_liste`), chaque décision
+  exécutée, l'heure limite du laboratoire et les mêmes objectifs (colonne « tp », que `meme_liste` ne compare pas).
+- Le rapport porte `sha256_decisions`, `sha256_champion`, la période, les graines, le nombre de tirages et de variantes, le scénario,
+  les réglages du moteur : `juger_fichiers` se relance et redonne le même dictionnaire.
+- Mesure (USTEC, 02 à 04/2024, 854 ordres sans talent, vraie valeur p 0,21) : avec un fichier gonflé à 4 812 décisions, l'ancien juge
+  donnait p = 0,005 ; le nouveau refuse. Faux objectif : refusé.
+- Piège I1.
+
+## 2. S15 — essais multiples : CORRIGÉE
+- `temoin.juger(..., n_variantes)` : seuil 1 − 0,99^(1/N). La commande prend le plus grand du compteur de l'étape (`outils/essais.py`) et de
+  `--variantes`.
+- Avec 200 tirages la plus petite valeur p de rang est 0,005 : dès N = 3 le seuil est hors de portée. Il faut alors qu'aucun tirage
+  ne fasse aussi bien ET que `p_calculee` passe le seuil (la plus grande de Student et d'une loi gamma de même asymétrie, l'asymétrie
+  étant majorée d'une erreur type ; Student seul laissait passer 4 % des meilleures de 100 avec un objectif lointain).
+- Mesure (4 000 essais par ligne, deux témoins de 200 tirages) : part des « meilleures de N » sans talent qui battent le hasard.
+
+| Forme des gains | N = 1 | 20 | 50 | 100 |
+|---|---|---|---|---|
+| sans correction (toutes formes) | 0,5 à 0,8 % | 11 à 12 % | 25 à 26 % | 41 à 44 % |
+| objectif = stop, 300 ordres | 0,8 % | 0,3 % | 0,4 % | 0,2 % |
+| petit objectif, grand stop | 0,6 % | 0,0 % | 0,1 % | 0,0 % |
+| objectif lointain, stop serré, 100 ordres | 0,7 % | 0,4 % | 0,3 % | 0,2 % |
+| journées liées, queues très épaisses | 0,5 % | 0,5 % | 0,9 % | 1,2 % |
+
+- Une vraie bonne stratégie (7 écarts types au-dessus du hasard) reste reconnue 98 à 100 fois sur 100, pour N de 1 à 100 (piège I2).
+- Limite : pour N = 2 000 et des queues très épaisses, 8 % passent encore (98 % avant). Le Deflated Sharpe du verdict final reste nécessaire.
+- Piège I2.
+
+## 3. T205 — tirages : CORRIGÉE dans le témoin, reste à fermer dans le verdict final
+- `outils/temoin.py` n'a aucune option qui lise des tirages ; les graines sont figées (`stats.GRAINE` et + 1) et écrites.
+- `juger` accepte encore un dictionnaire de tirages (le verdict final en a besoin tant qu'il a `--sans-marche`), mais le dit :
+  `tirages_du_juge` ne vaut vrai que pour la sortie directe de `tirer`. Ce champ est la prise donnée à `verdict_final.py` (voir « à faire ailleurs »).
+- Piège I4.
+
+## 4. N101 — causalité liée au champion : CORRIGÉE
+- `causalite.juger_champion` et `juger_fichiers` : les décisions doivent d'abord redonner la liste d'ordres (`temoin.lier`) ; puis 25 journées
+  tirées (une par tranche de toute la période, graine écrite) et les 5 journées les plus gagnantes ; dans chacune, le générateur relancé doit
+  donner EXACTEMENT les ordres du champion après les règles d'admission et de portefeuille.
+- Plus strict que la remarque : une décision du générateur que le champion n'a pas prise est aussi un refus (liste dont on a retiré des pertes).
+- L'« élan » vient du générateur : `f.elan_jours` ; de même `f.portefeuille` et `f.fichiers` (voir l'en-tête).
+- Au moins 50 coupes : 132 à 142 pour quatre générateurs fréquents mesurés, 84 pour une stratégie d'un trade par jour.
+- Toute règle qui écarte des décisions (première heure des données, pause après une perte) doit être dans le générateur ou dans
+  `f.portefeuille`, sinon le champion est refusé : ma propre fabrique de pièges s'y est fait prendre.
+- Pièges I5, I6, I9.
+
+## 5. N102 et N103 = M03 — contrôle inverse et liste blanche : CORRIGÉES
+- La sortie doit changer après la coupe dans au moins 10 % des essais, sinon refus ; `debut` et `fin` ne sont plus dans les copies ; toute
+  lecture par `labo/donnees/acces.py` pendant les appels est refusée et inscrite, même si le générateur rattrape l'erreur.
+- Au juge du champion, le premier appel de chaque journée se fait sur un marché entièrement faux : une mémoire ne contient donc plus les bonnes réponses.
+- Écart avec la mission, qui disait « la plupart des essais » : une stratégie honnête à objectif fixe, un trade par jour, ne change que dans
+  un tiers des essais ; exiger la moitié la refuserait. Mesure par `juger_champion` (USTEC, 01 à 04/2024) :
+
+| Générateur | ordres | essais où la sortie change |
+|---|---|---|
+| suit la dernière minute, objectif en spreads | 9 230 | 216 / 216 |
+| toutes les demi-heures | 3 411 | 210 / 210 |
+| 10 h à New York, objectif en spreads | 78 | 52 / 52 |
+| tendance de 5 jours, objectif fixe, un trade par jour | 73 | 17 / 40 (43 %) |
+| 10 h à New York, objectif fixe, un trade par jour | 78 | 14 / 46 (30 %) |
+| calendrier seul (achat à l'heure pile) | 1 773 | 0 / 226 |
+| réponses gardées en mémoire | 9 230 | 0 / 216 |
+
+  À 20 % (premier choix), le cas honnête à 30 % serait refusé à tort 7 fois sur 100 ; à 10 %, 0,04 %. Les tricheurs sont exactement à 0.
+- Ce seuil n'arrête pas une mémoire mélangée à quelques vraies décisions : c'est la comparaison des coupes, et non lui, qui voit ce cas en partie.
+- Conséquence voulue : une stratégie qui ne regarde jamais les prix (acheter à heure fixe, objectif fixe) est refusée, il n'y a rien à prouver chez elle.
+- `cles_refusees` : liste blanche des colonnes (un nombre par seconde) et des renseignements simples ; toute autre clé → refus avant tout calcul.
+- Pièges I7, I8 (et D14, inchangé).
+
+## 6. T110 = A03 (a3) = S10 — stabilité jugée sur des listes d'ordres : CORRIGÉE
+- Le juge reçoit des listes d'ordres et calcule les gains avec `score.calculer` : chaque journée a sa date, l'ordre du fichier ne compte plus.
+- La période du champion doit être dans la zone de recherche. La zone de contrôle n'est pas choisie : c'est TOUTE la zone de
+  `labo/config/decoupage.json`. Une liste dont plus de la moitié des ordres ont le sens et les deux prix d'un ordre de la recherche est refusée.
+  Coïncidences honnêtes (simulation : 20 000 ordres de recherche, prix au dixième, objectif et stop fixes) : 7 % si les prix de la recherche
+  s'étalent sur ±4 000 points, 22 % sur ±1 000, 56 % sur ±300 (étendue impossible sur des années d'un indice) ; le seuil de 50 % laisse de la marge.
+- Nouveau : le dernier tiers de la période garde au moins la moitié de la croissance moyenne. Mesure (1 300 journées, écart-type 50 pb,
+  2 500 séries), part acceptée par la ligne « périodes » :
+
+| Gain vrai (deux premiers tiers, dernier tiers) | avant | dernier tiers > 0 | ≥ 1/3 | ≥ 1/2 (retenu) |
+|---|---|---|---|---|
+| +5, +5 (honnête) | 93,5 % | 92,3 % | 89,1 % | 84,1 % |
+| +8, +8 (honnête) | 100 % | 100 % | 99,3 % | 97,1 % |
+| +8, 0 (éteint) | 80,1 % | 49,5 % | 20,1 % | 9,4 % |
+| +15, 0 (éteint) | 98,4 % | 50,1 % | 7,1 % | 1,0 % |
+| +8, −3 (devenu perdant) | 39,2 % | 10,0 % | 1,9 % | 0,6 % |
+
+- Regards répétés : niveau de la borne basse 1 − 0,8^(1/k) au k-ième regard. Le rang est lu dans le registre du gardien : lectures antérieures
+  à la première inscription de CE jugement (motif avec l'empreinte du champion et celle de sa liste de contrôle), lui compris. Relancer retrouve donc
+  le même rang et le même verdict, même après d'autres regards.
+- Mesure (128 journées, 1 500 séries) : au moins une stratégie sans valeur passe le contrôle après k candidats :
+
+| Candidats | 1 | 3 | 10 |
+|---|---|---|---|
+| avant | 21 % | 50 % | 90 % |
+| après | 21 % | 35 % | 52 % |
+
+- Le prix payé par une stratégie honnête à la ligne « contrôle » (gain vrai par jour ; rang du regard) :
+
+| Gain vrai | k = 1 | 2 | 4 | 7 | 10 |
+|---|---|---|---|---|---|
+| 5 pb/j | 65 % | 49 % | 36 % | 26 % | 23 % |
+| 8 pb/j | 82 % | 73 % | 59 % | 51 % | 45 % |
+| 10 pb/j | 87 % | 84 % | 77 % | 68 % | 62 % |
+| 15 pb/j | 95 % | 95 % | 95 % | 93 % | 92 % |
+
+  Il faut donc être avare de regards. 52 % après dix candidats reste élevé : ce contrôle n'est pas une preuve à lui seul.
+- Pièges I10 (avantage éteint, liste mélangée), I11 (contrôle recopié), I12 (gains inventés, périodes), I13 (regards), I15.
+
+## 7. T111 = T204 = A19, et T107 (voisins recopiés) — réglages : CORRIGÉE
+- `_constantes` n'écarte que des nombres entiers nommés « graine » ou « version » (`CONSTANTES_ADMISES`) ; les autres déclarations sont sans effet et
+  listées (`constantes_refusees`). Un nombre écrit en texte et une clé « _nom » qui contient un nombre sont des réglages.
+- Réglage nul : voisin à 0,05 au moins en valeur absolue (l'équivalent des 5 % des autres réglages, dans l'unité du fichier).
+- Borne : `{"cote": "basse" | "haute", "raison": "..."}`, raison d'au moins 20 caractères.
+- Un voisin qui a exactement les gains du champion, ou d'un autre voisin, est refusé (plus fort que l'empreinte : une colonne
+  changée ne suffit pas). Un réglage honnête sans aucun effet est donc refusé aussi : il faut le retirer de la configuration.
+- `reglages_voisins` est appelé par `verdict_final.py` : sa ligne 7 en profite sans changement.
+- Limite : une copie du champion à peine retouchée (un prix) reste acceptée. Seule la relance des voisins le montrerait.
+- Pièges I14, G13, G14.
+
+## 8. A03 — reproductibilité : CORRIGÉE
+- Pendant chaque relance, le fichier enregistré et toutes ses copies dans le projet (mêmes octets sous n'importe quel nom ; même liste d'ordres
+  dans un autre `.parquet` ou `.csv`) sont retirés, et `GIT_DIR` pointe vers rien. Les octets sont gardés compressés dans
+  `rapports/.hors_d_atteinte/`, avec un manifeste écrit avant tout retrait ; ils sont remis à la fin, ou au prochain appel si la machine s'est arrêtée.
+- Tous les processus de la commande sont arrêtés avant la remise (une commande en arrière-plan ne peut pas attendre la remise pour copier).
+- Limite, écrite dans l'en-tête : une commande qui porterait le résultat en elle, ou le lirait dans une copie transformée, ou irait
+  exprès décompresser la sauvegarde, n'est pas vue.
+- Pièges I16, I17, I18, G12 (son cas « bon » était un `cp` : il refait maintenant la liste).
+
+## 9. Mémoire : CORRIGÉE
+- Témoin : un mois de marché en mémoire à la fois, chaque mois lu une seule fois pour toutes les listes d'un lot. Causalité : une journée et son élan.
+- Identité vérifiée : piège I3 (tous les champs du verdict, 400 tirages, égaux à ceux d'un marché de trois mois d'un seul tenant) ; et, sur 40 tirages, les
+  tableaux du nouveau `tirer` sont égaux au bit près à ceux de l'ancien.
+
+## 10. S23 (restes) : CORRIGÉE
+- Les quatre fonctions de jugement de fichiers rendent un refus avec sa raison pour toute pièce absente, illisible ou mal formée. Pièges I4, I9, I15, I18.
+
+## Pièges réécrits parce qu'ils consacraient l'ancien comportement
+- G12 : le cas « relance fidèle » était `cp tables/champion.parquet {sortie}`. G3 et G4 : même chose dans `_etape_honnete`, et des gains tout faits.
+- G13 : les 16 refus et 4 acceptations sont gardés, avec des listes d'ordres ; la borne sans raison n'est plus acceptée. G14 : `"_note": 3` est maintenant un réglage.
+
+## Changements d'interface
+- `temoin.juger(..., n_variantes=1)` ; `temoin.juger_fichiers(..., *, n_variantes)` obligatoire ; `tirer` rend un `Tirages` (dictionnaire) avec `graine` ;
+  nouveaux : `temoin.lier`, `rejouer_listes`, `p_calculee` ; `tirer` refuse un nombre de décisions différent de celui de la table.
+  Rapport : + `n_variantes`, `seuil`, `seuil_corrige`, `p_calculee`, `graines`, `tirages_du_juge`, `memes_ordres_que_le_champion`, `raison`.
+- `causalite` : commande : `--decisions`, `--champion`, `--etape` obligatoires, `--periodes`, `--regard-controle` ; fonctions `juger_champion`, `juger_fichiers` ;
+  `verifier` refuse les clés inconnues et les sorties qui ne changent pas ; champ `controle_inverse`.
+- `stabilite.juger(entree, etape, noter_regard, racine)` : l'entrée contient des listes d'ordres (tableaux ou chemins), `periode` et
+  `config_champion` ; plus de gains, plus de « reglages » écrits à la main. Nouveau `juger_fichiers(entree, etape, noter_regard, racine)`.
+  `bornes` : {nom: {cote, raison}}. `zone_controle(gains, croissance, rang=1)`. `borne_basse_20pct_pb` devient `borne_basse_pb` (+ `niveau_de_la_borne`, `rang_du_regard`).
+  Le motif du regard porte les empreintes : deux champions jugés le même jour comptent maintenant pour deux regards (avant : un).
+- `reproduire.reproduire` : même signature. Nouveaux `remettre`, `copies_de`, `hors_d_atteinte` ; option `--remettre` ; champ `copies_mises_hors_d_atteinte`.
+
+## À faire ailleurs
+- `outils/porte.py` : relancer `temoin.juger_fichiers`, `causalite.juger_fichiers`, `stabilite.juger_fichiers(..., noter_regard=False)` avec les entrées écrites dans les
+  rapports et exiger le même verdict ; exiger le même `sha256_decisions` dans témoin, causalité et rejeu au tick, la période du champion, `n_coupes` ≥ 50,
+  `n_variantes` ≥ compteur, `controle.regard_inscrit` vrai, et `periode` de la stabilité = période du champion.
+- `outils/porte.py` et la fiche `champion.json` : exiger que la liste de contrôle et les listes des voisins soient parmi les fichiers relancés par `reproduire.py`
+  (c'est la seule preuve qu'elles viennent du même bot).
+- `outils/verdict_final.py` : exiger `tirages_du_juge` (T205) ; donner aux bornes le nouveau format `{cote, raison}` dans l'en-tête et `epreuve.json`.
+- Code du champion (étapes 3 à 8) : un générateur `f(marche)` dont les décisions ne dépendent pas du premier instant du marché, avec `f.elan_jours`.
+- Lectures de la zone de contrôle faites pour un champion : écrire « champion <12 premiers caractères de l'empreinte de sa liste> » dans le motif, sinon chacune compte.
+- Ajouter `rapports/.hors_d_atteinte/` au `.gitignore` (fichier hors de ma liste).
+
+## Décisions à noter dans docs/DECISIONS.md
+- Le seuil du témoin (1 %) est corrigé par Šidák du nombre de variantes de l'étape ; hors de portée des 200 tirages, il faut zéro tirage meilleur et une valeur p calculée sous le seuil.
+- La causalité est jugée avec le générateur du champion, sur 25 journées tirées dans toute sa période et ses 5 meilleures ; ses décisions doivent être exactement celles du champion.
+- Un générateur dont la sortie change dans moins de 10 % des essais après la coupe est refusé ; une stratégie qui ne regarde jamais les prix ne peut donc pas être championne.
+- La stabilité est jugée sur des listes d'ordres ; le dernier tiers garde la moitié de la croissance ; le contrôle porte sur toute la zone et son niveau est corrigé par Šidák selon le rang du regard.
+- Seuls « graine » et « version » (entiers) peuvent être déclarés constantes ; une borne exige sa raison écrite.
+- Une relance de reproductibilité se fait sans le fichier attendu, ses copies ni l'historique git.
