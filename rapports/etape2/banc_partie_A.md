@@ -103,7 +103,8 @@ Conséquences à connaître :
   trois autres, puis `mesures` pour les treize.
 
 Essais : `essais_banc` donne 102 contrôles, tous verts (170 s). Les attaques du relecteur, relancées sur le code corrigé, échouent
-toutes, et ses contrôles de fuite du futur restent bons. Passe réelle : en attente du verrou commun au moment où ces lignes sont écrites.
+toutes, et ses contrôles de fuite du futur restent bons. Passe réelle USTEC, protocole « essai », derrière le verrou : 10 contrôles verts
+(67 s, 1,05 Go). Scores inchangés (-29,86 et -62,16 pb/j) : il n'y a qu'un pli et aucune journée sans décision, donc ni D5 ni D8 n'y jouent.
 
 ## Ce qui reste pour la partie B
 
