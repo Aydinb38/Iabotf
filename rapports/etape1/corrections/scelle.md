@@ -288,3 +288,31 @@ l'erreur du lien cassé. Puis chaque correction défaite, seule, dans une copie 
 | caches truqués non vus | K2 |
 | cache écarté par Python compté | K2 |
 | lien de données cassé non prévu | K4 et K8 (arrêt sur FileNotFoundError) |
+
+## Changements d'interface (en plus des précédents)
+- Étape 10 : `ouvrir`, puis **enregistrer le registre dans git**, puis seulement lire. Le message d'ouverture donne la commande.
+- `scelle.scelle_lisible()` : nouveau (zone ouverte et ouverture enregistrée). `lire_registre()["etat"] == "OUVERT"` ne suffit plus pour savoir si on peut lire.
+- `scelle.noter_regard_controle(..., plages=...)` : `{nom: [(début, fin), ...]}`, une liste par nom. Étape : entier vrai seulement. Dans un regard, « (élan) » devient « (élan et suite) ».
+- `acces.meta_mois(..., regard_controle=None)` : fiche réduite aussi pour les mois de contrôle.
+- `empreintes.versions_git(fichier, partout=False, brouille=False)`, `tete_git`, `caches_truques`, `vider_caches`, `RegistreIllisible` (une `SystemExit`) : nouveaux.
+- `empreintes.fermeture` rend aussi des `.sh` et des `.mq5` ; `verifier_donnees` rend aussi `raison` ; un cache truqué figure dans `inconnus`.
+- `JUGES` : 50 fichiers. `docs/ETAT.md` est à corriger en conséquence (le point 10 plus haut disait 44).
+- Pièges : `ouvrir_scelle(..., enregistrer=True)` pour pouvoir lire ensuite ; `registre_neuf(t)`.
+
+## À faire ailleurs (suite)
+12. `outils/porte.py` (étape 10) et `outils/verifier_livraison.py` : exiger que le registre du scellé soit entièrement enregistré,
+    `empreintes.tete_git(scelle.REGISTRE) == scelle.REGISTRE.read_bytes()`. Sans cela, un verdict inscrit mais pas enregistré s'oublie en reprenant le registre.
+    `outils/verdict_final.py` doit rappeler de l'enregistrer juste après l'inscription.
+13. Avant chaque porte : `python outils/empreintes.py vider-caches`, dans un programme à part, quand aucun calcul ne tourne (Numba recompilera).
+14. `outils/verif_mt5.py` et `outils/porte.py` : le rapport `verif_mt5.json` devrait porter l'empreinte des programmes de `outils/mt5/` et la porte 1 la contrôler ; aujourd'hui
+    elle ne contrôle que le groupe « moteur_ticks ». Le gel protège la suite, pas un rapport fait avant lui.
+15. Après la réunion des branches : un piège d'une autre famille qui lit le scellé ouvert doit passer `enregistrer=True` à `ouvrir_scelle`.
+
+## Décisions à noter dans docs/DECISIONS.md (suite)
+- Une ouverture du scellé ne permet de lire qu'une fois enregistrée dans git ; une ouverture connue de n'importe quelle branche interdit d'en refaire une.
+- Un « .git » de trop, un lien symbolique ou une version illisible sur le chemin d'un registre vaut une panne de git, donc un refus.
+- Les programmes MT5 lancés par un juge sont des juges. Aucun fichier de recherche ne porte le nom d'un paquet installé, ni `outils`, ni `labo`.
+
+## Limites connues
+- Qui réécrit l'histoire de git **et** son journal local (ou repart d'un clone neuf sans la branche) efface l'ouverture : seul un dépôt distant le montrerait. Pousser après chaque ouverture et chaque verdict.
+- Le compte des regards ne se fait plus si les objets git du registre sont détruits ; tout est alors refusé.
