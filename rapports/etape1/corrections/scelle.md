@@ -219,3 +219,21 @@ la nouvelle. Piège : K5 (cinq entrées fausses refusées, la bonne acceptée).
 ## V9 — prix des mois de contrôle — CORRIGÉE
 `acces.meta_mois` ne rend que les comptes pour un mois qui touche la zone de contrôle (novembre 2025 compris : ses deux dernières heures y sont). Nouvel argument
 `regard_controle` : fiche entière, regard compté. Personne d'autre que les pièges n'appelle cette fonction aujourd'hui. Piège : E10 (« mois libre » = octobre 2025).
+
+## V5 (A09) — parcours honnête compté deux fois — CORRIGÉE
+Deux causes : les 7 jours de suite d'un bloc relus par le bloc d'après, et l'élan d'un bloc commencé en cours de mois. Le gardien sépare maintenant ce qui est
+lu **à côté** de la période utile (mois d'élan qui la précèdent, 7 premiers jours du mois qui suit) ; le début du mois de la période utile compte avec elle.
+Aucun appelant n'a à changer.
+
+| Mesure (programme du contre-vérificateur, relancé) | Avant | Après |
+|---|---:|---:|
+| fins de période comptées 2 regards (début le 2025-12-01) | 35 sur 162 | 0 |
+| débuts comptés 2 regards (fin le 2026-06-01) | 72 sur 170 | 0 |
+| périodes quelconques mal comptées | 99 sur 189 | 0 |
+| relectures vues (fenêtre de 30 jours avancée de 1, 5, 10, 15 jours) | 152, 31, 16, 11 | 152, 31, 16, 11 |
+
+Le plateau du seuil est inchangé (0,2 à 0,8). Le même mois lu une fois en élan puis une fois en utile fait encore un seul regard, comme avant.
+Piège : E9 (133 périodes, chacune parcourue deux fois : 1 regard, puis au moins un de plus).
+
+## V6, première partie — étape mal formée — CORRIGÉE
+Seul un entier de 1 à 11 est accepté : l'infini, 3,9, « vrai » et le texte « 3 » donnent un refus consigné. Piège : E4.

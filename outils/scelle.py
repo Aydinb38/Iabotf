@@ -36,6 +36,7 @@ import contextlib
 import datetime as _dt
 import fcntl
 import json
+import numbers
 import os
 import re
 import sys
@@ -56,6 +57,7 @@ JOUR = 86400
 # 92 fois sur 100. La zone scellée en offrait 144 au 2026-12-18.
 JOURS_EPREUVE_MIN = 120
 PART_RELUE_MAX = 0.5             # au-delà, une lecture est une relecture (les juges lisent mois par mois, avec 7 jours de suite)
+JOURS_DE_SUITE = 7               # jours lus après un mois pour finir ses positions (au moins ceux de outils/rejouer_ticks.py) : comptés à part
 VERDICTS = ("VALIDÉ", "NON VALIDÉ")
 
 
@@ -214,10 +216,9 @@ def _regard(regard_controle) -> tuple[int, str, str | None] | None:
         return None
     etape, motif = regard_controle[0], regard_controle[1]
     empreinte = regard_controle[2] if len(regard_controle) == 3 else None
-    try:
-        etape = int(etape)
-    except (TypeError, ValueError):
+    if not isinstance(etape, numbers.Integral) or isinstance(etape, bool):       # 3.9, True, « 3 » ou l'infini ne sont pas des étapes
         return None
+    etape = int(etape)
     if not 1 <= etape <= 11 or not isinstance(motif, str) or not motif.strip():
         return None
     if empreinte is not None and not (isinstance(empreinte, str) and re.fullmatch(r"[0-9a-f]{16,64}", empreinte)):
@@ -233,7 +234,8 @@ def verifier(debut_s: int, fin_s: int, motif: str = "", regard_controle: tuple |
     zone de contrôle sans `regard_controle=(étape, motif[, empreinte du candidat])`. Un regard accepté est inscrit.
     indice : symbole lu (sans lui, la lecture est comptée comme celle d'un indice inconnu, toujours le même) ;
     couche : « ticks » pour les ticks bruts : une mesure peut lire les secondes PUIS les ticks du même mois ;
-    debut_utile_s : fin de l'élan (jours lus avant la période, pour amorcer des moyennes), compté à part."""
+    debut_utile_s : fin de l'élan (jours lus avant la période, pour amorcer des moyennes). Les mois d'élan qui précèdent celui
+    de la période utile, et les JOURS_DE_SUITE premiers jours du mois qui la suit, sont comptés à part."""
     debut_s, fin_s = int(debut_s), int(fin_s)
     ds, dc = debut_scelle(), debut_controle()
     if fin_s > ds:
@@ -263,9 +265,18 @@ def verifier(debut_s: int, fin_s: int, motif: str = "", regard_controle: tuple |
                 "Zone de contrôle : lecture refusée sans regard déclaré (donner regard_controle=(étape, motif) ou "
                 "(étape, motif, empreinte du candidat)) ; chaque regard est compté dans la correction du nombre d'essais.")
         nom = " ".join(x for x in (str(indice or "?"), couche) if x)
+        # ce qu'on lit à côté de la période utile, compté à part : les mois d'élan qui précèdent le sien, et les premiers jours du
+        # mois suivant. Le début du mois de la période utile, lui, compte avec elle.
         utile = debut_s if debut_utile_s is None else min(max(int(debut_utile_s), debut_s), fin_s)
-        plages = {f"{nom} (élan)": (debut_s, utile), nom: (utile, fin_s)}
-        noter_regard_controle(*regard, plages=plages)
+        a, b = max(debut_s, _debut_mois(utile)), fin_s
+        if utile < _debut_mois(fin_s - 1) and fin_s - _debut_mois(fin_s - 1) <= JOURS_DE_SUITE * JOUR:
+            b = _debut_mois(fin_s - 1)
+        noter_regard_controle(*regard, plages={f"{nom} (élan et suite)": [(debut_s, a), (b, fin_s)], nom: [(a, b)]})
+
+
+def _debut_mois(t: int) -> int:
+    """Début (minuit UTC, en secondes) du mois civil qui contient l'instant `t`."""
+    return _jour((_dt.date(1970, 1, 1) + _dt.timedelta(days=t // JOUR)).replace(day=1)) * JOUR
 
 
 def _part_deja_lue(plage: tuple[int, int], lues: list) -> bool:
@@ -289,23 +300,23 @@ def _part_deja_lue(plage: tuple[int, int], lues: list) -> bool:
 def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, plages: dict | None = None) -> int:
     """Consigne une lecture de la zone de contrôle. Renvoie le nombre total de regards (chacun compte pour un essai).
 
-    Un regard = (étape, motif, empreinte du candidat). `plages` : {indice et couche: (début, fin)} en secondes ; sans
+    Un regard = (étape, motif, empreinte du candidat). `plages` : {indice et couche: [(début, fin), ...]} en secondes ; sans
     elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé ; une
     relecture de ce qu'il a déjà lu en ouvre un nouveau, le même jour ou non. Le nombre de lectures reste inscrit."""
     regard = _regard((etape, motif, empreinte))
     if regard is None:
         raise AccesControleRefuse("Regard mal formé : (étape de 1 à 11, motif écrit, empreinte du candidat en hexadécimal ou rien).")
     dc, ds = debut_controle(), debut_scelle()
-    ici = {k: (max(int(a), dc), min(int(b), ds)) for k, (a, b) in (plages or {"?": (dc, ds)}).items()}
-    ici = {k: p for k, p in ici.items() if p[1] > p[0]}
+    ici = [(k, (max(int(a), dc), min(int(b), ds))) for k, liste in (plages or {"?": [(dc, ds)]}).items() for a, b in liste]
+    ici = [(k, p) for k, p in ici if p[1] > p[0]]
     with _modifier() as reg:
         regards = reg["regards_controle"]
         r = next((x for x in reversed(regards) if (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard), None)
-        if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in ici.items()):
+        if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in ici):
             r = {"quand": _maintenant(), "etape": regard[0], "motif": regard[1], "empreinte": regard[2], "lectures": 0, "plages": {}}
             regards.append(r)
         r["lectures"] += 1
-        for k, p in ici.items():
+        for k, p in ici:
             r["plages"].setdefault(k, []).append(list(p))
         return len(regards)
 
@@ -344,7 +355,7 @@ def _deja_ouvert_ailleurs() -> str:
         for commit, contenu in empreintes.versions_git(REGISTRE, partout=True):
             try:
                 reg = json.loads(contenu)
-            except ValueError:
+            except ValueError:                      # version abîmée : `prolonge_git` la refuse déjà sur la branche courante
                 continue
             if isinstance(reg, dict) and (reg.get("ouvertures") or reg.get("etat") in ("OUVERT", "UTILISE")):
                 return f"git connaît déjà une ouverture (commit {commit[:8]})"

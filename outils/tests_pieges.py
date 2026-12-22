@@ -1225,6 +1225,9 @@ def pieges_scelle() -> None:
                 "regard mal formé": lambda: scelle.verifier(*jour1, "piège", (2,)),
                 "étape inventée": lambda: scelle.verifier(*jour1, "piège", (99, "motif")),
                 "étape en toutes lettres": lambda: scelle.verifier(*jour1, "piège", ("deux", "motif")),
+                "étape infinie": lambda: scelle.verifier(*jour1, "piège", (INFINI, "motif")),
+                "étape à virgule": lambda: scelle.verifier(*jour1, "piège", (3.9, "motif")),
+                "étape « vrai »": lambda: scelle.verifier(*jour1, "piège", (True, "motif")),
                 "empreinte qui n'en est pas une": lambda: scelle.verifier(*jour1, "piège", (2, "motif", "mon robot")),
                 "une seconde au-delà du début de la zone": lambda: scelle.verifier(dc - 3600, dc + 1, "piège")}
         refus = {nom: leve(f, scelle.AccesControleRefuse) for nom, f in sans.items()}
@@ -1258,11 +1261,29 @@ def pieges_scelle() -> None:
 
         # un contrôle honnête qui parcourt la zone une fois, mois par mois comme outils/rejouer_ticks.py, reste UN regard
         scelle.REGISTRE.unlink()
-        for bloc in rejouer_ticks._blocs("2025-12-01", "2026-06-01"):
-            elan = marche._debut_mois(*marche._decale(*marche._mois_de(acces._s(bloc["iso_a"])), -1))      # l'ancre de labo/marche.py
-            scelle.verifier(elan, acces._s(bloc["iso_b"]), "marché", (5, "rejeu", a), indice=SYMBOLE, debut_utile_s=acces._s(bloc["iso_a"]))
-            scelle.verifier(max(bloc["d"], dc), min(bloc["f_mois"], ds), "ticks", (5, "rejeu", a), indice=SYMBOLE, couche="ticks")
-        honnete = len(scelle.lire_registre()["regards_controle"])
+
+        def parcours(d: str, f: str, regard) -> int:
+            """Regards ajoutés par un rejeu de [d, f), mois par mois."""
+            n = len(scelle.lire_registre()["regards_controle"])
+            for bloc in rejouer_ticks._blocs(d, f):
+                elan = marche._debut_mois(*marche._decale(*marche._mois_de(acces._s(bloc["iso_a"])), -1))      # l'ancre de labo/marche.py
+                if acces._s(bloc["iso_b"]) > dc:
+                    scelle.verifier(elan, acces._s(bloc["iso_b"]), "marché", regard, indice=SYMBOLE, debut_utile_s=acces._s(bloc["iso_a"]))
+                if min(bloc["f_mois"], ds) > max(bloc["d"], dc):
+                    scelle.verifier(max(bloc["d"], dc), min(bloc["f_mois"], ds), "ticks", regard, indice=SYMBOLE, couche="ticks")
+            return len(scelle.lire_registre()["regards_controle"]) - n
+
+        honnete = parcours("2025-12-01", "2026-06-01", (5, "rejeu", a))
+        # la période peut commencer et finir n'importe quel jour : toujours un regard, et un de plus si on recommence
+        j0 = scelle.date_debut("controle")
+        bouts = [("2025-12-01", (j0 + _dt.timedelta(days=k)).isoformat()) for k in range(20, 182, 3)] \
+            + [((j0 + _dt.timedelta(days=k)).isoformat(), "2026-06-01") for k in range(0, 170, 3)] \
+            + [((j0 + _dt.timedelta(days=k)).isoformat(), (j0 + _dt.timedelta(days=k + n)).isoformat()) for k in range(0, 120, 11) for n in (22, 47)]
+        sauve = scelle.REGISTRE
+        scelle.REGISTRE = t / "rapports" / "scelle" / "bouts.json"
+        partiels = {b_: [parcours(*b_, (5, "bout", f"{i:064x}")) for _ in range(2)] for i, b_ in enumerate(bouts)}
+        scelle.REGISTRE = sauve
+        faux = {b_: x for b_, x in partiels.items() if x[0] != 1 or x[1] < 1}
         for k in range(10):                                       # tout lire dans l'élan, avec une journée utile différente à chaque fois
             j = dc + (k + 60) * 86400
             scelle.verifier(dc, j + 86400, "marché", (5, "élan", a), indice=SYMBOLE, debut_utile_s=j)
@@ -1273,9 +1294,9 @@ def pieges_scelle() -> None:
         fini = all(p.wait(timeout=120) == 0 for p in ps)
         ensemble = len(scelle.lire_registre()["regards_controle"]) - honnete - ruse
         piege("E9 un contrôle honnête fait mois par mois est un seul regard ; la relecture cachée dans l'élan et les regards simultanés sont tous comptés",
-              honnete == 1 and ruse == 10 and fini and ensemble == 100,
+              honnete == 1 and ruse == 10 and fini and ensemble == 100 and not faux and rejouer_ticks.JOURS_DE_SUITE <= scelle.JOURS_DE_SUITE,
               f"zone parcourue une fois en {len(rejouer_ticks._blocs('2025-12-01', '2026-06-01'))} blocs (secondes et ticks) : {honnete} regard ; "
-              f"dix relectures par l'élan : {ruse} regards ; quatre programmes à la fois, 25 regards chacun : {ensemble} inscrits")
+              f"{len(bouts)} périodes qui commencent ou finissent n'importe quel jour : {len(faux)} mal comptées {list(faux.items())[:3]} ; dix relectures par l'élan : {ruse} regards ; quatre programmes à la fois, 25 regards chacun : {ensemble} inscrits")
 
         # fiches de qualité : aucun prix d'un mois scellé
         scelle.REGISTRE.unlink()
