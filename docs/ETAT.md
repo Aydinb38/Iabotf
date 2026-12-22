@@ -64,6 +64,7 @@
 ### Promis au propriétaire, à construire aux étapes 9 à 11
 - `MesureCompte.mq5` (caractéristiques réelles, spread par heure, ping), `ExporterTicks.mq5` (ticks du courtier, utile pour le CA60), outil de comparaison « testeur officiel MT5 contre moteur » : voir `docs/A_FAIRE_PAR_MOI.md`.
 - L'EA devra reconstruire ses bougies M1 sur le prix milieu à partir des ticks (le laboratoire travaille sur le prix milieu, MT5 dessine ses bougies sur le bid).
+- À ajouter à la mesure du compte (socle, D117) : le retard des ticks d'un second indice (relire la même minute 1, 5 et 60 secondes plus tard par `CopyTicksRange`, compter les ticks apparus après coup et les décisions qui auraient changé) ; le décalage de l'heure du serveur en direct et dans le testeur ; le nombre de décimales de chaque indice (le socle compte en centièmes de point). Si les retards ne sont pas rares, les 7 variables `autre*` et `avance*` sortent du modèle (il aura été jugé aussi sans elles à l'étape 4).
 
 ### Premiers chiffres de l'étape 2 (provisoires : obtenus avant les corrections du moteur, à refaire)
 - Coût / agitation d'une minute (plus bas = mieux), médiane depuis 2024-03 : NAS100 0,28 ; GER40 0,39 ; US30 0,44 ; US500 0,53 ; FRA40 0,61 ; JP225 0,74 ; AUS200 0,88 ; HK50 0,89 ; NETH25 0,92 ; UK100 1,03 ; CHINAH 1,07 ; EUSTX50 1,38 ; E35 2,29 (`rapports/etape2/mesures/`).
