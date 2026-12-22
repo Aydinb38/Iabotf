@@ -9,7 +9,7 @@ Renvoie 0 seulement si :
   * le verdict vient du calcul (outils/verdict_final.py), c'est le seul inscrit au registre, et VERDICT.md dit la même chose, en
     citant en tête les étapes passées par « limite atteinte » ;
   * le zip livraison/ScalpIA_v1.0.zip est complet, sans fichier vide ; chaque fichier qui a son original dans le projet
-    (ORIGINAUX) en est la copie exacte ;
+    (ORIGINAUX) en est la copie exacte ; les rapports MT5 et les trades livrés sont ceux de l'épreuve finale ;
   * les juges sont intacts.
 
 Si les seuls points manquants sont des actions que seul le propriétaire peut faire (se connecter à MT5, refaire un
@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sys
+import unicodedata
 import zipfile
 from pathlib import Path
 
@@ -35,12 +36,13 @@ from outils import empreintes, porte  # noqa: E402
 ZIP = "livraison/ScalpIA_v1.0.zip"
 FICHIERS = ["ScalpIA.mq5", "ScalpIA.ex5", "LISEZ-MOI.md", "VERDICT.md", "SURVEILLANCE.md"]
 DOSSIERS = ["reentrainer/", "preuves/"]
-PREUVES = {"classement des indices": "preuves/classement_indices", "étapes": "preuves/ETAPES.md", "tours": "preuves/TOURS.md",
-           "épreuves anti-bug": "preuves/epreuves_antibug", "rapports MT5": "preuves/rapports_mt5/", "trades": "preuves/trades/"}
+PREUVES = {"classement des indices": "preuves/classement_indices.json", "étapes": "preuves/ETAPES.md", "tours": "preuves/TOURS.md",
+           "épreuves anti-bug": "preuves/epreuves_antibug.json", "rapports MT5": "preuves/rapports_mt5/", "trades": "preuves/trades/"}
 # fichier du zip (ou dossier, avec « / ») : son original dans le projet. Le reste (documents écrits pour la livraison) a son
 # original dans livraison/, sous le même nom.
 ORIGINAUX = {"ScalpIA.mq5": "mt5/ScalpIA.mq5", "ScalpIA.ex5": "mt5/ScalpIA.ex5", "reentrainer/": "reentrainer/", "preuves/TOURS.md": "docs/TOURS.md", "preuves/ETAPES.md": "docs/ETAPES.md",
-             "preuves/classement_indices.json": "rapports/etape2/classement.json", "preuves/epreuves_antibug.json": "rapports/etape9/epreuves.json"}
+             "preuves/classement_indices.json": "rapports/etape2/classement.json", "preuves/epreuves_antibug.json": "rapports/etape9/epreuves.json",
+             "preuves/rapports_mt5/": "rapports/etape10/epreuve/", "preuves/trades/": "rapports/etape10/epreuve/"}
 PORTES_ENTIERES = (1, 8, 9, 10)
 
 
@@ -49,9 +51,20 @@ def _sha_octets(b: bytes) -> str:
 
 
 def _mot_verdict(texte: str) -> str | None:
-    """Le verdict annoncé par un texte ; None s'il n'en annonce aucun, ou les deux."""
-    mots = set(re.findall(r"NON VALIDÉ|VALIDÉ", texte))
-    return mots.pop() if len(mots) == 1 else None
+    """Le verdict annoncé par un texte ; None s'il n'en annonce aucun, ou plusieurs. Il s'écrit « VERDICT : VALIDÉ » ou « VERDICT : NON VALIDÉ »,
+    en mots entiers ; blancs répétés, casse et marques de mise en forme ne comptent pas. Tout autre emploi du mot (« INVALIDÉ », « presque
+    VALIDÉ ») rend le texte illisible, donc refusé."""
+    simple = re.sub(r"\s+", " ", re.sub(r"[*_`#]", "", unicodedata.normalize("NFC", texte))).upper()
+    dits = re.findall(r"(?<!\w)VERDICT ?: ?(NON VALIDÉ|VALIDÉ)(?!\w)", simple)
+    tous = re.findall(r"\w*VALIDÉ\w*", simple)
+    return dits[0] if len(set(dits)) == 1 and len(dits) == len(tous) else None
+
+
+def _preuves_de_l_epreuve(noms: list[str], racine: Path) -> list[str]:
+    """Le rapport du testeur et la liste jugée de l'épreuve finale sont-ils dans le zip ?"""
+    e = porte._dict(racine / "rapports" / "etape10" / "epreuve" / "epreuve.json")
+    voulus = [("preuves/trades/", e.get("table"))] + ([("preuves/rapports_mt5/", e["rapport_mt5"])] if e.get("rapport_mt5") else [])
+    return [f"absent : {d}{nom} (pièce de l'épreuve finale)" for d, nom in voulus if f"{d}{nom}" not in noms]
 
 
 def _une_porte(n: int, racine: Path) -> tuple[bool, str, dict]:
@@ -61,13 +74,15 @@ def _une_porte(n: int, racine: Path) -> tuple[bool, str, dict]:
     j = porte._porte_enregistree(n, racine)
     f = racine / "rapports" / "portes" / f"porte_{n}.json"
     limite = j.get("limite_atteinte") if isinstance(j.get("limite_atteinte"), dict) else {}
-    excusees = set(limite.get("lignes") or []) if r["limite_atteinte"] else set()
+    gardees = porte.defauts_des_lignes_gardees(n, j, r["lignes"])
+    excusees = set(limite.get("lignes") or []) if r["limite_atteinte"] and not gardees else set()
     fausses = [x["ligne"] for x in r["lignes"] if not x["ok"] and x["ligne"] not in excusees]
     fichier = j.get("franchie") is True and j.get("juge") == "outils/porte.py" and j.get("empreinte_juges") == empreintes.empreinte_globale(racine) \
         and empreintes.tete_git(f) == f.read_bytes()
     detail = ("réévaluée en entier" if entiere else "relue par ses liens (journaux, fichiers, score recalculé)") + (" ; passée par « limite atteinte »" if limite else "")
     detail += f" ; lignes fausses : {fausses or 'aucune'}" + ("" if fichier else f" ; porte_{n}.json absent, non franchi, d'autres juges, ou pas celui de git")
-    return not fausses and fichier, detail, {"limite": bool(limite), "mentions": r["mentions"]}
+    detail += f" ; porte_{n}.json : {' ; '.join(gardees)}" if gardees else ""
+    return not fausses and fichier and not gardees, detail, {"limite": bool(limite), "mentions": r["mentions"]}
 
 
 def _defauts_du_zip(z: Path, racine: Path) -> tuple[list[str], str | None]:
@@ -77,11 +92,15 @@ def _defauts_du_zip(z: Path, racine: Path) -> tuple[list[str], str | None]:
         contenus = {x: f.read(x) for x in noms}
     d = [f"absent : {x}" for x in FICHIERS if x not in contenus]
     d += [f"absent : {x}" for x in DOSSIERS if not any(n.startswith(x) for n in noms)]
-    d += [f"absent : preuves, {k}" for k, v in PREUVES.items() if not any(n.startswith(v) for n in noms)]
+    d += [f"absent : preuves, {k}" for k, v in PREUVES.items() if not any(n.startswith(v) if v.endswith("/") else n == v for n in noms)]
+    d += _preuves_de_l_epreuve(noms, racine)
     d += [f"en double : {x}" for x in sorted({x for x in noms if noms.count(x) > 1})]
     d += [f"vide : {x}" for x, b in contenus.items() if not b.strip()]
     for nom, octets in contenus.items():
         cle = nom if nom in ORIGINAUX else next((k for k in ORIGINAUX if k.endswith("/") and nom.startswith(k)), None)
+        if ".." in Path(nom).parts or nom.startswith("/"):
+            d.append(f"nom refusé : {nom}")
+            continue
         original = racine / (ORIGINAUX[cle] + (nom[len(cle):] if cle.endswith("/") else "") if cle else f"livraison/{nom}")
         d += [] if original.is_file() and _sha_octets(original.read_bytes()) == _sha_octets(octets) else [f"différent de son original, ou sans original : {nom} ({original.relative_to(racine)})"]
     verdict = contenus.get("VERDICT.md")

@@ -11,7 +11,7 @@ ces lignes sont vraies sur les données scellées, utilisées une seule fois :
   5. il ne repose pas sur quelques trades (gain encore positif sans les 1 % meilleurs trades) ;
   6. il ne repose pas sur quelques journées (gain encore positif sans les 5 % meilleures journées) ;
   7. il ne repose pas sur un réglage exact (les réglages voisins gardent l'essentiel du gain, outils/stabilite.py ; les réglages sont
-     lus dans la configuration du champion, jamais dans une liste donnée à part) ;
+     lus dans la configuration du champion de l'étape 8, et chaque voisin est refabriqué par son générateur) ;
   8. aucune pratique interdite (§6) ;
   9. les données scellées ont servi une seule fois ;
  10. l'épreuve a été passée dans le testeur MT5 avec le .ex5 final, et ses trades concordent avec le moteur.
@@ -21,6 +21,10 @@ et relance lui-même les juges figés — score, témoins (graine figée), Defla
 des essais, stabilité des réglages voisins, registre du scellé, concordance MT5 / moteur. Une pièce absente ou
 illisible rend la ligne fausse ; elle ne fait jamais planter le verdict et ne vaut jamais « vrai ».
 
+Le bot jugé est celui de l'étape 8 : même indice, même configuration (à l'octet près), mêmes réglages voisins, mêmes limites déclarées
+que rapports/etape8/champion.json. Pendant l'ouverture, son générateur est relancé avec cette configuration, puis avec celle de
+chaque voisin (outils/porte.py, `lier_les_reglages`) : toutes les listes doivent en sortir, sinon rien n'est calculé ni inscrit.
+
 La période jugée n'est pas choisie après coup : c'est celle annoncée à l'ouverture des données scellées
 (outils/scelle.py ouvrir --periode), et elle commence à la première journée de la zone scellée.
 
@@ -29,8 +33,10 @@ les décisions données donnent bien la liste d'ordres du moteur (mêmes prix, m
 <dossier>/temoins.json. La porte de l'étape 10 relance ensuite ce juge sans le marché (--sans-marche) : tout est
 recalculé à partir des listes d'ordres, et les tirages gardés sont relus tels quels. Une relecture ne s'inscrit pas.
 
-UN SEUL VERDICT. Le verdict tiré du marché est inscrit au registre du scellé AVANT d'être écrit ou affiché : la première
-liste d'ordres jugée est la seule. Une autre liste, ou un autre verdict, est refusée. Comme cette inscription est définitive, un
+UN SEUL VERDICT. Le verdict tiré du marché est inscrit au registre du scellé AVANT d'être écrit ou affiché, avec l'empreinte de TOUTES
+les pièces et les numéros des lignes fausses : le premier calcul est le seul. Une pièce refaite ensuite, même autour de la même liste
+d'ordres, est refusée sans rien montrer, et la tentative est comptée. La relecture sans le marché (--sans-marche) ne montre rien
+avant cette inscription, ni pour d'autres pièces que celles inscrites. Comme cette inscription est définitive, un
 dossier incomplet est refusé avant tout calcul (aucun chiffre n'est montré) ; il se corrige puis se représente. Un passage plus tard
 dans le testeur MT5 par le propriétaire n'est jamais un nouveau verdict : il se lit avec outils/analyser_demo.py.
 Ensuite : `python outils/scelle.py refermer --dossier <dossier>`, puis enregistrer dans git le registre, le dossier de l'épreuve et le verdict.
@@ -49,7 +55,8 @@ Dossier de l'épreuve (rapports/etape10/epreuve/) : un fichier epreuve.json
      "table_moteur": "ordres_moteur.parquet", "action_proprietaire": false}
 La liste du testeur vient de l'export du bot : colonnes d'outils/score.py, plus `cout_spread_frac`, `tp`, `silence` (calculée sur les
 cotations du testeur, même règle que labo/marche.traverse_silence) et `motif`.
-Code retour : 0 seulement pour « VALIDÉ ».
+Le rapport du testeur (.htm) est relu : nombre de trades, et chaque entrée de son tableau « Deals » (sens, prix, minute et seconde) comparée
+à la liste. Code retour : 0 seulement pour « VALIDÉ ».
 
     python outils/verdict_final.py rapports/etape10/epreuve --sortie rapports/etape10/verdict.json
     python outils/verdict_final.py rapports/etape10/epreuve --sans-marche --sortie /tmp/verdict_relu.json
@@ -57,7 +64,9 @@ Code retour : 0 seulement pour « VALIDÉ ».
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
 import hashlib
+import html
 import json
 import math
 import re
@@ -84,6 +93,10 @@ ECART_RENDEMENT_MAX = 0.02
 # Le moteur entre au demi-spread : la part vaut 0,5 sur tous les ordres, quels que soient l'indice et les réglages (mesuré sur trois
 # marchés, rapports/etape1/corrections/portes.md). Une colonne multipliée sans toucher aux prix donne 0.
 ENTREE_PAYEE_MIN = 0.45
+# La règle se vérifie ordre par ordre : au plus 2 % des ordres peuvent s'en écarter (0 % mesuré, même rapport).
+PART_ORDRES_PAYES = 0.98
+TOLERANCE_SORTIE = 0.05                          # en part de la surcharge de l'ordre
+TOLERANCE_PRIX_RAPPORT = 1e-6                    # prix du rapport du testeur, écrits avec les décimales de l'indice
 VALIDE, NON_VALIDE = "VALIDÉ", "NON VALIDÉ"
 # Le marché se charge avec les jours d'avant (l'élan : horaires habituels, moyennes) : ceux de mai 2026 sont dans la zone de contrôle.
 REGARD = (10, "épreuve finale : jours d'avant le 1er juin, pour amorcer le marché")
@@ -125,21 +138,41 @@ def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_nor
     utiles = ca > 0
     rapport = float(np.median(cb[utiles] / ca[utiles])) if utiles.any() else float("nan")
     memes = part >= PART_ORDRES_COMMUNS and len(table_durs) <= len(table) / PART_ORDRES_COMMUNS
-    plus_dur = math.isfinite(rapport) and rapport >= FACTEUR_FRAIS_DURS - 0.01
+    par_ordre = _paiement_par_ordre(table.iloc[paires["_i"].to_numpy()], table_durs.iloc[paires["_j"].to_numpy()])
+    plus_dur = math.isfinite(rapport) and rapport >= FACTEUR_FRAIS_DURS - 0.01 and par_ordre["part_au_bon_spread"] >= PART_ORDRES_PAYES
     pas_mieux = score_normal.get("score") is not None and fd["score"] <= score_normal["score"] + 1e-9
-    i, j = paires["_i"].to_numpy(), paires["_j"].to_numpy()
-    taille = np.abs(table["fraction"].to_numpy(np.float64)[i])
-    surcharge = float(((cb - ca) * taille).sum())
-    baisse = float((score._rendements_ordres(table)[i] - score._rendements_ordres(table_durs)[j]).sum())
-    entree = table["prix_entree"].to_numpy(np.float64)[i]
-    pire = table["sens"].to_numpy(np.float64)[i] * (table_durs["prix_entree"].to_numpy(np.float64)[j] - entree) / entree
-    a_l_entree = float((pire * taille).sum()) / surcharge if surcharge > 0 else 0.0
-    payee = a_l_entree >= ENTREE_PAYEE_MIN
-    return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux and payee),
-            "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None, "part_payee_a_l_entree": a_l_entree, "surcharge_payee_dans_les_prix": bool(payee),
+    payee = par_ordre["part_payee"] >= PART_ORDRES_PAYES and par_ordre["part_non_rendue"] >= PART_ORDRES_PAYES
+    return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux and payee), **par_ordre, "surcharge_payee_dans_les_prix": bool(payee),
             "verdict": fd.get("verdict"), "score": fd.get("score"), "raisons": fd.get("raisons", []),
             "part_ordres_communs": part, "rapport_des_spreads_median": rapport, "memes_ordres": bool(memes),
             "spread_plus_large": bool(plus_dur), "score_pas_meilleur_qu_en_frais_normaux": bool(pas_mieux)}
+
+
+def _paiement_par_ordre(a: pd.DataFrame, b: pd.DataFrame) -> dict:
+    """Ordre par ordre, `b` (spread × 1,5) a-t-il payé plus que `a` ? Parts des ordres : au bon spread ; surcharge payée à l'entrée ;
+    surcharge pas rendue à la sortie. Un ordre fermé au même instant pour le même motif sort plus mal au temps (il paie l'autre moitié) ;
+    à l'objectif ou au stop, placés à partir du prix d'entrée, sa sortie ne peut monter que de ce que l'entrée a monté."""
+    def col(t, nom):
+        return t[nom].to_numpy(np.float64)
+
+    ca, cb, sens = col(a, "cout_spread_frac"), col(b, "cout_spread_frac"), col(a, "sens")
+    entree, extra = col(a, "prix_entree"), cb - ca
+    with np.errstate(divide="ignore", invalid="ignore"):
+        a_l_entree = sens * (col(b, "prix_entree") - entree) / entree / extra
+        gagne_a_la_sortie = sens * (col(b, "prix_sortie") - col(a, "prix_sortie")) / entree / extra
+        payes = (extra > 0) & (a_l_entree >= ENTREE_PAYEE_MIN)
+        bons = (ca > 0) & (cb / ca >= FACTEUR_FRAIS_DURS - 0.01)
+    motif = [t["motif"].astype(str).to_numpy() if "motif" in t.columns else np.full(len(t), "") for t in (a, b)]
+    meme_sortie = (np.abs(col(a, "t_sortie") - col(b, "t_sortie")) <= TOLERANCE_ENTREE_S) & (motif[0] == motif[1])
+    permis = np.where(motif[0] == "temps", -ENTREE_PAYEE_MIN, a_l_entree + TOLERANCE_SORTIE)
+    rendus = meme_sortie & ~(gagne_a_la_sortie <= permis)
+    taille = np.abs(col(a, "fraction"))
+    surcharge = float((extra * taille).sum())
+    baisse = float((score._rendements_ordres(a) - score._rendements_ordres(b)).sum())
+    n = max(1, len(a))
+    return {"part_au_bon_spread": float(bons.sum()) / n, "part_payee": float(payes.sum()) / n, "part_non_rendue": 1.0 - float(rendus.sum()) / n,
+            "part_payee_a_l_entree": float(np.nanmedian(a_l_entree)) if len(a) and np.isfinite(a_l_entree).any() else 0.0,
+            "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None}
 
 
 def concordance(table_mt5: pd.DataFrame, table_moteur: pd.DataFrame) -> dict:
@@ -200,11 +233,49 @@ def _decisions_liees(p: dict, periode, table) -> str | None:
     return refus["moteur"]
 
 
+def _texte_du_rapport(octets: bytes) -> str:
+    return octets.decode("utf-16" if octets[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
+
+
 def _nombre_de_trades_du_rapport(texte: str) -> int | None:
     """« Total Trades » d'un rapport du testeur (.htm) ; None s'il n'y est pas."""
-    sans_balises = re.sub(r"<[^>]+>", " ", texte)
-    m = re.search(r"Total Trades:\s*([\d ]+)", sans_balises)
+    m = re.search(r"Total Trades:\s*([\d ]+)", re.sub(r"<[^>]+>", " ", texte))
     return int(m.group(1).replace(" ", "")) if m and m.group(1).strip() else None
+
+
+def _entrees_du_rapport(texte: str) -> pd.DataFrame:
+    """Les entrées du tableau « Deals » du rapport : seconde du serveur, sens, prix. Les colonnes sont trouvées par leur nom."""
+    lignes = [[re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", c))).strip() for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", x, flags=re.S | re.I)]
+              for x in re.findall(r"<tr[^>]*>(.*?)</tr>", texte, flags=re.S | re.I)]
+    debut = next((i for i, x in enumerate(lignes) if [c for c in x if c] == ["Deals"]), None)
+    noms = lignes[debut + 1] if debut is not None and debut + 1 < len(lignes) else []
+    if not {"Time", "Type", "Direction", "Price"} <= set(noms):
+        raise ValueError("tableau « Deals » absent")
+    deals = [dict(zip(noms, x)) for x in lignes[debut + 2:] if len(x) == len(noms)]
+    entrees = [x for x in deals if x["Direction"].lower() == "in"]
+    secondes = [_dt.datetime.strptime(x["Time"][:19], "%Y.%m.%d %H:%M:%S").replace(tzinfo=_dt.timezone.utc).timestamp() for x in entrees]
+    return pd.DataFrame({"t": np.array(secondes, dtype=np.int64), "sens": [{"buy": 1, "sell": -1}[x["Type"].lower()] for x in entrees],
+                         "prix": [float(x["Price"].replace(" ", "")) for x in entrees]})
+
+
+def defauts_du_rapport(octets: bytes, table: pd.DataFrame) -> str | None:
+    """Ce qui empêche le rapport du testeur MT5 d'être celui de cette liste d'ordres : nombre de trades, puis chaque entrée (sens, prix,
+    minute et seconde ; l'heure n'est pas comparée, car le rapport est à l'heure du serveur). None s'ils vont ensemble."""
+    texte = _texte_du_rapport(octets)
+    n = _nombre_de_trades_du_rapport(texte)
+    if "Strategy Tester" not in texte or n != len(table):
+        return f"le rapport n'est pas celui de cette liste ({n} trades au rapport, {len(table)} dans la liste)"
+    try:
+        e = _entrees_du_rapport(texte).sort_values("t", kind="stable")
+    except (ValueError, KeyError) as x:
+        return f"le rapport ne contient pas ses trades : {x}"
+    if len(e) != n:
+        return f"le rapport annonce {n} trades, son tableau « Deals » a {len(e)} entrées"
+    o = table.sort_values("t_entree", kind="stable")
+    prix = o["prix_entree"].to_numpy(np.float64)
+    ecart = np.abs((e["t"].to_numpy() - o["t_entree"].to_numpy(np.int64) + 1800) % 3600 - 1800)
+    faux = (e["sens"].to_numpy() != o["sens"].to_numpy()) | (np.abs(e["prix"].to_numpy() - prix) > TOLERANCE_PRIX_RAPPORT * prix) | (ecart > TOLERANCE_ENTREE_S)
+    return f"{int(faux.sum())} entrées du rapport ne sont pas celles de la liste" if faux.any() else None
 
 
 def rapport_mt5(p: dict, table, empreinte_bot) -> tuple[bool, str]:
@@ -216,13 +287,14 @@ def rapport_mt5(p: dict, table, empreinte_bot) -> tuple[bool, str]:
         return False, "sha256_rapport_mt5 absent, ou différent du rapport"
     if not empreinte_bot or p.get("sha256_ex5") != empreinte_bot:
         return False, "sha256_ex5 : pas le .ex5 figé à l'ouverture"
-    texte = octets.decode("utf-16" if octets[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
-    n = _nombre_de_trades_du_rapport(texte)
-    if "ScalpIA" not in texte or n != len(table):
-        return False, f"le rapport n'est pas celui de cette liste (ScalpIA cité : {'ScalpIA' in texte} ; {n} trades au rapport, {len(table)} dans la liste)"
+    if not re.search(r"(?<!\w)ScalpIA(?!\w)", _texte_du_rapport(octets)):
+        return False, "le rapport ne cite pas ScalpIA"
+    faux = defauts_du_rapport(octets, table)
+    if faux:
+        return False, faux
     if "silence" not in table.columns:
         return False, "colonne « silence » absente de la liste du testeur"
-    return True, f"rapport du testeur : {n} trades"
+    return True, f"rapport du testeur : {len(table)} trades, chaque entrée retrouvée"
 
 
 def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> dict:
@@ -306,7 +378,8 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
     ligne(4, "Survit à des frais plus mauvais que prévu", fd.get("ok") is True,
           f"score avec spread × {FACTEUR_FRAIS_DURS:g} = {fd.get('score')} pb/j ; mêmes ordres : {fd.get('memes_ordres')} "
           f"({fd.get('part_ordres_communs')}) ; rapport des spreads : {fd.get('rapport_des_spreads_median')} ; "
-          f"part de la surcharge payée à l'entrée : {fd.get('part_payee_a_l_entree')} (minimum {ENTREE_PAYEE_MIN}) ; baisse totale / surcharge : {fd.get('baisse_sur_surcharge')} "
+          f"part de la surcharge payée à l'entrée : {fd.get('part_payee_a_l_entree')} (minimum {ENTREE_PAYEE_MIN}, vrai pour {fd.get('part_payee')} des ordres ; "
+          f"pas rendue à la sortie : {fd.get('part_non_rendue')} ; au bon spread : {fd.get('part_au_bon_spread')} ; minimum {PART_ORDRES_PAYES}) ; baisse totale / surcharge : {fd.get('baisse_sur_surcharge')} "
           f"{fd.get('raison', '')} {fd.get('erreur', '')}")
     ligne(5, "Ne repose pas sur quelques trades", ok_juge and _positif(sc.get("gain_jour_sans_1pct_meilleurs_trades_pb")),
           f"gain sans les 1 % meilleurs trades = {sc.get('gain_jour_sans_1pct_meilleurs_trades_pb')} pb/j")
@@ -329,11 +402,13 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
         return {**r, "nombres_ecartes": ecartes, "textes_de_la_configuration": textes, "bornes_declarees": p.get("bornes") or {}}
 
     v = essayer(voisins, {"ok": False}) if ok_juge else {"ok": False}
-    ligne(7, "Ne repose pas sur un réglage exact", v.get("ok") is True and (int(v.get("n_voisins") or 0) >= 2 or v.get("reglages") == {}),
+    lien = p["temoins"].get("reglages") if isinstance(p.get("temoins"), dict) else p.get("reglages_lies")      # refait pendant l'ouverture, puis relu
+    lien = lien if isinstance(lien, dict) else {"ok": False, "detail": "jamais vérifié"}
+    ligne(7, "Ne repose pas sur un réglage exact", lien.get("ok") is True and v.get("ok") is True and (int(v.get("n_voisins") or 0) >= 2 or v.get("reglages") == {}),
           f"{v.get('part_reglages_qui_tiennent')} des {v.get('n_reglages')} réglages tiennent ({v.get('n_voisins')} voisins) ; "
           f"incomplets : {v.get('reglages_sans_les_deux_cotes')} ; perdants : {v.get('voisins_perdants')} ; "
           f"invalides : {v.get('voisins_invalides')} ; nombres écartés des réglages : {v.get('nombres_ecartes') or 'aucun'} ; limites déclarées : "
-          f"{v.get('bornes_declarees') or 'aucune'} {v.get('raison', '')} {v.get('erreur', '')}")
+          f"{v.get('bornes_declarees') or 'aucune'} ; bot de l'étape 8 et ses voisins : {lien.get('detail')} {v.get('raison', '')} {v.get('erreur', '')}")
     ligne(8, "Aucune pratique interdite", ok_juge and sc.get("controle_interdits") is True,
           "juge du score : " + str(sc.get("verdict")) + " (contrôle des interdits : " + str(sc.get("controle_interdits")) + ") "
           + "; ".join(sc.get("raisons", []) or []))
@@ -412,6 +487,58 @@ def charger_pieces(dossier: Path, avec_marche: bool = True) -> dict:
     return p
 
 
+def _racine() -> Path:
+    from outils import boucle
+    return Path(boucle.RACINE)
+
+
+def _fiche_de_l_etape_8() -> dict:
+    j = json.loads((_racine() / "rapports" / "etape8" / "champion.json").read_text(encoding="utf-8"))
+    if not isinstance(j, dict):
+        raise ValueError("rapports/etape8/champion.json illisible")
+    return j
+
+
+def defauts_du_bot(dossier: Path) -> list[str]:
+    """Le bot présenté est-il celui de l'étape 8 ? Même indice, même configuration à l'octet près, mêmes voisins, mêmes limites."""
+    from outils import empreintes
+    try:
+        e, f = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8")), _fiche_de_l_etape_8()
+        config = _racine() / f["config_champion"]
+        fiche = _racine() / "rapports" / "etape8" / "champion.json"
+        d = [f"étape 8, {x.name} : pas celui enregistré dans git" for x in (fiche, config) if empreintes.tete_git(x) != x.read_bytes()]
+        d += [] if _sha(dossier / e["config_champion"]) == _sha(config) else ["la configuration n'est pas celle du champion de l'étape 8"]
+        reglages = [sorted((str(x.get("parametre")), float(x.get("valeur"))) for x in j.get("voisins") or []) for j in (e, f)]
+        d += [] if reglages[0] == reglages[1] else ["les réglages voisins ne sont pas ceux de l'étape 8"]
+        return d + [f"{k} : pas celui de l'étape 8" for k in ("symbole", "bornes", "sans_voisin") if (e.get(k) or None) != (f.get(k) or None)]
+    except Exception as x:                           # fiche absente, ou d'une autre forme
+        return [f"champion de l'étape 8 illisible : {type(x).__name__} : {x}"]
+
+
+def _lier_les_reglages(p: dict) -> dict:
+    """Pendant l'ouverture : le générateur de l'étape 8 redonne la liste du champion et celle de chaque voisin sur la zone scellée."""
+    from outils import porte
+    table = p.get("table_moteur") if p.get("origine_trades") == "testeur_mt5" else p.get("table")
+    tables = {"champion": table} | {f"{x['parametre']} = {x['valeur']}": x["table"] for x in p["voisins"]}
+    n = np.shape(p["ordres"]["t_dec"])
+    decisions = {k: np.asarray(p["ordres"][k]) for k in ("t_dec", "sens", "tp", "sl", "duree_max")} | {"fraction": np.broadcast_to(np.asarray(p["fraction"], dtype=np.float64), n)}
+    try:
+        ok, detail = porte.lier_les_reglages(_fiche_de_l_etape_8(), _racine(), periode=list(p["periode"]), tables=tables, decisions=decisions, regard=REGARD)
+    except Exception as x:                           # porte.Refus compris
+        ok, detail = False, f"{type(x).__name__} : {x}"
+    return {"ok": ok is True, "detail": detail}
+
+
+def _defauts_du_testeur(dossier: Path, e: dict) -> list[str]:
+    """Liste du testeur recopiée du moteur, ou rapport qui n'est pas le sien : dit avant de consommer l'unique verdict."""
+    if e.get("origine_trades") != "testeur_mt5":
+        return []
+    if _sha(dossier / e["table"]) == _sha(dossier / e["table_moteur"]):
+        return ["la liste du testeur est le fichier du moteur, recopié"]
+    faux = defauts_du_rapport((dossier / e["rapport_mt5"]).read_bytes(), score.lire_table(dossier / e["table"]))
+    return [f"rapport du testeur : {faux}"] if faux else []
+
+
 def defauts_du_dossier(dossier: Path) -> list[str]:
     """Ce qui manque au dossier, sans rien calculer : l'inscription du verdict est définitive, une pièce oubliée ne doit pas la consommer."""
     try:
@@ -425,6 +552,8 @@ def defauts_du_dossier(dossier: Path) -> list[str]:
         score.levier_du_compte(e["symbole"])
         ok, detail = _periode_annoncee(tuple(e.get("periode") or ()))
         d += [] if ok else [detail]
+        if not manque:
+            d += defauts_du_bot(dossier) + _defauts_du_testeur(dossier, e)
         if not d:
             charger_pieces(dossier, avec_marche=False)
         return d
@@ -444,22 +573,74 @@ def etapes_par_limite(racine: Path = RACINE) -> list[int]:
     return sorted(res)
 
 
-def juger_dossier(dossier: Path, avec_marche: bool = True, inscrire: bool = False) -> dict:
-    """Verdict d'un dossier d'épreuve. Avec le marché, les tirages des témoins sont écrits dans temoins.json. `inscrire` : le
-    verdict est inscrit au registre du scellé avant que rien ne soit écrit (`scelle.VerdictRefuse` si un autre y est déjà)."""
+def _empreintes_des_pieces(dossier: Path) -> dict:
+    return {nom: (_sha(dossier / nom) if (dossier / nom).exists() else None) for nom in fichiers_pieces(dossier)}
+
+
+def _jugement_inscrit() -> dict:
+    j = scelle.lire_registre().get("jugement")
+    return j if isinstance(j, dict) else {}
+
+
+def _exiger_les_pieces_inscrites(dossier: Path) -> None:
+    """Rien n'est montré avant l'inscription du verdict, ni pour d'autres pièces que celles qui y sont inscrites."""
+    gardees = _jugement_inscrit().get("pieces")
+    if not isinstance(gardees, dict) or not isinstance(scelle.lire_registre().get("verdict"), dict):
+        raise scelle.VerdictRefuse("Aucun verdict inscrit au registre du scellé : une relecture sans le marché ne montre rien avant lui.")
+    changees = [k for k, h in _empreintes_des_pieces(dossier).items() if gardees.get(k) != h]
+    if changees:
+        raise scelle.VerdictRefuse(f"Ces pièces ne sont pas celles du verdict inscrit : {', '.join(changees[:5])}.")
+
+
+def _refuser_un_second_calcul(pieces: dict, lignes: list | None = None, inscrire: bool = False) -> None:
+    """Le premier calcul fait sur le marché scellé est le seul : ses pièces et ses lignes fausses sont gardées au registre
+    (« jugement ») avant le verdict. Un calcul différent est refusé et compté."""
+    with scelle._modifier() as reg:
+        premier = reg.get("jugement")
+        neuf = {"pieces": pieces, "lignes_fausses": lignes}
+        meme = premier is None or (all(premier.get("pieces", {}).get(k) == h for k, h in pieces.items()) and (lignes is None or premier == neuf))
+        if meme and premier is None and inscrire and reg["etat"] == "OUVERT" and len(reg["ouvertures"]) == 1 and reg.get("verdict") is None:
+            reg["jugement"] = neuf
+        if not meme:
+            reg["nb_refus_verdict"] = reg.get("nb_refus_verdict", 0) + 1
+    if not meme:
+        raise scelle.VerdictRefuse("Un premier calcul est déjà inscrit au registre avec d'autres pièces, ou d'autres lignes fausses : l'épreuve ne se rejoue pas.")
+
+
+def _juger_sur_le_marche(dossier: Path) -> tuple[dict, bytes | None]:
+    """Le verdict calculé sur le marché scellé. Rend (verdict, contenu de temoins.json). Panne ou bot étranger : rien n'est montré, rien n'est inscrit."""
+    p = charger_pieces(dossier, True)
+    p["reglages_lies"] = _lier_les_reglages(p)
+    if not p["reglages_lies"]["ok"]:
+        raise scelle.VerdictRefuse(f"Verdict non inscrit : les listes ne sortent pas du bot de l'étape 8 ({p['reglages_lies']['detail'][:300]}).")
+    res = calculer_verdict(p)
+    tirages = res.pop("_tirages")
+    if res["tirages"] != TIRES and res["score"]["verdict"] == "OK":
+        raise scelle.VerdictRefuse(f"Verdict non inscrit : les témoins n'ont pas été tirés sur le marché de l'épreuve ({res['lignes'][1]['detail'][-300:]}).")
+    gardes = {k: _ecrire_temoin(x) for k, x in tirages.items()} | {"reglages": p["reglages_lies"]}
+    return res, json.dumps(gardes, default=float, ensure_ascii=False).encode("utf-8")
+
+
+def juger_dossier(dossier: Path, avec_marche: bool = True) -> dict:
+    """Verdict d'un dossier d'épreuve. Avec le marché : le verdict, l'empreinte de toutes les pièces et les lignes fausses sont inscrits au
+    registre du scellé avant que rien ne soit écrit ou rendu (`scelle.VerdictRefuse` si un autre calcul y est déjà), puis les tirages
+    vont dans temoins.json. Sans le marché : seulement pour les pièces du verdict inscrit."""
     from outils import empreintes
     dossier = Path(dossier)
-    res = calculer_verdict(charger_pieces(dossier, avec_marche))
-    tirages = res.pop("_tirages")
-    if inscrire:
-        if res["tirages"] != TIRES and res["score"]["verdict"] == "OK":      # panne ou décisions étrangères : rien n'est montré, rien n'est inscrit
-            raise scelle.VerdictRefuse(f"Verdict non inscrit : les témoins n'ont pas été tirés sur le marché de l'épreuve ({res['lignes'][1]['detail'][-300:]}).")
-        table = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]
-        res["inscription"] = scelle.inscrire_verdict(_sha(dossier / table), res["verdict"])
-    if avec_marche and set(tirages) == {"jour_et_sens", "jour_seul"}:
-        (dossier / "temoins.json").write_text(json.dumps({k: _ecrire_temoin(x) for k, x in tirages.items()}, default=float), encoding="utf-8")
-    res["pieces"] = {nom: (_sha(dossier / nom) if (dossier / nom).exists() else None)
-                     for nom in fichiers_pieces(dossier) + ["temoins.json"]}
+    if avec_marche:
+        _refuser_un_second_calcul(_empreintes_des_pieces(dossier))
+        res, temoins = _juger_sur_le_marche(dossier)
+        pieces = _empreintes_des_pieces(dossier) | {"temoins.json": hashlib.sha256(temoins).hexdigest()}
+        _refuser_un_second_calcul(pieces, res["lignes_manquantes"], inscrire=True)
+        res["inscription"] = scelle.inscrire_verdict(pieces[json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]], res["verdict"])
+        (dossier / "temoins.json").write_bytes(temoins)
+    else:
+        _exiger_les_pieces_inscrites(dossier)
+        res = calculer_verdict(charger_pieces(dossier, False))
+        res.pop("_tirages")
+        temoins = dossier / "temoins.json"
+        pieces = _empreintes_des_pieces(dossier) | {"temoins.json": _sha(temoins) if temoins.exists() else None}
+    res["pieces"] = pieces
     res["etapes_par_limite_atteinte"] = etapes_par_limite()
     res["empreinte_juges"] = empreintes.empreinte_globale()
     return res
@@ -470,6 +651,7 @@ def relire(dossier: Path, verdict_enregistre: dict) -> dict:
     ecarts = []
     try:
         recalc = juger_dossier(dossier, avec_marche=False)
+        ecarts += defauts_du_bot(dossier)
         avant = {x.get("numero"): x.get("ok") for x in verdict_enregistre.get("lignes") or [] if isinstance(x, dict)}
         pieces = dict(verdict_enregistre.get("pieces") or {})
         if verdict_enregistre.get("verdict") != recalc["verdict"]:
@@ -493,7 +675,7 @@ def main() -> int:
         print("DOSSIER REFUSÉ, rien n'a été calculé ni inscrit : " + " ; ".join(defauts))
         return 1
     try:
-        res = juger_dossier(Path(x.dossier), avec_marche=not x.sans_marche, inscrire=not x.sans_marche)
+        res = juger_dossier(Path(x.dossier), avec_marche=not x.sans_marche)
     except (Exception, SystemExit) as e:             # verdict déjà inscrit, scellé fermé, pièce illisible : refus, jamais une erreur
         print(f"VERDICT REFUSÉ : {type(e).__name__} : {e}")
         return 1

@@ -16,14 +16,21 @@ incomplète est refusée, avec ce qui manque :
      "champion": "rapports/.../ordres.parquet", "sha256_champion": "..."    la liste couronnée (« table » de etat.json),
      "decisions": "rapports/.../decisions.npz", "sha256_decisions": "..."   ses décisions (outils/rejouer_ticks.lire_decisions),
      "scenario": "base", "latence_ms": 250, "max_positions": 1              réglages du moteur (ceux de référence),
-     "generateur": "labo.experiences.x:decider"                             ce qui refabrique les décisions (outils/causalite.py),
+     "generateur": "labo.experiences.x:decider"                             ce qui refabrique les décisions (voir LE GÉNÉRATEUR),
      "config_champion": "rapports/.../config.json"                          tous ses réglages chiffrés,
-     "voisins": [{"parametre": "tp", "valeur": 10, "table": "rapports/.../tp_10.parquet"}, ...],
+     "voisins": [{"parametre": "tp", "valeur": 10, "table": "rapports/.../tp_10.parquet"}, ...],   (et "config" s'il a ses modèles)
      "bornes": {"pause_s": {"cote": "basse", "raison": "..."}}, "sans_voisin": null,
      "controle": "rapports/.../controle.parquet", "decisions_controle": "rapports/.../controle.npz"   zone de contrôle,
      "relances": [{"commande": "python ... {sortie}", "enregistre": "rapports/.../ordres.parquet"}, ...]}
 « relances » couvre au moins la liste du champion, la liste de contrôle et chaque liste de voisin, ainsi que les pièces
 chiffrées de l'étape (sauf raison écrite, voir plus bas). La fiche sert telle quelle d'entrée à outils/stabilite.py.
+
+LE GÉNÉRATEUR est une fonction `decider(m, config=None)` : le marché et la configuration, rien d'autre. Sans configuration il lit
+la sienne (fichier déclaré dans `decider.fichiers`). La porte le relance avec la configuration du champion, puis avec celle de chaque
+voisin (un seul réglage changé) : les listes d'ordres de la fiche doivent en sortir. Il lit chaque réglage par son nom, `config["tp"]` ;
+un nom absent, une valeur par défaut, une configuration déroulée ou copiée sont refusés. `max_positions` est celui de `decider.portefeuille`.
+Limite connue : un générateur écrit pour reconnaître ce contrôle et le tromper n'est pas vu ; les nombres écrits dans son code sont
+affichés pour être relus. Un voisin dont le réglage change l'apprentissage a sa propre "config", qui nomme ses modèles.
 
 ÉTAPES D'OPTIMISATION (2 à 8). « Tour jugé » : tour fermé où la décision du juge sur un candidat est inscrite.
   0. Porte précédente  la porte n − 1 est relue « par liens » : son fichier est celui de git, les juges sont les mêmes, ses
@@ -31,7 +38,9 @@ chiffrées de l'étape (sauf raison écrite, voir plus bas). La fiche sert telle
   1. Alternatives      au moins MIN_TOURS tours jugés et MIN_FAMILLES familles d'idées vraiment différentes.
   2. Plateau           les PLATEAU_TOURS derniers tours jugés (au moins PLATEAU_FAMILLES familles) n'améliorent plus le score.
                        Ni le point de départ, ni un tour sans candidat, ni une comparaison hors de portée n'y comptent ; un
-                       progrès refusé par le chercheur, ou un tour ouvert, rend la ligne fausse.
+                       progrès refusé par le chercheur, ou un tour ouvert, rend la ligne fausse. Une liste gagnante au score mais
+                       annulée par la machine pour un recul non annoncé (§5) n'est ni un progrès, ni un tour du plateau : son
+                       tour est cité, et ne compte pas. Une liste « candidat » écartée sans cette trace est un progrès caché.
   3. Défi              defi.json : un sous-agent neuf a cherché mieux ou une erreur APRÈS le dernier couronnement ; chacune de
                        ses propositions a son tour fermé (ou une raison écrite) ; chaque erreur est corrigée ou réfutée.
   4. Stabilité         outils/stabilite.py relancé ; le regard sur la zone de contrôle n'est inscrit qu'une fois.
@@ -75,7 +84,7 @@ from outils import boucle, empreintes  # noqa: E402
 MIN_TOURS, MIN_FAMILLES = 5, 3
 PLATEAU_TOURS, PLATEAU_FAMILLES = 5, 3
 LIMITE_TOURS, LIMITE_FAMILLES = 12, 4
-RAISON_MIN = 40                                  # caractères d'une raison écrite
+RAISON_MIN, MOTS_MIN = 40, 3                     # une raison écrite : caractères, et mots différents (comme outils/boucle.py)
 N_PIEGES_MIN = 60
 N_COUPES_MIN = 50
 SEUIL_DSR = 0.95                                 # le même que outils/verdict_final.py
@@ -93,6 +102,7 @@ EPREUVES_ANTIBUG = ["compilation_vierge", "predictions_ia_mt5_python", "trades_e
 # provoquent sans compte, en mode calculs mathématiques avec des valeurs fabriquées : ils doivent avoir leur preuve.
 EPREUVES_DU_PROPRIETAIRE = ("trades_ex5_et_moteur", "test_complet_sans_erreur", "coupure_et_redemarrage",
                             "graphique_double_suffixe_mode", "fonctionnement_prolonge")
+RECUL = getattr(boucle, "RECUL", "recul non annoncé")     # décision écrite par la machine à boucles
 REUSSI, PROPRIETAIRE = "REUSSI", "A_FAIRE_PAR_LE_PROPRIETAIRE"
 REFUS_SANS_COMPTE = "account is not specified"
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -157,6 +167,11 @@ def _juger(nom: str, f, negociable: bool = True) -> dict:
 
 def _texte(x, mini: int = 1) -> bool:
     return isinstance(x, str) and len(x.strip()) >= mini
+
+
+def _raison(x, mini: int = RAISON_MIN) -> bool:
+    """Une raison écrite : assez longue, et faite de vrais mots (« ----- » ou un mot répété n'expliquent rien)."""
+    return _texte(x, mini) and len(set(re.findall(r"[^\W\d_]{2,}", x.lower()))) >= MOTS_MIN
 
 
 def _fichier(rel, racine: Path) -> Path | None:
@@ -277,6 +292,23 @@ def _communes(n: int, racine: Path, liens: bool) -> list[dict]:
 
 
 # ------------------------------------------------------------------ chaîne des portes
+def defauts_des_lignes_gardees(n: int, j: dict, relues: list[dict]) -> list[str]:
+    """Le fichier porte_<n>.json contient-il toutes les lignes de la porte, toutes vraies sauf celles de sa « limite atteinte » ?
+    `relues` : les lignes de la relecture légère ; celles des juges lourds, qu'elle ne refait pas, sont dans LIGNES_LOURDES."""
+    gardees = _liste(j.get("lignes"))
+    noms = [x.get("ligne") for x in gardees]
+    attendues = [x["ligne"] for x in relues]
+    attendues += [x for x in noms_des_lignes_lourdes(n) if x not in attendues]
+    d = [] if sorted(map(str, noms)) == sorted(attendues) else [f"les lignes gardées ne sont pas celles de la porte ({len(noms)} au lieu de {len(attendues)})"]
+    fausses = [x.get("ligne") for x in gardees if x.get("ok") is not True]
+    limite = j.get("limite_atteinte") if isinstance(j.get("limite_atteinte"), dict) else {}
+    permises = limite.get("lignes") if isinstance(limite.get("lignes"), list) else []
+    d += [] if sorted(map(str, fausses)) == sorted(map(str, permises)) else [f"lignes fausses gardées {fausses[:4]}, lignes de la limite atteinte {permises[:4]}"]
+    jamais = [x.get("ligne") for x in gardees if x.get("ok") is not True and x.get("negociable") is not True]
+    d += [f"lignes fausses qui ne se négocient jamais : {jamais[:4]}"] if jamais else []
+    return d + ([] if j.get("tout_vrai") is (not fausses) else ["« tout_vrai » ne dit pas ce que disent les lignes"])
+
+
 def _relire_porte(n: int, racine: Path) -> list[dict]:
     """La porte n, relue par ses liens (`evaluer(n, liens=True)`), et ses lignes encore fausses."""
     fichier = racine / "rapports" / "portes" / f"porte_{n}.json"
@@ -287,8 +319,9 @@ def _relire_porte(n: int, racine: Path) -> list[dict]:
     _exiger(empreintes.tete_git(fichier) == fichier.read_bytes(), f"porte_{n}.json n'est pas celui enregistré dans git")
     _exiger(_dans_l_histoire(j.get("commit"), racine), f"porte_{n}.json cite un commit inconnu de cette branche ({j.get('commit')})")
     r = evaluer(n, racine, liens=True)
-    limite = j.get("limite_atteinte") if isinstance(j.get("limite_atteinte"), dict) else {}
-    excusees = set(limite.get("lignes") or []) if r["limite_atteinte"] else set()
+    defauts = defauts_des_lignes_gardees(n, j, r["lignes"])
+    _exiger(not defauts, f"porte_{n}.json : " + " ; ".join(defauts))
+    excusees = set(j["limite_atteinte"]["lignes"]) if r["limite_atteinte"] and j.get("limite_atteinte") else set()
     return [x for x in r["lignes"] if not x["ok"] and x["ligne"] not in excusees]
 
 
@@ -332,6 +365,13 @@ def _alternatives(n: int):
                                                                 f"exigé : {MIN_TOURS} tours, {MIN_FAMILLES} familles")
 
 
+def _recul_non_annonce(t: dict) -> bool:
+    """Liste gagnante au score mais annulée par la machine à boucles, parce qu'une autre mesure recule sans que l'ouverture du tour
+    l'ait annoncé (§5). La trace est au journal : le jugement de cette liste, et la raison de la fermeture."""
+    dits = [x.get("decision") for x in _liste(t.get("jugements")) if x.get("empreinte") == t.get("empreinte_table")]
+    return t.get("verdict") != "AMÉLIORÉ" and t.get("decision_du_juge") == "candidat" and RECUL in dits and _texte(t.get("raison_de_la_fermeture"))
+
+
 def _ligne_plateau(n: int) -> dict:
     """Un tour ouvert ou un progrès caché n'est pas un plateau manqué : c'est une étape pas finie, jamais négociable."""
     etat = {"negociable": True}
@@ -342,12 +382,15 @@ def _ligne_plateau(n: int) -> dict:
         depuis = tours[couronnes[-1] + 1:] if couronnes else tours
         ouverts = [t["id"] for t in tours if not t.get("verdict")]
         caches = [t["id"] for t in tours if t.get("progres_refuse_par_le_chercheur")]     # la boucle lève la marque si ce progrès est couronné depuis
+        caches += [t["id"] for t in depuis if t.get("decision_du_juge") == "candidat" and not _recul_non_annonce(t) and t["id"] not in caches]
+        reculs = [t["id"] for t in depuis if _recul_non_annonce(t)]
         etat["negociable"] = not ouverts and not caches
-        derniers = [t for t in depuis if _juge(t) and not _hors_de_portee(t)][-PLATEAU_TOURS:]
+        derniers = [t for t in depuis if _juge(t) and not _hors_de_portee(t) and not _recul_non_annonce(t)][-PLATEAU_TOURS:]
         f = _familles(derniers)
         ok = len(derniers) == PLATEAU_TOURS and len(f) >= PLATEAU_FAMILLES and not ouverts and not caches
         return ok, (f"{len(derniers)} derniers tours jugés sans progrès ({[t['id'] for t in derniers]}) dans {len(f)} familles ; exigé : {PLATEAU_TOURS} tours, "
-                    f"{PLATEAU_FAMILLES} familles ; tours encore ouverts : {ouverts or 'aucun'} ; progrès refusés par le chercheur : {caches or 'aucun'}")
+                    f"{PLATEAU_FAMILLES} familles ; tours encore ouverts : {ouverts or 'aucun'} ; progrès refusés par le chercheur : {caches or 'aucun'} ; "
+                    f"gains annulés pour un recul non annoncé (ni plateau, ni progrès) : {reculs or 'aucun'}")
 
     x = _juger("2. Plateau", plateau)
     return {**x, "negociable": etat["negociable"]}
@@ -356,7 +399,7 @@ def _ligne_plateau(n: int) -> dict:
 def _proposition_traitee(p: dict, par_id: dict, quand: str) -> bool:
     t = par_id.get(p.get("tour"))
     teste = bool(t) and bool(t.get("verdict")) and t["verdict"] != "PANNE" and t.get("debut", "") >= quand
-    return teste or _texte(p.get("ecartee"), 20)
+    return teste or _raison(p.get("ecartee"), 20)
 
 
 def _defi(n: int, d: Path, racine: Path):
@@ -373,7 +416,7 @@ def _defi(n: int, d: Path, racine: Path):
     par_id = {t["id"]: t for t in _tours(n)}
     manques = [str(p.get("id")) for p in props if not _proposition_traitee(p, par_id, quand)]
     manques += [f"erreur {e.get('id')}" for e in errs if e.get("statut") not in ("corrigee", "infondee")
-                or not (_existe(e.get("preuve"), racine) or _texte(e.get("preuve"), RAISON_MIN))]
+                or not (_existe(e.get("preuve"), racine) or _raison(e.get("preuve")))]
     return not manques, f"défi du {quand} ; {len(props)} propositions, {len(errs)} erreurs signalées ; non traitées : {manques or 'aucune'}"
 
 
@@ -456,6 +499,9 @@ def _comparaison_refaite(n: int):
         _exiger(isinstance(sha, str) and _sha(f) == sha, f"copie de la liste {str(sha)[:12]} absente ou changée")
         return score.lire_table(f)
 
+    if battu.get("periode") is not None:
+        jours, notes = (set(score.journees(boucle._vers_periode(x)).tolist()) for x in (t["periode"], battu["periode"]))
+        _exiger(jours <= notes, f"tour {t['id']} : la liste battue n'a pas été notée sur {len(jours - notes)} journées de la période jugée")
     ref = entrees.get("sha256_reference")
     r = comparer.comparer(lire(t["sha256_candidat"], t.get("copie_table")), lire(battu.get("sha256"), battu.get("copie_table")), boucle._vers_periode(t["periode"]), n,
                           tr_reference=lire(ref) if ref else None, score_officiel=t.get("score_avant"))
@@ -555,7 +601,211 @@ def _relancer_causalite(m: dict, d: Path, racine: Path):
     texte = _verdict_de("causalite.json", d, r, m, racine, f"{r.get('n_coupes')} coupes, {r.get('n_ecarts')} écart(s)")
     _memes(r, m, _attendu(m) | {"memes_decisions_que_le_champion": True}, "causalité")
     _exiger(r["n_coupes"] >= N_COUPES_MIN, f"{r['n_coupes']} coupes (minimum {N_COUPES_MIN})")
+    permises = (r.get("portefeuille") or {}).get("max_positions", 1)
+    _exiger(permises == m["max_positions"], f"max_positions : {m['max_positions']} dans la fiche, {permises} dans le générateur (attribut « portefeuille »)")
     return texte
+
+
+class Reglages(dict):
+    """La configuration, telle que le générateur la reçoit : chaque réglage se lit par son nom. Lire un nom absent (même par `get`,
+    même par `in`) ou dérouler la configuration est une erreur : une valeur par défaut cachée dans le code serait un réglage caché.
+    `fautes` garde ces erreurs, même si le générateur les rattrape."""
+    fautes: list = []
+
+    def __init__(self, x: dict):
+        super().__init__({k: _proteger(v) for k, v in x.items()})
+
+    def __missing__(self, k):
+        self.fautes.append(f"réglage « {k} » lu par le générateur, mais absent de sa configuration")
+        raise KeyError(self.fautes[-1])
+
+    def get(self, k, defaut=None):
+        return self[k]
+
+    def __contains__(self, k):
+        self[k]                                                       # absent : la même erreur que pour une lecture
+        return True
+
+    def _derouler(self, *_a, **_k):
+        self.fautes.append("le générateur déroule ou copie la configuration : lire chaque réglage par son nom, config[\"nom\"]")
+        raise TypeError(self.fautes[-1])
+
+    __iter__ = keys = items = values = copy = pop = setdefault = update = __or__ = __ror__ = __reduce_ex__ = _derouler
+
+
+def _proteger(v):
+    return Reglages(v) if isinstance(v, dict) else [_proteger(x) for x in v] if isinstance(v, list) else v
+
+
+def config_voisine(config: dict, parametre: str, valeur) -> dict:
+    """La configuration du champion où le seul réglage `parametre` (nom donné par outils/stabilite.py : « a.b[0] ») vaut `valeur`."""
+    trouves = []
+
+    def changer(nom: str, v):
+        if isinstance(v, dict):
+            return {k: changer(f"{nom}.{k}" if nom else str(k), x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [changer(f"{nom}[{i}]", x) for i, x in enumerate(v)]
+        if nom != parametre:
+            return v
+        trouves.append(nom)
+        return str(valeur) if isinstance(v, str) else int(valeur) if isinstance(v, int) and float(valeur).is_integer() else valeur
+
+    _exiger(_nombre(valeur), f"voisin {parametre!r} : valeur illisible {valeur!r}")
+    neuve = changer("", config)
+    _exiger(len(trouves) == 1, f"voisin : le réglage {parametre!r} n'est pas (ou pas une seule fois) dans la configuration du champion")
+    return neuve
+
+
+def _aplatir(v, nom: str = "") -> dict:
+    if isinstance(v, (dict, list)):
+        return {k: x for i, y in (v.items() if isinstance(v, dict) else enumerate(v)) for k, x in _aplatir(y, f"{nom}/{i}").items()}
+    return {nom: v}
+
+
+def _config_du_voisin(v: dict, config: dict, racine: Path) -> dict:
+    """La configuration d'un voisin : celle du champion à un réglage près. Si ce réglage change l'apprentissage, le voisin a ses
+    propres modèles : son fichier « config » ne peut différer que par ce réglage et par des noms de fichiers du projet."""
+    attendue = config_voisine(config, v.get("parametre"), v.get("valeur"))
+    if v.get("config") is None:
+        return attendue
+    f = _fichier(v["config"], racine)
+    lue = _dict(f) if f else {}
+    a, b = _aplatir(attendue), _aplatir(lue)
+    faux = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k) and not (_existe(a.get(k), racine) and _existe(b.get(k), racine)))
+    _exiger(lue and not faux, f"voisin {v.get('parametre')} = {v.get('valeur')} : sa configuration change autre chose que ce réglage ({', '.join(faux[:3]) or 'illisible'})")
+    return lue
+
+
+def _nombres_ecrits(source: str, fonction: str | None) -> list:
+    """Nombres écrits dans le code d'un générateur (tout le module, ou une fonction), sauf ceux qui ne règlent rien (0, 1, 2)."""
+    import ast
+    arbre = ast.parse(source)
+    noeuds = [x for x in ast.walk(arbre) if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef)) and x.name == fonction] if fonction else [arbre]
+    vus = {x.value for y in noeuds for x in ast.walk(y) if isinstance(x, ast.Constant) and isinstance(x.value, (int, float)) and not isinstance(x.value, bool)}
+    return sorted(vus - {0, 1, 2})
+
+
+def _contrat_du_generateur(generateur: str) -> dict:
+    """Le générateur est-il de la forme f(marché, config), sans autre réglage ? Lu dans un processus neuf."""
+    import inspect
+    from outils import causalite
+
+    def travail() -> dict:
+        f = causalite._importer(generateur)
+        p = list(inspect.signature(f).parameters.values())
+        simples = len(p) == 2 and all(x.kind in (x.POSITIONAL_ONLY, x.POSITIONAL_OR_KEYWORD) for x in p) and p[1].default in (None, inspect.Parameter.empty)
+        source = Path(inspect.getsourcefile(sys.modules[generateur.partition(":")[0]])).read_text(encoding="utf-8")
+        return {"simple": simples, "parametres": [str(x)[:60] for x in p], "module": _nombres_ecrits(source, None), "fonction": _nombres_ecrits(source, generateur.partition(":")[2])}
+    return causalite._a_neuf(travail)
+
+
+def _appeler_regle(generateur: str, m: dict, config: dict):
+    """Le générateur lancé avec CETTE configuration sur ce marché, dans un processus neuf, lectures fermées comme pour la causalité."""
+    from outils import causalite, stabilite
+
+    def travail():
+        f, tentatives = causalite._importer(generateur), []
+        declares = [*getattr(f, "fichiers", ()), *stabilite._textes(config, causalite.RACINE)[1]]
+        try:
+            with causalite.lectures_fermees(declares) as tentatives:
+                return causalite._normaliser(f(causalite._copie(m), Reglages(config)), "t_dec")
+        finally:
+            if Reglages.fautes:
+                raise ValueError(Reglages.fautes[0])
+            if tentatives:
+                raise causalite.RelectureRefusee(f"le générateur lit autre chose que le marché et sa configuration : {tentatives[0]}"[:400])
+    return causalite._a_neuf(travail)
+
+
+def _taille_unique(table) -> float | None:
+    f = table["fraction"].to_numpy(dtype=float)
+    return float(f[0]) if len(f) and float(f.max() - f.min()) <= 1e-9 * abs(float(f[0])) else None
+
+
+COLONNES_DU_BOT = ("t_dec", "sens", "tp", "sl", "duree_max", "fraction")
+
+
+def rejouer_les_reglages(generateur: str, symbole: str, periode, scenario: str, configs: dict, tables: dict, decisions: dict, regard=None) -> dict:
+    """Pour chaque nom : la liste d'ordres `tables[nom]` sort-elle du générateur réglé par `configs[nom]` ? Le générateur est relancé
+    mois par mois sur toute la période, puis outils/temoin.py rejoue ses décisions. Rend {nom : refus en clair, ou None}.
+    `decisions` : celles du champion (sous le nom « champion ») ; elles disent sur quel marché (avec ou sans élan) il a joué."""
+    import numpy as np
+    from outils import causalite, score, temoin
+    from outils.temps import jour_de_seance
+    infos, periodes = causalite._decrire(generateur), _periodes(periode)
+    periodes = [tuple(x) for x in periodes]
+    per = periodes if len(periodes) > 1 else periodes[0]
+    jd, prises, refus = jour_de_seance(decisions["t_dec"]), {nom: [] for nom in configs}, {}
+    for premier, dernier in causalite._mois_de_la_periode(score.journees(per), periodes):
+        du_mois = {c: v[(jd >= premier) & (jd <= dernier)] for c, v in decisions.items()}
+        ecart = "aucun cours"
+        for m in causalite._marches_des_journees(symbole, premier, dernier, infos["elan"], periodes, scenario, regard):
+            if m["sec"].shape[0] == 0:
+                continue
+
+            def jouer(nom: str) -> tuple[dict, bool]:
+                sortie = _appeler_regle(generateur, m, configs[nom])
+                if sortie[0] is None or sortie[3]:
+                    raise ValueError("sortie du générateur illisible : " + " ; ".join(sortie[3]))
+                pris, avec_taille = causalite._decisions_prises(m, symbole, sortie, infos["regles"], _taille_unique(tables[nom]))
+                j = jour_de_seance(pris["t_dec"])
+                return {c: pris[c][(j >= premier) & (j <= dernier)] for c in COLONNES_DU_BOT}, avec_taille
+
+            try:
+                pris, avec_taille = jouer("champion")
+                ecart = causalite._ecart_des_decisions(du_mois, pris, avec_taille)
+            except Exception as e:  # noqa: BLE001 — un générateur qui refuse sa configuration est un refus écrit
+                ecart = f"{type(e).__name__} : {e}"[:300]
+            if ecart is None:
+                break
+        else:
+            if du_mois["t_dec"].shape[0] == 0:
+                continue
+            return {"champion": f"réglé par sa configuration, le générateur ne redonne pas ses décisions ({causalite._iso(premier)} au {causalite._iso(dernier)}) : {ecart}"}
+        prises["champion"].append(pris)
+        for nom in (x for x in configs if x != "champion" and x not in refus):
+            try:
+                prises[nom].append(jouer(nom)[0])
+            except Exception as e:  # noqa: BLE001
+                refus[nom] = f"{type(e).__name__} : {e}"[:300]
+    listes = {}
+    for nom, morceaux in prises.items():
+        o = {c: np.concatenate([x[c] for x in morceaux]) for c in morceaux[0]} if morceaux else {}
+        if nom not in refus and not (o and o["t_dec"].shape[0]):
+            refus[nom] = "le générateur ne prend aucun ordre"
+        elif nom not in refus:
+            fraction = o.pop("fraction")
+            listes[nom] = (o, fraction, tables[nom])
+    liens, _ = temoin.lier(symbole, periodes, listes, scenario=scenario, motif="réglages voisins du champion", regard_controle=regard)
+    return {nom: refus.get(nom) or liens.get(nom) for nom in configs}
+
+
+def lier_les_reglages(m: dict, racine: Path, periode=None, tables: dict | None = None, decisions: dict | None = None, regard=None) -> tuple[bool, str]:
+    """La configuration de la fiche `m` pilote-t-elle le générateur, et chaque voisin sort-il du même générateur, à un réglage près ?
+    `periode`, `tables`, `decisions` : ceux de l'épreuve finale (sinon, ceux de la fiche)."""
+    from outils import rejouer_ticks, score
+    config, voisins = _dict(racine / m["config_champion"]), _liste(m.get("voisins"))
+    contrat = _contrat_du_generateur(m["generateur"])
+    _exiger(contrat["simple"], f"générateur : f(marché, config) attendu, sans autre réglage ni valeur par défaut que None ; trouvé f({', '.join(contrat['parametres'])})")
+    _exiger(voisins or not contrat["module"], f"« sans_voisin », mais le module du générateur contient des nombres : {contrat['module'][:8]} ; les écrire dans la configuration")
+    configs = {"champion": config} | {f"{v.get('parametre')} = {v.get('valeur')}": _config_du_voisin(v, config, racine) for v in voisins}
+    _exiger(len(configs) == len(voisins) + 1, "voisins : le même réglage à la même valeur y est deux fois")
+    if tables is None:
+        tables = {"champion": score.lire_table(racine / m["champion"])} | {f"{v['parametre']} = {v['valeur']}": score.lire_table(racine / v["table"]) for v in voisins}
+    if decisions is None:
+        o, fraction = rejouer_ticks.lire_decisions(racine / m["decisions"])
+        decisions = {c: v for c, v in o.items() if c != "t_limite"} | {"fraction": fraction}
+    _exiger(set(tables) == set(configs), f"les voisins ne sont pas ceux de la fiche : {sorted(set(tables) ^ set(configs))[:4]}")
+    refus = rejouer_les_reglages(m["generateur"], m["symbole"], periode or m["periode"], m["scenario"], configs, tables, decisions, regard)
+    faux = [f"{k} : {x}" for k, x in refus.items() if x]
+    _exiger(not faux, " ; ".join(faux[:3]))
+    return True, (f"générateur relancé avec la configuration du champion et {len(voisins)} voisins : mêmes listes d'ordres ; "
+                  f"nombres écrits dans le code du générateur (à relire) : {contrat['fonction'][:12] or 'aucun'}")
+
+
+def _relancer_reglages(m: dict, racine: Path):
+    return lier_les_reglages(m, racine)
 
 
 def _relancer_rejeu(m: dict, d: Path, racine: Path):
@@ -630,25 +880,61 @@ def _correction_des_essais(n: int, sc: dict):
                                                          f"{r.get('raison', '')}").strip()
 
 
-def _essais_annonces(d: Path) -> dict[str, int]:
-    """Essais annoncés par les rapports de l'étape (champ `essais` ou `n_reglages_essayes`) ; un même contenu ne compte qu'une fois."""
-    vus, annonces = set(), {}
+COMPTES_DE_L_ETAPE, COMPTE_GENERAL = ("essais", "n_reglages_essayes"), "n_essais"
+
+
+def _nombre_annonce(v) -> int:
+    """Un compte d'essais écrit par un rapport. Illisible (texte, vrai ou faux, vide, négatif, non fini) : refus, jamais zéro."""
+    if isinstance(v, list):
+        return len(v)
+    _exiger(_nombre(v) and v >= 0, f"compte d'essais illisible : {v!r} (un nombre est attendu)"[:200])
+    return int(math.ceil(v))
+
+
+def _comptes(x, dessus: bool = True):
+    """Les comptes d'essais d'un rapport, à tous les niveaux : (clé, nombre, « au premier niveau »). Dans un résultat de
+    outils/causalite.py (reconnu à « n_coupes »), « essais » compte des coupes du marché : ce n'est pas un réglage essayé."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in (*COMPTES_DE_L_ETAPE, COMPTE_GENERAL) and not isinstance(v, dict) and not (k == "essais" and "n_coupes" in x):
+                yield k, _nombre_annonce(v), dessus
+            yield from _comptes(v, False)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _comptes(v, False)
+
+
+def _essais_annonces(d: Path) -> tuple[dict[str, int], dict[str, int], int]:
+    """Essais annoncés par les rapports de l'étape : ({rapport : compte du premier niveau}, {rapport : total de ses niveaux
+    profonds}, plus grand `n_essais`). Un rapport qui en résume d'autres redonne leurs comptes en profondeur : ils ne s'ajoutent
+    donc pas d'un rapport à l'autre. Un même contenu ne compte qu'une fois."""
+    vus, annonces, profonds, general = set(), {}, {}, 0
     for f in sorted(d.rglob("*.json")) if d.is_dir() else []:
-        j, sha = _dict(f), _sha(f)
-        x = next((j[k] for k in ("essais", "n_reglages_essayes") if _nombre(j.get(k)) and j[k] > 0), 0)
-        if x and sha not in vus:
-            annonces[f.relative_to(d).as_posix()] = int(math.ceil(x))
+        sha, nom = _sha(f), f.relative_to(d).as_posix()
+        if sha in vus:
+            continue
         vus.add(sha)
-    return annonces
+        try:
+            for cle, n, dessus in _comptes(_json(f)):
+                if cle == COMPTE_GENERAL:
+                    general = max(general, n)
+                elif n:
+                    ici = annonces if dessus else profonds
+                    ici[nom] = max(ici.get(nom, 0), n) if dessus else ici.get(nom, 0) + n
+        except Refus as e:
+            raise Refus(f"{nom} : {e}") from None
+    return annonces, profonds, general
 
 
 def _essais_inscrits(n: int, d: Path):
     from outils import essais
     sans = [t["id"] for t in _tours(n) if t.get("verdict") and essais.compte(n, tour=t["id"])["n_essais"] < 1]
-    annonces, compte = _essais_annonces(d), essais.compte(n)["n_essais"]
+    (annonces, profonds, general), compte, tout = _essais_annonces(d), essais.compte(n)["n_essais"], int(boucle.compte_essais()["n_essais"])
     total = sum(annonces.values())
-    return not sans and total <= compte, (f"{compte} essais au compteur pour l'étape {n}, {total} annoncés par {len(annonces)} rapports ; "
-                                          f"tours fermés sans aucun essai inscrit : {sans or 'aucun'}")
+    trop = [f"{k} ({x})" for k, x in profonds.items() if x > compte] + ([f"n_essais = {general} dans un rapport, {tout} au compteur toutes étapes comprises"] if general > tout else [])
+    return not sans and total <= compte and not trop, (
+        f"{compte} essais au compteur pour l'étape {n}, {total} annoncés par {len(annonces)} rapports ; comptes plus grands que le compteur : {trop[:4] or 'aucun'} ; "
+        f"tours fermés sans aucun essai inscrit : {sans or 'aucun'}")
 
 
 # ------------------------------------------------------------------ étapes 2 à 8 : les pièces propres
@@ -656,10 +942,21 @@ def _positifs(lignes: list[dict], *cles) -> bool:
     return bool(lignes) and all(_nombre(x.get(k)) and x[k] >= 0 for x in lignes for k in cles)
 
 
+def _erreurs_de_calibration(t: list[dict]) -> tuple[float, float]:
+    """Erreur au carré des probabilités annoncées, et celle d'une IA muette qui annoncerait partout le taux moyen. Comparer les
+    deux revient à comparer leurs scores de Brier : aucun seuil à choisir."""
+    n = sum(x["n"] for x in t)
+    moyenne = sum(x["n"] * x["part_gagnante"] for x in t) / n
+    return (sum(x["n"] * (x["probabilite_annoncee"] - x["part_gagnante"]) ** 2 for x in t) / n,
+            sum(x["n"] * (moyenne - x["part_gagnante"]) ** 2 for x in t) / n)
+
+
 def _calibration(j: dict, _n_ordres: int) -> str:
     t = _liste(j.get("tranches"))
     _exiger(len(t) >= 5 and _positifs(t, "probabilite_annoncee", "part_gagnante", "n"), "« tranches » : au moins 5 {probabilite_annoncee, part_gagnante, n}")
     _exiger(all(x["probabilite_annoncee"] <= 1 and x["part_gagnante"] <= 1 for x in t) and sum(x["n"] for x in t) > 0, "tranches : probabilités au-dessus de 1, ou vides")
+    juste, muette = _erreurs_de_calibration(t)
+    _exiger(juste < muette, f"probabilités fausses : elles se trompent plus ({juste:.4f}) que le taux moyen de réussite annoncé partout ({muette:.4f})")
     ecart = sum(x["n"] * abs(x["probabilite_annoncee"] - x["part_gagnante"]) for x in t) / sum(x["n"] for x in t)
     return f"{len(t)} tranches, écart moyen entre l'annonce et la réalité : {100 * ecart:.1f} points"
 
@@ -718,30 +1015,71 @@ def _piece(n: int, nom: str, controle, m: dict, racine: Path):
     _exiger(j.get("empreinte_juges") == empreintes.empreinte_globale(racine) and j.get("sha256_champion") == m["sha256_champion"],
             f"{nom} : fait avec d'autres juges ou pour un autre champion")
     refaite = rel in {x.get("enregistre") for x in m["relances"]}
-    _exiger(refaite or _texte(j.get("non_relancee"), RAISON_MIN), f"{nom} : ni refaite par « relances », ni raison écrite (non_relancee)")
+    _exiger(refaite or _raison(j.get("non_relancee")), f"{nom} : ni refaite par « relances », ni raison écrite avec des mots (non_relancee)")
     return controle(j, len(score.lire_table(racine / m["champion"]))) + (" ; refaite à la relance" if refaite else f" ; pas refaite : {j['non_relancee']}")
 
 
+def _refaire_l_indice(x: dict, periodes: dict, racine: Path) -> dict:
+    """Une ligne du classement, notée de nouveau : {protocole : {"score", "gagnants", "trades"}} pour chaque liste annoncée."""
+    nom, notes = x.get("indice"), {}
+    for p in ("long", "court"):
+        rel = x.get(f"table_{p}")
+        if rel is None and x.get(f"score_{p}") is None and x.get(f"verdict_{p}") is None:
+            continue
+        _exiger(_existe(rel, racine) and _sha(racine / rel) == x.get(f"sha256_table_{p}"), f"{nom} : liste d'ordres du classement ({p}) absente ou changée")
+        sc = _noter(racine / rel, periodes.get(p), nom)
+        bon = sc.get("verdict") == "OK" and _nombre(sc.get("score"))
+        _exiger(_proche(sc.get("score"), x.get(f"score_{p}")) if bon else x.get(f"verdict_{p}") == sc.get("verdict"),
+                f"{nom} ({p}) : score refait {sc.get('score')} ({sc.get('verdict')}), annoncé {x.get(f'score_{p}')} ({x.get(f'verdict_{p}')})")
+        notes[p] = {"score": sc["score"] if bon else None, "gagnants": sc.get("gagnants_par_jour") or 0.0, "trades": sc.get("n_trades") or 0}
+    _exiger(notes, f"{nom} : aucune liste d'ordres, donc aucun score à refaire")
+    return notes
+
+
+def _ordre_des_indices(lignes: list[dict], notes: dict[str, dict]) -> list[str]:
+    """La règle du classement (décision D052), refaite avec les scores refaits : les indices à long historique entre eux ; un indice
+    à historique court se range derrière le dernier indice long qu'il ne bat pas sur la période courte commune."""
+    def cle(x: dict, p: str) -> tuple:
+        n, cout = notes[x["indice"]].get(p) or {"score": None, "gagnants": 0.0}, x.get("cout_sur_sigma")
+        return (math.inf if n["score"] is None else -n["score"], -n["gagnants"], cout if _nombre(cout) else math.inf)
+
+    def valable(x: dict, p: str) -> bool:
+        return cle(x, p)[0] < math.inf
+
+    longs = sorted((x for x in lignes if "long" in notes[x["indice"]] and valable(x, "long")), key=lambda x: cle(x, "long"))
+    courts = sorted((x for x in lignes if "long" not in notes[x["indice"]] and valable(x, "court")), key=lambda x: cle(x, "court"))
+    places = [max([i + 1 for i, y in enumerate(longs) if not (valable(y, "court") and cle(x, "court") < cle(y, "court"))], default=0) for x in courts]
+    ordre = [x["indice"] for i in range(len(longs) + 1) for x in [*(c for c, p in zip(courts, places) if p == i), *longs[i:i + 1]]]
+    return ordre + [x["indice"] for x in lignes if x["indice"] not in ordre]
+
+
+def _peut_etre_premier(x: dict, notes: dict) -> bool:
+    """Un indice sans score, sans aucun trade, ou trop cher pour le capital (mesure du laboratoire) garde son rang sans jouer."""
+    n = notes.get("long") or notes["court"]
+    return n["score"] is not None and n["trades"] > 0 and not (isinstance(x.get("capital"), dict) and x["capital"].get("exclu"))
+
+
 def _classement(d: Path, m: dict, racine: Path):
-    """Étape 2 : les 14 indices, « sans données » seulement si l'étape 1 l'a constaté, et les deux premiers scores refaits."""
+    """Étape 2 : les 14 indices, « sans données » seulement si l'étape 1 l'a constaté ; chaque score refait ; le premier et le
+    challenger sont les deux meilleurs."""
     from labo import horaires
     j = _dict(d / "classement.json")
     _exiger(j.get("empreinte_juges") == empreintes.empreinte_globale(racine) and j.get("complet") is True, "classement.json absent, incomplet, ou fait avec d'autres juges")
-    rangs = {x.get("indice"): x for x in _liste(j.get("classement"))}
+    lignes = _liste(j.get("classement"))
+    rangs = {x.get("indice"): x for x in lignes}
+    _exiger(len(rangs) == len(lignes), "classement : un indice y est deux fois")
     constates = set(_dict(racine / "rapports" / "etape1" / "qualite_donnees.json").get("indices_sans_donnees") or {})
     absents = [i for i in INDICES_FUSION if i not in rangs and i not in constates]
     _exiger(not absents, f"indices ni classés, ni constatés sans données par l'étape 1 : {absents}")
     premier, second = j.get("premier"), j.get("challenger")
     _exiger(premier in rangs and second in rangs and premier != second, f"premier {premier!r} et challenger {second!r} doivent être deux indices classés")
     _exiger(horaires.nom_fusion(m["symbole"]) == premier, f"le champion joue {m['symbole']}, le premier du classement est {premier}")
-    for i in (premier, second):
-        x = rangs[i]
-        p = "long" if x.get("score_long") is not None else "court"
-        rel, periode = x.get(f"table_{p}"), (j.get("periodes") or {}).get(p)
-        _exiger(_existe(rel, racine) and _sha(racine / rel) == x.get(f"sha256_table_{p}"), f"{i} : liste d'ordres du classement absente ou changée")
-        sc = _noter(racine / rel, periode, i)
-        _exiger(sc.get("verdict") == "OK" and _proche(sc.get("score"), x.get(f"score_{p}")), f"{i} : score refait {sc.get('score')} ({sc.get('verdict')}), annoncé {x.get(f'score_{p}')}")
-    return f"{len(rangs)} indices classés, sans données : {sorted(constates)} ; premier {premier}, challenger {second}, scores refaits"
+    notes = {i: _refaire_l_indice(x, j.get("periodes") or {}, racine) for i, x in rangs.items()}
+    ordre = [i for i in _ordre_des_indices(lignes, notes) if _peut_etre_premier(rangs[i], notes[i])]
+    _exiger(ordre[:2] == [premier, second], f"scores refaits : les deux meilleurs sont {ordre[:2]}, annoncés {premier} et {second}")
+    exclus = sorted(set(rangs) - set(ordre))
+    return (f"{len(rangs)} indices classés, tous les scores refaits, sans données : {sorted(constates)} ; premier {premier}, challenger {second} ; "
+            f"classés mais ne pouvant pas être joués (sans score, sans trade ou capital trop petit) : {exclus or 'aucun'}")
 
 
 def _tour_cite(j: dict, n: int) -> dict:
@@ -783,19 +1121,19 @@ def _erreurs_etudiees(m: dict, racine: Path):
     return f"erreurs.md, {len(texte)} caractères"
 
 
+# étape : [(nom de la ligne, contrôle(dossier, racine, fiche))] ; `fiche()` rend la fiche du champion, ou la refuse
+PIECES_PROPRES = {
+    2: [("Pièce : classement de tous les indices", lambda d, racine, fiche: _classement(d, fiche(), racine))],
+    3: [("Pièce : recherche des sources (synthèse lue)", lambda d, racine, fiche: (_existe("docs/recherche/SYNTHESE.md", racine), "docs/recherche/SYNTHESE.md"))],
+    4: [("Pièce : l'IA bat nettement le même bot sans IA", lambda d, racine, fiche: _ia_contre_sans_ia(d, fiche())),
+        ("Pièce : étude des trades et des journées perdants", lambda d, racine, fiche: _erreurs_etudiees(fiche(), racine))],
+    8: [("Pièce : journal des tours globaux", lambda d, racine, fiche: (_existe("docs/TOURS.md", racine), "docs/TOURS.md")),
+        ("Pièce : le challenger de l'étape 2 a repassé l'épreuve", lambda d, racine, fiche: _challenger(d, fiche(), racine))]}
+
+
 def _pieces_etape(n: int, d: Path, racine: Path, fiche) -> list[dict]:
-    L = [_juger("Pièce : " + nom, lambda f=f, c=c: _piece(n, f, c, fiche(), racine)) for nom, f, c in PIECES.get(n, [])]
-    if n == 2:
-        L.append(_juger("Pièce : classement de tous les indices", lambda: _classement(d, fiche(), racine)))
-    if n == 3:
-        L.append(_juger("Pièce : recherche des sources (synthèse lue)", lambda: (_existe("docs/recherche/SYNTHESE.md", racine), "docs/recherche/SYNTHESE.md")))
-    if n == 4:
-        L.append(_juger("Pièce : l'IA bat nettement le même bot sans IA", lambda: _ia_contre_sans_ia(d, fiche())))
-        L.append(_juger("Pièce : étude des trades et des journées perdants", lambda: _erreurs_etudiees(fiche(), racine)))
-    if n == 8:
-        L.append(_juger("Pièce : journal des tours globaux", lambda: (_existe("docs/TOURS.md", racine), "docs/TOURS.md")))
-        L.append(_juger("Pièce : le challenger de l'étape 2 a repassé l'épreuve", lambda: _challenger(d, fiche(), racine)))
-    return L
+    return [_juger("Pièce : " + nom, lambda f=f, c=c: _piece(n, f, c, fiche(), racine)) for nom, f, c in PIECES.get(n, [])] \
+        + [_juger(nom, lambda f=f: f(d, racine, fiche)) for nom, f in PIECES_PROPRES.get(n, [])]
 
 
 # ------------------------------------------------------------------ étapes 2 à 8 : toutes les lignes
@@ -813,6 +1151,20 @@ def _une_fois(f):
             raise garde["refus"]
         return garde["valeur"]
     return appel
+
+
+# lignes des juges lourds : (nom, négociable) ; la relecture par liens ne les refait pas, elle les cherche dans porte_<n>.json
+LIGNES_DU_BOT = (("Fiche du champion (champion.json)", False), ("Pièce : le champion bat les deux témoins au hasard", False),
+                 ("Pièce : le champion ne lit pas le futur", False), ("Pièce : la configuration pilote le bot, et chaque voisin sort du même bot", False),
+                 ("Pièce : le champion tient quand ses ordres sont rejoués au tick", False), ("4. Stabilité", True),
+                 ("La liste de la zone de contrôle vient du bot", False), ("5. Reproductibilité", False))
+
+
+def noms_des_lignes_lourdes(n: int) -> list[str]:
+    """Lignes d'une étape d'optimisation que seule la porte entière calcule."""
+    if n not in ETAPES_OPTIMISATION:
+        return []
+    return [x[0] for x in LIGNES_DU_BOT] + ["Pièce : " + x[0] for x in PIECES.get(n, [])] + [x[0] for x in PIECES_PROPRES.get(n, [])]
 
 
 def criteres_optimisation(n: int, racine: Path = RACINE, liens: bool = False) -> list[dict]:
@@ -837,14 +1189,10 @@ def criteres_optimisation(n: int, racine: Path = RACINE, liens: bool = False) ->
         champion()
         return m()
 
-    L += [_juger("Fiche du champion (champion.json)", lambda: f"complète, commit {fiche()['commit'][:8]}", False),
-          _juger("Pièce : le champion bat les deux témoins au hasard", lambda: _relancer_temoin(n, lie(), d, racine), False),
-          _juger("Pièce : le champion ne lit pas le futur", lambda: _relancer_causalite(lie(), d, racine), False),
-          _juger("Pièce : le champion tient quand ses ordres sont rejoués au tick", lambda: _relancer_rejeu(lie(), d, racine), False),
-          _juger("4. Stabilité", lambda: _relancer_stabilite(n, lie(), d, racine)),
-          _juger("La liste de la zone de contrôle vient du bot", lambda: _relancer_causalite_controle(n, lie(), racine), False),
-          _juger("5. Reproductibilité", lambda: _relancer_reproduction(n, lie(), d, racine), False)]
-    return L + _pieces_etape(n, d, racine, fiche)
+    controles = (lambda: f"complète, commit {fiche()['commit'][:8]}", lambda: _relancer_temoin(n, lie(), d, racine), lambda: _relancer_causalite(lie(), d, racine),
+                 lambda: _relancer_reglages(lie(), racine), lambda: _relancer_rejeu(lie(), d, racine), lambda: _relancer_stabilite(n, lie(), d, racine),
+                 lambda: _relancer_causalite_controle(n, lie(), racine), lambda: _relancer_reproduction(n, lie(), d, racine))
+    return L + [_juger(nom, f, negociable) for (nom, negociable), f in zip(LIGNES_DU_BOT, controles)] + _pieces_etape(n, d, racine, fiche)
 
 
 def limite_atteinte(n: int, lignes: list[dict], racine: Path = RACINE) -> dict | None:
@@ -860,7 +1208,7 @@ def limite_atteinte(n: int, lignes: list[dict], racine: Path = RACINE) -> dict |
     familles, declarees, preuves = _familles(juges), j.get("lignes"), j.get("preuves")
     rapports = {t.get("rapport") for t in juges}
     ok = len(juges) >= LIMITE_TOURS and len(familles) >= LIMITE_FAMILLES and isinstance(declarees, list) \
-        and all(x["ligne"] in declarees for x in fausses) and _texte(j.get("explication"), 80) \
+        and all(x["ligne"] in declarees for x in fausses) and _raison(j.get("explication"), 80) \
         and isinstance(preuves, list) and bool(preuves) and all(_existe(p, racine) and p in rapports for p in preuves)
     return {"lignes": [x["ligne"] for x in fausses], "explication": j["explication"], "preuves": preuves,
             "tours": len(juges), "familles": len(familles)} if ok else None
@@ -916,7 +1264,7 @@ def _qualite(d: Path, racine: Path):
             defauts.append(f"{sym} : contrôle incomplet ({type(e).__name__} : {e})")
     sans = q.get("indices_sans_donnees") or {}
     attendus = sorted(set(INDICES_FUSION) - {conf[x].get("fusion") for x in syms if x in conf})
-    defauts += [] if sorted(sans) == attendus and all(_texte(x, 20) for x in sans.values()) else [f"indices sans données : {sorted(sans)}, attendus avec leur raison : {attendus}"]
+    defauts += [] if sorted(sans) == attendus and all(_raison(x, 20) for x in sans.values()) else [f"indices sans données : {sorted(sans)}, attendus avec leur raison : {attendus}"]
     defauts += [] if q.get("verdict") == "OK" and not q.get("problemes") else [f"verdict {q.get('verdict')}"]
     return not defauts, f"{len(syms)} indices contrôlés, verdict refait ; sans données : {sorted(sans)} ; défauts : {defauts[:6] or 'aucun'}"
 
@@ -982,7 +1330,11 @@ def _defauts_du_testeur(m: dict, racine: Path) -> list[str]:
     d += [] if t.get("empreinte_juges") == empreintes.empreinte_globale(racine) else ["testeur officiel : comparaison faite avec d'autres juges"]
     if d:
         return d
+    if t["table_sha256"] == t["table_moteur_sha256"]:
+        return ["testeur officiel : la liste du testeur est le fichier du moteur, recopié"]
     a, b = score.lire_table(racine / t["table"]), score.lire_table(racine / t["table_moteur"])
+    faux = verdict_final.defauts_du_rapport((racine / t["rapport"]).read_bytes(), a)
+    d += [f"testeur officiel : {faux}"] if faux else []
     c = verdict_final.concordance(a, b)
     d += [] if c["statut"] == "IDENTIQUE" else [f"testeur officiel : comparaison refaite, {c}"]
     return d + ([] if len(a) == t.get("n_trades") and len(a) >= ORDRES_MIN_MT5 else [f"testeur officiel : {len(a)} trades (minimum {ORDRES_MIN_MT5}, annoncés {t.get('n_trades')})"])
@@ -1005,7 +1357,7 @@ def _moteur_contre_mt5(d: Path, racine: Path):
     if statut == "IDENTIQUE":
         defauts += _defauts_du_testeur(m, racine)
     elif statut == "NON_VERIFIE_DANS_MT5":
-        defauts += [] if _texte(m.get("raison"), RAISON_MIN) and _tentatives_refusees(m, racine) >= 3 else ["raison écrite, ou trois refus « sans compte » prouvés par leur journal, absents"]
+        defauts += [] if _raison(m.get("raison")) and _tentatives_refusees(m, racine) >= 3 else ["raison écrite, ou trois refus « sans compte » prouvés par leur journal, absents"]
     else:
         defauts.append(f"statut {statut}")
     return not defauts, (f"statut : {statut} ; rejeu des règles du moteur en MQL5 : {(m.get('rejeu_mql5') or {}).get('identiques')} ordres identiques ; "
@@ -1046,7 +1398,7 @@ def _relectures(d: Path, racine: Path):
     rapports, rem = j.get("rapports"), _liste(j.get("remarques"))
     _exiger(isinstance(rapports, list) and rapports and all(_existe(x, racine) for x in rapports), "relecture_juges.json : rapports de relecture absents ou vides")
     ouvertes = [x.get("id") for x in rem if x.get("statut") not in ("corrigee", "ecartee")]
-    sans_preuve = [x.get("id") for x in rem if not _texte(x.get("preuve"))]
+    sans_preuve = [x.get("id") for x in rem if not (_existe(x.get("preuve"), racine) or _raison(x.get("preuve"), 20))]
     return bool(rem) and len({str(x.get("id")) for x in rem}) == len(rem) and not ouvertes and not sans_preuve, (
         f"{len(rapports)} rapports, {len(rem)} remarques ; non traitées : {ouvertes or 'aucune'} ; sans preuve écrite : {sans_preuve or 'aucune'}")
 
@@ -1092,6 +1444,11 @@ def _texte_mt5(octets: bytes) -> str:
     return octets.decode("utf-16" if octets[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-16-le" if octets[1:2] == b"\0" else "utf-8-sig", errors="replace")
 
 
+def _fichiers_compiles(texte: str) -> set[str]:
+    """Noms exacts des sources compilées, lus sur les lignes « compiling » du journal (« VieuxScalpIA.mq5 » n'est pas « ScalpIA.mq5 »)."""
+    return {x.strip() for ligne in texte.splitlines() if "compiling" in ligne for x in re.findall(r"([^\\/:*?\"<>|]+\.mq5)", ligne)}
+
+
 def _compilation(d: Path, racine: Path):
     c = _dict(d / "compilation.json")
     faux = [k for k, f in (("sha256_mq5", "ScalpIA.mq5"), ("sha256_ex5", "ScalpIA.ex5")) if not _existe(f"mt5/{f}", racine) or c.get(k) != _sha(racine / "mt5" / f)]
@@ -1099,20 +1456,33 @@ def _compilation(d: Path, racine: Path):
     journal = _fichier(c.get("journal"), racine)
     _exiger(journal and c.get("sha256_journal") == _sha(journal), "journal de compilation absent, ou sha256_journal faux")
     texte = _texte_mt5(journal.read_bytes())
-    resultats = re.findall(r"(\d+) errors?, (\d+) warnings?", texte)
-    _exiger(resultats and resultats[-1] == ("0", "0") and "ScalpIA.mq5" in texte, f"le journal ne dit pas « 0 errors, 0 warnings » pour ScalpIA.mq5 : {resultats[-1:] or 'aucun résultat'}")
+    resultats, compiles = re.findall(r"(\d+) errors?, (\d+) warnings?", texte), _fichiers_compiles(texte)
+    _exiger(compiles == {"ScalpIA.mq5"}, f"le journal doit être celui de la compilation de ScalpIA.mq5, et d'elle seule : {sorted(compiles) or 'aucun fichier compilé'}")
+    _exiger(resultats == [("0", "0")], f"le journal ne dit pas une seule fois « 0 errors, 0 warnings » : {resultats or 'aucun résultat'}")
     return c.get("erreurs") == 0 and c.get("avertissements") == 0, f"erreurs {c.get('erreurs')}, avertissements {c.get('avertissements')}, journal {c['journal']} relu"
 
 
 def epreuve_antibug(nom: str, e: dict, racine: Path = RACINE):
-    """Une épreuve anti-bug : réussie avec sa preuve, ou laissée au propriétaire si elle demande vraiment son compte."""
-    x = next((x for x in _liste(e.get("epreuves")) if x.get("nom") == nom), {})
+    """Une épreuve anti-bug : réussie avec sa preuve, ou laissée au propriétaire si elle demande vraiment son compte.
+
+    La preuve est un texte de rapports/etape9/ propre à cette épreuve : il porte son nom et les 12 premiers caractères de
+    l'empreinte du .ex5 essayé."""
+    toutes = _liste(e.get("epreuves"))
+    noms = [x.get("nom") for x in toutes]
+    _exiger(sorted(map(str, noms)) == sorted(EPREUVES_ANTIBUG), "epreuves.json : chaque épreuve y est une fois, et une seule, sans autre nom")
+    x = toutes[noms.index(nom)]
     _exiger(_sha(racine / "mt5" / "ScalpIA.ex5") is not None and e.get("sha256_ex5") == _sha(racine / "mt5" / "ScalpIA.ex5"), "épreuves absentes, ou faites avec un autre .ex5")
     if x.get("resultat") == PROPRIETAIRE:
         _exiger(nom in EPREUVES_DU_PROPRIETAIRE, "cette épreuve se fait sans compte : elle ne peut pas être laissée au propriétaire")
-        _exiger(_texte(x.get("raison"), RAISON_MIN), f"raison écrite trop courte (au moins {RAISON_MIN} caractères)")
+        _exiger(_raison(x.get("raison")), f"raison écrite trop courte ou vide de sens (au moins {RAISON_MIN} caractères et {MOTS_MIN} mots différents)")
         return True, f"{PROPRIETAIRE} : {x['raison']}", f"à faire par le propriétaire : {x['raison']}"
-    return x.get("resultat") == REUSSI and _existe(x.get("preuve"), racine), f"{x.get('resultat')} ; preuve : {x.get('preuve')}"
+    f = _fichier(x.get("preuve"), racine)
+    _exiger(x.get("resultat") == REUSSI and f, f"{x.get('resultat')} ; preuve : {x.get('preuve')}")
+    texte = f.read_bytes().decode("utf-8", "replace")
+    _exiger(f.resolve().is_relative_to((racine / "rapports" / "etape9").resolve()) and nom in texte and e["sha256_ex5"][:12] in texte,
+            f"preuve {x['preuve']} : attendu, un texte de rapports/etape9/ qui porte le nom de l'épreuve et {e['sha256_ex5'][:12]} (le .ex5 essayé)")
+    _exiger(sum(y.get("preuve") == x["preuve"] for y in toutes) == 1, f"preuve {x['preuve']} donnée pour plusieurs épreuves")
+    return True, f"{REUSSI} ; preuve : {x['preuve']}"
 
 
 def _relecture_du_code(d: Path, racine: Path):
@@ -1156,6 +1526,8 @@ def verdict_inscrit(vj: dict, racine: Path = RACINE):
     _exiger(v, "aucun verdict inscrit au registre pendant l'ouverture")
     _exiger(isinstance(sha, str) and v.get("empreinte_table") == sha and v.get("verdict") == vj.get("verdict"), "verdict ou liste d'ordres différents de l'unique inscription au registre")
     _exiger(v.get("empreinte_bot") == _sha(racine / "mt5" / "ScalpIA.ex5"), "verdict inscrit pour un autre bot")
+    calcul = {"pieces": vj.get("pieces"), "lignes_fausses": vj.get("lignes_manquantes")}
+    _exiger(reg.get("jugement") == calcul, "les pièces ou les lignes fausses du verdict ne sont pas celles du premier calcul, inscrit au registre")
     refusee = (vj.get("score") or {}).get("verdict") not in (None, "OK")          # liste refusée par le juge du score : aucun témoin à tirer
     _exiger(vj.get("tirages") == verdict_final.TIRES or (refusee and vj["verdict"] == verdict_final.NON_VALIDE), f"témoins « {vj.get('tirages')} » : le verdict doit venir de tirages faits pendant l'ouverture")
     refus = reg.get("nb_refus_verdict") or 0
