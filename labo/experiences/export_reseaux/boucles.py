@@ -18,6 +18,7 @@ from ..export_modele.fonctions_portables import exp_portable
 
 ACTIVATIONS = ("redresseur", "redresseur_fuite", "tanh", "sigmoide")      # le numero est la place dans cette liste
 FUITE = 0.01                 # pente du redresseur a fuite pour les nombres negatifs
+NEGLIGEABLE = 1e-9           # echelle si petite devant le centre qu'elle n'est que du bruit d'arrondi : la colonne est traitee comme constante
 PLUS_GRAND = float(np.finfo(np.float64).max)
 EPSILON = 1e-5               # ajoute a la variance dans la normalisation interne du bloc d'attention
 
@@ -51,8 +52,10 @@ def temoins_absence(x, colonnes):
 
 def apprendre_normalisation(x, robuste: bool = False):
     """(centre, echelle) appris sur les lignes d'ENTRAINEMENT seulement, valeurs absentes ecartees. robuste : mediane et ecart entre
-    quartiles divise par 1.349 (vaut l'ecart-type pour une cloche). Colonne constante ou vide : echelle 1. Appris une fois et ecrit en constantes :
-    la facon de les calculer n'a pas besoin d'etre portee."""
+    quartiles divise par 1.349 (vaut l'ecart-type pour une cloche). Appris une fois et ecrit en constantes : la facon de les calculer n'a
+    pas besoin d'etre portee.
+    Echelle 1 si la colonne est vide ; constante (plus grand == plus petit : l'ecart-type calcule d'une colonne de 1.1 vaut 2e-16, pas 0) ;
+    ou d'echelle negligeable devant le centre. Centre ou echelle infinis (valeurs demesurees non ecartees) : refus."""
     v = np.where(np.isfinite(x), x, np.nan)
     vide = np.isnan(v).all(axis=0)
     v[:, vide] = 0.0
@@ -61,7 +64,11 @@ def apprendre_normalisation(x, robuste: bool = False):
         echelle = (q3 - q1) / 1.349
     else:
         centre, echelle = np.nanmean(v, axis=0), np.nanstd(v, axis=0)
-    return centre, np.where((echelle > 0) & np.isfinite(echelle), echelle, 1.0)
+    if not (np.isfinite(centre).all() and np.isfinite(echelle).all()):
+        raise ValueError("centre ou echelle infinis : ecarter les valeurs demesurees avant d'apprendre la normalisation")
+    bas, haut = np.nanmin(v, axis=0), np.nanmax(v, axis=0)
+    centre = np.where(bas == haut, bas, centre)
+    return centre, np.where((bas == haut) | (echelle <= NEGLIGEABLE * np.abs(centre)), 1.0, echelle)
 
 
 # --- briques ------------------------------------------------------------------------------------------------------

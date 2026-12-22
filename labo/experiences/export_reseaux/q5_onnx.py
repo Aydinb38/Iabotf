@@ -20,6 +20,7 @@ from . import passage
 from .boucles import apprendre_normalisation, normaliser
 from .exportateur import Modele, couches_au_hasard, gru_au_hasard
 
+MODELES = ("lightgbm_300x31", "couches_64x64", "couches_256x256x256x256", "gru_64x32x32")
 N, NV, ARBRES = 50_000, 60, 300
 OPSET, IR = 14, 8                                  # formats anciens, acceptes par les moteurs d'il y a plusieurs annees
 MOTEUR = mt5.MT5_RACINE / "prefix" / "drive_c" / "ProgramData" / "MetaQuotes" / "ML" / "onnxruntime.dll"
@@ -108,7 +109,13 @@ def decisions(a: np.ndarray, b: np.ndarray) -> dict:
     a, b = a.astype(np.float64), b.astype(np.float64)
     q = np.quantile(a, np.arange(1, 100) / 100)
     return {"seuils_ordinaires": int(sum(((a >= s) != (b >= s)).sum() for s in q)), "decisions": int(99 * a.size),
-            "scores_passes_sous_leur_propre_valeur": int((b < a).sum()), "ecart_max": float(np.abs(a - b).max()), "ecart_type_des_scores": float(a.std())}
+            "scores_passes_sous_leur_propre_valeur": int((b < a).sum()),
+            "part_sous_leur_propre_valeur": round(float((b < a).mean()), 4), "ecart_max": float(np.abs(a - b).max()), "ecart_type_des_scores": float(a.std())}
+
+
+def confronter(un: np.ndarray, labo: np.ndarray, s: np.ndarray) -> dict:
+    """Les sorties d'ONNX dans MT5 (s) contre celles d'onnxruntime en Python (un) et contre le score du laboratoire."""
+    return {"contre_onnxruntime_python": mt5.comparer(un, s), "decisions": decisions(un, s), "contre_labo": decisions(labo, s)}
 
 
 def _entrainer_arbres(rng, x, z):
@@ -122,7 +129,7 @@ def _entrainer_arbres(rng, x, z):
 def lancer(travail: Path, noter=None) -> dict:
     rng = np.random.default_rng(passage.GRAINE + 5)
     res = {"onnxruntime_python": onnxruntime.__version__, "opset": OPSET, "vecteurs": N, "moteur_attendu": str(MOTEUR), "moteur_sur_le_disque": MOTEUR.exists(),
-           "moteur_present_dans_mt5": False, "sonde": {}, "modeles": {}}
+           "moteur_present_dans_mt5": False, "sonde": {}, "modeles": {}, "octets_recus": {}, "comparaison_simulee": {}, "contre_epreuve": {}}
     # entrees d'allure ordinaire (les cas extremes donneraient des ecarts trompeurs), 2 % de valeurs absentes
     brut = rng.standard_normal((20000 + N, NV)) * 10.0 ** rng.uniform(-3, 3, NV) + rng.uniform(-5, 5, NV)
     brut[rng.random(brut.shape) < 0.02] = np.nan
@@ -140,6 +147,7 @@ def lancer(travail: Path, noter=None) -> dict:
            "couches_64x64": (onnx_couches(petit), z, petit.scores(z), None),
            "couches_256x256x256x256": (onnx_couches(grand), z, grand.scores(z), None),
            "gru_64x32x32": (onnx_gru(gru), serie, gru.scores(serie, n_gru), fen)}
+    assert tuple(cas) == MODELES
     for nom, (o, entree, labo, fenetres) in cas.items():
         e = res["modeles"][nom] = {"octets_onnx": len(o)}
         e32 = entree.astype(np.float32)
@@ -160,17 +168,22 @@ def lancer(travail: Path, noter=None) -> dict:
         s = tableau("uchar", "P_onnx", np.frombuffer(o, np.uint8)) + PROGRAMME
         for k, v in {"FORME": forme, "N": nb1, "TAILLE": taille, "PAS": pas}.items():
             s = s.replace(f"@{k}@", str(v))
-        lus, c, p = mt5.faire(f"r5_{nom}", s, {"x": e32[:nb1 + (T - 1 if fenetres else 0)]}, {"s": np.float32}, travail, tolerer_critique=True)
+        lus, c, p = passage.faire(f"r5_{nom}", s, {"x": e32[:nb1 + (T - 1 if fenetres else 0)]}, {"s": np.float32}, travail, tolerer_critique=True)
         res["build_mt5"] = p["build"]
         ouvert, erreur = mt5.valeur(p, "ouvert") == 1, int(mt5.valeur(p, "erreur"))
         e["dans_mt5"] = {k: c[k] for k in ("duree_s", "source_octets", "ex5_octets", "avertissements", "memoire_metaeditor_mo")} | {
             "octets_recus_par_le_programme": int(mt5.valeur(p, "octets")), "modele_ouvert": ouvert, "erreur_mql5": erreur}
+        res["octets_recus"][nom] = passage.constat([len(o)], [e["dans_mt5"]["octets_recus_par_le_programme"]])
+        # la comparaison est essayee avec des sorties SIMULEES (celles de Python recopiees, puis un seul bit change) : elle tourne et elle voit
+        faux = un.copy()
+        res["comparaison_simulee"][nom] = confronter(un, labo[:nb1], faux)["contre_onnxruntime_python"]
+        faux.view(np.uint32)[nb1 // 2] ^= 1
+        res["contre_epreuve"][nom] = confronter(un, labo[:nb1], faux)["contre_onnxruntime_python"]
         if ouvert and not lus:
             raise mt5.Echec(f"ONNX {nom} : ouvert mais pas execute : {p['lignes']} {p['erreurs']}")
         if ouvert:
             res["moteur_present_dans_mt5"] = True
-            e["dans_mt5"] |= {"us_par_prediction": mt5.valeur(p, "us"), "contre_onnxruntime_python": mt5.comparer(un, lus["s"]),
-                              "decisions": decisions(un, lus["s"]), "contre_labo": decisions(labo[:nb1], lus["s"])}
+            e["dans_mt5"] |= {"us_par_prediction": mt5.valeur(p, "us")} | confronter(un, labo[:nb1], lus["s"])
         print(f"   {nom} : ONNX en Python contre labo {e['python_onnx_contre_labo']} ; dans MT5 : "
               f"{'execute' if ouvert else f'moteur absent (erreur {erreur})'}", flush=True)
         if noter:

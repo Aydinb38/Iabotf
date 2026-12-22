@@ -30,16 +30,21 @@ def bibliotheque() -> str:
 
 
 def ecrire_normalisation(centre, echelle, borne: float, prefixe: str = "P", lignes: int = 1) -> str:
-    """P_Entrees(x, debut, z) : normalise `lignes` lignes de F valeurs, prises dans x a partir de `debut`."""
+    """P_Entrees(x, debut, z) : normalise `lignes` lignes de F valeurs, prises dans x a partir de `debut`. Rend faux, sans rien lire ni
+    ecrire, si x ne contient pas toutes ces lignes (historique trop court) : le robot ne prend alors aucune decision."""
     if not (np.isfinite(centre).all() and np.isfinite(echelle).all() and (np.asarray(echelle) > 0).all() and 0 < borne < np.inf):
         raise NonPorte("normalisation : centre et echelle finis, echelle et borne positives")
+    if ((np.asarray(echelle) != 1.0) & (np.asarray(echelle) <= boucles.NEGLIGEABLE * np.abs(centre))).any():
+        raise NonPorte("normalisation : echelle negligeable devant le centre (colonne constante mal reconnue) ; voir apprendre_normalisation")
     F = len(centre)
     return (tableau("double", f"{prefixe}_centre", np.asarray(centre), nombre) + tableau("double", f"{prefixe}_echelle", np.asarray(echelle), nombre)
-            + f"""void {prefixe}_Entrees(const double &x[],const int debut,double &z[])
+            + f"""bool {prefixe}_Entrees(const double &x[],const int debut,double &z[])
   {{
+   if(debut<0 || debut>ArraySize(x)-{lignes * F}) return(false);
    for(int t=0;t<{lignes};t++)
       for(int j=0;j<{F};j++)
          z[t*{F}+j]=L_Normaliser(x[debut+t*{F}+j],{prefixe}_centre[j],{prefixe}_echelle[j],{nombre(borne)});
+   return(true);
   }}
 """)
 

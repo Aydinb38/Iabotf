@@ -111,13 +111,13 @@ def lancer(travail: Path, noter=None) -> dict:
                         gru.scores(z, N)])
     labo = np.vstack([scores, reunir(scores, POIDS, SEUILS_VOTE, np.vstack([probabilite(v, 1.0) for v in scores]))])
     res = {"vecteurs": N, "modeles": list(SORTIES[:4]), "essais": {}, "contre_epreuve": {}}
-    lus, c, p = mt5.faire("r4_ensemble", s, {"vecteurs": x}, {"scores": np.float64}, travail)
+    lus, c, p = passage.faire("r4_ensemble", s, {"vecteurs": x}, {"scores": np.float64}, travail)
     res |= {"build_mt5": p["build"], "us_par_prediction": mt5.valeur(p, "us"), "ex5_octets": c["ex5_octets"], "compilation_s": c["duree_s"]}
     o = lus["scores"].reshape(8, N)
     for i, nom in enumerate(SORTIES):
         res["essais"][nom] = mt5.comparer(labo[i], o[i])
     avant = "for(int k=0;k<4;k++)"
-    lus, _, _ = mt5.faire("r4_contre", s.replace(avant, "for(int k=3;k>=0;k--)"), {"vecteurs": x[:20000 + T - 1]}, {"scores": np.float64}, travail)
+    lus, _, _ = passage.faire("r4_contre", s.replace(avant, "for(int k=3;k>=0;k--)"), {"vecteurs": x[:20000 + T - 1]}, {"scores": np.float64}, travail)
     o = lus["scores"].reshape(8, 20000)
     for i in (4, 5, 6):
         res["contre_epreuve"][f"modeles additionnes a l'envers, {SORTIES[i]}"] = mt5.comparer(labo[i][:20000], o[i])

@@ -1,6 +1,7 @@
 """Outils communs aux questions : entrees d'essai, programme MQL5 d'essai, contre-epreuve."""
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 
@@ -15,6 +16,37 @@ BORNE = 8.0                  # entrees normalisees coupees entre -8 et +8 dans l
 LIMITES = np.array([0.0, -0.0, np.nan, np.inf, -np.inf, 5e-324, -5e-324, 2.2250738585072014e-308, 1e-300, -1e-300, 1e-35, 1e300, -1e300,
                     PLUS_GRAND, -PLUS_GRAND, 1.0, -1.0, 0.5, 1e18, -1e18])
 FINIES = LIMITES[np.isfinite(LIMITES)]
+PETITES = FINIES[np.abs(FINIES) <= 1.0]
+GRANDES = np.array([1e6, -1e6, 1e18, -1e18, 1e100, -1e100])
+REPRISES = []                # passages refaits apres un blocage de MT5 (essais.py les ecrit dans le resultat de la question)
+
+
+def faire(nom: str, *a, **k):
+    """mt5.faire, avec UN nouvel essai si MT5 s'est bloque (terminal arrete par le delai), et seulement dans ce cas. C'est dit et note."""
+    for essai in (1, 2):
+        cause = None
+        try:
+            r = mt5.faire(nom, *a, **k)
+            if r[2]["code"] == 0:
+                return r
+            cause = mt5.Echec(f"execution de {nom} : {r[2]}")
+            if not _bloque(cause):                               # tolerer_critique : l'appelant juge lui-meme
+                return r
+        except mt5.Echec as e:
+            cause = e
+        if essai == 2 or not _bloque(cause):
+            raise cause
+        REPRISES.append(nom)
+        print(f"   ATTENTION : MT5 bloque pendant {nom} (arrete par le delai) ; passage refait une fois", flush=True)
+
+
+def _bloque(e: Exception) -> bool:
+    return re.search(r"pas fini en \d+ s", str(e)) is not None
+
+
+def constat(attendu, obtenu) -> dict:
+    """Une egalite jugee entre deux listes de nombres."""
+    return mt5.comparer(np.asarray(attendu, np.float64).ravel(), np.asarray(obtenu, np.float64).ravel())
 
 
 def allure(rng, F: int) -> tuple:
@@ -31,6 +63,28 @@ def entrees(rng, n: int, F: int, limites: float = 0.03, forme: tuple | None = No
     cases = rng.random((n, F)) < part[:, None]
     x[cases] = rng.choice(LIMITES, int(cases.sum()))
     return x
+
+
+def repartir(x: np.ndarray, n: int) -> np.ndarray:
+    """n lignes prises regulierement dans toute la serie : les trois tiers (0, 3 et 30 % de cas limites) y sont a parts egales."""
+    return x[np.arange(n) * len(x) // n]
+
+
+def entrees_fortes(rng, n: int, F: int) -> np.ndarray:
+    """Lignes finies pour le reseau SANS normalisation, moins violentes que les valeurs de FINIES : ordre de grandeur propre a chaque ligne (de
+    0.001 a 1 000), 30 % de zeros et de nombres minuscules, et une ligne sur deux avec 5 % de valeurs de 1e6 a 1e100."""
+    x = rng.standard_normal((n, F)) * 10.0 ** rng.uniform(-3, 3, (n, 1))
+    cases = rng.random((n, F)) < 0.3
+    x[cases] = rng.choice(PETITES, int(cases.sum()))
+    cases = rng.random((n, F)) < 0.05
+    cases[::2] = False
+    x[cases] = rng.choice(GRANDES, int(cases.sum()))
+    return x
+
+
+def _finis(labo: np.ndarray) -> dict:
+    fini = np.isfinite(labo)
+    return {"scores_finis_distincts": int(np.unique(labo[fini]).size), "scores_non_finis": int((~fini).sum())}
 
 
 PROGRAMME = """
@@ -87,16 +141,17 @@ def programme(m: Modele, centre, echelle, n: int, bruts: int = 0, acts=(0,), bor
 
 
 def mesurer(nom: str, m: Modele, x: np.ndarray, centre, echelle, n: int, travail: Path, bruts=None, acts=(0,), changer=None, options=()) -> dict:
-    """Compile, execute, compare. x : lignes d'entree brutes (sequences : la serie, fenetres decalees d'une ligne) ; bruts : lignes finies
-    donnees au reseau SANS normalisation (cas extremes de calcul). `changer` = (avant, apres) : contre-epreuve sur le texte MQL5."""
+    """Compile, execute, compare. x : lignes d'entree brutes (sequences : la serie, fenetres decalees d'une ligne) ; bruts : {nom:
+    lignes finies donnees au reseau SANS normalisation} (cas extremes de calcul). `changer` = (avant, apres) : contre-epreuve sur le texte MQL5."""
     from .boucles import ACTIVATIONS, normaliser
-    nb = 0 if bruts is None else len(bruts)
+    bruts = bruts or {}
+    nb = sum(map(len, bruts.values()))
     s = programme(m, centre, echelle, n, nb, acts)
     if changer:
         if changer[0] not in s:
             raise ValueError(f"contre-epreuve : « {changer[0]} » introuvable dans le programme")
         s = s.replace(*changer)
-    lus, c, p = mt5.faire(nom[:40], s, {"vecteurs": x if nb == 0 else np.vstack([x, bruts])}, {"scores": np.float64}, travail, options=options)
+    lus, c, p = faire(nom[:40], s, {"vecteurs": x if nb == 0 else np.vstack([x, *bruts.values()])}, {"scores": np.float64}, travail, options=options)
     z = normaliser(x, centre, echelle, BORNE)
     res = {"poids": m.nb_poids, "vecteurs": n, "compilation_s": c.get("duree_s"), "source_octets": c.get("source_octets"), "ex5_octets": c.get("ex5_octets"),
            "memoire_metaeditor_mo": c.get("memoire_metaeditor_mo"), "avertissements": c["avertissements"], "passage_mt5_s": p["duree_s"],
@@ -109,12 +164,12 @@ def mesurer(nom: str, m: Modele, x: np.ndarray, centre, echelle, n: int, travail
             t0 = time.perf_counter()
             labo = m.scores(z) if m.famille == "couches" else m.scores(z, n)
             duree = time.perf_counter() - t0
-            e = {"score": mt5.comparer(labo, lus["scores"][i * n:(i + 1) * n]) | {"scores_distincts": int(np.unique(labo).size),
-                 "scores_non_finis": int((~np.isfinite(labo)).sum())},
+            e = {"score": mt5.comparer(labo, lus["scores"][i * n:(i + 1) * n]) | _finis(labo),
                  "us_boucle": mt5.valeur(p, f"us_boucle_{a}"), "us_isolee": mt5.valeur(p, f"us_isolee_{a}"), "us_labo": round(duree / n * 1e6, 3)}
-            if nb:
-                labo = m.scores(bruts)
-                d = len(acts) * n + i * nb
-                e["score_entrees_brutes"] = mt5.comparer(labo, lus["scores"][d:d + nb]) | {"scores_non_finis": int((~np.isfinite(labo)).sum())}
+            d = len(acts) * n + i * nb
+            for nom_b, b in bruts.items():
+                labo = m.scores(b)
+                e[nom_b] = mt5.comparer(labo, lus["scores"][d:d + len(b)]) | _finis(labo)
+                d += len(b)
         tout[nom_a] = e
     return res | tout

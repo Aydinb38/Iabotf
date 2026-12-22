@@ -21,7 +21,11 @@ CONTROLE = 20_000                                  # lignes ou fenetres jamais v
 LIGNES, VARIABLES = 2_000_000, 60                  # reseau a couches
 SKLEARN = {"sklearn_64x32": ([64, 32], 1024), "sklearn_64x32_grand_paquet": ([64, 32], 8192), "sklearn_256x128": ([256, 128], 8192)}
 SEQUENCES, T, F = 500_000, 64, 32
-DUREE_MAX_S = 180                                  # au-dela, la passe est arretee et sa duree entiere est calculee par proportion (c'est ecrit)
+PAQUETS_MAX = {"convolutions_64": 488, "attention_32": 488}        # modeles lents : une demi-passe, coupee a un nombre de paquets FIXE (memes
+#                                                    poids quelle que soit la charge) ; la duree d'une passe est alors estimee, et c'est dit
+REFAIT = "attention_32"                            # ce modele est entraine deux fois, dans deux processus : memes poids au bit pres ?
+SOUS_VERROU_S = 570                                # un groupe est arrete avant dix minutes ; les modeles deja finis sont gardes, le reste reprend
+ESSAIS_GROUPE = 4
 JAX = {
     "couches_64x64": ("couches", {"tailles": [VARIABLES, 64, 64, 1]}, 1024),
     "couches_256x256x256": ("couches", {"tailles": [VARIABLES, 256, 256, 256, 1]}, 1024),
@@ -33,29 +37,40 @@ JAX = {
     "attention_32": ("attention", {"T": T, "F": F, "D": 32, "M": 4}, 512),
 }
 GROUPES = (("sklearn_64x32", "sklearn_64x32_grand_paquet", "sklearn_256x128", "couches_64x64", "couches_256x256x256", "gru_32", "lstm_32"),
-           ("gru_64", "convolutions_32", "convolutions_64", "attention_32"))          # deux passages sous le verrou
+           ("gru_64", "convolutions_32"), ("convolutions_64", "attention_32", "attention_32_refait"))      # trois passages sous le verrou
 CHAINE_TOUJOURS = ("sklearn_64x32",)               # entraine -> boucle portable -> MT5 (n'a pas besoin de la bibliotheque facultative)
 CHAINE_BIBLIOTHEQUE = ("couches_64x64", "gru_32", "lstm_32", "convolutions_32", "attention_32")
 PYTHON_ENV = "bin/python"
 
 
-def _lancer(groupe: dict, travail: Path) -> dict:
+def _lancer(groupe: dict, travail: Path, limite_s: int = SOUS_VERROU_S, verrou: str | None = None) -> dict:
     """Les entrainements d'un groupe {nom: commande}, l'un apres l'autre, chacun dans son processus, deux fils. Le groupe entier passe derriere le
-    verrou de la machine s'il est donne (VERROU_LOURD) : une seule attente, moins de dix minutes sous le verrou."""
+    verrou de la machine s'il est donne (VERROU_LOURD) : une seule attente, moins de dix minutes sous le verrou. Un groupe trop lent est
+    arrete puis repris au premier modele non fini, recommence en entier : la charge de la machine ne change jamais les poids."""
     env = os.environ | {k: str(FILS) for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMBA_NUM_THREADS")}
-    verrou, script = os.environ.get("VERROU_LOURD"), travail / "groupe.sh"
-    script.write_text("set -e\n" + "".join(f"{shlex.join(map(str, c))} > {shlex.quote(str(travail / nom))}.sortie\n" for nom, c in groupe.items()))
+    script = travail / "groupe.sh"
+    lignes = ["set -e"]
+    for nom, c in groupe.items():
+        f = shlex.quote(str(travail / nom))
+        (travail / f"{nom}.sortie").unlink(missing_ok=True)
+        lignes += [f"if [ ! -s {f}.sortie ]; then {shlex.join(map(str, c))} > {f}.encours; mv {f}.encours {f}.sortie; fi"]
+    script.write_text("\n".join(lignes) + "\n")
     avant = ["flock", "-E", "99", "-w", "3000", verrou] if verrou else []
-    for _ in range(4):                                 # 99 : le verrou n'est pas venu en 3000 s ; on redemande, sans jamais passer outre
-        r = subprocess.run(avant + ["bash", str(script)], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
-        if r.returncode != 99:
+    for _ in range(ESSAIS_GROUPE):                     # 99 : le verrou n'est pas venu en 3000 s, on redemande sans jamais passer outre ; 124 : trop lent
+        r = subprocess.run(avant + ["timeout", str(limite_s), "bash", str(script)], capture_output=True, text=True, env=env, cwd=mt5.RACINE)
+        if r.returncode not in (99, 124):
             break
+        if r.returncode == 124:
+            passage.REPRISES.append("entrainement de " + ", ".join(n for n in groupe if not (travail / f"{n}.sortie").exists()))
+            print(f"   ATTENTION : groupe arrete apres {limite_s} s sous le verrou ; reprise : {passage.REPRISES[-1]}", flush=True)
     if r.returncode != 0:
         raise mt5.Echec(f"entrainements {list(groupe)} : code {r.returncode} {r.stderr[-1200:]}")
     res = {}
     for nom in groupe:
         res[nom] = e = json.loads((travail / f"{nom}.sortie").read_text().strip().splitlines()[-1])
-        print(f"   {nom} : une passe en {e['duree_d_une_passe_s']} s, {e['memoire_max_mo']} Mo, charge {e['charge_machine']}", flush=True)
+        coupe = "" if e.get("passe_complete", True) else (f" (ESTIMEE : passe coupee a {e['sequences_faites']} sequences sur {e['sequences_par_passe']}, "
+                                                          f"nombre fixe d'avance, {e['duree_s']} s mesurees)")
+        print(f"   {nom} : une passe en {e['duree_d_une_passe_s']} s{coupe}, {e['memoire_max_mo']} Mo, charge {e['charge_machine']}", flush=True)
     return res
 
 
@@ -109,7 +124,8 @@ def ecart(labo: np.ndarray, biblio: np.ndarray) -> dict:
 
 def lancer(travail: Path, noter=None, env: Path | None = None) -> dict:
     python = Path(env or "/tmp/scalpia_reseaux_env") / PYTHON_ENV
-    res = {"fils": FILS, "scikit_learn": {}, "bibliotheque": {}, "chaine_complete": {}, "sautes": [], "bibliotheque_presente": False}
+    res = {"fils": FILS, "scikit_learn": {}, "bibliotheque": {}, "chaine_complete": {}, "sautes": [], "bibliotheque_presente": False, "refait": {},
+           "nombre_de_paquets": {}}
 
     def chaine(nom, m, x, centre, echelle, n, brut_biblio):
         z = normaliser(x, centre, echelle, passage.BORNE)
@@ -142,12 +158,12 @@ def lancer(travail: Path, noter=None, env: Path | None = None) -> dict:
     if presente:
         xs, cs, es, debut = donnees_series(travail)
         processeurs = sorted(os.sched_getaffinity(0))[-FILS:]
-        for nom, (famille, dims, paquet) in JAX.items():
+        for nom, (famille, dims, paquet) in [*JAX.items(), (f"{REFAIT}_refait", JAX[REFAIT])]:
             plat, reglage = famille == "couches", travail / f"{nom}.json"
             reglage.write_text(json.dumps({
                 "famille": famille, "dims": dims, "donnees": str(travail / ("tableau_z.npy" if plat else "series_z.npy")),
                 "cible": str(travail / ("tableau_y.npy" if plat else "series_y.npy")), "sequences": LIGNES if plat else SEQUENCES, "paquet": paquet,
-                "pas": 1e-3, "graine": 1, "duree_max_s": DUREE_MAX_S, "premier_controle": LIGNES if plat else debut, "controle": CONTROLE,
+                "pas": 1e-3, "graine": 1, "paquets_max": PAQUETS_MAX.get(nom.removesuffix("_refait")), "premier_controle": LIGNES if plat else debut, "controle": CONTROLE,
                 "sortie": str(travail / f"{nom}.npz"), "processeurs": processeurs}))
             groupe[nom] = [python, Path(__file__).with_name("entrainer_jax.py"), reglage]
     else:
@@ -155,10 +171,18 @@ def lancer(travail: Path, noter=None, env: Path | None = None) -> dict:
                              "GRU, LSTM, convolutions et attention ne sont pas entraines ici")
     for membres in GROUPES:
         noms = [n for n in groupe if n in membres]
-        for nom, e in (_lancer({n: groupe[n] for n in noms}, travail) if noms else {}).items():
+        for nom, e in (_lancer({n: groupe[n] for n in noms}, travail, verrou=os.environ.get("VERROU_LOURD")) if noms else {}).items():
             res["scikit_learn" if nom in SKLEARN else "bibliotheque"][nom] = e
         if noter:
             noter(res)
+    if presente:
+        for nom, (famille, _, paquet) in JAX.items():
+            prevus = (LIGNES if famille == "couches" else SEQUENCES) // paquet
+            res["nombre_de_paquets"][nom] = passage.constat([min(prevus, PAQUETS_MAX.get(nom, prevus)) * paquet],
+                                                            [res["bibliotheque"][nom]["sequences_faites"]])
+        a, b = (np.load(travail / f"{n}.npz") for n in (REFAIT, f"{REFAIT}_refait"))
+        res["refait"][REFAIT] = passage.constat(*(np.concatenate([d[k].ravel() for k in sorted(a.files)]) for d in (a, b)))
+        print(f"   {REFAIT} entraine deux fois : {res['refait'][REFAIT]['differentes']} poids ou scores differents", flush=True)
     for nom in SKLEARN:
         if nom in CHAINE_TOUJOURS:
             d, poids = lire(travail / f"{nom}.npz")

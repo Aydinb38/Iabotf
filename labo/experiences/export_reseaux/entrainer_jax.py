@@ -3,7 +3,8 @@
 Lance par q6_entrainement.py avec le Python de l'environnement a part (installer.sh) :
     env/bin/python entrainer_jax.py travail.json
 Le fichier travail.json donne : famille, dims, donnees (.npy : entrees deja normalisees en simple precision, une ligne par bougie), cible (.npy),
-nombre de sequences, taille de paquet, pas d'apprentissage, graine, duree maximale, fichier de sortie (.npz), processeurs a utiliser.
+nombre de sequences, taille de paquet, pas d'apprentissage, graine, nombre maximal de paquets, fichier de sortie (.npz), processeurs a utiliser.
+L'entrainement s'arrete a un nombre de paquets fixe d'avance, jamais sur une duree : une machine chargee donne les memes poids, plus tard.
 Les formules sont celles de boucles.py ; c'est la boucle portable, jamais ce programme, qui donnera les scores ensuite.
 """
 import json
@@ -147,8 +148,8 @@ def main():
     p, o = depart()
     pertes, faits = [], 0
     t0 = time.perf_counter()
-    while faits < len(paquets) and time.perf_counter() - t0 < g["duree_max_s"]:
-        p, o, v = etape(p, o, paquets[faits])
+    for i in paquets[:g["paquets_max"]]:
+        p, o, v = etape(p, o, i)
         pertes.append(float(v))                            # attend la fin de l'etape
         faits += 1
     duree = time.perf_counter() - t0
