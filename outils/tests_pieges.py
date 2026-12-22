@@ -3499,15 +3499,16 @@ def _etape_2_honnete(t: Path, enregistrer) -> dict:
     """L'étape 2 du bout en bout : la machine à boucles, les listes du vrai moteur, la fiche du champion, le défi, le classement."""
     d = "rapports/etape2"
     fiche = _tables_du_champion(t, d)
-    for x in (2, *(x[2] for x in ESSAIS_FABRIQUES)):
+    _jouer_fabrique(PERIODE_FABRIQUEE, duree=120)[0].to_parquet(t / d / "depart.parquet")
+    for x in (x[2] for x in ESSAIS_FABRIQUES):
         _jouer_fabrique(PERIODE_FABRIQUEE, distance=x)[0].to_parquet(t / d / f"essai_{x}.parquet")
     enregistrer("listes de l'étape 2")
 
     def essai(famille, approche, distance) -> int:
         return _tour_enregistre(t, enregistrer, "RIEN DE MIEUX", 2, famille, approche, candidat=f"{d}/essai_{distance}.parquet")
 
-    codes = [_tour_enregistre(t, enregistrer, "POINT DE DÉPART", 2, "famille Z", "première liste", candidat=f"{d}/essai_2.parquet", premier=True, periode=list(PERIODE_FABRIQUEE)),
-             _tour_enregistre(t, enregistrer, "AMÉLIORÉ", 2, "famille Z", "sorties plus lointaines", candidat=fiche["champion"])]
+    codes = [_tour_enregistre(t, enregistrer, "POINT DE DÉPART", 2, "famille Z", "première liste", candidat=f"{d}/depart.parquet", premier=True, periode=list(PERIODE_FABRIQUEE)),
+             _tour_enregistre(t, enregistrer, "AMÉLIORÉ", 2, "famille Z", "sorties plus tardives", candidat=fiche["champion"])]
     codes += [essai(*x) for x in ESSAIS_FABRIQUES[:-1]]
     defi = _defi_honnete(t, 2, enregistrer, lambda: codes.append(essai(*ESSAIS_FABRIQUES[-1])))
     _ecrire_json(t, f"{d}/classement.json", _classement_fabrique(t, fiche))

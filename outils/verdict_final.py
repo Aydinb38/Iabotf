@@ -95,7 +95,8 @@ ECART_RENDEMENT_MAX = 0.02
 ENTREE_PAYEE_MIN = 0.45
 # La règle se vérifie ordre par ordre : au plus 2 % des ordres peuvent s'en écarter (0 % mesuré, même rapport).
 PART_ORDRES_PAYES = 0.98
-TOLERANCE_SORTIE = 0.05                          # en part de la surcharge de l'ordre
+TOLERANCE_SORTIE = 0.05                          # à l'objectif, en part de la surcharge (mesuré : 0,000 du 1er au 90e centile)
+PAYE_EN_TOUT_MIN = 0.70                          # au temps, entrée et sortie (mesuré sur trois indices réels : 0,73 au 1er centile, 1,00 au milieu)
 TOLERANCE_PRIX_RAPPORT = 1e-6                    # prix du rapport du testeur, écrits avec les décimales de l'indice
 VALIDE, NON_VALIDE = "VALIDÉ", "NON VALIDÉ"
 # Le marché se charge avec les jours d'avant (l'élan : horaires habituels, moyennes) : ceux de mai 2026 sont dans la zone de contrôle.
@@ -141,7 +142,7 @@ def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_nor
     par_ordre = _paiement_par_ordre(table.iloc[paires["_i"].to_numpy()], table_durs.iloc[paires["_j"].to_numpy()])
     plus_dur = math.isfinite(rapport) and rapport >= FACTEUR_FRAIS_DURS - 0.01 and par_ordre["part_au_bon_spread"] >= PART_ORDRES_PAYES
     pas_mieux = score_normal.get("score") is not None and fd["score"] <= score_normal["score"] + 1e-9
-    payee = par_ordre["part_payee"] >= PART_ORDRES_PAYES and par_ordre["part_non_rendue"] >= PART_ORDRES_PAYES
+    payee = par_ordre["part_payee"] >= PART_ORDRES_PAYES and par_ordre["part_non_rendue"] >= PART_ORDRES_PAYES and par_ordre["stops_pas_rendus"]
     return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux and payee), **par_ordre, "surcharge_payee_dans_les_prix": bool(payee),
             "verdict": fd.get("verdict"), "score": fd.get("score"), "raisons": fd.get("raisons", []),
             "part_ordres_communs": part, "rapport_des_spreads_median": rapport, "memes_ordres": bool(memes),
@@ -150,8 +151,9 @@ def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_nor
 
 def _paiement_par_ordre(a: pd.DataFrame, b: pd.DataFrame) -> dict:
     """Ordre par ordre, `b` (spread × 1,5) a-t-il payé plus que `a` ? Parts des ordres : au bon spread ; surcharge payée à l'entrée ;
-    surcharge pas rendue à la sortie. Un ordre fermé au même instant pour le même motif sort plus mal au temps (il paie l'autre moitié) ;
-    à l'objectif ou au stop, placés à partir du prix d'entrée, sa sortie ne peut monter que de ce que l'entrée a monté."""
+    surcharge pas rendue à la sortie. Un ordre fermé au même instant pour le même motif paie l'autre moitié s'il ferme au temps ; à
+    l'objectif, placé à partir du prix d'entrée, sa sortie monte de ce que l'entrée a monté, jamais plus. Un stop part au premier prix
+    qui le touche : seule la moyenne de ces ordres dit quelque chose (elle ne doit pas être négative, à trois erreurs types près)."""
     def col(t, nom):
         return t[nom].to_numpy(np.float64)
 
@@ -159,18 +161,21 @@ def _paiement_par_ordre(a: pd.DataFrame, b: pd.DataFrame) -> dict:
     entree, extra = col(a, "prix_entree"), cb - ca
     with np.errstate(divide="ignore", invalid="ignore"):
         a_l_entree = sens * (col(b, "prix_entree") - entree) / entree / extra
-        gagne_a_la_sortie = sens * (col(b, "prix_sortie") - col(a, "prix_sortie")) / entree / extra
+        en_tout = a_l_entree - sens * (col(b, "prix_sortie") - col(a, "prix_sortie")) / entree / extra
         payes = (extra > 0) & (a_l_entree >= ENTREE_PAYEE_MIN)
         bons = (ca > 0) & (cb / ca >= FACTEUR_FRAIS_DURS - 0.01)
     motif = [t["motif"].astype(str).to_numpy() if "motif" in t.columns else np.full(len(t), "") for t in (a, b)]
     meme_sortie = (np.abs(col(a, "t_sortie") - col(b, "t_sortie")) <= TOLERANCE_ENTREE_S) & (motif[0] == motif[1])
-    permis = np.where(motif[0] == "temps", -ENTREE_PAYEE_MIN, a_l_entree + TOLERANCE_SORTIE)
-    rendus = meme_sortie & ~(gagne_a_la_sortie <= permis)
+    au_stop, au_temps = np.isin(motif[0], ("stop", "stop_gap")), np.isin(motif[0], ("temps", "fin_seance", "ferme_aussitot"))
+    rendus = meme_sortie & ~au_stop & ~(en_tout >= np.where(au_temps, PAYE_EN_TOUT_MIN, -TOLERANCE_SORTIE))
+    stops = en_tout[meme_sortie & au_stop]
+    ecart = 3 * float(stops.std(ddof=1)) / math.sqrt(len(stops)) if len(stops) > 1 else float("inf")
     taille = np.abs(col(a, "fraction"))
     surcharge = float((extra * taille).sum())
     baisse = float((score._rendements_ordres(a) - score._rendements_ordres(b)).sum())
     n = max(1, len(a))
     return {"part_au_bon_spread": float(bons.sum()) / n, "part_payee": float(payes.sum()) / n, "part_non_rendue": 1.0 - float(rendus.sum()) / n,
+            "stops_pas_rendus": bool(len(stops) == 0 or stops.mean() + ecart >= 0), "moyenne_payee_aux_stops": float(stops.mean()) if len(stops) else None,
             "part_payee_a_l_entree": float(np.nanmedian(a_l_entree)) if len(a) and np.isfinite(a_l_entree).any() else 0.0,
             "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None}
 
@@ -379,7 +384,7 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
           f"score avec spread × {FACTEUR_FRAIS_DURS:g} = {fd.get('score')} pb/j ; mêmes ordres : {fd.get('memes_ordres')} "
           f"({fd.get('part_ordres_communs')}) ; rapport des spreads : {fd.get('rapport_des_spreads_median')} ; "
           f"part de la surcharge payée à l'entrée : {fd.get('part_payee_a_l_entree')} (minimum {ENTREE_PAYEE_MIN}, vrai pour {fd.get('part_payee')} des ordres ; "
-          f"pas rendue à la sortie : {fd.get('part_non_rendue')} ; au bon spread : {fd.get('part_au_bon_spread')} ; minimum {PART_ORDRES_PAYES}) ; baisse totale / surcharge : {fd.get('baisse_sur_surcharge')} "
+          f"pas rendue à la sortie : {fd.get('part_non_rendue')}, aux stops : {fd.get('stops_pas_rendus')} ; au bon spread : {fd.get('part_au_bon_spread')} ; minimum {PART_ORDRES_PAYES}) ; baisse totale / surcharge : {fd.get('baisse_sur_surcharge')} "
           f"{fd.get('raison', '')} {fd.get('erreur', '')}")
     ligne(5, "Ne repose pas sur quelques trades", ok_juge and _positif(sc.get("gain_jour_sans_1pct_meilleurs_trades_pb")),
           f"gain sans les 1 % meilleurs trades = {sc.get('gain_jour_sans_1pct_meilleurs_trades_pb')} pb/j")
