@@ -1,0 +1,15 @@
+{
+  "_note": "Taux de change indicatifs, relevés une fois (Twelve Data, 2026-12-22 vers 06:45 UTC). Ils servent seulement à juger la compatibilité de chaque indice avec un capital de 2 000 USD (étape 2). Le robot, lui, lit toujours les valeurs du compte dans MetaTrader 5.",
+  "source": "Twelve Data, prix au comptant",
+  "releve_le": "2026-12-22",
+  "usd_par_unite": {
+    "USD": 1.0,
+    "EUR": 1.06801,
+    "GBP": 1.27504,
+    "AUD": 0.64851,
+    "JPY": 0.0061877,
+    "HKD": 0.127656,
+    "CAD": 0.695986
+  },
+  "cotations": {"EUR/USD": 1.06801, "GBP/USD": 1.27504, "AUD/USD": 0.64851, "USD/JPY": 161.61182, "USD/HKD": 7.83355, "USD/CAD": 1.43681}
+}
