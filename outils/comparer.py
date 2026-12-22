@@ -31,6 +31,8 @@
   déclaré (`regard_controle=(étape, motif)`), inscrit au registre.
 * Un candidat qui ne peut pas être comparé (refusé, trop court, trop peu de journées différentes) est quand même inscrit
   au compteur des essais. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
+* L'étape est celle du tour de boucle ouvert, lue dans le journal des boucles : un autre numéro est remplacé par le bon
+  (champ `etape` du résultat), et refusé si aucun tour ne permet de trancher.
 
 Ce que ce juge ne peut pas voir dans une liste d'ordres : si les journées jugées ont servi à régler le candidat.
 Les tables doivent venir de la marche en avant (hors échantillon) ; la zone de contrôle, puis la zone scellée,
@@ -80,25 +82,34 @@ def _resume(s: dict) -> dict:
     return {k: s.get(k) for k in RESUME}
 
 
-def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict) -> None:
+def _empreinte(tr) -> str | None:
+    """Empreinte d'une table ; None si ce n'en est pas une (le juge du score dira pourquoi)."""
+    try:
+        return score.empreinte_table(tr)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
+def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | None = None) -> None:
     """Un candidat jugé mais pas comparé reste un essai (§6 : tous les essais sont comptés)."""
     try:
         essais.noter(etape, "outils/comparer.py (candidat non comparé)", 1, sharpes=sc.get("sharpe_jour"), jours=sc.get("n_jours"),
-                     empreinte=score.empreinte_table(tr), genre="score")
+                     empreinte=score.empreinte_table(tr), genre="score", tour=tour)
     except (AttributeError, TypeError):              # pas une table : rien à compter
         pass
 
 
 def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etape: int,
              tr_reference: pd.DataFrame | None = None, score_officiel: float | None = None,
-             regard_controle: tuple | None = None) -> dict:
+             regard_controle: tuple | None = None, tour: int | None = None) -> dict:
     """Renvoie la décision ('candidat', 'champion' ou 'indeterminee') et toutes les mesures.
 
     periode : celle du juge du score (début, fin) ; etape : étape du projet (1 à 11), pour le compteur des essais ;
     tr_reference : liste d'ordres du dernier champion couronné par une vraie hausse du score (à donner dès que le
     champion en place a gagné au départage) ; score_officiel : le score officiel gardé par la machine à boucles, s'il
     est plus bas que celui de la référence. Sans l'un ni l'autre, le score officiel est celui du champion.
-    regard_controle : (étape, motif) si la période touche la zone de contrôle."""
+    regard_controle : (étape, motif) si la période touche la zone de contrôle ; tour : le tour de boucle ouvert, quand
+    la machine à boucles appelle le juge."""
     res: dict = {"juge": "outils/comparer.py", "etape": etape,
                  "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                  "candidat": None, "champion": None, "reculs": [], "par_departage": False,
@@ -109,7 +120,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         return res
 
     try:
-        etape = res["etape"] = essais.etape_valide(etape)
+        etape = res["etape"] = essais.etape_du_tour(etape, tour, _empreinte(tr_candidat), _empreinte(tr_champion))[0]
         essais.lire()
         annonce = None if score_officiel is None else float(score_officiel)
         if annonce is not None and not np.isfinite(annonce):
@@ -120,35 +131,35 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
     sh = score.calculer(tr_champion, periode, detail=True, regard_controle=regard_controle)
     res.update({"candidat": _resume(sc), "champion": _resume(sh)})
     if sh.get("verdict") != "OK":
-        _inscrire_non_compare(etape, tr_candidat, sc)
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("indeterminee", "champion refusé par le juge du score : aucune comparaison possible", sh.get("raisons", []))
     if scelle.zone_de_jour(int(sh["_jours"][-1])) == "scelle":
-        _inscrire_non_compare(etape, tr_candidat, sc)
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("indeterminee", "les données scellées ne servent jamais à choisir entre deux versions")
     officiels = [sh["score"]] if tr_reference is None and annonce is None else [] if annonce is None else [annonce]
     if tr_reference is not None:
         sr = score.calculer(tr_reference, periode, regard_controle=regard_controle)
         if sr.get("verdict") != "OK":
-            _inscrire_non_compare(etape, tr_candidat, sc)
+            _inscrire_non_compare(etape, tr_candidat, sc, tour)
             return rendre("indeterminee", "champion de référence refusé par le juge du score : score officiel inconnu", sr.get("raisons", []))
         officiels.append(sr["score"])
     officiel, barre = min(officiels), max(officiels)      # on annonce le plus bas, on exige le plus haut
     res.update({"score_officiel_avant": officiel, "score_officiel": officiel})
     if sc.get("verdict") != "OK":
-        _inscrire_non_compare(etape, tr_candidat, sc)
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("champion", "candidat refusé par le juge du score", sc.get("raisons", []))
     if not np.array_equal(sc["_jours"], sh["_jours"]):
-        _inscrire_non_compare(etape, tr_candidat, sc)
+        _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("indeterminee", "les deux tables ne couvrent pas les mêmes journées")
     n_diff = int((sc["_gains"] != sh["_gains"]).sum())
     res["n_jours_differents"] = n_diff
     if n_diff < JOURS_DIFFERENTS_MIN:
         if sc["empreinte_table"] != sh["empreinte_table"]:
-            _inscrire_non_compare(etape, tr_candidat, sc)
+            _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("champion", f"trop peu de journées différentes ({n_diff}, minimum {JOURS_DIFFERENTS_MIN}) : "
                                   f"rien ne peut être conclu")
     place = essais.enregistrer_comparaison(etape, sc["empreinte_table"], sh["empreinte_table"], sharpe=sc.get("sharpe_jour"),
-                                           jours=sc.get("n_jours"))
+                                           jours=sc.get("n_jours"), tour=tour)
     # deux tests par comparaison (score, puis départage) : chacun reçoit la moitié du risque d'erreur
     commun = dict(rang=place["rang"], variantes=place["variantes"], niveau=NIVEAU_PAR_TEST)
     cmp_ = stats.comparaison_appariee(sc["_croissances"], sh["_croissances"], **commun)
