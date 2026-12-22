@@ -1,16 +1,16 @@
-# La synthèse des idées de l'étape 3 : 240 fiches rangées en 289 hypothèses
+# La synthèse des idées de l'étape 3 : 239 fiches rangées en 288 hypothèses
 
-Missions : `mission_synthese_idees.md`, puis `mission_synthese_complement.md` (dernière section : « Passe de complément »). Catalogue : `docs/recherche/catalogue_etape3.json`. Réserve d'idées : `docs/IDEES.md`. Synthèse lisible : `docs/recherche/SYNTHESE.md`.
+Missions : `mission_synthese_idees.md`, puis `mission_synthese_complement.md` (deux dernières sections : « Passe de complément » et ce qui suit sa vérification). Catalogue : `docs/recherche/catalogue_etape3.json`. Réserve d'idées : `docs/IDEES.md`. Synthèse lisible : `docs/recherche/SYNTHESE.md`.
 Commande qui contrôle le catalogue : `python3 -m labo.experiences.catalogue.verifier` (rend 0 : « catalogue entier et cohérent »).
 Aucune recherche web, aucune donnée de marché, aucun calcul de gain. Les chiffres sont ceux que les sources annoncent. **Aucun essai n'a été dépensé.**
 
 ## Conclusion
 
-- La recherche a gardé 258 fiches ; 18 sont retirées, leur source n'étant pas permise (D134). Les 240 en place sont toutes rangées : 220 testables, 20 non testables.
-- Elles donnent 289 hypothèses. 8 ont un gain attendu « élevé », 51 « moyen », 230 « faible ».
+- La recherche a gardé 258 fiches ; 19 sont retirées, leur source n'étant pas permise (D134, et N233 par la même règle). Les 239 en place sont toutes rangées : 219 testables, 20 non testables.
+- Elles donnent 288 hypothèses. 8 ont un gain attendu « élevé », 51 « moyen », 229 « faible ».
 - **Aucune n'est prouvée pour nous.** « Élevé » veut dire : plusieurs occasions par jour et un gain net annoncé par une source. Les huit ont toutes une forte réserve, et trois sont des idées de modèle (étape 4), pas des occasions de l'étape 3. Aucune n'est à la fois « élevé » et à coût faible.
 - Le midi européen, l'heure après la clôture hors États-Unis et la soirée du GER40 restent presque vides.
-- Une vérification indépendante a relevé 118 défauts : 117 repris, 1 écarté (dernière section). Les comptes des sections 2 à 5 sont ceux d'après la passe de complément.
+- Une vérification indépendante a relevé 118 défauts : 117 repris, 1 écarté. Une seconde, sur la passe de complément, en a relevé 4, tous repris (dernière section). Les comptes des sections 2 à 5 sont ceux d'après la passe de complément.
 - La recherche s'est arrêtée au tour 23 sur sa règle d'épuisement. Ce n'est pas une preuve qu'il ne reste rien : les deux derniers tours étaient petits et quatorze angles n'ont pas été repris (section 7 de la synthèse).
 
 ## 1. Ce qui a été fait
@@ -27,21 +27,21 @@ Non lu en détail : la liste « Sources non lues ou lues trop peu » de la secti
 
 | Mesure | Nombre |
 |---|---|
-| Fiches | 240 en place, dont 220 testables ; 18 retirées |
-| Hypothèses | 289, dont 2 sur des lignes existantes (EXT-1, FIN-1) |
-| Par étape | 3 : 233 ; 4 : 36 ; 5 : 12 ; 6 : 2 ; 7 : 6 |
-| Gain attendu | élevé 8, moyen 51, faible 230 |
-| Coût | faible 45, moyen 198, élevé 46 |
-| Variables nommées | 639 : 66 dans la table du socle, 62 avec une primitive existante seulement, 511 à écrire ou sans donnée |
+| Fiches | 239 en place, dont 219 testables ; 19 retirées |
+| Hypothèses | 288, dont 2 sur des lignes existantes (EXT-1, FIN-1) |
+| Par étape | 3 : 233 ; 4 : 35 ; 5 : 12 ; 6 : 2 ; 7 : 6 |
+| Gain attendu | élevé 8, moyen 51, faible 229 |
+| Coût | faible 45, moyen 197, élevé 46 |
+| Variables nommées | 638 : 66 dans la table du socle, 62 avec une primitive existante seulement, 510 à écrire ou sans donnée |
 
 | Gain attendu | Coût faible | Coût moyen | Coût élevé |
 |---|---|---|---|
 | Élevé | 0 | 8 | 0 |
 | Moyen | 6 | 43 | 2 |
-| Faible | 39 | 147 | 44 |
+| Faible | 39 | 146 | 44 |
 
-Fréquence des hypothèses : 62 à plusieurs occasions par jour, 102 à une par jour, 125 rares.
-Preuve annoncée par les fiches : brute 107, sans chiffre 57, nette 35, nette hors échantillon 25, échec annoncé 16.
+Fréquence des hypothèses : 62 à plusieurs occasions par jour, 101 à une par jour, 125 rares.
+Preuve annoncée par les fiches : brute 106, sans chiffre 57, nette 35, nette hors échantillon 25, échec annoncé 16.
 Règles de fréquence, de gain et de coût, et exceptions voulues : section 2 de la synthèse, « Complément : le catalogue de l'étape 3 ».
 
 ## 3. Les 20 fiches non testables (hors fiches retirées)
@@ -69,7 +69,7 @@ Règles de fréquence, de gain et de coût, et exceptions voulues : section 2 de
 | Ouverture et matin de l'Europe | 63 | 4 |
 | Midi européen | 46 | 9 |
 | Ouverture et matin des États-Unis | 130 | 12 |
-| Après-midi des États-Unis | 87 | 11 |
+| Après-midi des États-Unis | 86 | 11 |
 | Clôture | 41 | 5 |
 | Après clôture | 13 | 2 |
 | Toutes les heures | 71 | 43 |
@@ -79,7 +79,7 @@ Les 9 hypothèses fréquentes du midi européen trompent un peu. Sept débordent
 **Familles**
 
 - Aucune hypothèse à plusieurs occasions par jour : ouvertures (25 hypothèses), zone de bruit (1), gaps (8), calendrier et annonces (28), flux et options (4), nouvelles et chocs (8).
-- Une seule : régimes (13), garde-fous (8). Deux : faux départ et prise de liquidité (8), saisonnalité (25).
+- Une seule : régimes (12), garde-fous (8). Deux : faux départ et prise de liquidité (8), saisonnalité (25).
 - Aucune au-dessus de « faible » : gaps, ticks (5), calendrier, flux, nouvelles, et par construction garde-fous et témoins négatifs.
 - **Indices** : NETH25 et E35 ne sont nommés que par 3 hypothèses, AUS200 par 4, CHINAH par 6, EUSTX50 par 8, hors hypothèses « tous indices ».
 
@@ -108,8 +108,8 @@ Ordre : gain attendu, puis coût, puis étape. Le détail des réglages est dans
 - **Fréquences jugées.** Quand la fiche ne donne aucun chiffre, la fréquence est une estimation « à compter » : le premier comptage sur nos ticks peut déplacer des hypothèses d'un rang.
 - **Noms du socle.** 12 noms cités dans `variables_socle` (`n_haut_sp`, `n_bas_sp`, `n_clot_sp`, `n_haut_jour`, `n_bas_jour`, `n_haut_nuit`, `n_bas_nuit`, `n_haut_seance`, `n_bas_seance`, `n_ouv_seance`, `u15`, `u45`) sont des lignes internes de la table : des prix ou des unités, pas des variables données au modèle. Ils servent à écrire une règle, pas à nourrir un modèle.
 - **SAI-9** (N169) peut être impossible l'hiver : pause de 12:00 à 14:00 à Hong Kong (échec 1347). À vérifier dans MT5.
-- **18 fiches retirées** (décision D134) : 17 d'un site qui refuse les robots de lecture, et N108. Voir « Passe de complément ».
-- **Compte des essais.** 289 hypothèses mesurées ensemble donneront des gagnants par hasard. Tous les réglages essayés se comptent.
+- **19 fiches retirées** : 17 d'un site qui refuse les robots de lecture (D134), N108 (D134) et N233 (même règle). Voir « Passe de complément ».
+- **Compte des essais.** 288 hypothèses mesurées ensemble donneront des gagnants par hasard. Tous les réglages essayés se comptent.
 - **Signature des messages de commit.** Ils portent les deux lignes d'attribution que l'outil de travail demande, comme ceux d'avant cette mission. Si le propriétaire n'en veut pas, c'est à lui de le décider pour toute la branche.
 
 ## Après la vérification
@@ -262,14 +262,17 @@ Mission : `mission_synthese_complement.md`. Aucune page web ouverte, aucune donn
 
 ### Les sources interdites
 
-Dans `docs/recherche/sources/complement_etape3.md`, 42 lignes de la table des sources, soit 59 identifiants :
+Dans `docs/recherche/sources/complement_etape3.md`, 47 lignes de la table des sources, soit 64 identifiants (42 et 59 avant la vérification) :
 
 - **Site `sywbdt.substack.com`**, dont le fichier robots.txt refuse les robots (37 lignes, 54 identifiants) : FABRICATION_PRIX-T16-13 ; OUVERTURES-T17-10 ; OUVERTURES-T3-1 à T3-12 et T3-31 ; OUVERTURES-T5-3 à T5-15 ; OUVERTURES-T6-38 ; PRATIQUE-T3-3 ; PRATIQUE-T5-1 à T5-14, T5-18 et T5-22 ; VWAP_EXCES-T3-1, T3-3 à T3-8 et T3-15.
 - **Recherche poursuivie malgré un message de limite, au tour 6** (5 lignes, 5 identifiants) : SAISONNALITE_REGIMES-T6-1 à T6-5.
+- **Pages trouvées par ces mêmes recherches, puis lues aux tours 8 et 10** (5 lignes, 5 identifiants ; ajoutées après la vérification) : SAISONNALITE_REGIMES-T8-1 et T10-1 à T10-4.
 
 Cherchées aussi ailleurs : aucune de ces adresses n'est dans les 8 fichiers de la première bibliographie. Dans le reste de `docs/`, seuls `A_FAIRE_PAR_MOI.md` (point 8), `DECISIONS.md` (D134) et `ETAT.md` parlent de ce retrait, sans contenu de source.
 
 ### Ce qui a été retiré
+
+La liste ci-dessous est celle de D134. La vérification y a ajouté N233, REG-14, la variable `rang_matin`, l'échec 1167 et deux notes (dernière section).
 
 - **18 fiches** : N011, N012, N013, N014, N016, N017, N018, N021, N022, N023, N024, N025, N026, N027, N029, N050, N108, N121. Toutes n'avaient que des sources interdites.
 - **21 hypothèses**, toutes à l'étape 3 et à gain « faible » : OUV-8, GAP-4, OUV-16, EXT-20, EXT-22, AVR-5, AVR-7, AVR-8, AVR-9, AVR-10, AVR-11, AVR-12, NEG-12, ANN-5, ANN-6, ANN-7, ANN-8, ANN-9, ANN-10, ANN-25, ANN-26. Aucune hypothèse mêlée : chacune ne citait que des fiches retirées.
@@ -301,16 +304,18 @@ Les deux fiches de la reprise, **toutes deux très faiblement prouvées** :
 
 ### Comptes avant et après
 
+Les retraits décidés après la vérification sont compris.
+
 | Mesure | Avant | Retrait | Ajout | Après |
 |---|---|---|---|---|
-| Fiches en place | 256 | −18 | +2 | 240 |
-| Fiches testables | 235 | −17 | +2 | 220 |
-| Hypothèses | 308 | −21 | +2 | 289 |
-| Gain faible (élevé 8 et moyen 51 inchangés) | 249 | −21 | +2 | 230 |
-| Coût faible / moyen / élevé | 47 / 208 / 53 | −2 / −11 / −8 | 0 / +1 / +1 | 45 / 198 / 46 |
-| Variables | 664 | −28 | +3 | 639 |
-| Échecs en place | 1 470 | −12 | +64 | 1 522 |
-| Lignes de `docs/IDEES.md` | 370 | −21 | +2 | 351 |
+| Fiches en place | 256 | −19 | +2 | 239 |
+| Fiches testables | 235 | −18 | +2 | 219 |
+| Hypothèses | 308 | −22 | +2 | 288 |
+| Gain faible (élevé 8 et moyen 51 inchangés) | 249 | −22 | +2 | 229 |
+| Coût faible / moyen / élevé | 47 / 208 / 53 | −2 / −12 / −8 | 0 / +1 / +1 | 45 / 197 / 46 |
+| Variables | 664 | −29 | +3 | 638 |
+| Échecs en place | 1 470 | −13 | +64 | 1 521 |
+| Lignes de `docs/IDEES.md` | 370 | −22 | +2 | 350 |
 
 ### Les preuves
 
@@ -362,19 +367,19 @@ L'historique git garde les anciennes versions : **il n'est pas réécrit**.
 19. ligne des retraits absente
 20. identifiant retire deux fois dans la liste
 
-**3. `ecrire_idees.py`.** Depuis `docs/IDEES.md` d'avant la passe, il donne le fichier du dépôt ; relancé, il ne change rien. 21 lignes sorties, 2 ajoutées, aucune autre cellule changée. Avec un résultat ou une leçon rempli sur une ligne retirée, il refuse et n'écrit rien (les deux cas essayés).
+**3. `ecrire_idees.py`.** Depuis `docs/IDEES.md` d'avant la passe, il donne le fichier du dépôt ; relancé, il ne change rien. 22 lignes sorties, 2 ajoutées, aucune autre cellule changée. Avec un résultat ou une leçon rempli sur une ligne retirée, il refuse et n'écrit rien (les deux cas essayés).
 
 **4. Fin.**
 
 ```
 $ python3 labo/experiences/catalogue/verifier.py
-fiches : 258, dont retirees 18 (D134), testables 220 ; hypotheses retirees : 21
-hypotheses : 289, dont lignes existantes 2 ; variables : 639, dont dans la table 66, avec une primitive existante seulement 62
+fiches : 258, dont retirees 19 (D134), testables 219 ; hypotheses retirees : 22
+hypotheses : 288, dont lignes existantes 2 ; variables : 638, dont dans la table 66, avec une primitive existante seulement 62
 […]
 catalogue entier et coherent          (code de sortie 0)
 
 $ python3 labo/experiences/catalogue/ecrire_idees.py
-IDEES.md : 351 idees, dont 287 du catalogue ; rien a changer
+IDEES.md : 350 idees, dont 286 du catalogue ; rien a changer
 ```
 
 ### Les dix hypothèses au meilleur gain attendu pour leur coût
@@ -386,3 +391,49 @@ Elles ne changent pas : aucune hypothèse retirée ou ajoutée n'est au-dessus d
 - **Reprendre une idée retirée** : lire lui-même la page (adresses dans la table des sources du complément), puis le dire dans la conversation (`docs/A_FAIRE_PAR_MOI.md`, point 8). Elle aura alors un nouveau numéro de fiche.
 - **Pages voisines, non retirées** : d'autres sites publient des pages du même auteur que le blog refusé, ou de sa maison : podimo.com (VWAP_EXCES-T3-2, source de la fiche N053 et d'ANN-11, ANN-12) et mosaic.trade (VWAP_EXCES-T3-30, T10-11 et T10-12 ; échec 177). D134 vise un site, pas un auteur : elles restent. Au chef de projet de dire si cela lui convient.
 - **`docs/ETAT.md`** décrit encore 256 fiches et 308 hypothèses : ce fichier appartient au chef de projet et n'a pas été touché.
+
+## Après la vérification (passe de complément)
+
+Une vérification indépendante a relevé 4 défauts, aucun bloquant. **Les 4 sont repris.**
+
+| Défaut | Suite donnée |
+|---|---|
+| V1 : pages repérées au tour 6, puis lues plus tard | **Fondé, prouvé par le journal du chercheur.** N233, REG-14, `rang_matin`, l'échec 1167, 5 sources et 2 notes sont retirés |
+| V2 : une hypothèse retirée peut être effacée de la liste | `verifier.py` porte la liste fixe des 19 fiches et des 22 hypothèses retirées ; tout écart est une faute |
+| V3 : un ancien texte peut revenir dans un échec ou dans la table des sources | `verifier.py` exige la marque sur les 13 échecs et les 64 identifiants de source. Il refuse aussi un échec ou une fiche en place qui cite une source retirée, et toute autre page du site refusé |
+| V4 : une variable peut disparaître | `verifier.py` attend 638 variables (`NOMBRE_VARIABLES`) |
+
+### V1 : ce que dit le journal
+
+Journal du chercheur « heures, calendrier », tour 6, le 2026-12-22 (heures UTC). Seuls l'ordre des appels et les adresses ont été regardés, pas le contenu des pages. Script `ordre_tour6.py`.
+
+| Heure | Fait |
+|---|---|
+| 14:22:35 | La recherche web refuse : limite de 200 atteinte, « do not work around the limit » |
+| 14:23:22 à 14:23:24 | Le chercheur lance encore trois recherches par un autre moteur |
+| 14:23:25 | La réponse donne les adresses des quatre pages kenmacro.com de T10-1 à T10-4 |
+| 14:23:28 | La réponse donne l'adresse de github.com/thomas-quant/po3-research, source T8-1 de N233 |
+
+Avant 14:22:35, aucune réponse de ce journal ne contient ces adresses. Aucune autre note de la recherche ne les donne avant le tour 8. C'est la même origine que N108 : elles suivent donc la même règle. Ne pas les retirer aurait gardé le gain d'une limite contournée. Le coût est faible : REG-14 était un filtre à gain « faible ».
+
+**D134 ne nomme pas ces cinq sources.** La marque « (D134) » est reprise pour garder un seul format, mais c'est une extension de la décision : au chef de projet de l'inscrire dans `DECISIONS.md`. S'il préfère les garder, le commit « vérification V1 » est à part ; il faut aussi ôter N233, REG-14, 1167 et ces sources des listes de `verifier.py`, et y remettre 639 variables.
+
+**Preuve du retrait** (`preuve_v1.py`, même méthode que plus haut avec des suites de 5 mots) : 10 nombres propres et plus de 800 suites cherchés dans 42 fichiers. Aucun nombre retrouvé ; 3 suites, qui sont des intitulés de rubrique communs à presque toutes les fiches.
+
+### Contrôles vus en échec
+
+`abimer.py`, complété : les 20 fautes d'avant, puis une hypothèse effacée des deux listes, une fiche retirée inconnue, l'ancien texte remis dans chacun des 13 échecs, un échec vidé, chacune des 47 lignes de sources remise à son ancien texte puis ôtée, une page nouvelle du site refusé, un échec permis et une fiche en place qui citent une source retirée, une variable ôtée. Toutes sont vues ; le dépôt sain donne 0 faute.
+
+### Trouvé en cherchant ailleurs, non retiré
+
+Le même contrôle a été passé sur les 340 journaux de chercheurs et de seconds lecteurs (`apres_limite.py`). Une limite n'y est pas toujours dépassée : beaucoup de recherches étaient parties en même temps que celle qui a été refusée, et la base d'articles n'est pas un moteur web. Restent deux cas où un chercheur n'a plus cherché, mais a **ouvert des pages avec un lecteur tiers** après le message, qui le déconseille aussi :
+
+- heures creuses, tour 5 : 24 pages rendues. Sources HEURES_CREUSES-T5-1 à T5-4 et T5-7 à T5-13 ; échecs 823 à 826 et 829 ;
+- réfutations, tour 6 : 2 pages rendues. Sources REFUTATIONS-T6-A et T6-32 ; échec 795.
+
+Aucune fiche ni hypothèse n'en dépend. Ces pages ne viennent pas d'une recherche faite après le refus par un autre moteur : le cas n'est pas celui de N108. Elles restent, et le chef de projet peut en décider autrement.
+
+### À mettre à jour par le chef de projet
+
+- `docs/DECISIONS.md` : l'extension de D134 à N233, REG-14, l'échec 1167 et cinq sources.
+- `docs/A_FAIRE_PAR_MOI.md`, point 8 : il parle de 18 idées et de « 21 hypothèses sur 308 » ; c'est maintenant 19 idées et 22 hypothèses.
