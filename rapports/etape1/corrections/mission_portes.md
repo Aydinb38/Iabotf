@@ -89,6 +89,58 @@ statistiques_corrections_1.md T105, T107, T110, T112, statistiques_corrections_2
     précédente (N04), plateau fabriqué (N02), pièces MT5 d'une ligne (N203), période ou positions du rejeu différentes (N202, N208),
     `_constantes` (T204), témoins relus (T205), essais non inscrits (T206).
 
+## Compléments relevés pendant la vague 1 (font partie de ta mission ; les rapports des correcteurs donnent le détail)
+
+Rapports à lire en plus des six premiers : `silence.md` et `bis.md` s'ils sont présents dans `rapports/etape1/corrections/`.
+
+**Gardien du scellé (`scelle.md`)**
+- `verdict_final.py` inscrit son verdict par `scelle.inscrire_verdict(empreinte_table, verdict)` (le premier est définitif,
+  `scelle.VerdictRefuse` sinon) et rappelle d'enregistrer le registre dans git ; la porte 10 et `verifier_livraison.py` comparent
+  le verdict inscrit à la liste d'ordres gardée, au verdict recalculé et à l'empreinte du `.ex5`, et exigent que le registre du
+  scellé soit identique à sa dernière version enregistrée (`empreintes.tete_git`).
+- Toutes les portes : ligne non négociable « registres et journaux prolongent leurs versions de git » (`empreintes.prolonge_git`
+  sur le registre du scellé, le journal des boucles et le journal des essais), et `empreintes.verifier_donnees` (tailles seules
+  aux portes 2 à 9, complet aux portes 1, 10 et 11). La porte vide elle-même les caches (`empreintes.vider_caches`, refus si
+  `caches_truques`).
+- `verif_mt5.json` : la porte 1 vérifie l'empreinte des programmes de `outils/mt5/` lancés par le juge ; tu peux modifier
+  `outils/verif_mt5.py` pour qu'il les écrive dans son rapport (rien d'autre dans ce fichier).
+- Décision du chef de projet : le verdict final est lié à la première liste d'ordres inscrite. Un passage MT5 refait plus tard
+  par le propriétaire n'est jamais un nouveau verdict : il relève de la surveillance (`outils/analyser_demo.py`).
+
+**Compteur et boucles (`compteur.md`, `boucles.md`)**
+- Distinguer le score mesuré du score officiel après un départage (`score_officiel`, `score_mesure`) ; la porte recalcule le score
+  du champion et le compare à `score_mesure` du tour couronné.
+- Porte 1 : exiger dans `niveau_prudent.json` le niveau des séries courtes, le champ `pire_scenario_plus_deux_erreurs` et
+  l'empreinte de `outils/stats.py` ; ajouter `labo/mesures/niveau_prudent.py`, `labo/mesures/stop_cache.py` et
+  `labo/mesures/horaire_habituel.py` aux fichiers dont l'empreinte est gelée (tu peux modifier `outils/empreintes.py` pour cela
+  seulement : liste `JUGES`), puisque leurs rapports décident de réglages des juges.
+- Correction du nombre d'essais (S15) : `essais.nombre_variantes(etape)` ; le témoin reçoit `n_variantes` au moins égal au compteur.
+- Plateau : faux si un tour depuis le dernier progrès porte `progres_refuse_par_le_chercheur` ; ne compte ni les tours
+  `sans_candidat`/hors de portée ni le « POINT DE DÉPART ». Champion : tour du journal de même empreinte, comparaison refaite avec
+  les copies (`boucle._fichier_couronne`, `rapports/boucles/champions/`). Défi daté après le dernier « AMÉLIORÉ » ou « POINT DE
+  DÉPART ». Familles comptées avec `boucle.meme_nom`. Étape commencée avant que la précédente soit franchie : refus (dernier cas
+  de N03). `boucle.lire_journal` et `boucle.lire_etat` lèvent `ValueError` sur un fichier abîmé : la porte l'attrape et refuse.
+- Après la réunion des branches, G15 et G16 doivent être relancés (ils passent par `comparer` et `couronner`).
+
+**Moteur (`moteur.md`)**
+- `calibrage_moteur_trous.json` n'existe plus : retirer cette pièce. Le rapport de calibrage est en version 5 (`indice`,
+  `tolerance_indice_en_spreads`, `derive_en_spreads`, `tolerance_derive_en_spreads`) ; `verif_moteur` écrit le suffixe
+  `_silences` au lieu de `_trous`.
+- Rejeu au tick : la porte compare au manifeste du champion l'indice, la période, le scénario, le délai, le nombre de positions
+  et les empreintes (`sha256_decisions`, `sha256_champion`) du rapport, et relit `decisions_non_admises`, `limites_trop_tardives`,
+  `positions_simultanees_observees`, `mois_ticks_manquants`, `silences_imprevus_traverses`.
+
+**Pièces (`pieces.md`)**
+- La porte relance `temoin.juger_fichiers`, `causalite.juger_fichiers` et `stabilite.juger_fichiers(noter_regard=False)` avec les
+  entrées écrites dans leurs rapports et exige le même verdict ; même `sha256_decisions` dans le témoin, la causalité et le rejeu ;
+  période du champion partout (stabilité comprise) ; `n_coupes` ≥ 50 ; `n_variantes` ≥ compteur de l'étape ;
+  `controle.regard_inscrit` vrai ; liste de contrôle et listes des voisins parmi les fichiers relancés par `reproduire.py`.
+- `verdict_final.py` : exiger `tirages_du_juge` (fin de T205), supprimer ou borner `--sans-marche`, adopter le format des bornes
+  de `stabilite` (`{nom: {cote, raison}}`), traiter les frais durs (reste de T107).
+
+**Fichiers en plus dans ta liste** : `outils/verif_mt5.py` et `outils/empreintes.py`, pour les deux retouches dites ci-dessus
+seulement. Tout le reste des juges de la vague 1 reste hors de ta liste.
+
 ## Limites
 
 - Tu ne modifies pas les juges de la vague 1 (score, stats, comparer, essais, boucle, interdits, scellé, empreintes, témoin,

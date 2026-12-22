@@ -834,7 +834,8 @@ def _ordres_de(gains: np.ndarray, jours: np.ndarray) -> pd.DataFrame:
     n = gains.shape[0]
     pe = np.full(n, 20000.0)
     return pd.DataFrame({"t_entree": jours * 86400 + 15 * 3600, "t_sortie": jours * 86400 + 16 * 3600, "sens": 1, "prix_entree": pe,
-                         "prix_sortie": pe * (1.0 + gains), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe * 0.97, "sl_final": pe * 0.97})
+                         "prix_sortie": pe * (1.0 + gains), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe * 0.97, "sl_final": pe * 0.97,
+                         "motif": "temps", "cout_spread_frac": 4e-5})
 
 
 def _b_compteur(rng) -> None:
@@ -922,7 +923,7 @@ def _b_departage(rng) -> None:
                 te = jours * 86400 + 17 * 3600 + tour * 240
                 ajout = pd.DataFrame({"groupe": 10 ** 6 * (tour + 1) + np.arange(n), "t_entree": te, "t_sortie": te + 120, "sens": 1, "prix_entree": pe,
                                       "prix_sortie": pe + np.where(gagne, 2.0, -18.0), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe - 18.0,
-                                      "sl_final": pe - 18.0, "tp": pe + 2.0, "ouvert_fin": False, "motif": "objectif"})
+                                      "sl_final": pe - 18.0, "tp": pe + 2.0, "ouvert_fin": False, "motif": "objectif", "cout_spread_frac": 4e-5})
                 candidat = pd.concat([champion, ajout], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
                 r = comparer.comparer(candidat, champion, per, 3, tr_reference=reference)
                 if r["decision"] != "candidat":
@@ -952,7 +953,7 @@ def _b_departage(rng) -> None:
             te = j * 86400 + heure * 3600 + r_ * 600
             x = pd.DataFrame({"groupe": 10 ** 7 * heure + np.arange(j.shape[0]), "t_entree": te, "t_sortie": te + 300, "sens": 1, "prix_entree": pe,
                               "prix_sortie": pe + np.where(perd, -perte, gain), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": pe - perte,
-                              "sl_final": pe - perte, "tp": pe + gain, "ouvert_fin": False, "motif": "objectif"})
+                              "sl_final": pe - perte, "tp": pe + gain, "ouvert_fin": False, "motif": "objectif", "cout_spread_frac": 4e-5})
             return pd.concat([tr, x], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
 
         egal = plus(base, 3, 2.0, 45.0, fastes, 17)                               # +3 gagnants par jour, gain moyen à peine plus haut
@@ -2249,10 +2250,11 @@ def pieges_scelle() -> None:
             n = len(scelle.lire_registre()["regards_controle"])
             for bloc in rejouer_ticks._blocs(d, f):
                 elan = marche._debut_mois(*marche._decale(*marche._mois_de(acces._s(bloc["iso_a"])), -1))      # l'ancre de labo/marche.py
-                if acces._s(bloc["iso_b"]) > dc:
-                    scelle.verifier(elan, acces._s(bloc["iso_b"]), "marché", regard, indice=SYMBOLE, debut_utile_s=acces._s(bloc["iso_a"]))
-                if min(bloc["f_mois"], ds) > max(bloc["d"], dc):
-                    scelle.verifier(max(bloc["d"], dc), min(bloc["f_mois"], ds), "ticks", regard, indice=SYMBOLE, couche="ticks")
+                b_s = acces._s(rejouer_ticks._fin_de_bloc(bloc, f, rejouer_ticks.JOURS_DE_SUITE))    # le mois et sa suite, comme le rejeu
+                if b_s > dc:
+                    scelle.verifier(elan, b_s, "marché", regard, indice=SYMBOLE, debut_utile_s=acces._s(bloc["iso_a"]))
+                if min(b_s, ds) > max(bloc["d"], dc):
+                    scelle.verifier(max(bloc["d"], dc), min(b_s, ds), "ticks", regard, indice=SYMBOLE, couche="ticks")
             return len(scelle.lire_registre()["regards_controle"]) - n
 
         honnete = parcours("2025-12-01", "2026-06-01", (5, "rejeu", a))
@@ -2834,7 +2836,7 @@ def _f_departage() -> None:
             te = j * 86400 + heure * 3600 + r_ * 600
             x = pd.DataFrame({"groupe": 10 ** 7 * heure + np.arange(3 * n), "t_entree": te, "t_sortie": te + 300, "sens": 1, "prix_entree": 20000.0,
                               "prix_sortie": 20000.0 + np.where(perd, -perte, gain), "fraction": 1.0, "frais_frac": 0.0, "sl_initial": 20000.0 - perte,
-                              "sl_final": 20000.0 - perte, "tp": 20000.0 + gain, "ouvert_fin": False, "motif": "objectif"})
+                              "sl_final": 20000.0 - perte, "tp": 20000.0 + gain, "ouvert_fin": False, "motif": "objectif", "cout_spread_frac": 4e-5})
             return pd.concat([tr, x], ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
 
         egal = plus(base, 2.0, 45.0, fastes, 17)                                        # plus de gagnants, gain à peine plus haut
@@ -3911,7 +3913,7 @@ def pieges_interdits() -> None:
         return all(ok for ok, _ in res.values()), " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ — ' + d}" for nom, (ok, d) in res.items())
 
     # --- martingales
-    tr, per = table(600, 710, wr=0.97, tp=2.0, sl=10.0, par_jour=8)
+    tr, per = table(600, 710, wr=0.97, tp=2.0, sl=10.0, par_jour=5)          # 120 journées : au-dessus du minimum du score
     perd = perdants(tr)
     ok, detail = vus({f"taille × {k:g}": tr.assign(fraction=_suite_de_tailles(perd, k)) for k in (4.0, 2.0)}, per, "martingale")
     piege("J2 martingale d'une stratégie qui perd rarement (moins de 20 pertes)", ok and perd.sum() < 20
@@ -3986,7 +3988,8 @@ def pieges_interdits() -> None:
     ok, detail = vus({"12 ajouts × 10": ajouts(slice(0, None, 50), 10.0), "3 ajouts × 10": ajouts([10, 200, 400], 10.0),
                       "12 ajouts de taille 1": ajouts(slice(0, None, 50), 1.0)}, per, "moyenne à la baisse")
     piege("J10 moyenne à la baisse rare mais grosse : comptée en part de l'exposition", ok, detail)
-    trois = pd.concat([tr.assign(fraction=0.5)] * 3, ignore_index=True)
+    # trois morceaux de tailles différentes : des lignes strictement identiques seraient refusées par le score (« ordres répétés »)
+    trois = pd.concat([tr.assign(fraction=f) for f in (0.5, 0.3, 0.2)], ignore_index=True)
     seconde = ajouts(slice(None), 1.0, recul=-0.4, delai=1)              # second morceau une seconde plus tard, spread compris
     r1, r2, r3 = (score.calculer(t, per) for t in (tr, trois, seconde))
     piege("J11 un trade découpé en ordres simultanés n'est pas une grille (la colonne du spread est remplie)",
