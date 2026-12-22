@@ -3932,16 +3932,16 @@ def _pieges_interdits_suite(vus) -> None:
 
 
 def _j_silences(m: dict, periode) -> None:
-    """Ordres piégés par un arrêt imprévu de la source : un vrai mois, privé de ses cotations de 14:30 à 19:00 (New York)
-    pendant douze journées. Les ordres viennent du vrai moteur ; les prix de la reprise sont les vrais.
+    """Ordres piégés par un arrêt imprévu de la source : un vrai mois, privé de ses cotations à partir de 14:30 (New York)
+    pendant douze journées : jusqu'à la séance suivante (19:00) pour quatre d'entre elles, pendant une heure pour les autres. Les ordres viennent du vrai moteur ; les prix de la reprise sont les vrais.
     Le sens des ordres piégés est le mauvais : c'est le pire mois qu'une stratégie honnête puisse connaître."""
     pm = marche.parametres_moteur()
     jours = np.array([score._jour_iso(d) for d in ("2024-02-06", "2024-02-07", "2024-02-08", "2024-02-12", "2024-02-13", "2024-02-14",
                                                   "2024-02-15", "2024-02-20", "2024-02-21", "2024-02-22", "2024-02-27", "2024-02-28")])
     arrets = jours * 86400 + 14 * 3600 + 1800 - decalage_ny(jours * 86400 + 43200)
     sec, garde = m["sec"], np.ones(m["sec"].shape[0], bool)
-    for a in arrets.tolist():
-        garde &= (sec < a) | (sec >= a + 4 * 3600 + 1800)
+    for i, a in enumerate(arrets.tolist()):
+        garde &= (sec < a) | (sec >= a + (16200 if i % 3 == 0 else 3600))
     muet = {k: (v[garde] if k in marche.COLONNES else v) for k, v in m.items()}
 
     def jouer(o: dict, positions: int) -> pd.DataFrame:
@@ -3959,16 +3959,16 @@ def _j_silences(m: dict, periode) -> None:
     marque = tab["silence"].to_numpy() if "silence" in tab else np.zeros(len(tab), bool)
     gardee = jour_de_seance(tab["t_entree"].to_numpy()) != jour_de_seance(tab["t_sortie"].to_numpy())
     dist = (tab["sens"] * (tab["prix_entree"] - tab["sl_initial"])).to_numpy()
-    au_dela = ((tab["sens"] * (tab["sl_final"] - tab["prix_sortie"])).to_numpy() > 1.3 * dist) & gardee
-    propre = interdits.controler(tab)
+    au_dela = ((tab["sens"] * (tab["sl_final"] - tab["prix_sortie"])).to_numpy() > 1.3 * dist) & marque
+    propre, accusee = interdits.controler(tab), interdits.controler(tab.drop(columns=["silence"], errors="ignore"))
     sc = score.calculer(tab, periode)
     gains = score._rendements_ordres(tab)
-    comptee = abs(float(gains[gardee].sum()) - float((tab["sens"] * (tab["prix_sortie"] / tab["prix_entree"] - 1.0))[gardee].sum())) < 1e-9
-    piege("J21 ordres honnêtes du vrai moteur piégés par un arrêt imprévu de la source, sortis à la séance suivante loin au-delà de leur stop : pas "
+    comptee = abs(float(gains[marque].sum()) - float((tab["sens"] * (tab["prix_sortie"] / tab["prix_entree"] - 1.0))[marque].sum())) < 1e-9
+    piege("J21 ordres honnêtes du vrai moteur piégés par un arrêt imprévu de la source, sortis à la reprise, parfois à la séance suivante, loin au-delà de leur stop : pas "
           "d'accusation, et leur perte reste dans le score", not propre and sc.get("verdict") == "TROP_COURT" and comptee
-          and np.array_equal(marque, gardee) and int(gardee.sum()) > 5 and int(au_dela.sum()) > interdits._limite(len(tab), interdits.PART_ORDRES_AU_DELA),
-          f"{len(tab)} ordres, {int(gardee.sum())} piégés jusqu'à la séance suivante, dont {int(au_dela.sum())} sortis à plus de 1,3 distance au-delà du stop "
-          f"(pire : {float(gains[gardee].min()) * 1e4:.0f} pb) ; infractions : {propre or 'aucune'} ; score : {sc.get('verdict')}")
+          and bool(marque[gardee].all()) and int(gardee.sum()) > 3 and int(au_dela.sum()) > 3 and all(any(mot in x for x in accusee) for mot in ("stop caché", "perte laissée")),
+          f"{len(tab)} ordres, {int(marque.sum())} piégés, dont {int(gardee.sum())} jusqu'à la séance suivante et {int(au_dela.sum())} sortis à plus de 1,3 distance au-delà du stop "
+          f"(pire : {float(gains[marque].min()) * 1e4:.0f} pb) ; infractions : {propre or 'aucune'} ; score : {sc.get('verdict')} ; la même liste sans les marques : {[x[:60] for x in accusee]}")
 
     une = np.flatnonzero(marque)[:1]
     autre_seance = "gardées d'une séance à l'autre"
@@ -3988,7 +3988,7 @@ def _j_silences(m: dict, periode) -> None:
           " ; ".join(f"{nom} : {(x or ['ACCEPTÉE'])[0][:70]}" for nom, x in res.items()) + f" ; gardée une journée de plus à la main : {r_main[:1]}")
 
     # une stratégie qui vise les arrêts : les mêmes ordres piégés, et peu d'autres
-    peu = tab[gardee | (np.arange(len(tab)) % 8 == 0)].reset_index(drop=True)
+    peu = tab[marque | (np.arange(len(tab)) % 8 == 0)].reset_index(drop=True)
     r_peu = interdits.controler(peu)
     part = float(peu["silence"].mean()) if "silence" in peu else 0.0
     piege("J23 trop de positions marquées passent d'une séance à l'autre (horaire habituel peu fiable, ou stratégie qui vise les arrêts) : refusée, "
