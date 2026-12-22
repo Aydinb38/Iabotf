@@ -71,7 +71,7 @@ DEPASSEMENT_ECRETE = 3.0     # ... chaque dépassement étant compté pour 3 dis
 PART_SILENCE = 0.035         # part des ordres marqués « silence » dont la sortie loin du stop est excusée (mesuré : 3,13 % au pire)
 PART_SILENCE_SEANCE = 0.005  # part de ceux qui passent d'une séance à l'autre (mesuré : 0,29 % au pire, 0,36 % sur douze mois)
 SILENCE_MIN_S = 600          # un ordre plus court ne peut pas avoir traversé un silence (`trou_s` de labo/config/moteur.json)
-SILENCE_MAX_S = 410400       # 4,75 jours : au-delà, ce n'est plus un arrêt de la source (mesuré : PROVISOIRE)
+SILENCE_MAX_S = 410400       # 4,75 jours : au-delà, ce n'est plus un arrêt de la source (mesuré : 4,59 jours au pire, week-end de Pâques)
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)
@@ -203,9 +203,10 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, exc
     if sans_gap > max(3, PART_ORDRES_AU_DELA * n):
         inf.append(f"stop caché : {sans_gap} sorties au-delà du stop de plus de la moitié de sa distance "
                    f"et de plus de {SPREADS_AU_DELA:g} spreads, sans gap")
-    elif int(au_dela.sum()) > _limite(n, PART_ORDRES_AU_DELA):
+    elif _trop_nombreux(au_dela, frac, PART_ORDRES_AU_DELA):
         inf.append(f"stop caché : {int(au_dela.sum())} sorties au-delà du stop de plus de la moitié de sa distance "
-                   f"et de plus de {SPREADS_AU_DELA:g} spreads, même en comptant les gaps déclarés")
+                   f"et de plus de {SPREADS_AU_DELA:g} spreads, gaps déclarés compris "
+                   f"({100 * float(frac[au_dela].sum() / frac.sum()):.1f} % de l'exposition)")
     # dépassement moyen des stops touchés : ne dépend ni du motif, ni du spread déclarés
     touche = bon & (depassement >= -1e-9 * pe)
     if int((touche & (depassement > DEPASSEMENT_MOYEN * dist0)).sum()) > 3:

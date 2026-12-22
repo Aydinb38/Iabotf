@@ -4047,8 +4047,11 @@ def _j_marques_impossibles() -> None:
                         "9 gardées 30 jours": (garder(9, 30 * jour), "perte laissée"), "9 gardées 700 jours": (garder(9, 700 * jour), "perte laissée"),
                         "possible, 12 stops dépassés en 1 200 s": (cacher(12, 1200), None), "possible, 9 gardées 4,5 jours": (garder(9, 9 * jour // 2), None)})
     trou = marche.config()["trou_s"]
+    mesure = json.loads((RACINE / "rapports" / "etape1" / "horaire_habituel.json").read_text(encoding="utf-8"))["en_vigueur"]["7200"]
+    pire, plafond = mesure.get("plus_longue_traversee_s", {}).get("pire", 0), getattr(interdits, "SILENCE_MAX_S", 0)
     piege("J24 marque « silence » sur un ordre trop court pour traverser un silence, ou gardé plus longtemps qu'aucun arrêt mesuré : la marque n'excuse rien",
-          ok and getattr(interdits, "SILENCE_MIN_S", None) == trou, f"{detail} ; durée minimale du juge = trou_s de la configuration ({trou} s)")
+          ok and getattr(interdits, "SILENCE_MIN_S", None) == trou and pire <= plafond <= 1.05 * pire,
+          f"{detail} ; durée minimale : {trou} s, comme la configuration ; durée maximale : {plafond / 86400:.2f} jours, pire mesuré {pire / 86400:.2f}")
 
     def poussieres(t: pd.DataFrame) -> pd.DataFrame:
         """La même liste, noyée dans 9 000 ordres de 1 % de la taille."""
@@ -4057,6 +4060,7 @@ def _j_marques_impossibles() -> None:
     varie = np.exp(0.5 * np.random.default_rng(GRAINE + 902).normal(size=n))
     ok, detail = juger({"40 gardées et 9 000 poussières": (poussieres(garder(40, jour)), "vise ses arrêts"), "9 gardées de taille 20": (garder(9, jour, 20.0), "vise ses arrêts"),
                         "120 stops cachés et 9 000 poussières": (poussieres(cacher(120, 1200)), "stop caché"),
+                        "30 stops cachés non marqués et 9 000 poussières": (poussieres(cacher(30, 600)).assign(silence=False), "stop caché"),
                         "honnête, 5 gardées, tailles variables": (garder(5, jour).assign(fraction=varie), None)})
     piege("J25 plafonds des silences comptés aussi en part de l'exposition : ni des ordres poussières, ni de grosses tailles ne cachent des positions "
           "gardées ou des stops dépassés", ok, detail)

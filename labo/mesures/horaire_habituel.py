@@ -21,7 +21,9 @@ RÉGLAGE EN VIGUEUR (labo/config/moteur.json) : pour les mêmes décisions admis
 trade qui sort plus tôt a moins de chances de rencontrer un arrêt), on compte aussi
   part_traverse     : ordres qui traversent un silence imprévu (marche.traverse_silence, la définition de tout le projet) ;
   part_autre_seance : ordres qui sortent à une autre séance que celle de leur entrée ;
-sur toute la mesure, et sur la pire suite de mois (3, 6 et 12 mois civils). Les plafonds de outils/interdits.py en viennent.
+sur toute la mesure, et sur la pire suite de mois (3, 6 et 12 mois civils) ; et
+  plus_longue_traversee_s : durée du plus long de ces ordres, de l'entrée à la sortie (longs jours fériés).
+Les plafonds de outils/interdits.py en viennent.
 """
 from __future__ import annotations
 
@@ -63,7 +65,7 @@ def _s(iso: str) -> int:
 
 def _compter_en_vigueur(comptes: dict, sec, t, fin_f, j_a: int, j_b: int, reglage: dict, trou: int, marge: int) -> None:
     """Ajoute à `comptes`, mois par mois, les ordres admis au réglage en vigueur, ceux qui traversent un silence et ceux
-    qui sortent à une autre séance. Sortie : première cotation à l'échéance ou après, comme dans le moteur."""
+    qui sortent à une autre séance, avec la durée du plus long de ceux-là. Sortie : première cotation à l'échéance ou après, comme dans le moteur."""
     hj, hf = marche._habitudes(sec, j_a, j_b, reglage, trou)
     fin_h = marche.fin_habituelle({"hab_jour": hj, "hab_fin": hf}, t)
     fin = np.where(fin_h >= 0, np.minimum(fin_f, fin_h), -1)
@@ -75,16 +77,19 @@ def _compter_en_vigueur(comptes: dict, sec, t, fin_f, j_a: int, j_b: int, reglag
         passe, autre = marche.traverse_silence(sec, te, ts, trou), jour_de_seance(te) != jour_de_seance(ts)
         for k in np.unique(m).tolist():
             g = m == k
-            comptes.setdefault(k, {})[str(d)] = [int(g.sum()), int(passe[g].sum()), int(autre[g].sum())]
+            comptes.setdefault(k, {})[str(d)] = [int(g.sum()), int(passe[g].sum()), int(autre[g].sum()),
+                                               int((ts - te)[g & (passe | autre)].max(initial=0))]
 
 
 def _resumer_en_vigueur(comptes: dict) -> dict:
     """Parts de la mesure entière et de la pire suite de 3, 6 et 12 mois civils, par durée d'ordre."""
     res = {}
     for d in map(str, DUREES):
-        x = np.array([comptes[k].get(d, [0, 0, 0]) for k in sorted(comptes)], dtype=np.float64).reshape(-1, 3)
+        x = np.array([comptes[k].get(d, [0, 0, 0, 0]) for k in sorted(comptes)], dtype=np.float64).reshape(-1, 4)
+        longue, x = int(x[:, 3].max(initial=0)), x[:, :3]
         adm, passe, autre = x.sum(axis=0)
-        res[d] = {"ordres_admis": int(adm), "part_traverse": float(passe / max(adm, 1)), "part_autre_seance": float(autre / max(adm, 1))}
+        res[d] = {"ordres_admis": int(adm), "part_traverse": float(passe / max(adm, 1)), "part_autre_seance": float(autre / max(adm, 1)),
+                  "plus_longue_traversee_s": longue}
         for n in SUITES_DE_MOIS:
             c = np.vstack([np.zeros(3), np.cumsum(x, axis=0)])
             s = c[n:] - c[:-n] if x.shape[0] > n else c[-1:]
@@ -98,7 +103,7 @@ def mesurer(sym: str) -> dict:
     debut = "2022-01-01" if c.get("source", "exness") == "exness" else "2024-04-01"
     cm = marche.config()
     trou, marge = int(cm["trou_s"]), int(cm["marge_admission_s"])
-    en_vigueur: dict = {}                                                       # {mois: {durée: [admises, traversent, autre séance]}}
+    en_vigueur: dict = {}                                                       # {mois: {durée: [admises, traversent, autre séance, plus longue]}}
     comptes = {n: {str(d): np.zeros(3) for d in DUREES} for n in REGLAGES}      # admises, piégées, admises ∩ ancienne règle
     reperes = {str(d): np.zeros(4) for d in DUREES}                             # officielles, piégées (officielle seule), ancienne règle, minutes
     for an in range(int(debut[:4]), 2026):
@@ -146,7 +151,8 @@ def _cle() -> dict:
     """Ce dont dépend un résultat gardé : s'il ne vient pas des mêmes réglages, il est mesuré de nouveau."""
     cm = marche.config()
     return json.loads(json.dumps({"reglages": REGLAGES, "durees": DUREES, "habitudes": cm["habitudes"], "trou_s": cm["trou_s"],
-                                  "marge_admission_s": cm["marge_admission_s"], "suites": SUITES_DE_MOIS, "fin": FIN_RECHERCHE}))
+                                  "marge_admission_s": cm["marge_admission_s"], "suites": SUITES_DE_MOIS, "fin": FIN_RECHERCHE,
+                                  "comptes": "admises, traversent, autre séance, plus longue traversée"}))
 
 
 def mesurer_et_garder(sym: str, dossier: str | None) -> dict:
@@ -175,6 +181,8 @@ def _pires(par: dict) -> dict:
             for n in SUITES_DE_MOIS:
                 w = {s: par[s]["en_vigueur"][d][f"pire_suite_de_{n}_mois"][nom] for s in par}
                 res[d][nom][f"pire_suite_de_{n}_mois"] = {"part": max(w.values()), "indice": max(w, key=w.get)}
+        v = {s: par[s]["en_vigueur"][d]["plus_longue_traversee_s"] for s in par}
+        res[d]["plus_longue_traversee_s"] = {"pire": max(v.values()), "pire_indice": max(v, key=v.get)}
     return res
 
 
@@ -216,7 +224,9 @@ def main() -> int:
     for n, v in sorted(moy.items(), key=lambda kv: kv[1]["1800"]["part_piegee"]):
         print(f"{n:36s} admis {100 * v['1800']['part_admise']:6.2f} %  piégés {100 * v['1800']['part_piegee']:.4f} %  (600 s : {100 * v['600']['part_piegee']:.4f} % ; 7 200 s : {100 * v['7200']['part_piegee']:.4f} %)")
     for d, v in rapport["en_vigueur"].items():
-        for nom, x in v.items():
+        print(f"réglage en vigueur, {d} s, plus longue traversée : {v['plus_longue_traversee_s']['pire'] / 86400:.2f} jours ({v['plus_longue_traversee_s']['pire_indice']})")
+        for nom in ("part_traverse", "part_autre_seance"):
+            x = v[nom]
             print(f"réglage en vigueur, {d} s, {nom} : {100 * x['moyenne']:.4f} % en moyenne, {100 * x['pire']:.4f} % au pire ({x['pire_indice']})")
     print("choix :", choix, "| rapport :", SORTIE.relative_to(RACINE))
     return 0
