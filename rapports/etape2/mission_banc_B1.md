@@ -30,11 +30,16 @@ qu'il a modifié**, ses voisins, et une commande qui refait la liste à partir d
    propose donc aucune décision à un instant où le spread dépasse ce plafond (lis la constante du juge, ne la recopie pas) :
    même règle pour tous les indices, comptée dans le rapport du banc (nombre et part des décisions écartées par indice). Essai.
 
+   Le même juge refuse aussi une liste dont la MÉDIANE des spreads déclarés dépasse `interdits.SPREAD_MEDIAN_MAX` (10 pb du prix) ;
+   sur SPN35 la médiane mesurée est de 7,2 pb : dis dans ton rapport, pour chaque indice, la médiane des spreads déclarés des
+   listes du protocole « essai » et la part des listes qu'un coût multiplié par 1,5 ferait refuser (aucun seuil du juge ne bouge).
 3. **Colonne `silence`.** La liste officielle est faite avec `moteur.vers_table(..., sec=marche["sec"])` : un ordre piégé par un
    arrêt imprévu de la source porte la marque, le juge des interdits le tolère, le rejeu au tick la vérifie. Essai sur marché
    fabriqué (un arrêt imprévu au milieu d'un ordre) et, derrière le verrou, sur un mois réel qui contient un tel ordre (le
    rapport `rapports/etape1/corrections/silence.md` en cite).
 
+   Même chose pour `labo/mesures/stop_cache.py` (il note des listes issues de `vers_table` : sans la marque, un seul ordre piégé
+   fait refuser la liste). La marque n'est crue par le juge que pour un ordre de plus de 600 s et d'au plus 4,75 jours.
 4. **Recette du champion.** Le banc enregistre tout ce qu'il faut pour refaire les décisions d'un indice SANS réapprendre :
    pour chaque pli de la marche en avant, le modèle (LightGBM au format texte) ou la règle retenue, le réglage choisi, les
    dates du pli ; le tout dans `rapports/etape2/bancs/<variante>/recettes/<SYM>_<protocole>/` (jamais sous `donnees/`), avec un

@@ -187,6 +187,10 @@ ce que leurs juges exigent maintenant de la porte.
   - S06 et T108 : une comparaison ne vaut que par la machine à boucles. La porte prend les comparaisons dans le journal des
     boucles (l'équipe « ter » y fait inscrire la période sur laquelle le champion a été jugé) et vérifie que cette période est
     celle de la fiche du champion.
+- **Marque « silence » (note du réparateur « silence »).** Sans le marché, le juge des interdits croit une marque dont la durée
+  est possible (plus de 600 s, au plus 4,75 jours), dans la limite de ses plafonds ; seul le rejeu au tick arrête une fausse
+  marque. Dès qu'une liste présentée à une porte porte au moins un ordre marqué, la porte exige donc le rapport de rejeu au tick
+  de cette liste, MÊME avant l'étape 4, et compare le nombre d'ordres marqués à `silences_imprevus_traverses.moteur_rapide.ordres`.
 - **Équipes voisines.** En même temps que toi : « bis » (`outils/causalite.py`, `outils/temoin.py`, `outils/stabilite.py`,
   `outils/reproduire.py`, `outils/scelle.py` pour le compte des regards, pièges D et I), « ter » (`outils/boucle.py`,
   `outils/essais.py`, `outils/comparer.py`, `outils/stats.py`, `outils/score.py`, pièges A, B, F) et le banc de l'étape 2

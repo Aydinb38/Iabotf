@@ -75,6 +75,13 @@ et le piège K ou E du point 3 s'il en faut un), et ton rapport `rapports/etape1
     motif, sans empreinte de candidat, ne comptent qu'un regard. Un regard sans empreinte compte au moins un regard par indice
     et par jour : corrige la clé du compte dans `outils/scelle.py` (fonction du compte des regards seulement) et écris le piège.
 
+14. **Stabilité et spread large (question posée par l'équipe « silence » sur SPN35).** Le juge des interdits refuse une liste
+    dont la médiane des spreads déclarés dépasse 10 pb du prix (ou trop d'ordres au-dessus de 20 pb). Sur un indice au spread
+    large (SPN35 : médiane 7,2 pb), la liste « frais × 1,5 » de la stabilité peut donc être refusée par ce juge alors que la
+    stratégie est honnête. Vérifie par un essai sur un marché fabriqué au spread de 7 pb ce que rend `outils/stabilite.py` dans
+    ce cas, et écris-le dans ton rapport (verdict, raison affichée). Ne change aucun seuil : c'est le chef de projet qui
+    décidera, avec ton chiffre.
+
 Précisions : pour la famille D, pars de ce que l'équipe « silence » a déjà réparé dans ta base (constante `FIN_JUGEE`, pièges
 D8 et D17 à D19, fonction `_ordres_des_temoins`) : ne le refais pas. Les points 4, 5, 6, 8 et 10 de l'ancienne numérotation sont
 passés à l'équipe « ter ».

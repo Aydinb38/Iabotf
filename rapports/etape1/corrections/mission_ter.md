@@ -13,7 +13,8 @@ Trois autres équipes travaillent en même temps, chacune dans ses fichiers : «
 `labo/mesures/`). Ne touche pas à leurs fichiers ni à leurs familles de pièges.
 
 ## Tes fichiers
-`outils/boucle.py`, `outils/essais.py`, `outils/comparer.py`, `outils/stats.py` (point 8 seulement), `outils/score.py` (commande,
+`outils/boucle.py`, `outils/essais.py`, `outils/comparer.py`, `outils/stats.py` (point 8 seulement), `outils/interdits.py` (point 11
+seulement, et son piège en famille J), `outils/score.py` (commande,
 notice, et les deux fonctions du levier par indice), `outils/qualite_donnees.py`, `labo/mesures/niveau_prudent.py` (seulement si
 le point 8 l'exige), `outils/tests_pieges.py` (pièges des familles A, B et F), et ton rapport
 `rapports/etape1/corrections/ter.md`. Aucun de tes essais ne lit de vraies données de marché : tout se fait sur des listes
@@ -71,8 +72,14 @@ d'ordres fabriquées (la famille B dure 10 à 20 minutes, lance-la en arrière-p
     déclare gagnante la même stratégie testée sur une période deux fois plus longue ; seul `boucle.py` l'empêche (piège F22).
     Écris-le en tête de `outils/comparer.py` (une comparaison ne vaut que par la machine à boucles) et fais inscrire par la
     boucle, dans la ligne du journal, la période sur laquelle le champion a été jugé, pour que la porte puisse la contrôler.
+11. **Juge des interdits : pertes encore ouvertes à la fin (note du réparateur « silence », sans propriétaire).** Dans
+    `outils/interdits.py`, la règle « positions encore ouvertes en perte à la fin du test » compte toujours en nombre d'ordres
+    (`> max(2, 0.002 * n)`) : des ordres poussières la diluent, alors que les plafonds voisins comptent maintenant en nombre
+    d'ordres ET en part de l'exposition (fonction `_trop_nombreux`). Mets cette règle au même régime, sans toucher à rien d'autre
+    dans ce juge ; mesure sur des listes honnêtes tirées au sort que les accusations à tort n'augmentent pas (donne le chiffre) ;
+    piège J26 (il rate sur l'ancien code) ; famille J entièrement attrapée (une minute, sans verrou).
 
 ## Limites
-- Chaque point a son piège, qui RATE sur le code d'avant. Familles à garder entièrement attrapées : A, B et F.
+- Chaque point a son piège, qui RATE sur le code d'avant. Familles à garder entièrement attrapées : A, B, F et J.
 - Aucun seuil d'un juge ne bouge pour faire passer un piège. Rien d'autre ne change dans les juges. Ce qui concerne les portes,
   le verdict ou la livraison : « à faire ailleurs », dans ton rapport.
