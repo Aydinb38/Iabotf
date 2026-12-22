@@ -259,7 +259,36 @@ passaient ; seule la mesure l'a montré. Avec la règle retenue, les neuf cas on
 
 ### Pièges
 
-@@PIEGES@@
+**Famille G entière : 34/34 attrapés en 500 s**, par `python3 outils/tests_pieges.py G`, dans la copie qui réunit ma branche et la branche
+principale (`f43915b`, avec « bis », « ter » et « ter2 »). Sur ma branche seule, G ne peut pas passer (§ 0) et n'a pas été relancée.
+Pour tenir sous dix minutes, un score, un contrat de générateur ou un lien déjà calculé sur les mêmes fichiers n'est pas recalculé
+pendant les pièges ; le premier passage est toujours réel.
+
+**Les mêmes pièges sur les juges de `009ac6b`** (code contre-vérifié, même copie réunie) :
+
+| Piège | Code contre-vérifié | Code corrigé |
+|---|---|---|
+| G4 porte 2 | 53/58 | 58/58 |
+| G7 verdict | 38/45 | 45/45 |
+| G19 plateau | tour « candidat » caché accepté | refusé |
+| G20 porte 1 | 17/21 | 21/21 |
+| G22 chaîne | 8/13 | 13/13 |
+| G24 porte 9 | 9/15 | 15/15 |
+| G29 configuration et voisins | 1/7 | 7/7 |
+| G30 classement | 0/7 | 7/7 |
+| G31, G32 un seul calcul, rien de montré avant | seconds chiffres montrés, code 0 | refusés |
+| G33 `tester.sh` | 2/7 | 7/7 |
+| G34 calibration | 0/4 | 4/4 |
+| G27 livraison | non concluant : l'ancien juge refuse aussi le zip honnête du nouveau format ; l'essai du contre-vérificateur (`adv5.py`) montre l'ancien trou | 17/17 |
+
+G1 est attrapé dans les deux copies ; son échec chez le contre-vérificateur venait donc de son montage, sans que j'aie cherché où. G5 reste
+non concluant sur le code d'origine (`56e1454`) : l'étape honnête ne s'y ouvre pas ; seul l'essai direct du § 8 le montre.
+
+**Pièges réécrits** : G26 et G25 (le verdict doit être inscrit avant d'être relu), G24 et G27 (preuves et originaux au nouveau format), fabriques du
+générateur, du rapport MT5 et du point de départ de l'étape 2. Aucun cas retiré.
+
+**Réunion des branches** : un conflit, dans `outils/tests_pieges.py`. Garder l'union des deux lignes d'import ; dans `_liste_de_gains`, le stop à
+`0.901` de la branche principale et le coût `4e-5` de la mienne ; puis remplacer les six `_refaire(t, 600, …)` par `_refaire(600, …)`.
 
 ### Ce qui n'est pas prouvé
 
