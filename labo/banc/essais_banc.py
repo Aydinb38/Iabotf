@@ -1,6 +1,7 @@
 """Essais du banc de l'étape 2 : rapides, sans aucune donnée réelle.
 
     python3 -m labo.banc.essais_banc            (code retour 0 si tout est vert)
+    python3 -m labo.banc.essais_banc --reel     (à part : le protocole « essai » sur le vrai USTEC, derrière le verrou de la machine)
 
 Un marché est FABRIQUÉ (labo.donnees.acces.charger_milieu est remplacé pendant les essais) ; tout le reste est le vrai code :
 coûts, horaires, indicateurs, jeu de données, moteur, juge, machine à boucles. Le premier indice revient vers sa moyenne (une
@@ -14,6 +15,7 @@ import copy
 import hashlib
 import inspect
 import json
+import resource
 import subprocess
 import sys
 import time
@@ -301,7 +303,12 @@ PARI = {"idee": "B-03", "famille": "mise au point", "approche": "essai du banc s
 
 
 APPROCHES = {"t1": "contre la hausse hors séance", "t2": "grille répétée sans rien de neuf", "t3": "grille élargie aux trois durées",
-             "t7": "séance principale seulement, durée longue", "t5": "panne provoquée exprès", "t6": "machine arrêtée puis relancée"}
+             "t7": "séance principale seulement, durée longue", "t8": "tailles au-dessus du plafond", "t4": "position énorme voulue", "t9": "marche aléatoire seule",
+             "t5": "panne provoquée exprès", "t6": "machine arrêtée puis relancée"}
+
+
+# la machine impose une autre famille après trois tours sans progrès : les essais alternent donc
+FAMILLES = {n: ("signaux simples", "arbres boostés", "horaires")[i % 3] for i, n in enumerate(("t9", "t4", "t1", "t2", "t3", "t7", "t8", "t5", "t6"))}
 
 
 def _tour(nom: str, v: dict, indices=(BON, HASARD), pari: dict | None = None, **plus) -> dict:
@@ -310,7 +317,7 @@ def _tour(nom: str, v: dict, indices=(BON, HASARD), pari: dict | None = None, **
     etape2._ecrire(dossier / f"{nom}.json", v | {"nom": nom})
     sauve, etape2.VARIANTES = etape2.VARIANTES, dossier
     try:
-        return tour_etape2.lancer(PARI | {"approche": APPROCHES[nom]} | (pari or {}), nom, list(indices), ["essai"], **plus)
+        return tour_etape2.lancer(PARI | {"approche": APPROCHES[nom], "famille": FAMILLES[nom]} | (pari or {}), nom, list(indices), ["essai"], **plus)
     finally:
         etape2.VARIANTES = sauve
 
@@ -319,6 +326,16 @@ def _verdict_du_juge(nom: str, r: dict, voulu: str) -> None:
     juge = (r.get("decision_du_juge") or {}).get("decision")
     verdict = {"candidat": "AMÉLIORÉ", "champion": "RIEN DE MIEUX"}[voulu]
     dire(f"{nom} : {verdict}", juge == voulu and r["ferme"] and r["verdict"] == verdict, r.get("fermeture") or r.get("erreur"))
+
+
+def _liste_fautive(nom: str, v: dict, quand: str) -> None:
+    """Des tailles de trente fois le capital, écrites exprès : le juge doit refuser la liste."""
+    vraie, score.plafonner_tailles = score.plafonner_tailles, lambda tr: np.full(len(tr), 30.0)
+    try:
+        r = _tour(nom, v)
+    finally:
+        score.plafonner_tailles = vraie
+    dire(f"liste refusée par le juge, {quand} : BLOQUÉ, tour fermé", r["verdict"] == "BLOQUÉ" and r["ferme"], r.get("fermeture") or r.get("erreur"))
 
 
 def essai_tour() -> None:
@@ -332,11 +349,15 @@ def essai_tour() -> None:
     dire("rien d'ouvert après un refus", not boucle.lire_journal())
 
     petite = v | {"trades": [[8.0, 8.0, 7200]], "filtres": ["hors_seance"]}
+    r0 = _tour("t9", petite, indices=(HASARD,))
+    dire("aucun trade : pas de champion, RIEN DE MIEUX", r0["verdict"] == "RIEN DE MIEUX" and r0["ferme"], r0.get("fermeture") or r0.get("erreur"))
+    _liste_fautive("t4", petite, "sans champion")
+    premier = len(boucle.lire_journal())
     r1 = _tour("t1", petite)
     dire("première liste : POINT DE DÉPART, tour fermé", r1["verdict"] == boucle.DEPART and r1["ferme"], r1.get("fermeture") or r1.get("erreur"))
-    dire("le pari est inscrit avant la mesure", boucle.lire_journal()[0]["pari"] == PARI["pari"])
+    dire("le pari est inscrit avant la mesure", boucle.lire_journal()[premier]["pari"] == PARI["pari"])
     n = tour_etape2.taille_de_grille(petite)
-    dire("tous les réglages de tous les indices sont comptés", essais.compte(2, tour=1)["n_variantes"] == 2 * n, essais.compte(2, tour=1))
+    dire("tous les réglages de tous les indices sont comptés", essais.compte(2, tour=r1["tour"])["n_variantes"] == 2 * n, essais.compte(2, tour=r1["tour"]))
     dire("meilleur indice : celui qui a un avantage", r1["meilleur_indice"]["indice"] == BON)
 
     r2 = _tour("t2", petite)
@@ -350,6 +371,8 @@ def essai_tour() -> None:
     _verdict_du_juge("candidat meilleur que le champion", r3, "candidat")
     r7 = _tour("t7", v | {"trades": [[8.0, 8.0, 7200]], "filtres": ["seance_principale"]})
     _verdict_du_juge("candidat moins bon que le champion", r7, "champion")
+
+    _liste_fautive("t8", v | {"trades": [[2.0, 2.0, 600]], "filtres": ["hors_seance"]}, "face au champion")
 
     sauve, etape2.banc = etape2.banc, lambda *a, **k: 1 / 0
     avant = essais.compte(2)
@@ -377,6 +400,43 @@ def essai_tour() -> None:
     dire("un rapport par tour", sorted(int(f.stem) for f in (etape2.DOSSIER / "tours").glob("*.json")) == [t["id"] for t in boucle.lire_journal()])
 
 
+@contextlib.contextmanager
+def monde_reel():
+    """Vraies données de la zone de recherche, mais journaux, registre et rapports dans un dossier temporaire."""
+    sauve = (etape2.RACINE, etape2.DOSSIER)
+    with bac_a_sable(copier_registre=True) as t:
+        etape2.RACINE, etape2.DOSSIER = t, t / "rapports" / "etape2"
+        try:
+            yield t
+        finally:
+            etape2.RACINE, etape2.DOSSIER = sauve
+
+
+def passe_reelle() -> None:
+    """Protocole « essai » sur le vrai USTEC : un tour par genre de banc, puis le juge du rejeu au tick, puis les mesures."""
+    print("Passe réelle : USTEC, protocole « essai » (mise au point, aucune décision)")
+    periode = etape2.periode_du_juge(BON, "essai")
+    with monde_reel():
+        for nom in ("essai_signaux", "essai_ia"):
+            r = tour_etape2.lancer(PARI | {"approche": {"essai_signaux": "règles simples", "essai_ia": "arbres boostés"}[nom],
+                                           "reculs_acceptes": "essai de mise au point : aucun recul ne compte ici"}, nom, [BON], ["essai"])
+            off = r.get("officiel") or {}
+            sc = off.get("score") or {}
+            dire(f"{nom} : tour fermé par le juge", r["ferme"] and r["verdict"] != "PANNE", r.get("erreur") or r["fermeture"])
+            dire(f"{nom} : liste acceptée sans refus", sc.get("verdict") == "OK" and not sc.get("raisons"), {k: sc.get(k) for k in ("score", "trades_par_jour", "win_rate")})
+            dire(f"{nom} : échelle du banc = moteur", off["moteur"]["ecarts_avec_l_echelle"] == 0, off["moteur"])
+            dire(f"{nom} : stabilité par mois", len(off["par_mois"]) == 6, [round(x["croissance_jour_pb"], 1) for x in off["par_mois"]])
+            if nom == "essai_signaux":
+                ch = etape2.chemins(nom, BON, "essai")
+                tick, _ = rejouer_ticks.juger_fichiers(BON, periode, ch["decisions"], ch["table"])
+                dire("rejeu au tick : la liste est bien celle des décisions", not [x for x in tick["raisons"] if "liste" in x or "refus" in x or "admis" in x],
+                     {"tient": tick["tient_au_tick"], "rapide": tick["score_rapide"], "au tick": tick["score_au_tick"], "raisons": tick["raisons"]})
+        m = etape2.mesures(BON, "2024-03", "2024-05")
+        print("  mesures sur trois mois :", json.dumps({k: m[k] for k in ("cout_sur_sigma_median_recent", "minutes_ouvertes_par_jour", "devin")}, ensure_ascii=False))
+        print("  capital :", json.dumps({k: v["raison"] for k, v in m["capital"]["hypotheses"].items()}, ensure_ascii=False))
+        print(f"  mémoire au plus haut : {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.2f} Go")
+
+
 def _etat_du_depot() -> str:
     """État de git et taille des fichiers des journaux : doit être le même avant et après."""
     statut = subprocess.run(["git", "status", "--porcelain", "--", *SURVEILLES], cwd=RACINE, capture_output=True, text=True, check=True).stdout
@@ -387,8 +447,17 @@ def _etat_du_depot() -> str:
     return h.hexdigest()
 
 
+def _fin(t0: float, avant: str) -> int:
+    dire("ni les vrais journaux ni le dépôt n'ont bougé", _etat_du_depot() == avant)
+    print(f"{'TOUT EST VERT' if not RATES else 'ROUGE : ' + ' ; '.join(RATES)} ({time.time() - t0:.0f} s)")
+    return 1 if RATES else 0
+
+
 def main() -> int:
     t0, avant = time.time(), _etat_du_depot()
+    if sys.argv[1:] == ["--reel"]:
+        passe_reelle()
+        return _fin(t0, avant)
     essai_niveau()
     essai_zones()
     recent, etape2.RECENT = etape2.RECENT, "2020-03"            # le marché fabriqué s'arrête en juin 2020
@@ -402,9 +471,7 @@ def main() -> int:
             essai_tour()
     finally:
         etape2.RECENT = recent
-    dire("ni les vrais journaux ni le dépôt n'ont bougé", _etat_du_depot() == avant)
-    print(f"{'TOUT EST VERT' if not RATES else 'ROUGE : ' + ' ; '.join(RATES)} ({time.time() - t0:.0f} s)")
-    return 1 if RATES else 0
+    return _fin(t0, avant)
 
 
 if __name__ == "__main__":
