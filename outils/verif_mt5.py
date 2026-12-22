@@ -748,6 +748,7 @@ def piece_de_la_porte(rapport: dict, tentatives: list, sortie: Path) -> dict:
                            "source_mql5": _rel(SOURCE_EA), "source_mql5_sha256": hashlib.sha256(SOURCE_EA.read_bytes()).hexdigest(),
                            "mt5_build": rapport.get("mt5_build"), "rapport": _rel(sortie),
                            "rapport_sha256": hashlib.sha256(sortie.read_bytes()).hexdigest()},
+            "programmes_mt5": {f: hashlib.sha256((RACINE / f).read_bytes()).hexdigest() for f in empreintes.JUGES if f.startswith("outils/mt5/")},
             "a_faire_par_le_proprietaire": "docs/A_FAIRE_PAR_MOI.md : comparaison avec le testeur d'ordres officiel sur le compte de démonstration",
             "date_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 

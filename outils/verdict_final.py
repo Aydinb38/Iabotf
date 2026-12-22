@@ -10,7 +10,8 @@ ces lignes sont vraies sur les données scellées, utilisées une seule fois :
   4. il survit à des frais plus mauvais que prévu (score encore positif avec le spread × 1,5) ;
   5. il ne repose pas sur quelques trades (gain encore positif sans les 1 % meilleurs trades) ;
   6. il ne repose pas sur quelques journées (gain encore positif sans les 5 % meilleures journées) ;
-  7. il ne repose pas sur un réglage exact (les réglages voisins gardent l'essentiel du gain, outils/stabilite.py) ;
+  7. il ne repose pas sur un réglage exact (les réglages voisins gardent l'essentiel du gain, outils/stabilite.py ; les réglages sont
+     lus dans la configuration du champion, jamais dans une liste donnée à part) ;
   8. aucune pratique interdite (§6) ;
   9. les données scellées ont servi une seule fois ;
  10. l'épreuve a été passée dans le testeur MT5 avec le .ex5 final, et ses trades concordent avec le moteur.
@@ -23,9 +24,16 @@ illisible rend la ligne fausse ; elle ne fait jamais planter le verdict et ne va
 La période jugée n'est pas choisie après coup : c'est celle annoncée à l'ouverture des données scellées
 (outils/scelle.py ouvrir --periode), et elle commence à la première journée de la zone scellée.
 
-Les tirages des deux témoins demandent le marché scellé : ils sont faits pendant l'unique ouverture et gardés dans
+Les tirages des deux témoins demandent le marché scellé : ils sont faits pendant l'unique ouverture, après avoir prouvé que
+les décisions données donnent bien la liste d'ordres du moteur (mêmes prix, mêmes stops, mêmes objectifs), et gardés dans
 <dossier>/temoins.json. La porte de l'étape 10 relance ensuite ce juge sans le marché (--sans-marche) : tout est
-recalculé à partir des listes d'ordres, et les tirages gardés sont relus tels quels.
+recalculé à partir des listes d'ordres, et les tirages gardés sont relus tels quels. Une relecture ne s'inscrit pas.
+
+UN SEUL VERDICT. Le verdict tiré du marché est inscrit au registre du scellé AVANT d'être écrit ou affiché : la première
+liste d'ordres jugée est la seule. Une autre liste, ou un autre verdict, est refusée. Comme cette inscription est définitive, un
+dossier incomplet est refusé avant tout calcul (aucun chiffre n'est montré) ; il se corrige puis se représente. Un passage plus tard
+dans le testeur MT5 par le propriétaire n'est jamais un nouveau verdict : il se lit avec outils/analyser_demo.py.
+Ensuite : `python outils/scelle.py refermer --dossier <dossier>`, puis enregistrer dans git le registre, le dossier de l'épreuve et le verdict.
 
 Si seule la ligne 10 manque parce qu'elle demande une action que seul le propriétaire peut faire (se connecter
 à MT5), le verdict est NON VALIDÉ, avec la mention « en attente du propriétaire ».
@@ -36,7 +44,12 @@ Dossier de l'épreuve (rapports/etape10/epreuve/) : un fichier epreuve.json
      "decisions": "decisions.npz"   (t_dec, sens, tp, sl, duree_max, fraction : les décisions du bot),
      "voisins": [{"parametre": "tp", "valeur": 10, "table": "voisin_tp_bas.parquet"}, ...],
      "config_champion": "config.json", "bornes": {}, "sans_voisin": null,
-     "origine_trades": "testeur_mt5", "table_moteur": "ordres_moteur.parquet", "action_proprietaire": false}
+     "origine_trades": "testeur_mt5"        (ou "moteur" si le testeur demande une action du propriétaire),
+     "rapport_mt5": "rapport.htm", "sha256_rapport_mt5": "...", "sha256_ex5": "...",
+     "table_moteur": "ordres_moteur.parquet", "action_proprietaire": false}
+La liste du testeur vient de l'export du bot : colonnes d'outils/score.py, plus `cout_spread_frac`, `tp`, `silence` (calculée sur les
+cotations du testeur, même règle que labo/marche.traverse_silence) et `motif`.
+Code retour : 0 seulement pour « VALIDÉ ».
 
     python outils/verdict_final.py rapports/etape10/epreuve --sortie rapports/etape10/verdict.json
     python outils/verdict_final.py rapports/etape10/epreuve --sans-marche --sortie /tmp/verdict_relu.json
@@ -47,6 +60,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -66,7 +80,12 @@ PART_ORDRES_COMMUNS = 0.90
 TOLERANCE_ENTREE_S = 2
 PART_TRADES_CONCORDANTS = 0.99
 ECART_RENDEMENT_MAX = 0.02
+# Baisse du rendement par ordre, en part de la surcharge de spread annoncée, quand les mêmes décisions paient un spread × 1,5.
+# Mesurée avec le moteur sur trois indices et quatre profils (deux mois) : 0,90 à 1,06 ; 0,55 au plus bas sur des huitièmes de liste
+# (rapports/etape1/corrections/portes.md). Une colonne multipliée sans toucher aux prix donne 0.
+BAISSE_MIN = 0.5
 VALIDE, NON_VALIDE = "VALIDÉ", "NON VALIDÉ"
+TIRES, RELUS = "tirés maintenant", "relus (tirés pendant l'ouverture du scellé)"
 
 
 def _positif(x) -> bool:
@@ -89,9 +108,9 @@ def _apparier(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
     return m[["_i", "_j"]].astype(np.int64)
 
 
-def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_normal: dict) -> dict:
-    """Ligne 4 : la seconde table rejoue les MÊMES décisions avec un spread au moins 1,5 fois plus large."""
-    fd = score.calculer(table_durs, periode)
+def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_normal: dict, levier_max: float = score.LEVIER_MAX) -> dict:
+    """Ligne 4 : la seconde table rejoue les MÊMES décisions avec un spread au moins 1,5 fois plus large, vraiment payé dans les prix."""
+    fd = score.calculer(table_durs, periode, levier_max=levier_max)
     for t in (table, table_durs):
         if "cout_spread_frac" not in t.columns:
             return {"ok": False, "raison": "colonne cout_spread_frac absente : le spread payé ne peut pas être vérifié"}
@@ -106,7 +125,13 @@ def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_nor
     memes = part >= PART_ORDRES_COMMUNS and len(table_durs) <= len(table) / PART_ORDRES_COMMUNS
     plus_dur = math.isfinite(rapport) and rapport >= FACTEUR_FRAIS_DURS - 0.01
     pas_mieux = score_normal.get("score") is not None and fd["score"] <= score_normal["score"] + 1e-9
-    return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux),
+    i, j = paires["_i"].to_numpy(), paires["_j"].to_numpy()
+    taille = np.abs(table["fraction"].to_numpy(np.float64)[i])
+    surcharge = float(((cb - ca) * taille).sum())
+    baisse = float((score._rendements_ordres(table)[i] - score._rendements_ordres(table_durs)[j]).sum())
+    payee = surcharge > 0 and baisse >= BAISSE_MIN * surcharge
+    return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux and payee),
+            "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None, "surcharge_payee_dans_les_prix": bool(payee),
             "verdict": fd.get("verdict"), "score": fd.get("score"), "raisons": fd.get("raisons", []),
             "part_ordres_communs": part, "rapport_des_spreads_median": rapport, "memes_ordres": bool(memes),
             "spread_plus_large": bool(plus_dur), "score_pas_meilleur_qu_en_frais_normaux": bool(pas_mieux)}
@@ -159,6 +184,41 @@ def _ecrire_temoin(t: dict) -> dict:
     return {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in t.items()}
 
 
+def _decisions_liees(p: dict, periode, table) -> str | None:
+    """Refus en clair si les décisions ne donnent pas la liste d'ordres du moteur (prix, stops, objectifs) sur le marché de l'épreuve."""
+    moteur_ = p.get("table_moteur") if p.get("origine_trades") == "testeur_mt5" else table
+    if moteur_ is None:
+        return "liste d'ordres du moteur absente : rien ne relie les décisions à la liste jugée"
+    fraction = np.broadcast_to(np.asarray(p["fraction"], dtype=np.float64), np.shape(p["ordres"]["t_dec"]))
+    refus, _ = temoin.lier(p["symbole"], [periode], {"moteur": (p["ordres"], fraction, moteur_)}, motif="épreuve finale (étape 10)")
+    return refus["moteur"]
+
+
+def _nombre_de_trades_du_rapport(texte: str) -> int | None:
+    """« Total Trades » d'un rapport du testeur (.htm) ; None s'il n'y est pas."""
+    sans_balises = re.sub(r"<[^>]+>", " ", texte)
+    m = re.search(r"Total Trades:\s*([\d ]+)", sans_balises)
+    return int(m.group(1).replace(" ", "")) if m and m.group(1).strip() else None
+
+
+def rapport_mt5(p: dict, table, empreinte_bot) -> tuple[bool, str]:
+    """La liste vient-elle du testeur MT5, avec le .ex5 figé ? Rapport du testeur gardé avec son empreinte, colonne « silence » écrite."""
+    octets = p.get("rapport_mt5")
+    if not isinstance(octets, bytes) or not octets.strip():
+        return False, "rapport du testeur MT5 absent"
+    if hashlib.sha256(octets).hexdigest() != p.get("sha256_rapport_mt5"):
+        return False, "sha256_rapport_mt5 absent, ou différent du rapport"
+    if not empreinte_bot or p.get("sha256_ex5") != empreinte_bot:
+        return False, "sha256_ex5 : pas le .ex5 figé à l'ouverture"
+    texte = octets.decode("utf-16" if octets[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8", errors="replace")
+    n = _nombre_de_trades_du_rapport(texte)
+    if "ScalpIA" not in texte or n != len(table):
+        return False, f"le rapport n'est pas celui de cette liste (ScalpIA cité : {'ScalpIA' in texte} ; {n} trades au rapport, {len(table)} dans la liste)"
+    if "silence" not in table.columns:
+        return False, "colonne « silence » absente de la liste du testeur"
+    return True, f"rapport du testeur : {n} trades"
+
+
 def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> dict:
     """p : les pièces de l'épreuve (objets chargés : tables pandas, décisions, marché). Tout est recalculé ici.
 
@@ -178,8 +238,10 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
     if isinstance(periode, (list, tuple)) and len(periode) == 2 and all(isinstance(x, str) for x in periode):
         periode = tuple(periode)
     table = p.get("table")
+    levier = essayer(lambda: {"max": score.levier_du_compte(p["symbole"])}, {"max": 0.0})      # indice inconnu : aucun levier permis
+    levier_max = levier["max"]
     # --- le score, recalculé par le juge figé, sur la période annoncée à l'ouverture du scellé
-    sc = essayer(lambda: score.calculer(table, periode, detail=True), {"verdict": "ILLISIBLE", "raisons": ["table ou période illisible"]})
+    sc = essayer(lambda: score.calculer(table, periode, detail=True, levier_max=levier_max), {"verdict": "ILLISIBLE", "raisons": ["table ou période illisible"]})
     ok_juge = sc.get("verdict") == "OK"
     dans = essayer(lambda: {"ok": bool(ok_juge and int(np.min(sc["_jours"])) >= scelle.jours_decoupage()["scelle"][0])}, {"ok": False})
     ann = essayer(lambda: dict(zip(("ok", "detail"), _periode_annoncee(periode))), {"ok": False, "detail": "registre illisible"})
@@ -187,7 +249,7 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
           f"score = {sc.get('score')} pb du capital par jour (croissance moyenne {sc.get('croissance_jour_pb')}) ; "
           f"journées {sc.get('premier_jour')} → {sc.get('dernier_jour')} "
           + ("dans la zone scellée" if dans["ok"] else "HORS de la zone scellée ou illisibles") + f" ; {ann.get('detail')} ; "
-          + "; ".join(sc.get("raisons", []) or []) + " " + str(sc.get("erreur", "")))
+          + f"levier permis sur cet indice : {levier_max:g} ; " + "; ".join(sc.get("raisons", []) or []) + " " + str(sc.get("erreur", "")) + " " + str(levier.get("erreur", "")))
 
     # --- les deux témoins : tirés avec la graine figée (marché présent) ou relus (tirages gardés pendant l'ouverture)
     tirages: dict = {}
@@ -195,19 +257,23 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
     def temoins() -> dict:
         if p.get("marche") is not None:
             m = p["marche"]
+            refus = _decisions_liees(p, periode, table)
+            if refus:
+                raise ValueError(refus)
             jours_marche = p.get("jours_marche")
             if jours_marche is None:
                 from labo import marche as _marche
                 jours_marche = _marche.journees(m)
             commun = dict(fraction=p["fraction"], parametres_moteur=p["parametres_moteur"], periode=periode,
-                          n_tirages=max(int(n_tirages_temoin), temoin.N_TIRAGES_MIN), table=table)
+                          n_tirages=max(int(n_tirages_temoin), temoin.N_TIRAGES_MIN),
+                          table=p.get("table_moteur") if p.get("origine_trades") == "testeur_mt5" else table)
             tirages["jour_et_sens"] = temoin.tirer(m, p["ordres"], jours_marche, mode="jour_et_sens", graine=stats.GRAINE, **commun)
             tirages["jour_seul"] = temoin.tirer(m, p["ordres"], jours_marche, mode="jour_seul", graine=stats.GRAINE + 1, **commun)
-            origine = "tirés maintenant"
+            origine = TIRES
         else:
             tirages["jour_et_sens"] = _lire_temoin(p["temoins"]["jour_et_sens"])
             tirages["jour_seul"] = _lire_temoin(p["temoins"]["jour_seul"])
-            origine = "relus (tirés pendant l'ouverture du scellé)"
+            origine = RELUS
         return {**temoin.juger(sc, tirages["jour_et_sens"], tirages["jour_seul"]), "origine_des_tirages": origine}
 
     t = essayer(temoins, {"bat_le_hasard": False}) if ok_juge else {"bat_le_hasard": False, "raison": "score refusé"}
@@ -230,10 +296,11 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
           f"Deflated Sharpe Ratio = {v_dsr} avec {n_comptes} essais comptés automatiquement "
           f"(Sharpe {d.get('sharpe')}, meilleur essai sans avantage {d.get('sharpe_hasard')}) {d.get('erreur', '')}")
     # --- frais durs
-    fd = essayer(lambda: frais_durs(table, p["table_frais_durs"], periode, sc), {"ok": False}) if ok_juge else {"ok": False}
+    fd = essayer(lambda: frais_durs(table, p["table_frais_durs"], periode, sc, levier_max), {"ok": False}) if ok_juge else {"ok": False}
     ligne(4, "Survit à des frais plus mauvais que prévu", fd.get("ok") is True,
           f"score avec spread × {FACTEUR_FRAIS_DURS:g} = {fd.get('score')} pb/j ; mêmes ordres : {fd.get('memes_ordres')} "
-          f"({fd.get('part_ordres_communs')}) ; rapport des spreads : {fd.get('rapport_des_spreads_median')} "
+          f"({fd.get('part_ordres_communs')}) ; rapport des spreads : {fd.get('rapport_des_spreads_median')} ; "
+          f"surcharge retrouvée dans les prix : {fd.get('baisse_sur_surcharge')} (minimum {BAISSE_MIN}) "
           f"{fd.get('raison', '')} {fd.get('erreur', '')}")
     ligne(5, "Ne repose pas sur quelques trades", ok_juge and _positif(sc.get("gain_jour_sans_1pct_meilleurs_trades_pb")),
           f"gain sans les 1 % meilleurs trades = {sc.get('gain_jour_sans_1pct_meilleurs_trades_pb')} pb/j")
@@ -242,21 +309,25 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
 
     # --- réglages voisins : chaque voisin est une liste d'ordres, notée par le juge du score
     def voisins() -> dict:
-        reglages = p.get("reglages")
-        if reglages is None and isinstance(p.get("config_champion"), dict):
-            reglages, _ = stabilite.reglages_chiffres(p["config_champion"])
+        reglages, ecartes, textes = None, [], {}                      # lus dans la configuration, jamais dans une liste donnée à part
+        if isinstance(p.get("config_champion"), dict):
+            reglages, ecartes = stabilite.reglages_chiffres(p["config_champion"])
+            textes, _ = stabilite._textes(p["config_champion"], RACINE)
         lus = []
         for x in p.get("voisins") or []:
-            sv = score.calculer(x["table"], periode, detail=True)
+            sv = score.calculer(x["table"], periode, detail=True, levier_max=levier_max)
+            recopie = sv.get("empreinte_table") == sc.get("empreinte_table")          # la liste du champion n'est voisine de rien
             lus.append({"parametre": x.get("parametre"), "valeur": x.get("valeur"),
-                        "gains": sv["_gains"] if sv.get("verdict") == "OK" else None})
-        return stabilite.reglages_voisins(sc["_gains"], lus, reglages, p.get("bornes"), p.get("sans_voisin"))
+                        "gains": sv["_gains"] if sv.get("verdict") == "OK" and not recopie else None})
+        r = stabilite.reglages_voisins(sc["_gains"], lus, reglages, p.get("bornes"), p.get("sans_voisin"))
+        return {**r, "nombres_ecartes": ecartes, "textes_de_la_configuration": textes, "bornes_declarees": p.get("bornes") or {}}
 
     v = essayer(voisins, {"ok": False}) if ok_juge else {"ok": False}
     ligne(7, "Ne repose pas sur un réglage exact", v.get("ok") is True and (int(v.get("n_voisins") or 0) >= 2 or v.get("reglages") == {}),
           f"{v.get('part_reglages_qui_tiennent')} des {v.get('n_reglages')} réglages tiennent ({v.get('n_voisins')} voisins) ; "
           f"incomplets : {v.get('reglages_sans_les_deux_cotes')} ; perdants : {v.get('voisins_perdants')} ; "
-          f"invalides : {v.get('voisins_invalides')} {v.get('raison', '')} {v.get('erreur', '')}")
+          f"invalides : {v.get('voisins_invalides')} ; nombres écartés des réglages : {v.get('nombres_ecartes') or 'aucun'} ; limites déclarées : "
+          f"{v.get('bornes_declarees') or 'aucune'} {v.get('raison', '')} {v.get('erreur', '')}")
     ligne(8, "Aucune pratique interdite", ok_juge and sc.get("controle_interdits") is True,
           "juge du score : " + str(sc.get("verdict")) + " (contrôle des interdits : " + str(sc.get("controle_interdits")) + ") "
           + "; ".join(sc.get("raisons", []) or []))
@@ -269,10 +340,13 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
     # --- testeur MT5 et concordance avec le moteur
     c = essayer(lambda: concordance(table, p["table_moteur"]), {"statut": "NON_VERIFIE"}) if p.get("table_moteur") is not None \
         else {"statut": "NON_VERIFIE", "raison": "liste d'ordres du moteur absente"}
-    mt5 = p.get("origine_trades") == "testeur_mt5" and c.get("statut") == "IDENTIQUE"
+    bot = ouvertures[0].get("empreinte_bot") if n_ouv == 1 and isinstance(ouvertures[0], dict) else None
+    rap = essayer(lambda: dict(zip(("ok", "detail"), rapport_mt5(p, table, bot))), {"ok": False, "detail": ""})
+    mt5 = p.get("origine_trades") == "testeur_mt5" and c.get("statut") == "IDENTIQUE" and rap["ok"]
     ligne(10, "Épreuve passée dans le testeur MT5 avec le .ex5 final", mt5,
           f"origine des trades : {p.get('origine_trades')} ; concordance : {c.get('statut')} "
-          f"(trades communs {c.get('part_trades_communs')}, écart {c.get('ecart_relatif_des_rendements')}) {c.get('raison', '')} {c.get('erreur', '')}")
+          f"(trades communs {c.get('part_trades_communs')}, écart {c.get('ecart_relatif_des_rendements')}) {c.get('raison', '')} {c.get('erreur', '')} ; "
+          f"{rap.get('detail')} {rap.get('erreur', '')}")
     manquantes = [x["numero"] for x in lignes if not x["ok"]]
     valide = not manquantes
     attente = (manquantes == [10]) and p.get("action_proprietaire") is True
@@ -281,7 +355,8 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
                                            "perte_max", "premier_jour", "dernier_jour", "empreinte_table")}
     return {"juge": "outils/verdict_final.py", "verdict": VALIDE if valide else NON_VALIDE, "lignes": lignes,
             "lignes_manquantes": manquantes, "en_attente_du_proprietaire": bool(attente),
-            "seuils": {"temoin_p": SEUIL_TEMOIN, "dsr": SEUIL_DSR, "frais_durs": FACTEUR_FRAIS_DURS},
+            "seuils": {"temoin_p": SEUIL_TEMOIN, "dsr": SEUIL_DSR, "frais_durs": FACTEUR_FRAIS_DURS}, "tirages": t.get("origine_des_tirages"),
+            "levier_max": levier_max,
             "score": resume_score, "temoins": {k: x for k, x in t.items() if k not in ("jour_et_sens", "jour_seul")},
             "dsr": {k: x for k, x in d.items() if k != "compte"}, "essais": d.get("compte"), "frais_durs": fd,
             "voisins": {k: x for k, x in v.items() if k != "voisins"}, "concordance_mt5": c, "_tirages": tirages}
@@ -295,7 +370,7 @@ def _sha(chemin: Path) -> str:
 def fichiers_pieces(dossier: Path) -> list[str]:
     """Noms des fichiers du dossier désignés par epreuve.json (tables, décisions, voisins, configuration)."""
     e = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))
-    noms = ["epreuve.json"] + [e[k] for k in ("table", "table_frais_durs", "table_moteur", "decisions", "config_champion") if e.get(k)]
+    noms = ["epreuve.json"] + [e[k] for k in ("table", "table_frais_durs", "table_moteur", "decisions", "config_champion", "rapport_mt5") if e.get(k)]
     noms += [x["table"] for x in e.get("voisins") or [] if x.get("table")]
     return noms
 
@@ -306,7 +381,7 @@ def charger_pieces(dossier: Path, avec_marche: bool = True) -> dict:
     avec_marche : lit le marché par le gardien (zone scellée OUVERTE exigée) pour tirer les témoins ; sinon les
     tirages gardés dans <dossier>/temoins.json sont relus."""
     e = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))
-    p: dict = {k: e.get(k) for k in ("symbole", "periode", "bornes", "sans_voisin", "origine_trades", "action_proprietaire")}
+    p: dict = {k: e.get(k) for k in ("symbole", "periode", "bornes", "sans_voisin", "origine_trades", "action_proprietaire", "sha256_rapport_mt5", "sha256_ex5")}
 
     def table(cle: str):
         return score.lire_table(dossier / e[cle]) if e.get(cle) and (dossier / e[cle]).exists() else None
@@ -320,6 +395,8 @@ def charger_pieces(dossier: Path, avec_marche: bool = True) -> dict:
                     for x in e.get("voisins") or [] if x.get("table") and (dossier / x["table"]).exists()]
     if e.get("config_champion") and (dossier / e["config_champion"]).exists():
         p["config_champion"] = json.loads((dossier / e["config_champion"]).read_text(encoding="utf-8"))
+    if e.get("rapport_mt5") and (dossier / e["rapport_mt5"]).is_file():
+        p["rapport_mt5"] = (dossier / e["rapport_mt5"]).read_bytes()
     if avec_marche:
         from labo import marche
         p["marche"] = marche.charger(e["symbole"], e["periode"][0], e["periode"][1], scenario="base", motif="épreuve finale (étape 10)")
@@ -329,15 +406,55 @@ def charger_pieces(dossier: Path, avec_marche: bool = True) -> dict:
     return p
 
 
-def juger_dossier(dossier: Path, avec_marche: bool = True) -> dict:
-    """Verdict d'un dossier d'épreuve. Avec le marché, les tirages des témoins sont écrits dans temoins.json."""
+def defauts_du_dossier(dossier: Path) -> list[str]:
+    """Ce qui manque au dossier, sans rien calculer : l'inscription du verdict est définitive, une pièce oubliée ne doit pas la consommer."""
+    try:
+        e = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))
+        noms = [e.get(k) for k in ("table", "table_frais_durs", "decisions", "config_champion")]
+        noms += [e.get(k) for k in ("table_moteur", "rapport_mt5")] if e.get("origine_trades") == "testeur_mt5" else []
+        noms += [x["table"] for x in e.get("voisins") or []]
+        manque = [str(x) for x in noms if not isinstance(x, str) or not (dossier / x).is_file()]
+        d = [f"pièces absentes : {manque}"] if manque else []
+        d += [] if e.get("origine_trades") in ("testeur_mt5", "moteur") else [f"origine_trades : {e.get('origine_trades')!r}"]
+        score.levier_du_compte(e["symbole"])
+        ok, detail = _periode_annoncee(tuple(e.get("periode") or ()))
+        d += [] if ok else [detail]
+        if not d:
+            charger_pieces(dossier, avec_marche=False)
+        return d
+    except Exception as x:                           # fichier illisible ou d'une autre forme
+        return [f"dossier illisible : {type(x).__name__} : {x}"]
+
+
+def etapes_par_limite(racine: Path = RACINE) -> list[int]:
+    """Étapes dont la porte a été franchie par « limite atteinte » (citées en tête de VERDICT.md)."""
+    res = []
+    for f in sorted((Path(racine) / "rapports" / "portes").glob("porte_*.json")):
+        try:
+            j = json.loads(f.read_text(encoding="utf-8"))
+            res += [int(j["etape"])] if j.get("limite_atteinte") else []
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return sorted(res)
+
+
+def juger_dossier(dossier: Path, avec_marche: bool = True, inscrire: bool = False) -> dict:
+    """Verdict d'un dossier d'épreuve. Avec le marché, les tirages des témoins sont écrits dans temoins.json. `inscrire` : le
+    verdict est inscrit au registre du scellé avant que rien ne soit écrit (`scelle.VerdictRefuse` si un autre y est déjà)."""
     from outils import empreintes
+    dossier = Path(dossier)
     res = calculer_verdict(charger_pieces(dossier, avec_marche))
     tirages = res.pop("_tirages")
+    if inscrire:
+        if res["tirages"] != TIRES and res["score"]["verdict"] == "OK":      # panne ou décisions étrangères : rien n'est montré, rien n'est inscrit
+            raise scelle.VerdictRefuse(f"Verdict non inscrit : les témoins n'ont pas été tirés sur le marché de l'épreuve ({res['lignes'][1]['detail'][-300:]}).")
+        table = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]
+        res["inscription"] = scelle.inscrire_verdict(_sha(dossier / table), res["verdict"])
     if avec_marche and set(tirages) == {"jour_et_sens", "jour_seul"}:
         (dossier / "temoins.json").write_text(json.dumps({k: _ecrire_temoin(x) for k, x in tirages.items()}, default=float), encoding="utf-8")
     res["pieces"] = {nom: (_sha(dossier / nom) if (dossier / nom).exists() else None)
                      for nom in fichiers_pieces(dossier) + ["temoins.json"]}
+    res["etapes_par_limite_atteinte"] = etapes_par_limite()
     res["empreinte_juges"] = empreintes.empreinte_globale()
     return res
 
@@ -347,19 +464,15 @@ def relire(dossier: Path, verdict_enregistre: dict) -> dict:
     ecarts = []
     try:
         recalc = juger_dossier(dossier, avec_marche=False)
+        avant = {x.get("numero"): x.get("ok") for x in verdict_enregistre.get("lignes") or [] if isinstance(x, dict)}
+        pieces = dict(verdict_enregistre.get("pieces") or {})
+        if verdict_enregistre.get("verdict") != recalc["verdict"]:
+            ecarts.append(f"verdict enregistré {verdict_enregistre.get('verdict')!r}, recalculé {recalc['verdict']!r}")
+        ecarts += [f"ligne {x['numero']} : enregistrée {avant.get(x['numero'])}, recalculée {x['ok']}" for x in recalc["lignes"] if avant.get(x["numero"]) is not x["ok"]]
+        ecarts += [f"pièce modifiée depuis le verdict : {nom}" for nom, h in pieces.items() if recalc["pieces"].get(nom) != h]
+        ecarts += ["pièces absentes du verdict enregistré"] if set(recalc["pieces"]) - set(pieces) else []
     except Exception as e:
-        return {"ok": False, "ecarts": [f"dossier illisible : {type(e).__name__} : {e}"], "verdict": None}
-    if verdict_enregistre.get("verdict") != recalc["verdict"]:
-        ecarts.append(f"verdict enregistré {verdict_enregistre.get('verdict')!r}, recalculé {recalc['verdict']!r}")
-    avant = {x.get("numero"): x.get("ok") for x in verdict_enregistre.get("lignes") or [] if isinstance(x, dict)}
-    for x in recalc["lignes"]:
-        if avant.get(x["numero"]) is not x["ok"]:
-            ecarts.append(f"ligne {x['numero']} : enregistrée {avant.get(x['numero'])}, recalculée {x['ok']}")
-    for nom, h in (verdict_enregistre.get("pieces") or {}).items():
-        if recalc["pieces"].get(nom) != h:
-            ecarts.append(f"pièce modifiée depuis le verdict : {nom}")
-    if set(recalc["pieces"]) - set(verdict_enregistre.get("pieces") or {}):
-        ecarts.append("pièces absentes du verdict enregistré")
+        return {"ok": False, "ecarts": [f"dossier ou verdict illisible : {type(e).__name__} : {e}"], "verdict": None}
     return {"ok": not ecarts, "ecarts": ecarts, "verdict": recalc["verdict"], "en_attente_du_proprietaire": recalc["en_attente_du_proprietaire"]}
 
 
@@ -367,16 +480,26 @@ def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("dossier", help="dossier des pièces de l'épreuve (contient epreuve.json)")
     a.add_argument("--sortie", default=None)
-    a.add_argument("--sans-marche", action="store_true", help="relit les tirages des témoins gardés pendant l'ouverture")
+    a.add_argument("--sans-marche", action="store_true", help="relecture : reprend les tirages gardés pendant l'ouverture ; n'inscrit rien")
     x = a.parse_args()
-    res = juger_dossier(Path(x.dossier), avec_marche=not x.sans_marche)
+    defauts = defauts_du_dossier(Path(x.dossier))
+    if defauts:
+        print("DOSSIER REFUSÉ, rien n'a été calculé ni inscrit : " + " ; ".join(defauts))
+        return 1
+    try:
+        res = juger_dossier(Path(x.dossier), avec_marche=not x.sans_marche, inscrire=not x.sans_marche)
+    except (Exception, SystemExit) as e:             # verdict déjà inscrit, scellé fermé, pièce illisible : refus, jamais une erreur
+        print(f"VERDICT REFUSÉ : {type(e).__name__} : {e}")
+        return 1
     if x.sortie:
         Path(x.sortie).parent.mkdir(parents=True, exist_ok=True)
         Path(x.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
+    if res["etapes_par_limite_atteinte"]:
+        print("Étapes passées par « limite atteinte » (à citer en tête de VERDICT.md) :", res["etapes_par_limite_atteinte"])
     for l in res["lignes"]:
         print(("[OUI] " if l["ok"] else "[NON] ") + f"{l['numero']:>2}. {l['critere']} — {l['detail']}")
     print("VERDICT :", res["verdict"] + (" (en attente du propriétaire)" if res["en_attente_du_proprietaire"] else ""))
-    return 0
+    return 0 if res["verdict"] == VALIDE else 1
 
 
 if __name__ == "__main__":

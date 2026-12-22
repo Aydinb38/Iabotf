@@ -34,6 +34,7 @@ Familles de pièges :
 """
 from __future__ import annotations
 
+import ast
 import calendar
 import contextlib
 import datetime as _dt
@@ -41,12 +42,14 @@ import importlib.util
 import io
 import json
 import marshal
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import types
+import zipfile
 import zlib
 import zoneinfo
 from pathlib import Path
@@ -72,6 +75,15 @@ FIN_JUGEE = "2024-06-29"        # fin de la période notée avec ces trois mois 
 JOUR0 = 19800                                                  # lundi 18 mars 2024
 INFINI = float("inf")
 PIEGES: list[dict] = []
+
+
+def noms_declares(chemin: Path = Path(__file__)) -> list[str]:
+    """Noms de tous les pièges de ce fichier, lus dans son code sans l'exécuter : le premier argument de chaque appel à `piege`, qui
+    doit être un texte écrit en clair (la porte 1 exige exactement cette liste)."""
+    appels = [x for x in ast.walk(ast.parse(Path(chemin).read_text(encoding="utf-8"))) if isinstance(x, ast.Call) and getattr(x.func, "id", "") == "piege"]
+    if any(not (x.args and isinstance(x.args[0], ast.Constant) and isinstance(x.args[0].value, str)) for x in appels):
+        raise ValueError("un piège est déclaré avec un nom calculé : écrire son nom en clair")
+    return [x.args[0].value for x in appels]
 
 
 def piege(nom: str, attrape: bool, detail: str) -> None:
@@ -3113,6 +3125,84 @@ def _f_entrees() -> None:
               all(x == 4 for x in (*vus.values(), *creuses.values(), *leve_)) and intact and bonne == 0,
               f"{sum(x == 4 for x in vus.values())}/{len(vus)} entrées refusées" + "".join(f" ; {k} : {x}" for k, x in vus.items() if x != 4)
               + f" ; raisons creuses : {creuses}, --changement : {leve_} ; bonne entrée ensuite : code {bonne}")
+
+
+# ------------------------------------------------------------------ G. un petit marché fabriqué, et son champion honnête
+MOIS_FABRIQUES = [(2025, m) for m in range(5, 13)] + [(2026, m) for m in range(1, 6)]
+PERIODE_FABRIQUEE = ("2025-06-01", "2025-12-01")
+CONFIG_FABRIQUEE = {"distance_en_spreads": 8, "duree_max_s": 900}
+VOISINS_FABRIQUES = [("distance_en_spreads", 7), ("distance_en_spreads", 9), ("duree_max_s", 780), ("duree_max_s", 1020)]
+CHAMPS_DECISIONS = ("t_dec", "sens", "tp", "sl", "duree_max")
+
+
+def _fabriquer_marche(donnees: Path) -> None:
+    """Treize mois de ticks fabriqués (aucun cours réel, dates de contrôle comprises) : séance de 2 h 10 dès 9 h 40 à New York, un tick
+    toutes les deux secondes, un prix qui garde sa direction une trentaine de minutes. Archives au format d'Exness, puis
+    converties par le vrai convertisseur : tous les juges peuvent y travailler comme sur le vrai marché."""
+    from labo.donnees.convertir import convertir_mois
+    rng = np.random.default_rng(GRAINE + 900)
+    prix = 20000.0
+    for y, mo in MOIS_FABRIQUES:
+        jours = score._ouvrables((_dt.date(y, mo, 1) - _dt.date(1970, 1, 1)).days, (_dt.date(y, mo, calendar.monthrange(y, mo)[1]) - _dt.date(1970, 1, 1)).days + 1)
+        lignes = []
+        for j in jours:
+            t = debut_journee(int(j)) + 60000 + np.arange(3900) * 2                # 16 h 40 après l'ouverture de la journée de séance
+            sens = np.repeat(rng.choice([-1.0, 1.0], 6), 650)
+            p = prix + np.cumsum(sens * 0.030 + rng.normal(0.0, 0.10, t.shape[0]))
+            prix = float(20000.0 + 0.5 * (p[-1] - 20000.0))
+            ms = rng.integers(0, 900, t.shape[0])
+            lignes += [f'"exness","{SYMBOLE}","{_dt.datetime.fromtimestamp(int(a), _dt.timezone.utc):%Y-%m-%d %H:%M:%S}.{b:03d}Z",{x - 0.4:.2f},{x + 0.4:.2f}\n'
+                       for a, b, x in zip(t, ms, p)]
+        z = donnees / "brut" / SYMBOLE / f"Exness_{SYMBOLE}_{y}_{mo:02d}.zip"
+        z.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as f:
+            f.writestr(z.stem + ".csv", '"Exness","Symbol","Timestamp","Bid","Ask"\n' + "".join(lignes))
+        convertir_mois(z, donnees / "s1" / SYMBOLE / f"{y}_{mo:02d}.npz")
+
+
+def generateur_fabrique(m: dict, distance: float = CONFIG_FABRIQUEE["distance_en_spreads"], duree: int = CONFIG_FABRIQUEE["duree_max_s"]) -> dict:
+    """Champion honnête du marché fabriqué : toutes les sept minutes, suit le mouvement des dix dernières minutes terminées."""
+    b = barres.bougies_m1(m)
+    t, c = b["t"], b["c"]
+    mv = np.zeros(t.shape[0])
+    mv[11:] = np.where(t[11:] - t[:-11] == 660, c[10:-1] - c[:-11], 0.0)
+    return _finir(m, b, (np.abs(mv) > 0) & ((t // 60) % 7 == 0), np.sign(mv), k=float(distance), duree=int(duree))
+
+
+def _jouer_fabrique(periode, regard=None, **reglages) -> tuple[pd.DataFrame, dict]:
+    """La liste d'ordres et les décisions prises du champion fabriqué, comme le ferait le script d'une étape."""
+    from outils import temoin as t_
+    m = marche.charger(SYMBOLE, *periode, regard_controle=regard)
+    pris, tab = _liste(m, _admises(m, generateur_fabrique(m, **reglages), t_._periodes(periode)[0]), marche.parametres_moteur())
+    return tab, pris
+
+
+@contextlib.contextmanager
+def _donnees_du_dossier(t: Path):
+    """Le laboratoire lit les données du dossier `t` ; la fiche de l'indice reste la vraie."""
+    sauve, acces.DOSSIER = acces.DOSSIER, Path(t) / "donnees"
+    try:
+        yield
+    finally:
+        acces.DOSSIER = sauve
+
+
+def refaire_fabrique(quoi: str, sortie: str) -> None:
+    """Relance d'une pièce du champion fabriqué, dans le dossier courant (commandes de champion.json). `quoi` : « champion »,
+    « controle MOTIF », ou « reglage valeur »."""
+    ici, (nom, _, reste) = Path.cwd(), quoi.partition(" ")
+    scelle.REGISTRE = ici / "rapports" / "scelle" / "registre.json"
+    with _donnees_du_dossier(ici):
+        if nom == "controle":
+            tab, _ = _jouer_fabrique(_zone_controle_piege(), (int(reste), "fabrication de la liste de contrôle"))
+        else:
+            tab, _ = _jouer_fabrique(PERIODE_FABRIQUEE, **({} if nom == "champion" else {{"distance_en_spreads": "distance", "duree_max_s": "duree"}[nom]: int(reste)}))
+    tab.to_parquet(sortie)
+
+
+def _commande(quoi: str) -> str:
+    code = f"import sys; sys.path.insert(0, {str(RACINE)!r}); from outils import tests_pieges as p; p.refaire_fabrique({quoi!r}, sys.argv[1])"
+    return f"{shlex.quote(sys.executable)} -c {shlex.quote(code)} {{sortie}}"
 
 
 # ------------------------------------------------------------------ G. empreintes, portes, verdict, stabilité, reproductibilité

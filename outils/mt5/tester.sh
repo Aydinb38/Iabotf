@@ -45,6 +45,19 @@ set -u
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${ICI}/commun.sh"
 
+# Les donnees scellees (labo/config/decoupage.json) ne servent qu'une fois : aucune date de cette zone n'est testee tant que
+# l'ouverture n'est pas inscrite au registre et enregistree dans git. Le gardien decide (outils/scelle.py) ; s'il ne repond
+# pas, le test est refuse. Seul le symbole artificiel ESSAI_SC (ticks inventes par EssaiMinimal.mq5) en est dispense.
+refuser_le_scelle() {
+    [ "$SYMBOLE" = "ESSAI_SC" ] && return 0
+    local reponse
+    reponse="$(cd "${ICI}/../.." && python3 -c 'import sys
+from outils import scelle
+debut = scelle.date_debut("scelle").strftime("%Y.%m.%d")
+print("permis" if max(sys.argv[1:]) < debut or scelle.scelle_lisible() else "scelle depuis le " + debut)' "$DU" "$AU" 2>&1 | tail -1)"
+    [ "$reponse" = "permis" ] || { erreur "periode ${DU} -> ${AU} refusee : ${reponse}"; exit 2; }
+}
+
 usage() { sed -n '2,43p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
 
 EXPERT=""; MODELE=4; SYMBOLE=""; PERIODE=M1; DU=""; AU=""; DEPOT=2000; DEVISE=USD; LEVIER=100
@@ -83,6 +96,7 @@ if [ "$MODELE" != 3 ]; then
     for v in "$DU" "$AU"; do
         printf '%s' "$v" | grep -Eq '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$' || { erreur "--du et --au au format AAAA.MM.JJ"; exit 2; }
     done
+    refuser_le_scelle
 fi
 [ -z "$FICHIER_SET" ] || [ -f "$FICHIER_SET" ] || { erreur "fichier introuvable : $FICHIER_SET"; exit 2; }
 

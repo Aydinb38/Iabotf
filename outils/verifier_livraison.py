@@ -1,11 +1,15 @@
 """JUGE — vérification finale de la livraison (étape 11).
 
 Renvoie 0 seulement si :
-  * toutes les portes (1 à 10) sont passées, avec les juges actuels ;
+  * toutes les portes (1 à 10) sont franchies MAINTENANT : outils/porte.py les réévalue. Les portes 1, 8, 9 et 10 le sont en entier
+    (juges relancés, plusieurs heures possibles) ; les portes 2 à 7 par leurs liens (journaux, fichiers, score du champion
+    recalculé). La ligne de chaque porte dit laquelle des deux lectures a été faite. Chaque porte_<n>.json est aussi celui de git ;
   * toutes les épreuves anti-bug sont réussies avec leur preuve ;
   * les données scellées ont servi une seule fois ;
-  * le verdict vient du calcul (outils/verdict_final.py) et VERDICT.md dit la même chose ;
-  * le zip livraison/ScalpIA_v1.0.zip est complet et contient bien le .mq5 et le .ex5 testés ;
+  * le verdict vient du calcul (outils/verdict_final.py), c'est le seul inscrit au registre, et VERDICT.md dit la même chose, en
+    citant en tête les étapes passées par « limite atteinte » ;
+  * le zip livraison/ScalpIA_v1.0.zip est complet, sans fichier vide ; chaque fichier qui a son original dans le projet
+    (ORIGINAUX) en est la copie exacte ;
   * les juges sont intacts.
 
 Si les seuls points manquants sont des actions que seul le propriétaire peut faire (se connecter à MT5, refaire un
@@ -17,7 +21,7 @@ doit alors être NON VALIDÉ.
 from __future__ import annotations
 
 import hashlib
-import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -26,128 +30,119 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from outils import empreintes, verdict_final  # noqa: E402
+from outils import empreintes, porte  # noqa: E402
 
 ZIP = "livraison/ScalpIA_v1.0.zip"
 FICHIERS = ["ScalpIA.mq5", "ScalpIA.ex5", "LISEZ-MOI.md", "VERDICT.md", "SURVEILLANCE.md"]
 DOSSIERS = ["reentrainer/", "preuves/"]
 PREUVES = {"classement des indices": "preuves/classement_indices", "étapes": "preuves/ETAPES.md", "tours": "preuves/TOURS.md",
            "épreuves anti-bug": "preuves/epreuves_antibug", "rapports MT5": "preuves/rapports_mt5/", "trades": "preuves/trades/"}
-EPREUVES_ANTIBUG = ["compilation_vierge", "predictions_ia_mt5_python", "trades_ex5_et_moteur", "test_complet_sans_erreur",
-                    "coupure_et_redemarrage", "marche_ferme_spread_gap_refus", "capital_lot_marge", "graphique_double_suffixe_mode",
-                    "fonctionnement_prolonge"]
-REUSSI, PROPRIETAIRE = "REUSSI", "A_FAIRE_PAR_LE_PROPRIETAIRE"
-
-
-def _json(chemin: Path):
-    try:
-        return json.loads(chemin.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+# fichier du zip (ou dossier, avec « / ») : son original dans le projet. Le reste (documents écrits pour la livraison) a son
+# original dans livraison/, sous le même nom.
+ORIGINAUX = {"ScalpIA.mq5": "mt5/ScalpIA.mq5", "ScalpIA.ex5": "mt5/ScalpIA.ex5", "reentrainer/": "reentrainer/", "preuves/TOURS.md": "docs/TOURS.md", "preuves/ETAPES.md": "docs/ETAPES.md",
+             "preuves/classement_indices.json": "rapports/etape2/classement.json", "preuves/epreuves_antibug.json": "rapports/etape9/epreuves.json"}
+PORTES_ENTIERES = (1, 8, 9, 10)
 
 
 def _sha_octets(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def _sha(chemin: Path) -> str | None:
-    try:
-        return _sha_octets(chemin.read_bytes())
-    except OSError:
-        return None
-
-
 def _mot_verdict(texte: str) -> str | None:
-    if verdict_final.NON_VALIDE in texte:
-        return verdict_final.NON_VALIDE
-    if verdict_final.VALIDE in texte:
-        return verdict_final.VALIDE
-    return None
+    """Le verdict annoncé par un texte ; None s'il n'en annonce aucun, ou les deux."""
+    mots = set(re.findall(r"NON VALIDÉ|VALIDÉ", texte))
+    return mots.pop() if len(mots) == 1 else None
+
+
+def _une_porte(n: int, racine: Path) -> tuple[bool, str, dict]:
+    """La porte n, réévaluée maintenant ; et son fichier, qui doit être celui enregistré dans git."""
+    entiere = n in PORTES_ENTIERES
+    r = porte.evaluer(n, racine, liens=not entiere)
+    j = porte._porte_enregistree(n, racine)
+    f = racine / "rapports" / "portes" / f"porte_{n}.json"
+    limite = j.get("limite_atteinte") if isinstance(j.get("limite_atteinte"), dict) else {}
+    excusees = set(limite.get("lignes") or []) if r["limite_atteinte"] else set()
+    fausses = [x["ligne"] for x in r["lignes"] if not x["ok"] and x["ligne"] not in excusees]
+    fichier = j.get("franchie") is True and j.get("juge") == "outils/porte.py" and j.get("empreinte_juges") == empreintes.empreinte_globale(racine) \
+        and empreintes.tete_git(f) == f.read_bytes()
+    detail = ("réévaluée en entier" if entiere else "relue par ses liens (journaux, fichiers, score recalculé)") + (" ; passée par « limite atteinte »" if limite else "")
+    detail += f" ; lignes fausses : {fausses or 'aucune'}" + ("" if fichier else f" ; porte_{n}.json absent, non franchi, d'autres juges, ou pas celui de git")
+    return not fausses and fichier, detail, {"limite": bool(limite), "mentions": r["mentions"]}
+
+
+def _defauts_du_zip(z: Path, racine: Path) -> tuple[list[str], str | None]:
+    """(défauts, texte de VERDICT.md) : fichiers absents, vides, en double, ou différents de leur original."""
+    with zipfile.ZipFile(z) as f:
+        noms = [x for x in f.namelist() if not x.endswith("/")]
+        contenus = {x: f.read(x) for x in noms}
+    d = [f"absent : {x}" for x in FICHIERS if x not in contenus]
+    d += [f"absent : {x}" for x in DOSSIERS if not any(n.startswith(x) for n in noms)]
+    d += [f"absent : preuves, {k}" for k, v in PREUVES.items() if not any(n.startswith(v) for n in noms)]
+    d += [f"en double : {x}" for x in sorted({x for x in noms if noms.count(x) > 1})]
+    d += [f"vide : {x}" for x, b in contenus.items() if not b.strip()]
+    for nom, octets in contenus.items():
+        cle = nom if nom in ORIGINAUX else next((k for k in ORIGINAUX if k.endswith("/") and nom.startswith(k)), None)
+        original = racine / (ORIGINAUX[cle] + (nom[len(cle):] if cle.endswith("/") else "") if cle else f"livraison/{nom}")
+        d += [] if original.is_file() and _sha_octets(original.read_bytes()) == _sha_octets(octets) else [f"différent de son original, ou sans original : {nom} ({original.relative_to(racine)})"]
+    verdict = contenus.get("VERDICT.md")
+    return d, None if verdict is None else verdict.decode("utf-8", "replace")
+
+
+def _verdict_ecrit(texte: str | None, calcule: str | None, limites: list[int]) -> tuple[bool, str]:
+    """VERDICT.md annonce le verdict calculé, et cite avant son premier sous-titre chaque étape passée par « limite atteinte »."""
+    if texte is None:
+        return False, "VERDICT.md absent du zip"
+    tete = re.split(r"(?m)^## ", texte)[0]
+    citees = {int(x) for x in re.findall(r"[ÉéEe]tape (\d+)", tete)} if "limite atteinte" in tete.lower() else set()
+    oubliees = [n for n in limites if n not in citees]
+    dit = _mot_verdict(tete)
+    return dit is not None and dit == calcule and not oubliees, f"VERDICT.md : {dit} ; calcul : {calcule} ; étapes passées par « limite atteinte » non citées en tête : {oubliees or 'aucune'}"
+
+
+def _outils_de_suivi(racine: Path) -> tuple[bool, str]:
+    ok = all(porte._existe(x, racine) for x in ("outils/analyser_demo.py", "docs/A_FAIRE_PAR_MOI.md")) and (racine / "reentrainer").is_dir()
+    return ok, "outils/analyser_demo.py, reentrainer/, docs/A_FAIRE_PAR_MOI.md"
 
 
 def verifier(racine: Path = RACINE) -> dict:
-    L: list[dict] = []
-    a_faire: list[str] = []
+    racine = Path(racine)
+    vj = porte._dict(racine / "rapports" / "etape10" / "verdict.json")
+    epreuves = porte._dict(racine / "rapports" / "etape9" / "epreuves.json")
+    limites, a_faire, relu = [], [], {}
 
-    def ligne(nom: str, ok: bool, detail: str, mention: str | None = None) -> None:
-        L.append({"ligne": nom, "ok": bool(ok), "detail": detail, "mention": mention})
+    def une_porte(n: int) -> tuple[bool, str]:
+        ok, detail, infos = _une_porte(n, racine)
+        limites.extend([n] if infos["limite"] else [])
+        a_faire.extend(f"étape {n} : {m}" for m in infos["mentions"] if "propriétaire" in m or "MT5" in m)
+        return ok, detail
 
-    globale = empreintes.empreinte_globale(racine)
-    # 1. portes 1 à 10
-    limites = []
-    for n in range(1, 11):
-        j = _json(racine / "rapports" / "portes" / f"porte_{n}.json") or {}
-        ok = j.get("franchie") is True and j.get("empreinte_juges") == globale and j.get("juge") == "outils/porte.py"
-        if j.get("limite_atteinte"):
-            limites.append(n)
-        for m in j.get("mentions") or []:
-            if "propriétaire" in m or "MT5" in m:
-                a_faire.append(f"étape {n} : {m}")
-        ligne(f"Porte de l'étape {n} franchie", ok,
-              ("franchie" if j.get("franchie") else "non franchie") + (" par « limite atteinte »" if j.get("limite_atteinte") else "")
-              + ("" if j.get("empreinte_juges") == globale else " ; à repasser avec les juges actuels"))
-    # 2. épreuves anti-bug
-    ex5, mq5 = racine / "mt5" / "ScalpIA.ex5", racine / "mt5" / "ScalpIA.mq5"
-    e = _json(racine / "rapports" / "etape9" / "epreuves.json") or {}
-    ep = {x.get("nom"): x for x in (e.get("epreuves") or [])}
-    for nom in EPREUVES_ANTIBUG:
-        x = ep.get(nom) or {}
-        res = x.get("resultat")
-        if res == PROPRIETAIRE and len(str(x.get("raison") or "")) >= 40:
-            a_faire.append(f"épreuve anti-bug « {nom} » : {x.get('raison')}")
-            ligne(f"Épreuve anti-bug {nom}", e.get("sha256_ex5") == _sha(ex5), "à faire par le propriétaire", mention=str(x.get("raison")))
-        else:
-            ligne(f"Épreuve anti-bug {nom}", res == REUSSI and bool(x.get("preuve")) and (racine / x["preuve"]).exists()
-                  and e.get("sha256_ex5") == _sha(ex5), f"{res} ; preuve : {x.get('preuve')}")
-    # 3. données scellées
-    from outils import scelle
-    reg = scelle.lire_registre()
-    ouv = reg.get("ouvertures") or []
-    ligne("Données scellées utilisées une seule fois", reg.get("etat") == "UTILISE" and len(ouv) == 1
-          and ouv[0].get("empreinte_bot") == _sha(ex5), f"état {reg.get('etat')}, {len(ouv)} ouverture(s)")
-    # 4. verdict : relancé sans le marché à partir des pièces de l'épreuve (listes d'ordres, tirages des témoins gardés)
-    dossier = racine / "rapports" / "etape10" / "epreuve"
-    vj = _json(racine / "rapports" / "etape10" / "verdict.json") or {}
-    relu = verdict_final.relire(dossier, vj) if (dossier / "epreuve.json").exists() and vj \
-        else {"ok": False, "verdict": None, "ecarts": ["pièces de l'épreuve absentes"]}
-    recalc = {"verdict": relu.get("verdict"), "en_attente_du_proprietaire": relu.get("en_attente_du_proprietaire")}
-    ligne("Le verdict vient du calcul", relu.get("ok") is True and vj.get("juge") == "outils/verdict_final.py"
-          and vj.get("empreinte_juges") == globale,
-          f"enregistré : {vj.get('verdict')} ; recalculé : {recalc.get('verdict')} ; écarts : {relu.get('ecarts') or 'aucun'}")
-    if recalc.get("en_attente_du_proprietaire"):
+    def verdict() -> str:
+        relu.update(porte.verdict_recalcule(vj, racine))
+        return f"enregistré : {vj.get('verdict')} ; recalculé : {relu['verdict']}"
+
+    def zip_complet() -> tuple[bool, str]:
+        z = racine / ZIP
+        porte._exiger(z.is_file(), f"{ZIP} absent")
+        defauts, relu["texte"] = _defauts_du_zip(z, racine)
+        return not defauts, f"{ZIP} ; défauts : {defauts[:8] or 'aucun'}"
+
+    L = [porte._juger(f"Porte de l'étape {n} franchie", lambda n=n: une_porte(n), False) for n in range(1, 11)]
+    L += [porte._juger(f"Épreuve anti-bug {nom}", lambda nom=nom: porte.epreuve_antibug(nom, epreuves, racine), False) for nom in porte.EPREUVES_ANTIBUG]
+    L += [porte._juger("Données scellées utilisées une seule fois", lambda: porte.scelle_une_fois(racine), False),
+          porte._juger("Verdict inscrit une seule fois au registre du scellé", lambda: porte.verdict_inscrit(vj, racine), False),
+          porte._juger("Le verdict vient du calcul", verdict, False),
+          porte._juger("Zip complet, chaque fichier égal à son original", zip_complet, False),
+          porte._juger("VERDICT.md dit le verdict calculé, et les étapes passées par « limite atteinte »", lambda: _verdict_ecrit(relu.get("texte"), relu.get("verdict"), limites), False),
+          porte._juger("Outils de suivi présents", lambda: _outils_de_suivi(racine), False),
+          porte._juger("Juges intacts", lambda: porte._juges_intacts(racine, essais=False), False)]
+    if relu.get("en_attente_du_proprietaire"):
         a_faire.append("refaire l'épreuve finale dans le testeur MT5, connecté au compte démo Fusion (voir docs/A_FAIRE_PAR_MOI.md)")
-    # 5. zip
-    z = racine / ZIP
-    noms: list[str] = []
-    verdict_zip = None
-    conformes = False
-    if z.exists():
-        with zipfile.ZipFile(z) as f:
-            noms = f.namelist()
-            if "VERDICT.md" in noms:
-                verdict_zip = _mot_verdict(f.read("VERDICT.md").decode("utf-8", "replace"))
-            if "ScalpIA.mq5" in noms and "ScalpIA.ex5" in noms:
-                conformes = _sha_octets(f.read("ScalpIA.mq5")) == _sha(mq5) and _sha_octets(f.read("ScalpIA.ex5")) == _sha(ex5)
-    manque = [x for x in FICHIERS if x not in noms]
-    manque += [x for x in DOSSIERS if not any(n.startswith(x) and n != x for n in noms)]
-    manque += [f"preuves : {k}" for k, v in PREUVES.items() if not any(n.startswith(v) and not n.endswith("/") for n in noms)]
-    ligne("Zip complet", z.exists() and not manque, f"{ZIP} ; manquant : {manque or 'rien'}")
-    ligne("Le zip contient le .mq5 et le .ex5 testés", conformes, "empreintes identiques à mt5/ScalpIA.mq5 et mt5/ScalpIA.ex5" if conformes else "empreintes différentes ou fichiers absents")
-    ligne("VERDICT.md dit le verdict calculé", verdict_zip is not None and verdict_zip == recalc.get("verdict"),
-          f"VERDICT.md : {verdict_zip} ; calcul : {recalc.get('verdict')}")
-    # 6. outils de la vie du bot
-    ligne("Outils de suivi présents", (racine / "outils" / "analyser_demo.py").exists() and (racine / "reentrainer").is_dir()
-          and (racine / "docs" / "A_FAIRE_PAR_MOI.md").exists(), "outils/analyser_demo.py, reentrainer/, docs/A_FAIRE_PAR_MOI.md")
-    # 7. juges
-    v = empreintes.verifier(racine, racine / "docs" / "EMPREINTES.json")
-    ligne("Juges intacts", v["intacts"], f"écarts : {v['ecarts'] or 'aucun'} ; regels notés : {v.get('regels', 0)}")
     tout = all(x["ok"] for x in L)
-    partielle = tout and bool(a_faire)
-    coherent = (not partielle) or recalc.get("verdict") == verdict_final.NON_VALIDE
-    if not coherent:
-        ligne("Livraison partielle : le verdict doit être NON VALIDÉ", False, f"verdict : {recalc.get('verdict')}")
-    return {"juge": "outils/verifier_livraison.py", "lignes": L, "tout_vrai": bool(tout and coherent), "partielle": bool(partielle and coherent),
-            "a_faire_par_le_proprietaire": a_faire, "limites_atteintes": limites, "verdict": recalc.get("verdict")}
+    if tout and a_faire and relu.get("verdict") != "NON VALIDÉ":
+        L.append(porte._ligne("Livraison partielle : le verdict doit être NON VALIDÉ", False, f"verdict : {relu.get('verdict')}", False))
+        tout = False
+    return {"juge": "outils/verifier_livraison.py", "lignes": L, "tout_vrai": tout, "partielle": tout and bool(a_faire),
+            "a_faire_par_le_proprietaire": a_faire, "limites_atteintes": limites, "verdict": relu.get("verdict")}
 
 
 def main() -> int:
