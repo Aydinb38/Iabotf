@@ -1,6 +1,6 @@
 # Idées de l'étape 3 : liste courte du complément
 
-Projet ScalpIA. 219 idées gardées par la recherche complémentaire, mises en forme le 22 décembre 2026.
+Projet ScalpIA. 256 idées gardées par la recherche complémentaire, mises en forme le 22 décembre 2026 : 219 aux tours 1 à 6 (N001 à N219) et 37 aux tours 7 à 18 (N220 à N256).
 
 - Le détail, les chiffres des auteurs, les limites et les sources sont dans `docs/recherche/sources/complement_etape3.md`, section 3, à la fiche indiquée.
 - Aucune idée n'est prouvée pour nos indices. Ce sont des situations à mesurer sur nos ticks bid/ask.
@@ -13,26 +13,26 @@ Nombre d'idées par tranche. Une idée qui couvre deux tranches compte dans les 
 
 | Tranche | Retour, contre-pied | Suite, cassure | Repli dans la tendance | Calendrier, annonces | Autre marché ou autre indice | Flux, enchères, options | Nouvelles, chocs | Modèle appris, étiquette | Total | dont fréquentes (bloc B) | État |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Nuit américaine (18:00-03:00 New York) | 7 | 3 | – | 5 | 4 | – | 3 | – | 22 | 2 | Maigre. Beaucoup de cas rares. Le spread de nuit n'est compté par aucune source sur CFD. |
-| Asie (séances de Tokyo, Sydney, Hong Kong) | 4 | 8 | – | 9 | 9 | 3 | 1 | 2 | 36 | 2 | Des idées, mais surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
-| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 11 | 9 | 2 | 3 | 6 | – | 3 | 2 | 36 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
-| Midi européen (11:30-14:30 Francfort) | 4 | 5 | – | 2 | 2 | 1 | 3 | – | 17 | 1 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; une seule fréquente, connue sur DAX seulement. |
-| Ouverture et matin des États-Unis (08:30-11:30 New York) | 27 | 22 | 3 | 13 | 5 | 3 | 4 | 9 | 86 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
-| Après-midi des États-Unis (11:30-15:30 New York) | 13 | 10 | 2 | 9 | 3 | 1 | 3 | 5 | 46 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
-| Clôture (dernière demi-heure locale) | 2 | 1 | – | 2 | – | 3 | 1 | – | 9 | 0 | Peu d'idées, au plus une par jour. Aucune fréquente. |
-| Après clôture (jusqu'à la reprise de nuit) | 1 | 1 | – | 4 | 1 | 3 | – | – | 10 | 0 | **Presque vide.** Aucune idée fréquente. Rien de solide pour Francfort, Londres, Tokyo et Hong Kong. |
-| Toutes les heures | 17 | 4 | 2 | 1 | 1 | – | 7 | 10 | 42 | 15 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
+| Nuit américaine (18:00-03:00 New York) | 7 | 3 | – | 5 | 5 | – | 3 | – | 23 | 2 | Maigre. Beaucoup de cas rares. Le spread de nuit n'est compté par aucune source sur CFD. |
+| Asie (séances de Tokyo, Sydney, Hong Kong) | 5 | 8 | 1 | 9 | 9 | 3 | 1 | 2 | 38 | 3 | Des idées, mais surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé. |
+| Ouverture et matin de l'Europe (08:00-11:30 Francfort) | 11 | 10 | 2 | 3 | 6 | – | 3 | 2 | 37 | 2 | Correct pour GER40. Faible pour FRA40, EUSTX50, NETH25 et E35. |
+| Midi européen (11:30-14:30 Francfort) | 4 | 6 | 1 | 2 | 2 | 1 | 3 | – | 19 | 2 | **Très maigre.** Surtout des idées rares ou partagées avec le matin ; deux fréquentes : l'une connue sur DAX seulement, l'autre sur JP225 et sans aucun chiffre (N232). |
+| Ouverture et matin des États-Unis (08:30-11:30 New York) | 29 | 26 | 3 | 14 | 6 | 4 | 4 | 10 | 96 | 13 | **La tranche la mieux fournie**, à l'achat comme à la vente. |
+| Après-midi des États-Unis (11:30-15:30 New York) | 14 | 11 | 2 | 10 | 3 | 1 | 3 | 7 | 51 | 10 | Bien fournie, avec des idées fréquentes sur US500 et NAS100. |
+| Clôture (dernière demi-heure locale) | 2 | 2 | – | 2 | – | 4 | 1 | – | 11 | 0 | Peu d'idées, au plus une par jour. Aucune fréquente. |
+| Après clôture (jusqu'à la reprise de nuit) | 1 | 2 | – | 5 | 2 | 3 | – | – | 13 | 0 | **Presque vide.** Aucune idée fréquente. Deux idées de plus sur GER40, à l'achat et rares (N220, N237). Rien de solide pour Londres, Tokyo et Hong Kong. |
+| Toutes les heures | 25 | 10 | 3 | 2 | 1 | – | 7 | 12 | 60 | 25 | Réservoir pour l'IA. Les sources mesurent surtout les heures américaines : à découper par heure. |
 
-**Tranches qui restent vides ou presque** : le midi européen, l'heure après la clôture du comptant hors États-Unis et la soirée du GER40. Aucune idée n'y est à la fois fréquente et chiffrée après frais. La colonne « Repli » est vide la nuit américaine, en Asie, à midi, à la clôture et après, hors idées « toutes les heures ». Pour remplir ces trous, le plus sûr est de mesurer nous-mêmes les idées fréquentes « toutes les heures » dans chaque tranche, avec le vrai spread de l'heure.
+**Tranches qui restent vides ou presque** : le midi européen, l'heure après la clôture du comptant hors États-Unis et la soirée du GER40. Aucune idée n'y est à la fois fréquente et chiffrée après frais. Les tours 7 à 18 n'ont pas changé ce constat. La colonne « Repli » reste vide la nuit américaine, à la clôture et après, hors idées « toutes les heures ». En Asie et à midi, elle ne tient qu'à une seule idée, le repli de JP225 en soirée (N232), que sa source ne chiffre pas. Pour remplir ces trous, le plus sûr est de mesurer nous-mêmes les idées fréquentes « toutes les heures » dans chaque tranche, avec le vrai spread de l'heure.
 
 | Bloc | Nombre |
 |---|---|
-| A. Mesures et décision | 11 |
-| B. Réservoirs d'occasions fréquentes | 30 |
-| C. Contexte | 30 |
-| D. Règles à peu de trades par jour | 139 |
+| A. Mesures et décision | 15 |
+| B. Réservoirs d'occasions fréquentes | 41 |
+| C. Contexte | 36 |
+| D. Règles à peu de trades par jour | 153 |
 | E. Témoins négatifs | 5 |
-| F. Garde-fous | 4 |
+| F. Garde-fous | 6 |
 
 ## Bloc A. Mesures et décision
 
@@ -51,6 +51,10 @@ Elles aident tous les trades : étiquettes, prévision, confirmation, sortie.
 | N130 | Vote de trois modèles ré-entraînés à des dates décalées | Modèle appris, étiquette | filtre ; enlève environ 30 % des trades | 09:31-10:00 New York dans la source | ticks de l'indice |
 | N163 | US500 : prévision de l'heure suivante avec toute la courbe des futures VIX | Autre marché ou autre indice | Jusqu'à une par heure de cotation avant le filtre de coût | Toutes les heures cotées par le futur S&P 500 | ticks et indice ou futures VIX |
 | N216 | Règle du jour, évoluée le matin et suivie l'après-midi | Modèle appris, étiquette | Au plus 8 entrées dans l'article | Après-midi de chaque séance | ticks de l'indice |
+| N229 | Sortie selon la taille de l'écart de départ : grand écart, tenir jusqu'à l'échéance ; petit écart, objectif tôt | Retour, contre-pied | Aucune en plus : règle de sortie | Toutes | ticks de l'indice |
+| N239 | Sortie propre à chaque cas, tirée des matins semblables | Modèle appris, étiquette | 1 au plus par indice | Après-midi de chaque séance | ticks de l'indice |
+| N241 | Le modèle choisit lui-même la minute de sa décision (attendre ou agir) | Modèle appris, étiquette | Au plus 1 par séance et par indice | Première heure ou premières heures de chaque séance | ticks de l'indice |
+| N249 | Sortie au temps comptée en durées d'événements | Modèle appris, étiquette | Aucune entrée ajoutée | Toutes | ticks de l'indice |
 
 ## Bloc B. Réservoirs d'occasions fréquentes
 
@@ -88,6 +92,17 @@ Plusieurs occasions certains jours. À mesurer d'abord : elles peuvent nourrir l
 | N213 | Prendre le contraire d'une foule simulée à partir du prix | Modèle appris, étiquette | 1,7 à 2,5 changements par jour et par action dans la source, en version avec mémoire | toute la séance (239 min par jour dans la source) | ticks de l'indice |
 | N217 | Suites monotones d'écarts énumérées par la machine | Modèle appris, étiquette | Non donné ; sans doute nombreuses | Toutes | ticks de l'indice |
 | N218 | Excès de force relative « par visibilité » sur M1, M5 et M30 ensemble | Modèle appris, étiquette | environ 3,5 sur DJI30 (par semaine, environ 10 longs et 8 courts) | toutes | ticks de l'indice |
+| N231 | Repli sur grille de prix : bord du canal de 20 briques, dans le sens de la moyenne à 200 briques | Repli dans la tendance | Environ 9,6 sur DAX (calcul du chercheur : 1 397 sur ~145 séances) | Toutes les heures cotées ; non découpé par la source | ticks de l'indice |
+| N232 | JP225 le soir : acheter le repli quand le S&P 500 monte | Repli dans la tendance | 0 à 3 (estimé) | 20:00-23:00 Japon | ticks de plusieurs indices |
+| N238 | Compte de bougies d'une minute (GFTD), stop à l'extrême de la formation | Suite, cassure | Environ 2 à 3 (calcul du chercheur : 1443 trades sur environ 540 séances) | Toute la séance ; fin 15:00 en Chine | ticks de l'indice |
+| N242 | Fin d'une rampe régulière : reprendre un tiers, en un temps égal à la rampe | Retour, contre-pied | Non donné ; à compter. Sans doute de 0 à quelques-unes par indice | Toutes les séances ; il faut au moins T avant la clôture | ticks de l'indice |
+| N243 | Suivre la rampe seulement tant qu'elle est jeune | Suite, cassure | Non donné ; à compter | Toutes ; surtout début de séance, où beaucoup d'ordres commencent (T7-1) | ticks de l'indice |
+| N247 | Demi-retour dans la plage : le mouvement avorté annonce le côté de la sortie | Suite, cassure | Non chiffré ; partial decline vu dans 29 % des rectangles de la source | Non précisées par la source ; à mesurer à midi européen, en soirée et la nuit d'Asie | ticks de l'indice |
+| N250 | Contre-pied à un dépassement profond (seuil appris), sortie à la confirmation suivante | Retour, contre-pied | Environ 12 à 22 par paire (déduction : trades sur 7 mois) | Non précisées (devises, 24 h) | ticks de l'indice |
+| N251 | Deux seuils : contrer tout de suite au petit seuil, ou attendre la confirmation au grand | Retour, contre-pied | Environ 10 à 28 par paire (déduction) | Non précisées | ticks de l'indice |
+| N252 | Figures Point et Figure sur future d'indice en ticks (double, triple sommet, triangle, lignes) | Suite, cassure | Environ 2 toutes figures réunies à 0,8/4 ; triple sommet bien moins de 1 (déduction) | Toute la séance du future | ticks de l'indice |
+| N254 | Contrer une hausse (ou une baisse) faite quand l'activité est faible | Retour, contre-pied | Non donné ; sans doute plusieurs par jour en M5 (estimation, à compter) | Toutes. T16-2 : suite de 1 à 60 s la première demi-heure, retour à tous les pas la dernière | ticks de l'indice |
+| N256 | Contre-pied de cycle : retournement de l'onde EBSW au-delà de 0,7 | Retour, contre-pied | Environ 8 en M30 pour les deux modes ensemble (calcul du chercheur) | Toutes (transposition) | ticks de l'indice |
 
 ## Bloc C. Contexte
 
@@ -125,6 +140,12 @@ Elles ne donnent pas d'entrée seules. Elles servent de variables ou de filtres.
 | N207 | Une deuxième vague presque aussi grosse que la première | Nouvelles, chocs | Environ un choc par jour au seuil de la source, sur le marché américain | Séance, hors 90 premières et dernières minutes dans la source | ticks de l'indice |
 | N211 | Contrer le lundi après-midi américain du mardi au vendredi | Calendrier, annonces | 1 biais par semaine | Mardi à vendredi, séance américaine | ticks de l'indice |
 | N212 | Foule remise en gain : le mouvement freine, 2 à 45 min | Retour, contre-pied | non donné par la source | non précisées | ticks de l'indice |
+| N224 | US500/NAS100 : range de nuit intact à 10:00, la journée finit plus souvent dedans (contexte) | Retour, contre-pied | Environ 0,44 jour sur 1 marqué (ES) | 10:00-16:00 New York | ticks de l'indice |
+| N233 | Signe du matin : taille de l'après-midi (variable de taille, pas une entrée) | Modèle appris, étiquette | Aucune en plus : c'est un filtre, une fois par jour | 13:00 à la clôture américaine ; autres séances à vérifier | ticks de l'indice |
+| N240 | Barres isolées (points de bruit d'un regroupement) comme points d'entrée, triées selon les frais | Modèle appris, étiquette | Non dit | Non dites | ticks de l'indice |
+| N244 | Occasion de nuit vraie ou fabriquée : mesurer quelle part du prix n'est que l'US500 | Autre marché ou autre indice | Aucune ajoutée : filtre | Après-clôture et nuit, surtout GER40, UK100, FRA40, EUSTX50, NETH25, JP225, HK50 | ticks de plusieurs indices |
+| N246 | Contrer seulement dans une fenêtre : ni trop près du bord, ni trop près du stop | Retour, contre-pied | Filtre : n'ajoute pas d'occasion, en retire | Heures calmes visées (la source n'en parle pas) | ticks de l'indice |
+| N248 | Suivre ou non selon la longueur des dépassements récents (R = dépassement moyen / seuil) | Suite, cassure | Inconnu ; zéro au seuil 1,25 dans la source | Toutes | ticks de l'indice |
 
 ## Bloc D. Règles à peu de trades par jour
 
@@ -271,6 +292,20 @@ Au plus une occasion par jour, souvent bien moins. Utiles seulement en les addit
 | N214 | Chemins semblables à quatre heures du matin | Modèle appris, étiquette | 0 à 1 dans la source ; plus avec un pas de 30 minutes | Heures fixes, transposables à toutes les séances | ticks de l'indice |
 | N215 | Formule évoluée évaluée à heure fixe | Modèle appris, étiquette | 0,33 à 1 par formule | Ouverture (09:30) pour Y001 ; heures des autres non lues | ticks de l'indice |
 | N219 | Matin lisse : suivre le sens depuis l'ouverture à la 41e minute | Suite, cassure | environ 0,6 par séance et par indice (402 trades en 2,8 ans) | 41 min après l'ouverture ; à essayer à l'ouverture de chaque séance | ticks de l'indice |
+| N220 | GER40 : achat du soir après la clôture de Francfort, quand une barre étroite récente précède un marché calme | Suite, cassure | Environ 0,4 (97 par an annoncés) | Entrées 17:00-20:00 Francfort, sortie au plus tard 22:00 | ticks de l'indice |
+| N221 | La bougie de 5 min d'avant l'ouverture confirme la première bougie | Suite, cassure | 0 à 1 | 09:35 New York à la clôture | ticks de l'indice |
+| N222 | JP225 : acheter quand le prix penche vers le haut et que les ticks sont rares pour l'heure (matin d'Europe) | Suite, cassure | Environ 0,25 (65 par an) | 04:15-10:00 New York (heure serveur 11:15-17:00, GMT+2/+3) | ticks de l'indice |
+| N223 | Jour de décision de la Fed : le gap d'ouverture se comble plus souvent que sa taille ne le prévoit | Calendrier, annonces | 8 jours par an et par indice | 09:30-14:00 New York | ticks de l'indice, calendrier daté |
+| N225 | Suivre une cassure que l'indice voisin ne confirme pas | Autre marché ou autre indice | Environ 0,16 (41 par an) ; variante : un trade par jour au plus | 09:30-10:30 New York (variante : toute la séance) | ticks de plusieurs indices |
+| N226 | Grand gap d'ouverture : achat dans le dernier quart d'heure | Flux, enchères, options | Au plus 1 ; environ 1 jour sur 5 à 0,5 % dans la source, achats et gaps des deux sens confondus moins de 0,4 | 15 dernières minutes du comptant | ticks de l'indice |
+| N227 | CHINAH (et HK50) : contrer la première demi-heure chinoise | Retour, contre-pied | 1 au plus par indice | 10:00-11:00 heure de Chine | ticks de l'indice |
+| N230 | Retour vers une moyenne que la séance de la veille n'a jamais touchée | Retour, contre-pied | Environ 33 par an et par indice (calcul : 463 trades sur 14 ans) | Ouverture du comptant (New York dans la source ; à transposer en Europe et en Asie) | ticks de l'indice |
+| N234 | GER40 : suivre à 15:15 et 17:15 le sens du début d'après-midi après l'enchère de 13:00 | Suite, cassure | 1 à 2 | Signal 13:18-13:30 CET ; entrées 15:15 et 17:15 CET | ticks de l'indice |
+| N235 | Prix d'ouverture recroisé plusieurs fois, puis au-dessus à 10:30 | Suite, cassure | Environ 0,15 | 10:31-11:16 New York | ticks de l'indice |
+| N236 | Clôture de Londres : retour vers un extrême du jour entre 11:15 et 11:30 New York | Flux, enchères, options | 1 au plus par indice | 11:15-11:30 New York | ticks de l'indice |
+| N237 | GER40, vendredi soir : achat vers 20:00, sortie avant la clôture de 22:00 | Calendrier, annonces | Environ 1 par semaine | 20:00-22:00 Francfort, vendredi | ticks de l'indice |
+| N253 | Saturation : trois dépassements du même côté, aucun de l'autre | Suite, cassure | Inconnu en ticks ; rare en journalier | Toutes | ticks de l'indice |
+| N255 | Pente ajustée sur les dernières minutes, avec seuil, dans les deux sens | Suite, cassure | Moins de 1 (2 à 3 ordres par semaine active sur ES, 19 au plus) | Source : séance de New York ; autres tranches à tester (transposition) | ticks de l'indice |
 
 ## Bloc E. Témoins négatifs
 
@@ -294,3 +329,5 @@ Elles retirent des trades dangereux.
 | N051 | Après un retour perdu, ne pas rentrer dans le même sens ; tester le sens inverse | Retour, contre-pied | zéro à deux par indice, estimation à vérifier | séance américaine dans la source, toutes séances à tester | ticks de l'indice |
 | N120 | Filtre : refuser le troisième signal de même sens dans l'heure | Modèle appris, étiquette | Filtre, retire des trades | Toutes ; exemple de la source 14:03-16:04 UTC | ticks de l'indice |
 | N197 | Écart de week-end : ne pas viser le comblement en une heure, suivre après normalisation | Nouvelles, chocs | Au plus une par semaine | Réouverture du dimanche soir, New York | ticks de l'indice |
+| N228 | Garde-fou « aimant » : pas d'achat de retour quand l'indice approche du seuil de coupe-circuit | Retour, contre-pied | Presque jamais : quelques jours en plusieurs années | Séance au comptant | ticks de l'indice |
+| N245 | Garde-fou : marches de prix aux jours de changement d'échéance et de dividende | Calendrier, annonces | Aucune : retire de fausses occasions, quelques jours par mois au plus (estimation non vérifiée) | Autour du changement de jour et à l'ouverture du comptant de chaque indice | ticks de l'indice, calendrier daté |
