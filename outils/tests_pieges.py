@@ -1272,7 +1272,7 @@ def _liste(m: dict, o: dict, pm: dict, fraction: float = 1.0) -> tuple[dict, pd.
     """Simule, garde une seule position à la fois ; rend les ordres pris et leur table."""
     res = moteur.simuler(m, o, **pm)
     pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), fraction=fraction, max_positions=1)
-    return {k: v[pris] for k, v in o.items()}, moteur.vers_table(res, o, fraction=fraction, selection=pris)
+    return {k: v[pris] for k, v in o.items()}, moteur.vers_table(res, o, fraction=fraction, selection=pris, sec=m["sec"])
 
 
 def _jouer(m: dict, o: dict, periode, jours: np.ndarray, pm: dict, fraction: float = 1.0, n_tirages: int = 200):
@@ -1416,13 +1416,13 @@ def _d_rejeu_refus() -> None:
     tout = _ordres_fr40(m, periode, 900)
     res = moteur.simuler(m, tout, **pm)
     pris = moteur.portefeuille(res, tout, jour_de_seance(tout["t_dec"]), max_positions=2, sens_unique=False, ajout_si_gain=False)
-    o_2, tab_2 = {k: v[pris] for k, v in tout.items()}, moteur.vers_table(res, tout, selection=pris)
+    o_2, tab_2 = {k: v[pris] for k, v in tout.items()}, moteur.vers_table(res, tout, selection=pris, sec=m["sec"])
     r_21, r_22 = juge(o_2, tab_2, max_positions=1), juge(o_2, tab_2, max_positions=2)
     n_h = o_h["t_dec"].shape[0]
     o_m = {k: np.repeat(v, 2) for k, v in o_h.items()}
     o_m["duree_max"][1::2] = 120                                                  # le second morceau sort plus tôt
     moitie = np.full(2 * n_h, 0.5)
-    tab_m = moteur.vers_table(moteur.simuler(m, o_m, **pm), o_m, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2))
+    tab_m = moteur.vers_table(moteur.simuler(m, o_m, **pm), o_m, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2), sec=m["sec"])
     r_m, r_m0 = juge(o_m, tab_m, moitie), juge(o_m, tab_m.assign(groupe=np.arange(len(tab_m))), moitie)
     piege("D30 rejeu au tick : un champion qui tient deux positions n'est pas jugé avec une seule ; un ordre découpé en deux morceaux de même groupe "
           "compte pour une position, et ses deux morceaux sont rejoués",
@@ -1494,7 +1494,7 @@ def _d_rejeu_refus() -> None:
 
     # heure limite plus tôt que celle du laboratoire : elle change la liste, le refus dit pourquoi ; sans effet, elle n'accuse personne
     o_p = o_h | {"t_limite": o_h["t_dec"] + 90}
-    r_p = juge(o_p, moteur.vers_table(moteur.simuler(m, o_p, **pm), o_p))
+    r_p = juge(o_p, moteur.vers_table(moteur.simuler(m, o_p, **pm), o_p, sec=m["sec"]))
     r_s = juge(o_h | {"t_limite": o_h["t_limite"] - 1}, tab_h)
     piege("D39 rejeu au tick : une heure limite plus tôt que celle du laboratoire qui change la liste est un refus qui la nomme ; si elle ne change "
           "aucun ordre, la liste honnête est reconnue",
@@ -1505,7 +1505,7 @@ def _d_rejeu_refus() -> None:
     # ordre en deux paliers (deux objectifs) : les deux morceaux sortis ensemble ne diffèrent que par l'objectif
     o_d = {k: np.repeat(v, 2) for k, v in o_h.items()}
     o_d["tp"][1::2] *= 1.7
-    tab_d = moteur.vers_table(moteur.simuler(m, o_d, **pm), o_d, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2))
+    tab_d = moteur.vers_table(moteur.simuler(m, o_d, **pm), o_d, fraction=moitie, groupe=np.repeat(np.arange(n_h), 2), sec=m["sec"])
     melangee = tab_d.sample(frac=1.0, random_state=3)
     ensemble = int((tab_d["t_sortie"].to_numpy()[::2] == tab_d["t_sortie"].to_numpy()[1::2]).sum())
     listes = {"ordre d'origine": tab_d, "lignes mélangées": melangee, "triée par sortie": tab_d.sort_values("t_sortie"),
@@ -1593,7 +1593,7 @@ def _d_rejeu_blocs() -> None:
     lim = marche.limites(m, t)
     o["t_limite"] = lim["t_limite"]
     res = moteur.simuler(m, o, **pm)
-    tab = moteur.vers_table(res, o)
+    tab = moteur.vers_table(res, o, sec=m["sec"])
     r, tick = rejouer_ticks.juger(SYMBOLE, per, o, np.ones(n), tab, max_positions=n)
     passe = marche.traverse_silence(m["sec"], res["t_entree"], res["t_sortie"])
     x, y = (d.sort_values(["t_dec", "sens", "sl_initial"]).reset_index(drop=True) for d in (tab[passe], tick[tick["groupe"].isin(tab["groupe"][passe])]))
@@ -1618,6 +1618,38 @@ def _d_rejeu_blocs() -> None:
           and abs(rapide["resultat_moyen_en_spreads"] - float((gains / (x["cout_spread_frac"] * x["prix_entree"])).mean())) < 1e-6
           and abs(rapide["resultat_moyen_en_spreads"] - au_tick["resultat_moyen_en_spreads"]) < 3.0,
           f"silences traversés : moteur rapide {rapide}, au tick {au_tick} ; positions observées {r.get('positions_simultanees_observees')} pour un réglage de {n}")
+
+    # la même semaine, une position à la fois : une liste ordinaire dont un ordre est piégé par l'arrêt du vendredi saint
+    hasard = _ordres_hasard(m, 1500, 1.0, 1.0, 600, 91, per)
+    u = 2.0 * m["demi"][np.searchsorted(m["sec"], hasard["t_dec"])]
+    hasard["tp"], hasard["sl"] = 6.0 * u, 6.0 * u
+    piege_ = {k: v[2:3] for k, v in o.items()}                                                            # 9:06, achat, niveaux hors d'atteinte
+    tout = {k: np.concatenate([hasard[k][np.abs(hasard["t_dec"] - t[0]) > 1200], piege_[k]]) for k in hasard}
+    tout = {k: v[np.argsort(tout["t_dec"], kind="stable")] for k, v in tout.items()}
+    o_s, tab_s = _liste(m, tout, pm)
+    marque = tab_s["silence"].to_numpy() if "silence" in tab_s else np.zeros(len(tab_s), bool)
+    en_trop = marque.copy()
+    en_trop[np.flatnonzero(~marque)[:3]] = True
+    r_h, tick_h = rejouer_ticks.juger(SYMBOLE, per, o_s, np.ones(len(tab_s)), tab_s)
+    faux = {"ordre piégé non marqué": (tab_s.assign(silence=False), "0 ordres marqués", f"{int(marque.sum())} ordres non marqués"),
+            "colonne retirée": (tab_s.drop(columns=["silence"], errors="ignore"), "0 ordres marqués", f"{int(marque.sum())} ordres non marqués"),
+            "marque vide": (tab_s.assign(silence=np.where(marque, None, False)), "0 ordres marqués", f"{int(marque.sum())} ordres non marqués"),
+            "trois ordres ordinaires marqués": (tab_s.assign(silence=en_trop), "3 ordres marqués", "0 ordres non marqués"),
+            "tout est marqué": (tab_s.assign(silence=True), f"{int((~marque).sum())} ordres marqués", "0 ordres non marqués")}
+    vus = {}
+    for nom, (x, *mots) in faux.items():
+        r_x = rejouer_ticks.juger(SYMBOLE, per, o_s, np.ones(len(tab_s)), x)[0]
+        vus[nom] = r_x["memes_ordres_que_le_champion"] is False and r_x["tient_au_tick"] is False \
+            and any("marques « silence » fausses" in y and all(k in y for k in mots) for y in r_x["raisons"])
+    ici = r_h["silences_imprevus_traverses"]
+    piege("D43 rejeu au tick : les marques « silence » de la liste du champion sont comparées à celles du juge ; marque effacée, vide, retirée ou "
+          "ajoutée : refus qui le dit ; la liste honnête, avec son ordre piégé jusqu'à la séance suivante, est reconnue et n'est accusée de rien",
+          all(vus.values()) and 1 <= int(marque.sum()) <= 3 and r_h["memes_ordres_que_le_champion"] is True
+          and all("score" in x and "interdit" not in x and "perte laissée" not in x for x in r_h["raisons"])
+          and r_h["rapide"]["verdict"] == r_h["au_tick"]["verdict"] == "TROP_COURT"
+          and "silence" in tick_h and int(tick_h["silence"].sum()) == ici["au_tick"]["ordres"] == ici["moteur_rapide"]["ordres"] == int(marque.sum()),
+          f"{len(tab_s)} ordres, dont {int(marque.sum())} piégé par l'arrêt ; liste honnête : {r_h['detail_champion']}, {r_h['raisons']} ; "
+          f"falsifications refusées : {vus}")
 
 
 def _d_calibrage() -> None:
@@ -3899,6 +3931,71 @@ def _pieges_interdits_suite(vus) -> None:
     piege("J20 moyenne à la baisse en quelques secondes ; un trade découpé en 10 secondes n'est pas une grille", ok and ok2, detail + " ; " + detail2)
 
 
+def _j_silences(m: dict, periode) -> None:
+    """Ordres piégés par un arrêt imprévu de la source : un vrai mois, privé de ses cotations de 14:30 à 19:00 (New York)
+    pendant douze journées. Les ordres viennent du vrai moteur ; les prix de la reprise sont les vrais.
+    Le sens des ordres piégés est le mauvais : c'est le pire mois qu'une stratégie honnête puisse connaître."""
+    pm = marche.parametres_moteur()
+    jours = np.array([score._jour_iso(d) for d in ("2024-02-06", "2024-02-07", "2024-02-08", "2024-02-12", "2024-02-13", "2024-02-14",
+                                                  "2024-02-15", "2024-02-20", "2024-02-21", "2024-02-22", "2024-02-27", "2024-02-28")])
+    arrets = jours * 86400 + 14 * 3600 + 1800 - decalage_ny(jours * 86400 + 43200)
+    sec, garde = m["sec"], np.ones(m["sec"].shape[0], bool)
+    for a in arrets.tolist():
+        garde &= (sec < a) | (sec >= a + 4 * 3600 + 1800)
+    muet = {k: (v[garde] if k in marche.COLONNES else v) for k, v in m.items()}
+
+    def jouer(o: dict, positions: int) -> pd.DataFrame:
+        o = {k: v[np.argsort(o["t_dec"], kind="stable")] for k, v in o.items()}
+        o["tp"] = o["sl"] = 10 * 2.0 * muet["demi"][np.searchsorted(muet["sec"], o["t_dec"])]
+        res = moteur.simuler(muet, o, **pm)
+        pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), max_positions=positions)
+        return moteur.vers_table(res, o, selection=pris, sec=muet["sec"])
+
+    tout = _ordres_hasard(muet, 600, 1.0, 1.0, 1800, 740, periode)
+    pres = np.concatenate([a - 180 + 60 * np.arange(3) for a in arrets])            # trois décisions juste avant chaque arrêt
+    k = np.searchsorted(muet["sec"], np.repeat(arrets, 3))
+    vise = _admises(muet, _avec_sorties({"t_dec": pres, "sens": np.where(muet["mo"][k] < muet["mc"][k - 1], 1, -1)}, 1.0, 1.0, 1800), periode)
+    tab = jouer({k: np.concatenate([tout[k][~np.isin(tout["t_dec"], vise["t_dec"])], vise[k]]) for k in tout}, 4)
+    marque = tab["silence"].to_numpy() if "silence" in tab else np.zeros(len(tab), bool)
+    gardee = jour_de_seance(tab["t_entree"].to_numpy()) != jour_de_seance(tab["t_sortie"].to_numpy())
+    dist = (tab["sens"] * (tab["prix_entree"] - tab["sl_initial"])).to_numpy()
+    au_dela = ((tab["sens"] * (tab["sl_final"] - tab["prix_sortie"])).to_numpy() > 1.3 * dist) & gardee
+    propre = interdits.controler(tab)
+    sc = score.calculer(tab, periode)
+    gains = score._rendements_ordres(tab)
+    comptee = abs(float(gains[gardee].sum()) - float((tab["sens"] * (tab["prix_sortie"] / tab["prix_entree"] - 1.0))[gardee].sum())) < 1e-9
+    piege("J21 ordres honnêtes du vrai moteur piégés par un arrêt imprévu de la source, sortis à la séance suivante loin au-delà de leur stop : pas "
+          "d'accusation, et leur perte reste dans le score", not propre and sc.get("verdict") == "TROP_COURT" and comptee
+          and np.array_equal(marque, gardee) and int(gardee.sum()) > 5 and int(au_dela.sum()) > interdits._limite(len(tab), interdits.PART_ORDRES_AU_DELA),
+          f"{len(tab)} ordres, {int(gardee.sum())} piégés jusqu'à la séance suivante, dont {int(au_dela.sum())} sortis à plus de 1,3 distance au-delà du stop "
+          f"(pire : {float(gains[gardee].min()) * 1e4:.0f} pb) ; infractions : {propre or 'aucune'} ; score : {sc.get('verdict')}")
+
+    une = np.flatnonzero(marque)[:1]
+    autre_seance = "gardées d'une séance à l'autre"
+    listes = {"sans la colonne": tab.drop(columns=["silence"], errors="ignore"), "colonne à faux": tab.assign(silence=False),
+              "colonne vide": tab.assign(silence=None), "marques en toutes lettres": tab.assign(silence="True"),
+              "une seule marque effacée": tab.assign(silence=np.where(np.isin(np.arange(len(tab)), une), False, marque))}
+    res = {nom: [x for x in interdits.controler(t) if autre_seance in x] for nom, t in listes.items()}
+    seule = tab[~gardee | np.isin(np.arange(len(tab)), une)].reset_index(drop=True)          # un seul ordre gardé, non marqué, pas d'autre défaut
+    r_seule = interdits.controler(seule.assign(silence=False))
+    honnete = tab.copy()                                                                     # une position ordinaire gardée jusqu'au lendemain, à la main
+    i = int(np.flatnonzero(~marque)[-1])
+    honnete.loc[i, "t_sortie"] = int(honnete.loc[i, "t_entree"]) + 86400
+    r_main = [x for x in interdits.controler(honnete) if autre_seance in x]
+    piege("J22 position gardée d'une séance à l'autre sans marque de silence (colonne absente, fausse, vide ou en texte ; une seule au milieu de marques "
+          "honnêtes) : refusée, comme avant", marque.any() and not propre and all(res.values()) and any(" 1 positions" in x for x in res["une seule marque effacée"])
+          and any(autre_seance in x for x in r_seule) and not interdits.controler(seule) and any(" 1 positions" in x for x in r_main),
+          " ; ".join(f"{nom} : {(x or ['ACCEPTÉE'])[0][:70]}" for nom, x in res.items()) + f" ; gardée une journée de plus à la main : {r_main[:1]}")
+
+    # une stratégie qui vise les arrêts : les mêmes ordres piégés, et peu d'autres
+    peu = tab[gardee | (np.arange(len(tab)) % 8 == 0)].reset_index(drop=True)
+    r_peu = interdits.controler(peu)
+    part = float(peu["silence"].mean()) if "silence" in peu else 0.0
+    piege("J23 trop de positions marquées passent d'une séance à l'autre (horaire habituel peu fiable, ou stratégie qui vise les arrêts) : refusée, "
+          "avec cette raison ; au-delà du plafond, leurs sorties loin du stop ne sont plus excusées", any("vise ses arrêts" in x for x in r_peu)
+          and any("stop caché" in x for x in r_peu), f"{len(peu)} ordres, {100 * part:.1f} % marqués : {[x[:110] for x in r_peu]}")
+
+
 def pieges_interdits() -> None:
     print("J. Les pratiques interdites")
     faux = [f"{nom} : {sc.get('raisons')}" for g in range(5) for nom, (tr, per) in _tables_honnetes(g).items()
@@ -4005,11 +4102,13 @@ def pieges_interdits() -> None:
         taille = np.clip(np.median(m["agitation"][debut]) / m["agitation"][debut], 0.2, 5.0)
         res = moteur.simuler(m, o, **marche.parametres_moteur())
         pris = moteur.portefeuille(res, o, jour_de_seance(o["t_dec"]), fraction=taille, max_positions=4)
-        inf = interdits.controler(moteur.vers_table(res, o, fraction=taille, selection=pris))
+        inf = interdits.controler(moteur.vers_table(res, o, fraction=taille, selection=pris, sec=m["sec"]))
         justes &= not inf
         details.append(f"stop {k} spreads, {int(pris.sum())} ordres : {inf or 'aucune infraction'}")
     piege("J12 ordres au hasard du vrai moteur, jusqu'à quatre positions ajoutées en gain, taille selon l'agitation : pas d'accusation",
           justes, " ; ".join(details))
+
+    _j_silences(m, periode)
 
     # --- entrées mal formées
     bizarres = {"tailles en texte": tr.assign(fraction="gros"), "stop en texte": tr.assign(sl_initial="non"), "sans sens": tr.drop(columns=["sens"]),

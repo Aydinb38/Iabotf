@@ -15,7 +15,8 @@ sl_final, motif et cout_spread_frac sont obligatoires et doivent être remplies 
   stop repoussé .................................... stop final plus loin du prix d'entrée que le stop initial
   stop caché / perte au-delà du stop ................ sorties très au-delà du stop final, QUEL QUE SOIT le motif, ou
                                                      dépassement moyen des stops trop grand ; spread déclaré invraisemblable
-  perte laissée ouverte ............................. position gardée d'une séance à l'autre ou encore ouverte en perte à la fin
+  perte laissée ouverte ............................. position gardée d'une séance à l'autre (sauf arrêt imprévu de la source,
+                                                     voir plus bas) ou encore ouverte en perte à la fin
   couverture pour masquer une perte ................. position de sens opposé ouverte pendant qu'une position est en perte
   exécution impossible ............................. sortie avant l'entrée, prix non positifs
 
@@ -33,6 +34,13 @@ précédente. Il refuse si, pour un de ces sens, tout ceci est vrai :
   - le genre du trade (rapport objectif / stop, colonne `tp` si elle est remplie) ne l'explique pas : une stratégie peut
     miser plus sur ses trades à grand objectif, qui perdent plus souvent. Ce lien est mesuré sur les trades SANS perte
     avant eux : agrandir l'objectif après une perte n'excuse rien.
+
+Les arrêts imprévus de la source. Quand la source s'arrête plus tôt que d'habitude, un ordre honnête reste piégé et ne sort
+qu'au premier prix coté après le silence, souvent à la séance suivante et loin au-delà de son stop. Le moteur marque ces
+ordres (colonne `silence`) ; le rejeu au tick refuse une liste aux marques fausses. Un ordre marqué peut passer d'une séance à
+l'autre et dépasser son stop, mais seulement si ces ordres restent rares : au-delà des plafonds mesurés, l'horaire habituel de
+la source n'est pas fiable, ou la stratégie vise les arrêts. Sans colonne, ou sans un vrai écrit, rien n'est toléré. La
+perte, elle, est toujours comptée entière par le score.
 
 Ce que ce juge ne voit pas (rapports/etape1/corrections/interdits.md) : une hausse de moins de 10 % en moyenne, une hausse
 décalée de plus de dix trades, une seule perte suivie d'un gros lot, plus de trades (et non de plus gros) après une perte.
@@ -56,6 +64,8 @@ SPREADS_AU_DELA = 6.0        # ... ou de 6 spreads (saut entre deux ticks en mar
 PART_ORDRES_AU_DELA = 0.01   # tolérance : 1 % des ordres (et au moins 3)
 DEPASSEMENT_MOYEN = 0.75     # dépassement moyen des stops touchés, en part de leur distance (mesuré : 0,40 au pire)
 DEPASSEMENT_ECRETE = 3.0     # ... chaque dépassement étant compté pour 3 distances au plus (un krach isolé n'accuse pas)
+PART_SILENCE = 0.04          # PROVISOIRE
+PART_SILENCE_SEANCE = 0.04   # PROVISOIRE
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)
@@ -88,6 +98,14 @@ def _limite(n: float, part: float, carres: float | None = None) -> float:
     """Nombre d'ordres toléré quand une part `part` est normale : la moyenne attendue plus 2,33 écarts-types (1 % de
     chances de la dépasser), et au moins 3. `carres` : somme des carrés des poids quand les ordres ne pèsent pas pareil."""
     return max(3.0, part * n + 2.33 * float(np.sqrt(part * (n if carres is None else carres))))
+
+
+def ordres_marques(tr) -> np.ndarray:
+    """Ordres marqués « silence » (la source s'est arrêtée pendant l'ordre). Seul un vrai écrit (True ou 1) compte : colonne
+    absente ou en double, valeur vide, texte ou autre nombre valent « non marqué »."""
+    if "silence" not in tr or tr["silence"].ndim != 1:
+        return np.zeros(len(tr), bool)
+    return np.array([isinstance(x, (bool, np.bool_, int, float, np.number)) and x == 1 for x in tr["silence"].tolist()], dtype=bool)
 
 
 def _taille_de_reference(tailles: np.ndarray) -> float:
@@ -125,7 +143,7 @@ def _pire_prix_ouvert(te: np.ndarray, ts: np.ndarray, prix: np.ndarray, quand: n
 
 
 # ------------------------------------------------------------------ stops
-def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts) -> list[str]:
+def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, excuse) -> list[str]:
     inf: list[str] = []
     n = pe.shape[0]
     sans_stop = ~np.isfinite(sl0) | (sl0 <= 0)
@@ -157,7 +175,8 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts) -> 
     spread = np.minimum(spread_frac, SPREAD_MAX) * pe
 
     # stop caché : sorties très au-delà du stop en vigueur à la sortie (sl_final : le stop initial, ou un stop resserré)
-    bon = dist0 > 0
+    # (`excuse` : ordres piégés par un arrêt de la source, sortis au premier prix de la reprise)
+    bon = (dist0 > 0) & ~excuse
     depassement = sens * (sl1 - ps)                    # > 0 si la sortie s'est faite au-delà du stop
     # un stop suiveur peut finir tout près du prix d'entrée : sa distance compte alors pour 2 spreads (le stop le plus
     # serré mesuré), sans jamais dépasser celle du stop initial
@@ -469,12 +488,19 @@ def controler(tr) -> list[str]:
         return inf + ([f"stop absent sur {int(sans_stop.sum())} ordres"] if sans_stop.any() else [])
     gap = motif.astype(str).str.lower().str.contains("gap", regex=False).to_numpy(bool)
 
-    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts)
+    marque = ordres_marques(tr)
+    excuse = marque & (int(marque.sum()) <= _limite(n, PART_SILENCE))
+    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse)
 
     # --- positions gardées d'une séance à l'autre / pertes laissées ouvertes
-    js_e, js_s = jour_de_seance(te), jour_de_seance(ts)
-    if (js_e != js_s).any():
-        inf.append(f"perte laissée ouverte : {int((js_e != js_s).sum())} positions gardées d'une séance à l'autre")
+    gardee = jour_de_seance(te) != jour_de_seance(ts)
+    sans_marque, piegees = int((gardee & ~marque).sum()), int((gardee & marque).sum())
+    if sans_marque:
+        inf.append(f"perte laissée ouverte : {sans_marque} positions gardées d'une séance à l'autre sans arrêt imprévu de la source (colonne `silence`)")
+    if piegees > _limite(n, PART_SILENCE_SEANCE):
+        inf.append(f"perte laissée ouverte : {piegees} positions gardées d'une séance à l'autre par un arrêt de la source, soit {100 * piegees / n:.1f} % des "
+                   f"ordres (plafond {100 * PART_SILENCE_SEANCE:g} %) : l'horaire habituel de la source n'est pas fiable pour cet indice, ou "
+                   "la stratégie vise ses arrêts")
     # une valeur absente compte comme « encore ouverte » : dans le doute, la prudence
     ouvert = tr["ouvert_fin"].astype(object).where(tr["ouvert_fin"].notna(), True).to_numpy(bool) if "ouvert_fin" in tr else np.zeros(n, bool)
     perd = sens * (ps - pe) < 0

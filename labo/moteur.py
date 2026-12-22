@@ -365,8 +365,12 @@ def _portefeuille(t_dec, sens, t_e, p_e, t_s, p_s, etat, fraction, jour, cote_de
     return pris
 
 
-def vers_table(res: dict, ordres: dict, fraction=1.0, selection=None, groupe=None) -> pd.DataFrame:
-    """Transforme la sortie de `simuler` en table d'ordres au format du juge (outils/score.py)."""
+def vers_table(res: dict, ordres: dict, fraction=1.0, selection=None, groupe=None, sec=None) -> pd.DataFrame:
+    """Transforme la sortie de `simuler` en table d'ordres au format du juge (outils/score.py).
+
+    sec : secondes cotées du marché simulé (marche["sec"]). Avec elles, la table porte la colonne `silence` : vrai si l'ordre a
+    traversé un silence imprévu de la source (labo.marche.traverse_silence). Sans elles, pas de colonne, et le juge des
+    interdits refuse toute position gardée d'une séance à l'autre."""
     etat = res["etat"]
     m = etat > 0
     if selection is not None:
@@ -401,6 +405,9 @@ def vers_table(res: dict, ordres: dict, fraction=1.0, selection=None, groupe=Non
         "motif": [MOTIFS[int(e)] for e in etat[idx]],
         "cout_spread_frac": 2.0 * res["demi_entree"][idx] / pe,
     })
+    if sec is not None:
+        from labo import marche                        # ici et non en tête : marche importe ce module
+        df["silence"] = marche.traverse_silence(sec, df["t_entree"].to_numpy(), df["t_sortie"].to_numpy())
     return df
 
 

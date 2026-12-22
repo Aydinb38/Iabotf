@@ -18,8 +18,9 @@ Ce que fait le juge :
      que la sienne sont des refus ; l'heure limite utilisée est toujours la sienne (une limite plus tôt qui change la
      liste d'ordres est donc un refus : pour sortir plus tôt, le champion raccourcit `duree_max`) ;
   2. il rejoue lui-même les décisions dans le moteur rapide : la liste d'ordres obtenue doit être celle du champion
-     (mêmes ordres, mêmes prix, mêmes tailles, mêmes stops, mêmes motifs, mêmes spreads) — sinon les décisions données
-     ne sont pas les siennes ;
+     (mêmes ordres, mêmes prix, mêmes tailles, mêmes stops, mêmes motifs, mêmes spreads, mêmes marques « silence ») —
+     sinon les décisions données ne sont pas les siennes. Une marque « silence » fausse, dans un sens ou dans l'autre, est
+     un refus : elle excuserait une position gardée d'une séance à l'autre (outils/interdits.py) ;
   3. il rejoue les mêmes décisions tick par tick, mois par mois, avec le demi-spread du laboratoire à chaque tick et
      la latence de référence (labo/config/moteur.json) ; les ticks passent par le gardien des données scellées, et
      leur nombre doit être, seconde par seconde, celui de la couche d'une seconde : des ticks manquants sont un refus ;
@@ -53,7 +54,7 @@ sys.path.insert(0, str(RACINE))
 from labo import couts, marche, moteur, moteur_ticks  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.donnees.convertir import _filtrer  # noqa: E402
-from outils import scelle, score  # noqa: E402
+from outils import interdits, scelle, score  # noqa: E402
 
 PART_GARDEE = 0.50          # le score exact doit garder au moins la moitié du score du moteur rapide
 TOLERANCE_PRIX = 1e-9       # pour reconnaître la liste d'ordres du champion
@@ -165,7 +166,8 @@ def _face_a_face(a: pd.DataFrame, b: pd.DataFrame) -> tuple[dict, dict, np.ndarr
 
 def meme_liste(a: pd.DataFrame, b: pd.DataFrame) -> tuple[bool, str]:
     """La liste d'ordres recalculée par le juge est-elle celle du champion ? (mêmes lignes, mêmes prix, mêmes tailles,
-    mêmes stops, mêmes motifs de sortie, mêmes spreads payés ; l'ordre des lignes ne compte pas)"""
+    mêmes stops, mêmes motifs de sortie, mêmes spreads payés, mêmes marques « silence » ; l'ordre des lignes ne compte pas).
+    Une liste sans colonne `silence` est lue comme une liste où aucun ordre n'est marqué."""
     manque = [c for c in (*CHAMPS_COMPARES, "motif") if c not in b.columns]
     if manque:
         return False, f"colonnes absentes de la liste du champion : {manque}"
@@ -182,6 +184,10 @@ def meme_liste(a: pd.DataFrame, b: pd.DataFrame) -> tuple[bool, str]:
     autre = a["motif"].astype(str).to_numpy()[i] != b["motif"].astype(str).to_numpy()[j]
     if autre.any():
         return False, f"colonne « motif » différente sur {int(autre.sum())} ordres"
+    vrai, dit = interdits.ordres_marques(a)[i], interdits.ordres_marques(b)[j]
+    if (vrai != dit).any():
+        return False, (f"marques « silence » fausses : {int((dit & ~vrai).sum())} ordres marqués qui n'ont traversé aucun silence de la source, "
+                       f"{int((vrai & ~dit).sum())} ordres non marqués qui en ont traversé un")
     return True, f"{len(a)} ordres identiques"
 
 
@@ -437,18 +443,23 @@ def positions_simultanees(t_dec: np.ndarray, t_sortie: np.ndarray, execute: np.n
     return int(ouvertes.max())
 
 
-def table_au_tick(res: dict, o: dict, fraction: np.ndarray, pris: np.ndarray, groupe: np.ndarray | None = None) -> pd.DataFrame:
-    """Liste d'ordres au format du juge du score, à partir du rejeu au tick."""
+def table_au_tick(res: dict, o: dict, fraction: np.ndarray, pris: np.ndarray, groupe: np.ndarray | None = None,
+                  silence: np.ndarray | None = None) -> pd.DataFrame:
+    """Liste d'ordres au format du juge du score, à partir du rejeu au tick. `silence` : ordres qui ont traversé un silence
+    imprévu de la source (`_silences`) ; sans lui, pas de colonne."""
     idx = np.where(pris & (res["etat"] > 0))[0]
     sens = o["sens"][idx]
     ref, pe = res["prix_ref"][idx], res["prix_entree"][idx]
     stop = ref - sens * o["sl"][idx]
-    return pd.DataFrame({
+    df = pd.DataFrame({
         "groupe": idx if groupe is None else groupe[idx], "t_dec": o["t_dec"][idx], "t_entree": res["t_entree"][idx], "t_sortie": res["t_sortie"][idx],
         "sens": sens, "prix_entree": pe, "prix_sortie": res["prix_sortie"][idx], "fraction": fraction[idx], "frais_frac": 0.0,
         "sl_initial": stop, "sl_final": stop, "tp": ref + sens * o["tp"][idx], "ouvert_fin": res["etat"][idx] == 6,
         "motif": [MOTIFS_TICKS[int(e)] for e in res["etat"][idx]], "cout_spread_frac": 2.0 * res["demi_entree"][idx] / pe,
     })
+    if silence is not None:
+        df["silence"] = silence[idx]
+    return df
 
 
 def _resume(sc: dict) -> dict:
@@ -521,6 +532,7 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     n = o["t_dec"].shape[0]
     dehors = int(((o["t_dec"] < d_s) | (o["t_dec"] >= f_s)).sum())
     table_rapide = moteur.vers_table(r1, o, fraction)
+    table_rapide["silence"] = infos["silence_rapide"][table_rapide["groupe"].to_numpy(np.int64)]      # marché lu mois par mois : marques déjà calculées
     meme, detail = meme_liste(table_rapide, table_champion)
     groupe = _groupes_du_champion(table_rapide, table_champion, n) if meme else np.arange(n, dtype=np.int64)
     table_rapide["groupe"] = groupe[table_rapide["groupe"].to_numpy(np.int64)]
@@ -531,7 +543,7 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     # jamais plus de places au tick que le champion n'en a vraiment utilisé : un réglage trop large n'aide pas
     places = min(int(max_positions), max(1, observees))
     pris = une_position_a_la_fois(o["t_dec"], r0["t_sortie"], r0["etat"] > 0, places, groupe, s)
-    table_ticks = table_au_tick(r0, o, fraction, pris, groupe)
+    table_ticks = table_au_tick(r0, o, fraction, pris, groupe, infos["silence_tick"])
     sc_r = score.calculer(table_rapide, per)
     sc_t = score.calculer(table_ticks, per)
     # écart ordre par ordre (ordres exécutés par les deux moteurs), en spreads de l'ordre
