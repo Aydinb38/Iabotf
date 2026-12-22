@@ -6,6 +6,8 @@ Rien n'est déclaré à la main au moment du verdict : chaque mesure laisse une 
   comparaison   une liste d'ordres a été présentée au juge outils/comparer.py (inscrite par le juge lui-même) ;
   score         une liste d'ordres a été notée par la commande outils/score.py, ou présentée au juge de la comparaison
                 sans pouvoir être comparée (refusée, trop courte) ;
+  decision      ce que le juge de la comparaison a décidé (« candidat », « champion » ou « indeterminee », au départage
+                ou non) : ce n'est pas un essai ;
   champion      un champion d'étape vient d'être couronné (la machine à boucles appelle `couronner`) : ce n'est pas un
                 essai, mais un repère pour le point 3.
 
@@ -17,12 +19,13 @@ Le journal sert à trois choses :
      listes notées dans l'étape depuis le dernier champion couronné par une vraie hausse du score, ou depuis le début
      de l'étape. Une comparaison perdue ne remet rien à zéro : sinon il suffirait de présenter un mauvais candidat,
      puis le meilleur du banc. Un premier champion ou une victoire au départage ne remettent rien à zéro non plus :
-     aucun des deux n'a passé le seuil corrigé. (Après une vraie hausse, l'oubli est sans danger : la nouvelle
+     aucun des deux n'a passé le seuil corrigé. C'est la décision inscrite par le juge qui le dit, pas l'appelant. (Après une vraie hausse, l'oubli est sans danger : la nouvelle
      référence a dépassé le seuil corrigé de toutes les variantes, le bruit du même banc ne peut plus la battre.)
 
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
 numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
-une erreur (`JournalAbime`), jamais un compte plus petit.
+une erreur (`JournalAbime`), jamais un compte plus petit ; une ligne qui le rendrait illisible n'est pas écrite (ValueError).
+La lecture et l'ajout se font sous un verrou : deux juges lancés en même temps ne reçoivent pas le même rang.
 
 L'étape n'est pas un numéro libre : c'est celle du tour ouvert, lue dans le journal des boucles (`etape_du_tour`). Un essai
 déclaré sous une autre étape est inscrit sous la bonne (`etape_declaree` garde le numéro donné) ; sans tour ouvert, seule
@@ -36,9 +39,12 @@ porte l'identifiant du tour pendant lequel elle a été inscrite (`tour`), s'il 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as _dt
+import fcntl
 import json
 import math
+import os
 import statistics
 import sys
 from pathlib import Path
@@ -46,7 +52,10 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[1]
 JOURNAL = RACINE / "rapports" / "essais" / "journal.jsonl"
 GENRES = ("variantes", "comparaison", "score")
+REPERES = ("decision", "champion")                   # lignes qui ne sont pas des essais
+DECISIONS = ("candidat", "champion", "indeterminee")
 ETAPES = range(1, 12)
+N_MAX = 1_000_000_000                                # au-delà, un nombre d'essais, un rang ou une durée est une faute
 
 
 class JournalAbime(ValueError):
@@ -58,25 +67,45 @@ def _maintenant() -> str:
 
 
 def _entier(x, mini: int) -> bool:
-    return isinstance(x, int) and not isinstance(x, bool) and x >= mini
+    return isinstance(x, int) and not isinstance(x, bool) and mini <= x <= N_MAX
+
+
+def _texte(x) -> bool:
+    return isinstance(x, str) and bool(x)
+
+
+def _fini(x) -> bool:
+    try:
+        return isinstance(x, (int, float)) and math.isfinite(x)
+    except OverflowError:                            # un entier de 400 chiffres
+        return False
 
 
 def _defaut(x) -> str | None:
     """Ce qui rend une ligne du journal inutilisable (None si elle est bonne)."""
     if not isinstance(x, dict):
         return "ce n'est pas un objet"
-    if x.get("genre") not in (*GENRES, "champion"):
-        return f"genre inconnu {x.get('genre')!r}"
+    genre = x.get("genre")
+    if not isinstance(genre, str) or genre not in (*GENRES, *REPERES):
+        return f"genre inconnu {genre!r}"
     if not _entier(x.get("etape"), 1) or x["etape"] not in ETAPES:
         return f"étape invalide {x.get('etape')!r}"
-    if x["genre"] != "champion" and not _entier(x.get("n"), 1):
-        return f"nombre d'essais invalide {x.get('n')!r}"
-    if x["genre"] == "comparaison" and not (_entier(x.get("rang"), 1) and _entier(x.get("variantes"), 1)):
+    if genre in GENRES and not _entier(x.get("n"), 1):
+        return f"nombre d'essais invalide {str(x.get('n'))[:30]}"
+    if genre == "comparaison" and not (_entier(x.get("rang"), 1) and _entier(x.get("variantes"), 1)):
         return "rang ou nombre de variantes absent"
-    if not isinstance(x.get("sharpes") or [], list) or not all(isinstance(s, (int, float)) and math.isfinite(s) for s in x.get("sharpes") or []):
+    if not (x.get("empreinte") is None or _texte(x["empreinte"])) or (genre in ("comparaison", *REPERES) and not x.get("empreinte")):
+        return "empreinte illisible (un texte est attendu)"
+    if genre in ("comparaison", "decision") and not _texte(x.get("champion")):
+        return "empreinte du champion illisible (un texte est attendu)"
+    if genre == "decision" and x.get("decision") not in DECISIONS:
+        return f"décision inconnue {x.get('decision')!r}"
+    if not isinstance(x.get("sharpes") or [], list) or not all(_fini(v) for v in x.get("sharpes") or []):
         return "liste des Sharpe illisible"
     if x.get("jours") is not None and not _entier(x["jours"], 1):
-        return f"nombre de journées invalide {x['jours']!r}"
+        return f"nombre de journées invalide {str(x['jours'])[:30]}"
+    if x.get("tour") is not None and not _entier(x["tour"], 1):
+        return f"tour invalide {str(x['tour'])[:30]}"
     return None
 
 
@@ -85,7 +114,7 @@ def lire() -> list[dict]:
     if not JOURNAL.exists():
         return []
     try:
-        textes = JOURNAL.read_text(encoding="utf-8").splitlines()
+        textes = JOURNAL.read_text(encoding="utf-8").split("\n")        # pas splitlines : il coupe aussi sur des signes permis dans un texte
     except (OSError, UnicodeDecodeError) as e:
         raise JournalAbime(f"journal des essais illisible ({JOURNAL.name}) : {e}") from None
     lignes = []
@@ -94,7 +123,7 @@ def lire() -> list[dict]:
             continue
         try:
             x = json.loads(texte)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise JournalAbime(f"journal des essais abîmé, ligne {i} : ce n'est pas du JSON ; le remettre depuis git") from None
         defaut = _defaut(x)
         if defaut:
@@ -114,13 +143,25 @@ def etape_valide(etape) -> int:
     return e
 
 
+def _tours() -> list[dict]:
+    """Les tours du journal des boucles ; ValueError s'il ne peut pas être lu (l'étape d'un essai en dépend)."""
+    from outils import boucle
+    try:
+        tours = boucle.lire_journal()
+    except (OSError, ValueError, RecursionError) as e:
+        raise ValueError(f"journal des boucles illisible : {e}") from None
+    for i, t in enumerate(tours, start=1):
+        if not isinstance(t, dict) or not _entier(t.get("id"), 1) or not _entier(t.get("etape"), 1) or t["etape"] not in ETAPES:
+            raise ValueError(f"journal des boucles abîmé, tour n° {i} : identifiant ou étape illisible ; le remettre depuis git")
+    return tours
+
+
 def etape_du_tour(etape, tour: int | None = None, candidat: str | None = None, champion: str | None = None) -> tuple[int, int | None]:
     """(étape, identifiant du tour) sous lesquels un essai s'inscrit, d'après le journal des boucles ; ValueError si aucun
     tour ne correspond. `tour` : le tour déjà connu (la machine à boucles le donne). `candidat`, `champion` : une liste ou
     une comparaison déjà inscrite sous l'étape déclarée y reste (la porte peut refaire une comparaison plus tard)."""
-    from outils import boucle
     etape = etape_valide(etape)
-    tours = boucle.lire_journal()
+    tours = _tours()
     ouverts = [t for t in tours if not t.get("verdict")]
     if tour is not None:
         ouverts = [t for t in ouverts if t["id"] == tour]
@@ -145,10 +186,44 @@ def etape_du_tour(etape, tour: int | None = None, candidat: str | None = None, c
     return int(memes[0]["etape"]), int(memes[0]["id"]) if len(memes) == 1 else None
 
 
-def _ajouter(ligne: dict) -> None:
+@contextlib.contextmanager
+def _verrou():
+    """Un seul écrivain à la fois, de la lecture à l'ajout. Le verrou porte sur le dossier du journal : aucun fichier de
+    plus, et il tombe tout seul si le processus s'arrête. Ne jamais l'imbriquer."""
     JOURNAL.parent.mkdir(parents=True, exist_ok=True)
-    with open(JOURNAL, "a", encoding="utf-8") as f:
-        f.write(json.dumps(ligne, ensure_ascii=False) + "\n")
+    f = os.open(JOURNAL.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(f)
+
+
+def _ajouter(ligne: dict) -> None:
+    """Ajoute une ligne, relue comme `lire` la relira : ce qui rendrait le journal illisible n'est jamais écrit."""
+    defaut = _defaut(ligne)
+    if defaut:
+        raise ValueError(f"essai non inscrit : {defaut}")
+    octets = (json.dumps(ligne, ensure_ascii=False) + "\n").encode("utf-8")
+    with open(JOURNAL, "ab+") as f:
+        if f.seek(0, os.SEEK_END):
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":                   # dernière ligne sans fin de ligne : ne pas s'y coller
+                octets = b"\n" + octets
+        f.write(octets)
+
+
+def _duree(jours) -> int | None:
+    """Nombre de journées entier (None s'il n'est pas donné) ; ValueError sinon."""
+    if jours is None:
+        return None
+    try:
+        n = int(jours)
+        if isinstance(jours, bool) or n != jours or not _entier(n, 1):
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise ValueError(f"nombre de journées {str(jours)[:30]} refusé : un entier d'au moins 1 est attendu") from None
+    return n
 
 
 def _sharpes(sharpes) -> list[float]:
@@ -156,8 +231,11 @@ def _sharpes(sharpes) -> list[float]:
         return []
     try:
         vals = [float(sharpes)]
-    except (TypeError, ValueError):
-        vals = [float(x) for x in sharpes]
+    except (TypeError, ValueError, OverflowError):
+        try:
+            vals = [float(x) for x in sharpes]
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("Sharpe des essais illisibles : un nombre ou une liste de nombres est attendu") from None
     return [x for x in vals if math.isfinite(x)]
 
 
@@ -168,19 +246,27 @@ def noter(etape: int, origine: str, n: int = 1, sharpes=None, jours: int | None 
     boucles s'il n'est pas donné). Renvoie la ligne inscrite (ou déjà présente)."""
     if genre not in GENRES:
         raise ValueError(f"genre inconnu : {genre}")
-    declaree, n = etape_valide(etape), int(n)
-    if n < 1 or not str(origine).strip():
-        raise ValueError("essais.noter : n ≥ 1 et origine écrite sont exigés")
-    lignes = lire()                                  # lu même sans empreinte : on n'ajoute rien à un journal abîmé
-    etape, tour = etape_du_tour(declaree, tour, candidat=empreinte if genre == "score" else None)
-    if empreinte:
-        for x in lignes:
-            if x["genre"] == genre and x["etape"] == etape and x.get("empreinte") == empreinte and x["n"] >= n:
-                return x
-    ligne = {"quand": _maintenant(), "etape": etape, "genre": genre, "origine": str(origine), "n": n,
-             "empreinte": empreinte, "sharpes": _sharpes(sharpes), "jours": int(jours) if jours else None, "tour": tour,
-             **({"etape_declaree": declaree} if declaree != etape else {})}
-    _ajouter(ligne)
+    declaree = etape_valide(etape)
+    try:
+        entier = int(n)
+    except (TypeError, ValueError, OverflowError):
+        entier = 0
+    if not _entier(entier, 1) or not str(origine).strip():
+        raise ValueError(f"essais.noter : n entre 1 et {N_MAX} et origine écrite sont exigés")
+    ligne = {"quand": _maintenant(), "etape": declaree, "genre": genre, "origine": str(origine), "n": entier,
+             "empreinte": empreinte, "sharpes": _sharpes(sharpes), "jours": _duree(jours), "tour": None}
+    defaut = _defaut(ligne)
+    if defaut:
+        raise ValueError(f"essai non inscrit : {defaut}")
+    with _verrou():
+        lignes = lire()                              # lu même sans empreinte : on n'ajoute rien à un journal abîmé
+        etape, tour = etape_du_tour(declaree, tour, candidat=empreinte if genre == "score" else None)
+        if empreinte:
+            for x in lignes:
+                if x["genre"] == genre and x["etape"] == etape and x.get("empreinte") == empreinte and x["n"] >= entier:
+                    return x
+        ligne.update({"etape": etape, "tour": tour, **({"etape_declaree": declaree} if declaree != etape else {})})
+        _ajouter(ligne)
     return ligne
 
 
@@ -211,7 +297,8 @@ def nombre_variantes(etape: int, depuis_champion: bool = False) -> int:
     Par défaut, toute l'étape : variantes des bancs, listes notées et listes comparées (empreintes distinctes) — le
     nombre N de « la meilleure de N » pour le témoin et la porte. `depuis_champion=True` : le nombre que le juge de la
     comparaison donne à la correction de Šidák (variantes et listes notées depuis le dernier champion)."""
-    lignes = [x for x in lire() if x["etape"] == etape_valide(etape)]
+    etape = etape_valide(etape)
+    lignes = [x for x in lire() if x["etape"] == etape]
     if depuis_champion:
         return _variantes(_depuis_champion(lignes))
     return _variantes(lignes, GENRES)
@@ -222,8 +309,16 @@ def enregistrer_comparaison(etape: int, empreinte_candidat: str, empreinte_champ
     """Inscrit une comparaison candidat / champion et renvoie son rang dans l'étape et le nombre de variantes
     parmi lesquelles le candidat a été choisi. La même paire présentée de nouveau retrouve son rang d'origine."""
     declaree = etape_valide(etape)
-    if not empreinte_candidat or not empreinte_champion:
+    if not _texte(empreinte_candidat) or not _texte(empreinte_champion):
         raise ValueError("essais.enregistrer_comparaison : empreintes exigées")
+    sharpes, jours = _sharpes(sharpe), _duree(jours)
+    with _verrou():
+        return _inscrire_comparaison(declaree, empreinte_candidat, empreinte_champion, sharpes, jours, origine, tour)
+
+
+def _inscrire_comparaison(declaree: int, empreinte_candidat: str, empreinte_champion: str, sharpes: list[float], jours: int | None,
+                          origine: str, tour: int | None) -> dict:
+    """La suite de `enregistrer_comparaison`, sous le verrou."""
     etape, tour = etape_du_tour(declaree, tour, candidat=empreinte_candidat, champion=empreinte_champion)
     lignes = [x for x in lire() if x["etape"] == etape]
     comparaisons = [x for x in lignes if x["genre"] == "comparaison"]
@@ -234,23 +329,44 @@ def enregistrer_comparaison(etape: int, empreinte_candidat: str, empreinte_champ
     variantes = max(1, _variantes(_depuis_champion(lignes)))
     _ajouter({"quand": _maintenant(), "etape": etape, "genre": "comparaison", "origine": origine, "n": 1,
               "empreinte": empreinte_candidat, "champion": empreinte_champion, "rang": rang, "variantes": variantes,
-              "sharpes": _sharpes(sharpe), "jours": int(jours) if jours else None, "tour": tour,
+              "sharpes": sharpes, "jours": jours, "tour": tour,
               **({"etape_declaree": declaree} if declaree != etape else {})})
     return {"rang": rang, "variantes": variantes, "deja_vue": False}
+
+
+def inscrire_decision(etape: int, empreinte_candidat: str, empreinte_champion: str, decision: str, par_departage: bool = False) -> None:
+    """Écrit par outils/comparer.py : ce que le juge a décidé d'une comparaison déjà inscrite. Rien n'est ajouté si la
+    dernière décision inscrite pour cette paire est la même. Ce n'est pas un essai : aucun compte ne change."""
+    etape, paire = etape_valide(etape), (empreinte_candidat, empreinte_champion)
+    with _verrou():
+        lignes = [x for x in lire() if x["etape"] == etape and (x.get("empreinte"), x.get("champion")) == paire]
+        if not any(x["genre"] == "comparaison" for x in lignes):
+            raise ValueError("essais.inscrire_decision : cette comparaison n'est pas inscrite dans l'étape")
+        ligne = {"quand": _maintenant(), "etape": etape, "genre": "decision", "empreinte": empreinte_candidat, "champion": empreinte_champion,
+                 "decision": decision, "par_departage": bool(par_departage)}
+        deja = [x for x in lignes if x["genre"] == "decision"]
+        if not deja or any(deja[-1].get(k) != ligne[k] for k in ("decision", "par_departage")):
+            _ajouter(ligne)
 
 
 def couronner(etape: int, empreinte: str, par_departage: bool = False) -> dict:
     """Repère écrit par la machine à boucles quand une liste d'ordres devient le champion de l'étape.
 
-    Le nombre de variantes ne repart de zéro que si cette liste a passé une comparaison dans l'étape et n'a pas gagné
-    au départage ; un premier champion ne remet donc rien à zéro. Ce n'est pas un essai : le compte ne change pas."""
+    Le nombre de variantes ne repart de zéro que si la dernière décision du juge sur cette liste, dans l'étape, est
+    « candidat » sans départage, et contre une liste déjà couronnée (battre un faux champion ne compte pas). Un premier
+    champion ne remet donc rien à zéro. Ce n'est pas un essai : le compte ne change pas."""
     etape = etape_valide(etape)
-    if not empreinte:
+    if not _texte(empreinte):
         raise ValueError("essais.couronner : empreinte du champion exigée")
-    compare = any(x["etape"] == etape and x["genre"] == "comparaison" and x.get("empreinte") == empreinte for x in lire())
-    ligne = {"quand": _maintenant(), "etape": etape, "genre": "champion", "empreinte": empreinte,
-             "par_departage": bool(par_departage), "remise_a_zero": bool(compare and not par_departage)}
-    _ajouter(ligne)
+    with _verrou():
+        lignes = lire()
+        decisions = [x for x in lignes if x["genre"] == "decision" and x["etape"] == etape and x["empreinte"] == empreinte]
+        couronnes = {x["empreinte"] for x in lignes if x["genre"] == "champion"}
+        gagne = bool(decisions) and decisions[-1]["decision"] == "candidat" and not decisions[-1].get("par_departage") \
+            and decisions[-1]["champion"] in couronnes
+        ligne = {"quand": _maintenant(), "etape": etape, "genre": "champion", "empreinte": empreinte,
+                 "par_departage": bool(par_departage), "remise_a_zero": bool(gagne and not par_departage)}
+        _ajouter(ligne)
     return ligne
 
 
@@ -259,6 +375,7 @@ def compte(etape: int | None = None, depuis: str | None = None, tour: int | None
     Toutes les comparaisons comptent, même celles d'un candidat venu d'un banc déjà inscrit (compter une fois de trop
     est prudent). `depuis` : ne compter que les lignes inscrites à partir de cet instant (AAAA-MM-JJTHH:MM:SSZ) ;
     `tour` : que celles inscrites pendant ce tour de boucle."""
+    etape = None if etape is None else etape_valide(etape)
     lignes = [x for x in lire() if (etape is None or x["etape"] == etape) and (depuis is None or str(x.get("quand", "")) >= depuis)
               and (tour is None or x.get("tour") == tour)]
     n_variantes = _variantes(lignes, ("variantes",))

@@ -10,6 +10,8 @@ Toutes les fonctions sont déterministes (graine fixe) : relancer donne les mêm
    plusieurs de ces défauts à la fois) : la part de faux gains reste sous 5 %, erreur de mesure comprise. À 2,5 %, un
    scalpeur à pertes rares et journées liées dépasse encore 5 % à 100, 140 et 250 journées ; à 60 journées, 1 % ne
    suffit plus non plus : sous 100 journées, le juge du score n'annonce pas de score.
+   Limite connue, mesurée à part (`limites` du rapport) : des pertes très rares (2 % des trades) ET des journées très
+   liées (0,5) à la fois ; la part de faux gains y dépasse un peu 5 %.
 2. Comparaison appariée candidat / champion sur les mêmes journées : valeur p sur les différences journalières,
    la PLUS GRANDE de deux tests (il faut passer les deux) :
      - le bootstrap stationnaire (part des moyennes rééchantillonnées ≤ 0) ;
@@ -51,6 +53,7 @@ NIVEAU_PRUDENT_COURT = 0.01   # ... et à 98 % pour une série de moins de JOURS
 JOURS_NIVEAU_PRUDENT = 500
 NIVEAU_BRUIT = 0.10        # risque total d'accepter un faux progrès pendant une étape
 BLOCS_LONGS = 2            # test de Student par blocs : blocs deux fois plus longs que ceux du bootstrap
+N_ESSAIS_MAX = 1_000_000_000_000   # au-delà, un nombre d'essais est une faute de saisie
 N_TIRAGES = 10_000
 N_TIRAGES_MAX = 2_000_000  # plafond pour les valeurs p très petites des comparaisons
 EULER = 0.5772156649015329
@@ -330,6 +333,9 @@ def sharpe_deflate(x, n_essais: int, variance_sharpes: float | None = None, jour
         n_essais = int(n_essais)
     except (TypeError, ValueError, OverflowError):
         n_essais = 0
+    if n_essais > N_ESSAIS_MAX:
+        n_essais = 0
+        return refus("nombre d'essais absurde (plus de mille milliards) : la correction ne peut pas être faite", n=n)
     if n_essais < 1:
         return refus("nombre d'essais inconnu : la correction ne peut pas être faite", n=n)
     sr = sharpe(x)

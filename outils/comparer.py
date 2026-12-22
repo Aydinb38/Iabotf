@@ -13,7 +13,11 @@
     - par le rang de la comparaison dans l'étape : la k-ième doit passer le seuil 5 % / (k × (k + 1))
       (5 % pour le test du score et 5 % pour celui du départage : 10 % en tout sur une étape entière).
   Ces deux nombres viennent du compteur automatique, pas de l'appelant.
-* Il faut au moins 30 journées où les deux versions diffèrent : en dessous, rien ne peut être conclu.
+* Il faut au moins 30 journées où les gains des deux versions diffèrent vraiment : en dessous, rien ne peut être conclu.
+  Couper les trades du champion en morceaux ne fait pas une nouvelle version : cela ne déplace le gain d'un trade que de
+  la moitié de son mouvement au plus (0,25 % de ce gain pour un trade de 0,5 %), parce que chaque morceau est rapporté à
+  son propre prix d'entrée. Deux gains du jour plus proches que 0,25 % de la somme des gains et pertes du champion ce
+  jour-là sont donc tenus pour égaux.
 * SCORE OFFICIEL du champion : celui de la dernière vraie hausse. Il est rendu dans `score_officiel` (après la décision)
   et `score_officiel_avant` ; le score mesuré de chaque table est dans `candidat` et `champion`. C'est le score officiel
   que doivent afficher la machine à boucles, la porte et le tableau de bord.
@@ -30,7 +34,8 @@
 * La zone scellée ne sert jamais à choisir entre deux versions, même ouverte. La zone de contrôle exige un regard
   déclaré (`regard_controle=(étape, motif)`), inscrit au registre.
 * Un candidat qui ne peut pas être comparé (refusé, trop court, trop peu de journées différentes) est quand même inscrit
-  au compteur des essais. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
+  au compteur des essais. La décision est inscrite aussi : `essais.couronner` ne remet le nombre de variantes à zéro que
+  pour une liste que ce juge a déclarée gagnante sans départage. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
 * L'étape est celle du tour de boucle ouvert, lue dans le journal des boucles : un autre numéro est remplacé par le bon
   (champ `etape` du résultat), et refusé si aucun tour ne permet de trancher.
 
@@ -60,6 +65,7 @@ if str(RACINE) not in sys.path:
 from outils import essais, scelle, score, stats  # noqa: E402
 
 JOURS_DIFFERENTS_MIN = 30
+PART_DE_GAIN = 0.0025       # deux journées dont les gains diffèrent de moins de 0,25 % des mouvements du jour sont les mêmes
 NIVEAU_PAR_TEST = stats.NIVEAU_BRUIT / 2.0
 RESUME = ["score", "croissance_jour_pb", "gain_jour_moyen_pb", "trades_par_jour", "gagnants_par_jour", "win_rate",
           "win_rate_equilibre", "part_journees_gagnantes", "perte_max", "sharpe_jour", "n_trades", "n_jours",
@@ -86,17 +92,23 @@ def _empreinte(tr) -> str | None:
     """Empreinte d'une table ; None si ce n'en est pas une (le juge du score dira pourquoi)."""
     try:
         return score.empreinte_table(tr)
-    except (AttributeError, KeyError, TypeError, ValueError):
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
         return None
+
+
+def _journees_differentes(sc: dict, sh: dict) -> int:
+    """Nombre de journées où les gains des deux listes diffèrent de plus que ce que déplace un simple découpage."""
+    mouvements = np.zeros(sh["_jours"].shape[0])
+    if len(sh["_trades"]):
+        np.add.at(mouvements, np.searchsorted(sh["_jours"], sh["_trades"]["jour"].to_numpy(np.int64)), np.abs(sh["_trades"]["r"].to_numpy(np.float64)))
+    return int((np.abs(sc["_gains"] - sh["_gains"]) > PART_DE_GAIN * mouvements + 1e-12).sum())
 
 
 def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | None = None) -> None:
     """Un candidat jugé mais pas comparé reste un essai (§6 : tous les essais sont comptés)."""
-    try:
+    if isinstance(tr, pd.DataFrame):                 # sinon ce n'est pas une liste d'ordres : rien à compter
         essais.noter(etape, "outils/comparer.py (candidat non comparé)", 1, sharpes=sc.get("sharpe_jour"), jours=sc.get("n_jours"),
-                     empreinte=score.empreinte_table(tr), genre="score", tour=tour)
-    except (AttributeError, TypeError):              # pas une table : rien à compter
-        pass
+                     empreinte=_empreinte(tr), genre="score", tour=tour)
 
 
 def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etape: int,
@@ -151,7 +163,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
     if not np.array_equal(sc["_jours"], sh["_jours"]):
         _inscrire_non_compare(etape, tr_candidat, sc, tour)
         return rendre("indeterminee", "les deux tables ne couvrent pas les mêmes journées")
-    n_diff = int((sc["_gains"] != sh["_gains"]).sum())
+    n_diff = _journees_differentes(sc, sh)
     res["n_jours_differents"] = n_diff
     if n_diff < JOURS_DIFFERENTS_MIN:
         if sc["empreinte_table"] != sh["empreinte_table"]:
@@ -181,6 +193,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         res["par_departage"] = True
     else:
         rendre("champion", "pas d'amélioration au-delà du bruit")
+    essais.inscrire_decision(etape, sc["empreinte_table"], sh["empreinte_table"], res["decision"], res["par_departage"])
     res.update({
         "comparaison": {"ecart_croissance_pb": cmp_["ecart_moyen"] * score.PB, "borne_basse_pb": cmp_["borne_basse"] * score.PB,
                         "p_valeur": cmp_["p_valeur"], "p_ajustee": cmp_["p_ajustee"], "seuil": cmp_["seuil"],

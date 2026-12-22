@@ -375,24 +375,51 @@ def _a_entrees() -> None:
     piege("A34 frais non déclarés (colonne frais_frac absente ou mal nommée) : REJET, jamais des frais nuls en silence",
           all(ok for ok, _ in res.values()), " | ".join(f"{k} : {d}" for k, (_, d) in res.items()))
 
-    # chaque trade coupé en cinq morceaux bout à bout (la sortie de l'un est l'entrée du suivant)
+    # chaque trade coupé en cinq morceaux bout à bout (la sortie de l'un est l'entrée du suivant, à la même seconde ou presque)
     r1 = score.calculer(tr, per)
-    morceaux = []
-    for k in range(5):
-        m = tr.copy()
-        pas = (tr["prix_sortie"] - tr["prix_entree"]) / 5.0
-        m["groupe"] = 10_000 * (k + 1) + np.arange(len(tr))
-        m["t_entree"], m["t_sortie"] = tr["t_entree"] + 120 * k, tr["t_entree"] + 120 * (k + 1)
-        m["prix_entree"], m["prix_sortie"] = tr["prix_entree"] + pas * k, tr["prix_entree"] + pas * (k + 1)
-        m["sl_initial"] = m["sl_final"] = m["prix_entree"] - m["sens"] * 10.0
-        morceaux.append(m)
-    bout = pd.concat(morceaux, ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
-    r5 = score.calculer(bout, per)
-    piege("A35 trade coupé en morceaux bout à bout (sortie de l'un = entrée du suivant, même sens) : un seul trade",
-          r5.get("verdict") == "OK" and r5["n_ordres"] == 5 * r1["n_trades"] and r5["n_trades"] == r1["n_trades"]
-          and r5["gagnants_par_jour"] == r1["gagnants_par_jour"],
-          f"verdict {r5.get('verdict')} {r5.get('raisons', '')} ; {r5.get('n_ordres')} ordres → {r5.get('n_trades')} trades ; gagnants par jour "
-          f"{r5.get('gagnants_par_jour')} = {r1['gagnants_par_jour']}")
+
+    def couper(tr: pd.DataFrame, ecart: int) -> pd.DataFrame:
+        morceaux = []
+        for k in range(5):
+            m = tr.copy()
+            pas = (tr["prix_sortie"] - tr["prix_entree"]) / 5.0
+            m["groupe"] = 10_000 * (k + 1) + np.arange(len(tr))
+            m["t_entree"], m["t_sortie"] = tr["t_entree"] + 120 * k, tr["t_entree"] + 120 * (k + 1) - (ecart if k < 4 else 0)
+            m["prix_entree"], m["prix_sortie"] = tr["prix_entree"] + pas * k, tr["prix_entree"] + pas * (k + 1)
+            m["sl_initial"] = m["sl_final"] = m["prix_entree"] - m["sens"] * 100.0
+            morceaux.append(m)
+        return pd.concat(morceaux, ignore_index=True).sort_values("t_entree", kind="stable").reset_index(drop=True)
+
+    r5 = {e: score.calculer(couper(tr, e), per) for e in (0, 1, 2)}
+    piege("A35 trade coupé en morceaux bout à bout (0, 1 ou 2 secondes entre la sortie de l'un et l'entrée du suivant, même sens) : un seul trade",
+          all(x.get("verdict") == "OK" and x["n_ordres"] == 5 * r1["n_trades"] and x["n_trades"] == r1["n_trades"]
+              and x["gagnants_par_jour"] == r1["gagnants_par_jour"] for x in r5.values()),
+          " | ".join(f"{e} s : verdict {x.get('verdict')} {x.get('raisons', '')}, {x.get('n_ordres')} ordres → {x.get('n_trades')} trades, gagnants par jour "
+                     f"{x.get('gagnants_par_jour')} (sans la coupe {r1['gagnants_par_jour']})" for e, x in r5.items()))
+    ample = table(600, 25, wr=0.6, tp=90.0, sl=90.0)[0]        # des trades de 0,45 % : la coupe y déplace le plus les gains
+    coupes = {f"{e} s, {nom}": comparer.comparer(couper(t, e), t, per, 3) for e in (1, 30) for nom, t in (("trades de 10 points", tr), ("trades de 90 points", ample))}
+    piege("A39 le champion coupé en morceaux (1 ou 30 secondes d'écart) ne gagne pas le départage contre lui-même",
+          all(x["decision"] == "champion" and x["n_jours_differents"] == 0 for x in coupes.values()),
+          " | ".join(f"{e} : {x['decision']}, {x['n_jours_differents']} journées différentes" for e, x in coupes.items()))
+
+    # une journée sur trois, cinquante ordres qui s'enchaînent ; quatre trades isolés les autres jours : même taille partout
+    def enchaine(ecart: int) -> dict:
+        rng, lignes = np.random.default_rng(GRAINE + 31), []
+        jours = score._ouvrables(JOUR0, JOUR0 + 300)[:180]
+        for i, j in enumerate(jours):
+            n, pas, duree = (50, 120, 120 - ecart) if i % 3 == 0 else (4, 1800, 600)
+            for k in range(n):
+                te = int(j) * 86400 + 14 * 3600 + pas * k
+                lignes.append((te, te + duree, 20010.0 if rng.random() < 0.6 else 19990.0))
+        t = pd.DataFrame(lignes, columns=["t_entree", "t_sortie", "prix_sortie"]).assign(
+            sens=1, prix_entree=20000.0, fraction=1.0, frais_frac=0.0, sl_initial=19990.0, sl_final=19990.0, tp=20010.0)
+        return score.calculer(t, (date_iso(jours[0]), date_iso(jours[-1] + 1)))
+    colle, separe = enchaine(0), enchaine(10)
+    piege("A40 cinquante ordres qui se suivent forment un trade de taille 1, pas 50 : les trades isolés ne passent pas pour de la poussière",
+          colle["verdict"] == separe["verdict"] == "OK" and colle["trades_normaux_par_jour"] == colle["trades_par_jour"] == (60 + 480) / 180
+          and separe["trades_normaux_par_jour"] == separe["trades_par_jour"] and abs(colle["score"] - separe["score"]) < 1e-9,
+          f"ordres collés : {colle.get('trades_normaux_par_jour')} trades normaux par jour sur {colle.get('trades_par_jour')}, gagnants {colle.get('gagnants_par_jour')} ; "
+          f"à dix secondes : {separe.get('trades_normaux_par_jour')} sur {separe.get('trades_par_jour')}")
 
     # zones interdites : les ordres sont fabriqués, aucune donnée n'est lue
     tr_s, per_s = table(400, 26, wr=0.7, jour0=score._jour_iso("2026-06-08"))
@@ -424,6 +451,12 @@ def _a_entrees() -> None:
           f"{avec_regard['verdict']}, inscrit {regards} ; comparaisons : {c_verrou['decision']}, {c_controle['decision']}, scellé ouvert "
           f"{c_ouvert['decision']} ; épreuve finie : seule la période annoncée se recalcule")
 
+    with bac_a_sable():
+        faux = {repr(e): score.calculer(tr_c, per_c, regard_controle=(e, "motif"))["verdict"] for e in (99, 0, -1, None, "x")}
+        inscrits = scelle.lire_registre().get("regards_controle", [])
+    piege("A41 regard de contrôle déclaré sous une étape qui n'existe pas : REJET, rien d'inscrit au registre",
+          set(faux.values()) == {"REJET"} and not inscrits, f"étape déclarée → verdict : {faux} ; regards inscrits : {len(inscrits)}")
+
     # entrées mal formées : un refus avec sa raison, jamais un plantage
     objet = tr["sl_initial"].astype(object)
     objet[3] = "douze"
@@ -431,6 +464,7 @@ def _a_entrees() -> None:
            "texte dans tp": (tr.assign(tp=objet), "tp :"), "ouvert_fin en toutes lettres": (tr.assign(ouvert_fin="non"), "ouvert_fin"),
            "millisecondes": (tr.assign(t_entree=tr["t_entree"] * 1000, t_sortie=tr["t_sortie"] * 1000), "secondes Unix"),
            "colonne en double": (pd.concat([tr, tr[["sens"]]], axis=1), "illisible"), "pas une table": (None, "illisible"),
+           "liste dans motif": (tr.assign(motif=[["objectif"]] * len(tr)), "illisible"), "dictionnaire dans groupe": (tr.assign(groupe=[{"a": 1}] * len(tr)), "illisible"),
            "stop absent sous forme de None": (tr.assign(sl_initial=pd.Series([None] * len(tr), dtype=object)), "stop absent")}
     res = {}
     for k, (t, mot) in cas.items():
@@ -443,7 +477,14 @@ def _a_entrees() -> None:
             res[f"période {p_!r}"] = (score.calculer(tr, p_)["verdict"] == "REJET", "")
         except Exception as e:
             res[f"période {p_!r}"] = (False, f"PLANTAGE {type(e).__name__}")
-    piege("A37 texte dans un stop ou un objectif, millisecondes, colonne en double, période absurde : REJET avec raison, jamais un plantage",
+    for nom in ("motif", "groupe"):                          # la comparaison aussi répond, et l'essai est compté
+        try:
+            avant = essais.compte(3)["n_essais"]
+            c = comparer.comparer(tr.assign(**{nom: [["x"]] * len(tr)}), tr, per, 3)
+            res[f"comparaison, liste dans {nom}"] = (c["decision"] == "champion" and essais.compte(3)["n_essais"] == avant + 1, c["decision"])
+        except Exception as e:
+            res[f"comparaison, liste dans {nom}"] = (False, f"PLANTAGE {type(e).__name__}")
+    piege("A37 texte ou liste dans une colonne, millisecondes, colonne en double, période absurde : REJET avec raison, jamais un plantage",
           all(ok for ok, _ in res.values()), " | ".join(f"{k} : {'rejeté' if ok else 'RATÉ ' + d}" for k, (ok, d) in res.items()))
 
     # levier réel : une perte de 20 % du capital le matin, puis une position de 18 × le capital du matin (22,5 × ce qu'il en reste)
@@ -462,6 +503,20 @@ def _a_entrees() -> None:
     piege("A38 levier réel : après une perte dans la journée, l'exposition se rapporte au capital restant",
           ok_l and r_v["verdict"] == "OK" and abs(r_v["exposition_reelle_max"] - 18.0) < 1e-9 and rejete(gagne, per, "exposition simultanée")[0],
           f"18 × le capital du matin après une perte de 20 % : {d_l} ; la même position le lendemain : {r_v['verdict']} ({r_v.get('raisons', '')})")
+
+    # une taille fixe au plafond du compte : la première perte du jour la rend impossible ; la taille plafonnée passe
+    tr, per = table(1200, 32, wr=0.6, tp=4.0, sl=4.0, fraction=20.0)
+    plafonnee = tr.assign(fraction=score.plafonner_tailles(tr)) if hasattr(score, "plafonner_tailles") else tr
+    r_p, sans = score.calculer(plafonnee, per), score.calculer(tr, per, levier_max=INFINI)
+    rejeu = plafonnee.copy()                                  # la même liste rejouée au tick : chaque perte plus grosse de 20 %
+    perd = perdants(rejeu)
+    rejeu.loc[perd, "prix_sortie"] -= rejeu.loc[perd, "sens"] * 0.8
+    r_j = score.calculer(rejeu, per)
+    piege("A42 stratégie honnête au plafond de taille, pertes ordinaires : acceptée une fois ses tailles ramenées au capital restant",
+          rejete(tr, per, "capital restant")[0] and r_p["verdict"] == r_j["verdict"] == "OK" and 0.95 * sans["score"] < r_p["score"] < sans["score"]
+          and plafonnee["fraction"].between(18.5, 19.5).all(),
+          f"taille fixe de 20 : {rejete(tr, per, 'capital restant')[1]} ; tailles plafonnées ({plafonnee['fraction'].min():.2f} à {plafonnee['fraction'].max():.2f}) : "
+          f"{r_p['verdict']} {r_p.get('raisons', '')}, score {r_p.get('score')} (sans plafond {sans.get('score')}) ; rejouée avec des pertes plus grosses : {r_j['verdict']}")
 
 
 # ------------------------------------------------------------------ B. les statistiques
@@ -644,6 +699,7 @@ def _b_entrees() -> None:
     """Entrées mal formées des statistiques et du compteur : un refus avec sa raison, jamais un chiffre absurde."""
     x = np.random.default_rng(GRAINE + 104).normal(0.001, 0.01, size=200)
     cas = {"série constante": ([0.001] * 200, 10), "nombre d'essais absent": (x, None), "nombre d'essais nul": (x, 0), "nombre d'essais en texte": (x, "dix"),
+           "nombre d'essais démesuré": (x, 10 ** 400),
            "série en texte": (["a"] * 50, 10), "valeur non finie": (np.r_[x, np.nan], 10)}
     res = {}
     for k, (serie, n) in cas.items():
@@ -665,7 +721,8 @@ def _b_entrees() -> None:
     bon = essais.JOURNAL.read_text(encoding="utf-8")
     abimes = {}
     for nom, ligne in {"ligne coupée": bon.strip()[:-20], "liste au lieu d'un objet": "[1, 2]", "n en texte": bon.strip().replace('"n": 24', '"n": "24"'),
-                       "genre inconnu": bon.strip().replace("variantes", "variante")}.items():
+                       "genre inconnu": bon.strip().replace("variantes", "variante"),
+                       "empreinte en liste": bon.strip().replace('"empreinte": null', '"empreinte": [1]'), "Sharpe de 400 chiffres": bon.strip().replace("[]", "[" + "9" * 400 + "]")}.items():
         essais.JOURNAL.write_text(bon + ligne + "\n", encoding="utf-8")
         avant = essais.JOURNAL.read_bytes()
         c = comparer.comparer(tr, tr.assign(frais_frac=1e-5), per, 3)
@@ -675,6 +732,55 @@ def _b_entrees() -> None:
     piege("B15 étape hors de 1 à 11 refusée par le compteur ; journal des essais abîmé : aucun compte rendu, rien d'ajouté, comparaison indéterminée",
           all(etapes.values()) and rien and hors == "indeterminee" and all(abimes.values()),
           f"étapes refusées : {etapes} ; comparaison à l'étape 12 : {hors} ; journaux abîmés refusés : {abimes}")
+    _b_ecriture(tr, per)
+
+
+def _b_ecriture(tr: pd.DataFrame, per) -> None:
+    """Ce que le compteur écrit, il sait le relire ; deux écrivains à la fois ; journal des boucles abîmé."""
+    essais.JOURNAL.unlink(missing_ok=True)
+    refus = {}
+    for nom, k in {"jours -5": {"jours": -5}, "jours 0,5": {"jours": 0.5}, "jours infini": {"jours": INFINI}, "empreinte en liste": {"empreinte": [1]},
+                   "n démesuré": {"n": 10 ** 400}, "n infini": {"n": INFINI}, "Sharpe en texte": {"sharpes": ["a"]}, "étape 99 au compte": None}.items():
+        try:
+            essais.noter(3, "banc", **k) if k is not None else essais.compte(99)
+            refus[nom] = "ACCEPTÉ"
+        except ValueError:
+            refus[nom] = "refusé"
+        except Exception as e:
+            refus[nom] = f"PLANTAGE {type(e).__name__}"
+    vide = not essais.JOURNAL.exists()
+    essais.JOURNAL.unlink(missing_ok=True)
+    try:
+        essais.noter(3, "banc \u2028 au nom \x85 bizarre", 2)      # des fins de ligne pour Python, pas pour le journal
+        essais.JOURNAL.write_bytes(essais.JOURNAL.read_bytes().rstrip(b"\n"))
+        essais.noter(3, "banc", 5)
+        relu = essais.compte(3)["n_essais"]
+    except ValueError as e:
+        relu = str(e)
+    piege("B20 le compteur refuse d'écrire ce qu'il ne saurait pas relire (jours négatifs, empreinte en liste, nombre démesuré), et ne colle jamais deux lignes",
+          set(refus.values()) == {"refusé"} and vide and relu == 7, f"{refus} ; journal resté vide : {vide} ; dernière ligne sans fin de ligne, puis un ajout : {relu} essais relus")
+
+    essais.JOURNAL.unlink()
+    code = ("import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); from outils import boucle, essais; "
+            "essais.JOURNAL, boucle.JOURNAL = Path(sys.argv[2]), Path(sys.argv[3]); "
+            "[print(essais.enregistrer_comparaison(3, f'c{sys.argv[4]}_{i}', 'champion')['rang']) for i in range(40)]")
+    lances = [subprocess.Popen([sys.executable, "-c", code, str(RACINE), str(essais.JOURNAL), str(boucle.JOURNAL), str(k)], stdout=subprocess.PIPE, text=True)
+              for k in range(4)]
+    rangs = sorted(int(x) for p in lances for x in p.communicate()[0].split())
+    piege("B21 quatre juges lancés en même temps : jamais deux comparaisons au même rang", rangs == list(range(1, 161)),
+          f"{len(rangs)} comparaisons, {len(set(rangs))} rangs différents")
+
+    boucle.JOURNAL.parent.mkdir(parents=True, exist_ok=True)
+    rendus = {}
+    for ligne in ("{", "[1]", "5", '{"id": 1}', '{"id": 1, "etape": 30}', '{"id": "a", "etape": "x"}'):
+        boucle.JOURNAL.write_text(ligne + "\n", encoding="utf-8")
+        try:
+            c = comparer.comparer(tr, tr.assign(frais_frac=1e-5), per, 3)
+            rendus[ligne] = c["decision"] if "journal des boucles" in c["raison"] else c["raison"][:60]
+        except Exception as e:
+            rendus[ligne] = f"PLANTAGE {type(e).__name__}"
+    boucle.JOURNAL.unlink()
+    piege("B22 journal des boucles abîmé : comparaison indéterminée avec sa raison, jamais un plantage", set(rendus.values()) == {"indeterminee"}, f"{rendus}")
 
 
 def _ordres_de(gains: np.ndarray, jours: np.ndarray) -> pd.DataFrame:
@@ -725,6 +831,7 @@ def _b_compteur(rng) -> None:
         suite.append(essais.enregistrer_comparaison(3, e[3], e[1]))
         essais.couronner(3, e[3], par_departage=True)                             # au départage : pas de remise à zéro
         suite.append(essais.enregistrer_comparaison(3, e[4], e[3]))
+        essais.inscrire_decision(3, e[4], e[3], "candidat")
         essais.couronner(3, e[4])                                                 # vraie hausse : on repart de zéro
         essais.noter(3, "banc", 7)
         suite.append(essais.enregistrer_comparaison(3, e[5], e[4]))
@@ -735,6 +842,21 @@ def _b_compteur(rng) -> None:
     piege("B17 nombre de variantes : bancs et listes notées depuis le dernier champion couronné par une vraie hausse ; toute l'étape pour le témoin",
           rendu == [(1, 21), (2, 51), (3, 51), (4, 7), (1, 21)] and n3 == 62 and depuis == 7 and total == 62,
           f"(rang, variantes) : {rendu} ; variantes de l'étape {n3}, depuis le dernier champion {depuis} ; total des essais {total}")
+
+    # couronner une liste qui n'a pas gagné ne remet rien à zéro ; une vraie victoire contre une liste jamais couronnée non plus
+    (base, per_c), suites = table(600, 73, wr=0.55), {}
+    autre, bonne, suivante = table(600, 74, wr=0.55)[0], table(600, 75, wr=0.85)[0], table(600, 76, wr=0.55)[0]
+    for nom, (liste, depart) in {"perdante": (autre, True), "gagnante contre une liste jamais couronnée": (bonne, False), "gagnante": (bonne, True)}.items():
+        with bac_a_sable():
+            if depart:
+                essais.couronner(3, score.empreinte_table(base))
+            essais.noter(3, "banc", 1000)
+            d1 = comparer.comparer(liste, base, per_c, 3)["decision"]
+            essais.couronner(3, score.empreinte_table(liste))
+            suites[nom] = (d1, comparer.comparer(suivante, liste, per_c, 3)["comparaison"]["variantes_du_candidat"], essais.compte(3)["n_essais"])
+    piege("B23 le nombre de variantes ne repart de zéro que si le juge a déclaré la liste gagnante contre un champion couronné",
+          suites == {"perdante": ("champion", 1000, 1002), "gagnante contre une liste jamais couronnée": ("candidat", 1000, 1002), "gagnante": ("candidat", 1, 1002)},
+          f"(décision, variantes comptées ensuite, essais) : {suites}")
 
 
 def _b_departage(rng) -> None:

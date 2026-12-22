@@ -9,7 +9,8 @@ Le juge emploie deux niveaux : un pour les séries courtes (moins de `stats.JOUR
 autres. Chacun est mesuré aux deux bouts de son domaine : le minimum de journées pour annoncer un score, la durée de la
 zone scellée (140) et la limite ; puis la limite et la durée de la marche en avant (1 250).
 Niveau retenu : le plus grand dont la part de faux gains, PLUS deux erreurs de mesure, reste sous 5 % dans tous les
-scénarios. Le rapport porte l'empreinte de outils/stats.py et de cette mesure : il ne vaut que pour ces fichiers-là.
+scénarios. Un cas plus dur (pertes très rares et journées très liées à la fois) est mesuré à part, sans servir au choix :
+c'est une limite connue, écrite dans `limites`. Le rapport porte l'empreinte de outils/stats.py et de cette mesure : il ne vaut que pour ces fichiers-là.
 
     python -m labo.mesures.niveau_prudent        → rapports/etape1/niveau_prudent.json (environ dix minutes, un cœur)
 """
@@ -70,10 +71,13 @@ SCENARIOS = {
 }
 
 
-def mesurer(n: int, n_sim: int, n_tirages: int = 2000) -> dict:
+LIMITES = {"scalpeur_98pct_et_journees_liees_0.5": lambda rng, s, n: _liees(_trades(rng, (s, n + 50), 10, 0.98), 0.5)}
+
+
+def mesurer(n: int, n_sim: int, n_tirages: int = 2000, scenarios: dict = SCENARIOS) -> dict:
     """Part de faux gains par scénario et par niveau, sur `n_sim` séries de `n` journées."""
     res = {}
-    for k, (nom, tirer) in enumerate(SCENARIOS.items()):
+    for k, (nom, tirer) in enumerate(scenarios.items()):
         x = np.ascontiguousarray(tirer(np.random.default_rng((GRAINE, n, k)), n_sim, n), dtype=np.float64)
         faux = np.zeros(len(NIVEAUX))
         for i in range(n_sim):
@@ -91,19 +95,20 @@ def _borne_du_pire(mesures: dict, durees) -> dict:
 
 
 def main() -> int:
-    mesures = {}
+    mesures, limites = {}, {}
     for n, n_sim in MESURES.items():
         m = mesurer(n, n_sim)
+        limites[str(n)] = mesurer(n, n_sim, scenarios=LIMITES)
         mesures[str(n)] = {"n_series_par_scenario": n_sim, "faux_gains": m,
                            "erreur_type_a_5pct": float(np.sqrt(0.05 * 0.95 / n_sim))}
         print(f"{n} journées ({n_sim} séries par scénario) — part de faux gains selon le niveau")
         print("  " + " " * 44 + "  ".join(f"{nv:>6g}" for nv in NIVEAUX))
-        for nom, v in m.items():
+        for nom, v in {**m, **{f"(limite) {k}": v for k, v in limites[str(n)].items()}}.items():
             print(f"  {nom:<44}" + "  ".join(f"{100 * v[f'{nv:g}']:5.1f}%" for nv in NIVEAUX), flush=True)
     pires = {"court": _borne_du_pire(mesures, COURTES), "long": _borne_du_pire(mesures, LONGUES)}
     retenus = {k: max((nv for nv in NIVEAUX if v[f"{nv:g}"] <= FAUX_GAINS_MAX), default=0.0) for k, v in pires.items()}
     res = {
-        "juge": "labo/mesures/niveau_prudent.py", "niveaux": list(NIVEAUX), "mesures": mesures,
+        "juge": "labo/mesures/niveau_prudent.py", "niveaux": list(NIVEAUX), "mesures": mesures, "limites": limites,
         "faux_gains_max": FAUX_GAINS_MAX, "jours_min_pour_un_score": score.JOURS_MIN, "limite_series_courtes": LIMITE,
         "pire_scenario_plus_deux_erreurs": pires,
         "niveau_retenu": retenus["long"], "niveau_du_juge": stats.NIVEAU_PRUDENT,

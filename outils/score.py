@@ -9,8 +9,9 @@ Définition exacte utilisée ici (tous les montants sont en fraction du capital 
           le spread et le slippage y sont déjà) ; frais_frac = commission + swap + frais divers, en fraction du notionnel ;
         - fraction = notionnel de l'ordre / capital (la règle de taille fait partie de ce qui est jugé).
   * un trade découpé en plusieurs ordres compte pour UN trade. C'est le juge qui reconstruit les trades : des ordres
-    de même sens qui se chevauchent dans le temps, ou qui se suivent à la même seconde (sortie de l'un = entrée du
-    suivant), forment un seul trade, quelle que soit la colonne `groupe` ;
+    de même sens qui se chevauchent dans le temps, ou qui se suivent à ECART_MEME_TRADE secondes au plus (sortie de
+    l'un, puis entrée du suivant), forment un seul trade, quelle que soit la colonne `groupe` ; sa taille est la plus
+    grande exposition ouverte à la fois par ses ordres (des ordres qui se suivent ne s'additionnent pas) ;
     un `groupe` déclaré sur des ordres qui ne se chevauchent pas est refusé (il fondrait une perte dans des gains) ;
   * un trade est gagnant si son rendement net est > 0 (après spread, commission, slippage et swap) ;
   * une position encore ouverte à la fin est valorisée au dernier prix : si elle perd, c'est une perte ;
@@ -38,7 +39,9 @@ Refus (verdict « REJET », score absent) :
   * `groupe` qui réunit des ordres qui ne se chevauchent pas ;
   * exposition simultanée supérieure au levier du compte, rapportée au capital du début de journée OU, à l'ouverture
     d'un ordre, à ce qu'il en reste après les pertes déjà encaissées dans la journée ; compte ruiné (perte de 100 %
-    du capital dans une journée) ;
+    du capital dans une journée). La règle vaut à l'ouverture : une position déjà ouverte n'est pas rejugée quand une
+    perte survient ensuite. Une taille fixe au plafond dépasse donc le levier dès la première perte du jour :
+    `plafonner_tailles` donne les tailles qu'un robot pourrait vraiment ouvrir ;
   * ordres en dehors de la période annoncée ; période trouée (un jour ouvrable manque entre la première et la dernière
     journée), qu'elle soit donnée en périodes ou en journées ;
   * période ou ordres dans la zone scellée verrouillée, ou dans la zone de contrôle sans regard déclaré
@@ -62,6 +65,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import hashlib
+import heapq
 import json
 import math
 import sys
@@ -74,7 +78,7 @@ RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from outils import interdits, scelle, stats  # noqa: E402
+from outils import essais, interdits, scelle, stats  # noqa: E402
 from outils.temps import _jours_civils, date_iso, debut_journee, jour_de_seance  # noqa: E402
 
 COLONNES = ["t_entree", "t_sortie", "sens", "prix_entree", "prix_sortie", "fraction", "frais_frac", "sl_initial"]
@@ -83,6 +87,8 @@ CAPITAL_REFERENCE = 2000.0
 PB = 1e4
 JOURS_MIN = 100             # en dessous, le score ne permet pas de conclure
 LEVIER_MAX = 20.0           # levier du compte visé sur les grands indices (entité européenne) : exposition / capital
+LEVIER_DE_TAILLE = 19.5     # plafond conseillé pour fixer les tailles : 2,5 % de marge sous celui du juge
+ECART_MEME_TRADE = 2        # secondes : une ré-entrée de même sens aussi rapide continue le même trade
 SECONDES_MAX = 4_102_444_800   # 1ᵉʳ janvier 2100 : au-delà, l'instant n'est pas en secondes (millisecondes ?)
 JOUR_MAX = SECONDES_MAX // 86400
 TAILLE_NORMALE = 0.10       # un trade « de taille normale » pèse au moins 10 % de la taille de référence des trades
@@ -90,13 +96,17 @@ TAILLE_NORMALE = 0.10       # un trade « de taille normale » pèse au moins 10
 
 # ------------------------------------------------------------------ outils communs
 def empreinte_table(tr: pd.DataFrame) -> str:
-    """Empreinte SHA-256 du contenu d'une table d'ordres (colonnes triées par nom, ordre des lignes compris)."""
+    """Empreinte SHA-256 du contenu d'une table d'ordres (colonnes triées par nom, ordre des lignes compris) ; ValueError
+    si une colonne contient autre chose que des valeurs simples (une liste, un dictionnaire)."""
     cols = sorted(str(c) for c in tr.columns)
     h = hashlib.sha256(("|".join(cols) + f"|{len(tr)}").encode("utf-8"))
     if len(tr):
         t = tr.copy()
         t.columns = [str(c) for c in t.columns]
-        h.update(pd.util.hash_pandas_object(t[cols], index=False).to_numpy().tobytes())
+        try:
+            h.update(pd.util.hash_pandas_object(t[cols], index=False).to_numpy().tobytes())
+        except (TypeError, ValueError, OverflowError) as e:
+            raise ValueError(f"liste d'ordres illisible : une colonne ne contient pas que des valeurs simples ({e})") from None
     return h.hexdigest()
 
 
@@ -153,11 +163,14 @@ def journees(periode) -> np.ndarray:
 
 
 def _garde_des_zones(jours: np.ndarray, periode, te: np.ndarray, ts: np.ndarray, regard_controle) -> list[str]:
-    """Passe la période ET les instants des ordres au gardien (outils/scelle.py) ; renvoie les refus."""
+    """Passe la période ET les instants des ordres au gardien (outils/scelle.py) ; renvoie les refus. Un regard déclaré
+    sous une étape qui n'existe pas est refusé, et rien n'est inscrit."""
     debut, fin = (int(x) for x in debut_journee([int(jours[0]), int(jours[-1]) + 1]))
     if te.shape[0]:
         debut, fin = min(debut, int(te.min())), max(fin, int(ts.max()) + 1)
     try:
+        if regard_controle is not None:
+            essais.etape_valide(regard_controle[0])
         if fin > scelle.debut_scelle() and debut >= scelle.debut_scelle():
             reg = scelle.lire_registre()
             annonce = periode[0] if len(periode) == 1 else periode                  # une seule période, écrite seule ou en liste
@@ -166,7 +179,7 @@ def _garde_des_zones(jours: np.ndarray, periode, te: np.ndarray, ts: np.ndarray,
         scelle.verifier(debut, fin, "juge du score", regard_controle)
     except (scelle.AccesScelleRefuse, scelle.AccesControleRefuse) as e:
         return [str(e)]
-    except (AttributeError, KeyError, TypeError, ValueError) as e:
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as e:
         return [f"regard déclaré ou registre du scellé illisible : {type(e).__name__} {e}"]
     return []
 
@@ -235,9 +248,9 @@ def _rendements_ordres(tr: pd.DataFrame) -> np.ndarray:
 
 
 def reconstruire_trades(te: np.ndarray, ts: np.ndarray, sens: np.ndarray) -> np.ndarray:
-    """Numéro de trade de chaque ordre : des ordres de même sens qui se chevauchent dans le temps, ou dont l'un
-    entre à la seconde où l'autre sort, forment un seul trade (sinon, couper un ordre en morceaux bout à bout
-    multiplierait les trades gagnants)."""
+    """Numéro de trade de chaque ordre : des ordres de même sens qui se chevauchent dans le temps, ou dont l'un entre
+    au plus ECART_MEME_TRADE secondes après la sortie de l'autre, forment un seul trade (sinon, couper un ordre en
+    morceaux bout à bout multiplierait les trades gagnants)."""
     n = te.shape[0]
     ident = np.zeros(n, np.int64)
     suivant = 0
@@ -250,7 +263,7 @@ def reconstruire_trades(te: np.ndarray, ts: np.ndarray, sens: np.ndarray) -> np.
         nouveau = np.ones(o.shape[0], bool)
         if o.shape[0] > 1:
             fin_avant = np.maximum.accumulate(f)[:-1]
-            nouveau[1:] = e[1:] > fin_avant
+            nouveau[1:] = e[1:] > fin_avant + ECART_MEME_TRADE
         ident[o] = suivant + np.cumsum(nouveau) - 1
         suivant += int(nouveau.sum())
     return ident
@@ -278,6 +291,20 @@ def exposition_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray) -> float:
     return float(max(np.cumsum(d[o]).max(), frac.max()))
 
 
+def taille_des_trades(ident: np.ndarray, te: np.ndarray, ts: np.ndarray, frac: np.ndarray) -> np.ndarray:
+    """Taille de chaque trade (numérotés de 0 à k − 1) : la plus grande somme des tailles de ses ordres ouverts en même
+    temps. Une chaîne de cinquante ordres de taille 1 qui se suivent est un trade de taille 1, pas de taille 50."""
+    n = te.shape[0]
+    trade, t = np.concatenate([ident, ident]), np.concatenate([ts, te])
+    d = np.concatenate([-frac, frac])
+    o = np.lexsort((np.repeat([0, 1], n), t, trade))                 # par trade, par instant, sorties d'abord
+    ouvert = pd.Series(d[o]).groupby(trade[o]).cumsum().to_numpy()
+    taille = np.zeros(int(ident.max()) + 1)
+    np.maximum.at(taille, trade[o], ouvert)
+    np.maximum.at(taille, ident, frac)                               # un ordre fermé à la seconde où il s'ouvre pèse sa taille
+    return taille
+
+
 def exposition_reelle_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray, r: np.ndarray) -> float:
     """Plus grande exposition au moment où un ordre s'ouvre, rapportée au capital qui reste alors : celui du début de
     la journée moins les pertes nettes déjà encaissées ce jour-là (un gain net ne donne droit à rien de plus)."""
@@ -295,6 +322,33 @@ def exposition_reelle_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray, r: n
     return float((ouvert / np.maximum(1.0 + np.minimum(encaisse, 0.0), 1e-9)).max())
 
 
+def plafonner_tailles(tr: pd.DataFrame, levier: float = LEVIER_DE_TAILLE) -> np.ndarray:
+    """Taille de chaque ordre une fois ramenée à ce que le compte permet au moment où il s'ouvre : l'exposition ouverte ne
+    dépasse jamais `levier` × (capital du matin moins les pertes nettes déjà encaissées ce jour-là). C'est ce que ferait
+    un robot ; seuls des ordres déjà clôturés sont regardés. Pour les bancs, avant de présenter une liste au juge
+    (table au format du juge) ; 0 : plus aucune place, l'ordre est à retirer.
+    La marge entre LEVIER_DE_TAILLE et LEVIER_MAX couvre l'écart entre deux simulations de la même liste (moteur rapide,
+    rejeu au tick) : jusqu'à 2,5 % du capital par jour."""
+    te, ts = (_nombre(tr, c).astype(np.int64) for c in ("t_entree", "t_sortie"))
+    demande, unitaire = _nombre(tr, "fraction"), _rendements_ordres(tr.assign(fraction=1.0))
+    jour_e, jour_s = jour_de_seance(te), jour_de_seance(ts)
+    prises = np.zeros(len(tr))
+    ouverts: list[tuple[int, int]] = []                              # (sortie, ordre)
+    ouvert, encaisse, jour = 0.0, 0.0, None
+    for i in np.lexsort((ts, te)):
+        if jour_e[i] != jour:
+            jour, encaisse = jour_e[i], 0.0
+        while ouverts and ouverts[0][0] <= te[i]:
+            k = heapq.heappop(ouverts)[1]
+            ouvert -= prises[k]
+            encaisse += prises[k] * unitaire[k] if jour_s[k] == jour else 0.0
+        place = levier * (1.0 + min(encaisse, 0.0)) - (ouvert if ouverts else 0.0)
+        prises[i] = min(demande[i], max(place, 0.0))
+        ouvert = prises[i] + (ouvert if ouverts else 0.0)
+        heapq.heappush(ouverts, (int(ts[i]), int(i)))
+    return prises
+
+
 def _trades(tr: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     """Table des trades reconstruits par le juge (une ligne par trade) et refus éventuels."""
     te = _nombre(tr, "t_entree").astype(np.int64)
@@ -305,28 +359,15 @@ def _trades(tr: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
         eclates = pd.Series(ident).groupby(tr["groupe"].to_numpy(), sort=False, dropna=False).nunique()
         if int((eclates > 1).sum()):
             raisons.append(f"groupe déclaré sur des ordres qui ne se chevauchent pas : {int((eclates > 1).sum())} groupes "
-                           f"(un trade ne réunit que des ordres de même sens ouverts en même temps)")
-    g = pd.DataFrame({"trade": ident, "r": _rendements_ordres(tr), "t_sortie": ts, "t_entree": te,
-                      "taille": _nombre(tr, "fraction")})
+                           f"(un trade ne réunit que des ordres de même sens ouverts en même temps ou qui se suivent aussitôt)")
+    g = pd.DataFrame({"trade": ident, "r": _rendements_ordres(tr), "t_sortie": ts, "t_entree": te})
     tg = g.groupby("trade", sort=True).agg(r=("r", "sum"), t_sortie=("t_sortie", "max"), t_entree=("t_entree", "min"),
-                                           n_ordres=("r", "size"), taille=("taille", "sum")).reset_index()
+                                           n_ordres=("r", "size")).reset_index()
+    tg["taille"] = taille_des_trades(ident, te, ts, _nombre(tr, "fraction"))
     if int(tg["n_ordres"].sum()) != len(tr):
         raisons.append("erreur de regroupement : des ordres ont disparu en formant les trades")
     tg["jour"] = jour_de_seance(tg["t_sortie"].to_numpy(np.int64))
     return tg, raisons
-
-
-def gains_du_jour(tr: pd.DataFrame, periode) -> tuple[np.ndarray, np.ndarray, pd.DataFrame]:
-    """Renvoie (journées triées, gain de chaque journée, table des trades reconstruits)."""
-    jours = journees(periode)
-    if len(tr) == 0:
-        return jours, np.zeros(jours.shape[0]), pd.DataFrame(columns=["trade", "r", "t_sortie", "t_entree", "n_ordres", "taille", "jour"])
-    tg, _ = _trades(tr)
-    tous = np.union1d(jours, tg["jour"].to_numpy(np.int64))
-    somme = tg.groupby("jour")["r"].sum()
-    gj = np.zeros(tous.shape[0])
-    gj[np.searchsorted(tous, somme.index.to_numpy(np.int64))] = somme.to_numpy()
-    return tous, gj, tg
 
 
 def _rejet(raisons: list[str], **plus) -> dict:
@@ -346,6 +387,7 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
     if manquantes:
         return _rejet([f"colonnes manquantes : {manquantes}"])
     try:
+        empreinte = empreinte_table(tr)
         jours, couverts = _lire_periode(periode)
     except (TypeError, ValueError, OverflowError) as e:
         return _rejet([str(e)])
@@ -358,7 +400,7 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
     refus_zone = _garde_des_zones(jours, periode, te, ts, regard_controle)
     if refus_zone:
         return _rejet(refus_zone, n_ordres=int(len(tr)))
-    original, tr = tr, _en_nombres(tr)
+    tr = _en_nombres(tr)
     r_ordres = _rendements_ordres(tr) if len(tr) else np.zeros(0)
     if not np.isfinite(r_ordres).all():
         return _rejet([f"rendement non fini sur {int((~np.isfinite(r_ordres)).sum())} ordres"], n_ordres=int(len(tr)))
@@ -413,7 +455,8 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
                       n_ordres=int(len(tr)))
     if expo_reelle > levier_max * (1 + 1e-9):
         return _rejet([f"exposition simultanée {expo_reelle:.1f} × le capital restant après les pertes de la journée : "
-                       f"au-dessus du levier du compte ({levier_max:g})"], n_ordres=int(len(tr)))
+                       f"au-dessus du levier du compte ({levier_max:g}) ; la taille doit suivre le capital restant "
+                       f"(score.plafonner_tailles)"], n_ordres=int(len(tr)))
     # --- mesures
     gagnants = r > 0
     wr = float(gagnants.mean()) if nt else float("nan")
@@ -501,7 +544,7 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
         "premier_jour": date_iso(tous[0]),
         "dernier_jour": date_iso(tous[-1]),
         "controle_interdits": bool(controle_interdits),
-        "empreinte_table": empreinte_table(original),
+        "empreinte_table": empreinte,
     }
     if not concluant:
         res["score_indicatif"] = score
@@ -532,7 +575,7 @@ def lire_periode(debut: str | None, fin: str | None, fichier: str | None):
 
 
 def main() -> int:
-    from outils import empreintes, essais
+    from outils import empreintes
     p = argparse.ArgumentParser(description="Score ScalpIA d'une liste d'ordres")
     p.add_argument("ordres", help="fichier .parquet ou .csv des ordres exécutés")
     p.add_argument("--periode", nargs=2, metavar=("DEBUT", "FIN"), default=(None, None), help="période testée (fin exclue)")
@@ -552,7 +595,11 @@ def main() -> int:
                    regard_controle=(a.etape, a.regard_controle) if a.regard_controle else None)
     res["juge"] = "outils/score.py"
     res["empreinte_juges"] = empreintes.empreinte_globale()
-    res.setdefault("empreinte_table", empreinte_table(tr))
+    if "empreinte_table" not in res:
+        try:
+            res["empreinte_table"] = empreinte_table(tr)
+        except ValueError:                           # table illisible : refusée, mais comptée
+            res["empreinte_table"] = None
     essais.noter(a.etape, "outils/score.py " + str(a.ordres), 1, sharpes=res.get("sharpe_jour"), jours=res.get("n_jours"),
                  empreinte=res["empreinte_table"], genre="score")
     txt = json.dumps(res, indent=1, ensure_ascii=False, default=float)
