@@ -36,7 +36,10 @@ réglages sont donc écrits en deux groupes dans config_champion.json :
     réglage) : chaque voisin appris est gardé dans voisins_appris/ avec son empreinte, et une commande coupée puis relancée ne refait que
     ceux qui manquent. --pause-apres SECONDES s'arrête d'elle-même après le voisin en cours (code 5) : relancer la même commande.
 Un réglage dont les deux voisins donnent exactement les gains du champion n'a pas d'effet : le juge demande de le retirer de la
-configuration ; il est alors nommé dans pieces.json (`reglages_sans_effet`).
+configuration ; il est alors nommé dans pieces.json (`reglages_sans_effet`). Si un seul côté est sans effet, une valeur plus éloignée est
+essayée de ce côté (15, 20 puis 25 %, le plus loin que le juge admette ; `valeurs_eloignees`). Si elle est encore sans effet, rien
+n'est déclaré à la place du juge : il refuse ce voisin, et l'étape « stabilite » le dit. Un voisin qui ne passe plus aucun ordre reste
+dans l'entrée ; quand il y en a deux, le juge refuse le second comme une copie du premier : c'est un non, pas une panne.
 """
 from __future__ import annotations
 
@@ -200,14 +203,22 @@ def valeurs_voisines(x: float) -> tuple[float, float]:
     return round(0.9 * x, 12), round(1.1 * x, 12)
 
 
-def _voisins_du_jeu(c: Champion, config: dict) -> list[dict]:
+def valeurs_plus_loin(x: float, y: float) -> list[float]:
+    """Les valeurs du même côté que y, plus éloignées, que le juge admet encore (25 % au plus), de la plus proche à la plus lointaine."""
+    sens, faites = (1 if y > x else -1), []
+    for part in (0.15, 0.20, 0.25):
+        z = x + sens * int(part * abs(x)) if isinstance(x, int) else round(x + sens * part * abs(x), 12)
+        if abs(z - x) > abs(y - x) and z not in faites:
+            faites.append(z)
+    return faites
+
+
+def _voisins_du_jeu(c: Champion, valeurs: list[tuple]) -> list[dict]:
+    """`valeurs` : (nom du réglage, valeur du champion, valeur voisine, étiquette)."""
     demandes, lignes = {}, []
-    for nom, x in [(f"facteurs.{k}", y) for k, y in config["facteurs"].items()] + [("risque", config["risque"])]:
-        cle = nom.partition(".")[2] or nom
-        for i, y in enumerate(valeurs_voisines(x)):
-            etiquette = f"{cle}_{'bas' if i == 0 else 'haut'}"
-            demandes[etiquette] = {cle: y / x}
-            lignes.append({"parametre": nom, "valeur": y, "etiquette": etiquette})
+    for nom, x, y, etiquette in valeurs:
+        demandes[etiquette] = {nom.partition(".")[2] or nom: y / x}
+        lignes.append({"parametre": nom, "valeur": y, "etiquette": etiquette})
     listes = listes_du_generateur(c.sym, c.periode, c.ch["recette"], demandes, "pièces : réglages voisins", score.lire_table(c.ch["table"]))
     return [x | {"liste": listes[x["etiquette"]][1]} for x in lignes]
 
@@ -228,30 +239,38 @@ def _voisin_appris(c: Champion, etiquette: str, v: dict, fils: int) -> tuple:
     return liste, True
 
 
-def _voisins_de_l_apprentissage(c: Champion, config: dict, pause_apres: float | None = None) -> list[dict]:
+def _voisins_de_l_apprentissage(c: Champion, valeurs: list[tuple], pause_apres: float | None = None) -> list[dict]:
     lignes, noms, fils = [], {y: x for x, y in SANS_CHIFFRE.items()}, c.fils_du_banc()
-    total, t0, appris = 2 * sum(not isinstance(x, str) for g in ("selection", "modele") for x in config.get(g, {}).values()), time.time(), 0
-    for groupe in ("selection", "modele"):
-        for nom, x in config.get(groupe, {}).items():
-            if isinstance(x, str):
-                continue
-            for i, y in enumerate(valeurs_voisines(x)):
-                if pause_apres is not None and appris and time.time() - t0 >= pause_apres:
-                    raise EnPause(f"{len(lignes)} voisins de l'apprentissage gardés sur {total} : relancer la même commande")
-                v = copy.deepcopy(c.v)
-                v.setdefault(groupe, {})[noms.get(nom, nom)] = y
-                etiquette, t1 = f"{nom}_{'bas' if i == 0 else 'haut'}", time.time()
-                liste, neuf = _voisin_appris(c, etiquette, v, fils)
-                appris += neuf
-                lignes.append({"parametre": f"{groupe}.{nom}", "valeur": y, "etiquette": etiquette, "liste": liste})
-                print(f"  voisin {groupe}.{nom} = {y} : {len(liste)} ordres" + (f" ({time.time() - t1:.0f} s)" if neuf else " (relu)"), flush=True)
+    t0, appris = time.time(), 0
+    for nom, _, y, etiquette in valeurs:
+        if pause_apres is not None and appris and time.time() - t0 >= pause_apres:
+            raise EnPause(f"{len(lignes)} voisins de l'apprentissage gardés sur {len(valeurs)} : relancer la même commande")
+        groupe, _, cle = nom.partition(".")
+        v = copy.deepcopy(c.v)
+        v.setdefault(groupe, {})[noms.get(cle, cle)] = y
+        t1 = time.time()
+        liste, neuf = _voisin_appris(c, etiquette, v, fils)
+        appris += neuf
+        lignes.append({"parametre": nom, "valeur": y, "etiquette": etiquette, "liste": liste})
+        print(f"  voisin {nom} = {y} : {len(liste)} ordres" + (f" ({time.time() - t1:.0f} s)" if neuf else " (relu)"), flush=True)
     return lignes
+
+
+def _a_essayer(config: dict, groupes: tuple[str, ...]) -> list[tuple]:
+    res = []
+    for groupe in groupes:
+        x = config.get(groupe, {})
+        for nom, y in x.items() if isinstance(x, dict) else [("", x)]:
+            if not isinstance(y, str):
+                res += [(f"{groupe}.{nom}" if nom else groupe, y, z, f"{nom or groupe}_{cote}") for z, cote in zip(valeurs_voisines(y), ("bas", "haut"))]
+    return res
 
 
 def faire_voisins(c: Champion, apprentissage: bool, pause_apres: float | None = None) -> dict:
     config = config_du_champion(c, apprentissage)
-    appris = _voisins_de_l_apprentissage(c, config, pause_apres) if apprentissage else []       # d'abord : c'est ce qui se fait en plusieurs fois
-    lignes = _voisins_du_jeu(c, config) + appris
+    du_jeu, appris = _a_essayer(config, ("facteurs", "risque")), _a_essayer(config, ("selection", "modele") if apprentissage else ())
+    lignes = _voisins_de_l_apprentissage(c, appris, pause_apres)                             # d'abord : c'est ce qui se fait en plusieurs fois
+    lignes = _voisins_du_jeu(c, du_jeu) + lignes
     levier = score.levier_du_compte(c.sym)
 
     def gains(table) -> np.ndarray:
@@ -259,7 +278,23 @@ def faire_voisins(c: Champion, apprentissage: bool, pause_apres: float | None = 
         return np.asarray(sc.get("_gains", []), dtype=np.float64)
 
     g0, sans_effet = gains(score.lire_table(c.ch["table"])), []
-    pareil = [x["etiquette"] for x in lignes if (g := gains(x["liste"])).shape == g0.shape and np.allclose(g, g0, rtol=1e-9, atol=1e-15)]
+
+    def sans_changement(x: dict) -> bool:
+        g = gains(x["liste"])
+        return g.shape == g0.shape and np.allclose(g, g0, rtol=1e-9, atol=1e-15)
+
+    pareil, eloignees = [x["etiquette"] for x in lignes if sans_changement(x)], {}
+    for x, (nom, du_champion, y, etiquette) in zip(lignes, du_jeu + appris):
+        if etiquette not in pareil or all(z["etiquette"] in pareil for z in lignes if z["parametre"] == nom):
+            continue
+        for y in valeurs_plus_loin(du_champion, y):                        # un seul côté sans effet : plus loin de ce côté
+            plus = [(nom, du_champion, y, f"{etiquette}_{y:g}")]
+            r = (_voisins_de_l_apprentissage if (nom, du_champion) in {z[:2] for z in appris} else _voisins_du_jeu)(c, plus)[0]
+            if not sans_changement(r):
+                x |= r | {"etiquette": etiquette}
+                pareil.remove(etiquette)
+                eloignees[nom] = y
+                break
     for nom in dict.fromkeys(x["parametre"] for x in lignes):
         if all(x["etiquette"] in pareil for x in lignes if x["parametre"] == nom):
             groupe, _, cle = nom.partition(".")
@@ -278,6 +313,7 @@ def faire_voisins(c: Champion, apprentissage: bool, pause_apres: float | None = 
     c.ecrire("config_champion.json", {k: x for k, x in config.items() if x != {}})
     c.ecrire("stabilite_entree.json", entree)
     return {"voisins": len(entree["voisins"]), "reglages_sans_effet": sans_effet, "voisins_identiques_au_champion": [x for x in pareil if x.rpartition("_")[0] not in {y.rpartition(".")[2] for y in sans_effet}],
+            "valeurs_eloignees": eloignees, "voisins_sans_ordre": [f"{x['parametre']}={x['valeur']:g}" for x in lignes if not len(x["liste"])],
             "avec_apprentissage": apprentissage, "manque": ["controle", "decisions_controle"]}
 
 
@@ -314,7 +350,9 @@ def faire_stabilite(c: Champion) -> dict:
     entree = json.loads((c.dossier / "stabilite_entree.json").read_text(encoding="utf-8"))
     if "controle" in entree or "decisions_controle" in entree:
         raise ValueError("cette étape ne juge jamais la zone de contrôle : c'est le travail de la porte")
-    return c.ecrire("stabilite_sans_controle.json", stabilite.juger(entree, etape2.ETAPE, noter_regard=False, racine=etape2.RACINE))
+    r = stabilite.juger(entree, etape2.ETAPE, noter_regard=False, racine=etape2.RACINE)
+    vides = [f"{x['parametre']}={x['valeur']:g}" for x in entree["voisins"] if not len(score.lire_table(etape2.RACINE / x["table"]))]
+    return c.ecrire("stabilite_sans_controle.json", r | {"voisins_sans_ordre": vides})
 
 
 def faire_relances(c: Champion) -> dict:
@@ -365,7 +403,7 @@ def en_clair(etape: str, r: dict) -> dict:
             "rejeu": ("tient_au_tick", "memes_ordres_que_le_champion", "score_rapide", "score_au_tick", "raisons"),
             "reproduction": ("identique", "n_ecarts", "raison", "erreur", "duree_s")}
     if etape == "stabilite":
-        return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "controle": r["controle"].get("raison"),
+        return {"stable": r["stable"], "raison": r.get("raison"), "periodes": r["periodes"].get("ok"), "controle": r["controle"].get("raison"), "voisins_sans_ordre": r.get("voisins_sans_ordre") or [],
                 "voisins": {k: r["voisins"].get(k) for k in ("ok", "raison", "n_voisins", "reglages_sans_les_deux_cotes", "reglages_qui_ne_tiennent_pas", "voisins_invalides", "voisins_perdants")}}
     if etape == "temoin":                                                  # « trades_moyens » ne se compare à rien (outils/temoin.py)
         return {k: r.get(k) for k in cles[etape]} | {"ordres_moyens_des_temoins": {t: (r.get(t) or {}).get("ordres_moyens") for t in ("jour_et_sens", "jour_seul")}}
@@ -390,8 +428,9 @@ def panne(etape: str, r: dict) -> str | None:
         autres = [x for x in r["raisons"] or [] if "score au tick" not in x]
         return " ; ".join(autres) or (None if r["memes_ordres_que_le_champion"] else "liste non reconnue")
     if etape == "stabilite":
-        v = r["voisins"]
-        return r["raison"] or (v["raison"] if not v["ok"] else None) or (f"voisins invalides : {v['voisins_invalides']}" if v["voisins_invalides"] else None)
+        v, vides = r["voisins"], r.get("voisins_sans_ordre") or []        # deux voisins qui ne jouent plus se ressemblent : c'est un non
+        refuses = [x for x in v["voisins_invalides"] or [] if not any(x.startswith(f"{y} : exactement les gains de « {z} »") for y in vides for z in vides)]
+        return r["raison"] or (v["raison"] if not v["ok"] else None) or (f"voisins invalides : {refuses}" if refuses else None)
     if etape == "reproduction" and not r["identique"]:
         return f"la relance ne redonne pas la liste : {r['raison'] or r['n_ecarts']}"
     return None

@@ -529,7 +529,9 @@ def essai_pannes() -> None:
            ("causalite", oui | {"causal": False, "raison": "la sortie ne change pas"}, False), ("causalite", oui | {"memes_decisions_que_le_champion": False, "raison": "du 1 au 2 : 3 décisions"}, True),
            ("causalite", oui | {"raison": refus}, True), ("rejeu", oui | {"raisons": ["score au tick négatif ou nul : -57.600 pb/j"]}, False), ("rejeu", oui | {"raisons": ["mois sans ticks : ['2020-03']"]}, True),
            ("rejeu", oui | {"memes_ordres_que_le_champion": None}, True), ("stabilite", oui | {"stable": False, "voisins": voisins}, False), ("stabilite", oui | {"raison": refus, "voisins": voisins}, True),
-           ("stabilite", oui | {"voisins": voisins | {"voisins_invalides": ["x"]}}, True), ("reproduction", {"identique": True}, False), ("reproduction", {"identique": False, "raison": None, "n_ecarts": 3}, True),
+           ("stabilite", oui | {"voisins": voisins | {"voisins_invalides": ["x"]}}, True),
+           ("stabilite", oui | {"voisins_sans_ordre": ["a=1", "b=2"], "voisins": voisins | {"voisins_invalides": ["b=2 : exactement les gains de « a=1 » (liste recopiée)"]}}, False),
+           ("stabilite", oui | {"voisins_sans_ordre": ["b=2"], "voisins": voisins | {"voisins_invalides": ["b=2 : exactement les gains de « champion » (liste recopiée)"]}}, True), ("reproduction", {"identique": True}, False), ("reproduction", {"identique": False, "raison": None, "n_ecarts": 3}, True),
            ("generateur", {"memes_decisions_au_bit_pres": False, "meme_liste_d_ordres": True, "ecarts": ["2 contre 1"]}, True), ("generateur", {"memes_decisions_au_bit_pres": True, "meme_liste_d_ordres": False, "ecarts": []}, True)]
     faux = [(e, r) for e, r, attendu in cas if bool(pieces.panne(e, r)) != attendu]
     dire("un juge qui répond non n'est pas en panne ; un juge qui refuse l'entrée l'est", not faux, faux or f"{len(cas)} cas")
@@ -568,12 +570,12 @@ def essai_pannes() -> None:
     vus, calculer = [], etape2.calculer
     etape2.calculer = lambda s, p, w, fils, dossier: (vus.append(fils), calculer(s, p, w, fils, dossier))[1]
     try:
-        lignes = pieces._voisins_de_l_apprentissage(pieces.Champion(BON, "essai", v, fils=2), {"modele": {"learning_rate": 0.05}})
+        lignes = pieces._voisins_de_l_apprentissage(pieces.Champion(BON, "essai", v, fils=2), pieces._a_essayer({"modele": {"learning_rate": 0.05}}, ("modele",)))
     finally:
         etape2.calculer = calculer
     dire("voisins de l'apprentissage : les fils du banc jugé (1), pas ceux de la commande (2)", vus == [1, 1] and len(lignes) == 2 and all(len(x["liste"]) for x in lignes), vus)
     # B2a : une série de voisins coupée se reprend sans refaire ce qui est fait
-    config, neufs = {"modele": {"learning_rate": 0.05, "feature_fraction": 0.6}}, []
+    config, neufs = pieces._a_essayer({"modele": {"learning_rate": 0.05, "feature_fraction": 0.6}}, ("modele",)), []
     c1 = pieces.Champion(BON, "essai", v)
     etape2.calculer = lambda s, p, w, fils, dossier: (neufs.append((w["modele"]["learning_rate"], w["modele"]["feature_fraction"])), calculer(s, p, w, fils, dossier))[1]
     try:
@@ -587,6 +589,32 @@ def essai_pannes() -> None:
         dire("les listes relues sont celles qui avaient été apprises", [score.empreinte_table(x["liste"]) for x in encore[:2]] == [score.empreinte_table(x["liste"]) for x in lignes])
     finally:
         etape2.calculer = calculer
+    # un seul côté sans effet : le juge refuse une copie du champion, une valeur plus éloignée est donc essayée de ce côté
+    dire("valeurs plus loin : 25 % au plus, entières pour un entier, du même côté", pieces.valeurs_plus_loin(31, 34) == [35, 37, 38] and pieces.valeurs_plus_loin(31, 28) == [27, 25, 24]
+         and pieces.valeurs_plus_loin(0.6, 0.66) == [0.69, 0.72, 0.75] and pieces.valeurs_plus_loin(3, 4) == [], pieces.valeurs_plus_loin(31, 34))
+    apprendre, du_jeu, config_du_champion = pieces._voisin_appris, pieces._voisins_du_jeu, pieces.config_du_champion
+    champion = score.lire_table(c1.ch["table"])
+    sans = lambda n: champion.iloc[np.r_[:200, 200 + n:len(champion)]]      # retire n ordres au milieu : mêmes journées, autres gains  # noqa: E731
+    try:
+        pieces.config_du_champion = lambda c, a: {"facteurs": {}, "risque": 0.005, "modele": {"num_leaves": 31, "max_bin": 63}}
+        pieces._voisins_du_jeu = lambda c, valeurs: [{"parametre": n, "valeur": y, "etiquette": e, "liste": sans(5 if y > x else 6)} for n, x, y, e in valeurs]
+        for nom, seuil, attendu in (("effet trouvé plus loin", 37, {"modele.num_leaves": 37}), ("aucun effet jusqu'à 25 %", 99, {})):
+            essayes = []
+
+            def faux_voisin(c, etiquette, w, fils):
+                if etiquette.startswith("max_bin"):
+                    return sans(w["modele"]["max_bin"]), True
+                essayes.append(w["modele"]["num_leaves"])
+                return sans(0 if 31 < essayes[-1] < seuil else essayes[-1]), True
+
+            pieces._voisin_appris = faux_voisin
+            r = pieces.faire(c1, "voisins", True)
+            s = pieces.faire(c1, "stabilite")
+            refuses = [x for x in s["voisins"]["voisins_invalides"]]
+            dire(f"un côté sans effet, {nom}", r["valeurs_eloignees"] == attendu and max(essayes) == (37 if attendu else 38) and bool(refuses) is bool(not attendu) and bool(s["panne"]) is bool(not attendu)
+                 and not r["reglages_sans_effet"], (r["valeurs_eloignees"], sorted(set(essayes)), refuses))
+    finally:
+        pieces._voisin_appris, pieces._voisins_du_jeu, pieces.config_du_champion = apprendre, du_jeu, config_du_champion
 
 
 def essai_familles() -> None:
