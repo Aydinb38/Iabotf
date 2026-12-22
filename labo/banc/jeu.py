@@ -36,7 +36,7 @@ if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
 from labo import barres, etiquettes, marche  # noqa: E402
-from labo.banc import indicateurs  # noqa: E402
+from labo.banc import indicateurs, zones  # noqa: E402
 from outils import scelle  # noqa: E402
 
 VERSION = "v3"
@@ -137,12 +137,20 @@ def _debut_mois_s(y: int, m: int) -> int:
     return int((_dt.date(y, m, 1) - _dt.date(1970, 1, 1)).days) * 86400
 
 
-def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMPS, regard_controle: tuple | None = None) -> dict:
+def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMPS, regard_controle: tuple | None = None,
+            mois_absents: str = "erreur") -> dict:
     """Concatène les mois [debut, fin] (AAAA-MM inclus) d'un indice. Renvoie un dictionnaire prêt pour
     labo.etiquettes.issue (clés mult_tp, mult_sl, horizons ajoutées).
 
     Zone scellée : refusée par le gardien. Zone de contrôle : refusée aussi, sauf si `regard_controle=(étape, motif)`
-    est donné ; le regard est alors compté (il entre dans la correction du nombre d'essais)."""
+    est donné ; le regard est alors compté (il entre dans la correction du nombre d'essais). Sans regard, une demande hors
+    de la zone de recherche est refusée d'avance (labo/banc/zones.py) : rien n'est lu ni inscrit au registre.
+    mois_absents : "erreur" refuse une période dont un mois n'est pas construit ; "tolerer" l'accepte et la liste des mois
+    manquants est rendue dans « mois_absents »."""
+    if mois_absents not in ("erreur", "tolerer"):
+        raise ValueError("mois_absents : « erreur » ou « tolerer »")
+    if not regard_controle:
+        zones.exiger_mois(debut, fin)
     mois = mois_entre(debut, fin)
     # une journée appartient à la zone où elle commence : les dernières heures d'un mois civil peuvent appartenir à la
     # première journée de la zone suivante ; sans regard déclaré, la lecture s'arrête à la frontière
@@ -154,9 +162,12 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMP
         coupe = dc
     if debut_s < ds < fin_s and scelle.lire_registre()["etat"] != "OUVERT" and _debut_mois_s(*mois[-1]) < ds:
         coupe = ds if coupe is None else min(coupe, ds)
-    scelle.verifier(debut_s, coupe if coupe is not None else fin_s, f"jeu {VERSION} {sym} {debut} {fin}", regard_controle)
+    scelle.verifier(debut_s, coupe if coupe is not None else fin_s, f"jeu {VERSION} {sym} {debut} {fin}", regard_controle, indice=sym)
+    absents = [f"{y}-{m:02d}" for (y, m) in mois if not chemin(sym, y, m, scenario).exists()]
+    if absents and mois_absents == "erreur":
+        raise FileNotFoundError(f"jeu {VERSION} {sym} : mois absents : {', '.join(absents)}")
     morceaux: dict[str, list] = {k: [] for k in champs}
-    for (y, m) in mois_entre(debut, fin):
+    for (y, m) in mois:
         ch = chemin(sym, y, m, scenario)
         if not ch.exists():
             continue
@@ -172,8 +183,14 @@ def charger(sym: str, debut: str, fin: str, scenario: str = "base", champs=CHAMP
         garde = res["t_dec"] < coupe
         res = {k: v[garde] for k, v in res.items()}
     res.update({"mult_tp": MULT.copy(), "mult_sl": MULT.copy(), "horizons": HORIZONS.copy(), "noms": list(indicateurs.NOMS),
-                "symbole": sym, "scenario": scenario})
+                "symbole": sym, "scenario": scenario, "mois_absents": absents})
     return res
+
+
+def blocs_de_mois(debut: str, fin: str, taille: int = zones.MOIS_MAX) -> list[tuple[str, str]]:
+    """Découpe [debut, fin] (AAAA-MM, inclus) en morceaux d'au plus `taille` mois, à lire l'un après l'autre."""
+    mois = [f"{y}-{m:02d}" for (y, m) in mois_entre(debut, fin)]
+    return [(mois[i], mois[min(i + taille, len(mois)) - 1]) for i in range(0, len(mois), taille)]
 
 
 def _travail(arg):

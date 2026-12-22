@@ -2,7 +2,7 @@
  "nom": "ia_direction",
  "famille": "ia direction",
  "genre": "ia",
- "description": "modèle d'IA simple (arbres boostés) qui prédit l'avantage de direction ; trois trades symétriques ; sélection prudente (borne basse à 2,5 %)",
+ "description": "modèle d'IA simple (arbres boostés) qui prédit l'avantage de direction ; trois trades symétriques ; sélection prudente (borne basse au niveau de prudence du juge)",
  "trades": [
   [
    2.0,
@@ -32,7 +32,6 @@
  ],
  "selection": {
   "critere": "borne_basse",
-  "niveau": 0.025,
   "min_trades": 30
  },
  "risque": 0.005,
