@@ -3558,7 +3558,21 @@
      "forme": "tableaux",
      "arbres": 5000,
      "feuilles_par_arbre": 127,
-     "saute": "compilation estimee a 11500 Mo de memoire (proportion des essais plus petits)"
+     "feuilles_en_tout": 635000,
+     "resultat": "Result: 0 errors, 0 warnings, 14331 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 21.0,
+     "memoire_metaeditor_mo": 2310,
+     "source_octets": 39386319,
+     "ex5_octets": 12616498,
+     "us_en_boucle": 1052.4478,
+     "us_isolee_mediane": 1182.0,
+     "us_isolee_max": 2160.0,
+     "passage_mt5_s": 27.6,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
     },
     {
      "forme": "si_sinon",
@@ -3664,48 +3678,50 @@
      "forme": "si_sinon",
      "arbres": 500,
      "feuilles_par_arbre": 127,
-     "saute": "compilation estimee a 7067 Mo de memoire (proportion des essais plus petits)"
+     "feuilles_en_tout": 63500,
+     "echec": "compilation de q5_s_500_127 : {'ok': False, 'propre': False, 'code': 2, 'resultat': None, 'messages': [\"[mt5] ERREUR : MetaEditor n'a pas fini en 280 s (arrete de force)\"], 'memoire_metaeditor_mo': 1711, 'duree_s': None, 'source_octets': 5207035, 'ex5_octets': None, 'expert': None}"
     },
     {
      "forme": "si_sinon",
      "arbres": 2000,
      "feuilles_par_arbre": 31,
-     "saute": "compilation estimee a 6900 Mo de memoire (proportion des essais plus petits)"
+     "feuilles_en_tout": 62000,
+     "echec": "compilation de q5_s_2000_31 : {'ok': False, 'propre': False, 'code': 2, 'resultat': None, 'messages': [\"[mt5] ERREUR : MetaEditor n'a pas fini en 280 s (arrete de force)\"], 'memoire_metaeditor_mo': 1512, 'duree_s': None, 'source_octets': 5092437, 'ex5_octets': None, 'expert': None}"
     },
     {
      "forme": "si_sinon",
      "arbres": 2000,
      "feuilles_par_arbre": 63,
-     "saute": "compilation estimee a 14023 Mo de memoire (proportion des essais plus petits)"
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
     },
     {
      "forme": "si_sinon",
      "arbres": 2000,
      "feuilles_par_arbre": 127,
-     "saute": "compilation estimee a 28268 Mo de memoire (proportion des essais plus petits)"
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
     },
     {
      "forme": "si_sinon",
      "arbres": 5000,
      "feuilles_par_arbre": 31,
-     "saute": "compilation estimee a 17250 Mo de memoire (proportion des essais plus petits)"
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
     },
     {
      "forme": "si_sinon",
      "arbres": 5000,
      "feuilles_par_arbre": 63,
-     "saute": "compilation estimee a 35056 Mo de memoire (proportion des essais plus petits)"
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
     },
     {
      "forme": "si_sinon",
      "arbres": 5000,
      "feuilles_par_arbre": 127,
-     "saute": "compilation estimee a 70669 Mo de memoire (proportion des essais plus petits)"
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
     }
    ],
    "build_mt5": 6415,
-   "date": "2026-12-22 11:28",
-   "duree_s": 795
+   "date": "2026-12-22 11:43",
+   "duree_s": 628
   },
   "6": {
    "vecteurs": 200000,
@@ -3718,7 +3734,7 @@
    "modeles": {
     "regression_logistique": {
      "poids": 21,
-     "us_par_prediction": 0.0502,
+     "us_par_prediction": 0.0699,
      "score_boucle_numba": {
       "valeurs": 200000,
       "differentes": 0,
@@ -3761,7 +3777,7 @@
     },
     "reseau_redresseur": {
      "poids": 481,
-     "us_par_prediction": 0.2592,
+     "us_par_prediction": 0.5383,
      "score_boucle_numba": {
       "valeurs": 200000,
       "differentes": 0,
@@ -3804,7 +3820,7 @@
     },
     "reseau_tanh_MathTanh": {
      "poids": 481,
-     "us_par_prediction": 0.7276,
+     "us_par_prediction": 0.9254,
      "score_boucle_numba": {
       "valeurs": 200000,
       "differentes": 105831,
@@ -3865,7 +3881,7 @@
     },
     "reseau_tanh_portable": {
      "poids": 481,
-     "us_par_prediction": 1.0196,
+     "us_par_prediction": 1.4627,
      "score_boucle_numba": {
       "valeurs": 200000,
       "differentes": 0,
@@ -3908,9 +3924,39 @@
     }
    },
    "build_mt5": 6415,
-   "date": "2026-12-22 11:29",
-   "duree_s": 91
+   "date": "2026-12-22 11:52",
+   "duree_s": 122
   }
  },
- "egalites_attendues_non_tenues": []
+ "egalites_attendues_non_tenues": [],
+ "fonctions_portables_contre_numpy": {
+  "exp": {
+   "valeurs": 1050000,
+   "differentes": 109687,
+   "identique": false,
+   "signe_du_zero": 0,
+   "nan_ou_infini": 0,
+   "ecart_max_udp": 1.0,
+   "ecart_max_absolu": 1.99584030953472e+292,
+   "exemple": {
+    "indice": 4,
+    "python": "2.607388917669825e-141",
+    "mql5": "2.6073889176698253e-141"
+   }
+  },
+  "log": {
+   "valeurs": 1050000,
+   "differentes": 40824,
+   "identique": false,
+   "signe_du_zero": 0,
+   "nan_ou_infini": 0,
+   "ecart_max_udp": 1.0,
+   "ecart_max_absolu": 1.1102230246251565e-16,
+   "exemple": {
+    "indice": 4,
+    "python": "-0.44455648494720584",
+    "mql5": "-0.4445564849472059"
+   }
+  }
+ }
 }

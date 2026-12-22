@@ -28,6 +28,7 @@ import pandas  # noqa: E402
 import sklearn  # noqa: E402
 
 from . import exporter, modeles, mt5, q2_predictions, q3_fonctions, q3_options, q4_chaines, q5_taille, q6_autres  # noqa: E402
+from .fonctions_portables import exp_tableau, log_tableau  # noqa: E402
 
 SORTIE = mt5.RACINE / "rapports" / "etape9" / "preparation" / "export_modele.json"
 TITRES = {"2": "questions 1 et 2 : predictions", "3": "question 3 : fonctions", "4": "question 4 : calculs en chaine",
@@ -93,6 +94,10 @@ def main() -> int:
     rap["commande"] = "python3 -m labo.experiences.export_modele.essais"
     rap["versions"] = {"python": platform.python_version(), "numpy": np.__version__, "numba": numba.__version__,
                        "pandas": pandas.__version__, "lightgbm": lightgbm.__version__, "scikit-learn": sklearn.__version__}
+    d = q3_fonctions.entrees()
+    with np.errstate(all="ignore"):
+        rap["fonctions_portables_contre_numpy"] = {"exp": mt5.comparer(np.exp(d["e"]), exp_tableau(d["e"])),
+                                                   "log": mt5.comparer(np.log(d["p"]), log_tableau(d["p"]))}
     rep = rap.setdefault("questions", {})
     code = 0
 
