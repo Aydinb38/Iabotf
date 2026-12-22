@@ -432,20 +432,24 @@ def juger(score_strategie: dict, temoin_sens: dict, temoin_jour: dict, n_variant
 
 
 def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirages: int = N_TIRAGES_MIN,
-                   regard_controle: tuple | None = None, scenario: str = "base", *, n_variantes: int) -> dict:
+                   regard_controle: tuple | None = None, scenario: str = "base", *, n_variantes: int, variantes_d_origine: int = 0) -> dict:
     """Prouve que les décisions donnent la liste d'ordres, tire les deux témoins (graines figées) et juge.
 
+    `n_variantes` : celles de l'étape ; `variantes_d_origine` : celles des étapes d'avant où cette liste a été choisie
+    (outils/essais.py, `variantes_d_origine`). Le seuil est corrigé de leur somme, écrite « n_variantes » dans le rapport.
     Déterministe : mêmes fichiers, même période, mêmes `n_tirages`, `n_variantes` et `scenario` (tous écrits dans le
     rapport) → même rapport. Une entrée illisible ou incohérente donne un refus avec sa raison, jamais une erreur."""
     res = {"juge": "outils/temoin.py", "bat_le_hasard": False, "p_valeur": 1.0, "symbole": symbole, "scenario": scenario,
            "indice": None, "levier_max": None,
-           "n_tirages_demandes": n_tirages, "n_variantes": n_variantes,
+           "n_tirages_demandes": n_tirages, "n_variantes": n_variantes, "variantes_d_origine": variantes_d_origine,
            "graines": {"jour_et_sens": stats.GRAINE, "jour_seul": stats.GRAINE + 1}}
     try:
         from outils import rejouer_ticks
+        if isinstance(variantes_d_origine, bool) or not isinstance(variantes_d_origine, int) or variantes_d_origine < 0:
+            raise ValueError(f"variantes_d_origine : un entier positif ou nul est attendu, pas {variantes_d_origine!r}")
+        n_variantes = _nombre_de_variantes(n_variantes) + variantes_d_origine
         with rejouer_ticks.un_seul_regard():                  # chaque tirage repasse la même période au gardien
-            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
-                                         _nombre_de_variantes(n_variantes))
+            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario, n_variantes)
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 
@@ -495,8 +499,14 @@ def main() -> int:
     a = p.parse_args()
     periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
     comptees = max(int(essais.compte(a.etape)["n_essais"]), int(essais.nombre_variantes(a.etape)))
+    try:                                                      # une liste illisible est refusée plus bas, avec sa raison
+        tab = score.lire_table(a.table)
+        sc = {} if a.regard_controle else score.calculer(tab, periode, levier_max=score.levier_du_compte(a.symbole))
+        avant = essais.variantes_d_origine(a.etape, score.empreinte_table(tab), sc.get("sharpe_jour"), sc.get("n_jours"))
+    except (KeyError, OSError, TypeError, ValueError):
+        avant = 0
     res = juger_fichiers(a.symbole, periode, Path(a.decisions), Path(a.table), a.tirages,
-                         (a.etape, a.regard_controle) if a.regard_controle else None, n_variantes=max(1, comptees, a.variantes))
+                         (a.etape, a.regard_controle) if a.regard_controle else None, n_variantes=max(1, comptees, a.variantes), variantes_d_origine=avant)
     res["etape"] = a.etape
     res["essais_comptes_a_l_etape"] = comptees
     res["empreinte_juges"] = empreintes.empreinte_globale()

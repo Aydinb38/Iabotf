@@ -7,7 +7,8 @@ Renvoie 0 seulement si :
   * toutes les épreuves anti-bug sont réussies avec leur preuve ;
   * les données scellées ont servi une seule fois ;
   * le verdict vient du calcul (outils/verdict_final.py), c'est le seul inscrit au registre, et VERDICT.md dit la même chose, en
-    citant en tête les étapes passées par « limite atteinte » ;
+    citant en tête chaque étape passée par « limite atteinte » avec ses lignes excusées, par leur nom exact, dans un même
+    paragraphe (« Étape 5 passée par « limite atteinte », lignes excusées : 2. Plateau ; ... ») ;
   * le zip livraison/ScalpIA_v1.0.zip est complet, sans fichier vide ; chaque fichier qui a son original dans le projet
     (ORIGINAUX) en est la copie exacte ; les rapports MT5 et les trades livrés sont ceux de l'épreuve finale ;
   * les juges sont intacts.
@@ -75,6 +76,7 @@ def _une_porte(n: int, racine: Path) -> tuple[bool, str, dict]:
     f = racine / "rapports" / "portes" / f"porte_{n}.json"
     limite = j.get("limite_atteinte") if isinstance(j.get("limite_atteinte"), dict) else {}
     gardees = porte.defauts_des_lignes_gardees(n, j, r["lignes"])
+    gardees += ["la « limite atteinte » qui l'a ouverte n'est plus prouvée"] if limite and not r["limite_atteinte"] else []
     excusees = set(limite.get("lignes") or []) if r["limite_atteinte"] and not gardees else set()
     fausses = [x["ligne"] for x in r["lignes"] if not x["ok"] and x["ligne"] not in excusees]
     fichier = j.get("franchie") is True and j.get("juge") == "outils/porte.py" and j.get("empreinte_juges") == empreintes.empreinte_globale(racine) \
@@ -82,7 +84,7 @@ def _une_porte(n: int, racine: Path) -> tuple[bool, str, dict]:
     detail = ("réévaluée en entier" if entiere else "relue par ses liens (journaux, fichiers, score recalculé)") + (" ; passée par « limite atteinte »" if limite else "")
     detail += f" ; lignes fausses : {fausses or 'aucune'}" + ("" if fichier else f" ; porte_{n}.json absent, non franchi, d'autres juges, ou pas celui de git")
     detail += f" ; porte_{n}.json : {' ; '.join(gardees)}" if gardees else ""
-    return not fausses and fichier and not gardees, detail, {"limite": bool(limite), "mentions": r["mentions"]}
+    return not fausses and fichier and not gardees, detail, {"limite": [str(x) for x in limite.get("lignes") or []] if limite else None, "mentions": r["mentions"]}
 
 
 def _defauts_du_zip(z: Path, racine: Path) -> tuple[list[str], str | None]:
@@ -107,15 +109,31 @@ def _defauts_du_zip(z: Path, racine: Path) -> tuple[list[str], str | None]:
     return d, None if verdict is None else verdict.decode("utf-8", "replace")
 
 
-def _verdict_ecrit(texte: str | None, calcule: str | None, limites: list[int]) -> tuple[bool, str]:
-    """VERDICT.md annonce le verdict calculé, et cite avant son premier sous-titre chaque étape passée par « limite atteinte »."""
+def _propre(texte: str) -> str:
+    """Sans casse, blancs répétés ni marques de mise en forme."""
+    return " ".join(re.sub(r"[*_`#]", "", unicodedata.normalize("NFC", texte)).lower().replace("’", "'").split())
+
+
+def _phrases_de_limite(tete: str) -> list[str]:
+    """Les paragraphes (ou les points d'une liste) qui parlent de « limite atteinte »."""
+    return [x for x in map(_propre, re.split(r"\n\s*\n|\n(?=\s*[-*•] )", tete)) if "limite atteinte" in x]
+
+
+def _limite_citee(n: int, lignes: list[str], phrases: list[str]) -> bool:
+    """Un même paragraphe dit l'étape et chacune de ses lignes excusées, par leur nom exact."""
+    return any(re.search(rf"[ée]tape {n}\b", x) and all(_propre(y) in x for y in lignes) for x in phrases)
+
+
+def _verdict_ecrit(texte: str | None, calcule: str | None, limites: dict[int, list[str]]) -> tuple[bool, str]:
+    """VERDICT.md annonce le verdict calculé, et cite avant son premier sous-titre chaque étape passée par « limite atteinte », avec
+    ses lignes excusées. `limites` : {étape : lignes excusées}."""
     if texte is None:
         return False, "VERDICT.md absent du zip"
     tete = re.split(r"(?m)^## ", texte)[0]
-    citees = {int(x) for x in re.findall(r"[ÉéEe]tape (\d+)", tete)} if "limite atteinte" in tete.lower() else set()
-    oubliees = [n for n in limites if n not in citees]
+    phrases = _phrases_de_limite(tete)
+    oubliees = [f"étape {n} : {' ; '.join(lignes)}" for n, lignes in limites.items() if not _limite_citee(n, lignes, phrases)]
     dit = _mot_verdict(tete)
-    return dit is not None and dit == calcule and not oubliees, f"VERDICT.md : {dit} ; calcul : {calcule} ; étapes passées par « limite atteinte » non citées en tête : {oubliees or 'aucune'}"
+    return dit is not None and dit == calcule and not oubliees, f"VERDICT.md : {dit} ; calcul : {calcule} ; étapes passées par « limite atteinte » à citer en tête avec leurs lignes excusées : {oubliees or 'aucune'}"
 
 
 def _outils_de_suivi(racine: Path) -> tuple[bool, str]:
@@ -127,11 +145,11 @@ def verifier(racine: Path = RACINE) -> dict:
     racine = Path(racine)
     vj = porte._dict(racine / "rapports" / "etape10" / "verdict.json")
     epreuves = porte._dict(racine / "rapports" / "etape9" / "epreuves.json")
-    limites, a_faire, relu = [], [], {}
+    limites, a_faire, relu = {}, [], {}
 
     def une_porte(n: int) -> tuple[bool, str]:
         ok, detail, infos = _une_porte(n, racine)
-        limites.extend([n] if infos["limite"] else [])
+        limites.update({n: infos["limite"]} if infos["limite"] is not None else {})
         a_faire.extend(f"étape {n} : {m}" for m in infos["mentions"] if "propriétaire" in m or "MT5" in m)
         return ok, detail
 
@@ -161,7 +179,7 @@ def verifier(racine: Path = RACINE) -> dict:
         L.append(porte._ligne("Livraison partielle : le verdict doit être NON VALIDÉ", False, f"verdict : {relu.get('verdict')}", False))
         tout = False
     return {"juge": "outils/verifier_livraison.py", "lignes": L, "tout_vrai": tout, "partielle": tout and bool(a_faire),
-            "a_faire_par_le_proprietaire": a_faire, "limites_atteintes": limites, "verdict": relu.get("verdict")}
+            "a_faire_par_le_proprietaire": a_faire, "limites_atteintes": sorted(limites), "lignes_excusees": limites, "verdict": relu.get("verdict")}
 
 
 def main() -> int:
@@ -169,7 +187,8 @@ def main() -> int:
     for x in r["lignes"]:
         print(("[VRAI] " if x["ok"] else "[FAUX] ") + x["ligne"] + " — " + x["detail"])
     if r["limites_atteintes"]:
-        print("Étapes passées par « limite atteinte » :", r["limites_atteintes"])
+        for n, lignes in r["lignes_excusees"].items():
+            print(f"Étape {n} passée par « limite atteinte », lignes excusées : " + " ; ".join(lignes))
     if not r["tout_vrai"]:
         print("LIVRAISON REFUSÉE.")
         return 1

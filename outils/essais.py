@@ -350,6 +350,20 @@ def _variantes(lignes: list[dict], genres=("variantes", "score")) -> int:
     return total
 
 
+def total_inscrit() -> int:
+    """Nombre d'essais écrits dans tout le journal, doublons compris : il ne peut que monter. La machine à boucles le garde dans chaque
+    tour ; un journal effacé ou raccourci se voit alors tout de suite (`exiger_rien_perdu`)."""
+    return sum(x["n"] for x in lire() if x["genre"] in GENRES)
+
+
+def exiger_rien_perdu() -> int:
+    """Le compte lu maintenant, ou JournalAbime s'il est plus petit que le dernier compte gardé par la machine à boucles."""
+    lu, garde = total_inscrit(), max((t["nb_essais_lus"] for t in _tours() if _entier(t.get("nb_essais_lus"), 0)), default=0)
+    if lu < garde:
+        raise JournalAbime(f"journal des essais raccourci : {lu} essais lus, la machine à boucles en avait lu {garde} ; le remettre depuis git")
+    return lu
+
+
 def nombre_variantes(etape: int) -> int:
     """Nombre de variantes essayées dans une étape, depuis son début (0 si rien n'est inscrit) : variantes des bancs, listes
     notées et listes comparées (empreintes distinctes). C'est le nombre N de « la meilleure de N » pour le témoin et la
@@ -365,11 +379,20 @@ def la_meme_liste(x: dict, empreinte: str, sharpe: float | None, jours: int | No
         x["genre"] != "variantes" and sharpe is not None and len(vus) == 1 and abs(vus[0] - sharpe) <= SHARPE_EGAL and x.get("jours") == jours))
 
 
-def _dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
+def dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
     """Un des Sharpe de cette ligne est-il celui de la liste, recalculé sur autant de journées ? Mesuré : le même calcul refait
     diffère de moins de 1e-12 ; un candidat neuf croise par hasard un banc de 50 000 Sharpe moins d'une fois sur 10 000."""
     return (x["genre"] in GENRES and sharpe is not None and jours is not None and x.get("jours") == jours
             and any(abs(v - sharpe) <= SHARPE_DE_BANC for v in x.get("sharpes") or []))
+
+
+def variantes_d_origine(etape: int, empreinte: str, sharpe: float | None = None, jours: int | None = None) -> int:
+    """Variantes des étapes d'avant où cette liste a déjà été inscrite : à ajouter à celles de l'étape quand on juge un champion venu
+    d'une étape antérieure (il a été choisi parmi elles aussi). Au moins ce que dit sa ligne « comparaison » du journal."""
+    etape, lignes = etape_valide(etape), lire()
+    calcule = sum(_variantes(_de_l_etape(lignes, e), GENRES) for e in _etapes_d_origine(lignes, etape, empreinte, sharpe, _duree(jours)))
+    ecrites = [x.get("variantes_d_origine", 0) for x in _de_l_etape(lignes, etape) if x["genre"] == "comparaison" and x.get("empreinte") == empreinte]
+    return max([calcule, *ecrites])
 
 
 def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: float | None, jours: int | None) -> list[int]:
@@ -392,7 +415,7 @@ def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: fl
         for e, inscrites in par_etape.items():
             for x in inscrites:
                 seule = la_meme_liste(x, *qui)
-                if seule or _dans_le_banc(x, *qui[1:]):
+                if seule or dans_le_banc(x, *qui[1:]):
                     trouvees.add(e)
                 if seule and len(x.get("sharpes") or []) == 1:
                     a_voir.append((x.get("empreinte") or empreinte, x["sharpes"][0], x.get("jours")))      # jamais « sans empreinte » : ce serait tous les bancs

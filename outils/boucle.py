@@ -30,6 +30,8 @@ Verdicts
     comme POINT DE DÉPART ; toute autre liste doit la battre par le juge de la comparaison ;
   * le candidat est jugé sur les journées du champion, ni plus ni moins. Zone scellée : refusée. Zone de contrôle :
     un regard déclaré est exigé (--regard-controle MOTIF) ;
+  * la première liste d'une étape se juge sur une des deux fenêtres de labo/config/periodes_jugees.json, en entier (D108) ; un indice
+    à historique court n'a que la courte. Les listes suivantes se jugent sur les mêmes journées qu'elle ;
   * le levier du compte dépend de l'indice (D065) : `ouvrir --indice` (nom du courtier ou symbole du laboratoire) le fixe avant le
     test. Les listes du tour sont notées avec lui, le champion garde l'indice de son couronnement. Sans indice : levier 20, et
     le tour, le jugement et le champion disent `indice: null` ;
@@ -52,6 +54,8 @@ Verdicts
 Essais (outils/essais.py)
   * tous comptés, ratés compris : un tour fermé compte au moins un essai, PANNE comprise ; un candidat refusé avant la
     comparaison est inscrit avant le refus. `essais` = nombre d'essais inscrits pendant ce tour ;
+  * chaque tour garde le nombre d'essais lus dans tout le journal (`nb_essais_lus`). S'il a baissé depuis, le journal a été effacé ou
+    raccourci : rien ne s'ouvre, ne se compare ni ne se ferme tant qu'il n'est pas remis depuis git ;
   * aux étapes 2 à 8, fermer un échec sans liste d'ordres demande une raison d'au moins 20 caractères (--sans-candidat).
   * un regard sur la zone de contrôle compte pour un essai. Les juges lancés au nom d'une même liste jugée par la boucle à cette
     étape (témoin, causalité, rejeu au tick, stabilité) comptent ensemble un regard par journée de lecture (`_regards_distincts`).
@@ -120,6 +124,7 @@ if str(RACINE) not in sys.path:
 DOSSIER = RACINE / "rapports" / "boucles"
 JOURNAL = DOSSIER / "journal.jsonl"
 ETAT = DOSSIER / "etat.json"
+PERIODES_JUGEES = "labo/config/periodes_jugees.json"     # les seules fenêtres jugées aux étapes 2 à 8 (D052, D108)
 DEPART = "POINT DE DÉPART"
 VERDICTS = ("AMÉLIORÉ", "RIEN DE MIEUX", "BLOQUÉ", "PANNE", DEPART)
 ECHECS = ("RIEN DE MIEUX", "BLOQUÉ")
@@ -295,6 +300,8 @@ def _defaut_du_tour(t) -> str | None:
         return "famille, approche ou date d'ouverture absente"
     if t.get("verdict") not in (None, *VERDICTS):
         return f"verdict inconnu {str(t['verdict'])[:30]!r}"
+    if t.get("nb_essais_lus") is not None and (not isinstance(t["nb_essais_lus"], int) or isinstance(t["nb_essais_lus"], bool)):
+        return "nombre d'essais lus illisible"
     vus = t.get("jugements") or []
     if not isinstance(t.get("indice"), (str, type(None))):
         return "indice illisible"
@@ -550,7 +557,7 @@ def cmd_ouvrir(a) -> int:
 def _ouvrir(a) -> int:
     from outils import essais, score
     essais.etape_valide(a.etape)
-    essais.lire()                                    # un tour dont les essais ne pourraient pas être comptés ne s'ouvre pas
+    lus = essais.exiger_rien_perdu()                 # un tour dont les essais ne pourraient pas être comptés ne s'ouvre pas
     tours = lire_journal()
     refus = controles_ouverture(tours, a.etape, a.famille, a.approche, a.changement)
     if refus:
@@ -584,7 +591,7 @@ def _ouvrir(a) -> int:
     tour = {"id": nid, "etape": a.etape, "idee": a.idee, "famille": a.famille, "approche": a.approche,
             "pari": a.pari, "abandon_si": a.abandon, "changement": a.changement, "reculs_annonces": reculs, "debut": _maintenant(),
             "branche": branche, "branche_principale": principale, "sans_branche": a.sans_branche,
-            "etat_git": etat_git, **compte, "verdict": None}
+            "etat_git": etat_git, **compte, "nb_essais_lus": lus, "verdict": None}
     _ecrire_journal([*tours, tour])
     try:
         essais.inscrire_ouverture(a.etape, nid, _empreinte_ouverture(tour))
@@ -745,6 +752,43 @@ def champion_de_depart(etat: dict, etape: int) -> tuple[dict | None, int | None]
     return None, None
 
 
+def protocoles(racine: Path | None = None) -> dict[str, tuple[str, str]]:
+    """{« long » ou « court » : (début, fin exclue)} : les fenêtres jugées, lues dans PERIODES_JUGEES ; ValueError si le fichier est abîmé."""
+    try:
+        lus = json.loads((Path(racine or RACINE) / PERIODES_JUGEES).read_text(encoding="utf-8"))["protocoles"]
+        res = {k: (str(lus[k]["debut"]), str(lus[k]["fin"])) for k in ("long", "court")}
+    except (OSError, KeyError, TypeError, ValueError, RecursionError) as e:
+        raise ValueError(f"{PERIODES_JUGEES} absent ou illisible : {type(e).__name__} {e}") from None
+    return res
+
+
+def protocole_de(periode, racine: Path | None = None) -> str | None:
+    """Le protocole dont cette période couvre exactement les journées ; None si c'est une autre fenêtre."""
+    from outils import score
+    jours = list(score.journees(_vers_periode(periode)))
+    return next((k for k, x in protocoles(racine).items() if list(score.journees(x)) == jours), None)
+
+
+def historique_court(indice: str, racine: Path | None = None) -> bool:
+    """Vrai si les ticks de l'indice ne remontent pas au début du protocole long : il n'a alors que le protocole court. Lu dans les
+    noms des mois présents (gelés avec les données) ; sans aucun mois, l'historique n'est pas prouvé long."""
+    from labo import couts, horaires
+    from labo.donnees import acces
+    nom, debut = horaires.nom_fusion(str(indice)), protocoles(racine)["long"][0]
+    mois = [f.stem.replace("_", "-") for s, x in couts.config()["symboles"].items() if x["fusion"] == nom for f in (acces.DOSSIER / "s1" / s).glob("[0-9]*_[0-9]*.npz")]
+    return min(mois, default="9999-12") > debut[:7]
+
+
+def refus_de_fenetre(periode, indice: str | None, racine: Path | None = None) -> str | None:
+    """Pourquoi cette période ne peut pas être jugée aux étapes 2 à 8 pour cet indice (None : elle le peut)."""
+    p = protocole_de(periode, racine)
+    if p is None:
+        return f"la période {periode} n'est aucune des fenêtres fixées d'avance ({', '.join(f'{k} {a} → {b}' for k, (a, b) in protocoles(racine).items())})"
+    if p == "long" and indice is not None and historique_court(indice, racine):
+        return f"{indice} a un historique court : il n'a que le protocole court"
+    return None
+
+
 def _refus_de_periode(periode, champion: dict | None, regard: tuple | None) -> str | None:
     """Période mal formée, qui touche le scellé, le contrôle sans regard, ou qui n'est pas celle du champion."""
     from outils import scelle, score
@@ -791,12 +835,14 @@ def _liste_du_champion(champion: dict):
 
 def _noter_jugement(tour: dict, infos: dict, empreinte: str, decision: str) -> None:
     """Garde au journal, tout de suite, ce que le juge vient de dire : une fermeture refusée ne l'efface pas."""
+    from outils import essais
     jugement = {"empreinte": empreinte, "candidat": infos.get("candidat"), "sha256": infos.get("sha256_candidat"), "indice": infos["indice"],
                 "levier_max": infos["levier_max"], "decision": decision, "quand": _maintenant()}
     with _verrou():
         vus = tour["jugements"] = list(_tour_ouvert(tour["id"]).get("jugements") or [])       # un autre programme a pu en ajouter
         rang = next((i for i, x in enumerate(vus) if x["empreinte"] == empreinte), len(vus))
         vus[rang:rang + 1] = [jugement]
+        tour["nb_essais_lus"] = essais.total_inscrit()
         _inscrire_tour(tour)
 
 
@@ -900,6 +946,10 @@ def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[s
     refus = _refus_de_periode(periode, champion, regard)
     if refus:
         return refuser(refus + ".")
+    if champion is None or premier:                  # la première liste d'une étape fixe la période de toutes les autres
+        refus = refus_de_fenetre(periode, infos["indice"])
+        if refus:
+            return refuser(refus + ".")
     if champion is None:
         if v == "AMÉLIORÉ" and not premier:
             return refuser("aucun champion pour cette étape : le premier se déclare avec --premier.")
@@ -936,7 +986,7 @@ def _juger_candidat(a, tour: dict, etat: dict, v: str, premier: bool) -> tuple[s
 
 def _reculs_annonces(tour: dict, tours: list[dict], lignes: list[dict], candidat: str, mesure: dict) -> list[str]:
     """Mesures que l'ouverture du tour a permis de voir reculer. Si cette liste (ou la même stratégie à peine réécrite) a été notée
-    ou comparée avant l'ouverture, à n'importe quelle étape, c'est l'annonce du tour d'alors qui compte : après avoir vu le
+    ou comparée avant l'ouverture, seule ou parmi les Sharpe d'un banc, à n'importe quelle étape, c'est l'annonce du tour d'alors qui compte : après avoir vu le
     résultat, ce n'est plus une annonce. `lignes` : le compteur des essais avant ce jugement ; `mesure` : ce que le juge en dit."""
     from outils import essais
     ouvertures = _ouvertures(lignes)
@@ -947,7 +997,8 @@ def _reculs_annonces(tour: dict, tours: list[dict], lignes: list[dict], candidat
         annonces = (t or {}).get("reculs_annonces")
         return list(annonces.get("mesures") or []) if isinstance(annonces, dict) and place < avant and ecrit == _empreinte_ouverture(t) else []
 
-    vue = next((i for i, x in enumerate(lignes) if essais.la_meme_liste(x, candidat, mesure.get("sharpe_jour"), mesure.get("n_jours"))), len(lignes))
+    sharpe, jours = mesure.get("sharpe_jour"), mesure.get("n_jours")
+    vue = next((i for i, x in enumerate(lignes) if essais.la_meme_liste(x, candidat, sharpe, jours) or essais.dans_le_banc(x, sharpe, jours)), len(lignes))
     if vue > ouvertures.get(tour["id"], (float("inf"), None))[0]:
         return annonce(tour, vue)
     return annonce(next((t for t in tours if t["id"] == lignes[vue].get("tour")), None), vue) if vue < len(lignes) else []
@@ -1078,7 +1129,7 @@ def cmd_fermer(a) -> int:
         print("REFUS : " + raison)
         return 4
 
-    essais.lire()                                    # journal des essais abîmé : rien ne se ferme, rien ne se perd
+    essais.exiger_rien_perdu()                       # journal des essais abîmé ou raccourci : rien ne se ferme, rien ne se perd
     tour = next((t for t in lire_journal() if t["id"] == a.id), None)
     if tour is None:
         return refuser(f"tour {a.id} inconnu.")
@@ -1138,7 +1189,7 @@ def cmd_fermer(a) -> int:
                  "sans_candidat": a.sans_candidat if v in ECHECS and not a.candidat else None,
                  "candidat_non_juge": bool(infos.get("candidat_non_juge")), "gagnants_du_juge": gagnants,
                  "progres_refuse_par_le_chercheur": bool(gagnants) and v != "AMÉLIORÉ",
-                 "essais": int(essais.compte(tour["etape"], tour=tour["id"])["n_essais"]),
+                 "essais": int(essais.compte(tour["etape"], tour=tour["id"])["n_essais"]), "nb_essais_lus": essais.total_inscrit(),
                  "ignores_modifies": _ignores_modifies(tour["debut"]), "lecon": a.lecon, "idees_nees": a.idees_nees})
     if gagnants and v != "AMÉLIORÉ":
         noms = {x["empreinte"]: x.get("candidat") for x in tour.get("jugements") or []}

@@ -570,16 +570,21 @@ def defauts_du_dossier(dossier: Path) -> list[str]:
         return [f"dossier illisible : {type(x).__name__} : {x}"]
 
 
-def etapes_par_limite(racine: Path = RACINE) -> list[int]:
-    """Étapes dont la porte a été franchie par « limite atteinte » (citées en tête de VERDICT.md)."""
-    res = []
+def lignes_excusees(racine: Path = RACINE) -> dict[str, list[str]]:
+    """{étape : lignes excusées} des portes franchies par « limite atteinte » (à citer en tête de VERDICT.md)."""
+    res = {}
     for f in sorted((Path(racine) / "rapports" / "portes").glob("porte_*.json")):
         try:
             j = json.loads(f.read_text(encoding="utf-8"))
-            res += [int(j["etape"])] if j.get("limite_atteinte") else []
+            res |= {str(int(j["etape"])): [str(x) for x in j["limite_atteinte"]["lignes"]]} if j.get("limite_atteinte") else {}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    return sorted(res)
+    return dict(sorted(res.items(), key=lambda x: int(x[0])))
+
+
+def etapes_par_limite(racine: Path = RACINE) -> list[int]:
+    """Étapes dont la porte a été franchie par « limite atteinte »."""
+    return [int(n) for n in lignes_excusees(racine)]
 
 
 def _empreintes_des_pieces(dossier: Path) -> dict:
@@ -686,7 +691,7 @@ def juger_dossier(dossier: Path, avec_marche: bool = True) -> dict:
         _exiger_le_verdict_inscrit(res)
         pieces = _toutes_les_pieces(dossier)
     res["pieces"] = pieces
-    res["etapes_par_limite_atteinte"] = etapes_par_limite()
+    res["etapes_par_limite_atteinte"], res["lignes_excusees"] = etapes_par_limite(), lignes_excusees()
     res["empreinte_juges"] = empreintes.empreinte_globale()
     return res
 
@@ -728,7 +733,8 @@ def main() -> int:
         Path(x.sortie).parent.mkdir(parents=True, exist_ok=True)
         Path(x.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
     if res["etapes_par_limite_atteinte"]:
-        print("Étapes passées par « limite atteinte » (à citer en tête de VERDICT.md) :", res["etapes_par_limite_atteinte"])
+        for n, lignes in res["lignes_excusees"].items():
+            print(f"À citer en tête de VERDICT.md : étape {n} passée par « limite atteinte », lignes excusées : " + " ; ".join(lignes))
     for l in res["lignes"]:
         print(("[OUI] " if l["ok"] else "[NON] ") + f"{l['numero']:>2}. {l['critere']} — {l['detail']}")
     print("VERDICT :", res["verdict"] + (" (en attente du propriétaire)" if res["en_attente_du_proprietaire"] else ""))

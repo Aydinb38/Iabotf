@@ -222,7 +222,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
     try:
         etape, tour_ouvert = essais.etape_du_tour(etape, tour, _empreinte(tr_candidat), _empreinte(tr_champion))
         res["etape"] = etape
-        essais.lire()
+        essais.exiger_rien_perdu()                   # journal illisible ou raccourci : une panne, jamais un verdict
         annonce = None if score_officiel is None else float(score_officiel)
         if annonce is not None and not np.isfinite(annonce):
             raise ValueError("score officiel non fini")
@@ -231,6 +231,7 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
             res.update({k + suffixe: v for k, v in compte.items()})
             levier[suffixe] = compte["levier_max"]
     except (OSError, TypeError, ValueError) as e:
+        res["panne"] = True                          # rien n'a été comparé : ni gagnant, ni perdant
         return rendre("indeterminee", f"aucune comparaison possible : {e}", [str(e)])
     sc = score.calculer(tr_candidat, periode, detail=True, levier_max=levier[""], regard_controle=regard_controle)
     sh = score.calculer(tr_champion, periode, detail=True, levier_max=levier["_champion"], regard_controle=regard_controle)
@@ -332,7 +333,7 @@ def main() -> int:
     Path(a.sortie).parent.mkdir(parents=True, exist_ok=True)
     Path(a.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
     print(json.dumps({k: res[k] for k in ("decision", "raison", "par_departage", "score_officiel") if k in res}, ensure_ascii=False))
-    return 0
+    return 4 if res.get("panne") else 0
 
 
 if __name__ == "__main__":

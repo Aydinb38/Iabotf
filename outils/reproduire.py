@@ -26,8 +26,14 @@ HORS D'ATTEINTE. Une relance doit REFAIRE le résultat, pas le relire. Pendant c
 Tout est remis à la fin, même si la commande échoue ; si la machine s'arrête en route, le prochain appel remet les
 fichiers et .git (ou : python outils/reproduire.py --remettre). Rien d'autre ne doit travailler dans le dossier du
 projet pendant une relance, git compris.
-Ce que ce contrôle NE VOIT PAS : une commande qui porterait le résultat en elle, le lirait hors du projet, ou dans un
-fichier qui le contient sous une autre forme. Les relances (`commande`, `copies_mises_hors_d_atteinte`) sont dans le rapport.
+RIEN D'AUTRE QUE LE PROJET. Le système lui-même (Landlock, Linux) refuse à la commande et à tout ce qu'elle lance de lire hors :
+du projet, des dossiers de données que donnees/ désigne par un lien (LIENS_DE_DONNEES), de Python et de ses paquets, des dossiers
+du système (SYSTEME), et de son propre dossier de travail (TMPDIR et HOME y sont mis). Le réseau lui est fermé aussi (TCP). Un
+résultat déjà prêt dans /tmp, dans un dossier personnel ou en mémoire partagée ne peut donc pas être recopié. Si le système ne
+sait pas enfermer une commande, la relance est refusée. Le rapport garde la liste (`lectures_permises`).
+Ce que ce contrôle NE VOIT PAS : une commande qui porterait le résultat en elle, le lirait dans un fichier du projet qui le
+contient sous une autre forme, ou dans un fichier rangé exprès parmi ceux du système ou des paquets de Python. Les relances
+(`commande`, `copies_mises_hors_d_atteinte`) sont dans le rapport.
 
     python outils/reproduire.py --etape 3 [--delai 7200]
     --delai N      secondes accordées à chaque commande
@@ -48,6 +54,7 @@ import os
 import shlex
 import shutil
 import signal
+import site
 import subprocess
 import sys
 import tempfile
@@ -62,6 +69,13 @@ CHAMPIONS = Path("rapports") / "boucles" / "champions"     # copies des listes c
 PREFIXE_COFFRE = ".scalpia_coffre_"
 JAMAIS_LU = 86400 * 10 ** 9                                # date de dernière lecture donnée aux fichiers du coffre : le 2 janvier 1970
 IGNORER = ("quand", "duree_s", "duree", "date", "horodatage", "temps_calcul_s")
+
+
+LIENS_DE_DONNEES = ("brut", "jeux", "meta", "s1", "secondaire")     # sous-dossiers de donnees/ qui peuvent être des liens vers le vrai rangement
+SYSTEME = ("/usr", "/lib", "/lib32", "/lib64", "/bin", "/sbin", "/etc", "/proc", "/sys", "/dev/null", "/dev/zero", "/dev/full", "/dev/random", "/dev/urandom", "/dev/fd")
+MEMOIRE_PARTAGEE = Path("/dev/shm")
+CREER, REGLE, ENFERMER = 444, 445, 446                     # appels système de Landlock, les mêmes sur toutes les machines Linux
+EXECUTER, LIRE_FICHIER, LIRE_DOSSIER, DEPLACER = 1 << 0, 1 << 2, 1 << 3, 1 << 13
 
 
 def comparer_valeurs(a, b, chemin: str = "") -> list[str]:
@@ -300,6 +314,65 @@ def hors_d_atteinte(fichiers: list[Path], racine: Path):
                     _remettre_un(x, gzip.decompress(gardes[x["garde"]]), racine)
 
 
+# ------------------------------------------------------------------ enfermer la commande
+
+def _dossiers_de_donnees(racine: Path) -> list[Path]:
+    """Les vrais dossiers de données quand ceux du projet sont des liens."""
+    return sorted({(racine / "donnees" / x).resolve() for x in LIENS_DE_DONNEES if (racine / "donnees" / x).is_symlink() and (racine / "donnees" / x).is_dir()})
+
+
+def _lectures_permises(racine: Path, travail: Path) -> list[Path]:
+    """Tout ce qu'une relance a le droit de lire. RACINE est le projet de ce juge (le même que `racine`, sauf dans un piège)."""
+    python = [sys.prefix, sys.base_prefix, *site.getsitepackages(), site.getusersitepackages()]
+    # la mémoire partagée sert aux calculs à plusieurs processus ; si un fichier y attend déjà, elle reste fermée
+    partagee = [MEMOIRE_PARTAGEE] if MEMOIRE_PARTAGEE.is_dir() and all(x.name.startswith("sem.") for x in MEMOIRE_PARTAGEE.iterdir()) else []
+    places = [racine, RACINE, travail, *_dossiers_de_donnees(racine), *map(Path, python), *map(Path, SYSTEME), *partagee]
+    return sorted({p.resolve() for p in places if p.exists() and p.resolve() != Path("/")})
+
+
+class _Regles(ctypes.Structure):
+    _fields_ = [("fichiers", ctypes.c_uint64), ("reseau", ctypes.c_uint64)]
+
+
+class _Place(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [("droits", ctypes.c_uint64), ("fd", ctypes.c_int32)]
+
+
+@contextlib.contextmanager
+def _enclos(places: list[Path]):
+    """Prépare l'enfermement ; rend la fonction que la commande applique à elle-même avant de démarrer. Écrire reste permis partout."""
+    refus = RuntimeError("ce système ne sait pas empêcher une commande de lire hors du projet (Landlock absent) : relance refusée")
+    try:
+        c = ctypes.CDLL(None, use_errno=True)
+        version = c.syscall(CREER, None, ctypes.c_size_t(0), 1)
+    except (OSError, AttributeError):
+        raise refus from None
+    if version < 2:                                           # avant la version 2, déplacer un fichier d'un dossier à l'autre serait interdit partout
+        raise refus
+    lire = EXECUTER | LIRE_FICHIER | LIRE_DOSSIER
+    regles = _Regles(lire | DEPLACER, 3 if version >= 4 else 0)
+    fd = c.syscall(CREER, ctypes.byref(regles), ctypes.c_size_t(16 if version >= 4 else 8), 0)
+    if fd < 0:
+        raise refus
+    try:
+        for place, droits in [*((p, lire if p.is_dir() else EXECUTER | LIRE_FICHIER) for p in places), (Path("/"), DEPLACER)]:
+            la = os.open(place, os.O_PATH | os.O_CLOEXEC)
+            try:
+                if c.syscall(REGLE, fd, 1, ctypes.byref(_Place(droits, la)), 0) != 0:
+                    raise RuntimeError(f"enfermement refusé par le système pour {place}")
+            finally:
+                os.close(la)
+
+        def s_enfermer() -> None:
+            if c.prctl(38, 1, 0, 0, 0) != 0 or c.syscall(ENFERMER, fd, 0) != 0:       # 38 : PR_SET_NO_NEW_PRIVS
+                raise RuntimeError("la commande n'a pas pu être enfermée")
+
+        yield s_enfermer
+    finally:
+        os.close(fd)
+
+
 def _descendants(pid: int) -> set[int]:
     """Tous les processus nés de `pid`, d'après /proc."""
     parents: dict[int, list[int]] = {}
@@ -345,13 +418,14 @@ def _arreter_tout(deja_la: set[int]) -> None:
         time.sleep(0.005)
 
 
-def _lancer(commande: str, racine: Path, delai: int) -> tuple[int, str]:
-    """Lance une commande sans accès à git ; à la fin (ou au bout du délai), tous ses processus sont arrêtés, même détachés."""
-    env = {**os.environ, "GIT_DIR": str(racine / "pas_de_depot")}
+def _lancer(commande: str, racine: Path, delai: int, travail: Path) -> tuple[int, str]:
+    """Lance une commande sans accès à git ni à rien hors du projet ; à la fin (ou au bout du délai), tous ses processus sont
+    arrêtés, même détachés. `travail` : son dossier temporaire et personnel."""
+    env = {**os.environ, "GIT_DIR": str(racine / "pas_de_depot"), "TMPDIR": str(travail), "HOME": str(travail), "PYTHONUSERBASE": site.getuserbase()}
     deja_la = _descendants(os.getpid())
-    with _adopter_les_orphelins(), tempfile.TemporaryFile() as erreurs:
+    with _adopter_les_orphelins(), tempfile.TemporaryFile() as erreurs, _enclos(_lectures_permises(racine, travail)) as s_enfermer:
         p = subprocess.Popen(commande, shell=True, cwd=racine, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=erreurs,
-                             start_new_session=True)
+                             start_new_session=True, preexec_fn=s_enfermer)
         try:
             code = p.wait(timeout=delai)
         except subprocess.TimeoutExpired:
@@ -420,7 +494,7 @@ def _reproduire(etape: int, delai: int, racine: Path) -> dict:
         if "raison" in r:
             return r
         fichiers.append({"enregistre": nom, "compare_a": reference, "sha256": _sha(racine / reference), "commande": commande, "n_ecarts": len(r["ecarts"]),
-                         "copies_mises_hors_d_atteinte": r["copies"], "ouvertures_du_coffre_surveillees": r["surveille"]})
+                         "copies_mises_hors_d_atteinte": r["copies"], "ouvertures_du_coffre_surveillees": r["surveille"], "lectures_permises": r["permises"]})
         tous_ecarts += [f"{nom} : {e}" for e in r["ecarts"]]
     if _sha(racine / intacte) != champion["sha256"]:
         return {"raison": "la liste d'ordres du champion a changé pendant la relance"}
@@ -436,11 +510,15 @@ def _une_relance(commande: str, enregistre: Path, delai: int, racine: Path) -> d
     remettre, puis compare."""
     copies = copies_de(enregistre, racine)
     copies += [c for c in _champions_gardes(racine) if c not in copies]
+    dehors = [c for d in _dossiers_de_donnees(racine) for c in copies_de(enregistre, d) if c != enregistre]
+    if dehors:
+        return {"raison": f"une copie du fichier enregistré est dans les données, hors du projet : {dehors[0]}"}
     with tempfile.TemporaryDirectory(prefix="scalpia_repro_") as tmp, tempfile.TemporaryDirectory(prefix="scalpia_repro_") as cote:
         sortie, gardee = Path(tmp) / ("resultat" + enregistre.suffix), Path(cote) / ("resultat" + enregistre.suffix)
         surveille = _lectures_visibles(Path(cote))
         with hors_d_atteinte(copies, racine) as coffre_ouvert:
-            code, erreur = _lancer(commande.replace("{sortie}", shlex.quote(str(sortie))), racine, delai)
+            code, erreur = _lancer(commande.replace("{sortie}", shlex.quote(str(sortie))), racine, delai, Path(tmp))
+            permises = [str(p) for p in _lectures_permises(racine, Path(tmp)) if p != Path(tmp).resolve()]
             ouvert = coffre_ouvert()
             if code == 0 and sortie.is_file() and not sortie.is_symlink():
                 gardee.write_bytes(sortie.read_bytes())
@@ -456,7 +534,7 @@ def _une_relance(commande: str, enregistre: Path, delai: int, racine: Path) -> d
                 ecarts = comparer_valeurs(json.loads(enregistre.read_text(encoding="utf-8")), json.loads(gardee.read_text(encoding="utf-8")))
         except Exception as e:
             return {"raison": f"résultat non comparable à {enregistre.name} : {type(e).__name__} : {e}"[:400]}
-    return {"ecarts": ecarts, "copies": [str(c.relative_to(racine)) for c in copies[1:]], "surveille": surveille}
+    return {"ecarts": ecarts, "copies": [str(c.relative_to(racine)) for c in copies[1:]], "surveille": surveille, "permises": permises}
 
 
 def main() -> int:

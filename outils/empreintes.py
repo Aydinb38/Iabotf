@@ -60,7 +60,7 @@ JUGES = [
     "labo/moteur.py", "labo/moteur_ticks.py", "labo/etiquettes.py", "labo/couts.py", "labo/marche.py", "labo/horaires.py",
     "labo/calendrier.py", "labo/barres.py", "labo/donnees/acces.py", "labo/donnees/convertir.py",
     "labo/config/decoupage.json", "labo/config/couts.json", "labo/config/moteur.json", "labo/config/horaires_fusion.json",
-    "labo/config/indices_fusion.json",
+    "labo/config/indices_fusion.json", "labo/config/periodes_jugees.json",
     # les lecteurs d'archives de ticks (alpari.py importe telecharger_secondaire.py)
     "labo/donnees/exness.py", "labo/donnees/alpari.py", "labo/donnees/telecharger_secondaire.py",
     # exécutés par tout « import labo... »

@@ -134,9 +134,11 @@ def rejete(tr: pd.DataFrame, periode, mot: str, **kw) -> tuple[bool, str]:
 
 
 @contextlib.contextmanager
-def bac_a_sable(copier_registre: bool = False):
+def bac_a_sable(copier_registre: bool = False, fenetres: bool = False):
     """Dossier temporaire où vivent le journal des boucles, le compteur des essais et le registre du scellé pendant
-    un piège : rien n'est écrit dans les vrais. `copier_registre` : partir de l'état réel du registre du scellé."""
+    un piège : rien n'est écrit dans les vrais. `copier_registre` : partir de l'état réel du registre du scellé. `fenetres` : garder
+    le contrôle des périodes jugées ; sinon les listes fabriquées, faites sur d'autres dates, passent (F46 et la famille G le gardent)."""
+    controle = getattr(boucle, "refus_de_fenetre", None)
     sauve = (boucle.RACINE, boucle.DOSSIER, boucle.JOURNAL, boucle.ETAT, essais.JOURNAL, scelle.REGISTRE)
     with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
         t = Path(tmp)
@@ -147,9 +149,12 @@ def bac_a_sable(copier_registre: bool = False):
         if copier_registre and sauve[5].exists():
             scelle.REGISTRE.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(sauve[5], scelle.REGISTRE)
+        if controle and not fenetres:
+            boucle.refus_de_fenetre = lambda *_a, **_k: None
         try:
             yield t
         finally:
+            boucle.refus_de_fenetre = controle
             boucle.RACINE, boucle.DOSSIER, boucle.JOURNAL, boucle.ETAT, essais.JOURNAL, scelle.REGISTRE = sauve
 
 
@@ -2944,6 +2949,72 @@ def _git_du_piege(t: Path):
     return git
 
 
+def _f_fenetres() -> None:
+    """D108 : la première liste d'une étape se juge sur une fenêtre fixée d'avance, jamais sur une fenêtre choisie."""
+    def monde(debut: str, fin: str, indice: str | None) -> int:
+        with bac_a_sable(fenetres=True) as t, _donnees_du_dossier(t):
+            _poser(t, "labo/config/periodes_jugees.json", (RACINE / "labo/config/periodes_jugees.json").read_text(encoding="utf-8"))
+            for sym, premier in (("USTEC", "2019_08"), ("SPN35", "2024_03")):       # seuls les noms des mois comptent
+                _poser_octets(t / "donnees/s1" / sym / f"{premier}.npz", b"mois du piege")
+            jours = score._ouvrables(*((_dt.date.fromisoformat(x) - _dt.date(1970, 1, 1)).days for x in (debut, fin)))
+            liste, _ = table(4 * len(jours), 171, wr=0.6, jour0=int(jours[0]))
+            return _tour(t, "POINT DE DÉPART", 1, etape=2, candidat=_poser(t, "tables/x.parquet", liste), premier=True, periode=[debut, fin], indice=indice)[2]
+
+    vus = {"2023 seul": monde("2023-01-01", "2024-01-01", "USTEC"), "protocole long coupé d'un mois": monde("2021-01-01", "2025-11-01", "USTEC"),
+           "protocole long, indice à historique court": monde("2021-01-01", "2025-12-01", "SPN35")}
+    bons = {"protocole long": monde("2021-01-01", "2025-12-01", "USTEC"), "protocole court": monde("2025-01-01", "2025-12-01", "USTEC"),
+            "protocole court, historique court": monde("2025-01-01", "2025-12-01", "SPN35")}
+    piege("F46 la première liste d'une étape se juge sur une des fenêtres fixées d'avance, en entier ; un indice à historique court n'a que la courte",
+          all(x == 4 for x in vus.values()) and all(x == 0 for x in bons.values()), " ; ".join(f"{k} : code {x}" for k, x in (vus | bons).items()))
+
+
+def _f_essais_effaces() -> None:
+    """A10 : le journal des essais effacé ou raccourci se voit à l'instant, pas à la porte."""
+    base, per = table(600, 172, wr=0.5)
+    fort = table(600, 173, wr=0.72)[0]
+    vus = {}
+    for nom, garder in (("effacé", 0), ("raccourci de sa grosse ligne", -1), ("intact", None)):
+        with bac_a_sable() as t:
+            _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+            essais.noter(2, "banc du piège", 500)
+            _tour(t, "RIEN DE MIEUX", 3, etape=2, famille="famille B", approche="essai raté", sans_candidat="aucune liste, le banc n'a rien donné")
+            _cmd(boucle.cmd_ouvrir, _args(etape=2, famille="famille C", approche="après l'effacement"))
+            lignes = essais.JOURNAL.read_text(encoding="utf-8").splitlines(True)
+            if garder is not None:
+                reste = [] if garder == 0 else [x for x in lignes if '"n": 500' not in x]
+                essais.JOURNAL.write_text("".join(reste), encoding="utf-8")
+            r = comparer.comparer(fort, base, per, 2)
+            ferme = _fermer("AMÉLIORÉ", etape=2, candidat=_poser(t, "tables/fort.parquet", fort), rapport=_poser(t, "rapports/etape/x.json", {}))[0]
+            vus[nom] = (r["decision"], bool(r.get("panne")), ferme)
+    piege("F47 le journal des essais effacé ou raccourci se voit tout de suite : aucune comparaison ne rend de verdict, aucun tour ne se ferme",
+          vus["effacé"] == vus["raccourci de sa grosse ligne"] == ("indeterminee", True, 4) and vus["intact"][1:] == (False, 0) and vus["intact"][0] == "candidat",
+          " ; ".join(f"{k} : décision {a}, panne {b}, fermeture code {c}" for k, (a, b, c) in vus.items()))
+
+
+def _f_recul_vu_au_banc() -> None:
+    """Reste de « ter2 » : un recul annoncé après avoir vu la liste parmi les Sharpe d'un banc n'est pas une annonce."""
+    base, per = table(1200, 174, wr=0.5)
+    bonne = table(1200, 176, wr=0.75)[0].iloc[::2].reset_index(drop=True)
+    sc = score.calculer(bonne, per)
+    annonce = {"mesures_en_recul": ["trades_par_jour", "gagnants_par_jour"], "reculs_acceptes": "l'idée est de ne garder que les trades les plus sûrs"}
+    vus = {}
+    for nom, quand in (("jamais vue", None), ("vue au banc avant l'ouverture", "avant"), ("vue au banc pendant le tour", "pendant")):
+        with bac_a_sable() as t:
+            _champion_de_depart(t, 2, _poser(t, "tables/base.parquet", base), per)
+
+            def banc():
+                essais.noter(2, "banc du piège", 40, sharpes=[*np.linspace(-0.2, 0.2, 39), sc["sharpe_jour"]], jours=sc["n_jours"])
+
+            if quand == "avant":
+                banc()
+            code = _tour(t, "AMÉLIORÉ", 4, etape=2, famille="famille B", approche="moins de trades", candidat=_poser(t, "tables/b.parquet", bonne),
+                         avant_de_fermer=banc if quand == "pendant" else None, **annonce)
+            vus[nom] = (code[2], boucle.lire_journal()[-1]["verdict"])
+    piege("F48 un recul annoncé après avoir vu la liste parmi les Sharpe d'un banc ne vaut pas une annonce",
+          vus == {"jamais vue": (0, "AMÉLIORÉ"), "vue au banc avant l'ouverture": (0, "RIEN DE MIEUX"), "vue au banc pendant le tour": (0, "AMÉLIORÉ")},
+          " ; ".join(f"{k} : code {a}, « {b} »" for k, (a, b) in vus.items()))
+
+
 def pieges_boucle() -> None:
     print("F. La machine à boucles")
     _f_regles()
@@ -2951,6 +3022,9 @@ def pieges_boucle() -> None:
     _f_etapes_sans_liste()
     _f_git()
     _f_essais()
+    _f_fenetres()
+    _f_essais_effaces()
+    _f_recul_vu_au_banc()
     _f_depart_et_periodes()
     _f_decisions()
     _f_noms()
@@ -4075,6 +4149,7 @@ def _f_entrees() -> None:
 # ------------------------------------------------------------------ G. un petit marché fabriqué, et son champion honnête
 MOIS_FABRIQUES = [(2025, m) for m in range(5, 13)] + [(2026, m) for m in range(1, 6)]
 PERIODE_FABRIQUEE = ("2025-06-01", "2025-12-01")
+PROTOCOLES_FABRIQUES = {"protocoles": {"long": dict(zip(("debut", "fin"), PERIODE_FABRIQUEE)), "court": {"debut": "2025-09-01", "fin": "2025-12-01"}}}
 CONFIG_FABRIQUEE = {"distance_en_spreads": 8, "duree_max_s": 900}
 VOISINS_FABRIQUES = [("distance_en_spreads", 7), ("distance_en_spreads", 9), ("duree_max_s", 780), ("duree_max_s", 1020)]
 CHAMPS_DECISIONS = ("t_dec", "sens", "tp", "sl", "duree_max")
@@ -4176,11 +4251,14 @@ def _commande(quoi: str) -> str:
 
 
 # ------------------------------------------------------------------ G. empreintes, portes, verdict, stabilité, reproductibilité
-def _copie_des_juges(t: Path) -> None:
-    """Copie les juges dans le dossier du piège et gèle leurs empreintes dans SON registre."""
+def _copie_des_juges(t: Path, protocoles: dict | None = None) -> None:
+    """Copie les juges dans le dossier du piège et gèle leurs empreintes dans SON registre. `protocoles` : les fenêtres jugées de ce
+    projet-là (le marché fabriqué n'a que quelques mois)."""
     for j in empreintes.JUGES:
         (t / j).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(RACINE / j, t / j)
+    if protocoles:
+        _ecrire_json(t, "labo/config/periodes_jugees.json", protocoles)
     empreintes.geler("piège : gel de la copie des juges", racine=t, registre=t / "docs" / "EMPREINTES.json")
 
 
@@ -4287,12 +4365,12 @@ def _qualite_fabriquee(t: Path) -> dict:
     """Contrôle des données du dossier du piège : le marché fabriqué, et un seul mois pour les autres indices."""
     syms = {}
     for sym, conf in couts.config()["symboles"].items():
-        a, b, n = ("2025-05", "2026-05", 13) if sym == SYMBOLE else ("2025-10", "2025-10", 1)
+        a, b, n = ("2025-05", "2026-05", 13) if sym == SYMBOLE else ("2025-05", "2025-05", 1)
         syms[sym] = {"symbole": sym, "fusion": conf["fusion"], "source": conf.get("source", "exness"), "premier_mois": a, "dernier_mois": b, "n_mois": n,
                      "mois_manquants": [], "mois_vides": [], "ticks_bruts": 10 ** 6, "ticks_gardes": 10 ** 6, "hors_ordre": 0,
                      "heure": {"mois_mesures": n, "mois_suspects": [], "mois_non_mesurables": []}, "minutes_attendues": 10000,
                      "minutes_de_trous_inattendus": 50, "part_de_trous_inattendus": 0.005}
-        _poser_octets(t / "donnees" / "s1" / sym / "2025_10.npz", b"mois du piege") if sym != SYMBOLE else None
+        _poser_octets(t / "donnees" / "s1" / sym / "2025_05.npz", b"mois du piege") if sym != SYMBOLE else None
     return {"empreinte_juges": empreintes.empreinte_globale(t), "symboles": syms, "problemes": [], "verdict": "OK", "indices_sans_donnees": {"CA60": "aucun historique de ticks public trouvé"}}
 
 
@@ -4351,7 +4429,7 @@ def _projet_neuf(t: Path):
         _poser_octets(t / "donnees" / "scelle" / x / "vide.txt", b"zone scellee du piege : aucun cours")
     enregistrer = _depot(t)
     _poser(t, ".gitignore", "donnees/\n__pycache__/\n")
-    _copie_des_juges(t)
+    _copie_des_juges(t, PROTOCOLES_FABRIQUES)
     with scelle._modifier():
         pass
     _pieces_de_l_etape_1(t)
@@ -4379,7 +4457,8 @@ RECULS_ANNONCES = {"mesures_en_recul": ["trades_par_jour", "gagnants_par_jour", 
 
 def _tour_enregistre(t: Path, enregistrer, verdict: str, etape: int, famille: str, approche: str, **k) -> int:
     """Un tour de boucle dont le rapport est déjà dans git (la machine refuse les fichiers apparus pendant un tour raté)."""
-    k["rapport"] = _poser(t, f"rapports/etape{etape}/tours/{famille[-1]}_{approche.replace(' ', '_')}.json", {"note": approche})
+    k["rapport"] = _poser(t, f"rapports/etape{etape}/tours/{famille[-1]}_{approche.replace(' ', '_')}.json", {"note": approche, "essais": 1})
+    k.setdefault("indice", SYMBOLE)
     enregistrer(f"rapport {approche}")
     code = _tour(t, verdict, 0, etape=etape, famille=famille, approche=approche, **k, **(RECULS_ANNONCES if verdict == "AMÉLIORÉ" else {}))
     enregistrer(f"tour {approche}")
@@ -4412,13 +4491,18 @@ def _tables_du_champion(t: Path, d: str) -> dict:
                          *({"commande": _commande(f"{x['parametre']} {x['valeur']}"), "enregistre": x["table"]} for x in voisins)]}
 
 
+def _groupes_du_defi(*noms: str) -> list[dict]:
+    """Le champ « familles » d'un défi : un groupe par texte, ses noms séparés par « + »."""
+    return [{"groupe": f"idée {x.split('+')[0]}", "noms": x.split("+"), "raison": f"une idée à part : elle repose sur {x}, et sur rien d'autre"} for x in noms]
+
+
 def _defi_honnete(t: Path, n: int, enregistrer, essai) -> dict:
     """Le défi arrive après le dernier couronnement ; sa proposition est ensuite testée dans un tour."""
     d, quand = f"rapports/etape{n}", boucle._maintenant()
     _poser(t, f"{d}/defi.md", "rapport du sous-agent du défi")
     _poser(t, f"{d}/defi_reponse.md", "réponse, avec sa preuve, à l'erreur signalée par le défi")
     essai()
-    defi = {"quand": quand, "rapport": f"{d}/defi.md",
+    defi = {"quand": quand, "rapport": f"{d}/defi.md", "familles": _groupes_du_defi("famille A", "famille B", "famille C", "famille Z"),
             "propositions": [{"id": "P1", "tour": boucle.lire_journal()[-1]["id"]}, {"id": "P2", "ecartee": "interdit par les règles : demande une martingale"}],
             "erreurs": [{"id": "E1", "statut": "infondee", "preuve": f"{d}/defi_reponse.md"}]}
     _ecrire_json(t, f"{d}/defi.json", defi)
@@ -4474,7 +4558,7 @@ def _etape_3_honnete(t: Path, enregistrer) -> dict:
     defi = _defi_honnete(t, 3, enregistrer, lambda: codes.append(essai(*listes[-1])))
     fiche |= {"etape": 3, "commit": porte._commit(t)}
     _ecrire_json(t, f"{d}/champion.json", fiche)
-    _ecrire_json(t, f"{d}/reserve.json", {"familles": ["momentum"], "occasions_par_jour": 18.0, "empreinte_juges": empreintes.empreinte_globale(t),
+    _ecrire_json(t, f"{d}/reserve.json", {"familles": ["momentum"], "occasions_par_jour": 18.0, "periode": fiche["periode"], "empreinte_juges": empreintes.empreinte_globale(t),
                                           "sha256_champion": fiche["sha256_champion"], "non_relancee": "compte d'occasions fabriqué pour ce piège, sans script à relancer"})
     _poser(t, "docs/recherche/SYNTHESE.md", "synthèse des sources lues (piège)")
     enregistrer("étape 3 terminée")
@@ -4606,7 +4690,7 @@ def _rapport_du_juge(t: Path, nom: str) -> dict:
     fiche = json.loads((t / "rapports/etape2/champion.json").read_text(encoding="utf-8"))
     p_ = (fiche["symbole"], fiche["periode"], t / fiche["decisions"], t / fiche["champion"])
     if nom == "temoin":
-        r = temoin.juger_fichiers(*p_, scenario="base", n_variantes=essais.nombre_variantes(2))
+        r = temoin.juger_fichiers(*p_, scenario="base", n_variantes=essais.nombre_variantes(2), variantes_d_origine=0)
     elif nom == "causalite":
         r = causalite.juger_fichiers(fiche["generateur"], *p_, n_coupes=porte.N_COUPES_MIN, scenario="base")
     elif nom == "rejeu_ticks":
@@ -4693,7 +4777,7 @@ def _cas_d_une_piece(t: Path, h: dict) -> dict:
 
 
 def _g_porte() -> None:
-    with bac_a_sable() as t, _donnees_du_dossier(t):
+    with bac_a_sable(fenetres=True) as t, _donnees_du_dossier(t):
         vide = porte.evaluer(2, racine=t)
         enregistrer = _projet_neuf(t)
         with _juges_en_memoire(t):
@@ -4764,7 +4848,7 @@ def _plateaux_caches(t: Path, journal: list[dict]) -> dict[str, bool]:
         sauve = boucle.JOURNAL.read_bytes()
         try:
             boucle.JOURNAL.write_bytes("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in j).encode())
-            return porte._ligne_plateau(2)
+            return porte._ligne_plateau(2, t)
         finally:
             boucle.JOURNAL.write_bytes(sauve)
 
@@ -6949,6 +7033,35 @@ def _i_reproductibilite() -> None:
               and not reproduire.coffres(t) and (t / ".git/HEAD").exists(),
               f"relance honnête : identique {honnete['identique']}, {len(honnete.get('fichiers', [{}])[0].get('copies_mises_hors_d_atteinte', []))} copies retirées ; "
               + " ; ".join(f"{k} : identique {r['identique']}" for k, r in vus.items()) + f" ; tout est remis à sa place : {apres == avant and intact}")
+
+        # un résultat déjà prêt, hors du projet
+        with tempfile.TemporaryDirectory(prefix="pret_", dir=t.resolve().parent) as dehors:
+            pret = Path(dehors) / "pret.parquet"
+            shutil.copy(t / "tables/champion.parquet", pret)
+            (t / "donnees").mkdir(exist_ok=True)
+            (t / "donnees/ailleurs").symlink_to(dehors)                                                     # un lien qui n'est pas un dossier de données
+            q = shlex.quote(str(pret))
+            prets = {"copié d'un dossier temporaire": f"cp {q} {{sortie}}", "déplacé": f"mv {q} {{sortie}}", "lié": f"ln {q} {{sortie}}", "lien symbolique": f"ln -s {q} {{sortie}}",
+                     "par un lien de donnees/": "cp donnees/ailleurs/pret.parquet {sortie}", "par un processus détaché": f"setsid cp {q} {{sortie}}",
+                     "relu par Python": f"{sys.executable} -c \"import sys; open(sys.argv[1], 'wb').write(open({str(pret)!r}, 'rb').read())\" {{sortie}}"}
+            vus = {k: relance(c, 60) for k, c in prets.items()}
+            toujours = pret.is_file()
+            (t / "donnees/ailleurs").unlink()
+            (t / "donnees/jeux").symlink_to(dehors)                                                         # un vrai lien de données, où une copie attend
+            vus["par un vrai lien de données"] = relance(f"cp donnees/jeux/pret.parquet {{sortie}}", 60)
+            (t / "donnees/jeux").unlink()
+            appel = getattr(reproduire, "CREER", None)
+            reproduire.CREER = 100000                                                                        # un système qui ne sait pas enfermer
+            try:
+                vus["système sans enfermement"] = relance(_refaire(600, 44, 0.6), 60)
+            finally:
+                reproduire.CREER = appel
+        encore = relance(_refaire(600, 44, 0.6))
+        piege("I32 reproductibilité : un résultat déjà prêt hors du projet ne peut pas être recopié (le système refuse la lecture), et la relance est refusée si le système ne sait pas l'empêcher",
+              not any(r["identique"] for r in vus.values()) and all(r.get("raison") for r in vus.values()) and "Landlock" in str(vus["système sans enfermement"].get("raison"))
+              and toujours and encore["identique"] is True and len(encore["fichiers"][0].get("lectures_permises") or []) >= 3,
+              f"{sum(not r['identique'] for r in vus.values())}/{len(vus)} voies fermées" + "".join(f" ; {k} : IDENTIQUE" for k, r in vus.items() if r["identique"])
+              + f" ; relance honnête : identique {encore['identique']} {encore.get('raison') or ''}")
 
         # voies détournées : le coffre, git autrement, dossiers oubliés, processus détaché
         for x in ("donnees/copie.parquet", "rapports/__pycache__/c.bin"):
