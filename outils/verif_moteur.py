@@ -3,27 +3,31 @@
 Le marché est celui du laboratoire (labo.marche.charger : spread du compte visé selon l'heure et l'agitation).
 Les objectifs et les stops sont des multiples du spread du moment (2 à 40 fois), les durées vont de 2 minutes à
 1 heure. Les ordres respectent la règle d'admission du laboratoire (labo.marche.limites : le trade tient avant la
-fermeture du courtier et avant le prochain silence de la source) ; avec --avec-trous, toutes les décisions sont
-gardées et les deux moteurs traversent les silences. Le moteur exact rejoue chaque tick avec un délai de 0, 250 et
-1000 millisecondes. On mesure, en spreads de l'ordre :
+fermeture du courtier et avant la fin HABITUELLE de cotation de la source, connue la veille). Un silence imprévu de la
+source ne les écarte donc pas : les deux moteurs le traversent et soldent au prix de la reprise, et ces ordres sont
+comparés avec les autres (profil « silence_traverse » ; `--silences-seuls` ne garde qu'eux, pour les examiner à part).
+Le moteur exact rejoue chaque tick avec un délai de 0, 250 et 1000 millisecondes. On mesure, en spreads de l'ordre :
 
   * l'écart moyen par ordre ENVOYÉ (moteur rapide − moteur au tick ; un ordre refusé compte 0) : positif = le
     moteur rapide est trop favorable ;
-  * le même écart sur des profils fixes (stop serré, stop large, objectif serré, minutes calmes, minutes agitées,
-    trades courts, trades longs, stop serré en minutes agitées, ordres fermés aussitôt) ;
+  * le même écart sur des profils fixes (stop serré, stop large, objectif serré, objectif serré avec stop large,
+    minutes calmes, minutes agitées, trades courts, trades longs, stop serré en minutes agitées, ordres fermés
+    aussitôt, silences traversés) ;
   * le dépassement moyen du stop dans chaque moteur ;
   * la part des ordres au résultat identique à un centième de spread près.
 
 On vérifie aussi que l'échelle de passages (labo/etiquettes.py) redonne exactement les trades du moteur rapide
-rejoué sans heure limite (l'échelle ne connaît pas la fin de séance), et que l'heure limite ne change aucun ordre admis.
+rejoué sans heure limite (l'échelle ne connaît pas la fin de séance), qu'elle voit les mêmes silences que le marché
+(labo.marche.fin_cotation), et que l'heure limite ne change aucun ordre admis.
 Le jugement (critère à un seul côté) est rendu par outils/calibrer_moteur.py.
 
-Usage : python outils/verif_moteur.py USTEC 2025-10 [--n 12000] [--avec-trous]
-Écrit rapports/etape1/verif_moteur_<SYM>_<AAAA-MM>[_trous].json
+Usage : python outils/verif_moteur.py USTEC 2025-10 [--n 12000] [--silences-seuls]
+Écrit rapports/etape1/verif_moteur_<SYM>_<AAAA-MM>[_silences].json
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -50,7 +54,53 @@ def _stat(x: np.ndarray) -> dict:
     return {"n": n, "ecart": float(x.mean()), "erreur_type": float(x.std() / np.sqrt(n))}
 
 
-def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> dict:
+def tirer_ordres(M: dict, sym: str, n: int, graine: int = GRAINE) -> dict:
+    """Tire `n` décisions au hasard (minutes où le courtier est ouvert) et garde celles que le laboratoire admet.
+
+    M : marché du mois (labo.marche.charger). Rend {"ordres" : colonnes des deux moteurs, "ktp", "ksl" : rangs dans
+    MULTIPLES, "spread" : spread à la décision, "i0" : seconde de la décision, "n_tires"}. C'est LE tirage du projet :
+    outils/verif_mt5.py appelle cette même fonction (même graine, mêmes ordres)."""
+    rng = np.random.default_rng(graine)
+    minutes = np.unique(M["sec"] // 60) * 60
+    minutes = minutes[(minutes > M["sec"][0] + 3600) & (minutes < M["sec"][-1] - 4 * 3600)]
+    minutes = minutes[horaires.ouvert(sym, minutes)]
+    t_dec = np.sort(rng.choice(minutes, size=min(n, minutes.shape[0]), replace=False))
+    n0 = t_dec.shape[0]
+    ktp = rng.integers(0, MULTIPLES.shape[0], n0)
+    ksl = rng.integers(0, MULTIPLES.shape[0], n0)
+    kh = rng.integers(0, DUREES.shape[0], n0)
+    sens = rng.choice([-1, 1], size=n0)
+    L = marche.limites(M, t_dec, sym)
+    garde = L["admis"](DUREES[kh])
+    i0 = np.searchsorted(M["sec"], t_dec)
+    spread = 2.0 * M["demi"][i0]
+    ordres = {"t_dec": t_dec, "sens": sens, "tp": MULTIPLES[ktp] * spread, "sl": MULTIPLES[ksl] * spread, "duree_max": DUREES[kh],
+              "t_limite": L["t_limite"]}
+    return garder({"ordres": ordres, "ktp": ktp, "ksl": ksl, "spread": spread, "i0": i0, "n_tires": n0}, garde)
+
+
+def garder(T: dict, masque: np.ndarray) -> dict:
+    """Le même tirage, réduit aux ordres du masque."""
+    return {k: ({c: x[masque] for c, x in v.items()} if k == "ordres" else v if k == "n_tires" else v[masque]) for k, v in T.items()}
+
+
+def empreinte_ordres(ordres: dict) -> str:
+    """SHA-256 des colonnes d'une liste d'ordres : deux rapports de même empreinte portent sur les mêmes ordres."""
+    h = hashlib.sha256()
+    for c in ("t_dec", "sens", "tp", "sl", "duree_max", "t_limite"):
+        h.update(np.ascontiguousarray(ordres[c], dtype=np.float64 if c in ("tp", "sl") else np.int64).tobytes())
+    return h.hexdigest()
+
+
+def silence_traverse(sec: np.ndarray, r1: dict, r0: dict) -> np.ndarray:
+    """Ordres qui ont traversé un silence imprévu dans l'un OU l'autre moteur (choisir d'après un seul moteur
+    fausserait la comparaison). L'entrée au tick est ramenée à la seconde cotée qui la précède."""
+    te = sec[np.maximum(np.searchsorted(sec, r0["t_entree_ms"] // 1000, side="right") - 1, 0)]
+    return ((r1["etat"] > 0) & marche.traverse_silence(sec, r1["t_entree"], r1["t_sortie"])) \
+        | ((r0["etat"] > 0) & marche.traverse_silence(sec, te, r0["t_sortie_ms"] // 1000))
+
+
+def verifier(sym: str, mois: str, n: int = 12000, silences_seuls: bool = False) -> dict:
     y, m = (int(x) for x in mois.split("-"))
     debut = f"{y:04d}-{m:02d}-01"
     fin = f"{y + (m == 12):04d}-{m % 12 + 1:02d}-01"
@@ -66,50 +116,40 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
     idx[~exact] = np.maximum(idx[~exact] - 1, 0)
     demi_t = M["demi"][idx]
 
-    rng = np.random.default_rng(GRAINE)
-    minutes = np.unique(M["sec"] // 60) * 60
-    minutes = minutes[(minutes > M["sec"][0] + 3600) & (minutes < M["sec"][-1] - 4 * 3600)]
-    minutes = minutes[horaires.ouvert(sym, minutes)]
-    t_dec = np.sort(rng.choice(minutes, size=min(n, minutes.shape[0]), replace=False))
-    n0 = t_dec.shape[0]
-    ktp = rng.integers(0, MULTIPLES.shape[0], n0)
-    ksl = rng.integers(0, MULTIPLES.shape[0], n0)
-    kh = rng.integers(0, DUREES.shape[0], n0)
-    sens = rng.choice([-1, 1], size=n0)
-    L = marche.limites(M, t_dec, sym)
-    if avec_trous:
-        _, _, fin_f = horaires.bornes(sym, t_dec)
-        garde = fin_f >= 0
-        t_limite = fin_f - int(marche.config()["marge_limite_s"])
-    else:
-        garde = L["admis"](DUREES[kh])
-        t_limite = L["t_limite"]
-    t_dec, ktp, ksl, kh, sens, t_limite = t_dec[garde], ktp[garde], ksl[garde], kh[garde], sens[garde], t_limite[garde]
-    n = t_dec.shape[0]
-    i0 = np.searchsorted(M["sec"], t_dec)
-    spread = 2.0 * M["demi"][i0]
-    agit = M["agitation"][i0]
-    tp = MULTIPLES[ktp] * spread
-    sl = MULTIPLES[ksl] * spread
-    ordres = {"t_dec": t_dec, "sens": sens, "tp": tp, "sl": sl, "duree_max": DUREES[kh], "t_limite": t_limite}
+    T = tirer_ordres(M, sym, 10 ** 9 if silences_seuls else n)      # silences seuls : on cherche dans toutes les minutes
     pm = marche.parametres_moteur()
+    lat_ref = int(marche.config()["latence_reference_ms"])
+
+    def silences(ordres: dict, r1: dict) -> np.ndarray:
+        r0 = moteur_ticks.simuler_ticks(t, mid, demi_t, ordres, latence_ms=lat_ref, dist_min=pm["dist_min"])
+        return silence_traverse(M["sec"], r1, r0)
+
+    if silences_seuls:
+        T = garder(T, silences(T["ordres"], moteur.simuler(M, T["ordres"], **pm)))
+    ordres, ktp, ksl, spread = T["ordres"], T["ktp"], T["ksl"], T["spread"]
+    t_dec, s, sl, duree = ordres["t_dec"], ordres["sens"], ordres["sl"], ordres["duree_max"]
+    agit = M["agitation"][T["i0"]]
+    n = t_dec.shape[0]
+    if n == 0:
+        return {"symbole": sym, "mois": mois, "n_ordres": 0, "n_tires": int(T["n_tires"]), "silences_seuls": bool(silences_seuls)}
     r1 = moteur.simuler(M, ordres, **pm)
-    s = sens
+    traverse = silences(ordres, r1)
     pnl1 = np.where(r1["etat"] > 0, s * (r1["prix_sortie"] - r1["prix_entree"]), 0.0)
-    res = {"symbole": sym, "mois": mois, "n_ordres": int(n), "n_tires": int(n0), "spread_annonce": float(marche.couts.spread_annonce(sym)),
+    res = {"symbole": sym, "mois": mois, "n_ordres": int(n), "n_tires": int(T["n_tires"]), "empreinte_ordres": empreinte_ordres(ordres), "spread_annonce": float(marche.couts.spread_annonce(sym)),
            "spread_median_des_ordres": float(np.median(spread)), "ticks": int(t.shape[0]),
            "ticks_par_seconde_active": float(t.shape[0] / M["sec"].shape[0]),
            "ticks_sans_seconde_dans_s1": int((~exact).sum()), "k_gliss": marche.config()["k_gliss"],
-           "glissement_stop_median_points": float(np.median(M["gliss"])), "avec_trous": bool(avec_trous),
+           "glissement_stop_median_points": float(np.median(M["gliss"])), "silences_seuls": bool(silences_seuls), "silences_traverses": int(traverse.sum()),
            "codes_s1": {moteur.MOTIFS[int(c)]: int((r1["etat"] == c).sum()) for c in np.unique(r1["etat"])}}
-    q_calme, q_agite = np.quantile(agit, [0.5, 0.9]) if n else (1.0, 1.0)
+    q_calme, q_agite = np.quantile(agit, [0.5, 0.9])
     profils = {
         "tous": np.ones(n, bool), "stop_serre": MULTIPLES[ksl] <= 3.0, "stop_large": MULTIPLES[ksl] >= 12.0,
         "objectif_serre": MULTIPLES[ktp] <= 3.0, "objectif_large": MULTIPLES[ktp] >= 12.0,
+        "objectif_serre_stop_large": (MULTIPLES[ktp] <= 3.0) & (MULTIPLES[ksl] >= 12.0),      # scalpeur à fort taux de réussite
         "minutes_calmes": agit <= q_calme, "minutes_agitees": agit >= q_agite,
-        "court_120s": DUREES[kh] == 120, "long_3600s": DUREES[kh] == 3600,
+        "court_120s": duree == 120, "long_3600s": duree == 3600,
         "serre_et_agite": (MULTIPLES[ksl] <= 3.0) & (agit >= q_agite),
-        "ferme_aussitot_s1": r1["etat"] == moteur.IMMEDIAT,
+        "ferme_aussitot_s1": r1["etat"] == moteur.IMMEDIAT, "silence_traverse": traverse,
     }
     for lat in LATENCES:
         r0 = moteur_ticks.simuler_ticks(t, mid, demi_t, ordres, latence_ms=lat, dist_min=pm["dist_min"])
@@ -147,7 +187,7 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
         for i in range(MULTIPLES.shape[0]):
             for j in range(MULTIPLES.shape[0]):
                 for h in range(DUREES.shape[0]):
-                    msk = (s == sens_) & (ktp == i) & (ksl == j) & (kh == h)
+                    msk = (s == sens_) & (ktp == i) & (ksl == j) & (duree == DUREES[h])
                     if msk.any():
                         pp, cc, _ = etiquettes.issue(ech, i, j, h, sens_)
                         pnl_e[msk] = pp[msk]
@@ -160,8 +200,11 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
     de = (pnl_e - p1)[ok]
     e1 = np.where(r2["etat"] == 3, 2, np.where((r2["etat"] == 5) | (r2["etat"] == 6), 4, r2["etat"]))
     # sur les décisions admises, l'heure limite ne joue jamais : le moteur avec et sans heure limite est le même
-    adm = L["admis"](DUREES[kh])[garde] if avec_trous else np.ones(n, bool)
-    limite_joue = int((adm & ((r1["etat"] != r2["etat"]) | (np.abs(r1["prix_sortie"] - r2["prix_sortie"]) > 1e-9))).sum())
+    limite_joue = int(((r1["etat"] != r2["etat"]) | (np.abs(r1["prix_sortie"] - r2["prix_sortie"]) > 1e-9)).sum())
+    # silences : l'échelle et le marché doivent dire de la même façon si la source se tait avant la fin du trade
+    horizon = duree + int(cm["marge_admission_s"])
+    muet_e = ech["t_trou"].astype(np.int64) <= horizon
+    muet_m = marche.fin_cotation(M["sec"], t_dec) - t_dec <= horizon
     res["echelle_vs_moteur_s1"] = {
         "n": int(ok.sum()), "identiques_part": float((np.abs(de) < 1e-4).mean()) if ok.any() else None,
         "codes_differents": int((e1[ok] != code_e[ok]).sum()),
@@ -169,14 +212,13 @@ def verifier(sym: str, mois: str, n: int = 12000, avec_trous: bool = False) -> d
         "executes_moteur_seul": int(((r2["etat"] > 0) & ~np.isfinite(pnl_e)).sum()),
         "executes_echelle_seule": int(((r2["etat"] == 0) & np.isfinite(pnl_e)).sum()),
         "ordres_admis_changes_par_l_heure_limite": limite_joue,
-        "admission_differente": int((ech["valide"] & (ech["t_trou"].astype(np.int64) >= DUREES[kh] + int(cm["marge_admission_s"]))
-                                     != (ech["valide"] & L["admis"](DUREES[kh])[garde] if avec_trous else ech["valide"])).sum()) if not avec_trous else None,
+        "silences_differents": int((ech["valide"] & (muet_e != muet_m)).sum()),
     }
     return res
 
 
-def chemin_rapport(sym: str, mois: str, avec_trous: bool = False) -> Path:
-    return RACINE / "rapports" / "etape1" / f"verif_moteur_{sym}_{mois}{'_trous' if avec_trous else ''}.json"
+def chemin_rapport(sym: str, mois: str, silences_seuls: bool = False) -> Path:
+    return RACINE / "rapports" / "etape1" / f"verif_moteur_{sym}_{mois}{'_silences' if silences_seuls else ''}.json"
 
 
 def main() -> int:
@@ -184,12 +226,15 @@ def main() -> int:
     p.add_argument("sym")
     p.add_argument("mois")
     p.add_argument("--n", type=int, default=12000)
-    p.add_argument("--avec-trous", action="store_true")
+    p.add_argument("--silences-seuls", action="store_true", help="ne garder que les ordres qui traversent un silence imprévu (rapport à part)")
     a = p.parse_args()
-    res = verifier(a.sym, a.mois, a.n, a.avec_trous)
-    out = chemin_rapport(a.sym, a.mois, a.avec_trous)
+    res = verifier(a.sym, a.mois, a.n, a.silences_seuls)
+    out = chemin_rapport(a.sym, a.mois, a.silences_seuls)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    if not res["n_ordres"]:
+        print(f"{a.sym} {a.mois} : aucun ordre à comparer")
+        return 0
     l = res["latence_250ms"]
     print(f"{a.sym} {a.mois} : écart par ordre envoyé {l['ecart_par_ordre_envoye_en_spreads']:+.4f} ± "
           f"{l['erreur_type_par_ordre_envoye_en_spreads']:.4f} spread, même issue {l['meme_issue_part']:.4f}, "

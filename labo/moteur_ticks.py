@@ -155,9 +155,12 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
 SANS_LIMITE = np.iinfo(np.int64).max // 4000      # plus grande heure limite (secondes) représentable en millisecondes
 
 
-def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min: float = 0.0) -> dict:
+def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min: float = 0.0, sans_limite: bool = False) -> dict:
     """Rejoue des ordres tick par tick. Les ticks doivent être dans l'ordre du temps (labo.donnees.acces.lire_ticks
-    les rend triés) : un temps qui recule est refusé, car la recherche du tick de décision serait fausse."""
+    les rend triés) : un temps qui recule est refusé, car la recherche du tick de décision serait fausse.
+    Comme dans le moteur rapide, `t_limite` (fin de séance) est obligatoire, sauf `sans_limite=True`."""
+    if ordres.get("t_limite") is None and not sans_limite:
+        raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
     t_ms = np.ascontiguousarray(t_ms, dtype=np.int64)
     if t_ms.shape[0] > 1 and (np.diff(t_ms) < 0).any():
         raise ValueError("ticks hors de l'ordre du temps : les trier avant de les donner au moteur au tick")
@@ -167,6 +170,8 @@ def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min
     def col(nom, typ, defaut=None):
         v = ordres.get(nom)
         if v is None:
+            if defaut is None:
+                raise KeyError(f"ordres sans colonne « {nom} »")
             v = np.full(n, defaut)
         return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
 

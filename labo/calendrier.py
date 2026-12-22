@@ -87,6 +87,29 @@ def fermeture_anticipee_us(jours_seance: np.ndarray) -> np.ndarray:
     return res
 
 
+def dernieres_minutes_us(sec: np.ndarray, minutes: int) -> np.ndarray:
+    """Instants situés dans les `minutes` dernières minutes avant un arrêt anticipé PLUS TÔT que celui de
+    `fermeture_anticipee_us` : 9:15 à New York le Vendredi saint (les années où le marché ouvre ce jour-là, pour le
+    rapport sur l'emploi : 2021, 2023), 13:00 les demi-séances. 13:00 est l'arrêt le plus tôt observé, pas l'arrêt
+    habituel : deux fois de 2019 à 2025 (29 novembre 2019, 24 décembre 2020), les autres demi-séances vont jusque vers
+    13:15 ; ces jours-là le spread est donc élargi cinq minutes de plus, par prudence. Règles connues d'avance. Elles servent à élargir le spread (labo/couts.py), jamais à écarter un ordre."""
+    sec = np.asarray(sec, dtype=np.int64)
+    res = np.zeros(sec.shape[0], dtype=bool)
+    if sec.shape[0] == 0:
+        return res
+    for jour in range(int(sec.min()) // JOUR, int(sec.max()) // JOUR + 1):
+        d = _dt.date(1970, 1, 1) + _dt.timedelta(days=jour)
+        if d == _paques(d.year) - _dt.timedelta(days=2):
+            arret = 9 * 3600 + 15 * 60
+        elif feries_us(d.year).get(d) == "demi":
+            arret = 13 * 3600
+        else:
+            continue
+        fin = jour * JOUR - int(decalage_ny(jour * JOUR + 12 * 3600)) + arret
+        res |= (sec >= fin - 60 * minutes) & (sec < fin)
+    return res
+
+
 def seances(sec: np.ndarray, trou_min_s: int = 900) -> dict:
     """Découpe une suite de secondes actives en séances séparées par des trous d'au moins `trou_min_s`.
 

@@ -6,7 +6,8 @@ Spread simulé = spread annoncé × facteur horaire × facteur d'agitation × mu
 
 * Facteur horaire : `facteur_seance` pendant la séance principale de l'indice, `facteur_hors_seance` en dehors,
   `facteur_bord` pendant les premières et les dernières minutes de chaque fenêtre de cotation du courtier visé
-  (labo/horaires.py) et quand le courtier est fermé.
+  (labo/horaires.py), avant les arrêts anticipés connus des indices américains (labo/calendrier.py) et quand le
+  courtier est fermé.
 * Facteur d'agitation : 1 + pente × max(0, agitation − 1), plafonné. L'agitation d'une seconde est le rapport entre
   la volatilité récente (demi-vie 120 secondes de temps coté) et la volatilité lente (demi-vie 6 heures de temps coté),
   toutes deux calculées avec les secondes STRICTEMENT antérieures : le spread d'une seconde est connu dès son premier tick.
@@ -44,7 +45,7 @@ def _minutes_locales(sec: np.ndarray, fuseau: str) -> np.ndarray:
 
 def facteur_horaire(sym: str, sec: np.ndarray, scenario: str = "base") -> np.ndarray:
     """Facteur horaire × multiplicateur du scénario, à chaque seconde."""
-    from labo import horaires          # import tardif : horaires lit la table des symboles de ce module
+    from labo import calendrier, horaires          # import tardif : horaires lit la table des symboles de ce module
     c = config()
     sc = c["scenarios"][scenario]
     se = c["seances_principales"][c["symboles"][sym]["seance"]]
@@ -55,6 +56,8 @@ def facteur_horaire(sym: str, sec: np.ndarray, scenario: str = "base") -> np.nda
     ouvert, debut, fin = horaires.bornes(sym, sec)
     b = int(c["bord_minutes"]) * 60
     bord = ~ouvert | (sec - debut < b) | (fin - sec <= b)
+    if horaires.nom_fusion(sym) in horaires.INDICES_US:
+        bord |= calendrier.dernieres_minutes_us(sec, int(c["bord_minutes"]))      # arrêts plus tôt que l'heure officielle
     f = np.where(bord, np.maximum(f, sc["facteur_bord"]), f)
     return f * sc["multiplicateur"]
 
