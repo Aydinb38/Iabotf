@@ -1,0 +1,4712 @@
+{
+ "commande": "python3 -m labo.experiences.export_modele.essais",
+ "versions": {
+  "python": "3.13.18",
+  "numpy": "2.5.3",
+  "numba": "0.68.1",
+  "pandas": "3.0.5",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.10.0"
+ },
+ "fonctions_portables_contre_numpy": {
+  "exp": {
+   "valeurs": 1050000,
+   "differentes": 109687,
+   "identique": false,
+   "signe_du_zero": 0,
+   "nan_ou_infini": 0,
+   "ecart_max_udp": 1.0,
+   "ecart_max_absolu": 1.99584030953472e+292,
+   "exemple": {
+    "indice": 4,
+    "python": "2.607388917669825e-141",
+    "mql5": "2.6073889176698253e-141"
+   }
+  },
+  "log": {
+   "valeurs": 1050000,
+   "differentes": 40824,
+   "identique": false,
+   "signe_du_zero": 0,
+   "nan_ou_infini": 0,
+   "ecart_max_udp": 1.0,
+   "ecart_max_absolu": 1.1102230246251565e-16,
+   "exemple": {
+    "indice": 4,
+    "python": "-0.44455648494720584",
+    "mql5": "-0.4445564849472059"
+   }
+  }
+ },
+ "questions": {
+  "2": {
+   "graine": 20261222,
+   "modeles": {
+    "classes": {
+     "modele": {
+      "reglages": {
+       "objective": "binary"
+      },
+      "arbres": 300,
+      "feuilles": 9300,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 9000
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478997,
+      "seuils_du_modele": 9000
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 18946 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 27.1,
+      "source_octets": 1287848,
+      "ex5_octets": 564444
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_MathExp": {
+      "valeurs": 240000,
+      "differentes": 480,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 377,
+       "python": "0.008160302077521464",
+       "mql5": "0.008160302077521463"
+      }
+     },
+     "probabilite_portable_python_contre_mql5": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_portable": {
+      "valeurs": 240000,
+      "differentes": 9924,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 3,
+       "python": "0.038147691898524086",
+       "mql5": "0.03814769189852409"
+      }
+     },
+     "decisions_proba": {
+      "seuils_essayes": 2000,
+      "seuils": "des probabilites sorties du modele lui-meme (pire cas)",
+      "decisions_changees_avec_MathExp": 0
+     },
+     "decisions_score_brut": {
+      "seuils_essayes": 2000,
+      "decisions_changees": 0
+     }
+    },
+    "regression": {
+     "modele": {
+      "reglages": {
+       "objective": "regression"
+      },
+      "arbres": 300,
+      "feuilles": 9300,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 9000
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478997,
+      "seuils_du_modele": 9000
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 16207 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 24.4,
+      "source_octets": 1287946,
+      "ex5_octets": 563758
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "prevision": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "ordre_des_arbres": {
+      "meme_ordre": {
+       "valeurs": 20000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ordre_inverse": {
+       "valeurs": 20000,
+       "differentes": 18432,
+       "identique": false,
+       "signe_du_zero": 0,
+       "nan_ou_infini": 0,
+       "ecart_max_udp": 1628.0,
+       "ecart_max_absolu": 1.2434497875801753e-14,
+       "exemple": {
+        "indice": 0,
+        "python": "0.875312599056138",
+        "mql5": "0.8753125990561375"
+       }
+      },
+      "numpy_sum": {
+       "valeurs": 20000,
+       "differentes": 18399,
+       "identique": false,
+       "signe_du_zero": 0,
+       "nan_ou_infini": 0,
+       "ecart_max_udp": 10974.0,
+       "ecart_max_absolu": 1.3322676295501878e-14,
+       "exemple": {
+        "indice": 0,
+        "python": "0.875312599056138",
+        "mql5": "0.8753125990561375"
+       }
+      }
+     }
+    },
+    "zero_absent": {
+     "modele": {
+      "reglages": {
+       "objective": "binary",
+       "zero_as_missing": true,
+       "sigmoid": 0.7
+      },
+      "arbres": 200,
+      "feuilles": 6200,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 6000
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478997,
+      "seuils_du_modele": 6000
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 15379 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 21.9,
+      "source_octets": 934678,
+      "ex5_octets": 437014
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_MathExp": {
+      "valeurs": 240000,
+      "differentes": 510,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 531,
+       "python": "0.008425224037867147",
+       "mql5": "0.008425224037867145"
+      }
+     },
+     "probabilite_portable_python_contre_mql5": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_portable": {
+      "valeurs": 240000,
+      "differentes": 9826,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 84,
+       "python": "0.06835704824809245",
+       "mql5": "0.06835704824809244"
+      }
+     },
+     "decisions_proba": {
+      "seuils_essayes": 2000,
+      "seuils": "des probabilites sorties du modele lui-meme (pire cas)",
+      "decisions_changees_avec_MathExp": 0
+     },
+     "decisions_score_brut": {
+      "seuils_essayes": 2000,
+      "decisions_changees": 0
+     }
+    },
+    "sans_absent": {
+     "modele": {
+      "reglages": {
+       "objective": "binary",
+       "use_missing": false
+      },
+      "arbres": 200,
+      "feuilles": 6200,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 0
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478997,
+      "seuils_du_modele": 6000
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 10041 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 16.3,
+      "source_octets": 866117,
+      "ex5_octets": 383416
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_MathExp": {
+      "valeurs": 240000,
+      "differentes": 457,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 332,
+       "python": "0.28948803939018763",
+       "mql5": "0.2894880393901876"
+      }
+     },
+     "probabilite_portable_python_contre_mql5": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_portable": {
+      "valeurs": 240000,
+      "differentes": 9754,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 45,
+       "python": "0.30497210983143325",
+       "mql5": "0.3049721098314333"
+      }
+     },
+     "decisions_proba": {
+      "seuils_essayes": 2017,
+      "seuils": "des probabilites sorties du modele lui-meme (pire cas)",
+      "decisions_changees_avec_MathExp": 2
+     },
+     "decisions_score_brut": {
+      "seuils_essayes": 2017,
+      "decisions_changees": 0
+     }
+    },
+    "categories": {
+     "modele": {
+      "reglages": {
+       "objective": "regression_l1",
+       "min_data_per_group": 5,
+       "cat_smooth": 1.0
+      },
+      "arbres": 200,
+      "feuilles": 6200,
+      "mots_du_plus_grand_ensemble_de_categories": 3,
+      "noeuds_categoriels": 2222,
+      "noeuds_qui_connaissent_les_absents": 6000
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478998,
+      "seuils_du_modele": 3778
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 10303 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 16.5,
+      "source_octets": 926926,
+      "ex5_octets": 382478
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "prevision": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "foret": {
+     "modele": {
+      "reglages": {
+       "objective": "binary",
+       "boosting": "rf",
+       "bagging_fraction": 0.6,
+       "bagging_freq": 1
+      },
+      "arbres": 100,
+      "feuilles": 3100,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 3000
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478998,
+      "seuils_du_modele": 3000
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 3141 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 9.4,
+      "source_octets": 428173,
+      "ex5_octets": 168160
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_MathExp": {
+      "valeurs": 240000,
+      "differentes": 307,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 452,
+       "python": "0.22274105972724087",
+       "mql5": "0.2227410597272409"
+      }
+     },
+     "probabilite_portable_python_contre_mql5": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_lightgbm_contre_portable": {
+      "valeurs": 240000,
+      "differentes": 8447,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 19,
+       "python": "0.752613340790482",
+       "mql5": "0.7526133407904823"
+      }
+     },
+     "decisions_proba": {
+      "seuils_essayes": 2026,
+      "seuils": "des probabilites sorties du modele lui-meme (pire cas)",
+      "decisions_changees_avec_MathExp": 2
+     },
+     "decisions_score_brut": {
+      "seuils_essayes": 2026,
+      "decisions_changees": 0
+     }
+    },
+    "foret_regression": {
+     "modele": {
+      "reglages": {
+       "objective": "regression",
+       "boosting": "rf",
+       "bagging_fraction": 0.6,
+       "bagging_freq": 1
+      },
+      "arbres": 60,
+      "feuilles": 1860,
+      "mots_du_plus_grand_ensemble_de_categories": 0,
+      "noeuds_categoriels": 0,
+      "noeuds_qui_connaissent_les_absents": 1800
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 478997,
+      "seuils_du_modele": 1800
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 3055 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 9.8,
+      "source_octets": 254397,
+      "ex5_octets": 106588
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "prevision": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "grandes_categories": {
+     "modele": {
+      "reglages": {
+       "objective": "regression",
+       "num_leaves": 15,
+       "min_data_per_group": 1,
+       "cat_smooth": 0.1
+      },
+      "arbres": 20,
+      "feuilles": 300,
+      "mots_du_plus_grand_ensemble_de_categories": 281251,
+      "noeuds_categoriels": 100,
+      "noeuds_qui_connaissent_les_absents": 280
+     },
+     "entrees": {
+      "vecteurs": 240000,
+      "tires_au_sort": 80000,
+      "avec_valeurs_sur_un_seuil_ou_juste_a_cote": 80000,
+      "valeurs_posees_sur_ou_a_cote_d_un_seuil": 640000,
+      "avec_valeurs_limites": 80000,
+      "valeurs_limites_posees": 479673,
+      "seuils_du_modele": 180
+     },
+     "compilation": {
+      "resultat": "Result: 0 errors, 0 warnings, 59080 ms elapsed, cpu='X64 Regular'",
+      "duree_s": 68.9,
+      "source_octets": 41057869,
+      "ex5_octets": 190252
+     },
+     "build_mt5": 6415,
+     "score_brut_tableaux": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_brut_si_sinon": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     },
+     "prevision": {
+      "valeurs": 240000,
+      "differentes": 0,
+      "identique": true
+     }
+    }
+   },
+   "build_mt5": 6415,
+   "contre_epreuve_une_regle_changee": {
+    "classes": {
+     "inferieur strict au lieu de inferieur ou egal": {
+      "vecteurs_differents": 46338
+     },
+     "l'entree infinie n'est pas ramenee au plus grand nombre": {
+      "vecteurs_differents": 1359
+     },
+     "une valeur manquante va toujours a droite": {
+      "vecteurs_differents": 138031
+     }
+    },
+    "zero_absent": {
+     "les nombres minuscules ne valent pas zero": {
+      "vecteurs_differents": 60152
+     },
+     "zero n'est pas une valeur manquante": {
+      "vecteurs_differents": 204030
+     }
+    },
+    "sans_absent": {
+     "une valeur manquante ne vaut pas zero": {
+      "vecteurs_differents": 101541
+     }
+    },
+    "categories": {
+     "un nombre entre -1 et 0 n'est pas la categorie 0": {
+      "vecteurs_differents": 4316
+     },
+     "les arbres sont additionnes a l'envers": {
+      "vecteurs_differents": 222597
+     }
+    }
+   },
+   "refus": {
+    "trois classes": "plusieurs classes : non porte",
+    "Poisson": "objectif « poisson » : non porte (sortie transformee ou inconnue)",
+    "racine (reg_sqrt)": "objectif « regression sqrt » : non porte (sortie transformee ou inconnue)",
+    "feuilles lineaires": "feuilles lineaires (linear_tree) : non porte",
+    "cross_entropy_lambda": "objectif « cross_entropy_lambda » : non porte (sortie transformee ou inconnue)",
+    "entraine avec moins l'infini": "seuil egal au plus grand nombre (positif ou negatif) ou a moins l'infini : le modele a ete entraine avec des infinis ou des nombres enormes ; les remplacer par NaN avant l'entrainement",
+    "categories pandas": "categories pandas : donner au modele des numeros entiers de categorie"
+   },
+   "date": "2026-12-22 13:29",
+   "duree_s": 585
+  },
+  "3": {
+   "valeurs_par_operation": 1050000,
+   "graine": 20261223,
+   "operations": {
+    "a + b": {
+     "mql5": "a+b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a - b": {
+     "mql5": "a-b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a * b": {
+     "mql5": "a*b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a / b (b non nul)": {
+     "mql5": "a/d",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a / b (b peut etre nul)": {
+     "mql5": "a/b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a / constante (3 ; 100 ; 0,1)": {
+     "mql5": "a/3.0+a/100.0+a/0.1",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a * b + c": {
+     "mql5": "a*b+c",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "a * b - c * a": {
+     "mql5": "a*b-c*a",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "(a + b) + c, puis - b": {
+     "mql5": "a+b+c-b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathSqrt": {
+     "mql5": "MathSqrt(a)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathAbs": {
+     "mql5": "MathAbs(a)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathFloor": {
+     "mql5": "MathFloor(a)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathCeil": {
+     "mql5": "MathCeil(a)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathRound": {
+     "mql5": "MathRound(a)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 54245,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 4.6071824188000174e+18,
+      "ecart_max_absolu": 1.0,
+      "exemple": {
+       "indice": 1268,
+       "python": "1484932403141912.0",
+       "mql5": "1484932403141913.0"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 54245,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 4.6071824188000174e+18,
+      "ecart_max_absolu": 1.0,
+      "exemple": {
+       "indice": 1268,
+       "python": "1484932403141912.0",
+       "mql5": "1484932403141913.0"
+      }
+     },
+     "arrondi_c": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "floor_x_plus_demi": {
+      "valeurs": 1050000,
+      "differentes": 235877,
+      "identique": false,
+      "signe_du_zero": 182392,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 4.6071824188000174e+18,
+      "ecart_max_absolu": 1.0,
+      "exemple": {
+       "indice": 2,
+       "python": "0.0",
+       "mql5": "-0.0"
+      }
+     }
+    },
+    "MathMod (fmod)": {
+     "mql5": "MathMod(a,d)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "python_modulo": {
+      "valeurs": 1050000,
+      "differentes": 503509,
+      "identique": false,
+      "signe_du_zero": 526,
+      "nan_ou_infini": 190,
+      "ecart_max_udp": 1.839974274692127e+19,
+      "ecart_max_absolu": 1.7976931348623157e+308,
+      "exemple": {
+       "indice": 0,
+       "python": "0.00957419589993323",
+       "mql5": "-0.017540531778363982"
+      }
+     }
+    },
+    "MathMin": {
+     "mql5": "MathMin(a,b)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 302,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 302,
+      "ecart_max_udp": 0.0,
+      "exemple": {
+       "indice": 2139,
+       "python": "nan",
+       "mql5": "646275.5"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 609,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 609,
+      "ecart_max_udp": 0.0,
+      "exemple": {
+       "indice": 2139,
+       "python": "nan",
+       "mql5": "646275.5"
+      }
+     },
+     "comparaison": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathMax": {
+     "mql5": "MathMax(a,b)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 302,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 302,
+      "ecart_max_udp": 0.0,
+      "exemple": {
+       "indice": 2139,
+       "python": "nan",
+       "mql5": "646275.5"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 609,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 609,
+      "ecart_max_udp": 0.0,
+      "exemple": {
+       "indice": 2139,
+       "python": "nan",
+       "mql5": "646275.5"
+      }
+     },
+     "comparaison": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "min ecrit a la main : (a<b) ? a : b": {
+     "mql5": "(a<b) ? a : b",
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "max ecrit a la main : (a>b) ? a : b": {
+     "mql5": "(a>b) ? a : b",
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "comparaisons (<, <=, ==, !=)": {
+     "mql5": "(double)((a<b)+2*(a<=b)+4*(a==b)+8*(a!=b)+16*(a!=a))",
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathExp": {
+     "mql5": "MathExp(e)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 48727,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.99584030953472e+292,
+      "exemple": {
+       "indice": 4,
+       "python": "2.607388917669825e-141",
+       "mql5": "2.6073889176698253e-141"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 5390,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.99584030953472e+292,
+      "exemple": {
+       "indice": 301,
+       "python": "1.4287661663456501",
+       "mql5": "1.42876616634565"
+      }
+     }
+    },
+    "MathLog": {
+     "mql5": "MathLog(p)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 2633,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 556,
+       "python": "-0.03110995496551924",
+       "mql5": "-0.031109954965519236"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 1550,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 620,
+       "python": "0.22920868312595505",
+       "mql5": "0.22920868312595502"
+      }
+     }
+    },
+    "MathLog10": {
+     "mql5": "MathLog10(p)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 2824,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 152,
+       "python": "-0.014799955679400525",
+       "mql5": "-0.014799955679400527"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 153996,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 5.684341886080802e-14,
+      "exemple": {
+       "indice": 40,
+       "python": "0.01606186589514396",
+       "mql5": "0.016061865895143964"
+      }
+     }
+    },
+    "MathPow": {
+     "mql5": "MathPow(p,q)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 48662,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 4.9896007738368e+291,
+      "exemple": {
+       "indice": 23,
+       "python": "1.968077009918211e-40",
+       "mql5": "1.9680770099182114e-40"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 621,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 3.0454106285625e+287,
+      "exemple": {
+       "indice": 469,
+       "python": "6.429617449261781e-39",
+       "mql5": "6.42961744926178e-39"
+      }
+     }
+    },
+    "MathPow(a, parametre reel valant 2)": {
+     "mql5": "MathPow(a,InpDeux)",
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 366,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 7.090649168385425e+277,
+      "exemple": {
+       "indice": 746,
+       "python": "1.9168616396432825e-289",
+       "mql5": "1.9168616396432827e-289"
+      }
+     }
+    },
+    "MathPow(a, parametre entier valant 2)": {
+     "mql5": "MathPow(a,InpDeuxEntier)",
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 366,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 7.090649168385425e+277,
+      "exemple": {
+       "indice": 746,
+       "python": "1.9168616396432825e-289",
+       "mql5": "1.9168616396432827e-289"
+      }
+     }
+    },
+    "MathPow(a,2), 2 en toutes lettres": {
+     "mql5": "MathPow(a,2.0)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathTanh": {
+     "mql5": "MathTanh(q)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 225343,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 12,
+       "python": "0.03035836706512676",
+       "mql5": "0.030358367065126762"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 229256,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 7,
+       "python": "0.030778123318088275",
+       "mql5": "0.030778123318088272"
+      }
+     }
+    },
+    "MathSin": {
+     "mql5": "MathSin(g)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 32813,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 40,
+       "python": "-0.5480000844961408",
+       "mql5": "-0.5480000844961407"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 32813,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 40,
+       "python": "-0.5480000844961408",
+       "mql5": "-0.5480000844961407"
+      }
+     }
+    },
+    "MathCos": {
+     "mql5": "MathCos(g)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 32890,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 72,
+       "python": "0.5432703683729605",
+       "mql5": "0.5432703683729604"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 32890,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 1.1102230246251565e-16,
+      "exemple": {
+       "indice": 72,
+       "python": "0.5432703683729605",
+       "mql5": "0.5432703683729604"
+      }
+     }
+    },
+    "MathArctan": {
+     "mql5": "MathArctan(q)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 30920,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 4,
+       "python": "-0.5801860089935221",
+       "mql5": "-0.5801860089935222"
+      }
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 30238,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 4,
+       "python": "-0.5801860089935221",
+       "mql5": "-0.5801860089935222"
+      }
+     }
+    },
+    "NormalizeDouble(x,2)": {
+     "mql5": "NormalizeDouble(n,2)",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 121534,
+      "identique": false,
+      "signe_du_zero": 117076,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 8.881784197001252e-16,
+      "exemple": {
+       "indice": 2,
+       "python": "-0.0",
+       "mql5": "0.0"
+      }
+     },
+     "arrondi_c_sur_x_fois_100": {
+      "valeurs": 1050000,
+      "differentes": 121534,
+      "identique": false,
+      "signe_du_zero": 117076,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1.0,
+      "ecart_max_absolu": 8.881784197001252e-16,
+      "exemple": {
+       "indice": 2,
+       "python": "-0.0",
+       "mql5": "0.0"
+      }
+     }
+    },
+    "exponentielle portable (FonctionsPortables)": {
+     "mql5": "F_Exp(e)",
+     "jumeau_python": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "logarithme portable (FonctionsPortables)": {
+     "mql5": "F_Log(p)",
+     "jumeau_python": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "logarithme portable, tous les nombres": {
+     "mql5": "F_Log(a)",
+     "jumeau_python": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "(float)a": {
+     "mql5": "(float)a",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "float + float": {
+     "mql5": "(float)a+(float)b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "float * float": {
+     "mql5": "(float)a*(float)b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "float / float": {
+     "mql5": "(float)n/(float)j",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "float * double": {
+     "mql5": "(float)a*b",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathSqrt(float)": {
+     "mql5": "(double)MathSqrt((float)MathAbs(n))",
+     "racine_calculee_en_double": {
+      "valeurs": 1050000,
+      "differentes": 958313,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 268435174.0,
+      "ecart_max_absolu": 0.0019483402138575912,
+      "exemple": {
+       "indice": 0,
+       "python": "44721.359549995796",
+       "mql5": "44721.359375"
+      }
+     },
+     "racine_calculee_en_float": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "MathSqrt((double)float)": {
+     "mql5": "MathSqrt((double)(float)MathAbs(n))",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "entier vers reel : (double)i": {
+     "mql5": "(double)i",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "reel vers entier : (int)n": {
+     "mql5": "(long)(int)n",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "reel vers entier : (long)n": {
+     "mql5": "(long)n",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     },
+     "numba": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "reel hors bornes ou NaN vers entier : (int)a": {
+     "mql5": "(long)(int)a",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "reel hors bornes ou NaN vers entier : (long)a": {
+     "mql5": "(long)a",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "entier / entier": {
+     "mql5": "i/j",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 521900,
+      "identique": false
+     },
+     "vers_zero": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    "entier % entier": {
+     "mql5": "i%j",
+     "numpy": {
+      "valeurs": 1050000,
+      "differentes": 521900,
+      "identique": false
+     },
+     "fmod_entier": {
+      "valeurs": 1050000,
+      "differentes": 0,
+      "identique": true
+     }
+    }
+   },
+   "build_mt5": 6415,
+   "cas_speciaux": {
+    "reel / 0.0": {
+     "programme_arrete": false,
+     "message": "inf classe=FP_INFINITE"
+    },
+    "0.0 / 0.0": {
+     "programme_arrete": false,
+     "message": "-nan classe=FP_NAN"
+    },
+    "MathMod(1,0)": {
+     "programme_arrete": false,
+     "message": "nan classe=FP_NAN"
+    },
+    "MathLog(0)": {
+     "programme_arrete": false,
+     "message": "-inf classe=FP_INFINITE"
+    },
+    "MathLog(-1)": {
+     "programme_arrete": false,
+     "message": "-nan classe=FP_NAN"
+    },
+    "MathSqrt(-1)": {
+     "programme_arrete": false,
+     "message": "-nan classe=FP_NAN"
+    },
+    "MathExp(1000)": {
+     "programme_arrete": false,
+     "message": "inf classe=FP_INFINITE"
+    },
+    "1e308*10": {
+     "programme_arrete": false,
+     "message": "inf classe=FP_INFINITE"
+    },
+    "entier / 0": {
+     "programme_arrete": true,
+     "message": "Zero divide, check divider for zero to avoid this error in 'C:\\MT5\\Tester\\Agent-127.0.0.1-3000\\MQL5\\Experts\\ScalpIA\\export_q3_cas8_4ea8bb35\\export_q3_cas8_4ea8bb35.ex5'"
+    },
+    "entier % 0": {
+     "programme_arrete": true,
+     "message": "Zero divide, check divider for zero to avoid this error in 'C:\\MT5\\Tester\\Agent-127.0.0.1-3000\\MQL5\\Experts\\ScalpIA\\export_q3_cas9_a2d6dce2\\export_q3_cas9_a2d6dce2.ex5'"
+    }
+   },
+   "options_de_compilation": {
+    "/avx": {
+     "resultat": "Result: 0 errors, 0 warnings, 1162 ms elapsed, cpu='AVX'",
+     "operations_contre_la_compilation_normale": {
+      "a * b + c": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "a * b - c * a": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathRound": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathExp": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathLog": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathPow": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "exponentielle portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "logarithme portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      }
+     },
+     "chaines_contre_numba": {
+      "moyenne": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "moyenne_glissante": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type_carres": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_deux_produits": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "cumul": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_haut": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_bas": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "score_z": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_fenetre": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "variation": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      }
+     }
+    },
+    "/avx2": {
+     "resultat": "Result: 0 errors, 0 warnings, 1319 ms elapsed, cpu='AVX2 + FMA3'",
+     "operations_contre_la_compilation_normale": {
+      "a * b + c": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "a * b - c * a": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathRound": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathExp": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathLog": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathPow": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "exponentielle portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "logarithme portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      }
+     },
+     "chaines_contre_numba": {
+      "moyenne": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "moyenne_glissante": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type_carres": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_deux_produits": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "cumul": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_haut": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_bas": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "score_z": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_fenetre": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "variation": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      }
+     }
+    },
+    "/avx512": {
+     "resultat": "Result: 0 errors, 0 warnings, 1622 ms elapsed, cpu='AVX512 + FMA3'",
+     "operations_contre_la_compilation_normale": {
+      "a * b + c": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "a * b - c * a": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathRound": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathExp": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathLog": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathPow": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "exponentielle portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "logarithme portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      }
+     },
+     "chaines_contre_numba": {
+      "moyenne": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "moyenne_glissante": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type_carres": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_deux_produits": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "cumul": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_haut": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_bas": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "score_z": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_fenetre": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "variation": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      }
+     }
+    },
+    "/fast": {
+     "resultat": "Result: 0 errors, 0 warnings, 1232 ms elapsed without optimizations, cpu='X64 Regular'",
+     "operations_contre_la_compilation_normale": {
+      "a * b + c": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "a * b - c * a": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathRound": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathExp": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathLog": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "MathPow": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "exponentielle portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      },
+      "logarithme portable (FonctionsPortables)": {
+       "valeurs": 1050000,
+       "differentes": 0,
+       "identique": true
+      }
+     },
+     "chaines_contre_numba": {
+      "moyenne": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "moyenne_glissante": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "ecart_type_carres": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_deux_produits": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "cumul": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_haut": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "plus_bas": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "score_z": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "expo_fenetre": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      },
+      "variation": {
+       "valeurs": 100000,
+       "differentes": 0,
+       "identique": true
+      }
+     }
+    }
+   },
+   "date": "2026-12-22 13:41",
+   "duree_s": 718
+  },
+  "4": {
+   "valeurs": 100000,
+   "fenetres": [
+    20,
+    200
+   ],
+   "fenetres_serie_difficile": [
+    2,
+    20
+   ],
+   "graine": 20261224,
+   "series": {
+    "prix_a_deux_decimales": {
+     "fenetre_20": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "numpy mean sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 37608,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 1.4551915228366852e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 2
+       },
+       "numpy mean, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 37608,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 1.4551915228366852e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 2
+       },
+       "numpy sum / w, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 37608,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 1.4551915228366852e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 2
+       },
+       "numba np.mean": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean": {
+        "valeurs": 100000,
+        "differentes": 49924,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 1.4551915228366852e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 2
+       },
+       "pandas rolling mean contre somme glissante": {
+        "valeurs": 100000,
+        "differentes": 99867,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 84.0,
+        "ecart_max_absolu": 3.055902197957039e-10,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 1
+       },
+       "numpy std sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 29803,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 3.552713678800501e-15,
+        "exemple": {
+         "indice": 32,
+         "python": "2.2227998110489624",
+         "mql5": "2.222799811048963"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas rolling std(ddof=0)": {
+        "valeurs": 100000,
+        "differentes": 99981,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 1499145485.0,
+        "ecart_max_absolu": 1.6643858347098472e-07,
+        "exemple": {
+         "indice": 19,
+         "python": "1.816923223474881",
+         "mql5": "1.8169232234743522"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas ewm(adjust=False)": {
+        "valeurs": 100000,
+        "differentes": 67180,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 5.0,
+        "ecart_max_absolu": 1.8189894035458565e-11,
+        "exemple": {
+         "indice": 7,
+         "python": "20004.069635531916",
+         "mql5": "20004.069635531912"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas ewm(adjust=False) contre deux produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy cumsum": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "moyenne par difference de cumsum": {
+        "valeurs": 100000,
+        "differentes": 99330,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 15991.0,
+        "ecart_max_absolu": 5.817491910420358e-08,
+        "exemple": {
+         "indice": 20,
+         "python": "20005.012499999997",
+         "mql5": "20005.0125"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 3
+       },
+       "pandas rolling max": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "pandas rolling min": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : moyenne": {
+        "valeurs": 100000,
+        "differentes": 61127,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 1.4551915228366852e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "20004.95",
+         "mql5": "20004.949999999997"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 1
+       },
+       "numba fastmath : moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 39923,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 1.0,
+        "ecart_max_absolu": 3.637978807091713e-12,
+        "exemple": {
+         "indice": 24,
+         "python": "20005.052999999996",
+         "mql5": "20005.052999999993"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : ecart_type": {
+        "valeurs": 100000,
+        "differentes": 41709,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 3.552713678800501e-15,
+        "exemple": {
+         "indice": 20,
+         "python": "1.7657657687248147",
+         "mql5": "1.7657657687248145"
+        },
+        "contre": "ecart_type"
+       },
+       "numba fastmath : ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 99981,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 276825806976.0,
+        "ecart_max_absolu": 3.073383847151945e-05,
+        "exemple": {
+         "indice": 19,
+         "python": "1.8169232454759603",
+         "mql5": "1.8169232360819525"
+        },
+        "contre": "ecart_type_carres"
+       },
+       "numba fastmath : expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 67180,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 5.0,
+        "ecart_max_absolu": 1.8189894035458565e-11,
+        "exemple": {
+         "indice": 7,
+         "python": "20004.069635531912",
+         "mql5": "20004.069635531916"
+        },
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "numba fastmath : plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "numba fastmath : plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : score_z": {
+        "valeurs": 100000,
+        "differentes": 75038,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.4335454318775567e+18,
+        "ecart_max_absolu": 1.0957901253050295e-11,
+        "exemple": {
+         "indice": 19,
+         "python": "-1.9648601294077208",
+         "mql5": "-1.9648601294057186"
+        },
+        "contre": "score_z"
+       },
+       "numba fastmath : expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_fenetre",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "variation"
+       },
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      },
+      "depart_plus_tard": {
+       "moyenne": {
+        "comparees": 49980,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       },
+       "moyenne_glissante": {
+        "comparees": 49980,
+        "differentes": 49980,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "ecart_type_carres": {
+        "comparees": 49980,
+        "differentes": 49980,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "expo": {
+        "comparees": 49980,
+        "differentes": 242,
+        "derniere_difference_apres_n_valeurs": 261
+       },
+       "expo_fenetre": {
+        "comparees": 49800,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       }
+      },
+      "expo_fenetre_contre_expo_ecart_max_absolu": 4.811954568140209e-08
+     },
+     "fenetre_200": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "numpy mean sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 78582,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 2.9103830456733704e-11,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy mean, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 78582,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 2.9103830456733704e-11,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy sum / w, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 78582,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 2.9103830456733704e-11,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba np.mean": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean": {
+        "valeurs": 100000,
+        "differentes": 78538,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 2.9103830456733704e-11,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean contre somme glissante": {
+        "valeurs": 100000,
+        "differentes": 85746,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 29.0,
+        "ecart_max_absolu": 1.0550138540565968e-10,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy std sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 76385,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 19.0,
+        "ecart_max_absolu": 2.842170943040401e-14,
+        "exemple": {
+         "indice": 199,
+         "python": "4.69211315294079",
+         "mql5": "4.692113152940793"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas rolling std(ddof=0)": {
+        "valeurs": 100000,
+        "differentes": 99801,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 90371623.0,
+        "ecart_max_absolu": 4.0133062650937745e-08,
+        "exemple": {
+         "indice": 199,
+         "python": "4.692113152940045",
+         "mql5": "4.692113152940793"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas ewm(adjust=False)": {
+        "valeurs": 100000,
+        "differentes": 99996,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 38.0,
+        "ecart_max_absolu": 1.382431946694851e-10,
+        "exemple": {
+         "indice": 4,
+         "python": "20003.018430546923",
+         "mql5": "20003.01843054692"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas ewm(adjust=False) contre deux produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy cumsum": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "moyenne par difference de cumsum": {
+        "valeurs": 100000,
+        "differentes": 99555,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4667.0,
+        "ecart_max_absolu": 1.6978447092697024e-08,
+        "exemple": {
+         "indice": 201,
+         "python": "20009.45069999999",
+         "mql5": "20009.450699999994"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling max": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "pandas rolling min": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : moyenne": {
+        "valeurs": 100000,
+        "differentes": 80312,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 2.9103830456733704e-11,
+        "exemple": {
+         "indice": 199,
+         "python": "20009.3704",
+         "mql5": "20009.370399999993"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 12100,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 1.0,
+        "ecart_max_absolu": 3.637978807091713e-12,
+        "exemple": {
+         "indice": 212,
+         "python": "20010.388449999995",
+         "mql5": "20010.38844999999"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : ecart_type": {
+        "valeurs": 100000,
+        "differentes": 77116,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 19.0,
+        "ecart_max_absolu": 2.842170943040401e-14,
+        "exemple": {
+         "indice": 199,
+         "python": "4.69211315294079",
+         "mql5": "4.692113152940793"
+        },
+        "contre": "ecart_type"
+       },
+       "numba fastmath : ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 99801,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 168956257.0,
+        "ecart_max_absolu": 7.503165067035411e-08,
+        "exemple": {
+         "indice": 199,
+         "python": "4.692113214691901",
+         "mql5": "4.692113214820016"
+        },
+        "contre": "ecart_type_carres"
+       },
+       "numba fastmath : expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 99996,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 38.0,
+        "ecart_max_absolu": 1.382431946694851e-10,
+        "exemple": {
+         "indice": 4,
+         "python": "20003.01843054692",
+         "mql5": "20003.018430546923"
+        },
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "numba fastmath : plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "numba fastmath : plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : score_z": {
+        "valeurs": 100000,
+        "differentes": 94897,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 444578417.0,
+        "ecart_max_absolu": 5.306199923893473e-12,
+        "exemple": {
+         "indice": 199,
+         "python": "0.447474289635459",
+         "mql5": "0.44747428963700936"
+        },
+        "contre": "score_z"
+       },
+       "numba fastmath : expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_fenetre",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "variation"
+       },
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      },
+      "depart_plus_tard": {
+       "moyenne": {
+        "comparees": 49800,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       },
+       "moyenne_glissante": {
+        "comparees": 49800,
+        "differentes": 49800,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "ecart_type_carres": {
+        "comparees": 49800,
+        "differentes": 49800,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "expo": {
+        "comparees": 49800,
+        "differentes": 2668,
+        "derniere_difference_apres_n_valeurs": 2867
+       },
+       "expo_fenetre": {
+        "comparees": 48000,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       }
+      },
+      "expo_fenetre_contre_expo_ecart_max_absolu": 1.287080522160977e-07
+     }
+    },
+    "rendements": {
+     "fenetre_20": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "numpy mean sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 50836,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 157286.0,
+        "ecart_max_absolu": 2.168404344971009e-19,
+        "exemple": {
+         "indice": 19,
+         "python": "3.930133853559655e-05",
+         "mql5": "3.930133853559656e-05"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy mean, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 50841,
+        "identique": false,
+        "signe_du_zero": 5,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 157286.0,
+        "ecart_max_absolu": 2.168404344971009e-19,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy sum / w, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 50841,
+        "identique": false,
+        "signe_du_zero": 5,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 157286.0,
+        "ecart_max_absolu": 2.168404344971009e-19,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba np.mean": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean": {
+        "valeurs": 100000,
+        "differentes": 97944,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 2936013.0,
+        "ecart_max_absolu": 4.336808689942018e-19,
+        "exemple": {
+         "indice": 19,
+         "python": "3.930133853559655e-05",
+         "mql5": "3.930133853559656e-05"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean contre somme glissante": {
+        "valeurs": 100000,
+        "differentes": 99616,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8406630.0,
+        "ecart_max_absolu": 1.3010426069826053e-18,
+        "exemple": {
+         "indice": 19,
+         "python": "3.930133853559655e-05",
+         "mql5": "3.930133853559656e-05"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy std sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 27113,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 3.0,
+        "ecart_max_absolu": 4.336808689942018e-19,
+        "exemple": {
+         "indice": 23,
+         "python": "0.00018297994398114894",
+         "mql5": "0.00018297994398114897"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas rolling std(ddof=0)": {
+        "valeurs": 100000,
+        "differentes": 99797,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4806.0,
+        "ecart_max_absolu": 3.256672275603334e-17,
+        "exemple": {
+         "indice": 20,
+         "python": "0.00018867211102242736",
+         "mql5": "0.00018867211102242733"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas ewm(adjust=False)": {
+        "valeurs": 100000,
+        "differentes": 72150,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 57344.0,
+        "ecart_max_absolu": 1.6263032587282567e-19,
+        "exemple": {
+         "indice": 5,
+         "python": "0.00011371749797774285",
+         "mql5": "0.00011371749797774286"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas ewm(adjust=False) contre deux produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy cumsum": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "moyenne par difference de cumsum": {
+        "valeurs": 100000,
+        "differentes": 97448,
+        "identique": false,
+        "signe_du_zero": 5,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 5013504.0,
+        "ecart_max_absolu": 3.604972223514302e-18,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling max": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "pandas rolling min": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : moyenne": {
+        "valeurs": 100000,
+        "differentes": 72588,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 80281.0,
+        "ecart_max_absolu": 2.168404344971009e-19,
+        "exemple": {
+         "indice": 21,
+         "python": "2.5603336068629938e-05",
+         "mql5": "2.560333606862993e-05"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 34935,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 1.0,
+        "ecart_max_absolu": 5.421010862427522e-20,
+        "exemple": {
+         "indice": 20,
+         "python": "3.105921437875658e-05",
+         "mql5": "3.105921437875657e-05"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : ecart_type": {
+        "valeurs": 100000,
+        "differentes": 40770,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 4.0,
+        "ecart_max_absolu": 4.336808689942018e-19,
+        "exemple": {
+         "indice": 22,
+         "python": "0.00018381912028460202",
+         "mql5": "0.00018381912028460204"
+        },
+        "contre": "ecart_type"
+       },
+       "numba fastmath : ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 99276,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 953.0,
+        "ecart_max_absolu": 6.457779189866786e-18,
+        "exemple": {
+         "indice": 19,
+         "python": "0.00019115223930281884",
+         "mql5": "0.00019115223930281887"
+        },
+        "contre": "ecart_type_carres"
+       },
+       "numba fastmath : expo": {
+        "valeurs": 100000,
+        "differentes": 55598,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 34865.0,
+        "ecart_max_absolu": 1.0842021724855044e-19,
+        "exemple": {
+         "indice": 4,
+         "python": "0.00011665667411590238",
+         "mql5": "0.0001166566741159024"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 74051,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 56627.0,
+        "ecart_max_absolu": 1.6263032587282567e-19,
+        "exemple": {
+         "indice": 4,
+         "python": "0.00011665667411590238",
+         "mql5": "0.0001166566741159024"
+        },
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "numba fastmath : plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "numba fastmath : plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : score_z": {
+        "valeurs": 100000,
+        "differentes": 58708,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 35145.0,
+        "ecart_max_absolu": 1.3322676295501878e-15,
+        "exemple": {
+         "indice": 21,
+         "python": "0.09744951410248731",
+         "mql5": "0.09744951410248735"
+        },
+        "contre": "score_z"
+       },
+       "numba fastmath : expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 55680,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 58415.0,
+        "ecart_max_absolu": 1.0842021724855044e-19,
+        "exemple": {
+         "indice": 200,
+         "python": "-2.468468839634834e-05",
+         "mql5": "-2.4684688396348358e-05"
+        },
+        "contre": "expo_fenetre",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "variation"
+       },
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      },
+      "depart_plus_tard": {
+       "moyenne": {
+        "comparees": 49980,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       },
+       "moyenne_glissante": {
+        "comparees": 49980,
+        "differentes": 49980,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "ecart_type_carres": {
+        "comparees": 49980,
+        "differentes": 49921,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "expo": {
+        "comparees": 49980,
+        "differentes": 362,
+        "derniere_difference_apres_n_valeurs": 381
+       },
+       "expo_fenetre": {
+        "comparees": 49800,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       }
+      },
+      "expo_fenetre_contre_expo_ecart_max_absolu": 1.75854763287105e-11
+     },
+     "fenetre_200": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "numpy mean sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 86600,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 62914.0,
+        "ecart_max_absolu": 8.809142651444724e-20,
+        "exemple": {
+         "indice": 199,
+         "python": "8.868417615012434e-08",
+         "mql5": "8.868417615012074e-08"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy mean, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 86606,
+        "identique": false,
+        "signe_du_zero": 6,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 62914.0,
+        "ecart_max_absolu": 8.809142651444724e-20,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy sum / w, une tranche a la fois": {
+        "valeurs": 100000,
+        "differentes": 86606,
+        "identique": false,
+        "signe_du_zero": 6,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 62914.0,
+        "ecart_max_absolu": 8.809142651444724e-20,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba np.mean": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean": {
+        "valeurs": 100000,
+        "differentes": 90388,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 247071.0,
+        "ecart_max_absolu": 9.486769009248164e-20,
+        "exemple": {
+         "indice": 199,
+         "python": "8.868417615012345e-08",
+         "mql5": "8.868417615012074e-08"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling mean contre somme glissante": {
+        "valeurs": 100000,
+        "differentes": 99595,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 2267709.0,
+        "ecart_max_absolu": 2.981555974335137e-19,
+        "exemple": {
+         "indice": 199,
+         "python": "8.868417615012345e-08",
+         "mql5": "8.868417615012074e-08"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy std sur fenetre": {
+        "valeurs": 100000,
+        "differentes": 66538,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 6.505213034913027e-19,
+        "exemple": {
+         "indice": 200,
+         "python": "0.00023074875268284814",
+         "mql5": "0.00023074875268284812"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas rolling std(ddof=0)": {
+        "valeurs": 100000,
+        "differentes": 98141,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 295.0,
+        "ecart_max_absolu": 7.995991022080595e-18,
+        "exemple": {
+         "indice": 200,
+         "python": "0.00023074875268284817",
+         "mql5": "0.00023074875268284812"
+        },
+        "contre": "ecart_type"
+       },
+       "pandas ewm(adjust=False)": {
+        "valeurs": 100000,
+        "differentes": 98885,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 730880.0,
+        "ecart_max_absolu": 4.607859233063394e-19,
+        "exemple": {
+         "indice": 1,
+         "python": "0.0001745304704157079",
+         "mql5": "0.00017453047041570788"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas ewm(adjust=False) contre deux produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numpy cumsum": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "moyenne par difference de cumsum": {
+        "valeurs": 100000,
+        "differentes": 97548,
+        "identique": false,
+        "signe_du_zero": 6,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 2816082.0,
+        "ecart_max_absolu": 1.0164395367051604e-18,
+        "exemple": {
+         "indice": 11,
+         "python": "-0.0",
+         "mql5": "0.0"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "pandas rolling max": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "pandas rolling min": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : moyenne": {
+        "valeurs": 100000,
+        "differentes": 87921,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 77333.0,
+        "ecart_max_absolu": 8.809142651444724e-20,
+        "exemple": {
+         "indice": 199,
+         "python": "8.868417615012406e-08",
+         "mql5": "8.868417615012074e-08"
+        },
+        "contre": "moyenne",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 13429,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 1.0,
+        "ecart_max_absolu": 1.3552527156068805e-20,
+        "exemple": {
+         "indice": 201,
+         "python": "1.4473043095834623e-06",
+         "mql5": "1.447304309583462e-06"
+        },
+        "contre": "moyenne_glissante",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : ecart_type": {
+        "valeurs": 100000,
+        "differentes": 67707,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 8.0,
+        "ecart_max_absolu": 6.505213034913027e-19,
+        "exemple": {
+         "indice": 199,
+         "python": "0.00022757517470365838",
+         "mql5": "0.0002275751747036584"
+        },
+        "contre": "ecart_type"
+       },
+       "numba fastmath : ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 96421,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 68.0,
+        "ecart_max_absolu": 1.8431436932253575e-18,
+        "exemple": {
+         "indice": 204,
+         "python": "0.0002303394945851893",
+         "mql5": "0.00023033949458518927"
+        },
+        "contre": "ecart_type_carres"
+       },
+       "numba fastmath : expo": {
+        "valeurs": 100000,
+        "differentes": 71654,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 48505.0,
+        "ecart_max_absolu": 2.710505431213761e-20,
+        "exemple": {
+         "indice": 58,
+         "python": "9.417257166396936e-05",
+         "mql5": "9.417257166396934e-05"
+        },
+        "contre": "expo",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 98967,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 682375.0,
+        "ecart_max_absolu": 4.472333961502706e-19,
+        "exemple": {
+         "indice": 1,
+         "python": "0.00017453047041570788",
+         "mql5": "0.0001745304704157079"
+        },
+        "contre": "expo_deux_produits",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "cumul"
+       },
+       "numba fastmath : plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_haut"
+       },
+       "numba fastmath : plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "plus_bas"
+       },
+       "numba fastmath : score_z": {
+        "valeurs": 100000,
+        "differentes": 75683,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 2509638.0,
+        "ecart_max_absolu": 4.440892098500626e-15,
+        "exemple": {
+         "indice": 199,
+         "python": "-0.3995008101423994",
+         "mql5": "-0.39950081014239935"
+        },
+        "contre": "score_z"
+       },
+       "numba fastmath : expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 69597,
+        "identique": false,
+        "signe_du_zero": 0,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 64369.0,
+        "ecart_max_absolu": 4.0657581468206416e-20,
+        "exemple": {
+         "indice": 1999,
+         "python": "1.996462702870533e-05",
+         "mql5": "1.996462702870534e-05"
+        },
+        "contre": "expo_fenetre",
+        "decisions_x_superieur_a_la_moyenne_changees": 0
+       },
+       "numba fastmath : variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "variation"
+       },
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      },
+      "depart_plus_tard": {
+       "moyenne": {
+        "comparees": 49800,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       },
+       "moyenne_glissante": {
+        "comparees": 49800,
+        "differentes": 49800,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "ecart_type_carres": {
+        "comparees": 49800,
+        "differentes": 49800,
+        "derniere_difference_apres_n_valeurs": 49999
+       },
+       "expo": {
+        "comparees": 49800,
+        "differentes": 3424,
+        "derniere_difference_apres_n_valeurs": 3623
+       },
+       "expo_fenetre": {
+        "comparees": 48000,
+        "differentes": 0,
+        "derniere_difference_apres_n_valeurs": 0
+       }
+      },
+      "expo_fenetre_contre_expo_ecart_max_absolu": 1.7624621807290058e-11
+     }
+    },
+    "difficile": {
+     "fenetre_2": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 3862,
+        "identique": false,
+        "signe_du_zero": 3862,
+        "nan_ou_infini": 0,
+        "ecart_max_udp": 0.0,
+        "exemple": {
+         "indice": 15,
+         "python": "0.0",
+         "mql5": "-0.0"
+        },
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      }
+     },
+     "fenetre_20": {
+      "meme_suite_d_operations": {
+       "moyenne": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "moyenne_glissante": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "ecart_type_carres": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_deux_produits": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "cumul": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_haut": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "plus_bas": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "score_z": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "expo_fenetre": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       },
+       "variation": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true
+       }
+      },
+      "pieges": {
+       "MQL5 vector.Mean()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "moyenne"
+       },
+       "MQL5 vector.Std()": {
+        "valeurs": 100000,
+        "differentes": 0,
+        "identique": true,
+        "contre": "ecart_type"
+       }
+      }
+     }
+    }
+   },
+   "build_mt5": 6415,
+   "numba_par_defaut_sur_la_serie_difficile": {
+    "moyenne": "finit",
+    "moyenne_glissante": "finit",
+    "ecart_type": "finit",
+    "ecart_type_carres": "finit",
+    "expo": "finit",
+    "expo_deux_produits": "finit",
+    "cumul": "finit",
+    "plus_haut": "finit",
+    "plus_bas": "finit",
+    "score_z": "finit",
+    "expo_fenetre": "finit",
+    "variation": "leve ZeroDivisionError"
+   },
+   "mise_en_route_moyenne_exponentielle": {
+    "departs_par_cas": 400,
+    "suivis_pendant_n_fenetres": 60,
+    "cas": {
+     "prix a deux decimales, fenetre 5": {
+      "memes_bits_apres_n_fenetres_mediane": 13.2,
+      "memes_bits_apres_n_fenetres_max": 15.8,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix a deux decimales, fenetre 20": {
+      "memes_bits_apres_n_fenetres_mediane": 13.9,
+      "memes_bits_apres_n_fenetres_max": 17.3,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix a deux decimales, fenetre 200": {
+      "memes_bits_apres_n_fenetres_mediane": 14.5,
+      "memes_bits_apres_n_fenetres_max": 16.9,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix a deux decimales, fenetre 1000": {
+      "memes_bits_apres_n_fenetres_mediane": 14.8,
+      "memes_bits_apres_n_fenetres_max": 17.0,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix calme (bouge une fois sur 50), fenetre 5": {
+      "memes_bits_apres_n_fenetres_mediane": 11.2,
+      "memes_bits_apres_n_fenetres_max": 47.2,
+      "departs_encore_differents_apres_30_fenetres": 20,
+      "decisions_changees_apres_30_fenetres": 65
+     },
+     "prix calme (bouge une fois sur 50), fenetre 20": {
+      "memes_bits_apres_n_fenetres_mediane": 11.7,
+      "memes_bits_apres_n_fenetres_max": 17.1,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix calme (bouge une fois sur 50), fenetre 200": {
+      "memes_bits_apres_n_fenetres_mediane": 13.2,
+      "memes_bits_apres_n_fenetres_max": 15.9,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix calme (bouge une fois sur 50), fenetre 1000": {
+      "memes_bits_apres_n_fenetres_mediane": 13.5,
+      "memes_bits_apres_n_fenetres_max": 15.9,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "prix avec longs arrets, fenetre 5": {
+      "memes_bits_apres_n_fenetres_mediane": 14.4,
+      "memes_bits_apres_n_fenetres_max": 60.0,
+      "departs_encore_differents_apres_30_fenetres": 185,
+      "decisions_changees_apres_30_fenetres": 5430
+     },
+     "prix avec longs arrets, fenetre 20": {
+      "memes_bits_apres_n_fenetres_mediane": 14.6,
+      "memes_bits_apres_n_fenetres_max": 60.0,
+      "departs_encore_differents_apres_30_fenetres": 167,
+      "decisions_changees_apres_30_fenetres": 21613
+     },
+     "prix avec longs arrets, fenetre 200": {
+      "memes_bits_apres_n_fenetres_mediane": 14.9,
+      "memes_bits_apres_n_fenetres_max": 60.0,
+      "departs_encore_differents_apres_30_fenetres": 148,
+      "decisions_changees_apres_30_fenetres": 344391
+     },
+     "prix avec longs arrets, fenetre 1000": {
+      "memes_bits_apres_n_fenetres_mediane": 14.3,
+      "memes_bits_apres_n_fenetres_max": 23.1,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "rendements, fenetre 5": {
+      "memes_bits_apres_n_fenetres_mediane": 18.2,
+      "memes_bits_apres_n_fenetres_max": 22.0,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "rendements, fenetre 20": {
+      "memes_bits_apres_n_fenetres_mediane": 18.9,
+      "memes_bits_apres_n_fenetres_max": 21.3,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "rendements, fenetre 200": {
+      "memes_bits_apres_n_fenetres_mediane": 19.2,
+      "memes_bits_apres_n_fenetres_max": 23.1,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     },
+     "rendements, fenetre 1000": {
+      "memes_bits_apres_n_fenetres_mediane": 19.6,
+      "memes_bits_apres_n_fenetres_max": 21.9,
+      "departs_encore_differents_apres_30_fenetres": 0,
+      "decisions_changees_apres_30_fenetres": 0
+     }
+    }
+   },
+   "date": "2026-12-22 13:44",
+   "duree_s": 134
+  },
+  "5": {
+   "vecteurs": 2000,
+   "delai_max_compilation_s": 280,
+   "memoire_max_mo": 6000,
+   "essais": [
+    {
+     "forme": "tableaux",
+     "arbres": 100,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 3100,
+     "resultat": "Result: 0 errors, 0 warnings, 1418 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 9.3,
+     "memoire_metaeditor_mo": 196,
+     "source_octets": 173888,
+     "ex5_octets": 71258,
+     "us_en_boucle": 8.3702,
+     "us_isolee_mediane": 12.0,
+     "us_isolee_max": 1511.0,
+     "passage_mt5_s": 24.6,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 100,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 6300,
+     "resultat": "Result: 0 errors, 0 warnings, 1481 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 9.3,
+     "memoire_metaeditor_mo": 208,
+     "source_octets": 355461,
+     "ex5_octets": 134062,
+     "us_en_boucle": 11.5024,
+     "us_isolee_mediane": 19.0,
+     "us_isolee_max": 39.0,
+     "passage_mt5_s": 27.8,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 100,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 12700,
+     "resultat": "Result: 0 errors, 0 warnings, 1684 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 9.4,
+     "memoire_metaeditor_mo": 228,
+     "source_octets": 725562,
+     "ex5_octets": 264502,
+     "us_en_boucle": 11.7417,
+     "us_isolee_mediane": 36.0,
+     "us_isolee_max": 3295.0,
+     "passage_mt5_s": 24.8,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 500,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 15500,
+     "resultat": "Result: 0 errors, 0 warnings, 1249 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 9.1,
+     "memoire_metaeditor_mo": 229,
+     "source_octets": 882439,
+     "ex5_octets": 315248,
+     "us_en_boucle": 23.7275,
+     "us_isolee_mediane": 36.0,
+     "us_isolee_max": 115.0,
+     "passage_mt5_s": 21.9,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 500,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 31500,
+     "resultat": "Result: 0 errors, 0 warnings, 1912 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 10.3,
+     "memoire_metaeditor_mo": 292,
+     "source_octets": 1830347,
+     "ex5_octets": 635384,
+     "us_en_boucle": 38.7381,
+     "us_isolee_mediane": 68.0,
+     "us_isolee_max": 1344.0,
+     "passage_mt5_s": 26.8,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 500,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 63500,
+     "resultat": "Result: 0 errors, 0 warnings, 2497 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 10.4,
+     "memoire_metaeditor_mo": 395,
+     "source_octets": 3734015,
+     "ex5_octets": 1273552,
+     "us_en_boucle": 41.8711,
+     "us_isolee_mediane": 138.0,
+     "us_isolee_max": 4178.0,
+     "passage_mt5_s": 25.5,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 2000,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 62000,
+     "resultat": "Result: 0 errors, 0 warnings, 3173 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 10.9,
+     "memoire_metaeditor_mo": 389,
+     "source_octets": 3605958,
+     "ex5_octets": 1228104,
+     "us_en_boucle": 78.6673,
+     "us_isolee_mediane": 106.0,
+     "us_isolee_max": 4161.0,
+     "passage_mt5_s": 24.2,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 2000,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 126000,
+     "resultat": "Result: 0 errors, 0 warnings, 4250 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 12.0,
+     "memoire_metaeditor_mo": 592,
+     "source_octets": 7486338,
+     "ex5_octets": 2504300,
+     "us_en_boucle": 126.8155,
+     "us_isolee_mediane": 197.0,
+     "us_isolee_max": 4205.0,
+     "passage_mt5_s": 24.5,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 2000,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 254000,
+     "resultat": "Result: 0 errors, 0 warnings, 6784 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 14.7,
+     "memoire_metaeditor_mo": 1021,
+     "source_octets": 15476795,
+     "ex5_octets": 5049790,
+     "us_en_boucle": 429.4212,
+     "us_isolee_mediane": 544.0,
+     "us_isolee_max": 4837.0,
+     "passage_mt5_s": 21.5,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 5000,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 155000,
+     "resultat": "Result: 0 errors, 0 warnings, 4523 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 15.8,
+     "memoire_metaeditor_mo": 689,
+     "source_octets": 9201037,
+     "ex5_octets": 3049238,
+     "us_en_boucle": 186.7875,
+     "us_isolee_mediane": 227.0,
+     "us_isolee_max": 432.0,
+     "passage_mt5_s": 17.3,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 5000,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 315000,
+     "resultat": "Result: 0 errors, 0 warnings, 7173 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 13.4,
+     "memoire_metaeditor_mo": 1210,
+     "source_octets": 19220356,
+     "ex5_octets": 6231654,
+     "us_en_boucle": 441.8693,
+     "us_isolee_mediane": 554.0,
+     "us_isolee_max": 1143.0,
+     "passage_mt5_s": 19.1,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "tableaux",
+     "arbres": 5000,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 635000,
+     "resultat": "Result: 0 errors, 0 warnings, 13713 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 20.0,
+     "memoire_metaeditor_mo": 2268,
+     "source_octets": 39386587,
+     "ex5_octets": 12617880,
+     "us_en_boucle": 1032.037,
+     "us_isolee_mediane": 1415.0,
+     "us_isolee_max": 2605.0,
+     "passage_mt5_s": 21.9,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 100,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 3100,
+     "resultat": "Result: 0 errors, 0 warnings, 3064 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 9.3,
+     "memoire_metaeditor_mo": 264,
+     "source_octets": 261765,
+     "ex5_octets": 128546,
+     "us_en_boucle": 1.9412,
+     "us_isolee_mediane": 11.0,
+     "us_isolee_max": 22.0,
+     "passage_mt5_s": 17.0,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 100,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 6300,
+     "resultat": "Result: 0 errors, 0 warnings, 6541 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 12.5,
+     "memoire_metaeditor_mo": 389,
+     "source_octets": 524590,
+     "ex5_octets": 251480,
+     "us_en_boucle": 2.7667,
+     "us_isolee_mediane": 17.0,
+     "us_isolee_max": 67.0,
+     "passage_mt5_s": 17.1,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 100,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 12700,
+     "resultat": "Result: 0 errors, 0 warnings, 14176 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 20.2,
+     "memoire_metaeditor_mo": 645,
+     "source_octets": 1047597,
+     "ex5_octets": 497774,
+     "us_en_boucle": 4.114,
+     "us_isolee_mediane": 27.0,
+     "us_isolee_max": 160.0,
+     "passage_mt5_s": 16.8,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 500,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 15500,
+     "resultat": "Result: 0 errors, 0 warnings, 26062 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 32.0,
+     "memoire_metaeditor_mo": 1725,
+     "source_octets": 1275431,
+     "ex5_octets": 623588,
+     "us_en_boucle": 7.0524,
+     "us_isolee_mediane": 40.0,
+     "us_isolee_max": 121.0,
+     "passage_mt5_s": 17.1,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 500,
+     "feuilles_par_arbre": 63,
+     "feuilles_en_tout": 31500,
+     "resultat": "Result: 0 errors, 0 warnings, 68139 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 74.2,
+     "memoire_metaeditor_mo": 1991,
+     "source_octets": 2581126,
+     "ex5_octets": 1226410,
+     "us_en_boucle": 9.5055,
+     "us_isolee_mediane": 50.0,
+     "us_isolee_max": 155.0,
+     "passage_mt5_s": 20.0,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 500,
+     "feuilles_par_arbre": 127,
+     "feuilles_en_tout": 63500,
+     "resultat": "Result: 0 errors, 0 warnings, 175828 ms elapsed, cpu='X64 Regular'",
+     "duree_s": 182.0,
+     "memoire_metaeditor_mo": 3943,
+     "source_octets": 5207303,
+     "ex5_octets": 2368874,
+     "us_en_boucle": 24.4063,
+     "us_isolee_mediane": 80.0,
+     "us_isolee_max": 164.0,
+     "passage_mt5_s": 17.1,
+     "score": {
+      "valeurs": 2000,
+      "differentes": 0,
+      "identique": true
+     }
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 2000,
+     "feuilles_par_arbre": 31,
+     "feuilles_en_tout": 62000,
+     "echec": "compilation de q5_s_2000_31 : {'ok': False, 'propre': False, 'code': 2, 'resultat': None, 'avertissements': None, 'messages': [\"[mt5] ERREUR : MetaEditor n'a pas fini en 280 s (arrete de force)\"], 'memoire_metaeditor_mo': 1648, 'duree_s': None, 'source_octets': 5092705, 'ex5_octets': None, 'expert': None}"
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 2000,
+     "feuilles_par_arbre": 63,
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 2000,
+     "feuilles_par_arbre": 127,
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 5000,
+     "feuilles_par_arbre": 31,
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 5000,
+     "feuilles_par_arbre": 63,
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
+    },
+    {
+     "forme": "si_sinon",
+     "arbres": 5000,
+     "feuilles_par_arbre": 127,
+     "saute": "une taille plus petite (62000 feuilles en tout) a deja echoue dans cette ecriture"
+    }
+   ],
+   "build_mt5": 6415,
+   "date": "2026-12-22 14:05",
+   "duree_s": 1309
+  },
+  "6": {
+   "vecteurs": 200000,
+   "vecteurs_limites": 60000,
+   "variables": 20,
+   "couches": [
+    16,
+    8
+   ],
+   "graine": 20261225,
+   "modeles": {
+    "regression_logistique": {
+     "poids": 21,
+     "us_par_prediction": 0.0458,
+     "score_boucle_numba": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_bibliotheque": {
+      "valeurs": 200000,
+      "differentes": 148460,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 196608.0,
+      "ecart_max_absolu": 3.552713678800501e-15,
+      "exemple": {
+       "indice": 0,
+       "python": "-3.7468756891070014",
+       "mql5": "-3.746875689107002"
+      }
+     },
+     "probabilite_portable": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_boucle_numba_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true,
+      "scores_non_finis": 17971
+     },
+     "probabilite_portable_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_numpy_contre_MathExp": {
+      "valeurs": 200000,
+      "differentes": 3898,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 7,
+       "python": "0.2298710006435153",
+       "mql5": "0.22987100064351523"
+      }
+     },
+     "decisions_score_positif_changees_bibliotheque": 0
+    },
+    "reseau_redresseur": {
+     "poids": 481,
+     "us_par_prediction": 0.5006,
+     "score_boucle_numba": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_bibliotheque": {
+      "valeurs": 200000,
+      "differentes": 159903,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 786432.0,
+      "ecart_max_absolu": 6.217248937900877e-15,
+      "exemple": {
+       "indice": 0,
+       "python": "-2.529769088788386",
+       "mql5": "-2.529769088788385"
+      }
+     },
+     "probabilite_portable": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_boucle_numba_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true,
+      "scores_non_finis": 2057
+     },
+     "probabilite_portable_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_numpy_contre_MathExp": {
+      "valeurs": 200000,
+      "differentes": 3992,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 21,
+       "python": "0.1358572534324033",
+       "mql5": "0.13585725343240326"
+      }
+     },
+     "decisions_score_positif_changees_bibliotheque": 0
+    },
+    "reseau_tanh_MathTanh": {
+     "poids": 481,
+     "us_par_prediction": 0.8276,
+     "score_boucle_numba": {
+      "valeurs": 200000,
+      "differentes": 105831,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 262144.0,
+      "ecart_max_absolu": 2.220446049250313e-15,
+      "exemple": {
+       "indice": 1,
+       "python": "-0.8316728589575229",
+       "mql5": "-0.8316728589575231"
+      }
+     },
+     "score_bibliotheque": {
+      "valeurs": 200000,
+      "differentes": 160039,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1703936.0,
+      "ecart_max_absolu": 3.1086244689504383e-15,
+      "exemple": {
+       "indice": 0,
+       "python": "-3.11903828943459",
+       "mql5": "-3.119038289434589"
+      }
+     },
+     "probabilite_portable": {
+      "valeurs": 200000,
+      "differentes": 66589,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 16.0,
+      "ecart_max_absolu": 3.3306690738754696e-16,
+      "exemple": {
+       "indice": 2,
+       "python": "0.8774356312679636",
+       "mql5": "0.8774356312679634"
+      }
+     },
+     "score_boucle_numba_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 20438,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 12288.0,
+      "ecart_max_absolu": 1.7763568394002505e-15,
+      "exemple": {
+       "indice": 2,
+       "python": "1.9683672469524955",
+       "mql5": "1.968367246952495"
+      },
+      "scores_non_finis": 8672
+     },
+     "probabilite_portable_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 11575,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 17.0,
+      "ecart_max_absolu": 3.3306690738754696e-16,
+      "exemple": {
+       "indice": 2,
+       "python": "0.8774356312679636",
+       "mql5": "0.8774356312679634"
+      }
+     },
+     "probabilite_numpy_contre_MathExp": {
+      "valeurs": 200000,
+      "differentes": 3842,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 40,
+       "python": "0.1407908589894587",
+       "mql5": "0.14079085898945867"
+      }
+     },
+     "decisions_score_positif_changees_bibliotheque": 0
+    },
+    "reseau_tanh_portable": {
+     "poids": 481,
+     "us_par_prediction": 1.3342,
+     "score_boucle_numba": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_bibliotheque": {
+      "valeurs": 200000,
+      "differentes": 165407,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 1769472.0,
+      "ecart_max_absolu": 3.552713678800501e-15,
+      "exemple": {
+       "indice": 0,
+       "python": "-3.11903828943459",
+       "mql5": "-3.1190382894345894"
+      }
+     },
+     "probabilite_portable": {
+      "valeurs": 200000,
+      "differentes": 0,
+      "identique": true
+     },
+     "score_boucle_numba_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true,
+      "scores_non_finis": 8672
+     },
+     "probabilite_portable_entrees_limites": {
+      "valeurs": 60000,
+      "differentes": 0,
+      "identique": true
+     },
+     "probabilite_numpy_contre_MathExp": {
+      "valeurs": 200000,
+      "differentes": 3883,
+      "identique": false,
+      "signe_du_zero": 0,
+      "nan_ou_infini": 0,
+      "ecart_max_udp": 2.0,
+      "ecart_max_absolu": 2.220446049250313e-16,
+      "exemple": {
+       "indice": 0,
+       "python": "0.042328739565389774",
+       "mql5": "0.04232873956538977"
+      }
+     },
+     "decisions_score_positif_changees_bibliotheque": 0
+    }
+   },
+   "build_mt5": 6415,
+   "date": "2026-12-22 14:08",
+   "duree_s": 132
+  }
+ },
+ "questions_jugees": [
+  "2",
+  "3",
+  "4",
+  "5",
+  "6"
+ ],
+ "egalites_attendues_non_tenues": [],
+ "controle_du_juge": {
+  "mesures_jugees": 260,
+  "abimees_et_vues": 260,
+  "effacees_et_vues": 260,
+  "non_vues": [],
+  "egalites_mesurees_mais_non_jugees": [
+   "3 / operations / reel hors bornes ou NaN vers entier : (int)a / numpy",
+   "3 / operations / reel hors bornes ou NaN vers entier : (long)a / numpy",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba np.mean",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / pandas ewm(adjust=False) contre deux produits",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numpy cumsum",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / pandas rolling max",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / pandas rolling min",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : expo",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : cumul",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : plus_haut",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : plus_bas",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : expo_fenetre",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / numba fastmath : variation",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / MQL5 vector.Mean()",
+   "4 / series / prix_a_deux_decimales / fenetre_20 / pieges / MQL5 vector.Std()",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba np.mean",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / pandas ewm(adjust=False) contre deux produits",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numpy cumsum",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / pandas rolling max",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / pandas rolling min",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : expo",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : cumul",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : plus_haut",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : plus_bas",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : expo_fenetre",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / numba fastmath : variation",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / MQL5 vector.Mean()",
+   "4 / series / prix_a_deux_decimales / fenetre_200 / pieges / MQL5 vector.Std()",
+   "4 / series / rendements / fenetre_20 / pieges / numba np.mean",
+   "4 / series / rendements / fenetre_20 / pieges / pandas ewm(adjust=False) contre deux produits",
+   "4 / series / rendements / fenetre_20 / pieges / numpy cumsum",
+   "4 / series / rendements / fenetre_20 / pieges / pandas rolling max",
+   "4 / series / rendements / fenetre_20 / pieges / pandas rolling min",
+   "4 / series / rendements / fenetre_20 / pieges / numba fastmath : cumul",
+   "4 / series / rendements / fenetre_20 / pieges / numba fastmath : plus_haut",
+   "4 / series / rendements / fenetre_20 / pieges / numba fastmath : plus_bas",
+   "4 / series / rendements / fenetre_20 / pieges / numba fastmath : variation",
+   "4 / series / rendements / fenetre_20 / pieges / MQL5 vector.Mean()",
+   "4 / series / rendements / fenetre_20 / pieges / MQL5 vector.Std()",
+   "4 / series / rendements / fenetre_200 / pieges / numba np.mean",
+   "4 / series / rendements / fenetre_200 / pieges / pandas ewm(adjust=False) contre deux produits",
+   "4 / series / rendements / fenetre_200 / pieges / numpy cumsum",
+   "4 / series / rendements / fenetre_200 / pieges / pandas rolling max",
+   "4 / series / rendements / fenetre_200 / pieges / pandas rolling min",
+   "4 / series / rendements / fenetre_200 / pieges / numba fastmath : cumul",
+   "4 / series / rendements / fenetre_200 / pieges / numba fastmath : plus_haut",
+   "4 / series / rendements / fenetre_200 / pieges / numba fastmath : plus_bas",
+   "4 / series / rendements / fenetre_200 / pieges / numba fastmath : variation",
+   "4 / series / rendements / fenetre_200 / pieges / MQL5 vector.Mean()",
+   "4 / series / rendements / fenetre_200 / pieges / MQL5 vector.Std()",
+   "4 / series / difficile / fenetre_2 / pieges / MQL5 vector.Std()",
+   "4 / series / difficile / fenetre_20 / pieges / MQL5 vector.Mean()",
+   "4 / series / difficile / fenetre_20 / pieges / MQL5 vector.Std()",
+   "5 / essais / si_sinon 100x31 / score",
+   "5 / essais / si_sinon 100x63 / score",
+   "5 / essais / si_sinon 100x127 / score",
+   "5 / essais / si_sinon 500x31 / score",
+   "5 / essais / si_sinon 500x63 / score",
+   "5 / essais / si_sinon 500x127 / score"
+  ]
+ }
+}
