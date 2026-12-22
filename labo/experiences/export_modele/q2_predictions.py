@@ -97,7 +97,7 @@ REGLES_CHANGEES = {
     "zero_absent": [("les nombres minuscules ne valent pas zero", f"(v>=-{exporter.ZERO!r} && v<={exporter.ZERO!r}) ? 0.0 : ", ""),
                     ("zero n'est pas une valeur manquante", "(absent==1 && v==0.0)", "false")],
     "sans_absent": [("une valeur manquante ne vaut pas zero", "v=0.0; vide=false;", "")],
-    "categories": [("le nombre est coupe vers le bas et non vers zero", "const int c=(int)v;", "const int c=(int)MathFloor(v);"),
+    "categories": [("un nombre entre -1 et 0 n'est pas la categorie 0", "if(!(v>-1.0)", "if(!(v>=0.0)"),
                    ("les arbres sont additionnes a l'envers", "score+=T_feuille[~n];", "@ENVERS@")],
 }
 

@@ -49,8 +49,8 @@ def entrees() -> dict:
 def boucle(expression: str, arguments: str, sortie, fastmath=False):
     """Fonction numba : une boucle simple qui applique l'expression a chaque element."""
     espace = {"np": np, "math": math, "arrondi_c": arrondi_c, "arrondi_demi": arrondi_demi}
-    corps = "\n".join(f"        {v}={v}_[i]" for v in arguments)
-    exec(f"def f({','.join(v + '_' for v in arguments)}, s):\n    for i in range(s.size):\n{corps}\n        s[i]={expression}\n", espace)
+    corps = "\n".join(f"        {v}={v}_[t]" for v in arguments)
+    exec(f"def f({','.join(v + '_' for v in arguments)}, s):\n    for t in range(s.size):\n{corps}\n        s[t]={expression}\n", espace)
     g = njit(espace["f"], error_model="numpy", fastmath=fastmath)
 
     def appel(d):
