@@ -6,7 +6,7 @@
 //|  aucun ordre n'est passe. Il ecrit dans                          |
 //|     MQL5\Files\ScalpIA_ticks\<SYMBOLE>\                          |
 //|       <SYMBOLE>_<AAAA>_<MM>.csv       un fichier par mois UTC    |
-//|       <SYMBOLE>_<AAAA>_<MM>_etat.txt  preuve qu'un mois est fini |
+//|       <SYMBOLE>_<AAAA>_<MM>_etat.txt  etat et regle du mois      |
 //|       <SYMBOLE>_info.json             compte rendu               |
 //|                                                                  |
 //|  Colonnes du CSV (separateur virgule, une ligne d'en-tete) :     |
@@ -19,15 +19,17 @@
 //|  drapeaux         : MqlTick.flags (2 bid, 4 ask, 8 dernier prix, |
 //|                     16 volume, 32 achat, 64 vente).              |
 //|                                                                  |
-//|  Reprise : relancer le script. Un mois termine (fichier _etat    |
-//|  present, meme regle, bonne taille) n'est pas refait ; le mois en|
-//|  cours et les mois incomplets le sont.                           |
+//|  Reprise : relancer le script. Un mois complet (d'apres _etat,   |
+//|  meme regle, bonne taille) n'est pas refait ; le mois en cours et|
+//|  les mois incomplets le sont. Un mois ou des jours de semaine    |
+//|  sont sans aucun tick (jour ferie, ou ticks pas encore recus) est|
+//|  redemande aux executions suivantes, ESSAIS_TROUS fois au plus.  |
 //|                                                                  |
 //|  Format exact : docs/recherche/outils_mt5_proprietaire.md        |
 //|  Lecteur      : outils/mt5/importer_ticks_mt5.py                 |
 //+------------------------------------------------------------------+
 #property copyright "ScalpIA"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Exporte les ticks gardes par le courtier, un fichier CSV par mois."
 #property description "Ne passe AUCUN ordre. N'ecrit aucun renseignement sur le compte."
 #property script_show_inputs
@@ -53,6 +55,9 @@ input int      InpAttenteMax   = 180;              // Attente maximale de MT5 pa
 #define JOUR_S           86400
 #define LIGNES_PAR_BLOC  256
 #define DOSSIER          "ScalpIA_ticks"
+#define ATTENTE_VIDE_MS  15000     // duree pendant laquelle un jour de semaine vide est redemande
+#define VIDES_DE_SUITE   5         // apres tant de jours de semaine vides de suite, on n'insiste plus
+#define ESSAIS_TROUS     3         // nombre d'executions (terminal connecte) qui redemandent un mois troue
 
 //+------------------------------------------------------------------+
 //| Textes, temps                                                    |
@@ -266,7 +271,9 @@ struct Mois
   {
    int               annee;
    int               mois;
-   string            etat;            // "complet", "en_cours", "incomplet", "vide", "borne", "ancien_garde"
+   string            etat;            // "complet", "complet_avec_trous", "en_cours", "incomplet", "vide", "borne", "ancien_garde"
+   string            regle;           // regle d'heure du fichier CSV present (SignatureRegle, ou "inconnue")
+   int               essais;          // executions, terminal connecte, qui ont trouve ce mois avec des trous
    bool              repris;          // garde d'une execution precedente
    long              ticks;
    long              sansPrix;        // ticks dont le bid ou l'ask est <= 0 (ecrits quand meme)
@@ -280,11 +287,36 @@ struct Mois
    string            joursErreur;     // jours que MT5 n'a pas su lire entierement
   };
 
+void ViderMois(Mois &m,const int annee,const int mois)
+  {
+   m.annee = annee;
+   m.mois = mois;
+   m.etat = "";
+   m.regle = "";
+   m.essais = 0;
+   m.repris = false;
+   m.ticks = 0;
+   m.sansPrix = 0;
+   m.reculs = 0;
+   m.premierUtc = 0;
+   m.dernierUtc = 0;
+   m.premierServeur = 0;
+   m.dernierServeur = 0;
+   m.octets = 0;
+   m.joursVides = "";
+   m.joursErreur = "";
+  }
+
+bool g_connecte = false;       // terminal connecte au lancement
+long g_premierJour = 0;        // jour (serveur) du plus ancien tick, si MT5 l'a donne sans erreur ; 0 = inconnu
+int  g_videsDeSuite = 0;       // jours de semaine vides de suite
+
 string EtatEnTexte(const Mois &m)
   {
    string s = "version=" + IntegerToString(VERSION_FORMAT) + "\r\n";
    s += "etat=" + m.etat + "\r\n";
-   s += "regle=" + SignatureRegle() + "\r\n";
+   s += "regle=" + m.regle + "\r\n";
+   s += "essais=" + IntegerToString(m.essais) + "\r\n";
    s += "ticks=" + IntegerToString(m.ticks) + "\r\n";
    s += "sans_prix=" + IntegerToString(m.sansPrix) + "\r\n";
    s += "reculs=" + IntegerToString(m.reculs) + "\r\n";
@@ -294,20 +326,22 @@ string EtatEnTexte(const Mois &m)
    s += "dernier_serveur=" + IntegerToString(m.dernierServeur) + "\r\n";
    s += "octets=" + IntegerToString(m.octets) + "\r\n";
    s += "jours_vides=" + m.joursVides + "\r\n";
+   s += "jours_en_erreur=" + m.joursErreur + "\r\n";
    s += "fin=1\r\n";
    return(s);
   }
 
-//--- relit un fichier _etat ; vrai seulement si le mois est termine, avec la meme regle, et si le CSV a la bonne taille
-bool MoisDejaFait(const string base,Mois &m)
+//--- relit un fichier _etat ; vrai seulement s'il est entier et si le CSV a la taille notee
+bool LireEtat(const string base,Mois &m)
   {
+   int annee = m.annee, mois = m.mois;
    string nom = base + "_etat.txt";
    if(!FileIsExist(nom) || !FileIsExist(base + ".csv"))
       return(false);
    int h = FileOpen(nom,FILE_READ | FILE_TXT | FILE_ANSI,'\t',CP_UTF8);
    if(h == INVALID_HANDLE)
       return(false);
-   string regle = "", version = "", fin = "";
+   string version = "", fin = "";
    while(!FileIsEnding(h))
      {
       string ligne = FileReadString(h);
@@ -318,7 +352,8 @@ bool MoisDejaFait(const string base,Mois &m)
       string val = StringLen(ligne) > e + 1 ? StringSubstr(ligne,e + 1) : "";
       if(cle == "version")         version = val;
       if(cle == "etat")            m.etat = val;
-      if(cle == "regle")           regle = val;
+      if(cle == "regle")           m.regle = val;
+      if(cle == "essais")          m.essais = (int)StringToInteger(val);
       if(cle == "ticks")           m.ticks = StringToInteger(val);
       if(cle == "sans_prix")       m.sansPrix = StringToInteger(val);
       if(cle == "reculs")          m.reculs = StringToInteger(val);
@@ -328,20 +363,95 @@ bool MoisDejaFait(const string base,Mois &m)
       if(cle == "dernier_serveur") m.dernierServeur = StringToInteger(val);
       if(cle == "octets")          m.octets = StringToInteger(val);
       if(cle == "jours_vides")     m.joursVides = val;
+      if(cle == "jours_en_erreur") m.joursErreur = val;
       if(cle == "fin")             fin = val;
      }
    FileClose(h);
-   if(version != IntegerToString(VERSION_FORMAT) || fin != "1" || m.etat != "complet" || regle != SignatureRegle())
+   if(version == IntegerToString(VERSION_FORMAT) && fin == "1" && FileGetInteger(base + ".csv",FILE_SIZE) == m.octets)
+      return(true);
+   ViderMois(m,annee,mois);
+   return(false);
+  }
+
+//--- le mois est-il fini, avec la meme regle d'heure ? (un mois troue l'est apres ESSAIS_TROUS essais)
+bool MoisDejaFait(const string base,Mois &m)
+  {
+   if(!LireEtat(base,m) || m.regle != SignatureRegle())
       return(false);
-   return(FileGetInteger(base + ".csv",FILE_SIZE) == m.octets);
+   return(m.etat == "complet" || (m.etat == "complet_avec_trous" && m.essais >= ESSAIS_TROUS));
+  }
+
+//--- ce que contient un CSV deja present
+struct AncienCsv
+  {
+   bool              existe;
+   long              dedans;          // ticks compris dans le mois tel que la regle d'aujourd'hui le delimite
+   long              mini;            // plus petit et plus grand temps serveur (ms)
+   long              maxi;
+  };
+
+//--- compte les ticks du CSV deja present, pour ne jamais le remplacer par un fichier qui en a perdu.
+//    [deMs, aMs[ : le mois entier, en heure du serveur. Rend false si le fichier ne peut pas etre ouvert.
+bool LireAncienCsv(const string nom,const long deMs,const long aMs,AncienCsv &a,Mois &m)
+  {
+   a.existe = false;
+   a.dedans = 0;
+   a.mini = 0;
+   a.maxi = 0;
+   if(!FileIsExist(nom))
+      return(true);
+   ResetLastError();
+   int h = FileOpen(nom,FILE_READ | FILE_TXT | FILE_ANSI,'\t',CP_UTF8);
+   if(h == INVALID_HANDLE)
+     {
+      Print(Message("ERREUR : impossible de relire MQL5\\Files\\" + nom + " (erreur " + IntegerToString(GetLastError()) + ")"));
+      return(false);
+     }
+   a.existe = true;
+   while(!FileIsEnding(h) && !IsStopped())
+     {
+      string c[];
+      if(StringSplit(FileReadString(h),',',c) != 5)
+         continue;
+      long serveur = StringToInteger(c[1]);
+      if(serveur <= 0)
+         continue;                                    // en-tete ou ligne abimee
+      long utc = StringToInteger(c[0]);
+      if(m.ticks == 0)
+        {
+         m.premierUtc = utc;
+         m.premierServeur = serveur;
+         a.mini = serveur;
+         a.maxi = serveur;
+        }
+      else
+         if(serveur < m.dernierServeur)
+            m.reculs++;
+      if(StringToDouble(c[2]) <= 0.0 || StringToDouble(c[3]) <= 0.0)
+         m.sansPrix++;
+      m.dernierUtc = utc;
+      m.dernierServeur = serveur;
+      m.ticks++;
+      a.mini = MathMin(a.mini,serveur);
+      a.maxi = MathMax(a.maxi,serveur);
+      if(serveur >= deMs && serveur < aMs)
+         a.dedans++;
+     }
+   bool entier = FileIsEnding(h);                     // faux si le script a ete arrete pendant la lecture
+   FileClose(h);
+   m.octets = FileGetInteger(nom,FILE_SIZE);
+   return(entier);
   }
 
 //+------------------------------------------------------------------+
 //| Lecture des ticks                                                |
 //+------------------------------------------------------------------+
-//--- lit [deMs, aMs] en attendant la synchronisation ; rend le nombre de ticks ou -1
-int LireTicks(const string sym,MqlTick &t[],const long deMs,const long aMs,bool &complet,int &erreur)
+//--- lit [deMs, aMs] en attendant la synchronisation ; rend le nombre de ticks ou -1.
+//    Une reponse vide sans erreur n'est crue qu'apres trois demandes ET attenteVideMs : elle peut aussi vouloir dire
+//    que le telechargement n'a pas commence.
+int LireTicks(const string sym,MqlTick &t[],const long deMs,const long aMs,const ulong attenteVideMs,bool &complet,int &erreur)
   {
+   ulong attenteMs = (ulong)MathMax(1,InpAttenteMax) * 1000;
    ulong debut = GetTickCount64();
    int n = -1;
    int vides = 0, identiques = 0, nPrecedent = -1;
@@ -359,8 +469,8 @@ int LireTicks(const string sym,MqlTick &t[],const long deMs,const long aMs,bool 
         }
       if(n == 0 && erreur == 0)
         {
-         vides++;                                     // vraiment vide, ou synchronisation pas commencee
-         if(vides >= 3)
+         vides++;
+         if(vides >= 3 && GetTickCount64() - debut >= MathMin(attenteVideMs,attenteMs / 2))
            {
             complet = true;
             return(0);
@@ -375,9 +485,9 @@ int LireTicks(const string sym,MqlTick &t[],const long deMs,const long aMs,bool 
          if(identiques >= 2)
             return(n);
         }
-      if(GetTickCount64() - debut >= (ulong)MathMax(1,InpAttenteMax) * 1000)
+      if(GetTickCount64() - debut >= attenteMs)
          return(n);
-      Sleep(vides > 0 && erreur == 0 ? 100 : 500);
+      Sleep(vides > 0 && vides < 3 && erreur == 0 ? 100 : 500);
      }
    return(n);
   }
@@ -387,6 +497,7 @@ long ChercherPremierTick(const string sym)
   {
    long ancien = 0;
    ulong debut = GetTickCount64();
+   g_premierJour = 0;
    Print(Message("recherche du plus ancien tick (MT5 telecharge l'historique, cela peut prendre quelques minutes)..."));
    //--- 1. MT5 synchronise tout l'historique a partir de la date demandee, puis rend le premier tick
    while(!IsStopped())
@@ -397,7 +508,12 @@ long ChercherPremierTick(const string sym)
       int e = GetLastError();
       if(n > 0 && (ancien == 0 || t[0].time_msc / 1000 < ancien))
          ancien = t[0].time_msc / 1000;
-      if((n > 0 && e == 0) || GetTickCount64() - debut >= (ulong)MathMax(1,InpAttenteMax) * 1000)
+      if(n > 0 && e == 0)
+        {
+         g_premierJour = ancien / JOUR_S;             // les jours d'avant ne sont pas des trous
+         break;
+        }
+      if(GetTickCount64() - debut >= (ulong)MathMax(1,InpAttenteMax) * 1000)
          break;
       Sleep(1000);
      }
@@ -421,10 +537,11 @@ long ChercherPremierTick(const string sym)
       MqlTick t[];
       bool complet = false;
       int erreur = 0;
-      int n = LireTicks(sym,t,jour * 1000,(jour + JOUR_S) * 1000 - 1,complet,erreur);
+      int n = LireTicks(sym,t,jour * 1000,(jour + JOUR_S) * 1000 - 1,0,complet,erreur);
       if(n > 0)
         {
          ancien = premier;                            // au plus tot : le debut de ce mois
+         g_premierJour = 0;                           // le premier jour exact n'est plus connu
          vides = 0;
         }
       else
@@ -448,6 +565,19 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
                   const long maintenantUtc)
   {
    string provisoire = base + ".csv.tmp";
+   long finMois = DebutMois(m.mois == 12 ? m.annee + 1 : m.annee,m.mois % 12 + 1);
+   AncienCsv ancien;
+   Mois garde;
+   ViderMois(garde,m.annee,m.mois);
+   if(!LireAncienCsv(base + ".csv",VersServeur(DebutMois(m.annee,m.mois)) * 1000,VersServeur(finMois) * 1000,ancien,garde))
+      return(false);
+   Mois note;
+   ViderMois(note,m.annee,m.mois);
+   bool etatLu = LireEtat(base,note);
+   if(etatLu && !InpToutRefaire && note.etat == "complet_avec_trous" && note.regle == SignatureRegle())
+      m.essais = note.essais;
+   m.regle = SignatureRegle();
+   long communs = 0;                                  // ticks recus maintenant, sur la periode de l'ancien fichier
    ResetLastError();
    int h = FileOpen(provisoire,FILE_WRITE | FILE_TXT | FILE_ANSI,'\t',CP_UTF8);
    if(h == INVALID_HANDLE)
@@ -466,16 +596,24 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
       MqlTick t[];
       bool complet = false;
       int erreur = 0;
-      int n = LireTicks(sym,t,de,a - 1,complet,erreur);
+      int jsem = (int)((jour + 4) % 7);
+      //--- jour de semaine dont ce mois contient la plus grande partie (les bords du mois UTC coupent une journee), fini,
+      //    et pas anterieur au premier tick du courtier : il devrait contenir des ticks
+      bool attendu = jsem >= 1 && jsem <= 5 && a == (jour + 1) * JOUR_S * 1000 && a - de >= (long)12 * 3600 * 1000 && jour >= g_premierJour;
+      bool insister = attendu && g_connecte && g_videsDeSuite < VIDES_DE_SUITE;
+      int n = LireTicks(sym,t,de,a - 1,insister ? ATTENTE_VIDE_MS : 0,complet,erreur);
       if(!complet)
         {
          AjouterJour(m.joursErreur,jour * JOUR_S);
          Print(Message(StringFormat("%s : lecture incomplete, %d ticks recus, erreur %d",TimeToString((datetime)(jour * JOUR_S),TIME_DATE),n,erreur)));
         }
-      int jsem = (int)((jour + 4) % 7);
-      bool journeeEntiere = (a - de == (long)JOUR_S * 1000);      // pas les 2 ou 3 heures en trop aux bords du mois
-      if(n <= 0 && complet && journeeEntiere && jsem >= 1 && jsem <= 5)
+      if(n > 0)
+         g_videsDeSuite = 0;
+      if(n <= 0 && complet && attendu)
+        {
          AjouterJour(m.joursVides,jour * JOUR_S);
+         g_videsDeSuite++;
+        }
       string bloc = "";
       int lignes = 0;
       long minutePrec = -1;
@@ -504,6 +642,8 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
          m.dernierUtc = utc;
          m.dernierServeur = serveur;
          m.ticks++;
+         if(ancien.existe && serveur >= ancien.mini && serveur <= ancien.maxi)
+            communs++;
          bloc += IntegerToString(utc) + "," + IntegerToString(serveur) + "," + DoubleToString(t[i].bid,decimales) + "," +
                  DoubleToString(t[i].ask,decimales) + "," + IntegerToString((long)t[i].flags) + "\r\n";
          lignes++;
@@ -531,19 +671,27 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
      }
    if(de < finS)                                       // script arrete avant la fin du mois
       AjouterJour(m.joursErreur,de / 1000 / JOUR_S * JOUR_S);
-   //--- ne jamais remplacer un fichier par un plus court (script arrete, ou historique efface par le courtier)
-   if(FileIsExist(base + ".csv"))
+   //--- ne jamais remplacer un fichier par un autre qui a perdu des ticks (script arrete, ou historique efface par le
+   //    courtier). On compte les ticks de la meme periode : la taille ne dit rien quand la regle d'heure a change.
+   if(ancien.existe && (m.ticks == 0 || communs < ancien.dedans))
      {
-      long ancienneTaille = FileGetInteger(base + ".csv",FILE_SIZE);
-      if(m.ticks == 0 || m.octets < ancienneTaille)
+      FileDelete(provisoire);
+      garde.etat = "ancien_garde";
+      garde.regle = etatLu ? note.regle : "inconnue";
+      garde.joursVides = etatLu ? note.joursVides : "";
+      garde.joursErreur = etatLu ? note.joursErreur : "";
+      garde.essais = etatLu ? note.essais : 0;
+      if(etatLu && note.etat == "complet_avec_trous" && g_connecte)
         {
-         m.etat = "ancien_garde";
-         m.octets = ancienneTaille;
-         FileDelete(provisoire);
-         Print(Message(StringFormat("%04d-%02d : MT5 donne moins de ticks que le fichier deja present, qui est garde (pour le refaire, l'effacer a la main)",
-                                    m.annee,m.mois)));
-         return(true);
+         note.essais++;
+         garde.essais = note.essais;
+         if(!EcrireTexteFichier(base + "_etat.txt",EtatEnTexte(note)))
+            return(false);
         }
+      m = garde;
+      Print(Message(StringFormat("%04d-%02d : MT5 donne moins de ticks que le fichier deja present (%I64d contre %I64d), qui est garde avec sa regle d'heure %s (pour le refaire, l'effacer a la main)",
+                                 m.annee,m.mois,communs,ancien.dedans,m.regle)));
+      return(true);
      }
    //--- l'ancien fichier _etat n'est plus valable (regle changee, taille fausse ou export refait)
    if(FileIsExist(base + "_etat.txt") && !FileDelete(base + "_etat.txt"))
@@ -563,7 +711,6 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
       Print(Message("ERREUR : renommage de " + provisoire + " impossible (erreur " + IntegerToString(GetLastError()) + ")"));
       return(false);
      }
-   long finMois = DebutMois(m.mois == 12 ? m.annee + 1 : m.annee,m.mois % 12 + 1);
    if(StringLen(m.joursErreur) > 0)
       m.etat = "incomplet";
    else
@@ -573,10 +720,21 @@ bool ExporterMois(const string sym,const string base,const int decimales,Mois &m
          if(deUtc > DebutMois(m.annee,m.mois) || aUtc < finMois)
             m.etat = "borne";                         // coupe par les dates demandees
          else
-            m.etat = "complet";
-   if(m.etat == "complet")
-      return(EcrireTexteFichier(base + "_etat.txt",EtatEnTexte(m)));
-   return(true);
+            if(StringLen(m.joursVides) > 0)
+              {
+               m.etat = "complet_avec_trous";
+               if(g_connecte)
+                  m.essais++;                         // hors connexion, rien n'a pu etre redemande au courtier
+              }
+            else
+               m.etat = "complet";
+   return(EcrireTexteFichier(base + "_etat.txt",EtatEnTexte(m)));
+  }
+
+int CompterMots(const string mots)
+  {
+   string v[];
+   return(StringLen(mots) == 0 ? 0 : MathMax(0,StringSplit(mots,' ',v)));
   }
 
 //+------------------------------------------------------------------+
@@ -614,7 +772,8 @@ string InfoJson(const string sym,const int decimales,const Mois &mois[],const bo
       if(i > 0)
          liste += ",";
       liste += StringFormat("\n  {\"mois\": \"%04d-%02d\", ",mois[i].annee,mois[i].mois);
-      liste += "\"etat\": " + Guillemets(mois[i].etat) + ", \"repris\": " + TexteLogique(mois[i].repris);
+      liste += "\"etat\": " + Guillemets(mois[i].etat) + ", \"regle\": " + Guillemets(mois[i].regle);
+      liste += ", \"essais\": " + IntegerToString(mois[i].essais) + ", \"repris\": " + TexteLogique(mois[i].repris);
       liste += ", \"ticks\": " + IntegerToString(mois[i].ticks) + ", \"octets\": " + IntegerToString(mois[i].octets);
       liste += ", \"sans_prix\": " + IntegerToString(mois[i].sansPrix) + ", \"reculs\": " + IntegerToString(mois[i].reculs);
       liste += ", \"premier_ms_utc\": " + (mois[i].ticks > 0 ? IntegerToString(mois[i].premierUtc) : "null");
@@ -655,6 +814,7 @@ string InfoJson(const string sym,const int decimales,const Mois &mois[],const bo
 void Exporter(const string sym,const bool connecte)
   {
    ulong t0 = GetTickCount64();
+   g_connecte = connecte;
    long decimalesLues = 0;
    if(!SymbolInfoInteger(sym,SYMBOL_DIGITS,decimalesLues) || decimalesLues < 0 || decimalesLues > 8)
      {
@@ -716,32 +876,28 @@ void Exporter(const string sym,const bool connecte)
          break;
         }
       Mois m;
-      ZeroMemory(m);
-      m.annee = annee;
-      m.mois = numero;
-      m.etat = "";
-      m.joursVides = "";
-      m.joursErreur = "";
+      ViderMois(m,annee,numero);
       string base = prefixe + StringFormat("_%04d_%02d",annee,numero);
       int anneeSuiv = (numero == 12) ? annee + 1 : annee;
       int moisSuiv = numero % 12 + 1;
       if(!InpToutRefaire && MoisDejaFait(base,m))
         {
          m.repris = true;
-         Print(Message(StringFormat("%04d-%02d : deja complet (%I64d ticks), garde",annee,numero,m.ticks)));
+         Print(Message(StringFormat("%04d-%02d : deja %s (%I64d ticks), garde",annee,numero,m.etat,m.ticks)));
         }
       else
         {
-         ZeroMemory(m);
-         m.annee = annee;
-         m.mois = numero;
-         m.etat = "";
-         m.joursVides = "";
-         m.joursErreur = "";
+         ViderMois(m,annee,numero);
          ok = ExporterMois(sym,base,decimales,m,MathMax(debut,DebutMois(annee,numero)),MathMin(fin,DebutMois(anneeSuiv,moisSuiv)),maintenant);
          Print(Message(StringFormat("%04d-%02d : %s, %I64d ticks",annee,numero,ok ? m.etat : "ECHEC",m.ticks)));
+         if(StringLen(m.joursVides) > 0)
+            Print(Message(StringFormat("%04d-%02d : jours de semaine sans aucun tick (jour ferie, ou ticks manquants) : %s",annee,numero,m.joursVides)));
          if(!ok)
-            m.etat = "incomplet";
+           {
+            //--- decrire le fichier reste en place, s'il est connu, et non celui qui n'a pas pu etre ecrit
+            ViderMois(m,annee,numero);
+            m.etat = LireEtat(base,m) ? "ancien_garde" : "incomplet";
+           }
         }
       int n = ArraySize(mois);
       if(ArrayResize(mois,n + 1,24) != n + 1)
@@ -756,22 +912,30 @@ void Exporter(const string sym,const bool connecte)
      }
    bool complet = ok && !IsStopped();
    long total = 0;
-   int incomplets = 0;
+   int incomplets = 0, joursVides = 0, troues = 0;
    for(int i = 0; i < ArraySize(mois); i++)
      {
       total += mois[i].ticks;
       if(mois[i].etat == "incomplet")
          incomplets++;
+      joursVides += CompterMots(mois[i].joursVides);
+      if(mois[i].etat == "complet_avec_trous" && mois[i].essais < ESSAIS_TROUS)
+         troues++;
      }
    double secondes = (double)(GetTickCount64() - t0) / 1000.0;
    bool info = EcrireTexteFichier(prefixe + "_info.json",InfoJson(sym,decimales,mois,complet,connecte,secondes));
-   Print(Message(StringFormat("%s en %.0f s : %s, %I64d ticks, %d mois dont %d incomplets. Dossier : MQL5\\Files\\%s (menu Fichier > Ouvrir le dossier des donnees)",
-                              complet && info ? "FINI" : "ARRETE",secondes,sym,total,ArraySize(mois),incomplets,dossier)));
+   Print(Message(StringFormat("%s en %.0f s : %s, %I64d ticks, %d mois dont %d incomplets, %d jours de semaine sans aucun tick. Dossier : MQL5\\Files\\%s (menu Fichier > Ouvrir le dossier des donnees)",
+                              complet && info ? "FINI" : "ARRETE",secondes,sym,total,ArraySize(mois),incomplets,joursVides,dossier)));
    if(incomplets > 0)
       Print(Message("des mois sont incomplets : relancez le script plus tard, seuls ces mois et le mois en cours seront refaits"));
+   if(joursVides > 0)
+      Print(Message("jours de semaine sans aucun tick : normal pour un jour ferie, sinon des ticks manquent. " +
+                    (troues > 0 ? "Relancez le script : " + IntegerToString(troues) + " mois seront redemandes (" + IntegerToString(ESSAIS_TROUS) + " essais au plus). " : "") +
+                    "Pour tout redemander : reglage 'Refaire aussi les mois deja termines' sur true"));
    if(!IsStopped())
       Alert((complet && info ? "ScalpIA : export fini, " : "ScalpIA : export arrete sur une erreur (onglet Experts), ") + IntegerToString(total) + " ticks de " + sym +
-            ", " + IntegerToString(incomplets) + " mois incomplet(s). Dossier : MQL5\\Files\\" + dossier);
+            ", " + IntegerToString(incomplets) + " mois incomplet(s), " + IntegerToString(joursVides) + " jour(s) de semaine sans aucun tick" +
+            (incomplets + troues > 0 ? " : relancez le script pour redemander ce qui manque" : "") + ". Dossier : MQL5\\Files\\" + dossier);
   }
 
 //+------------------------------------------------------------------+

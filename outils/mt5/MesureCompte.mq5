@@ -27,7 +27,7 @@
 //|     temps manque, ce sont les jours recents qui sont mesures.    |
 //+------------------------------------------------------------------+
 #property copyright "ScalpIA"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Mesure les conditions reelles du compte (contrats, marges, seances, spreads par heure)."
 #property description "Ne passe AUCUN ordre. N'ecrit ni le numero de compte ni le nom du titulaire."
 #property script_show_inputs
@@ -148,12 +148,15 @@ void NoterErreur(const string ou,const string quoi,const int code)
    PrintFormat("ScalpIA mesure | %s | %s",ou,m);
   }
 
-void EcrireErreurs(CJson &j)
+//--- ajoute les messages en attente a "liste" (elements JSON separes par des virgules), puis les oublie
+void ViderErreurs(string &liste)
   {
-   j.Liste("erreurs");
    for(int i = 0; i < ArraySize(g_erreurs); i++)
-      j.ElementBrut(Guillemets(g_erreurs[i]));
-   j.FinListe();
+     {
+      if(StringLen(liste) > 0)
+         liste += ",";
+      liste += "\n   " + Guillemets(g_erreurs[i]);
+     }
    ArrayResize(g_erreurs,0);
   }
 
@@ -1016,17 +1019,19 @@ int LireTicks(const string sym,MqlTick &t[],const long deMs,const long aMs,const
    return(n);
   }
 
-//--- cherche en arriere, mois par mois, jusqu'ou le courtier garde des ticks (deux heures d'un mercredi par mois)
-void SonderPremierTick(CJson &j,const string sym,const long maintenant,const ulong limite,const long premierLu)
+//--- cherche en arriere, mois par mois, jusqu'ou le courtier garde des ticks (deux heures d'un mercredi par mois).
+//    Demander une vieille date fait telecharger a MT5 tous les ticks depuis cette date : a ne faire qu'apres les mesures.
+//    Rend l'objet JSON "premier_tick".
+string SonderPremierTick(const string sym,const long maintenant,const ulong limite,const long premierLu)
   {
-   j.Objet("premier_tick");
+   string s = "{\n   \"premiere_barre_sur_le_serveur\": ";
    long serveurDebut = 0;
    ResetLastError();
    if(SeriesInfoInteger(sym,PERIOD_M1,SERIES_SERVER_FIRSTDATE,serveurDebut))
-      j.Brut("premiere_barre_sur_le_serveur",Iso(serveurDebut));
+      s += Iso(serveurDebut);
    else
      {
-      j.Nul("premiere_barre_sur_le_serveur");
+      s += "null";
       NoterErreur(sym,"SERIES_SERVER_FIRSTDATE",GetLastError());
      }
    long plusAncien = premierLu;                       // au moins ce que la mesure des spreads a lu
@@ -1079,12 +1084,12 @@ void SonderPremierTick(CJson &j,const string sym,const long maintenant,const ulo
            }
         }
      }
-   j.Brut("plus_ancien_tick_vu",Iso(plusAncien));
-   j.Brut("premier_mois_vide",moisVide);
-   j.Entier("mois_sondes",sondes);
-   j.Logique("limite_trouvee",fini);
-   j.Texte("precision","au mois pres : un sondage par mois ; ExporterTicks donne la date exacte");
-   j.FinObjet();
+   s += ",\n   \"plus_ancien_tick_vu\": " + Iso(plusAncien);
+   s += ",\n   \"premier_mois_vide\": " + moisVide;
+   s += ",\n   \"mois_sondes\": " + IntegerToString(sondes);
+   s += ",\n   \"limite_trouvee\": " + (fini ? "true" : "false");
+   s += ",\n   \"precision\": \"au mois pres : un sondage par mois ; ExporterTicks donne la date exacte\"\n  }";
+   return(s);
   }
 
 //--- mesure des ticks d'un symbole ; "limite" : temps ecoule du script a ne pas depasser
@@ -1116,8 +1121,10 @@ void MesurerTicks(CJson &j,const string sym,const long maintenant,const ulong li
          if(!complet)
            {
             joursIncomplets++;
-            NoterErreur(sym,"CopyTicksRange, jour " + TimeToString((datetime)(debut / 1000),TIME_DATE) +
-                        " (" + IntegerToString(n) + " ticks recus)",erreur);
+            //--- le nombre de ticks recus va au journal seulement : dans le fichier, une longue suite de chiffres serait
+            //    prise pour un numero de compte par le lecteur
+            NoterErreur(sym,"CopyTicksRange, jour " + TimeToString((datetime)(debut / 1000),TIME_DATE),erreur);
+            PrintFormat("ScalpIA mesure | %s | %d ticks recus ce jour-la",sym,n);
            }
          joursLus++;
          if(n <= 0)
@@ -1129,14 +1136,18 @@ void MesurerTicks(CJson &j,const string sym,const long maintenant,const ulong li
          total += n;
          long premier = 0, dernier = 0;
          if(!TraiterJour(t,n,point,premier,dernier))
+           {
+            if(!complet)
+               suivant = 0;
             continue;
+           }
          joursCotes++;
          if(dernierTick == 0)
             dernierTick = dernier;
          premierTick = premier;
          if(suivant > 0 && complet)
             NoterSilence(dernier,suivant);
-         suivant = premier;
+         suivant = complet ? premier : 0;             // debut de journee peut-etre manquant : pas de silence avec la veille
         }
      }
    premierLu = premierTick / 1000;
@@ -1174,8 +1185,23 @@ void MesurerTicks(CJson &j,const string sym,const long maintenant,const ulong li
 //+------------------------------------------------------------------+
 //| Un indice                                                        |
 //+------------------------------------------------------------------+
-bool MesurerIndice(CJson &j,const string demande,const int rang,const int nbIndices)
+//--- ce qui reste a faire pour un indice quand tous sont mesures : le sondage du premier tick, puis les erreurs
+struct AFinir
   {
+   string            sym;             // vide si l'indice est absent
+   bool              ajoute;          // a retirer de l'Observation du marche a la fin
+   long              premierLu;       // premier tick lu par la mesure (secondes)
+   string            erreurs;         // elements JSON
+  };
+
+string Repere(const string quoi,const int rang) { return("@" + quoi + "_" + IntegerToString(rang) + "@"); }
+
+bool MesurerIndice(CJson &j,const string demande,const int rang,const int nbIndices,AFinir &reste)
+  {
+   reste.sym = "";
+   reste.ajoute = false;
+   reste.premierLu = 0;
+   reste.erreurs = "";
    string base = demande;
    int barre = StringFind(base,"|");
    if(barre > 0)
@@ -1197,7 +1223,8 @@ bool MesurerIndice(CJson &j,const string demande,const int rang,const int nbIndi
    if(StringLen(sym) == 0)
      {
       j.Nul("symbole");
-      EcrireErreurs(j);
+      j.Brut("erreurs",Repere("ERREURS",rang));
+      ViderErreurs(reste.erreurs);
       j.FinObjet();
       PrintFormat("ScalpIA mesure | %s | ABSENT de la liste des symboles du courtier",base);
       return(false);
@@ -1245,21 +1272,38 @@ bool MesurerIndice(CJson &j,const string demande,const int rang,const int nbIndi
    if(t.time_msc / 1000 > maintenant)
       maintenant = t.time_msc / 1000;
    ulong ecoule = TempsEcoule();
-   ulong reste  = TempsMax() > ecoule ? TempsMax() - ecoule : 0;
-   ulong part   = reste / (ulong)MathMax(1,nbIndices - rang);
+   ulong dispo  = TempsMax() > ecoule ? TempsMax() - ecoule : 0;
+   ulong part   = dispo / (ulong)MathMax(1,nbIndices - rang);
    string resume = "";
-   long premierLu = 0;
-   MesurerTicks(j,sym,maintenant,ecoule + part * 4 / 5,resume,premierLu);
-   SonderPremierTick(j,sym,maintenant,ecoule + part,premierLu);
-
-   EcrireErreurs(j);
+   MesurerTicks(j,sym,maintenant,ecoule + part,resume,reste.premierLu);
+   j.Brut("premier_tick",Repere("PREMIER_TICK",rang));        // rempli par FinirIndice
+   j.Brut("erreurs",Repere("ERREURS",rang));
    j.FinObjet();
-   if(ajoute && !SymbolSelect(sym,false))
-      PrintFormat("ScalpIA mesure | %s | n'a pas pu etre retire de l'Observation du marche (erreur %d, sans gravite)",sym,GetLastError());
+   reste.sym = sym;
+   reste.ajoute = ajoute;
+   ViderErreurs(reste.erreurs);
    PrintFormat("ScalpIA mesure | %s | symbole %s, lot min %s, pas %s, stops level %d points, %s",base,sym,
                TexteNombre(SymbolInfoDouble(sym,SYMBOL_VOLUME_MIN)),TexteNombre(SymbolInfoDouble(sym,SYMBOL_VOLUME_STEP)),
                (int)SymbolInfoInteger(sym,SYMBOL_TRADE_STOPS_LEVEL),resume);
    return(true);
+  }
+
+//--- deuxieme passage : sonde le premier tick avec le temps qui reste et complete le texte du fichier
+void FinirIndice(string &texte,AFinir &r,const int rang,const int nbIndices)
+  {
+   if(StringLen(r.sym) > 0)
+     {
+      ulong ecoule = TempsEcoule();
+      ulong dispo  = TempsMax() > ecoule ? TempsMax() - ecoule : 0;
+      string premier = SonderPremierTick(r.sym,(long)TimeTradeServer(),ecoule + dispo / (ulong)MathMax(1,nbIndices - rang),r.premierLu);
+      if(StringReplace(texte,Repere("PREMIER_TICK",rang),premier) != 1)
+         PrintFormat("ScalpIA mesure | %s | ERREUR : partie premier_tick non ecrite",r.sym);
+      if(r.ajoute && !SymbolSelect(r.sym,false))
+         PrintFormat("ScalpIA mesure | %s | n'a pas pu etre retire de l'Observation du marche (erreur %d, sans gravite)",r.sym,GetLastError());
+     }
+   ViderErreurs(r.erreurs);
+   if(StringReplace(texte,Repere("ERREURS",rang),"[" + r.erreurs + "]") != 1)
+      PrintFormat("ScalpIA mesure | %s | ERREUR : partie erreurs non ecrite",r.sym);
   }
 
 //+------------------------------------------------------------------+
@@ -1323,6 +1367,23 @@ void OnStart()
    string demandes[];
    int nb = StringSplit(InpIndices,',',demandes);
    int trouves = 0, faits = 0;
+   AFinir reste[];
+   if(nb <= 0 || ArrayResize(reste,nb) != nb)
+     {
+      Print("ScalpIA mesure | ERREUR : liste des indices vide ou memoire insuffisante");
+      Alert("ScalpIA : la mesure a echoue (liste des indices vide ?). Voir l'onglet Experts.");
+      return;
+     }
+   for(int i = 0; i < nb; i++)
+     {
+      reste[i].sym = "";
+      reste[i].ajoute = false;
+      reste[i].premierLu = 0;
+      reste[i].erreurs = "";
+     }
+   bool mesure[];
+   ArrayResize(mesure,nb);
+   ArrayInitialize(mesure,false);
    j.Objet("indices");
    for(int i = 0; i < nb && !IsStopped(); i++)
      {
@@ -1331,19 +1392,28 @@ void OnStart()
       if(StringLen(demandes[i]) == 0)
          continue;
       Comment(StringFormat("ScalpIA : mesure de l'indice %d sur %d (%s)...",i + 1,nb,demandes[i]));
-      if(MesurerIndice(j,demandes[i],i,nb))
+      if(MesurerIndice(j,demandes[i],i,nb,reste[i]))
          trouves++;
+      mesure[i] = true;
       faits++;
      }
    j.FinObjet();
-   bool complet = !IsStopped();
+   bool complet = !IsStopped();                       // tous les indices ont ete mesures
    j.Entier("indices_mesures",faits);
    j.Entier("indices_trouves",trouves);
-   j.Nombre("duree_s",(double)TempsEcoule() / 1000.0);
+   j.Brut("duree_s","@DUREE@");
    j.Logique("complet",complet);
+   string texte = j.Fermer();
+   for(int i = 0; i < nb; i++)
+      if(mesure[i])
+        {
+         Comment(StringFormat("ScalpIA : recherche du plus ancien tick, %d sur %d (%s)...",i + 1,nb,demandes[i]));
+         FinirIndice(texte,reste[i],i,nb);
+        }
+   StringReplace(texte,"@DUREE@",TexteNombre((double)TempsEcoule() / 1000.0));
    Comment("");
 
-   if(!EcrireFichier(InpFichier,j.Fermer()))
+   if(!EcrireFichier(InpFichier,texte))
      {
       Alert("ScalpIA : la mesure a echoue, le fichier n'a pas pu etre ecrit. Voir l'onglet Experts.");
       return;
