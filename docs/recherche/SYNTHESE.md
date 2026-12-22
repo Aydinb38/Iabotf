@@ -1,6 +1,6 @@
 # Synthèse de la recherche bibliographique
 
-Ce document résume `docs/recherche/sources/` : les 8 fichiers de la première bibliographie, puis le complément de l'étape 3 (`sources/complement_etape3.md`, 239 fiches et 1 521 échecs encore en place, sur 258 et 1 534). Il ne cite que ce qui est écrit dans ces fichiers. Aucun test n'a été fait ici : les chiffres sont ceux **annoncés par les sources**, sauf mention « calcul du fichier ».
+Ce document résume `docs/recherche/sources/` : les 8 fichiers de la première bibliographie, puis le complément de l'étape 3 (`sources/complement_etape3.md`, 239 fiches et 1 515 échecs encore en place, sur 258 et 1 534). Il ne cite que ce qui est écrit dans ces fichiers. Aucun test n'a été fait ici : les chiffres sont ceux **annoncés par les sources**, sauf mention « calcul du fichier ».
 
 Les parties marquées « Complément » viennent de l'étape 3. Le reste est la première bibliographie, gardée telle quelle.
 
@@ -54,7 +54,7 @@ Petit lexique :
 - Plusieurs tests viennent du même site (KruegerAlgorithms), avec des coûts d'environ 1,25 à 3 fois les spreads annoncés par Fusion Markets (calcul des fichiers). Ses verdicts « tué par les frais » sont donc **à re-mesurer**. Ses verdicts « perd avant frais » ou « ne bat pas le témoin » restent valables.
 - Beaucoup de tests portent sur des futures, pas sur des CFD. Les volumes réels et les carnets d'ordres ne sont pas disponibles pour nous.
 - Plusieurs fichiers citent la même étude. Cela ne fait pas plusieurs preuves.
-- **Complément** : les 239 fiches ont eu leurs sources rouvertes par un second lecteur, qui a corrigé une erreur de fait dans 47 d'entre elles (40, 6, puis 1). Preuve annoncée par les fiches : brute 106, sans chiffre 57, nette de frais 35, nette hors échantillon 25, échec annoncé 16 (catalogue). Beaucoup viennent d'actions, de devises ou d'un seul vendeur. **19 fiches sont retirées (décision D134)**, avec leurs 22 hypothèses et 13 échecs : 17 venaient d'un site dont le fichier robots.txt refuse les robots de lecture, N108 et N233 d'une recherche poursuivie malgré un message de limite. Rien de ce qu'elles disaient n'est repris ici. Leurs numéros ne servent plus.
+- **Complément** : les 239 fiches ont eu leurs sources rouvertes par un second lecteur, qui a corrigé une erreur de fait dans 47 d'entre elles (40, 6, puis 1). Preuve annoncée par les fiches : brute 106, sans chiffre 57, nette de frais 35, nette hors échantillon 25, échec annoncé 16 (catalogue). Beaucoup viennent d'actions, de devises ou d'un seul vendeur. **19 fiches sont retirées (décision D134)**, avec leurs 22 hypothèses et 13 échecs : 17 venaient d'un site dont le fichier robots.txt refuse les robots de lecture, N108 et N233 d'une recherche poursuivie malgré un message de limite. Rien de ce qu'elles disaient n'est repris ici. Leurs numéros ne servent plus. Six autres échecs, lus par un lecteur tiers après un message de limite, sont retirés aussi (D136).
 
 ## 1) Les faits les plus solides
 
@@ -461,9 +461,9 @@ Mises en garde : l'exposant de Hurst naïf trompe à la minute (échec 511) ; un
 24. Cible trop petite face au coût (section 1.3).
 25. Sur CFD, compter sur les ordres limites pour éviter le spread (PRA S54).
 
-### Complément : 1 521 échecs, par catégorie
+### Complément : 1 515 échecs, par catégorie
 
-Liste complète : section 4 du complément (928 échecs en place aux tours 1 à 6, 529 aux tours 7 à 18, 64 aux tours 19 à 23 ; 13 retirés, D134). Un même échec peut revenir sous deux angles : ce n'est pas un nombre de règles différentes.
+Liste complète : section 4 du complément (922 échecs en place aux tours 1 à 6, 529 aux tours 7 à 18, 64 aux tours 19 à 23 ; 19 retirés : 13 par D134, 6 par D136). Un même échec peut revenir sous deux angles : ce n'est pas un nombre de règles différentes.
 
 | Catégorie | Échecs | Catégorie | Échecs |
 |---|---|---|---|
@@ -478,8 +478,8 @@ Liste complète : section 4 du complément (928 échecs en place aux tours 1 à 
 | Options, échéances et flux programmés | 73 | Côté vente | 29 |
 | Autres marchés : taux, change, VIX, pétrole | 68 | Filtres du signal | 20 |
 | Règles propres à un indice | 63 | Règles venues des devises et de l'or | 37 |
-| Réfutations et réplications | 97 | Poussées fabriquées | 13 |
-| Heures creuses | 41 | Trade en cours ou tout juste fermé | 17 |
+| Réfutations et réplications | 96 | Poussées fabriquées | 13 |
+| Heures creuses | 36 | Trade en cours ou tout juste fermé | 17 |
 
 ### Complément : les 28 pièges de l'étape 3, regroupés
 
@@ -613,7 +613,7 @@ Recopié de la section 7 du complément. Trois temps : tours 1 à 6, tours 7 à 
 | 7 | 18 | 24 | 9 | 196 | 15 | 2 | 2 | 0 | 39 | 23 | 1 | 1 | 0 | 10 |
 | 8 | 15 | 17 | 3 | 136 | 16 | 16 | 30 | 7 | 174 | Total |  | 962 | 258 | 3351 |
 
-- **Retrait après coup (D134)** : 18 des 219 fiches de la première passe (8 du tour 3, 9 du tour 5, 1 du tour 6) et 1 des 37 de la seconde (N233) ont été retirées, faute de source permise. Il reste 201 + 36 + 2 = **239 fiches**. 64 lectures ne servent plus. Les tableaux ci-dessus disent ce que la recherche a fait ; ils ne changent pas. **Écart signalé** : au tour 6, un chercheur a continué avec un autre moteur malgré le message de limite. Ses cinq sources, cinq pages qu'il avait trouvées ainsi et que d'autres ont lues ensuite, les fiches N108 et N233 et sept échecs sont retirés (D134).
+- **Retrait après coup (D134)** : 18 des 219 fiches de la première passe (8 du tour 3, 9 du tour 5, 1 du tour 6) et 1 des 37 de la seconde (N233) ont été retirées, faute de source permise. Il reste 201 + 36 + 2 = **239 fiches**. 78 lectures ne servent plus (64 par D134, 14 par D136). Les tableaux ci-dessus disent ce que la recherche a fait ; ils ne changent pas. **Écart signalé** : au tour 6, un chercheur a continué avec un autre moteur malgré le message de limite. Ses cinq sources, cinq pages qu'il avait trouvées ainsi et que d'autres ont lues ensuite, les fiches N108 et N233 et sept échecs sont retirés (D134). Deux autres chercheurs (tours 5 et 6) ont ouvert 22 pages avec un lecteur tiers après ce message : 14 sources et six échecs sont retirés (D136), aucune fiche.
 - **Le tour 18 ne compte pas** : aucun moteur de recherche n'y marchait. C'est pour cela que la recherche a repris. **Moteurs coupés avant la reprise** (crédits, quotas) : la limite commune de 200 recherches web a été atteinte dès la première passe, puis au tour 7, ce qui a bloqué les tours 8 à 13, puis au tour 17, ce qui a bloqué le tour 18. Beaucoup d'angles se sont donc fermés sans vraie recherche. Les tours 14 à 16 ont eu une recherche web qui marchait. À la reprise elle marchait aussi, mais deux autres moteurs refusaient toujours.
 - **Ce que valent les derniers tours** : les deux tours vides étaient petits, deux angles au tour 22, un seul au tour 23. Ils ne disent rien des vingt-quatre autres. Beaucoup de lectures passent par un outil qui résume la page : un détail a pu manquer.
 - **Quatorze angles n'ont pas été repris.** Sept ont cherché pour la dernière fois au tour 13 ou avant, recherche web coupée ou presque : pratique des traders, options et échéances, autres marchés, réfutations, nouvelles imprévues, foule des particuliers, tri des trades par IA (depuis le tour 6). Leur fermeture est la moins solide. Si l'on cherche encore un jour, commencer par eux.

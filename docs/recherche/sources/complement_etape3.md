@@ -9,8 +9,8 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 - Rien n'a été complété de mémoire. Chaque idée renvoie à des sources qu'un chercheur a ouvertes. La colonne « Lu » dit ce qui a vraiment été lu : texte entier, extraits ou résumé seul.
 - Les chiffres sont ceux des auteurs, pas ceux du projet. Aucun n'est un résultat de test ScalpIA. Chaque idée doit être mesurée sur nos ticks.
-- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). 19 sont retirées, il en reste 239. **Échecs** : numérotés de 1 à 1534, en section 4. 13 sont retirés, il en reste 1 521.
-- **« Retiré (D134) »** : la source n'était pas permise (`docs/DECISIONS.md`, D134). Le texte est effacé et ne doit plus servir. Le numéro reste, pour ne pas casser les renvois, et n'est jamais réutilisé. L'adresse reste dans la table des sources, pour qu'une personne puisse lire la page elle-même. Voir « Site qui refuse les robots », section 6.
+- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). 19 sont retirées, il en reste 239. **Échecs** : numérotés de 1 à 1534, en section 4. 19 sont retirés, il en reste 1 515.
+- **« Retiré (D134) » ou « retiré (D136) »** : la source n'était pas permise, ou elle a été lue avec un moyen que le message de limite interdisait (`docs/DECISIONS.md`, D134 et D136). Le texte est effacé et ne doit plus servir. Le numéro reste, pour ne pas casser les renvois, et n'est jamais réutilisé. L'adresse reste dans la table des sources, pour qu'une personne puisse lire la page elle-même. Voir « Site qui refuse les robots », section 6, et la section 7, première passe.
 - **Identifiants de source** : ANGLE-Tx-n, où Tx est le tour. Dans le texte d'une fiche, un renvoi court (« S7 », « T5-2 », « P3 ») désigne la source du même angle et du même tour. Exemple : « S7 » dans une fiche OPTIONS_FLUX du tour 1 veut dire OPTIONS_FLUX-T1-S7. « H1 », « LIQ-1 » et les codes du même genre renvoient aux fichiers déjà au projet.
 - **Contrôle** : un second lecteur a rouvert les sources de chaque idée gardée. Quand il a trouvé une erreur, la fiche donne le texte corrigé. Ses remarques disent aussi ce qui est ajouté par le chercheur et non testé par la source.
 - **Blocs** : A mesures et décision ; B réservoirs d'occasions fréquentes ; C contexte ; D règles à peu de trades par jour ; E témoins négatifs ; F garde-fous. Ce classement est le nôtre, pas celui des sources.
@@ -33,7 +33,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 ## 1) Sources lues
 
-3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Ces nombres comptent les lectures faites ; 64 d'entre elles (47 lignes) sont retirées et ne servent plus (D134). Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
+3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Ces nombres comptent les lectures faites ; 78 d'entre elles (61 lignes) sont retirées et ne servent plus (64 par D134, 14 par D136). Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
 
 
 ### Ouvertures, fermetures et gaps
@@ -2138,14 +2138,14 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | REFUTATIONS-T4-19 | December 2026 triple witching: what really happens on expiry day | Tiziano Brunno | 2026 | https://tradingblog.it/en/triple-witching-december-expiry | statistiques de praticien | Texte entier |
 | REFUTATIONS-T5-5 | Do price gaps get filled? (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/do-price-gaps-get-filled-gap-trading-backtest-nq | test avec témoin | article |
 | REFUTATIONS-T5-6 | IB60 first-hour pullback strategy (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/ib60-first-hour-pullback-strategy-backtest-nq | test | article |
-| REFUTATIONS-T5-7 ; HEURES_CREUSES-T5-3 | Sunday open glitch, ES: no free money | tickstream | 2026 | https://tick-stream.xyz/blog/sunday-open-glitch-es-sp500-no-free-money | réplication | article entier // Texte entier |
-| REFUTATIONS-T5-8 ; HEURES_CREUSES-T5-4 | Sunday open free money glitch (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/sunday-open-free-money-glitch-backtest-nq | test | article // Texte entier |
+| REFUTATIONS-T5-7 ; HEURES_CREUSES-T5-3 | Sunday open glitch, ES: no free money | tickstream | 2026 | https://tick-stream.xyz/blog/sunday-open-glitch-es-sp500-no-free-money | réplication | article entier // retirée (D136) pour HEURES_CREUSES-T5-3 |
+| REFUTATIONS-T5-8 ; HEURES_CREUSES-T5-4 | Sunday open free money glitch (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/sunday-open-free-money-glitch-backtest-nq | test | article // retirée (D136) pour HEURES_CREUSES-T5-4 |
 | REFUTATIONS-T5-9 | Trend pullback on ES: the wick filter costs money | tickstream | 2026 | https://tick-stream.xyz/blog/trend-pullback-es-sp500-the-wick-filter-costs-money | rétractation d'un test | presque entier |
 | REFUTATIONS-T5-10 | Wickless candle strategy (NQ, puis ES) | tickstream | 2026 | https://tick-stream.xyz/blog/wickless-candle-strategy-88-percent-win-rate-backtest | réfutation | NQ entier ; ES (wickless-candle-es-sp500-win-rate-is-the-exit) large extrait |
 | REFUTATIONS-T5-11 | Draw on liquidity tested (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/draw-on-liquidity-tested-nq-backtest | réfutation | article |
 | REFUTATIONS-T5-12 | Previous-day value area strategy (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/previous-day-value-area-strategy-backtest | réfutation | presque entier, fin coupée |
 | REFUTATIONS-T5-13 | HTF bias, LTF entry (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/htf-bias-ltf-entry-multi-timeframe-backtest-nq | réfutation | article |
-| REFUTATIONS-T5-14 ; HEURES_CREUSES-T5-2 | ICT Asian session sweep: 3,000 combinations (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/ict-asian-session-sweep-3000-combinations | réfutation | large extrait // Texte entier ; graphiques non vus |
+| REFUTATIONS-T5-14 ; HEURES_CREUSES-T5-2 | ICT Asian session sweep: 3,000 combinations (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/ict-asian-session-sweep-3000-combinations | réfutation | large extrait // retirée (D136) pour HEURES_CREUSES-T5-2 |
 | REFUTATIONS-T5-15 | Market structure, HTF bias, sweeps (ES) ; daily sweep (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/market-structure-htf-bias-sweeps-liquidity-es-sp500 | réfutation | larges extraits, avec daily-sweep-strategy-backtest-nq |
 | REFUTATIONS-T5-16 | Open location, day shapes, composite profile (ES) | tickstream | 2026 | https://tick-stream.xyz/blog/open-location-day-shapes-composite-profile-es-sp500 | réfutation | large extrait |
 | REFUTATIONS-T5-17 | Key opens and Fibonacci (NQ) | tickstream | 2026 | https://tick-stream.xyz/blog/key-opens-fibonacci-strategy-backtest-nq | réfutation | large extrait |
@@ -2160,7 +2160,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | REFUTATIONS-T5-28 ; VWAP_EXCES-T13-5 ; COTE_VENTE-T13-1 | Dax Short only, 15 minutes | Inertia (ProRealCode) | 2017 | https://www.prorealcode.com/prorealtime-trading-strategies/dax-short-intraday-trading-strategy-timeframe-15-minutes/ | code partagé | texte, code et commentaires ; image des résultats non lue // Début de chaque page (code et texte). Une partie était déjà connue du projet. Aucune règle de retour nouvelle et chiffrée. // texte, code, commentaires et image du rapport de test (l'image n'avait pas été lue par le projet) |
 | REFUTATIONS-T5-29 | Strategy graveyard (corrigé en décembre 2026) | EdgeLab | 2026 | https://edgelabtrading.com/blog/strategy-graveyard/ | réfutations et corrections | presque entier ; page déjà connue, corrections neuves |
 | REFUTATIONS-T5-30 | What is breakout trading? Tested on Nifty | Intraday Lab | non relevé | https://intradaylab.com/blog/breakout-trading-nifty-what-actually-works | article de site, méthode non donnée | presque entier |
-| REFUTATIONS-T6-A | This weird E-mini S&P 500 strategy is simple yet very profitable | Tomas (Breakout Trading Academy) | non relevé | https://breakouttradingacademy.com/this-weird-e-mini-sp-500-strategy-is-simple-yet-very-profitable/ | site commercial | Page entière |
+| REFUTATIONS-T6-A | This weird E-mini S&P 500 strategy is simple yet very profitable | Tomas (Breakout Trading Academy) | non relevé | https://breakouttradingacademy.com/this-weird-e-mini-sp-500-strategy-is-simple-yet-very-profitable/ | site commercial | retirée (D136) |
 | REFUTATIONS-T6-B | This Nasdaq short strategy works | Breakout Trading Academy | 2026 | https://breakouttradingacademy.com/this-nasdaq-short-strategy-works/ | site commercial | Page entière |
 | REFUTATIONS-T6-C | How to build a short opening gap strategy | Breakout Trading Academy | 2026 | https://breakouttradingacademy.com/how-to-build-a-short-opening-gap-strategy/ | site commercial | Page entière |
 | REFUTATIONS-T6-D | I tested 300 Nasdaq time strategies | Breakout Trading Academy | non relevé | https://breakouttradingacademy.com/i-tested-300-nasdaq-time-strategies-i-found-the-1-outlier/ | site commercial | Page entière |
@@ -2186,7 +2186,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | REFUTATIONS-T6-29 | Do stop losses work | RIP Backtest | 2026 | https://ripbacktest.com/posts/do-stop-losses-work/ | synthèse de tests | Résumé et corrections |
 | REFUTATIONS-T6-30 | Nasdaq trading strategies: 36% or 56% winning trades | Unger Academy | non relevé | https://ungeracademy.com/blog/nasdaq-trading-strategies-win-rate | site commercial | Page entière |
 | REFUTATIONS-T6-31 | S&P 500 trading: two strategies averaging over $220 per trade | Unger Academy | non relevé | https://ungeracademy.com/blog/sp-500-trading-220-average-trade | site commercial | Page entière |
-| REFUTATIONS-T6-32 | S&P 500 short strategies as a hedge | Unger Academy | non relevé | https://ungeracademy.com/blog/sp500-short-strategies-hedge | site commercial | Transcription entière |
+| REFUTATIONS-T6-32 | S&P 500 short strategies as a hedge | Unger Academy | non relevé | https://ungeracademy.com/blog/sp500-short-strategies-hedge | site commercial | retirée (D136) |
 | REFUTATIONS-T6-33 | VWAP in trading ; Trading system November 2026 ; S&P 500 futures strategies | Unger Academy | 2026 | https://ungeracademy.com/blog/vwap-in-trading | site commercial | Extraits et pages |
 | REFUTATIONS-T6-34 | EMA VWAP 5-minute scalper ; VWAP breakout pullback | What Doesn't Work | 2026 | https://whatdoesntwork.com/research/ema-vwap-5-minute-scalper/ | test court | Presque toute la première page, fin de la seconde |
 | REFUTATIONS-T6-40 | arXiv 2611.06607, campagnes de recherche de règles et leurs échecs | Zhang | 2026 | https://arxiv.org/abs/2611.06607 | prépublication | Texte entier |
@@ -2247,16 +2247,16 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | HEURES_CREUSES-T4-8 ; NOUVELLES_IMPREVUES-T4-6 | Sauts de prix du Nikkei 225 mini et statistiques américaines (rapport JPX, mars 2025) | Yoshida | 2025 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/um3qrc000000c5wu-att/rerk2503.pdf | étude | Entier, en japonais. // Texte entier en japonais, tableaux compris |
 | HEURES_CREUSES-T4-9 | Avance-retard Nikkei 225 / TOPIX (rapport JPX, mai 2026) | Yoshida | 2026 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/tvdivq00000021s8-att/rerk2605.pdf | étude | Résumé, introduction et premières sections seulement. |
 | HEURES_CREUSES-T4-12 | Pre-Market Data and Overnight Session Analysis | NexusFi | non relevé | https://nexusfi.com/a/data/pre-market-data-overnight-session-analysis | praticien | Long extrait ; rien de neuf. |
-| HEURES_CREUSES-T5-1 | The ES Book Is One Tick Wide 80.95% of the Time | Tickstream | 2026 | https://tick-stream.xyz/blog/when-the-es-book-is-one-tick-wide | mesure de carnet, blog | Texte entier et tableau des 48 demi-heures ; graphiques non vus |
-| HEURES_CREUSES-T5-5 | Midnight Futures, leçons 2 à 9 et 11 (horloge de nuit, Tokyo, Londres, niveaux, montages, heures à éviter, risque) | S. West | 2026 | https://midnightfutures.com/lessons/ | praticien | Leçons 2 à 6 : texte extrait, avec des listes à puces manquantes puis relues en partie. Leçons 7, 8, 9 et 11 : résumé et citations rendus par un outil d'extraction, pas le texte brut |
+| HEURES_CREUSES-T5-1 | The ES Book Is One Tick Wide 80.95% of the Time | Tickstream | 2026 | https://tick-stream.xyz/blog/when-the-es-book-is-one-tick-wide | mesure de carnet, blog | retirée (D136) |
+| HEURES_CREUSES-T5-5 | Midnight Futures, leçons 2 à 9 et 11 (horloge de nuit, Tokyo, Londres, niveaux, montages, heures à éviter, risque) | S. West | 2026 | https://midnightfutures.com/lessons/ | praticien | retirée (D136) |
 | HEURES_CREUSES-T5-6 | Twelve Trades in Sixteen Minutes (soirée du 08/12/2026) | S. West | 2026 | https://midnightfutures.com/2026-12-08-globex-twelve-trades-in-sixteen-minutes/ | journal de trades | Relevé détaillé rendu par un outil d'extraction |
-| HEURES_CREUSES-T5-7 | Historical Sweep + Return to Open Study on 1H Candles [NQ] | Herman Trading | 2025 | https://www.hermantrading.pro/backtest-library/hourly-sweep-return-study-nq | statistique, blog | Texte entier ; graphique par heure (image) non lu |
-| HEURES_CREUSES-T5-8 | NQ London Playbook - Decision Tree (page du site, même étude que T4-4) | Herman Trading | 2025 | https://www.hermantrading.pro/backtest-library/nq-london-session-playbook | statistique, blog | Texte entier ; images non lues |
-| HEURES_CREUSES-T5-9 | Key Opens Are Revisited Less Often Than a Price With No Name | Tickstream | 2026 | https://tick-stream.xyz/blog/key-opens-fibonacci-rejection-blocks-es-sp500 | test avec témoin, blog | Texte entier |
-| HEURES_CREUSES-T5-10 | Midnight open, NQ ES YM | TradingStats | 2026 | https://tradingstats.net/midnight-open-futures-analysis/ | statistique, blog | Texte entier ; images non lues |
-| HEURES_CREUSES-T5-11 | London Breakout Strategy: 2,839 Days, et sa seconde version | TradingStats | 2026 | https://tradingstats.net/london-breakout-strategy/ | statistique, blog | Première page : début, puis des meilleurs contextes au mode d'emploi. Seconde page (intraday-bias-session-analysis) : entière |
-| HEURES_CREUSES-T5-12 | Standard deviation, 12 ans de contrats à terme | TradingStats | 2026 | https://tradingstats.net/standard-deviation-trading-futures/ | statistique, blog | Texte entier |
-| HEURES_CREUSES-T5-13 | Emini S&P Afterhours Behaviour, parties 1 à 4 | Lawrence Chan | non relevé | https://www.daytradingbias.com/?p=34784 | statistique, blog | Partie 1 : résumé rendu par un outil d'extraction. Parties 2 à 4 : début visible seulement, le reste est réservé aux membres |
+| HEURES_CREUSES-T5-7 | Historical Sweep + Return to Open Study on 1H Candles [NQ] | Herman Trading | 2025 | https://www.hermantrading.pro/backtest-library/hourly-sweep-return-study-nq | statistique, blog | retirée (D136) |
+| HEURES_CREUSES-T5-8 | NQ London Playbook - Decision Tree (page du site, même étude que T4-4) | Herman Trading | 2025 | https://www.hermantrading.pro/backtest-library/nq-london-session-playbook | statistique, blog | retirée (D136) |
+| HEURES_CREUSES-T5-9 | Key Opens Are Revisited Less Often Than a Price With No Name | Tickstream | 2026 | https://tick-stream.xyz/blog/key-opens-fibonacci-rejection-blocks-es-sp500 | test avec témoin, blog | retirée (D136) |
+| HEURES_CREUSES-T5-10 | Midnight open, NQ ES YM | TradingStats | 2026 | https://tradingstats.net/midnight-open-futures-analysis/ | statistique, blog | retirée (D136) |
+| HEURES_CREUSES-T5-11 | London Breakout Strategy: 2,839 Days, et sa seconde version | TradingStats | 2026 | https://tradingstats.net/london-breakout-strategy/ | statistique, blog | retirée (D136) |
+| HEURES_CREUSES-T5-12 | Standard deviation, 12 ans de contrats à terme | TradingStats | 2026 | https://tradingstats.net/standard-deviation-trading-futures/ | statistique, blog | retirée (D136) |
+| HEURES_CREUSES-T5-13 | Emini S&P Afterhours Behaviour, parties 1 à 4 | Lawrence Chan | non relevé | https://www.daytradingbias.com/?p=34784 | statistique, blog | retirée (D136) |
 | HEURES_CREUSES-T5-15 | London and Asian range (devises seulement) | LiquidityLevels | 2026 | https://liquiditylevels.com/research/london-asian-range/ | statistique, blog | Relevé rendu par un outil d'extraction |
 | HEURES_CREUSES-T5-16 | Overnight high/low breakout | CE Market Solutions | 2026 | https://cemarketsolutions.com/research/strategies/overnight-high-low-breakout | test, blog | Relevé rendu par un outil d'extraction |
 | HEURES_CREUSES-T5-17 | Overnight high break YM ; Time of day YM | Thinridge | non relevé | https://www.thinridge.io/s/overnight-high-break-ym | test, blog | Deux pages (la seconde : /s/time-of-day-ym), relevé rendu par un outil d'extraction |
@@ -6880,7 +6880,7 @@ Retirée : la page de cette fiche a été trouvée au tour 6 par un chercheur qu
 
 ### Liste complète des échecs, par angle
 
-928 constats pour les tours 1 à 6 : 940 numéros, dont 12 retirés (D134). Un même échec peut revenir sous deux angles : ce nombre n'est donc pas un nombre d'échecs distincts. Chaque ligne finit par ses sources.
+922 constats pour les tours 1 à 6 : 940 numéros, dont 18 retirés (12 par D134, 6 par D136). Un même échec peut revenir sous deux angles : ce nombre n'est donc pas un nombre d'échecs distincts. Chaque ligne finit par ses sources.
 
 
 #### Ouvertures, fermetures et gaps
@@ -7712,7 +7712,7 @@ Retirée : la page de cette fiche a été trouvée au tour 6 par un chercheur qu
 792. Cassures sur Nifty à 67-74 % de succès avec volume et sens de séance : ni gain moyen, ni témoin, ni règle précise. Chiffre à ne pas utiliser. [REFUTATIONS-T5-30]
 793. Vente contre un gap haussier sur NQ, sans choix de jour : s'effondre hors échantillon. Vente en suivi d'un gap baissier : faible même dans l'échantillon. [REFUTATIONS-T6-C]
 794. Suivi à l'achat du gap de nuit classique (minuit à 9:00) sur NQ : presque aucun bon résultat. [REFUTATIONS-T6-K]
-795. Ventes de retour à la moyenne sur ES en M5 depuis 2020 (407 ventes) : pertes régulières sur la période récente, gains surtout en 2022. [REFUTATIONS-T6-32]
+795. retiré (D136) [REFUTATIONS-T6-32]
 796. Balayage puis changement de structure sur NQ : ventes -24 774 $ (374 trades), 4 versions perdantes d'avril 2025 à septembre 2026. 85,8 % des séances balaient un niveau de 09:30 à 11:30. [REFUTATIONS-T6-22]
 797. Repli EMA9/20 avec VWAP en 1 min sur NQ : 21 775 trades, -0,67 $ avant frais, -16,43 $ après. [REFUTATIONS-T6-23]
 798. Repli sur EMA9 et VWAP en M5 et M15 sur NQ : perd des deux côtés, ventes bien pires (-112 007 $ contre -38 007 $ en M5). [REFUTATIONS-T6-28]
@@ -7743,13 +7743,13 @@ Retirée : la page de cette fiche a été trouvée au tour 6 par un chercheur qu
 820. Vendre de 11:00 à 12:00 New York rapporte presque rien avant frais : 0,93 % par an, Sharpe 0,17 sur SPY, 2010-2024. [HEURES_CREUSES-T4-5]
 821. Pas de biais fixe à midi en Europe : sur l'Euro Stoxx 50 (2013-2025, demi-heures), le gain moyen est acquis dès 10:00 et le reste du jour est décrit comme du bruit. [HEURES_CREUSES-T4-10]
 822. L'avance du Nikkei sur TOPIX la nuit se joue dans une fenêtre de 100 microsecondes : hors d'atteinte pour un robot chez un courtier. [HEURES_CREUSES-T4-9]
-823. NQ, 03/2019-02/2026 : contrer le dépassement de la fourchette 18:00-19:00 paraît gagner (+62 261 $, t 1,29), mais 78 % vient de 2022 et le hors échantillon donne +2,70 $ par trade (t 0,06). La vente perd déjà (−12,70 $). Suivre perd aussi (−8 $). Sur 2 392 réglages valides, 40,5 % gagnent ; marche avant −22 598 $ ; le meilleur t (2,29) est égalé par un faux signal dans 18 % des essais. Attendre des clôtures de confirmation change la place du stop, pas le sens. [HEURES_CREUSES-T5-2]
-824. Le sens de 18:00 à 20:00 ne dit rien de la suite. NQ : 48,8 % le dimanche, 49,5 % du lundi au jeudi, vers 09:30. ES : 48,2 % sur 585 dimanches ; suivre perd 49,07 $ par trade frais compris ; contrer perdrait aussi (calculé, environ −10 $). L'entrée dans un trou de prix après 20:00 perd 50,13 $ par trade (t −3,35). [HEURES_CREUSES-T5-3 ; HEURES_CREUSES-T5-4]
-825. Les prix de minuit et de 08:30 New York ne sont pas des aimants. ES 2014-2026, retour en 240 minutes : minuit 94,7 % contre 97,3 % pour une minute au hasard de la même séance ; 08:30 91,1 % contre 97,5 %. Les taux de 66 à 68 % publiés pour minuit n'ont pas de témoin et suivent la distance. Leçon : tout taux de retour doit être comparé à une minute au hasard avec le même temps devant elle. [HEURES_CREUSES-T5-9 ; HEURES_CREUSES-T5-10]
-826. Entrer sur une mèche de rejet ou à une profondeur de repli fixe : ES, 5 minutes, 2014-2026, 23 125 trades à −22,11 $ ; dix profondeurs de repli, toutes entre −26 et −30 $ par trade, frais compris. [HEURES_CREUSES-T5-9]
+823. retiré (D136) [HEURES_CREUSES-T5-2]
+824. retiré (D136) [HEURES_CREUSES-T5-3 ; HEURES_CREUSES-T5-4]
+825. retiré (D136) [HEURES_CREUSES-T5-9 ; HEURES_CREUSES-T5-10]
+826. retiré (D136) [HEURES_CREUSES-T5-9]
 827. Suivre la cassure du haut de nuit : YM, 18,8 ans, 2 193 trades, −49 481 $ net. Le résultat positif annoncé sur NQ (467 trades, +5 821 points) est brut, vient presque tout des achats et tient jusqu'à 15:59. [HEURES_CREUSES-T5-17 ; HEURES_CREUSES-T5-16]
 828. DAX, repli à 61,8 % après cassure du haut ou du bas de la veille entre 09:15 et 12:00, ordre valable jusqu'à 13:59 : achat 327 trades, −1 739 points ; vente 64 trades, −961 points ; 2 points de coût comptés. Seul test trouvé qui touche au midi européen, et il perd. [HEURES_CREUSES-T5-18]
-829. Contrer un écart de 1 écart-type depuis l'ouverture au comptant : après contact, retour en clôture dans 42 à 47 % des cas seulement (NQ, ES, YM, 2014-2026). Le 77 % souvent cité compte les jours où le niveau n'est jamais touché. [HEURES_CREUSES-T5-12]
+829. retiré (D136) [HEURES_CREUSES-T5-12]
 830. Rafale de trades vers 20:00 New York : 12 trades en 16 minutes, −2 067,76 $, alors que le marché allait dans le sens des ventes. Gain moyen 9,90 points, perte moyenne 13,96. Se retourner juste après un stop et vendre tard dans la baisse ont perdu. Une seule soirée, donc une mise en garde, pas une preuve. [HEURES_CREUSES-T5-6]
 831. Tenir toute la nuit : SPY, 1997-2026, +0,0394 % brut par nuit, −0,0006 % après 0,04 % de frais. Achat fixe 09:35-10:30 sur YM : −66 552 $ net sur 4 854 trades. [HEURES_CREUSES-T5-18 ; HEURES_CREUSES-T5-17]
 832. Acheter le DAX chaque soir à 17:30 et sortir à 09:30, stop 200 points. CFD DAX, 30 min, 5 août 2013 au 16 novembre 2021 : 2 137 trades, 50,73 % gagnants, 1,21 € par trade à 1 €/point, rapport gains/pertes 1,04, creux de 3 682 €. Frais non précisés. Marge trop mince pour un spread de nuit. [HEURES_CREUSES-T6-10]
@@ -8821,7 +8821,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 
 ### Sources non lues ou lues trop peu, par angle
 
-1306 notes des chercheurs, dont 505 des tours 7 à 18 et 120 des tours 19 à 23 (1319 avec les 13 notes retirées, D134). Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
+1303 notes des chercheurs, dont 505 des tours 7 à 18 et 120 des tours 19 à 23 (1319 avec les 16 notes retirées : 13 par D134, 3 par D136). Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
 
 
 #### Ouvertures, fermetures et gaps
@@ -9767,12 +9767,12 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 4 : https://www.tradingview.com/script/2lUvbYn4 (FloEdge NAS Bollinger) : page vide à la lecture, règles et heures inconnues.
 - Tour 4 : Rapport JPX de février 2025 : début lu seulement, inutile.
 - Tour 4 : Images de l'arbre de Londres (T4-4) et codes des scripts T4-6 et T4-7 : non lus.
-- Tour 5 : Emini S&P Afterhours, parties 2 à 4 (daytradingbias.com ?p=34912, ?p=35341, ?p=62875) : résultats réservés aux membres.
+- Tour 5 : retiré (D136).
 - Tour 5 : Sharma et Subhash 2012, « Daytime vs. Overnight Trading in Equity Index Futures Markets » : lecture refusée par le site ; résumé vu en extrait seulement.
 - Tour 5 : QuantifiedStrategies, page DAX : contrôle anti-robot, non contourné.
 - Tour 5 : Blog Unger Academy : page vide à la lecture.
-- Tour 5 : PropLedger et Tradeselecter : extraits seulement, généralités sans mesure.
-- Tour 5 : Graphique par heure de l'étude Herman Trading : image non lue, ce serait la pièce la plus utile.
+- Tour 5 : retiré (D136).
+- Tour 5 : retiré (D136).
 - Tour 5 : ProRealCode, fil « Monday in Dax40 » : vu dans une liste seulement.
 - Tour 6 : Images des tests WH SelfInvest : accès refusé (403).
 - Tour 6 : Livre de John F. Carter, Mastering the Trade : payant, connu seulement par le résumé du courtier.
@@ -10245,7 +10245,7 @@ La recherche a eu trois temps : tours 1 à 6, tours 7 à 18, puis une reprise, t
 
 « Sources notées » compte chaque lecture notée par un chercheur. Une même adresse peut donc revenir.
 
-**Retrait après coup (D134).** Les tableaux de cette section disent ce que la recherche a fait. Ils ne sont pas changés. Ensuite, 18 des 219 fiches de la première passe ont été retirées : 8 du tour 3, 9 du tour 5 et 1 du tour 6 ; et 1 des 37 de la seconde passe (N233, tour 8). Il reste donc 201 + 36 + 2 = **239 fiches**. 64 des lectures notées ne servent plus.
+**Retrait après coup (D134).** Les tableaux de cette section disent ce que la recherche a fait. Ils ne sont pas changés. Ensuite, 18 des 219 fiches de la première passe ont été retirées : 8 du tour 3, 9 du tour 5 et 1 du tour 6 ; et 1 des 37 de la seconde passe (N233, tour 8). Il reste donc 201 + 36 + 2 = **239 fiches**. 78 des lectures notées ne servent plus : 64 par D134, 14 par D136.
 
 ### Première passe, tours 1 à 6
 
@@ -10285,6 +10285,7 @@ Idées gardées par angle et par tour (« – » : angle pas encore ouvert) :
 - **Quatre angles ajoutés au tour 3** après une relecture critique : heures creuses, nouvelles imprévues, foule des particuliers, motifs trouvés par la machine.
 - **Moteurs de recherche coupés** : à partir du tour 4 surtout, un moteur n'avait plus de crédits et la limite commune de 200 recherches web a été atteinte. Plusieurs angles n'ont pas fait les douze requêtes demandées aux tours 4, 5 et 6. La suite s'est faite dans une base d'articles et dans les sommaires de sites déjà connus.
 - **Écart signalé, et ce qui a été fait** : au tour 6, le chercheur de l'angle « heures, calendrier » a continué avec un autre moteur alors que le message de limite demandait de ne pas le faire. Ses cinq sources (SAISONNALITE_REGIMES-T6-1 à T6-5) viennent de là. Elles sont retirées, avec la fiche qui en dépendait, N108, et les échecs 392 à 397 (décision D134). La page de SAISONNALITE_REGIMES-T6-1 avait déjà été lue au tour 1 par deux autres angles, sans rapport avec ce message de limite : ces deux lectures restent permises, avec les échecs 532, 538 et 668 qui les citent. **Cinq autres sources suivent la même règle** : SAISONNALITE_REGIMES-T8-1 et T10-1 à T10-4. Le journal de ce chercheur montre que leurs pages ont été trouvées par ces recherches faites après le message, puis elles ont été lues aux tours 8 et 10. Elles sont retirées, avec la fiche N233 et l'échec 1167.
+- **Même écart, avec un lecteur tiers (décision D136)** : le message de limite interdisait aussi d'ouvrir des pages par un lecteur tiers. Deux chercheurs l'ont fait après l'avoir reçu : « heures creuses » au tour 5 (20 pages rendues) et « réfutations » au tour 6 (2 pages). Sont retirés : 14 sources (HEURES_CREUSES-T5-1 à T5-5 et T5-7 à T5-13, REFUTATIONS-T6-A et T6-32), les échecs 795, 823 à 826 et 829, et 3 notes. Aucune fiche n'en dépendait. D'autres chercheurs ont noté certaines de ces pages après les avoir ouvertes en direct sur le site, et ces lectures-là restent. Avant leur propre message de limite : COTE_VENTE-T17-3 et T17-5. Après ce message, qui ne parle pas d'une lecture directe : REFUTATIONS-T5-7, T5-8 et T5-14 (avec la fiche N183 et les échecs 778 et 783), PRATIQUE-T6-18, PRATIQUE-T8-3 et COTE_VENTE-T17-6.
 
 ### Seconde passe, tours 7 à 18
 
@@ -10341,7 +10342,7 @@ L'angle « Tri des trades par IA » n'a pas eu de chercheur dans cette passe.
 - **Un tour sans idée ne prouve pas l'épuisement.** Deux moteurs ont refusé presque toutes les requêtes, faute de crédits ou de forfait. La limite commune de 200 recherches web a été atteinte pendant le tour 7 et a bloqué les tours 8 à 13. La base d'articles était elle aussi à son quota par moments, surtout aux tours 9 à 13. La consigne de douze requêtes utiles n'y est presque jamais tenue. Les chercheurs ont lu des pages à adresse connue et des sommaires de sites. Beaucoup d'angles se sont donc fermés sans vraie recherche.
 - **Les tours 14 à 16 ont eu une recherche web qui marchait.** Au tour 16, seize angles ont été repris : 30 idées proposées, 7 gardées. C'est le tour le plus instructif sur les trous : heures creuses, règles par indice, avance entre marchés et zone de bruit ont cherché en plusieurs langues, sans combler les manques.
 - **Aux tours 17 et 18**, la nouvelle limite commune de recherches web a été atteinte pendant le tour 17 et a bloqué tout le tour 18.
-- **Aucune limite contournée**, d'après les notes des chercheurs. Les accès refusés et les textes payants n'ont pas été forcés. Après le message de quota de la recherche web, certains chercheurs se sont arrêtés. D'autres ont continué dans la base d'articles savants ou en ouvrant des adresses déjà connues. C'est noté dans leurs comptes rendus.
+- **Aucune limite contournée**, d'après les notes des chercheurs. Les accès refusés et les textes payants n'ont pas été forcés. Après le message de quota de la recherche web, certains chercheurs se sont arrêtés. D'autres ont continué dans la base d'articles savants ou en ouvrant des adresses déjà connues. C'est noté dans leurs comptes rendus. Le balayage de tous les journaux (D136) le confirme : dans cette passe, après ce message, aucun autre moteur web et aucun lecteur tiers n'a rendu de page, la base d'articles mise à part. Trois chercheurs ont encore essayé un autre moteur (tours 9, 13 et 18) : réponse vide ou refus. Trois ont aussi cherché des articles dans un catalogue de modèles et de données (« gros ordres », tour 9 ; « fabrication du prix », tours 9 et 13 ; « marché calme », tour 13) : ces recherches ont répondu et sont comptées ici avec la base d'articles. Aucune source nouvelle n'en vient.
 - **La qualité baisse.** Sur 37 idées, 7 avaient une erreur dans les faits annoncés. Beaucoup viennent d'actions, de devises ou d'un seul vendeur. Aucune n'est un scalping de quelques minutes gagnant sur un CFD d'indice, net de frais et hors échantillon.
 
 ### Reprise, tours 19 à 23

@@ -10,7 +10,8 @@ et cout des lignes existantes) ; gain et cout suivent les regles de rangement.
 Format 2 : la cle « retirees » nomme les fiches et les hypotheses retirees par une decision (source non permise). Un identifiant retire ne
 revient nulle part : ni hypothese, ni ligne d'IDEES.md, ni texte du catalogue ; la fiche retiree est vide et marquee ici et dans le
 complement. La liste exacte des retraits et le nombre de variables sont ecrits dans ce script : en oter un du catalogue se voit. Les echecs
-et les sources retires gardent leur marque dans le complement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+et les sources retires gardent dans le complement la marque de leur decision (D134 ou D136). Affiche ensuite les comptes. Aucune donnee de
+marche n'est lue.
 """
 from __future__ import annotations
 
@@ -58,11 +59,16 @@ FICHES_RETIREES = {f"N{n:03d}" for n in (11, 12, 13, 14, 16, 17, 18, 21, 22, 23,
 HYPOTHESES_RETIREES = {
     "OUV-8", "OUV-16", "GAP-4", "EXT-20", "EXT-22", "AVR-5", "AVR-7", "AVR-8", "AVR-9", "AVR-10", "AVR-11", "AVR-12", "NEG-12", "ANN-5",
     "ANN-6", "ANN-7", "ANN-8", "ANN-9", "ANN-10", "ANN-25", "ANN-26", "REG-14"}
-ECHECS_RETIRES = {34, 35, 41, *range(392, 398), 455, 456, 457, 1167}
-SOURCES_RETIREES = {f"{prefixe}-{n}" for prefixe, numeros in {
+# {numero ou identifiant: decision ecrite dans sa marque}. D136 : pages ouvertes par un lecteur tiers apres un message de limite ; aucune fiche.
+ECHECS_RETIRES = {n: DECISION for n in (34, 35, 41, *range(392, 398), 455, 456, 457, 1167)} | {
+    n: "D136" for n in (795, *range(823, 827), 829)}
+SOURCES_RETIREES = {f"{prefixe}-{n}": DECISION for prefixe, numeros in {
     "FABRICATION_PRIX-T16": [13], "OUVERTURES-T3": [*range(1, 13), 31], "OUVERTURES-T5": range(3, 16), "OUVERTURES-T6": [38],
     "OUVERTURES-T17": [10], "PRATIQUE-T3": [3], "PRATIQUE-T5": [*range(1, 15), 18, 22], "VWAP_EXCES-T3": [1, *range(3, 9), 15],
-    "SAISONNALITE_REGIMES-T6": range(1, 6), "SAISONNALITE_REGIMES-T8": [1], "SAISONNALITE_REGIMES-T10": range(1, 5)}.items() for n in numeros}
+    "SAISONNALITE_REGIMES-T6": range(1, 6), "SAISONNALITE_REGIMES-T8": [1], "SAISONNALITE_REGIMES-T10": range(1, 5)}.items() for n in numeros} | {
+    f"{prefixe}-{n}": "D136" for prefixe, numeros in {
+        "HEURES_CREUSES-T5": [*range(1, 6), *range(7, 14)], "REFUTATIONS-T6": ["A", 32]}.items() for n in numeros}
+NOTES_RETIREES = {DECISION: 13, "D136": 3}             # notes de la section 6 qui ne sont plus que « - Tour n : retiré (…). »
 SITE_REFUSE = "sywbdt.substack.com"                   # son robots.txt refuse les robots : aucune ligne de source sans la marque
 NOMBRE_VARIABLES = 638                                # a changer ici quand une variable entre au catalogue ou en sort
 LIGNE_RETRAIT = f"Lignes retirées ({DECISION}) : "      # sous le tableau d'IDEES.md, ecrite par ecrire_idees.py
@@ -91,38 +97,72 @@ def textes_du_complement(texte: str) -> dict[str, tuple[str, list[str]]]:
     return s
 
 
+def comptes_du_complement(texte: str) -> list[str]:
+    """Notes retirees (section 6), et comptes que le complement ecrit en toutes lettres : ils doivent etre ceux du fichier."""
+    fautes = []
+    m = re.search(r"^### Sources non lues.*?(?=^## 7\))", texte, re.M | re.S)
+    notes = re.findall(r"^- Tour \d+ : (.*)$", m.group(0), re.M) if m else []
+    for decision, n in NOTES_RETIREES.items():
+        vues = sum(x == f"retiré ({decision})." for x in notes)
+        if vues != n:
+            fautes.append(f"notes retirees : {vues} marques « retiré ({decision}) » en section 6, {n} attendues")
+
+    m = re.search(r"^### Liste complète des échecs.*?(?=^## 5\))", texte, re.M | re.S)
+    echecs = [int(n) for n in re.findall(r"^(\d+)\. ", m.group(0), re.M)] if m else []
+
+    def par(valeurs):
+        c = Counter(valeurs)
+        return f"{c[DECISION]} par {DECISION}, {c['D136']} par D136"
+
+    retirees, lectures, debut = sum(NOTES_RETIREES.values()), len(SOURCES_RETIREES), [n for n in echecs if n <= 940]
+    lignes = sum(l.startswith("| ") and "retirée (D13" in l.split("|")[-2] for l in texte.splitlines())
+    ote = [d for n, d in ECHECS_RETIRES.items() if n <= 940]
+    for attendu in (
+            f"{len(ECHECS_RETIRES)} sont retirés, il en reste {f'{len(echecs) - len(ECHECS_RETIRES):,}'.replace(',', ' ')}.",
+            f"{len(debut) - len(ote)} constats pour les tours 1 à 6 : {len(debut)} numéros, dont {len(ote)} retirés ({par(ote)}).",
+            f"{len(notes) - retirees} notes des chercheurs,",
+            f"({len(notes)} avec les {retirees} notes retirées : {par(Counter(NOTES_RETIREES).elements())})",
+            f"{lectures} d'entre elles ({lignes} lignes) sont retirées et ne servent plus ({par(SOURCES_RETIREES.values())}).",
+            f"{lectures} des lectures notées ne servent plus : {par(SOURCES_RETIREES.values())}."):
+        if attendu not in texte:
+            fautes.append(f"compte ecrit dans le complement : « {attendu} » attendu, absent")
+    return fautes
+
+
 def retraits_du_complement(texte: str) -> list[str]:
     """Les fautes de la table des sources (section 1) et des echecs (section 4) : la marque du retrait doit y etre, et le texte non."""
     fautes, vues, echecs = [], set(), {}
-    source = re.compile(r"[A-Z][A-Z_]+-T\d+-[A-Z]*\d+")
+    source = re.compile(r"[A-Z][A-Z_]+-T\d+-(?:[A-Z]*\d+|[A-Z]\b)")
     for l in texte.splitlines():
         if l.startswith("| ") and source.match(l[2:]):
             c = [x.strip() for x in l.strip().strip("|").split("|")]
             ids = set(c[0].split(" ; "))
-            retirees = ids & SOURCES_RETIREES
+            retirees = ids & SOURCES_RETIREES.keys()
             vues |= retirees
-            if ids == retirees and c[-1] != f"retirée ({DECISION})":
-                fautes.append(f"source {c[0]} : retiree, mais sans la seule marque « retirée ({DECISION}) »")
+            if ids == retirees and c[-1] not in {f"retirée ({SOURCES_RETIREES[i]})" for i in ids}:
+                fautes.append(f"source {c[0]} : retiree, mais sans la seule marque « retirée ({SOURCES_RETIREES[min(ids)]}) »")
             for i in sorted(retirees) if ids != retirees else []:    # ligne melee : la marque nomme la lecture retiree
-                if f"retirée ({DECISION}) pour {i}" not in c[-1]:
+                if f"retirée ({SOURCES_RETIREES[i]}) pour {i}" not in c[-1].split(" // "):
                     fautes.append(f"source {i} : retiree, sans sa marque dans une ligne qui garde d'autres lectures")
+            if retirees and ids != retirees and len(c[-1].split(" // ")) != len(ids):
+                fautes.append(f"source {c[0]} : {len(ids)} lectures, une partie de texte pour chacune attendue")
             if SITE_REFUSE in l and not retirees:
                 fautes.append(f"source {c[0]} : site qui refuse les robots, absente des sources retirees")
         elif l.startswith("- **Sources** :"):
-            for i in sorted(set(source.findall(l)) & SOURCES_RETIREES):
+            for i in sorted(set(source.findall(l)) & SOURCES_RETIREES.keys()):
                 fautes.append(f"source {i} : retiree, citee par une fiche en place")
         elif m := re.match(r"(\d+)\. (.*?)(?: \[([^\[\]]*)\])?$", l):
             if m[3] and source.match(m[3]):
                 n, sources = int(m[1]), set(m[3].split(" ; "))
                 echecs[n] = m[2]
-                if n not in ECHECS_RETIRES and sources & SOURCES_RETIREES:
-                    fautes.append(f"echec {n} : cite une source retiree ({', '.join(sorted(sources & SOURCES_RETIREES))})")
-    for i in sorted(SOURCES_RETIREES - vues):
+                if n not in ECHECS_RETIRES and sources & SOURCES_RETIREES.keys():
+                    fautes.append(f"echec {n} : cite une source retiree ({', '.join(sorted(sources & SOURCES_RETIREES.keys()))})")
+    for i in sorted(SOURCES_RETIREES.keys() - vues):
         fautes.append(f"source {i} : retiree, absente de la table des sources (l'adresse doit rester)")
-    for n in sorted(ECHECS_RETIRES):
-        if echecs.get(n) != f"retiré ({DECISION})":
-            fautes.append(f"echec {n} : retire, mais son texte n'est pas la seule marque « retiré ({DECISION}) »")
-    return fautes
+    for n, decision in sorted(ECHECS_RETIRES.items()):
+        if echecs.get(n) != f"retiré ({decision})":
+            fautes.append(f"echec {n} : retire, mais son texte n'est pas la seule marque « retiré ({decision}) »")
+    return fautes + comptes_du_complement(texte)
 
 
 def ligne_retrait(cat: dict) -> str:
@@ -384,6 +424,10 @@ def comptes(cat: dict) -> str:
          f"variables : {len(cat['variables'])}, dont dans la table "
          f"{sum(v['dans_la_table'] is not None for v in cat['variables'])}, avec une primitive existante seulement "
          f"{sum(v['dans_la_table'] is None and v['primitive_existante'] for v in cat['variables'])}"]
+
+    par = " et ".join(f"{sum(x == d for x in ECHECS_RETIRES.values())} echecs, {sum(x == d for x in SOURCES_RETIREES.values())} sources ({d})"
+                      for d in sorted(set(ECHECS_RETIRES.values())))
+    s.append(f"retires du complement : {par}")
 
     def bloc(titre, compte, ordre):
         s.append(f"\n{titre}")
