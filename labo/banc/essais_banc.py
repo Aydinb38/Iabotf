@@ -435,6 +435,9 @@ def essai_pieces() -> None:
     pieces.faire(c0, "banc")
     g = pieces.faire(c0, "generateur")
     dire("aucun réglage retenu : liste vide, générateur vide, pas de panne", g["decisions"] == 0 and g["memes_decisions_au_bit_pres"] and g["meme_liste_d_ordres"])
+    x = pieces.faire(c0, "voisins")
+    dire("ses réglages n'ont aucun effet : ils sont tous nommés, la pièce est faite", x["voisins"] == 0 and len(x["reglages_sans_effet"]) == 4 and "risque" in x["reglages_sans_effet"], x)
+    pieces.faire(c0, "stabilite")
     tout = pieces.config_du_champion(c, True)
     dire("configuration sans aucun chiffre caché", not [k for k, y in stabilite.reglages_chiffres(tout, etape2.RACINE)[0].items() if y != y], len(tout["modele"]))
 

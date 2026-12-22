@@ -224,7 +224,7 @@ def faire_voisins(c: Champion, apprentissage: bool) -> dict:
         if all(x["etiquette"] in pareil for x in lignes if x["parametre"] == nom):
             groupe, _, cle = nom.partition(".")
             sans_effet.append(nom)
-            del config[groupe][cle]
+            del (config[groupe] if cle else config)[cle or groupe]
     dossier = c.dossier / "voisins"
     shutil.rmtree(dossier, ignore_errors=True)
     dossier.mkdir(parents=True)
