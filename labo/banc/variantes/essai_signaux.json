@@ -1,0 +1,33 @@
+{
+ "nom": "essai_signaux",
+ "famille": "mise au point",
+ "genre": "signaux",
+ "description": "variante de mise au point du code (protocole essai seulement)",
+ "trades": [
+  [
+   2.0,
+   2.0,
+   600
+  ],
+  [
+   4.0,
+   4.0,
+   1800
+  ],
+  [
+   8.0,
+   8.0,
+   7200
+  ]
+ ],
+ "filtres": [
+  "toutes_heures",
+  "seance_principale",
+  "hors_seance"
+ ],
+ "selection": {
+  "critere": "moyenne",
+  "min_trades": 20
+ },
+ "risque": 0.005
+}

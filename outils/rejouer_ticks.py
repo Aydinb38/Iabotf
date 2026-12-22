@@ -28,6 +28,7 @@ Code retour : 0 si le champion tient au tick, 1 sinon.
 from __future__ import annotations
 
 import argparse
+import datetime as _dt
 import hashlib
 import heapq
 import json
@@ -48,6 +49,7 @@ from outils import scelle, score  # noqa: E402
 PART_GARDEE = 0.50          # le score exact doit garder au moins la moitié du score du moteur rapide
 TOLERANCE_PRIX = 1e-9       # pour reconnaître la liste d'ordres du champion
 SEUIL_PIC = 0.003           # même filtre des ticks aberrants que la couche d'une seconde et outils/verif_moteur.py
+JOURS_DE_SUITE = 4          # jours du mois suivant lus pour finir les positions prises dans les dernières heures du mois
 MOTIFS_TICKS = {1: "objectif", 2: "stop", 4: "temps", 5: "fin_seance", 6: "ouvert"}
 CHAMPS_COMPARES = ("t_dec", "sens", "t_entree", "t_sortie", "prix_entree", "prix_sortie", "fraction", "sl_initial")
 
@@ -100,67 +102,137 @@ def _lire_mois(sym: str, y: int, m: int, motif: str, regard) -> tuple[np.ndarray
     return t[g], 0.5 * (bid[g] + ask[g])
 
 
-def rejouer_au_tick(sym: str, m: dict, o: dict, debut_s: int, fin_s: int, latence_ms: int, dist_min: float,
-                    motif: str, regard=None) -> tuple[dict, dict]:
-    """Rejoue les ordres `o` tick par tick. Rend (résultat au format du moteur rapide, renseignements).
+def _blocs(debut: str, fin: str) -> list[dict]:
+    """Découpe [debut, fin) en blocs d'un mois civil. Les décisions de [d, f) (secondes) d'un bloc sont jouées sur le
+    marché [iso_a, iso_b) : le mois et les premiers jours du mois suivant (pour finir les positions prises dans les
+    dernières heures du mois), jamais au-delà de la période jugée."""
+    d_s, f_s = acces._s(debut), acces._s(fin)
+    jour_d, jour_f = _dt.date.fromisoformat(debut), _dt.date.fromisoformat(fin)
+    blocs = []
+    for (y, mo) in acces._mois_entre(d_s, f_s):
+        suivant = _dt.date(y + (mo == 12), mo % 12 + 1, 1)
+        d_mois, f_mois = acces._minuit(f"{y:04d}-{mo:02d}-01"), acces._minuit(suivant.isoformat())
+        iso_a = max(_dt.date(y, mo, 1), jour_d)
+        iso_b = min(suivant + _dt.timedelta(days=JOURS_DE_SUITE), jour_f)
+        blocs.append({"y": y, "mo": mo, "d": max(d_mois, d_s), "f": min(f_mois, f_s), "f_mois": f_mois,
+                      "iso_a": iso_a.isoformat(), "iso_b": iso_b.isoformat()})
+    return blocs
 
-    Les ticks sont lus mois par mois (seuls les mois qui ont des décisions) et coupés à [debut_s, fin_s) : comme dans
-    le moteur rapide, une position encore ouverte à la fin de la période est une position laissée ouverte."""
-    n = o["t_dec"].shape[0]
-    res = {"etat": np.zeros(n, np.int8), "t_entree": np.zeros(n, np.int64), "prix_entree": np.zeros(n),
-           "t_sortie": np.zeros(n, np.int64), "prix_sortie": np.zeros(n), "prix_ref": np.zeros(n), "demi_entree": np.zeros(n)}
-    infos = {"mois_rejoues": [], "ticks_lus": 0, "mois_sans_ticks": []}
-    jour = 86400
-    garde: dict = {}                      # le dernier « mois suivant » lu, pour ne pas le relire au tour d'après
+
+def _rejouer_bloc(sym: str, m: dict, o: dict, bloc: dict, debut_s: int, fin_s: int, latence_ms: int, dist_min: float,
+                  motif: str, regard, garde: dict):
+    """Rejoue tick par tick les ordres `o` d'un bloc (un mois civil) sur le marché `m`, qui doit couvrir ce mois et
+    les jours de suite. Rend (résultat au format du moteur rapide, nombre de ticks lus), ou (None, 0) sans ticks."""
+    y, mo = bloc["y"], bloc["mo"]
 
     def lire(y_, m_):
         if (y_, m_) not in garde:
-            garde.clear()
+            garde.clear()                 # un seul mois gardé : le « mois suivant » d'un bloc est le mois du bloc d'après
             garde[(y_, m_)] = _lire_mois(sym, y_, m_, motif, regard)
         return garde[(y_, m_)]
 
+    try:
+        t, mid = lire(y, mo)
+    except FileNotFoundError:
+        return None, 0
+    # les premiers jours du mois suivant, pour finir les positions prises dans les dernières heures du mois
+    if bloc["f_mois"] < fin_s:
+        y2, m2 = (y + 1, 1) if mo == 12 else (y, mo + 1)
+        try:
+            t2, mid2 = lire(y2, m2)
+            k = int(np.searchsorted(t2, (bloc["f_mois"] + JOURS_DE_SUITE * 86400) * 1000))
+            t, mid = np.concatenate([t, t2[:k]]), np.concatenate([mid, mid2[:k]])
+        except (FileNotFoundError, scelle.AccesScelleRefuse, scelle.AccesControleRefuse):
+            pass
+    a, b = np.searchsorted(t, debut_s * 1000, side="left"), np.searchsorted(t, fin_s * 1000, side="left")
+    t, mid = t[a:b], mid[a:b]
+    if t.shape[0] == 0:
+        return None, 0
+    # demi-spread du compte visé à chaque tick : celui de sa seconde dans le marché du laboratoire
+    sec_t = t // 1000
+    idx = np.minimum(np.searchsorted(m["sec"], sec_t), m["sec"].shape[0] - 1)
+    exact = m["sec"][idx] == sec_t
+    idx[~exact] = np.maximum(idx[~exact] - 1, 0)
+    demi_t = np.ascontiguousarray(m["demi"][idx], dtype=np.float64)
+    r = moteur_ticks.simuler_ticks(t, mid, demi_t, o, latence_ms=latence_ms, dist_min=dist_min)
+    ie = np.maximum(np.searchsorted(t, r["t_entree_ms"], side="right") - 1, 0)      # tick d'exécution de l'entrée
+    return {"etat": r["etat"], "t_entree": r["t_entree_ms"] // 1000, "t_sortie": r["t_sortie_ms"] // 1000,
+            "prix_entree": r["prix_entree"], "prix_sortie": r["prix_sortie"], "prix_ref": r["prix_ref"],
+            "demi_entree": np.where(r["etat"] > 0, demi_t[ie], 0.0)}, int(t.shape[0])
+
+
+def _resultat_vide(n: int) -> dict:
+    return {"etat": np.zeros(n, np.int8), "t_entree": np.zeros(n, np.int64), "prix_entree": np.zeros(n),
+            "t_sortie": np.zeros(n, np.int64), "prix_sortie": np.zeros(n), "prix_ref": np.zeros(n), "demi_entree": np.zeros(n)}
+
+
+def rejouer_au_tick(sym: str, m: dict, o: dict, debut_s: int, fin_s: int, latence_ms: int, dist_min: float,
+                    motif: str, regard=None) -> tuple[dict, dict]:
+    """Rejoue les ordres `o` tick par tick sur un marché `m` qui couvre toute la période. Rend (résultat au format du
+    moteur rapide, renseignements).
+
+    Les ticks sont lus mois par mois (seuls les mois qui ont des décisions) et coupés à [debut_s, fin_s) : comme dans
+    le moteur rapide, une position encore ouverte à la fin de la période est une position laissée ouverte."""
+    res = _resultat_vide(o["t_dec"].shape[0])
+    infos = {"mois_rejoues": [], "ticks_lus": 0, "mois_sans_ticks": []}
+    garde: dict = {}
     for (y, mo) in acces._mois_entre(debut_s, fin_s):
         d_mois = acces._minuit(f"{y:04d}-{mo:02d}-01")
         f_mois = acces._minuit(f"{y + (mo == 12):04d}-{mo % 12 + 1:02d}-01")
         sel = np.where((o["t_dec"] >= max(d_mois, debut_s)) & (o["t_dec"] < min(f_mois, fin_s)))[0]
         if sel.shape[0] == 0:
             continue
-        try:
-            t, mid = lire(y, mo)
-        except FileNotFoundError:
+        r, lus = _rejouer_bloc(sym, m, {k: v[sel] for k, v in o.items()}, {"y": y, "mo": mo, "f_mois": f_mois},
+                               debut_s, fin_s, latence_ms, dist_min, motif, regard, garde)
+        if r is None:
             infos["mois_sans_ticks"].append(f"{y:04d}-{mo:02d}")
             continue
-        # les premiers jours du mois suivant, pour finir les positions prises dans les dernières heures du mois
-        if f_mois < fin_s:
-            y2, m2 = (y + 1, 1) if mo == 12 else (y, mo + 1)
-            try:
-                t2, mid2 = lire(y2, m2)
-                k = int(np.searchsorted(t2, (f_mois + 4 * jour) * 1000))
-                t, mid = np.concatenate([t, t2[:k]]), np.concatenate([mid, mid2[:k]])
-            except (FileNotFoundError, scelle.AccesScelleRefuse, scelle.AccesControleRefuse):
-                pass
-        a, b = np.searchsorted(t, debut_s * 1000, side="left"), np.searchsorted(t, fin_s * 1000, side="left")
-        t, mid = t[a:b], mid[a:b]
-        if t.shape[0] == 0:
-            infos["mois_sans_ticks"].append(f"{y:04d}-{mo:02d}")
-            continue
-        # demi-spread du compte visé à chaque tick : celui de sa seconde dans le marché du laboratoire
-        sec_t = t // 1000
-        idx = np.minimum(np.searchsorted(m["sec"], sec_t), m["sec"].shape[0] - 1)
-        exact = m["sec"][idx] == sec_t
-        idx[~exact] = np.maximum(idx[~exact] - 1, 0)
-        demi_t = np.ascontiguousarray(m["demi"][idx], dtype=np.float64)
-        r = moteur_ticks.simuler_ticks(t, mid, demi_t, {k: v[sel] for k, v in o.items()}, latence_ms=latence_ms, dist_min=dist_min)
-        ie = np.maximum(np.searchsorted(t, r["t_entree_ms"], side="right") - 1, 0)      # tick d'exécution de l'entrée
-        res["etat"][sel] = r["etat"]
-        res["t_entree"][sel] = r["t_entree_ms"] // 1000
-        res["t_sortie"][sel] = r["t_sortie_ms"] // 1000
-        for k in ("prix_entree", "prix_sortie", "prix_ref"):
+        for k in res:
             res[k][sel] = r[k]
-        res["demi_entree"][sel] = np.where(r["etat"] > 0, demi_t[ie], 0.0)
         infos["mois_rejoues"].append(f"{y:04d}-{mo:02d}")
-        infos["ticks_lus"] += int(t.shape[0])
+        infos["ticks_lus"] += lus
     return res, infos
+
+
+def rejouer_par_mois(symbole: str, debut: str, fin: str, o: dict, *, scenario: str = "base", latence_ms: int | None = None,
+                     motif: str = "rejeu au tick", regard_controle: tuple | None = None) -> tuple[dict, dict, dict, dict]:
+    """Rejoue les décisions `o` de [debut, fin) dans les deux moteurs, mois par mois (mémoire bornée).
+
+    Rend (ordres complétés de leur heure limite, résultat du moteur rapide, résultat du moteur exact au tick,
+    renseignements). Le marché d'un instant ne dépend pas de la période lue (ancrage mensuel de labo/marche.py) :
+    le résultat est exactement celui d'une lecture du marché en une seule fois (piège D27)."""
+    pm = marche.parametres_moteur()
+    latence = int(marche.config()["latence_reference_ms"]) if latence_ms is None else int(latence_ms)
+    o = dict(o)
+    n = o["t_dec"].shape[0]
+    d_s, f_s = acces._s(debut), acces._s(fin)
+    limite_donnee = "t_limite" in o
+    if not limite_donnee:
+        o["t_limite"] = np.full(n, -1, np.int64)
+    r1, r0 = _resultat_vide(n), _resultat_vide(n)
+    infos = {"mois_rejoues": [], "ticks_lus": 0, "mois_sans_ticks": []}
+    garde: dict = {}
+    for bloc in _blocs(debut, fin):
+        sel = np.where((o["t_dec"] >= bloc["d"]) & (o["t_dec"] < bloc["f"]))[0]
+        if sel.shape[0] == 0:
+            continue
+        m = marche.charger(symbole, bloc["iso_a"], bloc["iso_b"], scenario=scenario, motif=motif, regard_controle=regard_controle)
+        if not limite_donnee:
+            o["t_limite"][sel] = marche.limites(m, o["t_dec"][sel], symbole)["t_limite"]
+        o_b = {k: v[sel] for k, v in o.items()}
+        r = moteur.simuler(m, o_b, **pm)
+        for k in r1:
+            r1[k][sel] = r[k]
+        r, lus = _rejouer_bloc(symbole, m, o_b, bloc, d_s, f_s, latence, pm["dist_min"], motif, regard_controle, garde)
+        nom = f"{bloc['y']:04d}-{bloc['mo']:02d}"
+        if r is None:
+            infos["mois_sans_ticks"].append(nom)
+            continue
+        for k in r0:
+            r0[k][sel] = r[k]
+        infos["mois_rejoues"].append(nom)
+        infos["ticks_lus"] += lus
+    return o, r1, r0, infos
 
 
 def une_position_a_la_fois(t_dec: np.ndarray, t_sortie: np.ndarray, execute: np.ndarray, max_positions: int = 1) -> np.ndarray:
@@ -207,18 +279,16 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     debut, fin = min(a for a, _ in periodes), max(b for _, b in periodes)
     per = periodes if len(periodes) > 1 else periodes[0]
     motif = "rejeu au tick du champion"
-    m = marche.charger(symbole, debut, fin, scenario=scenario, motif=motif, regard_controle=regard_controle)
     pm = marche.parametres_moteur()
     latence = int(marche.config()["latence_reference_ms"]) if latence_ms is None else int(latence_ms)
-    o = dict(o)
-    if "t_limite" not in o:
-        o["t_limite"] = marche.limites(m, o["t_dec"], symbole)["t_limite"]
-    # 1. le moteur rapide, rejoué par le juge : ce doit être la liste du champion
-    r1 = moteur.simuler(m, o, **pm)
+    d_s, f_s = acces._s(debut), acces._s(fin)
+    o, r1, r0, infos = rejouer_par_mois(symbole, debut, fin, o, scenario=scenario, latence_ms=latence, motif=motif,
+                                        regard_controle=regard_controle)
+    dehors = int(((o["t_dec"] < d_s) | (o["t_dec"] >= f_s)).sum())
     table_rapide = moteur.vers_table(r1, o, fraction)
     meme, detail = meme_liste(table_rapide, table_champion)
-    # 2. le moteur exact au tick
-    r0, infos = rejouer_au_tick(symbole, m, o, acces._s(debut), acces._s(fin), latence, pm["dist_min"], motif, regard_controle)
+    if dehors:
+        meme, detail = False, f"{dehors} décisions en dehors de la période jugée"
     pris = une_position_a_la_fois(o["t_dec"], r0["t_sortie"], r0["etat"] > 0, max_positions)
     table_ticks = table_au_tick(r0, o, fraction, pris)
     sc_r = score.calculer(table_rapide, per)

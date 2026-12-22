@@ -1027,6 +1027,40 @@ def pieges_hasard_et_futur() -> None:
           f"délai de référence {latence} ms : {r_or['score_au_tick']:.2f} pb/j au tick ; délai de 60 s : {r_lent['score_au_tick']} pb/j pour "
           f"{r_lent['score_rapide']:.2f} avec le moteur rapide : {r_lent['raisons']}")
 
+    # le marché d'un instant ne dépend pas de la période demandée, et le rejeu mois par mois vaut le rejeu d'un seul tenant
+    def _memes(a: dict, b: dict) -> tuple[bool, int]:
+        lo, hi = max(a["sec"][0], b["sec"][0]), min(a["sec"][-1], b["sec"][-1])
+        qa, qb = (a["sec"] >= lo) & (a["sec"] <= hi), (b["sec"] >= lo) & (b["sec"] <= hi)
+        return all(np.array_equal(a[c][qa], b[c][qb]) for c in marche.COLONNES), int(qa.sum())
+
+    autres = [marche.charger(SYMBOLE, a, b, motif="pièges") for a, b in (("2024-03-01", "2024-03-09"), ("2024-02-27", "2024-04-03"),
+                                                                              ("2024-03-04", "2024-03-06"), ("2024-04-01", "2024-05-01"))]
+    cmp_ = [_memes(m, x) for x in autres]
+    # témoin : sans l'ancrage (moyennes de coûts amorcées au début du tableau lu), les coûts dépendraient de la période lue
+    brut = acces.charger_milieu(SYMBOLE, "2024-03-01", "2024-03-09", "pièges")
+    sans_ancre = marche.habiller(dict(brut), SYMBOLE)
+    piege("D26 le marché d'un instant ne dépend pas de la période demandée (prix, spreads, glissements identiques au bit près) ; sans l'ancrage "
+          "mensuel des moyennes de coûts, il en dépendrait",
+          all(ok for ok, _ in cmp_) and min(nb for _, nb in cmp_) > 50_000 and not _memes(m, sans_ancre)[0],
+          f"quatre périodes relues contre les trois mois : {[('identique' if ok else 'DIFFÉRENT', nb) for ok, nb in cmp_]} (secondes communes) ; "
+          f"moyennes amorcées au début du tableau lu : {'différent' if not _memes(m, sans_ancre)[0] else 'IDENTIQUE'}")
+
+    o_tous = {k: x[::7] for k, x in tout.items()}
+    o_m, r1_m, r0_m, inf_m = rejouer_ticks.rejouer_par_mois(SYMBOLE, DEBUT, FIN, {k: x for k, x in o_tous.items() if k != "t_limite"})
+    r1_u = moteur.simuler(m, o_tous, **pm)
+    r0_u, inf_u = rejouer_ticks.rejouer_au_tick(SYMBOLE, m, o_tous, acces._s(DEBUT), acces._s(FIN), latence, pm["dist_min"], "pièges")
+    bords = int(sum(((o_tous["t_dec"] >= acces._minuit(f"2024-{mo:02d}-01") - 3 * 3600) & (o_tous["t_dec"] < acces._minuit(f"2024-{mo:02d}-01") + 3 * 3600)).sum()
+                    for mo in (3, 4)))
+    id_lim = bool(np.array_equal(o_m["t_limite"], o_tous["t_limite"]))
+    id_r1 = all(np.array_equal(r1_m[k], r1_u[k]) for k in r1_m)
+    id_r0 = all(np.array_equal(r0_m[k], r0_u[k]) for k in r0_m)
+    piege("D27 rejeu mois par mois = rejeu d'un seul tenant : mêmes heures limites, mêmes ordres du moteur rapide, mêmes ordres au tick, au bit "
+          "près, y compris pour les décisions prises autour du changement de mois",
+          id_lim and id_r1 and id_r0 and inf_m["ticks_lus"] >= inf_u["ticks_lus"] and inf_m["mois_rejoues"] == ["2024-02", "2024-03", "2024-04"]
+          and bords > 20 and int((r0_u["etat"] > 0).sum()) > 5000,
+          f"{o_tous['t_dec'].shape[0]} décisions sur trois mois, dont {bords} à moins de trois heures d'un changement de mois : heures limites "
+          f"identiques {id_lim}, moteur rapide identique {id_r1}, moteur au tick identique {id_r0} ({int((r0_u['etat'] > 0).sum())} ordres exécutés)")
+
     with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
         t = Path(tmp)
         for nom, (o_, tab_) in {"gagnante": (o_or, tab_or), "hasard": (o_ha, tab_ha)}.items():

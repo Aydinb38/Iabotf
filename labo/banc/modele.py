@@ -55,24 +55,31 @@ def predire_direction(modele, X: np.ndarray, n_arbres: int | None = None) -> np.
     return 0.5 * (pa - pv)
 
 
-def entrainer(d: dict, c: dict, ajust: np.ndarray, valid: np.ndarray, params: dict | None = None, fils: int = 2):
-    """Entraîne le modèle de direction sur `ajust`, arrêt sur `valid`. Renvoie (modèle, coût (a, b))."""
+def entrainer(d: dict, c: dict, ajust: np.ndarray, valid: np.ndarray, reglages: dict | None = None, fils: int = 2):
+    """Entraîne le modèle de direction sur `ajust`, arrêt sur `valid`. Renvoie (modèle, coût (a, b)).
+
+    reglages : réglages de la variante du banc (labo/banc/variantes/*.json) ; les clés `tours_max`, `arret` et `un_sur`
+    règlent l'entraînement, les autres remplacent les paramètres de PARAMS."""
     import lightgbm as lgb
+    r = dict(reglages or {})
+    tours_max, arret, un_sur = int(r.pop("tours_max", TOURS_MAX)), int(r.pop("arret", ARRET)), int(r.pop("un_sur", UN_SUR))
     p = dict(PARAMS)
-    p.update(params or {})
+    p.update(r)
+    for cle in ("num_leaves", "min_data_in_leaf", "max_bin", "bagging_freq", "seed"):
+        p[cle] = int(p[cle])
     p["num_threads"] = fils
     X = d["X"]
     y = 0.5 * (c["ya"] - c["yv"])
     borne = max(c["tp"], c["sl"]) + 1.0
     y = np.clip(y, -borne, borne)
-    ia = np.where(ajust & c["ok"])[0][::UN_SUR]
-    iv = np.where(valid & c["ok"])[0][::UN_SUR]
+    ia = np.where(ajust & c["ok"])[0][::un_sur]
+    iv = np.where(valid & c["ok"])[0][::un_sur]
     noms = list(d["noms"]) + ["cote"]
     A, ya = _empiler(X[ia], y[ia])
     V, yv = _empiler(X[iv], y[iv])
     da = lgb.Dataset(A, ya, feature_name=noms, free_raw_data=True)
     dv = lgb.Dataset(V, yv, reference=da)
-    m = lgb.train(p, da, num_boost_round=TOURS_MAX, valid_sets=[dv], callbacks=[lgb.early_stopping(ARRET, verbose=False)])
+    m = lgb.train(p, da, num_boost_round=tours_max, valid_sets=[dv], callbacks=[lgb.early_stopping(arret, verbose=False)])
     # coût attendu (spread + glissement) en unités : droite ajustée sur les lignes d'entraînement
     cs = X[ia, d["noms"].index("cout_sigma")].astype(np.float64)
     s = -0.5 * (c["ya"][ia] + c["yv"][ia])
@@ -88,7 +95,8 @@ def avantage(d: dict, modele, cout: tuple, masque: np.ndarray) -> tuple[np.ndarr
     return np.where(D >= 0, 1, -1).astype(np.int8), np.abs(D) - (cout[0] + cout[1] * cs)
 
 
-def trades(d: dict, c: dict, idx: np.ndarray, sens: np.ndarray, avant: np.ndarray, seuil: float) -> dict:
+def trades(d: dict, c: dict, idx: np.ndarray, sens: np.ndarray, avant: np.ndarray, seuil: float,
+           risque: float = calculs.RISQUE) -> dict:
     """Trades pris (une position à la fois) parmi les lignes `idx` dont l'avantage attendu dépasse `seuil`."""
     cand = (avant >= seuil) & c["ok"][idx]
     duree = np.where(sens > 0, c["da"][idx], c["dv"][idx])
@@ -97,8 +105,8 @@ def trades(d: dict, c: dict, idx: np.ndarray, sens: np.ndarray, avant: np.ndarra
     s = sens[pris]
     pnl = np.where(s > 0, c["pa"][k], c["pv"][k])
     sous = {key: d[key][k] for key in ("prix", "unite")}
-    r = calculs.rendement(sous, pnl, c["sl"])
-    return {"k": k, "sens": s, "pnl": pnl, "r": r, "jour": d["jour"][k], "duree": duree[pris]}
+    r = calculs.rendement(sous, pnl, c["sl"], risque=risque)
+    return {"k": k, "sens": s, "pnl": pnl, "r": r, "jour": d["jour"][k].astype(np.int64), "duree": duree[pris]}
 
 
 def choisir_seuil(d: dict, c: dict, idx: np.ndarray, sens: np.ndarray, avant: np.ndarray, jours: np.ndarray) -> dict:

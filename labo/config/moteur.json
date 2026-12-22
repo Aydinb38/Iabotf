@@ -1,5 +1,5 @@
 {
- "_note": "Paramètres d'exécution du moteur de recherche, figés à l'étape 1. k_gliss : le glissement de stop attendu vaut k × l'écart-type du pas entre deux ticks (0,5826 = dépassement moyen d'une barrière par une marche au hasard, valeur théorique, non ajustée). demi_vie_gliss : mémoire de l'estimation de volatilité, en secondes cotées. trou_s : un silence de la source plus long que cela arrête la simulation des trades (fin de cotation). marge_admission_s : un ordre n'est admis que si sa durée maximale + cette marge tient avant la fin utilisable. marge_limite_s : sortie forcée cette marge avant la fin utilisable. elan_jours : jours lus avant la période pour amorcer les moyennes des coûts. dist_min : distance minimale des stops du courtier (non publiée : 0 en attendant la lecture sur le compte). Vérifié contre le moteur exact au tick par outils/calibrer_moteur.py (rapports/etape1/calibrage_moteur.json).",
+ "_note": "Paramètres d'exécution du moteur de recherche, figés à l'étape 1. k_gliss : le glissement de stop attendu vaut k × l'écart-type du pas entre deux ticks (0,5826 = dépassement moyen d'une barrière par une marche au hasard, valeur théorique, non ajustée). demi_vie_gliss : mémoire de l'estimation de volatilité, en secondes cotées. trou_s : un silence de la source plus long que cela arrête la simulation des trades (fin de cotation). marge_admission_s : un ordre n'est admis que si sa durée maximale + cette marge tient avant la fin utilisable. marge_limite_s : sortie forcée cette marge avant la fin utilisable. Amorçage des moyennes de coûts : ancrage mensuel (labo/marche.py, `charger`), sans réglage. dist_min : distance minimale des stops du courtier (non publiée : 0 en attendant la lecture sur le compte). Vérifié contre le moteur exact au tick par outils/calibrer_moteur.py (rapports/etape1/calibrage_moteur.json).",
  "k_gliss": 0.5826,
  "demi_vie_gliss": 120,
  "latence_reference_ms": 250,
@@ -7,7 +7,6 @@
  "trou_s": 600,
  "marge_admission_s": 120,
  "marge_limite_s": 60,
- "elan_jours": 4,
  "dist_min": 0.0,
  "gliss_marche": 0.0
 }

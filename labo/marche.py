@@ -54,7 +54,9 @@ def parametres_moteur() -> dict:
 
 
 def habiller(m: dict, sym: str, scenario: str = "base", multiplicateur_gliss: float = 1.0) -> dict:
-    """Ajoute les coûts (agitation, demi-spread, glissement de stop) à un marché brut."""
+    """Ajoute les coûts (agitation, demi-spread, glissement de stop) à un marché brut, par une seule récurrence qui part
+    du premier instant du tableau (marchés fabriqués, marchés modifiés par outils/causalite.py). Les marchés réels
+    passent par `charger`, qui ancre la récurrence au début du mois précédent."""
     c = config()
     m["agitation"] = couts.agitation(m)
     m["demi"] = couts.demi_spread(sym, m["sec"], scenario, m["agitation"])
@@ -65,24 +67,62 @@ def habiller(m: dict, sym: str, scenario: str = "base", multiplicateur_gliss: fl
     return m
 
 
-def _iso_moins(iso: str, jours: int) -> str:
-    return (_dt.date.fromisoformat(iso) - _dt.timedelta(days=jours)).isoformat()
+def _debut_mois(y: int, mo: int) -> int:
+    """Minuit UTC du premier jour d'un mois civil, en secondes Unix."""
+    return (_dt.date(y, mo, 1) - _dt.date(1970, 1, 1)).days * 86400
+
+
+def _mois_de(t: int) -> tuple[int, int]:
+    d = _dt.date(1970, 1, 1) + _dt.timedelta(days=int(t) // 86400)
+    return d.year, d.month
+
+
+def _decale(y: int, mo: int, k: int) -> tuple[int, int]:
+    i = y * 12 + (mo - 1) + k
+    return i // 12, i % 12 + 1
 
 
 def charger(sym: str, debut: str, fin: str, scenario: str = "base", motif: str = "", multiplicateur_gliss: float = 1.0,
             regard_controle: tuple | None = None, mois_absents: str = "erreur") -> dict:
     """Marché de [debut, fin) (dates ISO, UTC, fin exclue), coûts compris.
 
-    Les moyennes des coûts (agitation, glissement) sont amorcées sur les `elan_jours` jours qui précèdent, puis
-    retirées : le marché d'un instant ne dépend pas du début de la période demandée.
+    ANCRAGE MENSUEL. Les moyennes des coûts ont de la mémoire (agitation : six heures cotées). Pour que le marché
+    d'un instant ne dépende ni du début ni de la fin de la période demandée — au bit près —, l'agitation et le
+    glissement d'un instant du mois civil M (UTC) sont toujours calculés par la même récurrence : elle part, à l'état
+    neutre, du premier instant coté du mois M − 1 et ne lit rien d'autre que les mois M − 1 et M. Lire une période
+    en une fois ou mois par mois donne donc exactement les mêmes prix, les mêmes spreads et les mêmes trades.
+    Le mois qui précède la période est lu pour cela (toléré s'il est absent : début de l'historique).
+
     regard_controle=(étape, motif) est exigé si la période touche la zone de contrôle (le regard est compté).
     mois_absents : "erreur" (défaut) refuse une période dont un mois manque ; "tolerer" l'accepte et la liste
     des mois manquants est rendue dans marche["mois_absents"]."""
-    elan = int(config()["elan_jours"])
-    brut = acces.charger_milieu(sym, debut, fin, motif or f"marche {sym} {debut} {fin}", regard_controle=regard_controle,
-                                mois_absents=mois_absents, elan_jours=elan)
-    m = habiller(brut, sym, scenario, multiplicateur_gliss)
-    a = int(np.searchsorted(m["sec"], acces._s(debut), side="left"))
+    c = config()
+    d, f = acces._s(debut), acces._s(fin)
+    if f <= d:
+        raise ValueError(f"période vide ou à l'envers : {debut} → {fin}")
+    y0, m0 = _mois_de(d)
+    ancre = _debut_mois(*_decale(y0, m0, -1))
+    elan = -((ancre - d) // 86400)                              # jours entiers, arrondis vers le haut, jusqu'à l'ancre
+    m = acces.charger_milieu(sym, debut, fin, motif or f"marche {sym} {debut} {fin}", regard_controle=regard_controle,
+                             mois_absents=mois_absents, elan_jours=elan)
+    sec = m["sec"]
+    agit = np.ones(sec.shape[0], np.float64)
+    gliss = np.zeros(sec.shape[0], np.float64)
+    y, mo = y0, m0
+    while _debut_mois(y, mo) < f:
+        i0 = int(np.searchsorted(sec, _debut_mois(*_decale(y, mo, -1)), side="left"))
+        i1 = int(np.searchsorted(sec, _debut_mois(y, mo), side="left"))
+        i2 = int(np.searchsorted(sec, _debut_mois(*_decale(y, mo, 1)), side="left"))
+        if i2 > i1:
+            morceau = {"sec": sec[i0:i2], "mc": m["mc"][i0:i2], "n": m["n"][i0:i2]}
+            agit[i1:i2] = couts.agitation(morceau)[i1 - i0:]
+            gliss[i1:i2] = moteur.glissement_stop(morceau, c["k_gliss"], c["demi_vie_gliss"])[i1 - i0:]
+        y, mo = _decale(y, mo, 1)
+    m["agitation"] = agit
+    m["demi"] = couts.demi_spread(sym, sec, scenario, agit)
+    m["gliss"] = gliss * float(multiplicateur_gliss)
+    m["symbole"], m["scenario"], m["multiplicateur_gliss"] = sym, scenario, float(multiplicateur_gliss)
+    a = int(np.searchsorted(sec, d, side="left"))
     for k in COLONNES:
         m[k] = m[k][a:]
     m["debut"], m["fin"] = debut, fin
