@@ -1,6 +1,6 @@
 {
- "quand": "2026-12-22T03:23:00+00:00",
- "critere": "on retient le réglage dont la part de trades piégés (durée 1 800 s, moyenne simple\ndes indices) est la plus basse parmi ceux qui admettent au moins 97 % de ce qu'admet le plus accueillant ;\nà égalité (écart de moins d'un dixième en valeur relative), le plus simple (moins de fuseaux, pas de jour de semaine).",
+ "quand": "2026-12-22T07:32:03+00:00",
+ "critere": "on retient le réglage dont la part de trades piégés (durée 1 800 s, moyenne simple\ndes indices) est la plus basse parmi ceux qui admettent au moins 97 % de ce qu'admet le plus accueillant ;\nà égalité (écart de moins d'un dixième en valeur relative), le plus simple (moins de fuseaux, pas de jour de semaine).\n\nRÉGLAGE EN VIGUEUR (labo/config/moteur.json) : pour les mêmes décisions admises, sans stop ni objectif (le pire cas : un\ntrade qui sort plus tôt a moins de chances de rencontrer un arrêt), on compte aussi\n  part_traverse     : ordres qui traversent un silence imprévu (marche.traverse_silence, la définition de tout le projet) ;\n  part_autre_seance : ordres qui sortent à une autre séance que celle de leur entrée ;\nsur toute la mesure, et sur la pire suite de mois (3, 6 et 12 mois civils). Les plafonds de outils/interdits.py en viennent.",
  "durees_s": [
   600,
   1800,
@@ -323,17 +323,124 @@
  },
  "reglage_en_vigueur": {
   "jours": 10,
-  "part": 0.7,
+  "part": 0.9,
   "jours_min": 5,
-  "meme_jour": 3,
-  "meme_jour_min": 2,
+  "meme_jour": 0,
+  "meme_jour_min": 0,
   "secondes_min": 3600,
   "fuseaux": [
-   "NY",
-   "UTC",
-   "UE",
-   "SYD"
+   "NY"
   ]
+ },
+ "en_vigueur": {
+  "600": {
+   "part_traverse": {
+    "moyenne": 0.0008391049586451079,
+    "pire": 0.005281835693676265,
+    "pire_indice": "STOXX50",
+    "pire_suite_de_3_mois": {
+     "part": 0.01364551972102493,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.010863023591718824,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.010453257648816513,
+     "indice": "STOXX50"
+    }
+   },
+   "part_autre_seance": {
+    "moyenne": 8.196719525106199e-05,
+    "pire": 0.0002395296628578697,
+    "pire_indice": "JP225",
+    "pire_suite_de_3_mois": {
+     "part": 0.0004981195985156036,
+     "indice": "SPN35"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.00048476034660364784,
+     "indice": "SPN35"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.00029268560383174236,
+     "indice": "JP225"
+    }
+   }
+  },
+  "1800": {
+   "part_traverse": {
+    "moyenne": 0.002156985154719235,
+    "pire": 0.012205084617588572,
+    "pire_indice": "STOXX50",
+    "pire_suite_de_3_mois": {
+     "part": 0.03027185220751309,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.02388654156173939,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.02231243705941591,
+     "indice": "STOXX50"
+    }
+   },
+   "part_autre_seance": {
+    "moyenne": 0.00025041989799927654,
+    "pire": 0.0007112608463080356,
+    "pire_indice": "JP225",
+    "pire_suite_de_3_mois": {
+     "part": 0.0015355479346880279,
+     "indice": "SPN35"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.001494154121997684,
+     "indice": "SPN35"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.0009185210586261374,
+     "indice": "SPN35"
+    }
+   }
+  },
+  "7200": {
+   "part_traverse": {
+    "moyenne": 0.006723045200946671,
+    "pire": 0.03134168311915117,
+    "pire_indice": "STOXX50",
+    "pire_suite_de_3_mois": {
+     "part": 0.07853345755466652,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.05686324030811971,
+     "indice": "STOXX50"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.048721248970052075,
+     "indice": "STOXX50"
+    }
+   },
+   "part_autre_seance": {
+    "moyenne": 0.0009155937667315514,
+    "pire": 0.0029211330334557193,
+    "pire_indice": "JP225",
+    "pire_suite_de_3_mois": {
+     "part": 0.006654448047370647,
+     "indice": "SPN35"
+    },
+    "pire_suite_de_6_mois": {
+     "part": 0.005238304414671645,
+     "indice": "NETH25"
+    },
+    "pire_suite_de_12_mois": {
+     "part": 0.0035493554063394227,
+     "indice": "JP225"
+    }
+   }
+  }
  },
  "par_indice": {
   "USTEC": {
@@ -625,6 +732,59 @@
       "part_admise": 0.9586215681200776,
       "part_piegee": 0.0018761365459699416,
       "part_de_l_ancienne_regle_gardee": 0.9811435148330618
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1296349,
+     "part_traverse": 0.00020596305470209025,
+     "part_autre_seance": 5.3997804603544264e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0006298144469744683,
+      "part_autre_seance": 0.0002482405947844651
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0003691217363486478,
+      "part_autre_seance": 0.00018335054791255402
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.00032237761164243716,
+      "part_autre_seance": 0.00011973789375057998
+     }
+    },
+    "1800": {
+     "ordres_admis": 1275971,
+     "part_traverse": 0.0006105154427490907,
+     "part_autre_seance": 0.00016458054297472277,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0018764273810258625,
+      "part_autre_seance": 0.0007576714231594899
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.001117041082288693,
+      "part_autre_seance": 0.0005585205411443465
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0009670606658992572,
+      "part_autre_seance": 0.0003647349896354474
+     }
+    },
+    "7200": {
+     "ordres_admis": 1184928,
+     "part_traverse": 0.0020617286451159902,
+     "part_autre_seance": 0.0004422209619487429,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.006951551804346381,
+      "part_autre_seance": 0.0016568178052686806
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.00410855585254188,
+      "part_autre_seance": 0.0015748241668779779
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0037419814682822525,
+      "part_autre_seance": 0.0009444783962822193
      }
     }
    }
@@ -920,6 +1080,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9807354683269761
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1276322,
+     "part_traverse": 0.0002703079630375407,
+     "part_autre_seance": 6.346360871316173e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0007108222690462288,
+      "part_autre_seance": 0.0003616941755181269
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0006004997707769693,
+      "part_autre_seance": 0.0002472233724976359
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0003815170619433603,
+      "part_autre_seance": 0.00015382712846978203
+     }
+    },
+    "1800": {
+     "ordres_admis": 1256258,
+     "part_traverse": 0.000796810846179686,
+     "part_autre_seance": 0.00019104355952360104,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0022193548387096774,
+      "part_autre_seance": 0.001101294633024155
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0017852103200908357,
+      "part_autre_seance": 0.0007531301973828726
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0011410481751175216,
+      "part_autre_seance": 0.0004595067348370436
+     }
+    },
+    "7200": {
+     "ordres_admis": 1165904,
+     "part_traverse": 0.0028835993357943708,
+     "part_autre_seance": 0.0006021078922449876,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.007939320904515488,
+      "part_autre_seance": 0.00310073445362694
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.007201383572906921,
+      "part_autre_seance": 0.002403051064835128
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.00454783977610635,
+      "part_autre_seance": 0.0013442277279915656
+     }
+    }
    }
   },
   "US30": {
@@ -1211,6 +1424,59 @@
       "part_admise": 0.9584544959794933,
       "part_piegee": 0.0019033587646479248,
       "part_de_l_ancienne_regle_gardee": 0.980936710804512
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1289044,
+     "part_traverse": 0.00019006333375742022,
+     "part_autre_seance": 5.4303809644977207e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0006070760787741919,
+      "part_autre_seance": 0.00025314853490285424
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0003705831125275621,
+      "part_autre_seance": 0.00018529155626378105
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.00030748321910331746,
+      "part_autre_seance": 0.00012052294907604094
+     }
+    },
+    "1800": {
+     "ordres_admis": 1268703,
+     "part_traverse": 0.0005761789796351076,
+     "part_autre_seance": 0.00016552337308258907,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.001850663771406011,
+      "part_autre_seance": 0.000772429419261815
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0011289442489698385,
+      "part_autre_seance": 0.0005644721244849192
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0009529165495047958,
+      "part_autre_seance": 0.0003671858266270922
+     }
+    },
+    "7200": {
+     "ordres_admis": 1177912,
+     "part_traverse": 0.002048540128634397,
+     "part_autre_seance": 0.0004890008761265697,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.006954602271216191,
+      "part_autre_seance": 0.002334014087442171
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0041054708710219975,
+      "part_autre_seance": 0.001591830402611681
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.003751637552746879,
+      "part_autre_seance": 0.0009668582478379975
      }
     }
    }
@@ -1506,6 +1772,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9955048481593316
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1166082,
+     "part_traverse": 0.0004270711665217369,
+     "part_autre_seance": 1.7151452470752484e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0014961527500712453,
+      "part_autre_seance": 0.00028498147620404675
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0010862270560479323,
+      "part_autre_seance": 0.00013881273468027957
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0008202138656815062,
+      "part_autre_seance": 6.827569726555833e-05
+     }
+    },
+    "1800": {
+     "ordres_admis": 1146251,
+     "part_traverse": 0.0012344591193377368,
+     "part_autre_seance": 5.23445562970065e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.004089089959979119,
+      "part_autre_seance": 0.0008700191404210892
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0030474715839110393,
+      "part_autre_seance": 0.00042371385191200875
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0023343539666777005,
+      "part_autre_seance": 0.00020839049600411224
+     }
+    },
+    "7200": {
+     "ordres_admis": 1057921,
+     "part_traverse": 0.0050485811322395525,
+     "part_autre_seance": 0.00016352827857656668,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.017730608131515134,
+      "part_autre_seance": 0.002724152048625327
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.012815504232257077,
+      "part_autre_seance": 0.001325213527902256
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.009907169337479073,
+      "part_autre_seance": 0.0006512352766244179
+     }
+    }
    }
   },
   "UK100": {
@@ -1797,6 +2116,59 @@
       "part_admise": 0.9919446604880329,
       "part_piegee": 0.00472761191868044,
       "part_de_l_ancienne_regle_gardee": 0.9924667078174638
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1138170,
+     "part_traverse": 0.0003830710702267675,
+     "part_autre_seance": 5.2716202324784525e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0012334544682882835,
+      "part_autre_seance": 0.00029898047657487967
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0009145321894856097,
+      "part_autre_seance": 0.00014481210629208602
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0006602439791625617,
+      "part_autre_seance": 7.007978583617448e-05
+     }
+    },
+    "1800": {
+     "ordres_admis": 1118563,
+     "part_traverse": 0.0010915791064070597,
+     "part_autre_seance": 0.00016092075278728154,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.003453951806578699,
+      "part_autre_seance": 0.0009128251939753537
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0025276373534803623,
+      "part_autre_seance": 0.00044210619390777666
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0018113903036101186,
+      "part_autre_seance": 0.00021401513800409482
+     }
+    },
+    "7200": {
+     "ordres_admis": 1031551,
+     "part_traverse": 0.004684208536465962,
+     "part_autre_seance": 0.0006960392651453976,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.015019231050468712,
+      "part_autre_seance": 0.003966614329394265
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.01096286480137337,
+      "part_autre_seance": 0.001919738915507491
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0077927130694821645,
+      "part_autre_seance": 0.0009289579414292017
      }
     }
    }
@@ -2092,6 +2464,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9918172140841228
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 816452,
+     "part_traverse": 0.0004972735690524367,
+     "part_autre_seance": 6.246539906816322e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0010975094976783454,
+      "part_autre_seance": 0.0004290280369822168
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0009686989162680874,
+      "part_autre_seance": 0.00039194692465059367
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0007763517364728081,
+      "part_autre_seance": 0.0002505945478488178
+     }
+    },
+    "1800": {
+     "ordres_admis": 796517,
+     "part_traverse": 0.001369713389670277,
+     "part_autre_seance": 0.00018957536373988252,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0027774001204187463,
+      "part_autre_seance": 0.0013200448815259718
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.002486737400530504,
+      "part_autre_seance": 0.0011876484560570072
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0021374199727781417,
+      "part_autre_seance": 0.0007612038110601402
+     }
+    },
+    "7200": {
+     "ordres_admis": 709112,
+     "part_traverse": 0.005275612315120883,
+     "part_autre_seance": 0.0008376673924570449,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.011051779227031995,
+      "part_autre_seance": 0.005812942491615948
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.009365485593257733,
+      "part_autre_seance": 0.005226135085668923
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.008009977041467078,
+      "part_autre_seance": 0.0033672514951390265
+     }
+    }
    }
   },
   "STOXX50": {
@@ -2383,6 +2808,59 @@
       "part_admise": 0.9448817774578999,
       "part_piegee": 0.049074511652642004,
       "part_de_l_ancienne_regle_gardee": 0.9646002574269563
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 967656,
+     "part_traverse": 0.005281835693676265,
+     "part_autre_seance": 6.2005506088940695e-06,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.01364551972102493,
+      "part_autre_seance": 0.0001299573306764279
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.010863023591718824,
+      "part_autre_seance": 6.090072167355183e-05
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.010453257648816513,
+      "part_autre_seance": 2.9980662472705105e-05
+     }
+    },
+    "1800": {
+     "ordres_admis": 938871,
+     "part_traverse": 0.012205084617588572,
+     "part_autre_seance": 7.455763358331442e-06,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.03027185220751309,
+      "part_autre_seance": 0.00016004755698836225
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.02388654156173939,
+      "part_autre_seance": 7.472485241841648e-05
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.02231243705941591,
+      "part_autre_seance": 3.6715340718361866e-05
+     }
+    },
+    "7200": {
+     "ordres_admis": 833714,
+     "part_traverse": 0.03134168311915117,
+     "part_autre_seance": 2.3989041805703156e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.07853345755466652,
+      "part_autre_seance": 0.0005480352934728996
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.05686324030811971,
+      "part_autre_seance": 0.0002555812556707091
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.048721248970052075,
+      "part_autre_seance": 0.00012371108513178322
      }
     }
    }
@@ -2678,6 +3156,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9712286814722925
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1052648,
+     "part_traverse": 0.0010392837871729202,
+     "part_autre_seance": 0.0001225480882498233,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0022497187851518562,
+      "part_autre_seance": 0.000456499970548389
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.001904134462423473,
+      "part_autre_seance": 0.0002941700147859139
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0014960699393516263,
+      "part_autre_seance": 0.00019302169790968854
+     }
+    },
+    "1800": {
+     "ordres_admis": 1012556,
+     "part_traverse": 0.0027079983724356974,
+     "part_autre_seance": 0.000382201083199349,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.005362249761677788,
+      "part_autre_seance": 0.0013644656353963848
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.004940645377027253,
+      "part_autre_seance": 0.0009117094148116473
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0037974179152056105,
+      "part_autre_seance": 0.0005863048627889224
+     }
+    },
+    "7200": {
+     "ordres_admis": 848660,
+     "part_traverse": 0.008546414347324017,
+     "part_autre_seance": 0.001403388871868593,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.01877665455694203,
+      "part_autre_seance": 0.0038568935427574173
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.017344676771913006,
+      "part_autre_seance": 0.0030490530946547683
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.012260819344637904,
+      "part_autre_seance": 0.0020693562054936256
+     }
+    }
    }
   },
   "JP225": {
@@ -2969,6 +3500,59 @@
       "part_admise": 0.9552940716162435,
       "part_piegee": 0.012403806172609768,
       "part_de_l_ancienne_regle_gardee": 0.9795188832239806
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 1210706,
+     "part_traverse": 0.001129093272850717,
+     "part_autre_seance": 0.0002395296628578697,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.006192534381139489,
+      "part_autre_seance": 0.0004630645121980941
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.004861336172970971,
+      "part_autre_seance": 0.0003340888545337823
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0028776520058614906,
+      "part_autre_seance": 0.00029268560383174236
+     }
+    },
+    "1800": {
+     "ordres_admis": 1190843,
+     "part_traverse": 0.0032565166021045595,
+     "part_autre_seance": 0.0007112608463080356,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.017727470333456775,
+      "part_autre_seance": 0.001360375958446698
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.01423170125267387,
+      "part_autre_seance": 0.0009823244567304969
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.008357058575186465,
+      "part_autre_seance": 0.0008778128141994005
+     }
+    },
+    "7200": {
+     "ordres_admis": 1103339,
+     "part_traverse": 0.011887552239157684,
+     "part_autre_seance": 0.0029211330334557193,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.06484678658591703,
+      "part_autre_seance": 0.006118655795086082
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.05453699721785837,
+      "part_autre_seance": 0.004261478389659351
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.032161958998618595,
+      "part_autre_seance": 0.0035493554063394227
      }
     }
    }
@@ -3264,6 +3848,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9546339702970116
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 846203,
+     "part_traverse": 0.00013471944675213867,
+     "part_autre_seance": 1.1817495329134972e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0005614718047575378,
+      "part_autre_seance": 0.00018761022100484035
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0003221588432602475,
+      "part_autre_seance": 0.00010315872000660215
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0002443615827390218,
+      "part_autre_seance": 4.808663287779263e-05
+     }
+    },
+    "1800": {
+     "ordres_admis": 788896,
+     "part_traverse": 0.0004094329290552874,
+     "part_autre_seance": 3.802782622804527e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0018050903548005376,
+      "part_autre_seance": 0.0006072136987410437
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.00100621004380571,
+      "part_autre_seance": 0.0003339455668725998
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0007419058076386622,
+      "part_autre_seance": 0.00015500511516880057
+     }
+    },
+    "7200": {
+     "ordres_admis": 534671,
+     "part_traverse": 0.0015317830965210382,
+     "part_autre_seance": 0.0001496247224928975,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.006139882541377469,
+      "part_autre_seance": 0.002402041735475154
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.00402438839886833,
+      "part_autre_seance": 0.001347096165827538
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0028439830384559147,
+      "part_autre_seance": 0.0006142411818000338
+     }
+    }
    }
   },
   "NETH25": {
@@ -3555,6 +4192,59 @@
       "part_admise": 0.9992792448856007,
       "part_piegee": 0.00488754367995152,
       "part_de_l_ancienne_regle_gardee": 0.9992756403471634
+     }
+    }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 347989,
+     "part_traverse": 0.00046265830241760513,
+     "part_autre_seance": 0.00011207250803904721,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.000869359045285703,
+      "part_autre_seance": 0.00040091408411177483
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0007161340220951217,
+      "part_autre_seance": 0.0003723896914894633
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0005180795227858152,
+      "part_autre_seance": 0.00018883272325838127
+     }
+    },
+    "1800": {
+     "ordres_admis": 339712,
+     "part_traverse": 0.0013364261492087414,
+     "part_autre_seance": 0.00034735305199698566,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.002366456989138569,
+      "part_autre_seance": 0.0012312238364934746
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0019864568655080634,
+      "part_autre_seance": 0.0011546892124628151
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0014484629922665965,
+      "part_autre_seance": 0.0005853377845460904
+     }
+    },
+    "7200": {
+     "ordres_admis": 302937,
+     "part_traverse": 0.004898708312289354,
+     "part_autre_seance": 0.0015745848146644353,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.00901037821876764,
+      "part_autre_seance": 0.005488070908631656
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.00877443443883154,
+      "part_autre_seance": 0.005238304414671645
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.005844437765086999,
+      "part_autre_seance": 0.0026550445847109507
      }
     }
    }
@@ -3850,6 +4540,59 @@
       "part_de_l_ancienne_regle_gardee": 0.9759916180212543
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 275207,
+     "part_traverse": 0.0008321009276653573,
+     "part_autre_seance": 0.0002143840818002449,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0015825481459839797,
+      "part_autre_seance": 0.0004981195985156036
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0013127867887026722,
+      "part_autre_seance": 0.00048476034660364784
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0010737229066952992,
+      "part_autre_seance": 0.00029155559786747903
+     }
+    },
+    "1800": {
+     "ordres_admis": 267971,
+     "part_traverse": 0.0022726339790499718,
+     "part_autre_seance": 0.0006717144765664942,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0044589308996088655,
+      "part_autre_seance": 0.0015355479346880279
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.003817955808112839,
+      "part_autre_seance": 0.001494154121997684
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.002907104235976668,
+      "part_autre_seance": 0.0009185210586261374
+     }
+    },
+    "7200": {
+     "ordres_admis": 233027,
+     "part_traverse": 0.006595802203178173,
+     "part_autre_seance": 0.002004059615409373,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.013783970867065941,
+      "part_autre_seance": 0.006654448047370647
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.011268512556342562,
+      "part_autre_seance": 0.00503713455731887
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.008896975601369646,
+      "part_autre_seance": 0.0028868401129263925
+     }
+    }
    }
   },
   "CHINAH": {
@@ -4143,8 +4886,61 @@
       "part_de_l_ancienne_regle_gardee": 0.995793690961752
      }
     }
+   },
+   "en_vigueur": {
+    "600": {
+     "ordres_admis": 364147,
+     "part_traverse": 5.492287455340838e-05,
+     "part_autre_seance": 5.492287455340838e-05,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.00018275855766946287,
+      "part_autre_seance": 0.00018275855766946287
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.00017771774867155984,
+      "part_autre_seance": 0.00017771774867155984
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 9.375849686377828e-05,
+      "part_autre_seance": 9.375849686377828e-05
+     }
+    },
+    "1800": {
+     "ordres_admis": 340141,
+     "part_traverse": 0.00017345747792827092,
+     "part_autre_seance": 0.00017345747792827092,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0005870037372571272,
+      "part_autre_seance": 0.0005870037372571272
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.000560543442116764,
+      "part_autre_seance": 0.000560543442116764
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.0002962843928429743,
+      "part_autre_seance": 0.0002962843928429743
+     }
+    },
+    "7200": {
+     "ordres_admis": 231787,
+     "part_traverse": 0.0005953742013141375,
+     "part_autre_seance": 0.0005953742013141375,
+     "pire_suite_de_3_mois": {
+      "part_traverse": 0.0023014959723820483,
+      "part_autre_seance": 0.0023014959723820483
+     },
+     "pire_suite_de_6_mois": {
+      "part_traverse": 0.0019067094064330718,
+      "part_autre_seance": 0.0019067094064330718
+     },
+     "pire_suite_de_12_mois": {
+      "part_traverse": 0.001021155681843408,
+      "part_autre_seance": 0.001021155681843408
+     }
+    }
    }
   }
  },
- "duree_s": 1687.2
+ "duree_s": 675.8
 }

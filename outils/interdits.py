@@ -38,8 +38,9 @@ précédente. Il refuse si, pour un de ces sens, tout ceci est vrai :
 Les arrêts imprévus de la source. Quand la source s'arrête plus tôt que d'habitude, un ordre honnête reste piégé et ne sort
 qu'au premier prix coté après le silence, souvent à la séance suivante et loin au-delà de son stop. Le moteur marque ces
 ordres (colonne `silence`) ; le rejeu au tick refuse une liste aux marques fausses. Un ordre marqué peut passer d'une séance à
-l'autre et dépasser son stop, mais seulement si ces ordres restent rares : au-delà des plafonds mesurés, l'horaire habituel de
-la source n'est pas fiable, ou la stratégie vise les arrêts. Sans colonne, ou sans un vrai écrit, rien n'est toléré. La
+l'autre et dépasser son stop, mais seulement si ces ordres restent rares. Au-delà du plafond mesuré, les positions gardées d'une
+séance à l'autre sont refusées (l'horaire habituel de la source n'est pas fiable, ou la stratégie vise les arrêts) ; quand trop
+d'ordres sont marqués, leurs sorties loin du stop comptent comme les autres. Sans colonne, ou sans un vrai écrit, rien n'est toléré. La
 perte, elle, est toujours comptée entière par le score.
 
 Ce que ce juge ne voit pas (rapports/etape1/corrections/interdits.md) : une hausse de moins de 10 % en moyenne, une hausse
@@ -64,8 +65,9 @@ SPREADS_AU_DELA = 6.0        # ... ou de 6 spreads (saut entre deux ticks en mar
 PART_ORDRES_AU_DELA = 0.01   # tolérance : 1 % des ordres (et au moins 3)
 DEPASSEMENT_MOYEN = 0.75     # dépassement moyen des stops touchés, en part de leur distance (mesuré : 0,40 au pire)
 DEPASSEMENT_ECRETE = 3.0     # ... chaque dépassement étant compté pour 3 distances au plus (un krach isolé n'accuse pas)
-PART_SILENCE = 0.035         # PROVISOIRE
-PART_SILENCE_SEANCE = 0.005  # PROVISOIRE
+# arrêts imprévus de la source : rapports/etape1/corrections/silence.md (mesure : rapports/etape1/horaire_habituel.json)
+PART_SILENCE = 0.035         # part des ordres marqués « silence » dont la sortie loin du stop est excusée (mesuré : 3,13 % au pire)
+PART_SILENCE_SEANCE = 0.005  # part de ceux qui passent d'une séance à l'autre (mesuré : 0,29 % au pire, 0,36 % sur douze mois)
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)

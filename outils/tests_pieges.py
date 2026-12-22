@@ -67,6 +67,7 @@ from outils.temps import date_iso, debut_journee, decalage_local, decalage_ny, f
 
 GRAINE = 20261218
 SYMBOLE, DEBUT, FIN = "USTEC", "2024-02-01", "2024-05-01"      # trois mois de la zone de recherche (64 journées)
+FIN_JUGEE = "2024-06-29"        # fin de la période notée avec ces trois mois de données : la suite est sans trade (107 journées, minimum du score : 100)
 JOUR0 = 19800                                                  # lundi 18 mars 2024
 INFINI = float("inf")
 PIEGES: list[dict] = []
@@ -1252,7 +1253,8 @@ def _admises(m: dict, o: dict, periode) -> dict:
     """Règles d'admission du laboratoire : décisions des journées de la période dont le trade tient avant la fin
     utilisable (courtier ouvert, source qui cote d'habitude à cette heure) ; ajoute l'heure limite de sortie."""
     lim = marche.limites(m, o["t_dec"])
-    ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(periode)) & (o["t_dec"] > m["sec"][0] + 3600)
+    ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(periode)) & (o["t_dec"] > m["sec"][0] + 3600) \
+        & (o["t_dec"] + o["duree_max"] + 600 < m["sec"][-1])                  # échéance observée dans les données lues
     o = {k: v[ok] for k, v in o.items()}
     o["t_limite"] = lim["t_limite"][ok]
     return o
@@ -1744,7 +1746,7 @@ def _d_calibrage() -> None:
 def pieges_hasard_et_futur() -> None:
     print("D. Le hasard et le futur (USTEC, trois mois de la zone de recherche)")
     m = marche.charger(SYMBOLE, DEBUT, FIN, motif="pièges")
-    periode = (DEBUT, FIN)
+    periode = (DEBUT, FIN_JUGEE)
     jours = marche.journees(m)
     jours = jours[np.isin(jours, score.journees(periode))]
     pm = marche.parametres_moteur()
@@ -2105,7 +2107,7 @@ def pieges_hasard_et_futur() -> None:
             tab_.to_parquet(t / f"liste_{nom}.parquet", index=False)
 
         def commande(nom: str, *plus: str):
-            return subprocess.run([sys.executable, str(RACINE / "outils" / "rejouer_ticks.py"), "--symbole", SYMBOLE, "--periode", DEBUT, FIN,
+            return subprocess.run([sys.executable, str(RACINE / "outils" / "rejouer_ticks.py"), "--symbole", SYMBOLE, "--periode", DEBUT, FIN_JUGEE,
                                    "--decisions", str(t / f"decisions_{nom}.npz"), "--table", str(t / f"liste_{nom}.parquet"), "--etape", "5",
                                    "--sortie", str(t / f"rejeu_{nom}.json"), *plus], capture_output=True, text=True, cwd=RACINE)
 
