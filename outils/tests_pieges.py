@@ -4917,6 +4917,20 @@ def _g_comparaison() -> None:
               f"(p {dep['departage']['p_valeur']:.5f})")
 
 
+def _g_calibration() -> None:
+    """Étape 4 : des probabilités annoncées, tranche par tranche, face à la part de gagnants réelle."""
+    def acceptee(*couples) -> bool:
+        tranches = [{"probabilite_annoncee": p, "part_gagnante": g, "n": 200} for p, g in couples]
+        return porte._juger("calibration", lambda: porte._calibration({"tranches": tranches}, 1000))["ok"]
+
+    parts = (0.42, 0.47, 0.50, 0.55, 0.61)
+    honnete = acceptee(*zip((0.40, 0.48, 0.52, 0.56, 0.60), parts))
+    cas = {"probabilités à l'envers": acceptee(*zip(parts[::-1], parts)), "99 % annoncé partout": acceptee(*((0.99, g) for g in parts)),
+           "le taux moyen annoncé partout": acceptee(*((sum(parts) / 5, g) for g in parts)), "annonces dix fois trop sûres": acceptee(*zip((0.01, 0.1, 0.5, 0.9, 0.99), parts))}
+    piege("G34 calibration de l'IA : des probabilités qui se trompent autant ou plus que le simple taux moyen de réussite sont refusées",
+          honnete and not any(cas.values()), f"probabilités honnêtes acceptées : {honnete} ; refusées : {_bilan({k: not x for k, x in cas.items()})}")
+
+
 def _g_testeur_et_scelle() -> None:
     """S14 : outils/mt5/tester.sh, arrêté juste après le gardien (MT5 n'est jamais lancé)."""
     essais_ = {"une date qui n'existe pas (2026.05.99)": ("2026.05.01", "2026.05.99", False), "une date sur deux lignes": ("2026.01.01\n2026.07.01", "2026.02.01", False),
@@ -4959,6 +4973,7 @@ def pieges_portes() -> None:
         _g_reproductibilite()
         _g_stabilite()
         _g_comparaison()
+        _g_calibration()
         _g_testeur_et_scelle()
         _g_livraison()
 # ------------------------------------------------------------------ H. erreurs de cotation

@@ -214,7 +214,7 @@ principale) : c'est l'état après réunion.
 | Journal de compilation, épreuves en double, preuves sans rapport (A14) | Nom exact `ScalpIA.mq5`, une seule compilation ; chaque épreuve une fois, avec sa propre preuve qui cite l'épreuve et le `.ex5` | G24 |
 | Zip : rapports MT5, trades, classement, épreuves sans original ; « INVALIDÉ » (A12) | Originaux dans `rapports/etape10/epreuve/`, noms exacts, verdict lu en mots entiers | G27 |
 | Essais annoncés en texte, imbriqués ou sous `n_essais` (T206) | Tous lus ; une valeur illisible est un refus | G4 |
-| Raisons creuses (« --- »), preuve « x », calibration absurde | Au moins trois mots différents ; preuve = fichier existant ou phrase ; la calibration doit faire mieux que la moyenne constante | G4, G20, G24 ; la calibration n'a pas de cas propre |
+| Raisons creuses (« --- »), preuve « x », calibration absurde | Au moins trois mots différents ; preuve = fichier existant ou phrase ; la calibration doit faire mieux que la moyenne constante | G4, G20, G24, G34 |
 | `tester.sh` : 2026.05.99, date sur deux lignes (S14) | Dates lues par le calendrier ; aucune option sur deux lignes | G33 |
 | Tour « candidat » fermé « RIEN DE MIEUX » (N02) | Sans trace d'un recul non annoncé : progrès caché, jamais négociable. Avec la trace écrite par la machine à boucles : le tour ne compte ni comme progrès, ni dans le plateau | G19 |
 
