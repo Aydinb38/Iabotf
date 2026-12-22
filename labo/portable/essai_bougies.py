@@ -51,9 +51,10 @@ double OnTester()
       const bool decision=C.Tick(tms[i],bid[i],ask[i],finie,f,debut,ouverture);
       if(finie) { SerieTaille(S,nb+1); Poser(S,nb,f); nb++; }
       if(!decision) continue;
-      ArrayResize(decisions,2*(nd+1),200000);
-      decisions[2*nd]=(double)debut;
-      decisions[2*nd+1]=ouverture;
+      ArrayResize(decisions,3*(nd+1),300000);
+      decisions[3*nd]=(double)debut;
+      decisions[3*nd+1]=ouverture;
+      decisions[3*nd+2]=(double)tms[i];
       if(avec)
         {
          SerieTaille(S,nb+1);                       // la bougie qui s'ouvre : heure et ouverture seulement
@@ -89,8 +90,8 @@ double OnTester()
       bougies[5*nb+i]=(double)S.n[i]; bougies[6*nb+i]=(double)S.hau[i]; bougies[7*nb+i]=(double)S.bai[i];
       bougies[8*nb+i]=S.sm[i]; bougies[9*nb+i]=S.sx[i]; bougies[10*nb+i]=S.sd[i];
      }
-   long comptes[4];
-   comptes[0]=C.doublons; comptes[1]=C.spreads_invalides; comptes[2]=C.pics; comptes[3]=C.desordre;
+   long comptes[5];
+   comptes[0]=C.doublons; comptes[1]=C.spreads_invalides; comptes[2]=C.pics; comptes[3]=C.desordre; comptes[4]=C.decisions_retardees;
    if(!avec) { ArrayResize(r,1); r[0]=0.0; }
    if(!Ecrire("export_bougies.bin",bougies) || !Ecrire("export_decisions.bin",decisions) || !Ecrire("export_comptes.bin",comptes)
       || !Ecrire("export_x.bin",r)) return(-1);
@@ -113,8 +114,8 @@ def passer_mt5(nom, ticks, ind, seconds, ind2, avec: bool, travail: Path):
     lus, comp, passe = mt5.faire(nom, generer.tout() + PROGRAMME, entrees,
                                  {"bougies": np.float64, "decisions": np.float64, "comptes": np.int64, "x": np.float64}, travail)
     b = lus["bougies"].reshape(COLONNES_BOUGIES, -1)
-    d = lus["decisions"].reshape(-1, 2)
-    return ({k: b[i] for i, k in enumerate(BRUTES)}, {"t": d[:, 0], "o": d[:, 1]}, dict(zip(bougies.COMPTES, map(int, lus["comptes"]))),
+    d = lus["decisions"].reshape(-1, 3)
+    return ({k: b[i] for i, k in enumerate(BRUTES)}, {"t": d[:, 0], "o": d[:, 1], "ms": d[:, 2]}, dict(zip(bougies.COMPTES, map(int, lus["comptes"]))),
             lus["x"].reshape(-1, len(variables.NOMS)) if avec else None,
             {"build_mt5": passe["build"], "duree_mt5_s": passe["duree_s"], "avertissements": comp["avertissements"],
              "us_par_bougie_table_entiere": mt5.valeur(passe, "us_par_bougie"), "us_par_tick": mt5.valeur(passe, "us_par_tick")})
@@ -148,6 +149,19 @@ def lire_ticks(sym: str, mois: tuple) -> list:
     return [acces.lire_ticks(sym, y, m, "socle portable : ticks")[:3] for y, m in mois]
 
 
+def juger_decisions(labo: dict, dec: dict, t):
+    """Chaque decision du robot doit etre une bougie du laboratoire, a la meme ouverture. Ce qui reste different, et qui est compte : les
+    decisions retardees d'un tick, et les bougies du laboratoire sans decision du robot."""
+    i = np.searchsorted(labo["t"], dec["t"])
+    i[i == len(labo["t"])] = 0
+    bon = (labo["t"][i] == dec["t"]) & (labo["o"][i] == dec["o"])
+    premier = t[np.searchsorted(t, dec["t"] * 1000)]                       # premier tick recu dans la minute
+    retard = dec["ms"] - premier
+    r = {"decisions": int(dec["t"].size), "bougies_sans_decision": int(len(labo["t"]) - np.unique(dec["t"][bon]).size),
+         "retard_le_plus_grand_ms": int(retard.max()), "decisions_plus_d_une_seconde_apres_le_premier_tick": int((retard > 1000).sum())}
+    return {"valeurs": int(bon.size), "differentes": int((~bon).sum()), "identique": bool(bon.all())}, r, i, bon
+
+
 def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
     from labo import barres
     from labo.donnees import acces
@@ -173,16 +187,9 @@ def vrai_indice(sym: str, mois: tuple, autre: str, travail: Path) -> dict:
               for k, v in comparer_bougies(labo, bougies.assembler(par_mois), ("t", "o", "h", "l", "c", "n")).items()}
     juges |= {f"seconde ecriture contre Python, {k}": v for k, v in comparer_bougies(autrement, py, ("t", "n", "hau", "bai", "sm", "sx", "sd")).items()}
     juges |= {f"Python contre MQL5, {k}": v for k, v in comparer_bougies(py, mq).items()}
-    juges |= {f"Python contre MQL5, decision {k}": mt5.comparer(np.asarray(dec[k], np.float64), dmq[k]) for k in ("t", "o")}
-    juges["Python contre MQL5, comptes"] = {"valeurs": 4, "differentes": sum(comptes[k] != cmq[k] for k in comptes), "identique": comptes == cmq}
-    # l'instant de decision du robot contre la convention du laboratoire (ouverture de la bougie)
-    i = np.searchsorted(py["t"], dec["t"])
-    i[i == len(py["t"])] = 0
-    existe = py["t"][i] == dec["t"]
-    bon = existe & (py["o"][i] == dec["o"])
-    ecarts = {"decisions": int(dec["t"].size), "prises_sur_un_tick_retire_ensuite_comme_pic": int((~bon).sum()), "bougies_sans_decision":
-              int(len(py["t"]) - np.unique(dec["t"][existe]).size)}
-    juges["decision du robot = ouverture de la bougie du laboratoire"] = {"valeurs": int(bon.size), "differentes": int((~bon).sum()), "identique": bool(bon.all())}
+    juges |= {f"Python contre MQL5, decision {k}": mt5.comparer(np.asarray(dec[k], np.float64), dmq[k]) for k in ("t", "o", "ms")}
+    juges["Python contre MQL5, comptes"] = {"valeurs": len(comptes), "differentes": sum(comptes[k] != cmq[k] for k in comptes), "identique": comptes == cmq}
+    juges["decision du robot = ouverture de la bougie du laboratoire"], ecarts, i, bon = juger_decisions(labo, dec, t)
     # la chaine complete : ce que le robot calcule tick par tick contre ce que le laboratoire calcule d'un bloc
     S = serie(numero(sym), py)
     col = variables.evaluer(S, T)
@@ -263,6 +270,8 @@ MUTATIONS = {"plus haut du milieu au tick (pas celui de la seconde)": ("        
              "prix entier coupe au lieu d'arrondi": ("b = int(math.floor(ab * echelle + 0.5)) ", "b = int(math.floor(ab * echelle)) "),
              "premier tick compare a la bougie d'avant": ("                if n > 0:\n", "                if n > 0 or sc > 0:\n"),
              "spread moyen en deux divisions": ("som / (n * echelle)", "som / n / echelle"),
+             "decision prise sur un tick suspect": ("                if not suspect:", "                if True:"),
+             "tick suspect juge au double du seuil": ("- pm) / pm > SEUIL_PIC", "- pm) / pm > 2 * SEUIL_PIC"),
              "minute comptee en temps ecoule": ("t[i] // 60000 if valable", "(t[i] - 1) // 60000 if valable")}
 
 
@@ -312,17 +321,20 @@ def fabriques(travail: Path) -> dict:
     t, bid, ask = ticks_fabriques()
     py, dec, comptes = bougies.depuis_ticks(t, bid, ask, ECHELLE)
     mq, dmq, cmq, _, mesures = passer_mt5("socle_ticks", (t, bid, ask), 0, (t[:1], bid[:1], ask[:1]), 1, False, travail)
-    juges = {f"laboratoire contre Python, {k}": v for k, v in comparer_bougies(reference_fabriquee(t, bid, ask), py, ("t", "o", "h", "l", "c", "n")).items()}
+    ref = reference_fabriquee(t, bid, ask)
+    juges = {f"laboratoire contre Python, {k}": v for k, v in comparer_bougies(ref, py, ("t", "o", "h", "l", "c", "n")).items()}
+    juges["decision du robot = ouverture de la bougie du laboratoire"], ecarts, _, _ = juger_decisions(ref, dec, t)
     juges |= {f"seconde ecriture contre Python, {k}": v for k, v in comparer_bougies(details_autrement(t, bid, ask), py, ("t", "n", "hau", "bai", "sm", "sx", "sd")).items()}
     juges |= {f"Python contre MQL5, {k}": v for k, v in comparer_bougies(py, mq).items()}
-    juges |= {f"Python contre MQL5, decision {k}": mt5.comparer(np.asarray(dec[k], np.float64), dmq[k]) for k in ("t", "o")}
-    juges["Python contre MQL5, comptes"] = {"valeurs": 4, "differentes": sum(comptes[k] != cmq[k] for k in comptes), "identique": comptes == cmq}
+    juges |= {f"Python contre MQL5, decision {k}": mt5.comparer(np.asarray(dec[k], np.float64), dmq[k]) for k in ("t", "o", "ms")}
+    juges["Python contre MQL5, comptes"] = {"valeurs": len(comptes), "differentes": sum(comptes[k] != cmq[k] for k in comptes), "identique": comptes == cmq}
     vus = {}
     for nom, (avant, apres) in MUTATIONS.items():
         faux = mutation.module(bougies, avant, apres)
         b, d, _ = faux.depuis_ticks(t, bid, ask, ECHELLE)
-        vus[nom] = sum(m["differentes"] for m in comparer_bougies(b, mq).values()) + (len(d["t"]) != len(dmq["t"]))
-    return {"graine": GRAINE, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes, "mt5": mesures, "egalites": juges, "contre_epreuves": vus,
+        vus[nom] = sum(m["differentes"] for m in comparer_bougies(b, mq).values())
+        vus[nom] += sum(mt5.comparer(np.asarray(d[k], np.float64), dmq[k])["differentes"] for k in d) if len(d["t"]) == len(dmq["t"]) else abs(len(d["t"]) - len(dmq["t"]))
+    return {"graine": GRAINE, "ticks": int(t.size), "bougies": len(py["t"]), "comptes": comptes, "mt5": mesures, "decision": ecarts, "egalites": juges, "contre_epreuves": vus,
             "depart_quelconque": depart_quelconque(t, bid, ask, py)}
 
 

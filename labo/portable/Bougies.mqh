@@ -22,7 +22,7 @@ struct Constructeur
    long              minute,seconde,derniere_minute;
    long              so,sh,sl,sc,bh,ah,bl,al;
    long              n,hau,bai,som,smax,sder;
-   long              doublons,spreads_invalides,pics,desordre;
+   long              doublons,spreads_invalides,pics,desordre,decisions_retardees;
 
    void              Vider(const double ech)
      {
@@ -32,7 +32,7 @@ struct Constructeur
       minute=-1; seconde=-1; derniere_minute=-1;
       so=0; sh=0; sl=0; sc=0; bh=0; ah=0; bl=0; al=0;
       n=0; hau=0; bai=0; som=0; smax=0; sder=0;
-      doublons=0; spreads_invalides=0; pics=0; desordre=0;
+      doublons=0; spreads_invalides=0; pics=0; desordre=0; decisions_retardees=0;
      }
    void              Entrer()                       // le tick en attente entre dans sa bougie
      {
@@ -84,8 +84,9 @@ struct Constructeur
       f.sm=(double)som/((double)n*echelle); f.sx=(double)smax/echelle; f.sd=(double)sder/echelle;
       minute=-1;
      }
-   //--- un tick (heure UTC en millisecondes). finie : la bougie f vient de finir. Rend vrai a l'instant de decision (premier tick
-   //--- valable d'une minute) : la nouvelle bougie commence a `debut` (s) et s'ouvre au prix `ouverture`.
+   //--- un tick (heure UTC en millisecondes). finie : la bougie f vient de finir. Rend vrai a l'instant de decision : la
+   //--- nouvelle bougie commence a `debut` (s) et s'ouvre au prix `ouverture`. C'est le premier tick valable de la minute, ou le suivant
+   //--- si ce premier tick est suspect (il s'ecarte de plus de 0,3 % : peut-etre un pic, le tick suivant le dira).
    bool              Tick(const long t,const double bid,const double ask,bool &finie,Bougie &f,long &debut,double &ouverture)
      {
       finie=false;
@@ -122,8 +123,16 @@ struct Constructeur
       const long nouvelle=t/60000;
       if(minute>=0 && nouvelle!=minute) { Finir(f); finie=true; }
       if(nouvelle==derniere_minute) return(false);
-      derniere_minute=nouvelle;
       debut=nouvelle*60;
+      if(minute>=0)                                 // le premier tick de la minute etait suspect ; il vient d'etre garde
+        {
+         derniere_minute=nouvelle;
+         decisions_retardees++;
+         ouverture=(double)so/double_echelle;
+         return(true);
+        }
+      if(a_prec && t-pt<PIC_MAX_MS && MathAbs(0.5*(bid+ask)-pm)/pm>SEUIL_PIC) return(false);
+      derniere_minute=nouvelle;
       ouverture=(double)((long)MathFloor(bid*echelle+0.5)+(long)MathFloor(ask*echelle+0.5))/double_echelle;
       return(true);
      }

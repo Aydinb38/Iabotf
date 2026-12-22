@@ -18,6 +18,7 @@ import argparse  # noqa: E402
 import contextlib  # noqa: E402
 import copy  # noqa: E402
 import fcntl  # noqa: E402
+import hashlib  # noqa: E402
 import json  # noqa: E402
 import platform  # noqa: E402
 import sys  # noqa: E402
@@ -55,7 +56,8 @@ def mesures_attendues(parties) -> list:
         r += [("variables", ("egalites", n)) for n in [*essai_variables.LIGNES, "journees_connues"]]
         r += [("variables", ("depart_a_froid", s, "egalites", n)) for s in FROIDES for n in NOMS]
         r += [("variables", ("avenir", "egalites", n)) for n in NOMS]
-    bougies = [f"laboratoire contre Python, {k}" for k in BRUTES_LABO] + [f"Python contre MQL5, {k}" for k in (*BRUTES, "decision t", "decision o", "comptes")]
+    bougies = [f"laboratoire contre Python, {k}" for k in BRUTES_LABO] + [f"Python contre MQL5, {k}" for k in (*BRUTES, "decision t", "decision o", "decision ms", "comptes")]
+    bougies.append("decision du robot = ouverture de la bougie du laboratoire")
     bougies += [f"seconde ecriture contre Python, {k}" for k in ("t", "n", "hau", "bai", "sm", "sx", "sd")]
     if "ticks" in parties:
         r += [("ticks", ("egalites", k)) for k in bougies] + [("ticks", ("depart_quelconque", "a_partir_de_la_troisieme"))]
@@ -110,6 +112,7 @@ def verdict(rep: dict, parties) -> list:
             exiger(c["origine"] != "meme" or c["ecart_max"] <= 1e-6, f"variables : {ancien} n'est pas la variable d'aujourd'hui")
     if "ticks" in parties:
         vues("ticks", ("contre_epreuves",), essai_bougies.MUTATIONS)
+        exiger((_trouver(rep.get("ticks"), ("comptes", "decisions_retardees")) or 0) > 0, "ticks : aucun premier tick suspect essaye")
     for p, chemin in [("variables", ("depart_a_froid", s)) for s in FROIDES if "variables" in parties] + ([("annees", ("depart_a_froid",))] if "annees" in parties else []):
         d = _trouver(rep.get(p), chemin) or {}
         for cle in ("une_bougie_de_moins", "depart_quelconque"):
@@ -183,6 +186,15 @@ def main() -> int:
         return refaire(o, demandees, Path(t))
 
 
+def empreinte() -> str:
+    """Etat de tout le code du socle : une partie gardee d'un autre passage ne compte que si rien n'a change depuis."""
+    ici = Path(__file__).parent
+    h = hashlib.sha256()
+    for f in sorted([*ici.glob("*.py"), *ici.glob("*.mqh"), *ici.glob("genere/*.mqh")]):
+        h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:16]
+
+
 def ecrire(sortie: Path, rap: dict) -> None:
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text(json.dumps(rap, ensure_ascii=False, indent=1, default=lambda x: x.item()) + "\n", encoding="utf-8")
@@ -215,7 +227,8 @@ def refaire(o, demandees, travail: Path) -> int:
         t0 = time.time()
         rep.pop(p, None)
         try:
-            rep[p] = faire[p]() | {"date": time.strftime("%Y-%m-%d %H:%M")}
+            avant = empreinte()
+            rep[p] = faire[p]() | {"code": avant, "date": time.strftime("%Y-%m-%d %H:%M")}
             rep[p]["duree_totale_s"] = round(time.time() - t0)
         except (mt5.Echec, OSError) as e:
             print(f"  ESSAI NON TERMINE : {e}", flush=True)
@@ -225,6 +238,7 @@ def refaire(o, demandees, travail: Path) -> int:
     rap = json.loads(sortie.read_text(encoding="utf-8"))            # le verdict juge ce qui est ecrit dans le fichier
     rep, toutes = rap["parties"], list(TITRES)
     rate = verdict(rep, toutes) + fichiers_perimes()
+    rate += [f"{p} : mesure faite avec un autre etat de labo/portable, a refaire" for p in toutes if p in rep and rep[p].get("code") != empreinte()]
     rap["controle_du_juge"] = controle = controle_du_juge(rep, toutes)
     rate += [f"juge aveugle : {x}" for x in controle["non_vues"]]
     rap["ne_tient_pas"] = rate

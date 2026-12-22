@@ -8,9 +8,14 @@ Ce que fait le laboratoire (labo/donnees/convertir.py puis labo/barres.py), et d
     le plus haut de la minute est le plus grand de ces hauts de seconde (de meme pour le plus bas) ;
   - une bougie n'existe que si un tick garde est arrive dans la minute.
 
-QUAND UNE BOUGIE EST-ELLE FINIE ? A l'arrivee du premier tick valable (spread positif, pas un doublon) d'une minute suivante : ce tick est
+QUAND UNE BOUGIE EST-ELLE FINIE ? A l'arrivee du premier tick valable (spread positif, pas un doublon) d'une minute suivante. Ce tick est
 aussi l'instant de decision, et son prix milieu est l'ouverture o[j] de la nouvelle bougie. C'est la convention du laboratoire (decision a
 l'ouverture de la bougie suivante, connaissant les bougies d'avant). Jamais d'horloge, jamais de bougie finie « parce que l'heure tourne ».
+
+UNE EXCEPTION, LE TICK SUSPECT : si ce premier tick s'ecarte de plus de 0,3 % du dernier tick garde (vieux de moins de 120 s), il peut etre un
+pic, et seul le tick suivant le dira. Le robot ne decide pas dessus : il attend le tick suivant. Ainsi il ne decide JAMAIS sur un prix que le
+laboratoire a retire, et l'ouverture lue est toujours celle du laboratoire. Prix a payer : la decision arrive un tick plus tard
+(« retardees ») ; et si le tick suivant est deja dans une autre minute, il n'y a pas de decision pour cette bougie d'un seul tick.
 
 Avec chaque bougie : n ticks gardes ; hau et bai, nombre de fois ou le prix milieu a monte ou baisse d'un tick au suivant DANS la minute (le
 premier tick n'est compare a rien : la bougie ne depend que de ses propres ticks) ; sm, sx, sd spread moyen, plus grand, dernier (points).
@@ -26,13 +31,13 @@ from .primitives import BRUTES
 
 SEUIL_PIC = 0.003
 PIC_MAX_MS = 120000
-COMPTES = ("doublons", "spreads_invalides", "pics", "desordre")
+COMPTES = ("doublons", "spreads_invalides", "pics", "desordre", "decisions_retardees")
 
 
 @njit(error_model="numpy")
-def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, X):
-    """B (m, 4) entiers t n hau bai ; P (m, 7) prix o h l c et spreads sm sx sd ; D, Q minutes et prix (x 2 x echelle) des decisions ;
-    X comptes. Rend (nombre de bougies, nombre de decisions)."""
+def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, I, X):
+    """B (m, 4) entiers t n hau bai ; P (m, 7) prix o h l c et spreads sm sx sd ; D, Q, I minutes, prix (x 2 x echelle) et heures
+    vraies (ms) des decisions ; X comptes. Rend (nombre de bougies, nombre de decisions)."""
     a_brut, bt, bb, ba, bgarde = False, 0, 0.0, 0.0, False                # dernier tick recu
     a_attente, at, ab, aa = False, 0, 0.0, 0.0                            # tick qui attend le suivant
     a_prec, pt, pm = False, 0, 0.0                                        # dernier tick garde
@@ -114,22 +119,31 @@ def _reconstruire(t, bid, ask, echelle, fermer, B, P, D, Q, X):
             P[nb, 4], P[nb, 5], P[nb, 6] = som / (n * echelle), smax / echelle, sder / echelle
             nb += 1
             minute = -1
-        if valable and nouvelle != derniere_minute:                       # --- instant de decision
-            derniere_minute = nouvelle
-            D[nd] = nouvelle * 60
-            Q[nd] = int(math.floor(bid[i] * echelle + 0.5)) + int(math.floor(ask[i] * echelle + 0.5))
-            nd += 1
+        if valable and nouvelle != derniere_minute:                       # --- pas encore de decision dans cette minute
+            if minute >= 0:                                               # son premier tick etait suspect ; il vient d'etre garde
+                D[nd], Q[nd], I[nd] = nouvelle * 60, so, t[i]
+                nd += 1
+                X[4] += 1
+                derniere_minute = nouvelle
+            else:
+                suspect = a_prec and t[i] - pt < PIC_MAX_MS and abs(0.5 * (bid[i] + ask[i]) - pm) / pm > SEUIL_PIC
+                if not suspect:
+                    D[nd], I[nd] = nouvelle * 60, t[i]
+                    Q[nd] = int(math.floor(bid[i] * echelle + 0.5)) + int(math.floor(ask[i] * echelle + 0.5))
+                    nd += 1
+                    derniere_minute = nouvelle
     return nb, nd
 
 
 def depuis_ticks(t_ms, bid, ask, echelle: float = 100.0, fermer: bool = True, fonction=_reconstruire):
-    """(bougies : colonnes BRUTES ; decisions : minute et prix milieu du premier tick valable de chaque minute ; comptes)."""
+    """(bougies : colonnes BRUTES ; decisions : minute, ouverture, et heure vraie en ms du tick qui la declenche ; comptes)."""
     t_ms = np.ascontiguousarray(t_ms, np.int64)
     m = int((np.diff(t_ms // 60000) != 0).sum()) + 2 if t_ms.size else 1
-    B, P, D, Q, X = np.zeros((m, 4), np.int64), np.zeros((m, 7)), np.zeros(m, np.int64), np.zeros(m, np.int64), np.zeros(4, np.int64)
-    nb, nd = fonction(t_ms, np.ascontiguousarray(bid, np.float64), np.ascontiguousarray(ask, np.float64), float(echelle), fermer, B, P, D, Q, X)
+    B, P, X = np.zeros((m, 4), np.int64), np.zeros((m, 7)), np.zeros(len(COMPTES), np.int64)
+    D, Q, I = (np.zeros(m, np.int64) for _ in range(3))
+    nb, nd = fonction(t_ms, np.ascontiguousarray(bid, np.float64), np.ascontiguousarray(ask, np.float64), float(echelle), fermer, B, P, D, Q, I, X)
     b = {k: B[:nb, i].copy() for i, k in enumerate(("t", "n", "hau", "bai"))} | {k: P[:nb, i].copy() for i, k in enumerate(("o", "h", "l", "c", "sm", "sx", "sd"))}
-    return {k: b[k] for k in BRUTES}, {"t": D[:nd].copy(), "o": Q[:nd] / (2.0 * echelle)}, dict(zip(COMPTES, map(int, X)))
+    return {k: b[k] for k in BRUTES}, {"t": D[:nd].copy(), "o": Q[:nd] / (2.0 * echelle), "ms": I[:nd].copy()}, dict(zip(COMPTES, map(int, X)))
 
 
 def assembler(morceaux: list) -> dict:
