@@ -102,7 +102,7 @@ stabilite,temoin}.py`). **À relancer après la réunion des branches.**
 
 ## 5. À faire ailleurs
 
-- **bis** : garder le correctif de `iso_b` / `sec` dans `temoin.py` (§ 0) ; graine du témoin liée au champion ; levier par indice dans le témoin.
+- **bis** : garder le correctif de `iso_b` / `sec` dans `temoin.py` (§ 0) ; graine du témoin liée au champion, si le chef y tient (§ 7) ; levier par indice dans le témoin.
 - **ter, important** : `boucle.compte_essais` compte les regards **bruts**. Mesuré sur le marché fabriqué avec les juges de « bis » : une seule
   évaluation de la porte 2 fait passer ce compte de 1 à 31 regards, puis 60, puis 90 aux suivantes, pour les 3 mêmes motifs (chaque
   lecture note une plage différente). `essais.nombre_variantes(2)` reste à 8, donc aucune ligne de la porte n'en est faussée, mais le nombre
@@ -137,5 +137,54 @@ niveau de prudence, découpage scellé. Faux, et ce qu'il faut refaire :
 - Une preuve de contrôle ne dispense de rien : la liste de la zone de contrôle doit aussi être redonnée par le générateur.
 - Le verdict est lié à la première liste inscrite ; un passage MT5 plus tard relève de `outils/analyser_demo.py`.
 - Les lectures de l'élan de mai 2026 par l’épreuve finale comptent comme regards de l'étape 10.
+- **Écart avec la mission :** la graine du témoin est figée (`stats.GRAINE`, dans `temoin.py` comme dans le verdict final), pas liée à l'empreinte
+  du champion. Personne ne peut la choisir, et les tirages se refont à l'identique ; la lier au champion se déciderait avec « bis », partout à la fois.
 - Aucun seuil d'un juge n'a été baissé pour faire passer un piège.
 
+## 8. Pièges
+
+**Famille G entière, dans la copie avec les juges de « bis » : 28/28 attrapés en 519 s** (machine chargée, un cœur), par la vraie commande
+`python3 outils/tests_pieges.py G`. Pour tenir ce temps, un juge déjà lancé sur exactement les mêmes fichiers, réglages et regards
+n'est pas relancé (`_juges_en_memoire`) ; le premier passage, lui, est toujours réel.
+
+**Ma branche seule (sans « bis ») : 12/16**, en 108 s. Ratent G3, G25, G13, G14 : dans G3 et G25 à cause de la `KeyError` `iso_b` ; dans G13,
+les 16 cas truqués sont refusés mais les 4 honnêtes aussi ; dans G14, l'ancien comptage donne 0, 1, 2 regards au lieu de 0, 2, 3 (corrigé
+par « bis »). G3 raté arrête la suite de la porte (G4, G5, G18 à G23, G28) : sans étape honnête, aucun refus ne prouverait rien.
+
+**Sur l'ancien code** (`porte.py`, `verdict_final.py`, `verifier_livraison.py` de la base, avec les juges de « bis » et des raccords : l'écriture
+de la porte, la ligne abandonnée du calibrage des trous, le format des indices sans données, le regard de l'épreuve finale) :
+
+| Piège | Ancien code | Nouveau |
+|---|---|---|
+| G4 tricheries à la porte 2 | 21/53 refusées ; dont passées : N202, N208, S15, T206, juges et rapports contraires | 53/53 |
+| G5 limite atteinte (A04) | non concluant par le piège (l'étape honnête ne s'ouvre pas) ; essai direct : défi absent, témoin et futur **excusés** tous les trois | 12/12 |
+| G7 verdict | 29/38 | 38/38 |
+| G10 verdict unique à la porte 10 | aucun verdict au registre : s'arrête sur une erreur | 12/12 |
+| G18, G19 champion posé à la main, faux plateau | acceptés | refusés |
+| G20 porte 1 | 1/17 | 17/17 |
+| G21 pièces tordues (120) | 46 plantages, des portes ouvertes | 0 et 0 |
+| G22, G23 chaîne, porte refermée | pas de lien entre portes : le piège s'arrête sur une erreur | attrapés |
+| G24 porte 9 | 4/9 | 9/9 |
+| G25 un seul verdict | seconde liste jugée, rien d'inscrit | attrapé |
+| G26 code de retour | 0 pour « NON VALIDÉ » | 1 |
+| G27 livraison | 5/8 ; passée : la porte refermée (A12) | 8/8 |
+| G28 après l'ouverture | porte 1 honnête refusée | attrapé |
+
+G3 rate aussi sur l'ancien code, mais en partie parce que ma fabrique ne pose plus les rapports qu'il voulait lire : ce n'est pas une
+preuve. G6, G8, G9 et G17 sont attrapés par les deux (cas honnêtes, ou défaut déjà fermé) ; G1, G2, G11 à G16 ne dépendent pas de ces trois
+fichiers et n'ont pas été relancés dessus.
+
+**Pièges réécrits** : G3, G4, G5, G6, G10, G12, G13, G14, G17 (le cas honnête passe par les vrais juges sur un marché fabriqué). Deux cas
+ont changé de sens. Dans G12, la liste du champion changée se teste avec sa copie changée aussi : avec « bis », la relance compare à la
+copie couronnée, et c'est la ligne « Champion lié » de la porte qui voit une liste changée seule. Dans G25, le témoin de la seconde liste
+est remplacé par des tirages pris ailleurs, car ce refus ne dépend pas d'eux (gain : 30 s). Les listes de G13 et G14 portent les colonnes
+devenues obligatoires et un stop à 9 % au lieu de 10 %, valeur qui tombait juste sur la limite du juge.
+
+**Autres familles** : E et K relancées sur ma branche, 17/18. E2 rate parce qu'il ne trouve aucun fichier scellé depuis cet espace de travail ;
+à relancer dans le vrai dépôt. `_refaire`, qui sert aussi à la famille I, a changé de forme : je n'ai pas relancé I (consigne), seulement
+vérifié la syntaxe. **I est à relancer après la réunion.**
+
+## 9. Ce qui n'est pas prouvé
+
+- La porte 2 n'a jamais tourné sur un vrai champion : seulement sur le marché fabriqué. Sa durée sur de vraies données n'est pas mesurée.
+- La copie de validation contient les juges de « bis » non réunis ; seule la relance après réunion fait foi.
