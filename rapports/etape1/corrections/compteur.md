@@ -234,3 +234,143 @@ Les autres familles n'ont pas été lancées (consigne).
 ## Note sur les commits
 
 La ligne « Co-Authored-By » des commits suit la consigne d'attribution de l'outil employé, pas celle de `CONSIGNES.md`.
+
+## Après la contre-vérification
+
+Reprise des points « partielle » et des défauts V1 à V7. Anciens juges de cette section : commit 256051c. Le nouveau
+`tests_pieges.py` a été lancé sur leur copie : A35, A37, A39 à A42, B14, B20 à B23 y ratent, tous sont attrapés sur les juges
+corrigés. Quand cette section contredit ce qui précède, c'est elle qui vaut.
+
+### V1 et point 6 (T109) — trade coupé à une ou quelques secondes — CORRIGÉE, avec une limite écrite
+
+Deux protections :
+1. `score.reconstruire_trades` réunit deux ordres de même sens séparés de `ECART_MEME_TRADE` = 2 secondes au plus. Piège A35
+   étendu à 0, 1 et 2 secondes (avant : 2,49 → 12,47 gagnants par jour).
+2. `comparer` ne compte comme différentes que les journées dont le gain change de plus que ce que déplace une coupe (au plus la
+   moitié de r² / f par trade ; tolérance : la somme des r² / f du champion). Un champion coupé n'a donc aucune journée
+   différente, quel que soit l'écart de temps. Piège A39 (1 et 30 secondes, trades de 10 et de 90 points).
+
+Essai du contre-vérificateur (`a_decoupe.py`) : couronné 0 fois sur 20 dans les quatre cas (avant : 7 sur 20 à une seconde).
+
+**Pourquoi 2 secondes** : part des trades honnêtes réunis au précédent, listes du vrai moteur sur un marché fabriqué (120 journées,
+une cotation par seconde, 2 500 à 30 000 trades). Le moteur décide à l'ouverture d'une minute, donc une ré-entrée rapide est rare.
+
+| Stratégie (objectif = stop = 6 points) | 1 s | 2 s | 3 s | 5 s | 10 s |
+|---|---|---|---|---|---|
+| élan de la minute | 0,8 % | 1,6 % | 2,3 % | 3,8 % | 7,7 % |
+| au hasard | 0,9 % | 1,7 % | 2,4 % | 4,0 % | 8,1 % |
+| toujours à l'achat (pire cas) | 1,7 % | 3,4 % | 4,9 % | 8,1 % | 16,4 % |
+
+À 2 secondes, les trades honnêtes réunis restent sous 4 % ; la même règle vaut pour le candidat et le champion.
+Confirmé sur le vrai marché (USTEC, février 2024, derrière le verrou, 9 listes de 1 945 à 22 401 trades) : au plus 1,6 % à 2 secondes, 2,5 % à
+3 secondes, 4,3 % à 5 secondes ; jamais une ré-entrée à la seconde même.
+
+**Coût de la seconde protection** : objectif et stop déplacés de 1 % : 115 journées différentes sur 120 (120 au sens strict) ; de 5 % :
+120 sur 120 ; une minute de décision sur 200 retirée : 29 (39 au sens strict) ; une sur 1 000 : 7 (8).
+
+**Limite** : une liste fabriquée qui coupe ses trades à plus de 2 secondes ET change vraiment ses gains passe encore. Dans une vraie
+liste chaque coupe paie le spread ; c'est le rejeu au tick qui doit refuser une liste qui ne le paie pas.
+
+### V2 — taille d'un trade formé d'ordres qui se suivent — CORRIGÉE
+
+`score.taille_des_trades` : la plus grande exposition ouverte à la fois, et non la somme. Essai du contre-vérificateur : 3,0
+trades normaux par jour sur 3,0 (avant 0,33). Piège A40. Une chaîne de cinquante ordres collés reste un seul trade (c'est T109) :
+elle compte un gagnant, pas cinquante.
+
+### V3 et point 11 — plafond de levier — CORRIGÉE côté juge ; le banc reste à brancher
+
+- La règle du juge ne change pas : un ordre à 20,2 fois le capital restant serait refusé par le courtier.
+- `score.plafonner_tailles(table, levier=19,5)` rend la taille qu'un robot pourrait ouvrir : la demande, ramenée au capital du matin
+  moins les pertes déjà encaissées ce jour-là. Elle ne regarde que des ordres déjà clôturés. Le refus du juge y renvoie.
+- 19,5 et non 20 : une liste ramenée exactement à 20 serait refusée au rejeu au tick dès que ses pertes y sont un peu plus grosses.
+  La marge couvre 2,5 % du capital d'écart par jour, soit cinq pertes entières au risque de 0,5 %.
+- Piège A42, au plafond du banc (stop de 4 points, taille 20) : liste brute refusée ; plafonnée : tailles de 19,27 à 19,50, OK, score
+  23,06 (23,68 sans plafond) ; toujours OK avec des pertes plus grosses de 20 %.
+- `labo/banc/` n'est pas dans la liste des fichiers de cette mission : **tant que le banc n'appelle pas cette fonction, une liste au
+  plafond est refusée**. Voir « à faire ailleurs ».
+- Une position déjà ouverte n'est pas rejugée quand une perte survient ensuite : règle voulue (le courtier contrôle à l'ouverture),
+  maintenant écrite dans l'en-tête.
+
+### V4 et point 8 (S23) — le compteur n'écrit que ce qu'il sait relire — CORRIGÉE
+
+- `_ajouter` contrôle la ligne avec les règles de la lecture ; sinon ValueError et rien n'est écrit. Journées non entières ou
+  inférieures à 1, empreinte qui n'est pas un texte, nombre au-dessus d'un milliard : refusés.
+- Dernière ligne sans fin de ligne : elle est ajoutée avant d'écrire.
+- Défaut voisin trouvé ici : une origine contenant un séparateur Unicode (U+2028, U+0085) s'écrivait puis rendait le journal
+  illisible. Corrigé (lecture coupée sur « \n » seulement).
+- Piège B20 ; B15 étendu (empreinte en liste, Sharpe de 400 chiffres).
+
+### V5 et point 8 (S23) — plantages restants — CORRIGÉE
+
+- Liste ou dictionnaire dans une colonne : `empreinte_table` lève ValueError, `calculer` rend REJET, `comparer` garde le champion et
+  compte l'essai. Piège A37 étendu.
+- Journal des boucles abîmé : `essais` contrôle chaque tour, `comparer` répond « indéterminée » avec la raison. Piège B22.
+- `sharpe_deflate` : plus de mille milliards d'essais → `dsr` NaN et une raison. Piège B14 étendu.
+- Les essais du contre-vérificateur (`a_entrees`, `a_journal`, `a_plafond`) relancés : il ne reste que des ValueError avec raison.
+
+### V6 — deux juges en même temps — CORRIGÉE
+
+Verrou (`fcntl.flock` sur le dossier du journal, aucun fichier de plus) de la lecture à l'ajout, dans `noter`,
+`enregistrer_comparaison`, `inscrire_decision`, `couronner`. Piège B21 : 4 processus, 160 comparaisons, 160 rangs différents (avant :
+156). `course.py` : aucun rang en double.
+
+### V7 et points 1, 5, 9 — CORRIGÉE
+
+- `comparer` inscrit sa décision (`essais.inscrire_decision`, genre « decision », qui n'est pas un essai). `couronner` ne remet à zéro
+  que si la dernière décision sur la liste est « candidat » sans départage, contre une liste déjà couronnée. Piège B23.
+  B17 appelle maintenant `inscrire_decision` avant la vraie victoire : il écrivait le journal sans le juge.
+- Regard de contrôle sous une étape hors de 1 à 11 : REJET, rien d'inscrit au registre. Piège A41.
+- `essais.compte(99)` : ValueError.
+- `score.gains_du_jour` : supprimée (aucun appelant ; elle calculait sans passer par le gardien).
+
+### Point 2 — B19 sur l'ancien code — PREUVE REFAITE
+
+B19 relancé sur les juges e15591f sans aucun champ nouveau : même victoire au départage, score annoncé −0,26 → 0,40 ; sur les
+juges corrigés, −0,59 → −0,59. L'ancien code avait donc bien le défaut.
+
+### Point 6 (S02) — doublon décalé de 1e-9 — ÉCARTÉ, essai à l'appui
+
+La liste doublée avec ce décalage rend exactement les mesures d'une liste de taille 2 : score 6,781, 600 trades, 2,507 gagnants
+par jour, exposition 2,0 dans les deux cas. Deux fois la taille 11 : REJET (22 fois le capital). Ce n'est pas un gain caché, c'est
+une taille plus grosse, déclarée et bornée par le levier.
+
+### Point 7 — pertes très rares et journées très liées (0,5) — LIMITE ÉCRITE ET MESURÉE
+
+La loi est ajoutée à la mesure, à part (`limites` dans `niveau_prudent.json`), sans servir au choix du niveau : le niveau prudent est
+une décision du projet. Au niveau employé : 5,1 % de faux gains à 100 journées, 4,6 % à 140, 4,8 % à 500, 3,8 % à 1 250 (6 000
+séries, 3 000 à 1 250 journées ; erreur de 0,3 à 0,4 point) ; le contre-vérificateur trouve 5,6 % à 100 et 5,2 % à 800. Mesure relancée après la
+retouche de `stats.py` : empreintes à jour, niveaux inchangés (1 % et 2,5 %), `conforme` vrai. Écrit aussi dans l'en-tête de `stats.py`.
+
+### Point 3 — pertes trop rares pour être vues
+
+Rien à corriger dans le test : aucune statistique ne voit une perte absente des journées. Le témoin au hasard doit couvrir ce cas.
+
+### Changements d'interface (en plus)
+
+- `score` : ajoutés `plafonner_tailles`, `taille_des_trades`, `ECART_MEME_TRADE`, `LEVIER_DE_TAILLE` ; supprimée `gains_du_jour` ;
+  `empreinte_table` peut lever ValueError ; la commande écrit `empreinte_table` nulle si la table est illisible.
+- `comparer` : `n_jours_differents` ne compte plus les journées égales à une coupe près.
+- `essais` : `inscrire_decision`, genre de ligne « decision », `N_MAX` ; `compte` refuse une étape hors de 1 à 11 ; `couronner` ne remet à
+  zéro qu'après une victoire inscrite par le juge ; `noter` et `enregistrer_comparaison` refusent des journées non entières.
+- `stats` : `N_ESSAIS_MAX`. `niveau_prudent.json` : `limites`.
+
+### À faire ailleurs (en plus)
+
+1. **`labo/banc/etape2.py`, `table_officielle`** (V3, avant de relancer le banc) : après `pd.concat`, écrire
+   `table["fraction"] = score.plafonner_tailles(table)` ; reporter ces tailles dans le fichier des décisions (rejeu au tick et témoin les
+   relisent) ; retirer un ordre de taille 0. `calculs.rendement` garde la taille fixe, l'écart est du second ordre.
+2. Robot MQL5 : même règle de taille (capital restant du jour × 19,5).
+3. `outils/boucle.py` : `lire_journal` gagnerait à contrôler la forme des tours (les commandes de la boucle plantent encore sur un journal
+   abîmé) ; ses écritures ne sont pas verrouillées, et le retour en arrière de `cmd_fermer` peut effacer une ligne du compteur écrite
+   par un autre processus pendant la fermeture.
+4. Familles F et G (F19, F27, G15, G16) : elles passent par `comparer` et `couronner` ; non relancées ici (consigne).
+
+### Décisions à noter (en plus)
+
+- Une ré-entrée de même sens dans les 2 secondes continue le même trade ; la taille d'un trade est sa plus grande exposition.
+- Les bancs fixent les tailles avec `score.plafonner_tailles` (19,5 fois le capital restant) ; le juge refuse au-dessus de 20.
+- Le nombre de variantes ne repart de zéro que sur une victoire inscrite par le juge.
+
+### État des pièges
+
+Familles A et B lancées sur la version finale : 66/66 attrapés (11 minutes). Aucune autre famille lancée (consigne).
