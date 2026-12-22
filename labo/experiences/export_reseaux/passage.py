@@ -80,7 +80,7 @@ def programme(m: Modele, centre, echelle, n: int, bruts: int = 0, acts=(0,), bor
     return s
 
 
-def mesurer(nom: str, m: Modele, x: np.ndarray, centre, echelle, n: int, travail: Path, bruts=None, acts=(0,), changer=None) -> dict:
+def mesurer(nom: str, m: Modele, x: np.ndarray, centre, echelle, n: int, travail: Path, bruts=None, acts=(0,), changer=None, options=()) -> dict:
     """Compile, execute, compare. x : lignes d'entree brutes (sequences : la serie, fenetres decalees d'une ligne) ; bruts : lignes finies
     donnees au reseau SANS normalisation (cas extremes de calcul). `changer` = (avant, apres) : contre-epreuve sur le texte MQL5."""
     from .boucles import ACTIVATIONS, normaliser
@@ -90,10 +90,10 @@ def mesurer(nom: str, m: Modele, x: np.ndarray, centre, echelle, n: int, travail
         if changer[0] not in s:
             raise ValueError(f"contre-epreuve : « {changer[0]} » introuvable dans le programme")
         s = s.replace(*changer)
-    lus, c, p = mt5.faire(nom[:40], s, {"vecteurs": x if nb == 0 else np.vstack([x, bruts])}, {"scores": np.float64}, travail)
+    lus, c, p = mt5.faire(nom[:40], s, {"vecteurs": x if nb == 0 else np.vstack([x, bruts])}, {"scores": np.float64}, travail, options=options)
     z = normaliser(x, centre, echelle, BORNE)
-    res = {"poids": m.nb_poids, "vecteurs": n, "compilation_s": c["duree_s"], "source_octets": c["source_octets"], "ex5_octets": c["ex5_octets"],
-           "memoire_metaeditor_mo": c["memoire_metaeditor_mo"], "avertissements": c["avertissements"], "passage_mt5_s": p["duree_s"],
+    res = {"poids": m.nb_poids, "vecteurs": n, "compilation_s": c.get("duree_s"), "source_octets": c.get("source_octets"), "ex5_octets": c.get("ex5_octets"),
+           "memoire_metaeditor_mo": c.get("memoire_metaeditor_mo"), "avertissements": c["avertissements"], "passage_mt5_s": p["duree_s"],
            "build_mt5": p["build"]}
     tout = {}
     for i, a in enumerate(acts):
