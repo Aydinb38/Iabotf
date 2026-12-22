@@ -204,7 +204,7 @@ def relire_et_comparer(chemin: Path, t, bid, ask) -> None:
 
 def faire_s1(chemin: Path, sortie: Path, nom: str, am: tuple[int, int]) -> dict | None:
     """Couche à une seconde d'un mois, faite par le laboratoire. None si son filtre ne garde aucun tick : dans ce cas
-    convertir_mois écrit une couche vide puis s'arrête sur une IndexError ; la couche vide est effacée."""
+    convertir_mois n'écrit aucune couche et rend un contrôle « vide » (son fichier .json reste à côté)."""
     from labo.donnees.convertir import convertir_mois
     npz = sortie / "s1" / nom / f"{am[0]}_{am[1]:02d}.npz"
     for f in (npz, npz.with_suffix(".json")):              # reste d'un import précédent
@@ -219,6 +219,9 @@ def faire_s1(chemin: Path, sortie: Path, nom: str, am: tuple[int, int]) -> dict 
             npz.unlink()
         if not vide:
             raise Refus(f"{chemin.name} : la couche à une seconde n'a pas pu être faite ({e})") from None
+        return None
+    if q.get("vide"):
+        npz.unlink(missing_ok=True)
         return None
     return {"fichier": str(npz.relative_to(sortie)), "secondes": q["secondes"], "ticks_gardes": q["ticks_gardes"],
             "pics_retires": q["pics_retires"]}

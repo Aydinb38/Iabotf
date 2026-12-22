@@ -88,6 +88,7 @@ PB = 1e4
 JOURS_MIN = 100             # en dessous, le score ne permet pas de conclure
 LEVIER_MAX = 20.0           # levier du compte visé sur les grands indices (entité européenne) : exposition / capital
 LEVIER_DE_TAILLE = 19.5     # plafond conseillé pour fixer les tailles : 2,5 % de marge sous celui du juge
+FICHE_DES_INDICES = RACINE / "labo" / "config" / "indices_fusion.json"
 ECART_MEME_TRADE = 2        # secondes : une ré-entrée de même sens aussi rapide continue le même trade
 SECONDES_MAX = 4_102_444_800   # 1ᵉʳ janvier 2100 : au-delà, l'instant n'est pas en secondes (millisecondes ?)
 JOUR_MAX = SECONDES_MAX // 86400
@@ -320,6 +321,25 @@ def exposition_reelle_max(te: np.ndarray, ts: np.ndarray, frac: np.ndarray, r: n
     matin = debut_journee(jour_de_seance(te.astype(np.int64)))
     encaisse = cr[np.searchsorted(ts[o], te, side="right")] - cr[np.searchsorted(ts[o], matin, side="left")]
     return float((ouvert / np.maximum(1.0 + np.minimum(encaisse, 0.0), 1e-9)).max())
+
+
+def levier_du_compte(indice: str) -> float:
+    """Levier que le compte visé (particulier, entité européenne) donne sur cet indice : 20 sur les grands indices, 10 sur
+    les autres (champ « levier_retenu » de labo/config/indices_fusion.json, à confirmer sur le compte). `indice` : nom du
+    courtier (NAS100) ou symbole du laboratoire (USTEC). Un indice inconnu ou sans levier retenu est une erreur : jamais de
+    valeur par défaut. À passer à `calculer(..., levier_max=...)` ; pour fixer les tailles, voir `levier_de_taille`."""
+    from labo import horaires
+    nom = horaires.nom_fusion(str(indice))
+    fiche = json.loads(FICHE_DES_INDICES.read_text(encoding="utf-8")).get("indices", {}).get(nom)
+    levier = (fiche or {}).get("levier_retenu")
+    if isinstance(levier, bool) or not isinstance(levier, (int, float)) or not 1.0 <= float(levier) <= LEVIER_MAX:
+        raise ValueError(f"indice {indice} : pas de levier retenu valable dans {FICHE_DES_INDICES.name} (lu : {levier!r})")
+    return float(levier)
+
+
+def levier_de_taille(indice: str) -> float:
+    """Plafond conseillé pour fixer les tailles sur cet indice : la même marge de sécurité que LEVIER_DE_TAILLE."""
+    return LEVIER_DE_TAILLE / LEVIER_MAX * levier_du_compte(indice)
 
 
 def plafonner_tailles(tr: pd.DataFrame, levier: float = LEVIER_DE_TAILLE) -> np.ndarray:

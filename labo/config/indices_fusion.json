@@ -65,6 +65,9 @@
         "lot_min",
         "pas_lot",
         "stops_level"
+      ],
+      "choix": [
+        "levier_retenu"
       ]
     },
     "unites": {
@@ -231,7 +234,8 @@
       "mode d'execution et glissement",
       "protection contre le solde negatif appliquee au compte"
     ],
-    "journal_des_lectures": "liste complete des URL avec l'heure et le code HTTP dans docs/recherche/fusion_indices.md"
+    "journal_des_lectures": "liste complete des URL avec l'heure et le code HTTP dans docs/recherche/fusion_indices.md",
+    "levier_retenu": "Levier pris par le juge du score (outils/score.py, levier_du_compte) pour un compte de particulier en Europe : 1:20 sur les grands indices de la regle europeenne (NAS100, US500, US30, GER40, UK100, FRA40, EUSTX50, AUS200, JP225), 1:10 sur les autres (HK50, NETH25, CA60, E35, CHINAH : marge de 10 % affichee par le calculateur officiel, variante .r). Choix prudent, a confirmer sur le compte avec outils/mt5/MesureCompte."
   },
   "indices": {
     "NAS100": {
@@ -269,6 +273,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
@@ -452,6 +457,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
@@ -635,6 +641,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
@@ -818,6 +825,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 02:15 - Friday 23:00",
@@ -1001,6 +1009,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 03:00 - Friday 23:00",
@@ -1184,6 +1193,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 23:00",
@@ -1367,6 +1377,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 02:15 - Friday 23:00",
@@ -1550,6 +1561,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 00:50 - Friday 23:00",
@@ -1743,6 +1755,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale."
         }
       },
+      "levier_retenu": 20,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 01:00 - Friday 23:59",
@@ -1926,6 +1939,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
         }
       },
+      "levier_retenu": 10,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 03:15 - 21:00 Friday",
@@ -2127,6 +2141,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
         }
       },
+      "levier_retenu": 10,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "09:00 - 23:00",
@@ -2310,6 +2325,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
         }
       },
+      "levier_retenu": 10,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 23:30",
@@ -2503,6 +2519,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
         }
       },
+      "levier_retenu": 10,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 09:00 - Friday 21:00",
@@ -2686,6 +2703,7 @@
           "note": "KID europeen : marge initiale 5 % pour les CFD sur indices, levier maximal 1:20, cloture au plus tard a 50 % de la marge initiale. Le KID ne distingue pas grands et petits indices ; la variante '.r' du calculateur officiel affiche 10 % (1:10) pour cet indice : a verifier sur le compte."
         }
       },
+      "levier_retenu": 10,
       "heures": {
         "fuseau": "heure serveur MT5 : GMT+2 pendant l'heure d'hiver americaine, GMT+3 pendant l'heure d'ete americaine",
         "serveur_hiver_gmt_plus_2": "Monday 03:15 - 21:00 Friday",

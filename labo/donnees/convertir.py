@@ -136,6 +136,7 @@ def convertir_mois(zip_path: str | Path, sortie_npz: str | Path, seuil_pic: floa
     t0 = time.time()
     zip_path = Path(zip_path)
     sortie_npz = Path(sortie_npz)
+    sortie_npz.parent.mkdir(parents=True, exist_ok=True)     # avant tout : un mois vide écrit aussi son fichier de contrôle
     t, bid, ask, rejets = lecteur() if lecteur is not None else lire_zip(zip_path)
     n_brut = int(t.shape[0])
     meta: dict = {"fichier": zip_path.name, "source": source, "ticks_bruts": n_brut, "lignes_rejetees": int(rejets)}
