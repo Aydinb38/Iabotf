@@ -158,6 +158,7 @@ def essai_liste_officielle() -> None:
     off = etape2.officiel(BON, "essai", v)
     sc, inf = off["score"], off["moteur"]
     dire("score.calculer dit OK sans aucun refus", sc["verdict"] == "OK" and not sc.get("raisons"), sc.get("raisons") or f"score {sc['score']:.2f} pb/j")
+    dire("le tri compte les mêmes journées que le juge", h["n_jours"] == sc["n_jours"] and set(score.journees(periode)) <= set(h["jours"]), h["n_jours"])
     ch = etape2.chemins(v["nom"], BON, "essai")
     table, (z, tailles) = score.lire_table(ch["table"]), rejouer_ticks.lire_decisions(ch["decisions"])
     dire("colonnes exigées présentes", {"frais_frac", "sl_initial", "sl_final", "tp", "motif", "cout_spread_frac", "ouvert_fin", "groupe"} <= set(table.columns))
@@ -217,7 +218,7 @@ def essai_ia() -> None:
     v = variante("essai_ia")
     v["modele"] |= {"tours_max": 30, "arret": 10}
     res = etape2.banc(BON, "essai", v)
-    dire("grille complète comptée", res["n_reglages_essayes"] == 24 == tour_etape2.taille_de_grille(v))
+    dire("grille complète comptée", res["n_reglages_essayes"] == 24 == etape2.taille_de_grille(v))
     s = res["sharpes_des_reglages"]
     dire("Sharpe de tous les réglages, rangés et sans nom", 0 < len(s) <= 24 and s == sorted(s), len(s))
     off = etape2.officiel(BON, "essai", v)
@@ -231,6 +232,54 @@ def essai_ia() -> None:
     dire("mois absent : banc refusé", leve(lambda: etape2.lire_jeu(BON, "2019-08", "2019-12", [(4.0, 4.0, 1800)]), FileNotFoundError) is not None
          and etape2.mois_manquants(BON, "essai") == ["2019-10"])
     ch.with_suffix(".cache").rename(ch)
+
+
+def _deux_plis(sym: str, protocole: str) -> list[dict]:
+    """Comme les vrais protocoles : la validation du deuxième pli est à l'intérieur du test du premier."""
+    j = etape2._j
+    return [{"nom": "A", "ajust": (j("2019-08-01"), j("2019-11-15")), "valid": (j("2019-11-16"), j("2019-12-31")), "test": (j("2020-01-01"), j("2020-04-01"))},
+            {"nom": "B", "ajust": (j("2019-08-01"), j("2020-02-14")), "valid": (j("2020-02-15"), j("2020-03-31")), "test": (j("2020-04-01"), j("2020-07-01"))}]
+
+
+def essai_journees() -> None:
+    print("Journées comptées une seule fois (sélection de l'IA) et comme chez le juge (tri)")
+    a, b = np.array([10, 11, 12]), np.array([12, 13])
+    dire("journée déjà jouée en test : sa valeur de test, une seule fois", etape2.une_fois_par_jour([a], [np.array([1.0, 2.0, 3.0])], b, np.array([9.0, 4.0])).tolist() == [1, 2, 3, 4]
+         and etape2.une_fois_par_jour([], [], b, np.array([9.0, 4.0])).tolist() == [9, 4])
+    v = variante("essai_ia") | {"nom": "essai_ia_plis", "trades": [[4.0, 4.0, 1800]], "quantiles": [0.9]}
+    v["modele"] |= {"tours_max": 20, "arret": 5}
+    longueurs, plis, note = [], etape2.plis, etape2._note
+    etape2.plis, etape2._note = _deux_plis, lambda x, sel: (longueurs.append(x.shape[0]), note(x, sel))[1]
+    try:
+        res = etape2.banc(BON, "essai", v, 1)
+    finally:
+        etape2.plis, etape2._note = plis, note
+    test_a = score.journees(("2020-01-01", "2020-04-01"))
+    dire("deuxième pli : la note porte sur les journées du premier test, sans les répéter", longueurs[1] in (test_a.shape[0], test_a.shape[0] + 1)      # + le 1er janvier, coté sur le marché fabriqué
+         and res["plis"][1]["jours_validation"] > 20, (longueurs, res["plis"][1]["jours_validation"]))
+
+    # trois semaines sans aucune cotation : le juge compte ces journées, le tri aussi (signaux, IA et pli écarté)
+    lire = jeu.charger
+    trou = (etape2._j("2020-02-03"), etape2._j("2020-02-22"))
+
+    def troue(*x, **k):
+        d = lire(*x, **k)
+        garde, n = ~etape2._masque(d["jour"], trou), d["t_dec"].shape[0]
+        return {c: (y[..., garde] if y.shape[0] != n else y[garde]) if isinstance(y, np.ndarray) and n in y.shape else y for c, y in d.items()}
+
+    jeu.charger = troue
+    try:
+        juge = list(score.journees(etape2.periode_du_juge(BON, "essai")))
+        for w in (variante("essai_signaux") | {"nom": "essai_trou", "trades": [[8.0, 8.0, 7200]], "filtres": ["toutes_heures"]}, v | {"nom": "essai_ia_trou"}):
+            h = etape2.banc(BON, "essai", w, 1)["hors_echantillon"]
+            sc = etape2.officiel(BON, "essai", w)["score"]
+            dire(f"jours sans décision comptés pour zéro ({w['genre']})", set(juge) <= set(h["jours"]) and h["n_jours"] == sc["n_jours"] and h["n_trades"] > 0
+                 and abs(h["gain_jour_pb"] - sc["gain_jour_moyen_pb"]) < 0.05 * abs(sc["gain_jour_moyen_pb"]), (h["n_jours"], h["gain_jour_pb"], sc["gain_jour_moyen_pb"]))
+    finally:
+        jeu.charger = lire
+    hors = {"jours": [], "gains": []}
+    etape2._sans_trade(hors, (etape2._j("2020-01-01"), etape2._j("2020-07-01")))
+    dire("pli écarté : ses journées comptent pour zéro", hors["jours"] == juge and not any(hors["gains"]))
 
 
 # ------------------------------------------------------------------ point 5
@@ -278,11 +327,12 @@ def essai_classement() -> None:
 
     # classement complet sur des scores fabriqués, écrit par la vraie commande
     v = variante("essai_signaux")
-    bons = {"USTEC": (3.0, 2.0), "US500": (5.0, 3.0), "NETH25": (None, 1.5)}
+    bons = {s: ((-1.0, -1.0) if "long" in etape2.protocoles(s) else (None, -2.0)) for s in etape2.symboles()} | {
+        "USTEC": (3.0, 1.0), "US500": (5.0, 3.0), "NETH25": (None, 1.5)}
     me = etape2._lire(etape2.DOSSIER / "mesures" / f"{BON}.json")
     for sym, (long, court) in bons.items():
         m = copy.deepcopy(me)
-        m["capital"]["exclu"] = sym == "US500"
+        m["fusion"], m["capital"]["exclu"] = horaires.nom_fusion(sym), sym == "US500"
         etape2._ecrire(etape2.DOSSIER / "mesures" / f"{sym}.json", m)
         for p, s in (("long", long), ("court", court)):
             if s is not None:
@@ -290,11 +340,38 @@ def essai_classement() -> None:
                                "par_annee": [{"periode": "2025"}], "par_mois": [{"croissance_jour_pb": 1.0}],
                                "score": {"verdict": "OK", "score": s, "n_trades": 500, "gagnants_par_jour": 2.0}})
     res = etape2.classement(v)
-    dire("premier et challenger nommés, l'incompatible garde son rang", (res["premier"], res["challenger"]) == (horaires.nom_fusion("USTEC"), horaires.nom_fusion("NETH25"))
-         and res["classement"][0]["indice"] == horaires.nom_fusion("US500"), (res["premier"], res["challenger"]))
+    dire("premier et challenger nommés, l'incompatible garde son rang", (res["premier"], res["challenger"]) == (horaires.nom_fusion("NETH25"), horaires.nom_fusion("USTEC"))
+         and res["classement"][0]["indice"] == horaires.nom_fusion("US500") and res["complet"], (res["premier"], res["challenger"]))
     pieces = {"cout_heure_par_heure", "mouvement_exploitable", "occasions_devin_par_jour", "resultats_par_genre", "stabilite_par_annee_long", "capital"}
     dire("chaque indice porte les pièces demandées", pieces <= set(res["classement"][0]))
-    dire("CA60 sans données, indices manquants nommés", "CA60" in res["indices_sans_donnees"] and not res["complet"] and len(res["indices_pas_encore_mesures"]) == len(etape2.symboles()) - 3)
+    dire("CA60 sans données, indices manquants nommés", "CA60" in res["indices_sans_donnees"] and not res["indices_pas_encore_mesures"])
+
+    # une pièce manquante : jamais de premier (relecture, D1)
+    def sans(*fichiers: Path) -> dict:
+        for f in fichiers:
+            f.rename(f.with_suffix(".cache"))
+        try:
+            return etape2.classement(v)
+        finally:
+            for f in fichiers:
+                f.with_suffix(".cache").rename(f)
+
+    def fichier(sym: str, p: str) -> Path:
+        return etape2.chemins(v["nom"], sym, p)["score"]
+
+    longs = [s for s in etape2.symboles() if "long" in etape2.protocoles(s)]
+    for nom, fichiers, manquants in (("sans « long » sur un indice long", [fichier("US500", "long")], ["US500"]), ("sans « court » sur les indices longs", [fichier(s, "court") for s in longs], longs),
+                                     ("indice court sans score", [fichier("NETH25", "court")], ["NETH25"]), ("mesures absentes", [etape2.DOSSIER / "mesures" / "US500.json"], ["US500"])):
+        r = sans(*fichiers)
+        dire(f"{nom} : incomplet, ni premier ni challenger", not r["complet"] and r["premier"] is None and r["challenger"] is None
+             and set(r["pieces_manquantes"]) == {horaires.nom_fusion(s) for s in manquants} == set(r["indices_pas_encore_mesures"]), r["pieces_manquantes"] if len(manquants) == 1 else len(manquants))
+    ordre, comp = etape2.ranger([_ligne("L1", 1.0, None), _ligne("C1", None, 9.0)])
+    dire("sans score sur la période commune, personne n'est battu", [x["indice"] for x in ordre] == ["L1", "C1"] and [c["comparable"] for c in comp] == [False], comp)
+    # score seulement indicatif (relecture, D6)
+    faible = _ligne("L2", 50.0, 50.0) | {"verdict_long": "TROP_COURT", "verdict_court": "TROP_COURT"}
+    ordre, _ = etape2.ranger([faible, _ligne("L1", 1.0, 1.0), _ligne("C1", None, 2.0)])
+    dire("verdict TROP_COURT : dernier rang et refusé, il ne gêne personne", [x["indice"] for x in ordre] == ["C1", "L1", "L2"] and etape2.refus_de_place(faible) is not None)
+    dire("score qui n'est pas un nombre : refusé", etape2.refus_de_place(_ligne("L", float("nan"), None)) is not None)
 
 
 # ------------------------------------------------------------------ point 4
@@ -304,11 +381,11 @@ PARI = {"idee": "B-03", "famille": "mise au point", "approche": "essai du banc s
 
 APPROCHES = {"t1": "contre la hausse hors séance", "t2": "grille répétée sans rien de neuf", "t3": "grille élargie aux trois durées",
              "t7": "séance principale seulement, durée longue", "t8": "tailles au-dessus du plafond", "t4": "position énorme voulue", "t9": "marche aléatoire seule",
-             "t5": "panne provoquée exprès", "t6": "machine arrêtée puis relancée"}
+             "t5": "panne provoquée exprès", "t6": "machine arrêtée puis relancée", "t10": "coupure pendant la mesure", "t11": "coupure avant le résultat"}
 
 
 # la machine impose une autre famille après trois tours sans progrès : les essais alternent donc
-FAMILLES = {n: ("signaux simples", "arbres boostés", "horaires")[i % 3] for i, n in enumerate(("t9", "t4", "t1", "t2", "t3", "t7", "t8", "t5", "t6"))}
+FAMILLES = {n: ("signaux simples", "arbres boostés", "horaires")[i % 3] for i, n in enumerate(("t9", "t4", "t1", "t2", "t3", "t7", "t8", "t5", "t6", "t10", "t11"))}
 
 
 def _tour(nom: str, v: dict, indices=(BON, HASARD), pari: dict | None = None, **plus) -> dict:
@@ -356,8 +433,10 @@ def essai_tour() -> None:
     r1 = _tour("t1", petite)
     dire("première liste : POINT DE DÉPART, tour fermé", r1["verdict"] == boucle.DEPART and r1["ferme"], r1.get("fermeture") or r1.get("erreur"))
     dire("le pari est inscrit avant la mesure", boucle.lire_journal()[premier]["pari"] == PARI["pari"])
-    n = tour_etape2.taille_de_grille(petite)
-    dire("tous les réglages de tous les indices sont comptés", essais.compte(2, tour=r1["tour"])["n_variantes"] == 2 * n, essais.compte(2, tour=r1["tour"]))
+    n = etape2.taille_de_grille(petite)
+    lignes = [x for x in essais.lire() if x.get("tour") == r1["tour"] and x["genre"] == "variantes"]
+    dire("tous les réglages de tous les indices sont comptés, plus une ligne de Sharpe par banc", [x["n"] for x in lignes] == [n, 1, n, 1]
+         and [bool(x["sharpes"]) for x in lignes] == [False, True, False, True], essais.compte(2, tour=r1["tour"]))
     dire("meilleur indice : celui qui a un avantage", r1["meilleur_indice"]["indice"] == BON)
 
     r2 = _tour("t2", petite)
@@ -367,19 +446,24 @@ def essai_tour() -> None:
     reculs = (r3.get("decision_du_juge") or {}).get("reculs")
     if reculs:
         dire("gagnant qui recule ailleurs, sans phrase d'acceptation : tour laissé ouvert", not r3["ferme"], r3["fermeture"][:160])
-        r3 = _tour("t3", v, pari={"reculs_acceptes": "le recul du win rate est accepté pour cet essai de mise au point"}, reprendre=r3["tour"])
+        phrase = "le recul du win rate est accepté pour cet essai de mise au point"
+        r3 = _tour("t3", v, pari={"reculs_acceptes": phrase}, reprendre=r3["tour"])
+        inscrit = r3["tour_inscrit"]
+        dire("reculs acceptés après le jugement : inscrits comme tels, le pari d'origine ne change pas", r3["pari"]["reculs_acceptes"] is None
+             and r3["reculs_acceptes_apres_coup"]["moment"] == "après le jugement" and inscrit["reculs_acceptes"] == f"acceptés après le jugement, et non d'avance : {phrase}"
+             and "d'avance : aucun" in inscrit["sans_branche"], inscrit["reculs_acceptes"])
     _verdict_du_juge("candidat meilleur que le champion", r3, "candidat")
     r7 = _tour("t7", v | {"trades": [[8.0, 8.0, 7200]], "filtres": ["seance_principale"]})
     _verdict_du_juge("candidat moins bon que le champion", r7, "champion")
 
     _liste_fautive("t8", v | {"trades": [[2.0, 2.0, 600]], "filtres": ["hors_seance"]}, "face au champion")
 
-    sauve, etape2.banc = etape2.banc, lambda *a, **k: 1 / 0
+    sauve, etape2.banc_signaux = etape2.banc_signaux, lambda *a, **k: 1 / 0
     avant = essais.compte(2)
     try:
         r5 = _tour("t5", petite)
     finally:
-        etape2.banc = sauve
+        etape2.banc_signaux = sauve
     dire("erreur pendant le tour : PANNE, essais comptés quand même", r5["verdict"] == "PANNE" and r5["ferme"] and essais.compte(2)["n_variantes"] == avant["n_variantes"] + n, r5.get("fermeture"))
 
     # tour coupé puis repris : rien n'est refait ni compté deux fois
@@ -389,6 +473,7 @@ def essai_tour() -> None:
     finally:
         etape2.officiel = sauve
     tour = boucle.lire_journal()[-1]["id"]
+    _reprises_refusees(tour, v | {"trades": [[4.0, 4.0, 1800]]})
     avant, refaits, vrai_banc = essais.compte(2, tour=tour), [], etape2.banc
     etape2.banc = lambda *a, **k: (refaits.append(a[0]), vrai_banc(*a, **k))[1]
     try:
@@ -397,7 +482,107 @@ def essai_tour() -> None:
         etape2.banc = vrai_banc
     dire("tour coupé : repris sans rien refaire ni recompter", coupe is not None and r6["ferme"] and not refaits and r6["essais_inscrits"] == avant,
          (r6["verdict"], avant))
+    dire("le rapport garde ce qui était écrit avant la reprise", [len(x["bancs"]) for x in r6["avant_reprise"]] == [2] and r6["avant_reprise"][0]["bancs"] == r6["bancs"])
+
+    # machine arrêtée pendant la mesure, tour fermé à la main sans reprise : la grille est comptée (relecture, D4)
+    vrai_ecrire = etape2._ecrire
+    for nom, cible, faux in (("pendant la mesure", "banc_signaux", lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt())),
+                             ("juste avant l'écriture du résultat", "_ecrire", lambda ch, x: (_ for _ in ()).throw(KeyboardInterrupt()) if "bancs" in ch.parts else vrai_ecrire(ch, x))):
+        cle = "t10" if cible == "banc_signaux" else "t11"
+        neuve = petite | {"risque": 0.004 if cle == "t10" else 0.003}
+        sauve = getattr(etape2, cible)
+        setattr(etape2, cible, faux)
+        try:
+            coupe = leve(lambda: _tour(cle, neuve, indices=(BON,)), KeyboardInterrupt)
+        finally:
+            setattr(etape2, cible, sauve)
+        t = boucle.lire_journal()[-1]["id"]
+        code, _ = tour_etape2._fermer(t, "PANNE", tour_etape2.chemin_rapport(t), "machine arrêtée")
+        dire(f"coupure {nom}, tour fermé à la main : grille comptée", coupe is not None and code == 0 and essais.compte(2, tour=t)["n_variantes"] in (n, n + 1), essais.compte(2, tour=t))
+    _commande_directe(petite | {"nom": "directe", "risque": 0.002}, n)
     dire("un rapport par tour", sorted(int(f.stem) for f in (etape2.DOSSIER / "tours").glob("*.json")) == [t["id"] for t in boucle.lire_journal()])
+
+
+def _reprises_refusees(tour: int, v: dict) -> None:
+    """Reprendre un tour en changeant ce qui était annoncé, après avoir vu des résultats : refusé (relecture, D2)."""
+    chemin, avant = tour_etape2.chemin_rapport(tour), boucle.JOURNAL.read_bytes()
+    texte = chemin.read_text(encoding="utf-8")
+    faux = json.loads(texte)
+    faux["indices"] = [HASARD]
+    essais_faits = {"autres indices": lambda: _tour("t6", v, indices=(HASARD,), reprendre=tour), "ordre des indices changé": lambda: _tour("t6", v, indices=(HASARD, BON), reprendre=tour),
+                    "autre pari": lambda: _tour("t6", v, pari={"pari": "pari réécrit après coup"}, reprendre=tour),
+                    "autre condition d'abandon": lambda: _tour("t6", v, pari={"abandon": "jamais"}, reprendre=tour),
+                    "autre protocole": lambda: tour_etape2.lancer(None, "t6", None, ["long"], reprendre=tour),
+                    "autre variante": lambda: _tour("t6", v | {"risque": 0.001}, reprendre=tour)}
+    dossier = etape2.DOSSIER / "variantes_essai"
+    for nom, f in essais_faits.items():
+        sauve, etape2.VARIANTES = etape2.VARIANTES, dossier
+        try:
+            dit = leve(f, tour_etape2.Refus)
+        finally:
+            etape2.VARIANTES = sauve
+        dire(f"reprise avec {nom} : refusée", dit is not None and chemin.read_text(encoding="utf-8") == texte and boucle.JOURNAL.read_bytes() == avant, dit)
+    etape2._ecrire(chemin, faux)
+    dit = leve(lambda: _tour("t6", v, indices=(HASARD,), reprendre=tour), tour_etape2.Refus)
+    dire("rapport du tour réécrit à la main : reprise refusée", dit is not None and "journal" in dit, dit)
+    chemin.write_text(texte, encoding="utf-8")
+
+
+def _commande_directe(v: dict, n: int) -> None:
+    """La commande « banc », hors de tout tour, compte ses essais (relecture, D3)."""
+    dossier = etape2.DOSSIER / "variantes_essai"
+    etape2._ecrire(dossier / f"{v['nom']}.json", v)
+    sauve, etape2.VARIANTES, argv = etape2.VARIANTES, dossier, sys.argv
+    sys.argv = ["etape2", "banc", BON, "--variante", v["nom"], "--protocole", "essai", "--fils", "1"]
+    comptes = [essais.compte(2)["n_variantes"]]
+    try:
+        for _ in range(2):
+            etape2.main()
+            comptes.append(essais.compte(2)["n_variantes"])
+        vrai, essais.JOURNAL = essais.JOURNAL, etape2.VRAI_COMPTEUR
+        try:
+            dit = leve(etape2.main, ValueError)
+        finally:
+            essais.JOURNAL = vrai
+    finally:
+        etape2.VARIANTES, sys.argv = sauve, argv
+    dire("commande « banc » : grille comptée, une seule fois si on la relance", [c - comptes[0] for c in comptes] == [0, n + 1, n + 1], comptes)
+    dire("commande « banc » : protocole « essai » refusé avec le vrai compteur", dit is not None and "essai" in dit)
+
+
+def essai_git(t: Path) -> None:
+    """Un tour ne s'ouvre que si la variante et le code du banc sont, tels quels, dans le dernier commit (relecture, D7)."""
+    print("Point 4 (suite). Variante et code enregistrés dans git")
+    def g(*a):
+        subprocess.run(["git", "-c", "user.name=essai", "-c", "user.email=essai@essai", *a], cwd=t, check=True, capture_output=True)
+    dossier, code = t / "labo" / "variantes", t / "labo" / "code_du_banc.py"
+    v = variante("essai_signaux") | {"nom": "t12", "trades": [[8.0, 8.0, 7200]], "filtres": ["hors_seance"], "risque": 0.001}
+    etape2._ecrire(dossier / "t12.json", v)
+    code.write_text("x = 1\n")
+    (t / ".gitignore").write_text("jeux/\nrapports/\n")
+    g("init", "-q")
+    g("add", ".gitignore", "labo/code_du_banc.py")
+    g("commit", "-qm", "départ")
+    sauve = etape2.VARIANTES, tour_etape2.CODE_DU_BANC
+    etape2.VARIANTES, tour_etape2.CODE_DU_BANC = dossier, (code,)
+    avant = len(boucle.lire_journal())
+    pari = PARI | {"approche": "variante enregistrée avant le tour", "famille": "dépôt propre"}
+    def ouvrir():
+        return tour_etape2.lancer(pari, "t12", [HASARD], ["essai"])
+    try:
+        dit = leve(ouvrir, tour_etape2.Refus)
+        dire("variante jamais enregistrée : tour refusé", dit is not None and "t12.json" in dit, dit)
+        g("add", "labo")
+        g("commit", "-qm", "variante")
+        code.write_text("x = 2\n")
+        dit = leve(ouvrir, tour_etape2.Refus)
+        dire("code du banc changé depuis le dernier commit : tour refusé", dit is not None and "code_du_banc.py" in dit, dit)
+        g("checkout", "-q", "labo/code_du_banc.py")
+        dire("rien d'ouvert après ces refus", len(boucle.lire_journal()) == avant)
+        r = ouvrir()
+        dire("tout est enregistré : le tour s'ouvre et se ferme", r["ferme"] and r["verdict"] == "RIEN DE MIEUX", r.get("fermeture") or r.get("erreur"))
+    finally:
+        etape2.VARIANTES, tour_etape2.CODE_DU_BANC = sauve
 
 
 @contextlib.contextmanager
@@ -462,13 +647,15 @@ def main() -> int:
     essai_zones()
     recent, etape2.RECENT = etape2.RECENT, "2020-03"            # le marché fabriqué s'arrête en juin 2020
     try:
-        with monde_fabrique():
+        with monde_fabrique() as t:
             print(f"(marché fabriqué prêt en {time.time() - t0:.0f} s, périodes jusqu'au {date_iso(acces._s('2020-06-30') // 86400)})")
             essai_liste_officielle()
             essai_ia()
+            essai_journees()
             essai_capital()
             essai_classement()
             essai_tour()
+            essai_git(t)
     finally:
         etape2.RECENT = recent
     return _fin(t0, avant)
