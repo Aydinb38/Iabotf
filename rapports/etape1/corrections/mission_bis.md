@@ -19,6 +19,18 @@ existant ne change), `outils/reproduire.py`, `outils/temoin.py`, `outils/stabili
 
 ## Points à traiter
 
+0. **D'abord : remettre d'aplomb les familles D et I sur le code réuni.** Les branches ont été écrites séparément puis
+   réunies ; leurs pièges ne s'accordent plus tous avec les juges des autres. Constaté sur la base réunie : la famille I
+   s'arrête dès le premier piège (`_i_temoin`, `KeyError: 'memes_ordres_que_le_champion'` : le témoin refuse la liste avant de
+   la comparer) ; la famille D doit être relancée (les pièges de « pièces » et ceux de « silence » s'y rencontrent pour la
+   première fois). Causes déjà rencontrées dans les autres familles, réparées dans le PIÈGE et jamais dans le juge : le score
+   exige 100 journées (`score.JOURS_MIN`), les listes d'ordres doivent porter `sl_final`, `motif`, `cout_spread_frac` et
+   `frais_frac`, des lignes identiques sont refusées (« ordres répétés »), l'exposition se juge sur le capital restant du
+   jour, la zone scellée ne s'ouvre que par `ouvrir_scelle(..., enregistrer=True)` avec 120 journées, les blocs du rejeu au
+   tick ont changé de clés (`_fin_de_bloc`). Aucun seuil d'un juge ne bouge pour faire passer un piège : c'est la donnée
+   fabriquée du piège qui s'adapte, et le piège doit continuer de rater quand on remet le défaut qu'il garde (vérifie-le pour
+   chaque piège retouché). Enregistre dès que D et I sont de nouveau entières, avant les autres points.
+
 1. **N104, défauts V1 et V2 du contre-vérificateur du moteur (IMPORTANT).** Le marché rendu par `labo.marche.charger` contient
    l'horaire habituel de chaque journée (`hab_jour`, `hab_fin`), calculé à partir des dix journées qui la précèdent. La ligne de la
    journée en cours est connue la veille : elle est lisible. Mais les lignes des journées **suivantes** dépendent de journées à

@@ -168,6 +168,11 @@ ce que leurs juges exigent maintenant de la porte.
   au moins égal au compteur (`essais.nombre_variantes`) ; `tirages_du_juge` exigé par `outils/verdict_final.py` ; bornes
   des réglages au format `{cote, raison}`.
 
+- **État de la famille G sur ta base.** Les branches ont été réunies : G3, G4 et G5 ratent et la famille s'arrête ensuite sur
+  une `TypeError` (l'étape « honnête de bout en bout » fabriquée par les pièges ne satisfait plus les juges réunis : 100
+  journées au moins, colonnes obligatoires des listes, entrée nouvelle de la stabilité, témoin et causalité corrigés). C'est à
+  toi de refaire cette fabrique avec ta nouvelle porte. Aucun seuil d'un juge ne bouge pour faire passer un piège.
+
 ## Limites
 
 - Tu ne modifies pas les juges de la vague 1 (score, stats, comparer, essais, boucle, interdits, scellé, empreintes, témoin,
