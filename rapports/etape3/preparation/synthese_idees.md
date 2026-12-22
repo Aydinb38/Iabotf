@@ -451,7 +451,7 @@ En bref : 503 journaux relus par script. Après le message de limite, trois cher
 
 Le message de limite dit : ne pas chercher de nouveau, et ne pas contourner la limite en interrogeant un moteur par une commande, un navigateur ou un autre outil, ni en cherchant ou en ouvrant des pages par un lecteur tiers, un relais ou un service d'archives. **Il n'interdit pas d'ouvrir une page directement sur son site.**
 
-La mission demande de retirer « chaque page ouverte après ce message, quel que soit l'outil », et D136 dit que « ce qui a été lu après un message de limite ne nourrit pas le projet ». Mais toutes deux ne comptent que 26 pages et s'attendent à ne toucher aucune fiche. Les deux ne vont pas ensemble : 110 chercheurs sur 207 ont reçu ce message, et presque tous ont continué en ouvrant des pages directement ou dans la base d'articles. **J'ai retiré ce que le message interdit, et rien d'autre.** Le reste est compté ici pour que le chef de projet tranche.
+La mission demande de retirer « chaque page ouverte après ce message, quel que soit l'outil », et D136 dit que « ce qui a été lu après un message de limite ne nourrit pas le projet ». Mais toutes deux ne comptent que 26 pages et s'attendent à ne toucher aucune fiche. Les deux ne vont pas ensemble : 110 chercheurs sur 207 ont reçu ce message, et presque tous ont continué en ouvrant des pages directement ou dans la base d'articles. **Est retiré ce qui a été lu par un autre moteur web ou par un lecteur tiers, plus HEURES_CREUSES-T5-13, que D136 compte ; les bases d'articles ne le sont pas.** Le reste est compté ici pour que le chef de projet tranche.
 
 Ce que retirerait la règle prise au mot (`portee.py`, estimation) :
 
