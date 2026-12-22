@@ -10,15 +10,19 @@ fichiers relancés. `reproduire.py` relance chaque commande vers un fichier temp
 enregistré : pour une liste d'ordres (.parquet, .csv), mêmes colonnes, mêmes lignes, valeurs numériques égales à 1e-9
 près ; pour un fichier JSON, TOUTES les valeurs numériques à 1e-9 près. Il écrit rapports/etape<N>/reproductibilite.json.
 
-HORS D'ATTEINTE. Une relance doit REFAIRE le résultat, pas le relire. Pendant chaque commande, le fichier enregistré et
-toutes ses copies dans le projet (mêmes octets sous n'importe quel nom, donc l'archive des tables couronnées ; ou, pour
-une liste d'ordres, même contenu dans un autre .parquet ou .csv) sont retirés de leur place, et git ne trouve plus
-l'historique du dépôt : une commande qui lit ou copie le fichier attendu échoue donc. Les octets sont gardés, compressés,
-dans rapports/.hors_d_atteinte/ et remis à la fin, même si la commande échoue ; si la machine s'arrête en route, le
-prochain appel les remet (ou : python outils/reproduire.py --remettre). Rien d'autre ne doit travailler dans le dossier
-du projet pendant une relance.
-Ce que ce contrôle NE VOIT PAS : une commande qui porterait le résultat en elle, ou le lirait dans un fichier qui le
-contient sous une autre forme. Les relances d'une étape (`commande`, `copies_mises_hors_d_atteinte`) sont dans le rapport.
+HORS D'ATTEINTE. Une relance doit REFAIRE le résultat, pas le relire. Pendant chaque commande :
+  - le fichier enregistré et toutes ses copies dans le projet (tous les dossiers sont fouillés, donnees/ et __pycache__
+    compris : mêmes octets sous n'importe quel nom, donc l'archive des tables couronnées ; ou, pour une liste d'ordres,
+    même contenu dans un autre .parquet ou .csv) sont retirés de leur place, ainsi que l'historique (.git) ;
+  - ils sont gardés dans un coffre À CÔTÉ du projet, dossier au nom tiré au hasard qui n'est jamais donné à la commande. Si
+    quelque chose l'ouvre quand même (même par `remettre`), cela se voit et la relance est refusée ;
+  - à la fin de la commande, tous ses processus sont arrêtés, même détachés, et sa sortie est mise de côté, AVANT la
+    remise des fichiers : attendre leur retour pour les copier ne sert à rien.
+Tout est remis à la fin, même si la commande échoue ; si la machine s'arrête en route, le prochain appel remet les
+fichiers et .git (ou : python outils/reproduire.py --remettre). Rien d'autre ne doit travailler dans le dossier du
+projet pendant une relance, git compris.
+Ce que ce contrôle NE VOIT PAS : une commande qui porterait le résultat en elle, le lirait hors du projet, ou dans un
+fichier qui le contient sous une autre forme. Les relances (`commande`, `copies_mises_hors_d_atteinte`) sont dans le rapport.
 
     python outils/reproduire.py --etape 3 [--delai 7200]
     --delai N      secondes accordées à chaque commande
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
 import datetime as _dt
 import gzip
 import hashlib
@@ -41,14 +46,15 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 TOLERANCE = 1e-9
-DOSSIER_CACHE = Path("rapports") / ".hors_d_atteinte"
-DOSSIERS_IGNORES = (".git", "donnees", "__pycache__")      # donnees/ : cours lus, aucune liste d'ordres
+PREFIXE_COFFRE = ".scalpia_coffre_"
+JAMAIS_LU = 86400 * 10 ** 9                                # date de dernière lecture donnée aux fichiers du coffre : le 2 janvier 1970
 IGNORER = ("quand", "duree_s", "duree", "date", "horodatage", "temps_calcul_s")
 
 
@@ -139,7 +145,8 @@ def copies_de(fichier: Path, racine: Path) -> list[Path]:
     n = _n_lignes(fichier) if est_liste else None
     trouves = [fichier]
     for dossier, sous, noms in os.walk(racine):
-        sous[:] = [x for x in sous if x not in DOSSIERS_IGNORES and x != DOSSIER_CACHE.name]
+        if Path(dossier) == racine:
+            sous[:] = [x for x in sous if x != ".git"]        # retiré en entier pendant la relance
         for nom in noms:
             c = Path(dossier) / nom
             try:
@@ -155,68 +162,196 @@ def copies_de(fichier: Path, racine: Path) -> list[Path]:
     return trouves
 
 
-def remettre(racine: Path = RACINE) -> list[str]:
-    """Remet à leur place les fichiers d'une relance interrompue (machine arrêtée). Rend leurs chemins."""
-    cache = racine / DOSSIER_CACHE
+def _nom_des_coffres(racine: Path) -> str:
+    return PREFIXE_COFFRE + hashlib.sha256(str(racine).encode()).hexdigest()[:12] + "_"
+
+
+def _places_des_coffres(racine: Path) -> list[Path]:
+    """Dossiers où un coffre peut être : à côté du projet ; à défaut (autre disque, dossier interdit), dans le projet."""
+    return [racine.parent, racine]
+
+
+def coffres(racine: Path) -> list[Path]:
+    """Coffres d'une relance en cours, ou interrompue."""
+    return sorted(c for p in _places_des_coffres(Path(racine).resolve()) if p.is_dir() for c in p.glob(_nom_des_coffres(Path(racine).resolve()) + "*"))
+
+
+def _ecarter(place: Path) -> None:
+    """Vide une place avant d'y remettre un original : un fichier est effacé, un dossier est gardé sous un autre nom."""
+    if place.is_dir() and not place.is_symlink():
+        os.rename(place, place.with_name(f"{place.name}.trouve_pendant_la_relance_{time.time_ns()}"))
+    elif place.is_symlink() or place.exists():
+        place.unlink()
+
+
+def _remettre_un(x: dict, octets: bytes, racine: Path) -> None:
+    if hashlib.sha256(octets).hexdigest() != x["sha256"]:
+        raise RuntimeError(f"copie de secours abîmée (pour {x['chemin']})")
+    place = racine / x["chemin"]
+    if place.is_symlink() or not place.is_file() or place.read_bytes() != octets:
+        _ecarter(place)
+        place.parent.mkdir(parents=True, exist_ok=True)
+        provisoire = place.with_name(place.name + ".remise")
+        provisoire.write_bytes(octets)
+        os.replace(provisoire, place)
+    os.chmod(place, x["droits"])
+    os.utime(place, ns=(x["date_ns"], x["date_ns"]))
+
+
+def remettre(racine: Path = RACINE, en_memoire: dict | None = None) -> list[str]:
+    """Remet à leur place les fichiers d'une relance interrompue (machine arrêtée). Rend leurs chemins. `en_memoire` : les
+    mêmes octets compressés, gardés par le juge pendant sa propre relance, si le coffre a été abîmé."""
+    racine = Path(racine).resolve()
     remis = []
-    for manifeste in sorted(cache.glob("*/manifeste.json")) if cache.exists() else []:
-        for x in json.loads(manifeste.read_text(encoding="utf-8")):
-            octets = gzip.decompress((manifeste.parent / x["garde"]).read_bytes())
-            if hashlib.sha256(octets).hexdigest() != x["sha256"]:
-                raise RuntimeError(f"copie de secours abîmée : {manifeste.parent / x['garde']} (pour {x['chemin']})")
-            place = racine / x["chemin"]
-            if place.is_symlink() or not place.is_file() or place.read_bytes() != octets:
-                if place.is_dir() and not place.is_symlink():
-                    shutil.rmtree(place)
-                place.parent.mkdir(parents=True, exist_ok=True)
-                provisoire = place.with_name(place.name + ".remise")
-                provisoire.write_bytes(octets)
-                os.chmod(provisoire, x["droits"])
-                os.utime(provisoire, ns=(x["date_ns"], x["date_ns"]))
-                os.replace(provisoire, place)
-            remis.append(x["chemin"])
-        shutil.rmtree(manifeste.parent)
-    if cache.exists():                                        # sans manifeste, rien n'avait encore été retiré
-        shutil.rmtree(cache)
+    for coffre in coffres(racine):
+        manifeste = coffre / "manifeste.json"
+        if manifeste.exists():                                # sans manifeste, rien n'avait encore été retiré
+            for x in reversed(json.loads(manifeste.read_text(encoding="utf-8"))):      # .git d'abord
+                if x["garde"] == "git":
+                    if (coffre / "git").exists():
+                        _ecarter(racine / x["chemin"])
+                        os.rename(coffre / "git", racine / x["chemin"])
+                else:
+                    _remettre_un(x, gzip.decompress((en_memoire or {}).get(x["garde"]) or (coffre / x["garde"]).read_bytes()), racine)
+                remis.append(x["chemin"])
+        shutil.rmtree(coffre)
     return remis
+
+
+def _creer_coffre(racine: Path) -> Path:
+    for p in _places_des_coffres(racine):
+        with contextlib.suppress(OSError):
+            if os.stat(p).st_dev != os.stat(racine).st_dev:   # .git est renommé : même disque, instantané, jamais à moitié fait
+                continue
+            return Path(tempfile.mkdtemp(prefix=_nom_des_coffres(racine), dir=p))
+    raise RuntimeError("aucun dossier où garder les fichiers retirés")
+
+
+def _pieges_de_lecture(coffre: Path) -> list[Path]:
+    """Fichiers du coffre dont on surveille la date de dernière lecture."""
+    g = coffre / "git"
+    return [*coffre.glob("*.gz"), coffre / "manifeste.json", *([g] if g.is_file() else [g / "HEAD"] if (g / "HEAD").exists() else [])]
+
+
+def _lectures_visibles(dossier: Path) -> bool:
+    """Ce disque note-t-il la date de dernière lecture ? (non s'il est monté avec « noatime »)"""
+    essai = dossier / "essai"
+    essai.write_bytes(b"x")
+    os.utime(essai, ns=(JAMAIS_LU, essai.stat().st_mtime_ns))
+    essai.read_bytes()
+    vu = essai.stat().st_atime_ns != JAMAIS_LU
+    essai.unlink()
+    return vu
+
+
+def _coffre_ouvert(coffre: Path, surveilles: list[Path]) -> bool:
+    try:
+        return any(c.stat().st_atime_ns != JAMAIS_LU for c in surveilles)
+    except OSError:
+        return True
 
 
 @contextlib.contextmanager
 def hors_d_atteinte(fichiers: list[Path], racine: Path):
-    """Retire des fichiers de leur place le temps d'une relance. Le manifeste est écrit avant tout retrait."""
-    (racine / DOSSIER_CACHE).mkdir(parents=True, exist_ok=True)
-    coffre = Path(tempfile.mkdtemp(dir=racine / DOSSIER_CACHE))
-    manifeste = []
+    """Retire des fichiers et .git de leur place le temps d'une relance. Le manifeste est écrit avant tout retrait. Rend une
+    fonction qui dit si le coffre a été ouvert depuis."""
+    racine = Path(racine).resolve()
+    coffre = _creer_coffre(racine)
+    manifeste, gardes = [], {}
     for i, c in enumerate(fichiers):
         octets, etat = c.read_bytes(), c.stat()
-        (coffre / f"{i}.gz").write_bytes(gzip.compress(octets, 1))
+        gardes[f"{i}.gz"] = gzip.compress(octets, 1)
+        (coffre / f"{i}.gz").write_bytes(gardes[f"{i}.gz"])
         manifeste.append({"chemin": str(c.relative_to(racine)), "garde": f"{i}.gz", "sha256": hashlib.sha256(octets).hexdigest(),
                           "droits": etat.st_mode & 0o7777, "date_ns": etat.st_mtime_ns})
+    git = racine / ".git"
+    if git.exists() or git.is_symlink():
+        manifeste.append({"chemin": ".git", "garde": "git"})
     provisoire = coffre / "manifeste.provisoire"
     provisoire.write_text(json.dumps(manifeste, ensure_ascii=False), encoding="utf-8")
     os.replace(provisoire, coffre / "manifeste.json")
     try:
+        if manifeste and manifeste[-1]["garde"] == "git":
+            os.rename(git, coffre / "git")
         for c in fichiers:
             c.unlink()
+        surveilles = _pieges_de_lecture(coffre)
+        for c in surveilles:
+            os.utime(c, ns=(JAMAIS_LU, c.stat().st_mtime_ns))
+        yield lambda: _coffre_ouvert(coffre, surveilles)
+    finally:
+        try:
+            remettre(racine, gardes)
+        finally:                                              # coffre détruit pendant la relance : les octets sont encore en mémoire
+            for x in manifeste:
+                if x["garde"] in gardes and not (racine / x["chemin"]).is_file():
+                    _remettre_un(x, gzip.decompress(gardes[x["garde"]]), racine)
+
+
+def _descendants(pid: int) -> set[int]:
+    """Tous les processus nés de `pid`, d'après /proc."""
+    parents: dict[int, list[int]] = {}
+    for d in Path("/proc").glob("[0-9]*"):
+        with contextlib.suppress(OSError, ValueError, IndexError):
+            parents.setdefault(int((d / "stat").read_text(errors="replace").rpartition(")")[2].split()[1]), []).append(int(d.name))
+    vus: set[int] = set()
+    a_voir = [pid]
+    while a_voir:
+        enfants = [x for x in parents.get(a_voir.pop(), []) if x not in vus]
+        vus.update(enfants)
+        a_voir += enfants
+    return vus
+
+
+@contextlib.contextmanager
+def _adopter_les_orphelins():
+    """Un processus détaché par la commande (setsid, nohup) devient l'enfant du juge, qui peut donc l'arrêter (Linux)."""
+    try:
+        prctl = ctypes.CDLL(None, use_errno=True).prctl
+    except (OSError, AttributeError):
+        raise RuntimeError("arrêt des processus détachés impossible sur ce système") from None
+    if prctl(36, 1, 0, 0, 0) != 0:                            # PR_SET_CHILD_SUBREAPER
+        raise RuntimeError("arrêt des processus détachés impossible sur ce système")
+    try:
         yield
     finally:
-        remettre(racine)
+        prctl(36, 0, 0, 0, 0)
+
+
+def _arreter_tout(deja_la: set[int]) -> None:
+    """Arrête tout ce que la commande a lancé, jusqu'au dernier."""
+    fin = time.time() + 30
+    while restants := _descendants(os.getpid()) - deja_la:
+        for x in restants:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.kill(x, signal.SIGKILL)
+        for x in restants:
+            with contextlib.suppress(ChildProcessError):
+                os.waitpid(x, os.WNOHANG)
+        if time.time() > fin:
+            raise RuntimeError(f"des processus de la commande ne s'arrêtent pas : {sorted(restants)[:5]}")
+        time.sleep(0.005)
 
 
 def _lancer(commande: str, racine: Path, delai: int) -> tuple[int, str]:
-    """Lance une commande dans son propre groupe de processus (tout est arrêté au bout du délai), sans accès à git."""
-    env = {**os.environ, "GIT_DIR": str(racine / DOSSIER_CACHE / "pas_de_depot")}
-    p = subprocess.Popen(commande, shell=True, cwd=racine, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
-                         errors="replace", start_new_session=True)
-    try:
-        _, erreur = p.communicate(timeout=delai)
-        return p.returncode, (erreur or "")[-2000:]
-    except subprocess.TimeoutExpired:
-        return -1, f"délai dépassé ({delai} s)"
-    finally:
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(p.pid, signal.SIGKILL)                  # rien ne doit survivre à la commande et lire les fichiers remis
-        p.wait()
+    """Lance une commande sans accès à git ; à la fin (ou au bout du délai), tous ses processus sont arrêtés, même détachés."""
+    env = {**os.environ, "GIT_DIR": str(racine / "pas_de_depot")}
+    deja_la = _descendants(os.getpid())
+    with _adopter_les_orphelins(), tempfile.TemporaryFile() as erreurs:
+        p = subprocess.Popen(commande, shell=True, cwd=racine, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=erreurs,
+                             start_new_session=True)
+        try:
+            code = p.wait(timeout=delai)
+        except subprocess.TimeoutExpired:
+            return -1, f"délai dépassé ({delai} s)"
+        finally:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
+            _arreter_tout(deja_la)
+        erreurs.seek(0, os.SEEK_END)
+        erreurs.seek(max(0, erreurs.tell() - 2000))
+        return code, erreurs.read().decode("utf-8", errors="replace")
 
 
 # ------------------------------------------------------------------ le juge
@@ -269,7 +404,7 @@ def _reproduire(etape: int, delai: int, racine: Path) -> dict:
         if "raison" in r:
             return r
         fichiers.append({"enregistre": nom, "sha256": _sha(racine / nom), "commande": commande, "n_ecarts": len(r["ecarts"]),
-                         "copies_mises_hors_d_atteinte": r["copies"]})
+                         "copies_mises_hors_d_atteinte": r["copies"], "ouvertures_du_coffre_surveillees": r["surveille"]})
         tous_ecarts += [f"{nom} : {e}" for e in r["ecarts"]]
     if _sha(racine / champion["table"]) != champion["sha256"]:
         return {"raison": "la liste d'ordres du champion a changé pendant la relance"}
@@ -281,23 +416,30 @@ def _reproduire(etape: int, delai: int, racine: Path) -> dict:
 
 
 def _une_relance(commande: str, enregistre: Path, delai: int, racine: Path) -> dict:
-    """Relance une commande, le fichier enregistré et ses copies hors d'atteinte ; compare après les avoir remis."""
+    """Relance une commande, le fichier enregistré et ses copies hors d'atteinte ; met sa sortie de côté avant de les
+    remettre, puis compare."""
     copies = copies_de(enregistre, racine)
-    with tempfile.TemporaryDirectory(prefix="scalpia_repro_") as tmp:
-        sortie = Path(tmp) / ("resultat" + enregistre.suffix)
-        with hors_d_atteinte(copies, racine):
+    with tempfile.TemporaryDirectory(prefix="scalpia_repro_") as tmp, tempfile.TemporaryDirectory(prefix="scalpia_repro_") as cote:
+        sortie, gardee = Path(tmp) / ("resultat" + enregistre.suffix), Path(cote) / ("resultat" + enregistre.suffix)
+        surveille = _lectures_visibles(Path(cote))
+        with hors_d_atteinte(copies, racine) as coffre_ouvert:
             code, erreur = _lancer(commande.replace("{sortie}", shlex.quote(str(sortie))), racine, delai)
-        if code != 0 or sortie.is_symlink() or not sortie.is_file():
+            ouvert = coffre_ouvert()
+            if code == 0 and sortie.is_file() and not sortie.is_symlink():
+                gardee.write_bytes(sortie.read_bytes())
+        if ouvert:
+            return {"raison": f"les fichiers mis hors d'atteinte ont été ouverts pendant la relance (par la commande, ou par un autre programme) : {commande}"}
+        if not gardee.is_file():
             return {"raison": f"la relance a échoué (code {code}), le fichier enregistré et ses copies étant hors d'atteinte : {commande}",
                     "erreur": erreur}
         try:
             if enregistre.suffix in (".parquet", ".csv"):
-                ecarts = comparer_tables(enregistre, sortie)
+                ecarts = comparer_tables(enregistre, gardee)
             else:
-                ecarts = comparer_valeurs(json.loads(enregistre.read_text(encoding="utf-8")), json.loads(sortie.read_text(encoding="utf-8")))
+                ecarts = comparer_valeurs(json.loads(enregistre.read_text(encoding="utf-8")), json.loads(gardee.read_text(encoding="utf-8")))
         except Exception as e:
             return {"raison": f"résultat non comparable à {enregistre.name} : {type(e).__name__} : {e}"[:400]}
-    return {"ecarts": ecarts, "copies": [str(c.relative_to(racine)) for c in copies[1:]]}
+    return {"ecarts": ecarts, "copies": [str(c.relative_to(racine)) for c in copies[1:]], "surveille": surveille}
 
 
 def main() -> int:

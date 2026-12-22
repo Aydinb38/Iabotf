@@ -13,12 +13,17 @@ Trois contrôles, tous exigés :
   CONTRÔLE   toute la zone de contrôle, dont les dates sont prises dans labo/config/decoupage.json (jamais choisies) : au
              moins 60 journées, une borne basse positive, ET une croissance au moins égale à la moitié de celle de la zone
              de recherche. Un ordre daté hors de la zone, ou une liste recopiée de la recherche, est un refus.
+             La liste doit être celle de ses décisions : le juge les rejoue sur les vrais cours de la zone, mois par mois
+             (outils/temoin.py, `lier`), et exige les mêmes ordres. Des journées de la recherche redatées et retouchées
+             n'ont pas les prix de la zone : refus. Que ces décisions sont bien celles du bot se prouve avec
+             outils/causalite.py, lancé sur la période de contrôle (la porte doit l'exiger).
              Le niveau de la borne basse est 20 % pour le premier regard, et il est durci (Šidák) selon le RANG du regard :
              au k-ième, 1 − 0,8^(1/k). Le rang est lu dans le registre du gardien (outils/scelle.py, `rang_du_regard`) :
              chaque lecture de la zone compte ; les lectures d'une même journée faites pour un même champion (leur motif
              porte « champion <12 premiers caractères de l'empreinte de sa liste> ») comptent ensemble pour une, mais
              présenter plusieurs listes de contrôle pour un même champion compte à chaque fois. Le même champion rejugé
-             avec la même liste de contrôle retrouve son rang : relancer ne change pas le verdict.
+             avec la même liste de contrôle retrouve son rang : relancer ne change pas le verdict. Sans regard inscrit au
+             registre, la liste de contrôle n'est pas jugée du tout (refus sans aucun chiffre).
   VOISINS    pour CHAQUE réglage chiffré du champion, on teste une valeur un peu plus basse ET une un peu plus haute
              (écart de 5 % à 25 % ; pour un réglage entier, la valeur d'à côté si elle représente au moins 5 % ; pour un
              réglage nul, au moins ECART_NUL d'écart : l'exprimer dans une unité où cela a un sens), sur les mêmes
@@ -27,8 +32,10 @@ Trois contrôles, tous exigés :
              tiennent, et aucun voisin perdant : on est sur un plateau, pas sur un pic. Un voisin qui a exactement les
              gains du champion, ou d'un autre voisin, est refusé (liste recopiée, ou réglage sans effet : le retirer).
              La liste des réglages est extraite par ce script du fichier de configuration du champion : toutes les valeurs
-             chiffrées, y compris un nombre écrit en texte et une clé qui commence par « _ ». Seuls les noms de
-             CONSTANTES_ADMISES peuvent être déclarés dans `_constantes`. Un réglage collé à une limite n'a besoin que
+             chiffrées, y compris un nombre écrit en texte (« 1 000 », « −20 ») et une clé qui commence par « _ ». Un chiffre
+             mêlé à autre chose dans un texte (« 10 pts », « 10:30 ») ou dans un nom (« ema_50 ») est un refus : écrire le
+             nombre seul, avec son nom. Exceptions : le chemin d'un fichier du projet (son empreinte va dans le rapport) et
+             le nom d'un indice. Seuls les noms de CONSTANTES_ADMISES peuvent être déclarés dans `_constantes`, une liste. Un réglage collé à une limite n'a besoin que
              d'un côté si `bornes` dit lequel et pourquoi (raison écrite). « sans_voisin » n'est accepté que si
              l'extraction ne trouve aucun réglage.
 
@@ -37,7 +44,9 @@ Le rapport affiche aussi le résultat corrigé du nombre total d'essais (Deflate
 Entrée : un fichier JSON (chemins relatifs à la racine du projet)
     {"periode": ["2021-01-01", "2025-12-01"]            la période du champion (ou une liste de périodes),
      "champion": "rapports/.../champion.parquet",       sa liste d'ordres sur la zone de recherche,
+     "symbole": "USTEC",                                son indice,
      "controle": "rapports/.../controle.parquet",       sa liste d'ordres sur la zone de contrôle,
+     "decisions_controle": "rapports/.../controle.npz", ses décisions sur cette zone (outils/rejouer_ticks.lire_decisions),
      "config_champion": "rapports/.../config.json",     son fichier de configuration,
      "voisins": [{"parametre": "tp", "valeur": 10, "table": "rapports/.../tp_10.parquet"}, ...],
      "bornes": {"pause_s": {"cote": "basse", "raison": "phrase d'au moins 20 caractères"}},   côté impossible,
@@ -56,6 +65,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -84,11 +94,20 @@ MOTIF_REGARD = "contrôle de stabilité de la porte"
 
 
 def _croissances(gains) -> np.ndarray:
-    return stats.croissance(np.asarray(gains, dtype=np.float64))
+    try:
+        g = np.asarray(gains, dtype=np.float64)
+    except (TypeError, ValueError, OverflowError) as e:
+        raise ValueError(f"gains du jour illisibles : {e}") from None
+    if g.ndim != 1:
+        raise ValueError("gains du jour illisibles : une suite de nombres est attendue")
+    return stats.croissance(g)
 
 
 def par_periodes(gains, n_blocs: int = N_BLOCS) -> dict:
-    g = _croissances(gains)
+    try:
+        g = _croissances(gains)
+    except ValueError as e:
+        return {"ok": False, "raison": str(e)}
     n = g.shape[0]
     if n < 2 * n_blocs:
         return {"ok": False, "raison": f"trop peu de journées ({n}) pour {n_blocs} périodes"}
@@ -129,33 +148,69 @@ def zone_controle(gains, croissance_recherche: float, rang: int = 1) -> dict:
 
 
 def _nombre(v) -> float | None:
-    """La valeur se lit-elle comme un nombre ? (un nombre écrit en texte compte)"""
+    """La valeur se lit-elle comme un nombre ? (un nombre écrit en texte compte : espaces, virgule et signes moins de
+    l'imprimerie compris)"""
     if isinstance(v, bool) or not isinstance(v, (int, float, str)):
         return None
+    if isinstance(v, str):
+        v = re.sub(r"\s", "", unicodedata.normalize("NFKC", v)).replace(",", ".")
+        v = re.sub("^[\u2010-\u2015\u2212\ufe63\uff0d]", "-", v)
+        try:
+            x = float(v)
+        except ValueError:
+            return None
+        return x if np.isfinite(x) else None
     try:
-        x = float(v.strip().replace(",", ".")) if isinstance(v, str) else float(v)
-    except (ValueError, OverflowError):
+        return float(v)
+    except OverflowError:
         return None
-    return x if np.isfinite(x) or not isinstance(v, str) else None
 
 
-def reglages_chiffres(config: dict) -> tuple[dict, list]:
+def _a_un_chiffre(texte) -> bool:
+    return any(c.isnumeric() for c in str(texte))
+
+
+def _texte_permis(texte: str, racine: Path) -> bool:
+    """Un texte qui contient des chiffres sans cacher de réglage : fichier du projet, ou nom d'un indice."""
+    from labo import couts
+    if texte in couts.config()["symboles"]:
+        return True
+    try:
+        chemin = (racine / texte).resolve()
+        return "/" in texte and bool(chemin.suffix) and chemin.is_file() and chemin.is_relative_to(racine.resolve())
+    except (OSError, ValueError):
+        return False
+
+
+def reglages_chiffres(config: dict, racine: Path = RACINE) -> tuple[dict, list]:
     """Tous les réglages chiffrés d'un fichier de configuration (clés imbriquées jointes par un point), nombres écrits en
     texte et clés « _nom » compris. Rend (réglages, nombres écartés) : `_constantes` ne peut écarter que des nombres
-    entiers dont le nom est dans CONSTANTES_ADMISES ; toute autre déclaration est sans effet."""
-    declarees = config.get("_constantes") if isinstance(config, dict) else None
-    declarees = [str(x) for x in declarees] if isinstance(declarees, (list, tuple)) else []
+    entiers dont le nom est dans CONSTANTES_ADMISES ; toute autre déclaration est sans effet.
+    Un chiffre caché dans un texte ou dans un nom de clé, un `_constantes` qui n'est pas une liste de noms : réglage de
+    valeur « nan », que `reglages_voisins` refuse toujours."""
+    config = config if isinstance(config, dict) else {}
+    racine = Path(racine)
+    brutes = config.get("_constantes")
+    declarees = [x for x in brutes if isinstance(x, str)] if isinstance(brutes, (list, tuple)) else []
     reglages: dict[str, float] = {}
     ecartes: list[str] = []
 
     def parcourir(prefixe: str, v) -> None:
         if isinstance(v, dict):
             for k, x in v.items():
-                if prefixe or k != "_constantes":
-                    parcourir(f"{prefixe}.{k}" if prefixe else str(k), x)
+                nom = f"{prefixe}.{k}" if prefixe else str(k)
+                if _a_un_chiffre(k):
+                    reglages[nom] = float("nan")
+                elif prefixe or k != "_constantes":
+                    parcourir(nom, x)
         elif isinstance(v, (list, tuple)):
             for i, x in enumerate(v):
                 parcourir(f"{prefixe}[{i}]", x)
+        elif isinstance(v, str) and _nombre(v) is None:
+            if _a_un_chiffre(v) and not _texte_permis(v, racine):
+                reglages[prefixe] = float("nan")
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and _nombre(v) is None:
+            reglages[prefixe] = float("nan")                  # nombre trop grand pour être lu
         elif _nombre(v) is not None:
             if prefixe in declarees and prefixe.rsplit(".", 1)[-1] in CONSTANTES_ADMISES and isinstance(v, int):
                 ecartes.append(prefixe)
@@ -163,7 +218,26 @@ def reglages_chiffres(config: dict) -> tuple[dict, list]:
                 reglages[prefixe] = _nombre(v)
 
     parcourir("", config)
+    connus = set(reglages) | set(ecartes)
+    if brutes is not None and (not isinstance(brutes, (list, tuple)) or any(not isinstance(x, str) or (_a_un_chiffre(x) and x not in connus) for x in brutes)):
+        reglages["_constantes"] = float("nan")
     return reglages, ecartes
+
+
+def _textes(config: dict, racine: Path) -> tuple[dict, dict]:
+    """Tous les textes de la configuration (à relire par une personne), et l'empreinte de ceux qui nomment un fichier du projet."""
+    textes, fichiers = {}, {}
+
+    def parcourir(prefixe: str, v) -> None:
+        for k, x in v.items() if isinstance(v, dict) else enumerate(v) if isinstance(v, (list, tuple)) else ():
+            parcourir(f"{prefixe}[{k}]" if not isinstance(v, dict) else f"{prefixe}.{k}" if prefixe else str(k), x)
+        if isinstance(v, str):
+            textes[prefixe] = v[:200]
+            if "/" in v and _texte_permis(v, racine):
+                fichiers[v] = hashlib.sha256((racine / v).read_bytes()).hexdigest()
+
+    parcourir("", config)
+    return textes, fichiers
 
 
 def _voisin_valide(vc: float, vv: float) -> tuple[bool, str]:
@@ -207,6 +281,8 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
     "raison": "..."}}. Un voisin qui a exactement les gains du champion ou d'un autre voisin est refusé."""
     try:
         c0 = _croissances(champion)
+        if c0.shape[0] == 0:
+            raise ValueError("aucune journée pour le champion")
     except ValueError as e:
         return {"ok": False, "raison": str(e), "n_voisins": 0}
     g0 = float(c0.mean())
@@ -217,6 +293,10 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
     illisibles = [str(k) for k, v in reglages.items() if _nombre(v) is None]
     if illisibles:
         return {"ok": False, "raison": f"réglages du champion illisibles : {illisibles[:5]}", "n_voisins": 0}
+    caches = [str(k) for k, v in reglages.items() if np.isnan(_nombre(v))]
+    if caches:
+        return {"ok": False, "raison": f"chiffres dans un texte, un nom ou une déclaration, ou nombre non fini : {caches[:8]} ; écrire chaque réglage comme "
+                                       "un nombre seul, sous un nom sans chiffre", "n_voisins": 0}
     if not reglages:
         if isinstance(sans_voisin, str) and len(sans_voisin.strip()) >= RAISON_MIN:
             return {"ok": True, "raison": "aucun réglage chiffré : " + sans_voisin.strip(), "n_voisins": 0, "reglages": {}}
@@ -242,7 +322,7 @@ def reglages_voisins(champion, voisins: list[dict], reglages: dict | None, borne
         try:
             vv = float(v["valeur"])
             cv = _croissances(v["gains"])
-        except (KeyError, TypeError, ValueError) as e:
+        except (KeyError, TypeError, ValueError, OverflowError) as e:
             invalides.append(f"{nom} : voisin illisible ({e})")
             continue
         bon, pourquoi = _voisin_valide(vc, vv)
@@ -306,7 +386,8 @@ def rang_du_regard(regards: list, motif: str) -> int:
     """Combientième regard sur la zone de contrôle est celui-ci ? On compte les lectures inscrites jusqu'à la première
     fois où ce jugement (même champion, même liste de contrôle) a été inscrit, lui compris ; s'il ne l'est pas encore,
     il vient après toutes les autres. Pour un même champion : autant de regards que de journées de lecture, ou que de
-    listes de contrôle différentes présentées à ce juge si elles sont plus nombreuses."""
+    listes de contrôle différentes présentées à ce juge si elles sont plus nombreuses. Refaire un autre jour un jugement
+    déjà inscrit (la porte le relance) n'est pas un nouveau regard."""
     regards = [r if isinstance(r, dict) else {} for r in regards] if isinstance(regards, list) else []
     premiere = next((i for i, r in enumerate(regards) if r.get("motif") == motif), None)
     a_compter = regards + [{"motif": motif, "quand": scelle._maintenant()}] if premiere is None else regards[:premiere + 1]
@@ -316,6 +397,8 @@ def rang_du_regard(regards: list, motif: str) -> int:
         m = re.search(r"champion ([0-9a-f]{12})", texte)
         if not m:
             autres += 1
+            continue
+        if texte.startswith(MOTIF_REGARD) and texte in listes.get(m.group(1), ()):
             continue
         jours.setdefault(m.group(1), set()).add(str(r.get("quand", ""))[:10])
         listes.setdefault(m.group(1), set()).update([texte] if texte.startswith(MOTIF_REGARD) else [])
@@ -395,13 +478,15 @@ def _voisins_lus(voisins, periode, racine: Path, empreintes_lues: list) -> list:
 def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RACINE) -> dict:
     """Juge la stabilité. `entree` : voir l'en-tête (les listes d'ordres et la configuration peuvent aussi être données
     déjà lues). Même entrée → même verdict. Une pièce absente ou illisible donne un refus écrit, jamais une erreur.
-    `noter_regard=False` : vérifier un rapport déjà rendu, sans inscrire de nouveau regard."""
+    `noter_regard=False` : vérifier un rapport déjà rendu ; le contrôle est refusé si son regard n'est pas au registre."""
     vide = {"ok": False}
-    res = {"juge": "outils/stabilite.py", "etape": int(etape), "stable": False,
+    res = {"juge": "outils/stabilite.py", "etape": etape, "stable": False,
            "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "periodes": vide, "controle": vide, "voisins": vide, "correction_du_nombre_d_essais": None}
-    racine = Path(racine)
     try:
+        racine = Path(racine)
+        if isinstance(etape, bool) or not isinstance(etape, (int, np.integer)):
+            raise ValueError(f"étape illisible : {etape!r}")
         if not isinstance(entree, dict):
             raise ValueError("un dictionnaire est attendu")
         periode = _periode_de_recherche(entree.get("periode"))
@@ -411,7 +496,7 @@ def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RA
     except Exception as e:
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
     res["periodes"] = par_periodes(gains)
-    res["controle"] = _juger_controle(entree.get("controle"), champion, sha, float(_croissances(gains).mean()), etape, noter_regard, racine, res)
+    res["controle"] = _juger_controle(entree, champion, sha, float(_croissances(gains).mean()), etape, noter_regard, racine, res)
     res["voisins"] = _juger_voisins(entree, gains, periode, racine, res)
     res["stable"] = bool(res["periodes"]["ok"] and res["controle"]["ok"] and res["voisins"]["ok"])
     try:
@@ -421,25 +506,45 @@ def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RA
     return res
 
 
-def _juger_controle(controle, champion, sha: str, g0: float, etape: int, noter_regard: bool, racine: Path, res: dict) -> dict:
+def _prouver_le_controle(entree: dict, table, etape: int, motif: str, racine: Path, res: dict) -> None:
+    """Les décisions du champion, rejouées sur les vrais cours de la zone de contrôle, donnent-elles bien cette liste ?"""
+    from outils import rejouer_ticks, temoin
+    symbole, d = entree.get("symbole"), entree.get("decisions_controle")
+    if not isinstance(symbole, str) or d is None:
+        raise ValueError("« symbole » et « decisions_controle » sont exigés : le juge rejoue les décisions sur les cours de la zone de contrôle")
+    if isinstance(d, (str, Path)):
+        res["sha256_decisions_controle"] = hashlib.sha256((racine / d).read_bytes()).hexdigest()
+        d = rejouer_ticks.lire_decisions(racine / d)
+    ordres, fraction = d
+    refus, _ = temoin.lier(symbole, _zone("controle"), {"controle": (ordres, fraction, table)}, motif=motif, regard_controle=(int(etape), motif))
+    if refus["controle"]:
+        raise ValueError(f"liste de contrôle refusée : {refus['controle']}")
+
+
+def _juger_controle(entree: dict, champion, sha: str, g0: float, etape: int, noter_regard: bool, racine: Path, res: dict) -> dict:
+    infos: dict = {}
     try:
-        table, sha_c = _table(controle, racine)
-        res["sha256_controle"] = sha_c
+        table, sha_c = _table(entree.get("controle"), racine)
+        res["sha256_controle"], res["symbole"] = sha_c, entree.get("symbole")
         motif = _motif(sha, sha_c)
         regards = scelle.lire_registre().get("regards_controle") or []
         # le regard est inscrit AVANT de juger ; le même jugement à la même étape n'est pas un nouveau regard
         if noter_regard and not any(isinstance(r, dict) and r.get("motif") == motif and r.get("etape") == int(etape) for r in regards):
             scelle.noter_regard_controle(etape, motif)
             regards = scelle.lire_registre()["regards_controle"]
+        infos |= {"motif_du_regard": motif, "regard_inscrit": any(isinstance(r, dict) and r.get("motif") == motif for r in regards)}
+        if not infos["regard_inscrit"]:
+            return infos | {"ok": False, "raison": "regard sur la zone de contrôle non inscrit au registre : liste non jugée"}
         rang = rang_du_regard(regards, motif)
-        infos = {"motif_du_regard": motif, "regard_inscrit": any(isinstance(r, dict) and r.get("motif") == motif for r in regards)}
-        c = zone_controle(_gains(table, _zone("controle"), "liste de la zone de contrôle"), g0, rang) | infos
         part = _part_recopiee(table, champion)
+        infos["part_recopiee_de_la_recherche"] = part
         if part > PART_RECOPIEE_MAX:
-            c |= {"ok": False, "raison": f"{100 * part:.0f} % des ordres de la zone de contrôle ont le sens et les prix d'un ordre de la recherche : liste recopiée"}
-        return c | {"part_recopiee_de_la_recherche": part}
+            return infos | {"ok": False, "rang_du_regard": rang, "raison": f"{100 * part:.0f} % des ordres de la zone de contrôle ont le sens et les prix d'un ordre de la recherche : liste recopiée"}
+        gains = _gains(table, _zone("controle"), "liste de la zone de contrôle")
+        _prouver_le_controle(entree, table, etape, motif, racine, res)
+        return zone_controle(gains, g0, rang) | infos | {"memes_ordres_que_ses_decisions": True}
     except Exception as e:
-        return {"ok": False, "raison": f"{type(e).__name__} : {e}"[:500]}
+        return infos | {"ok": False, "raison": f"{type(e).__name__} : {e}"[:500]}
 
 
 def _juger_voisins(entree: dict, gains: np.ndarray, periode, racine: Path, res: dict) -> dict:
@@ -451,10 +556,12 @@ def _juger_voisins(entree: dict, gains: np.ndarray, periode, racine: Path, res: 
             config = json.loads(brut)
         if not isinstance(config, dict):
             raise ValueError("fichier de configuration du champion absent ou illisible (config_champion)")
-        reglages, constantes = reglages_chiffres(config)
+        reglages, constantes = reglages_chiffres(config, racine)
+        textes, fichiers = _textes(config, racine)
         lues: list = []
         v = reglages_voisins(gains, _voisins_lus(entree.get("voisins"), periode, racine, lues), reglages, entree.get("bornes"),
                              entree.get("sans_voisin"))
+        v |= {"textes_de_la_configuration": textes, "fichiers_de_la_configuration": fichiers}
         declarees = config.get("_constantes") if isinstance(config.get("_constantes"), (list, tuple)) else []
         return v | {"nombres_declares_constants": constantes, "constantes_refusees": [str(x) for x in declarees if str(x) not in constantes],
                     "tables_des_voisins": lues}
