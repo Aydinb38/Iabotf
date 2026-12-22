@@ -1,6 +1,6 @@
 # ÉTAT DU PROJET ScalpIA — à relire après chaque coupure ou compaction
 
-**Dernière mise à jour : 2026-12-22, vers 20:09 UTC (session 1 ; réunis : « ter », « ter2 », « bis », « portes », bancs B1 et **B2a**, « export », première passe de la recherche de l'étape 3, **socle portable** ; « quater » finie (elle arrive avec la dernière passe) ; en route : **dernière passe sur les juges**, **banc B2b**, « réseaux », suite de la recherche de l'étape 3 ; à lancer ensuite : équipe finale « ultime » (D118, D119), synthèse des idées de l'étape 3)**
+**Dernière mise à jour : 2026-12-22, vers 20:10 UTC (session 1 ; réunis : « ter », « ter2 », « bis », « portes », bancs B1 et **B2a**, « export », première passe de la recherche de l'étape 3, **socle portable** ; « quater » finie (elle arrive avec la dernière passe) ; en route, six équipes : **dernière passe sur les juges**, **« ultime »** (D118, D119, D121 ; en parallèle, D122), **banc B2b**, « réseaux », suite de la recherche de l'étape 3, **conception du laboratoire de l'étape 3** ; à lancer ensuite : synthèse des idées de l'étape 3 (script prêt), conception du protocole de l'étape 4)**
 
 ## Étape en cours : 1 (fin : corrections demandées par la relecture finale, puis gel des juges et porte 1) — étape 2 préparée en avance
 
