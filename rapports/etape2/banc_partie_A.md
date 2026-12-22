@@ -53,7 +53,7 @@ score, sans aucun trade, sans mesure de capital, ou incompatible dans les deux h
 
 - `python3 -m labo.banc.essais_banc` : **72 contrôles, tous verts** (2 min 20 s).
   Marché fabriqué, sans données réelles. Le vrai code tourne partout ailleurs (coûts, jeu, moteur, juge, machine à boucles).
-- `python3 -m labo.banc.essais_banc --reel`, derrière le verrou : @REEL@
+- `python3 -m labo.banc.essais_banc --reel`, derrière le verrou : **10 contrôles, tous verts** (74 s).
 
 Passe réelle, USTEC, protocole « essai » (2020-01-01 à 2020-07-01), journaux dans un bac à sable :
 
@@ -68,7 +68,8 @@ Passe réelle, USTEC, protocole « essai » (2020-01-01 à 2020-07-01), journaux
   seule raison : le score est négatif.
 - Capital, USTEC, prix de mai 2024, stop le plus exigeant : compatible à 0,01 lot (pas de lot = 2,24 % de la taille visée),
   compatible avec réserve à 0,1 lot (22,4 %).
-- Mémoire au plus haut : 1,1 Go. Ce chiffre vaut pour 11 mois ; le protocole « long » (76 mois) n'a **pas** été mesuré.
+- Mémoire au plus haut : 1,1 Go. Lecture du protocole « long » sur USTEC (76 mois, 2 146 211 décisions, trois
+  trades) : 12 s, 1,4 Go au plus haut. L'entraînement du modèle sur le protocole « long » n'a **pas** été mesuré.
 
 Une première passe réelle a fini en rouge sur le seul contrôle « le dépôt n'a pas bougé » : j'avais enregistré un commit pendant
 qu'elle tournait. Le contrôle porte maintenant sur `rapports/` et les journaux seulement, et la passe a été refaite.
@@ -78,7 +79,7 @@ qu'elle tournait. Le contrôle porte maintenant sur `rapports/` et les journaux 
 1. Lancer `mesures` sur les 13 indices : les fichiers présents dans `rapports/etape2/mesures/`, `ia/` et `signaux/` viennent de
    l'ancien code. Les mesures n'ont pas la compatibilité avec le capital ; sans elle, aucun indice ne peut être premier.
 2. Lancer les tours (`signaux_simples`, `ia_direction`) sur les vrais journaux, après la correction des portes ; surveiller la
-   mémoire sur le premier indice en protocole « long ».
+   mémoire de `ia_direction` sur le premier indice en protocole « long » (l'entraînement s'ajoute à la lecture).
 3. Lancer `officiel` sur les 13 indices et les deux protocoles, puis `classement` : un tour ne fait la liste officielle que du
    meilleur indice, le classement a besoin de toutes.
 4. Écrire `rapports/etape2/champion.json` (relances pour `outils/reproduire.py`). La commande `officiel` n'a pas encore d'option
