@@ -2,6 +2,11 @@
 
     garde si le score monte au-delà du bruit ; sinon, annule entièrement.
 
+UNE COMPARAISON NE COMPTE QUE SI ELLE PASSE PAR LA MACHINE À BOUCLES (outils/boucle.py fermer). Cette commande lancée seule
+donne une mesure, inscrite au compteur des essais, et rien d'autre : elle ne sait pas si la période donnée est celle sur
+laquelle le champion a été jugé, si les reculs étaient annoncés, ni si la liste donnée comme champion en est bien un. La
+machine le vérifie, et écrit au journal la période du champion (`champion_battu.periode`) : la porte la contrôle.
+
 * Les deux listes d'ordres passent par le juge du score (outils/score.py), sur la même période :
     - candidat rejeté ou trop court  → le champion reste ;
     - champion rejeté ou trop court  → décision « indeterminee » : la comparaison n'a pas eu lieu, le candidat ne
@@ -9,7 +14,7 @@
 * On compare la croissance du capital réinvesti, journée par journée (log(1 + gain du jour)), par un test apparié
   (outils/stats.py). La valeur p est corrigée deux fois de l'effet de sélection :
     - par le nombre de variantes parmi lesquelles le candidat a été choisi (toutes les variantes et listes notées
-      dans l'étape depuis le dernier champion couronné par une hausse du score, outils/essais.py) ;
+      dans l'étape depuis son début, couronnements ou non, outils/essais.py) ;
     - par le rang de la comparaison dans l'étape : la k-ième doit passer le seuil 5 % / (k × (k + 1))
       (5 % pour le test du score et 5 % pour celui du départage : 10 % en tout sur une étape entière).
   Ces deux nombres viennent du compteur automatique, pas de l'appelant.
@@ -17,6 +22,16 @@
   Couper les trades du champion en morceaux ne fait pas une nouvelle version : cela ne déplace le gain r d'un trade de
   taille f que d'un demi r² / f au plus (chaque morceau est rapporté à son propre prix d'entrée). Deux gains du jour plus
   proches que la somme des r² / f du champion ce jour-là sont donc tenus pour égaux.
+* PERTES RARES. Une stratégie qui gagne presque toujours et perd rarement mais gros paraît sûre tant que ses pertes ne sont pas
+  venues : sans garde, à 99,5 % de trades gagnants (10 par jour) sur 100 journées, 64 % des étapes de bruit voient un faux
+  progrès, pour 10 % annoncés. La décision est donc « indeterminee » (les mesures restent rendues, rien n'est couronné) :
+    - quand le candidat ou le champion a moins de JOURNEES_DE_PERTE_MIN journées de pertes sur la période ;
+    - quand l'écart entre les deux a trop peu de journées où le candidat perd face au champion, et que son avance totale
+      ne dépasse pas AVANCE_MIN_EN_STOPS stops (un module à pertes rares ajouté à un champion ordinaire). Au-delà, l'avance est
+      trop grande pour venir seulement de stops qui auraient dû tomber et ne sont pas tombés.
+  On compte des journées ÉQUIVALENTES, (Σ pertes)² / Σ pertes², sur les trades perdants de chaque journée : dix pertes de
+  poussière à côté d'un seul vrai stop comptent pour une. Une journée gagnante où des trades ont perdu compte : on y a vu des
+  stops. Seuil choisi par la mesure (rapports/etape1/corrections/ter.md, point 8). Une période plus longue lève le doute.
 * SCORE OFFICIEL du champion : celui de la dernière vraie hausse. Il est rendu dans `score_officiel` (après la décision)
   et `score_officiel_avant` ; le score mesuré de chaque table est dans `candidat` et `champion`. C'est le score officiel
   que doivent afficher la machine à boucles, la porte et le tableau de bord.
@@ -33,8 +48,7 @@
 * La zone scellée ne sert jamais à choisir entre deux versions, même ouverte. La zone de contrôle exige un regard
   déclaré (`regard_controle=(étape, motif)`), inscrit au registre.
 * Un candidat qui ne peut pas être comparé (refusé, trop court, trop peu de journées différentes) est quand même inscrit
-  au compteur des essais. La décision est inscrite aussi : `essais.couronner` ne remet le nombre de variantes à zéro que
-  pour une liste que ce juge a déclarée gagnante sans départage. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
+  au compteur des essais. La décision est inscrite aussi. Étape hors de 1 à 11 ou journal des essais abîmé : décision « indeterminee ».
 * L'étape est celle du tour de boucle ouvert, lue dans le journal des boucles : un autre numéro est remplacé par le bon
   (champ `etape` du résultat), et refusé si aucun tour ne permet de trancher.
 
@@ -64,6 +78,8 @@ if str(RACINE) not in sys.path:
 from outils import essais, scelle, score, stats  # noqa: E402
 
 JOURS_DIFFERENTS_MIN = 30
+JOURNEES_DE_PERTE_MIN = 5                            # journées de pertes équivalentes : en dessous, le risque n'a pas été vu
+AVANCE_MIN_EN_STOPS = 15                             # avance sur le champion, en stops, qui se passe de journées perdues face à lui
 NIVEAU_PAR_TEST = stats.NIVEAU_BRUIT / 2.0
 RESUME = ["score", "croissance_jour_pb", "gain_jour_moyen_pb", "trades_par_jour", "gagnants_par_jour", "win_rate",
           "win_rate_equilibre", "part_journees_gagnantes", "perte_max", "sharpe_jour", "n_trades", "n_jours",
@@ -101,6 +117,37 @@ def _journees_differentes(sc: dict, sh: dict) -> int:
         r, taille = (sh["_trades"][c].to_numpy(np.float64) for c in ("r", "taille"))
         np.add.at(tolerance, np.searchsorted(sh["_jours"], sh["_trades"]["jour"].to_numpy(np.int64)), r ** 2 / taille)
     return int((np.abs(sc["_gains"] - sh["_gains"]) > tolerance + 1e-12).sum())
+
+
+def _equivalentes(pertes: np.ndarray) -> float:
+    """Nombre équivalent de journées de pertes (`pertes` : montants positifs par journée) ; 0 s'il n'y en a aucune."""
+    carres = float((pertes ** 2).sum())
+    return float(pertes.sum()) ** 2 / carres if carres > 0 else 0.0
+
+
+def _pertes_par_jour(s: dict) -> np.ndarray:
+    """Somme des trades perdants de chaque journée, en positif."""
+    pertes, r = np.zeros(s["_jours"].shape[0]), s["_trades"]["r"].to_numpy(np.float64)
+    np.add.at(pertes, np.searchsorted(s["_jours"], s["_trades"]["jour"].to_numpy(np.int64)), np.maximum(0.0, -r))
+    return pertes
+
+
+def _pertes_rares(sc: dict, sh: dict, tr_candidat: pd.DataFrame) -> tuple[dict, str | None]:
+    """(mesures, raison de ne pas conclure ou None) : a-t-on vu assez de pertes pour connaître le risque ?"""
+    ecart = sc["_gains"] - sh["_gains"]
+    stop = float((tr_candidat["fraction"] * (tr_candidat["prix_entree"] - tr_candidat["sl_initial"]).abs() / tr_candidat["prix_entree"]).max())
+    vues = {"candidat": _equivalentes(_pertes_par_jour(sc)), "champion": _equivalentes(_pertes_par_jour(sh)),
+            "ecart": _equivalentes(np.maximum(0.0, -ecart)), "avance_en_stops": float(ecart.sum()) / stop, "minimum": JOURNEES_DE_PERTE_MIN,
+            "avance_min_en_stops": AVANCE_MIN_EN_STOPS}
+    raison = None
+    for nom, qui in (("candidat", "le candidat"), ("champion", "le champion")):
+        if raison is None and vues[nom] < JOURNEES_DE_PERTE_MIN:
+            raison = (f"pertes trop rares : {qui} n'a que {vues[nom]:.1f} journée(s) de pertes équivalente(s) sur la période (minimum {JOURNEES_DE_PERTE_MIN}) ; "
+                      f"son risque n'a pas été vu, il faut une période plus longue")
+    if raison is None and vues["ecart"] < JOURNEES_DE_PERTE_MIN and 0 < ecart.sum() <= AVANCE_MIN_EN_STOPS * stop:
+        raison = (f"pertes trop rares : le candidat ne perd face au champion que {vues['ecart']:.1f} journée(s) équivalente(s) (minimum {JOURNEES_DE_PERTE_MIN}), "
+                  f"et son avance ne vaut que {vues['avance_en_stops']:.1f} stops (minimum {AVANCE_MIN_EN_STOPS}) ; il faut une période plus longue")
+    return vues, raison
 
 
 def _inscrire_non_compare(etape: int, tr: pd.DataFrame, sc: dict, tour: int | None = None) -> None:
@@ -193,6 +240,10 @@ def comparer(tr_candidat: pd.DataFrame, tr_champion: pd.DataFrame, periode, etap
         res["par_departage"] = True
     else:
         rendre("champion", "pas d'amélioration au-delà du bruit")
+    res["journees_de_perte"], rares = _pertes_rares(sc, sh, tr_candidat)
+    if rares:                                        # la comparaison compte (rang, essai), mais elle ne tranche rien
+        rendre("indeterminee", rares)
+        res.update({"par_departage": False, "score_officiel": officiel})
     essais.inscrire_decision(etape, sc["empreinte_table"], sh["empreinte_table"], res["decision"], res["par_departage"], tour=tour_ouvert)
     res.update({
         "comparaison": {"ecart_croissance_pb": cmp_["ecart_moyen"] * score.PB, "borne_basse_pb": cmp_["borne_basse"] * score.PB,
