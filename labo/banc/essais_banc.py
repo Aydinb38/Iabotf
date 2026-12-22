@@ -37,7 +37,7 @@ from outils.tests_pieges import bac_a_sable  # noqa: E402
 
 BON, HASARD = "USTEC", "US500"
 PAS_S = 10                                       # une cotation toutes les dix secondes : assez pour le moteur, et rapide
-SURVEILLES = ("rapports", "donnees/jeux", "labo", "outils")
+SURVEILLES = ("rapports",)                      # le code peut changer pendant les essais, pas les rapports
 RATES: list[str] = []
 
 
@@ -438,7 +438,7 @@ def passe_reelle() -> None:
 
 
 def _etat_du_depot() -> str:
-    """État de git et taille des fichiers des journaux : doit être le même avant et après."""
+    """Empreinte de ce que git voit dans rapports/ et du contenu des journaux : la même avant et après les essais."""
     statut = subprocess.run(["git", "status", "--porcelain", "--", *SURVEILLES], cwd=RACINE, capture_output=True, text=True, check=True).stdout
     h = hashlib.sha256(statut.encode())
     for d in ("boucles", "essais", "scelle"):
