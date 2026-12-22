@@ -1,0 +1,161 @@
+# Corrections « scelle » : gardien du scellé, zone de contrôle, empreintes
+
+Fichiers changés : `outils/scelle.py`, `outils/empreintes.py`, `labo/donnees/acces.py` (`_garde`, ses deux appels, `meta_mois`),
+`outils/tests_pieges.py` (familles E et K ; voir « pièges touchés hors E et K »).
+Aucune donnée de la zone scellée ni de la zone de contrôle n'a été lue : les essais demandent des plages au gardien, sur un registre
+de bac à sable, ou décalent le découpage sur des mois de recherche (dans le programme d'essai seulement).
+
+Comment les pièges ont été vérifiés :
+1. **Ancien code** : une copie du dépôt avec les juges du commit `e15591f` (plus des noms vides pour que les nouveaux pièges puissent
+   s'exécuter) : E3, E7, E8, K1, K5 RATÉS ; E4, K2, K4, K6 et K7 s'arrêtent sur une erreur de l'ancien juge, avant leur conclusion.
+2. **Correction défaite, une à la fois** : chaque correction est retirée du nouveau code, dans une copie. Le tableau est en fin de rapport.
+
+## 1. A06 (partie gardien) et S20 — une ouverture, un bot, un verdict — CORRIGÉE
+Avant (essai) : ouverture acceptée avec l'empreinte « n'importe quoi, aucun fichier, vraiment », pour un jour comme jusqu'en 2066 ;
+registre inchangé après 50 lectures du scellé.
+
+`ouvrir` exige maintenant, dans l'ordre : registre VERROUILLE et prolongeant ses versions de git ; étape 10 ; période qui part de la première
+journée scellée, ne dépasse pas aujourd'hui et compte au moins 120 journées ouvrables ; `mt5/ScalpIA.ex5` présent et empreinte annoncée
+égale à son SHA-256 ; porte 9 réévaluée sur-le-champ (`porte.evaluer(9)`, import tardif), une porte qui plante étant une porte fermée.
+- Pendant l'état OUVERT, chaque passage au gardien ajoute une ligne à `lectures_scelle` (quand, motif, plage, indice, couche).
+- `inscrire_verdict(empreinte_table, verdict)` : la première inscription est définitive. La même demande rend l'inscription en place (la porte
+  peut donc relire) ; une autre liste, ou un autre verdict, lève `VerdictRefuse` et la tentative est comptée.
+- Le registre s'écrit d'un seul coup et sous verrou : deux programmes à la fois ne perdent plus de regard.
+
+**Mesure de la durée minimale** (2 000 séries sans aucun gain vrai par scénario, 1 000 tirages, niveau 2,5 %, pire scénario de
+`labo/mesures/niveau_prudent.py` ; vrais bots : 1 000 séries, journées normales, Sharpe annuel 3 ou 5) :
+
+| Journées | Faux gains, pire scénario | Vrai bot reconnu, Sharpe 3 | Sharpe 5 |
+|---:|---:|---:|---:|
+| 5 | 37,4 % | 19 % | 27 % |
+| 20 | 10,9 % | 19 % | 40 % |
+| 40 | 7,0 % | 26 % | 60 % |
+| 60 | 7,3 % | 35 % | 74 % |
+| 80 | 5,6 % | 43 % | 83 % |
+| 100 | 6,2 % | 52 % | 88 % |
+| **120** | **5,5 %** | 56 % | 92 % |
+| 144 | 5,8 % | 64 % | 96 % |
+
+Les faux gains ne baissent plus de façon nette à partir de 80 journées (erreur de mesure : environ 0,5 point) ; la puissance monte encore.
+120 est un choix prudent : 92 % des bots de Sharpe 5 reconnus, et la zone en offrait 144 au 2026-12-18. Un bot de Sharpe 3 n'est reconnu
+qu'une fois sur deux environ : c'est la limite de l'épreuve, pas du gardien.
+Pièges : E3 (réécrit), E7, E8.
+
+## 2. A09 = N106 = M09 — regards sur la zone de contrôle — CORRIGÉE
+Avant (essai) : 200 lectures d'une même journée = 1 regard, 1 essai.
+
+La clé est (étape, motif, empreinte du candidat) ; `regard_controle` accepte 2 ou 3 éléments ; étape hors de 1 à 11, motif vide ou empreinte
+qui n'est pas hexadécimale (16 à 64 signes) sont refusés. Le regard garde les plages lues par indice et par couche (secondes, ticks). Lire la
+suite prolonge le regard ; relire en ouvre un nouveau. `outils/essais.py` donne le compte du journal et `outils/boucle.py`
+(`compte_essais`, ligne 381) y ajoute `len(regards_controle)` : vérifié par le piège E4 (27 regards, 27 essais de plus).
+
+« Relire » = dans un mois civil au moins, plus de la moitié (`PART_RELUE_MAX`) de ce qu'on lit a déjà été lu par ce regard. Ce seuil est
+nécessaire : les juges lisent mois par mois avec quelques jours en commun entre deux blocs. L'élan (jours lus avant la période) est compté à part.
+**Mesure** (parcours honnête des six mois en 7 blocs, secondes et ticks ; triche : une fenêtre de 30 jours avancée de 1, 5, 10 ou 15 jours) :
+
+| Seuil | Parcours honnête | Relectures comptées comme nouveaux regards (152, 31, 16 et 11 lectures) |
+|---:|---:|---|
+| 0,10 | 7 regards (accusé à tort) | 152, 31, 16, 11 |
+| 0,20 à 0,80 | 1 regard | 152, 31, 16, 11 (toutes) |
+| 0,95 | 1 regard | 152, 30, 12, 7 |
+
+0,5 est au milieu du plateau. **Vrai rejeu au tick** (USTEC, découpage décalé sur 2023-12 à 2024-06, mois de recherche) : 14 lectures = 1 regard ;
+le même candidat rejoué = 2 ; un autre candidat = 3.
+Pièges : E4 (réécrit : il consacrait « trois lectures le même jour = un regard »), E9.
+
+## 3. A10 — un registre effacé ne remet rien à neuf — CORRIGÉE
+Avant (essai) : juge changé, registre des empreintes effacé, `geler` : « intacts : True ».
+
+- `empreintes.prolonge_git(fichier, histoire=True)` compare un `.json` ou un `.jsonl` à **toutes** ses versions de la branche courante (ligne
+  principale), pas seulement à HEAD : enregistrer dans git un journal raccourci ne suffit donc pas à faire oublier le reste
+  (`histoire=False` : HEAD seul). Journal : les lignes d'avant sont le début du fichier ; seule exception, un tour de boucle encore ouvert
+  peut avoir été fermé. Registre : rien d'effacé, rien de réécrit, aucun compteur ne baisse, l'état du scellé n'avance que dans un sens,
+  l'empreinte d'un juge ne change que si l'historique des regels le dit.
+- **Hors d'un dépôt git** : `prolonge = False`, `depot = False`, raison « hors d'un dépôt git : rien ne prouve que ce fichier est complet ». Sans
+  historique rien ne se prouve, et dans le doute le juge refuse (sinon supprimer `.git` ouvrirait la porte). Un bac à sable fait `git init`.
+  Git en panne : même refus, et le fichier est tenu pour connu.
+- `geler` et `ouvrir` refusent un registre absent que git connaît. Un registre du scellé effacé ou abîmé donne l'état EFFACE ou ILLISIBLE :
+  scellé et zone de contrôle refusés, regards toujours comptés d'après git, et le message donne la commande qui remet le fichier.
+
+Limite : un regard inscrit puis effacé **avant** tout enregistrement dans git ne laisse aucune trace. Il faut enregistrer les registres souvent.
+Pièges : K5, K6, K7.
+
+## 4. A11 = N105 = T207 (partie gel) — tout le code des juges est gelé — CORRIGÉE
+Avant (essai) : `exness.py` et `labo/__init__.py` remplacés, `outils/statistics.py` ajouté : « intacts : True ».
+
+- `JUGES` passe de 33 à 44 fichiers : `labo/barres.py`, `labo/config/indices_fusion.json`, `labo/donnees/exness.py`, `alpari.py`,
+  `telecharger_secondaire.py` (importé par `alpari.py`), les trois `__init__.py` de `labo/`, et les scripts dont la porte 1 lit le verdict :
+  `labo/mesures/niveau_prudent.py`, `outils/qualite_donnees.py`, `outils/verif_mt5.py`. `outils/` n'a pas de `__init__.py` : en ajouter un est un écart.
+- `fermeture(fichiers)` lit les imports dans le code source (tardifs, relatifs, `import_module("...")`, dossier du script). `geler` refuse si
+  un juge importe un fichier non gelé. Non suivi : un module dont le nom est calculé (le générateur du candidat, dans la causalité).
+- `fichiers_inconnus()` : un inconnu est un écart de `verifier`, change l'empreinte globale et empêche de geler. Liste exacte de ce qui est admis hors de `JUGES` :
+  - libres : `labo/banc/`, `labo/mesures/`, `labo/experiences/`, sauf un fichier au nom d'un module standard ou importé par un juge ;
+  - connus, contenu non gelé (`HORS_JUGES`) : `outils/analyser_demo.py` (à écrire à l'étape 11, exigé par `verifier_livraison`),
+    `outils/concordance.py`, `outils/mt5/rapport_vers_csv.py`, `outils/mt5/essai/exness_vers_ticks.py`, `outils/mt5/essai/generer_ticks_essai.py`,
+    `labo/donnees/telecharger_exness.py`, `labo/donnees/ranger_scelle.py` ;
+  - la racine est regardée aussi (un `numpy.py` y prendrait la place du vrai), sauf `MQL5/`, `tools/`, `results/` ; `.pyc` et `.so` compris.
+- Groupes « moteur » et « moteur_ticks » : les lecteurs de ticks et les `__init__.py` y entrent. `labo/barres.py` n'y entre pas : aucun fichier
+  du moteur ne l'importe. `outils/scelle.py` et `outils/empreintes.py` non plus : ils refusent ou comptent, ils ne changent aucun prix.
+- Données : `geler` écrit `docs/EMPREINTES_DONNEES.json` (les quatre dossiers, plus `donnees/secondaire/alpari` s'il existe) et refuse si un des
+  quatre manque. `verifier_donnees(complet=False)` : présence et tailles, 0,2 s pour les 3 152 fichiers (16 Go) ; `complet=True` : tous les
+  SHA-256, donc tout relire (17 Mo/s mesurés sur la machine très chargée : jusqu'à un quart d'heure). Un contenu changé à taille égale ne se voit qu'en mode complet.
+
+Pièges : K1, K2, K3, K4. Le vrai gel des données n'a pas été lancé (dossier scellé absent de cet espace).
+
+## 5. N109 — prix des mois scellés — CORRIGÉE
+Avant (essai) : `meta_mois` rendait `prix_min` et `prix_max` d'un mois scellé. Maintenant, zone non ouverte : liste fermée de champs sans prix
+(comptes, trous, dates) ; ni prix, ni spreads, ni champ inconnu. Un mois à cheval sur la frontière est traité comme scellé. Piège : E10.
+
+## Pièges touchés hors E et K
+- `ouvrir_scelle` (nouvelle fabrique) : ouverture de bac à sable avec un `.ex5` fabriqué et la porte 9 remplacée. `_g_verdict` (G6 à G10) s'en
+  sert, car `ouvrir` refuse désormais une empreinte sans fichier.
+- G14 attendait un seul regard pour deux contrôles de stabilité le même jour : c'est l'ancien compte de A09. Il en attend deux.
+
+## État des pièges
+- E et K : 16 sur 17 attrapés. **E2 rate ici seulement parce que le dossier scellé n'est pas dans cet espace** (« 0 fichiers de mois scellés ») ;
+  il ratait déjà avant ces corrections et n'a pas été touché. À relancer dans le dépôt principal.
+- G : seuls G1 à G10, G13, G14 et G17 ont été relancés (les fonctions qui appellent le gardien ou les empreintes) : tous attrapés.
+
+(Tableau des corrections défaites une à une : essai en cours.)
+
+## Changements d'interface
+- `scelle.ouvrir` : mêmes arguments, mais exige le vrai `.ex5`, la porte 9 et la période raisonnable. Nouveaux noms : `scelle.EX5`, `scelle._porte_9`.
+- `scelle.inscrire_verdict(empreinte_table, verdict)` et `scelle.VerdictRefuse` : nouveaux.
+- `scelle.verifier(..., indice=None, couche="", debut_utile_s=None)` : trois arguments facultatifs. Sans `indice`, les lectures comptent comme un même indice inconnu.
+- `scelle.noter_regard_controle(etape, motif, empreinte=None, plages=None)` : sans plages, le regard vaut pour toute la zone, donc chaque appel compte.
+- `regard_controle` : `(étape, motif)` ou `(étape, motif, empreinte)` ; un regard mal formé est refusé.
+- `scelle.lire_registre()["etat"]` peut valoir aussi `EFFACE` ou `ILLISIBLE`. Champs nouveaux : `lectures_scelle`, `nb_lectures_scelle`, `verdict`,
+  `nb_refus_verdict`, et dans un regard `empreinte` et `plages`.
+- `empreintes.verifier` : champ `inconnus` en plus ; un fichier inconnu figure dans `ecarts`. `empreinte_globale` en dépend aussi.
+- `empreintes` : nouvelles fonctions `fermeture`, `fichiers_inconnus`, `versions_git`, `prolonge_git`, `geler_donnees`, `verifier_donnees` ; commandes
+  `prolonge`, `regeler-donnees`, `verifier --complet`.
+- `acces.meta_mois` : fiche réduite pour un mois scellé verrouillé.
+
+## À faire ailleurs
+1. `outils/verdict_final.py`, `juger_dossier` : quand `avec_marche` est vrai et que la ligne 9 passe, appeler
+   `scelle.inscrire_verdict(<SHA-256 du fichier désigné par « table » dans epreuve.json>, res["verdict"])` avant d'écrire `verdict.json` et avant `refermer` ;
+   laisser remonter `VerdictRefuse`. Le verdict « en attente du propriétaire » est NON VALIDÉ : une épreuve MT5 refaite plus tard donnera une autre
+   liste d'ordres, donc un refus. Il faut décider avant l'étape 10 si l'épreuve MT5 du propriétaire se juge à part.
+2. `outils/porte.py`, étape 10, et `outils/verifier_livraison.py` : exiger `reg["verdict"]` avec `empreinte_table` = SHA-256 de la liste du dossier, `verdict` =
+   verdict recalculé, `empreinte_bot` = SHA-256 du `.ex5` ; et `nb_refus_verdict` absent ou nul, sinon le dire.
+3. `outils/porte.py`, toutes les étapes : une ligne non négociable « registres et journaux jamais raccourcis » :
+   `empreintes.prolonge_git(f)["prolonge"]` pour `scelle.REGISTRE`, `essais.JOURNAL`, `boucle.JOURNAL`, `docs/EMPREINTES.json` et `docs/EMPREINTES_DONNEES.json` ;
+   exiger en plus `["connu"]` quand le fichier existe et que l'étape est au moins 2. Les bacs à sable de G3, G4, G5 et G10 devront faire `git init` (voir `_depot`).
+4. `outils/porte.py` : `empreintes.verifier_donnees(racine, complet=...)` : tailles seules aux portes 2 à 9, complet aux portes 1, 10 et 11.
+5. `outils/rejouer_ticks.py`, `outils/temoin.py` (ligne de commande) et `outils/stabilite.py` (`juger`) : passer l'empreinte du candidat en troisième
+   élément du regard. Sans elle, deux candidats partagent une clé : la relecture reste comptée, mais on ne sait plus qui a regardé.
+6. `labo/banc/jeu.py` (appel direct de `scelle.verifier`) : ajouter `indice=sym`, sinon lire un deuxième indice compte comme une relecture (trop sévère, jamais trop doux).
+7. `outils/qualite_donnees.py` lit les fiches des mois scellés sans passer par `meta_mois` et publie un spread médian annuel qui les inclut : passer par `acces.meta_mois`.
+8. T207, reste : `labo/mesures/niveau_prudent.py` doit écrire l'empreinte de `outils/stats.py` dans son rapport, la porte 1 la contrôler, et la marge d'échantillonnage être corrigée.
+9. Les deux groupes ont changé de contenu : `calibrage_moteur*.json` et `verif_mt5.json` portent les anciennes empreintes et sont à refaire avant la porte 1.
+10. `docs/ETAT.md` dit « 33 juges » : 44 maintenant.
+11. Au moment du gel (dépôt principal, dossier scellé présent) : `geler` relit 16 Go ; enregistrer aussitôt les deux fichiers d'empreintes dans git.
+
+## Décisions à noter dans docs/DECISIONS.md
+- L'épreuve finale compte au moins 120 journées ouvrables, ne finit pas dans l'avenir, et ne s'ouvre que porte 9 franchie avec les juges actuels et le vrai `.ex5`.
+- Le premier verdict inscrit au registre du scellé est définitif ; une autre liste d'ordres est refusée.
+- Un regard sur la zone de contrôle = un parcours de la zone par (étape, motif, empreinte du candidat) ; relire plus de la moitié d'un mois déjà lu est un nouveau regard, donc un essai.
+- Registres et journaux sont comparés à toutes leurs versions de git, pas seulement à HEAD ; hors d'un dépôt git, la réponse est non.
+- Les juges sont la fermeture de leurs imports ; un fichier de code inconnu dans `outils/`, `labo/` (hors recherche) ou à la racine est un écart.
+- Les données converties et les archives sont gelées par taille et SHA-256 dans `docs/EMPREINTES_DONNEES.json`.
+- Un mois scellé verrouillé ne montre que des comptes, ni prix ni spreads.

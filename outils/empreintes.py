@@ -63,8 +63,10 @@ JUGES = [
     "labo/mesures/niveau_prudent.py", "outils/qualite_donnees.py", "outils/verif_mt5.py",
 ]
 
-# Code connu qui ne juge pas et qu'aucun juge n'importe : son contenu n'est pas gelé.
+# Code connu qui ne juge pas et qu'aucun juge n'importe : son contenu n'est pas gelé. outils/analyser_demo.py s'écrira après
+# le gel (outils/verifier_livraison.py l'exige à l'étape 11) : le prévoir ici évite un regel.
 HORS_JUGES = [
+    "outils/analyser_demo.py",
     "outils/concordance.py", "outils/mt5/rapport_vers_csv.py",
     "outils/mt5/essai/exness_vers_ticks.py", "outils/mt5/essai/generer_ticks_essai.py",
     "labo/donnees/telecharger_exness.py", "labo/donnees/ranger_scelle.py",

@@ -2252,7 +2252,8 @@ def _k_code() -> None:
             (t / nom).write_bytes(octets + b"\n")
             vus[nom + " modifié"] = empreintes.verifier(t, reg)["ecarts"] == [nom] and empreintes.empreinte_globale(t) != g0
             (t / nom).write_bytes(octets)
-        for nom in ("labo/banc/idee.py", "labo/mesures/autre_mesure.py", "labo/experiences/e3_t012.py", "rapports/etape3/notes.py", "outils/__pycache__/score.cpython-313.pyc"):
+        for nom in ("labo/banc/idee.py", "labo/mesures/autre_mesure.py", "labo/experiences/e3_t012.py", "rapports/etape3/notes.py", "outils/__pycache__/score.cpython-313.pyc",
+                    "outils/analyser_demo.py"):                   # exigé à l'étape 11, écrit après le gel
             _poser(t, nom, "x = 1\n")
         libre = empreintes.verifier(t, reg)
         _poser(t, "outils/statistics.py", "x = 1\n")
