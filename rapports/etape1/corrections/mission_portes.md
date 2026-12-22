@@ -168,6 +168,29 @@ ce que leurs juges exigent maintenant de la porte.
   au moins égal au compteur (`essais.nombre_variantes`) ; `tirages_du_juge` exigé par `outils/verdict_final.py` ; bornes
   des réglages au format `{cote, raison}`.
 
+- **Restes sans propriétaire et doutes relevés au contrôle des 119 remarques** (fichier complet :
+  `/tmp/claude-0/s/414212951476/scratchpad/edition/relecture_etat_0228a7e.json`, une entrée par remarque avec `reste` et `doute`) :
+  - A18 (reste) : la porte 1 accepte un `qualite_donnees.json` réduit à un mot et dix clés, et les pièces des étapes 4 à 6 ne
+    sont contrôlées que par leur existence. Aucune pièce n'est crue sur sa seule présence : contenu attendu, empreinte des juges
+    qui l'ont produite, et relance du juge quand c'est possible en moins d'une minute.
+  - A04 (doute) : la preuve citée pour « limite atteinte » peut être n'importe quel fichier existant. Elle doit être un rapport de
+    tour inscrit au journal des boucles de l'étape (et pas un fichier quelconque du dépôt).
+  - A10 (doute) : le contrôle « ce journal ne fait que s'allonger » (`empreintes.prolonge_git`) doit couvrir aussi
+    `docs/EMPREINTES.json`, `docs/EMPREINTES_DONNEES.json` et `rapports/boucles/etat.json`, pas seulement le registre du scellé,
+    le journal des boucles et celui des essais (un journal des essais effacé remet le rang à 1).
+  - N203 (doute) : pour le statut `NON_VERIFIE_DANS_MT5` (le statut réel d'aujourd'hui), la porte vérifie aussi
+    `source_mql5_sha256` et `rapport_sha256`, écrits dans la pièce.
+  - T105 et T203 (doute) : `outils/verdict_final.py` passe par `temoin.tirer`, qui ne compare que le nombre, l'instant, le sens
+    et la taille : un faux objectif y passe. Le verdict final appelle `temoin.lier` (ou `temoin.juger_fichiers`).
+  - S14 (reste) : `outils/mt5/tester.sh` passe `--du` et `--au` tels quels. Il refuse toute date de la zone scellée, sauf pendant
+    l'ouverture inscrite au registre (demande-le au gardien `outils/scelle.py`, sans le modifier) ; ce fichier s'ajoute aux tiens.
+  - S06 et T108 : une comparaison ne vaut que par la machine à boucles. La porte prend les comparaisons dans le journal des
+    boucles (l'équipe « ter » y fait inscrire la période sur laquelle le champion a été jugé) et vérifie que cette période est
+    celle de la fiche du champion.
+- **Équipes voisines.** En même temps que toi : « bis » (`outils/causalite.py`, `outils/temoin.py`, `outils/stabilite.py`,
+  `outils/reproduire.py`, `outils/scelle.py` pour le compte des regards, pièges D et I), « ter » (`outils/boucle.py`,
+  `outils/essais.py`, `outils/comparer.py`, `outils/stats.py`, `outils/score.py`, pièges A, B, F) et le banc de l'étape 2
+  (`labo/banc/`). La branche « silence » est déjà réunie dans ta base.
 - **État de la famille G sur ta base.** Les branches ont été réunies : G3, G4 et G5 ratent et la famille s'arrête ensuite sur
   une `TypeError` (l'étape « honnête de bout en bout » fabriquée par les pièges ne satisfait plus les juges réunis : 100
   journées au moins, colonnes obligatoires des listes, entrée nouvelle de la stabilité, témoin et causalité corrigés). C'est à

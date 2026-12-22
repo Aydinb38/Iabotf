@@ -1,21 +1,22 @@
-# Mission « bis » — points laissés « à faire ailleurs » par la vague 1 (hors portes)
+# Mission « bis » — causalité, témoin, stabilité, reproductibilité : restes de la vague 1 et réunion des branches
 
 Espace de travail : `/tmp/claude-0/s/414212951476/scratchpad/wt/bis` (branche `corr/bis`), créé après la réunion des six branches
 de la vague 1. Essais jetables : `/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/bis/`.
 Lis d'abord `rapports/etape1/corrections/CONSIGNES.md`, puis ce fichier, puis les rubriques « à faire ailleurs » des rapports
 `rapports/etape1/corrections/{compteur,boucles,interdits,scelle,pieces,moteur}.md`.
 
-Deux autres équipes travaillent en même temps : « portes » (`outils/porte.py`, `outils/verdict_final.py`,
-`outils/verifier_livraison.py`, `outils/verif_mt5.py`, `outils/empreintes.py`, pièges G) et « silence » (`outils/interdits.py`,
-`labo/moteur.py::vers_table`, comparaison des listes dans `outils/rejouer_ticks.py`, pièges J et quelques pièges D). Ne touche pas à
-leurs fichiers ni à leurs familles de pièges ; dans `outils/rejouer_ticks.py`, ne modifie que le passage du regard de contrôle (point 3).
+Trois autres équipes travaillent en même temps, chacune dans ses fichiers : « portes » (`outils/porte.py`,
+`outils/verdict_final.py`, `outils/verifier_livraison.py`, `outils/verif_mt5.py`, `outils/empreintes.py`, `outils/mt5/tester.sh`,
+pièges G), « ter » (`outils/boucle.py`, `outils/essais.py`, `outils/comparer.py`, `outils/stats.py`, `outils/score.py`,
+`outils/qualite_donnees.py`, pièges A, B et F) et l'équipe du banc de l'étape 2 (`labo/banc/`, `labo/mesures/`). Ne touche pas à
+leurs fichiers ni à leurs familles de pièges. La branche « silence » est déjà réunie dans ta base.
 
 ## Tes fichiers
-`outils/causalite.py`, `labo/marche.py` (textes d'explication et, si c'est indispensable, une petite fonction d'accès ; aucun calcul
-existant ne change), `outils/reproduire.py`, `outils/temoin.py`, `outils/stabilite.py`, `outils/rejouer_ticks.py` (point 3 seulement),
-`outils/boucle.py`, `outils/score.py` (commande et notice seulement), `labo/banc/jeu.py`, `outils/qualite_donnees.py`,
-`rapports/.gitignore` (à créer), `outils/tests_pieges.py` (pièges des familles A, D, F et I liés à tes points), et ton rapport
-`rapports/etape1/corrections/bis.md`.
+`outils/causalite.py`, `outils/temoin.py`, `outils/stabilite.py`, `outils/reproduire.py`, `outils/rejouer_ticks.py` (points 3 et 11
+seulement), `labo/marche.py` (textes d'explication et, si c'est indispensable, une petite fonction d'accès ; aucun calcul existant
+ne change), `labo/moteur.py` (point 12 seulement : un contrôle d'entrée, aucun calcul ne change), `outils/scelle.py` (point 3
+seulement : la clé de compte des regards), `rapports/.gitignore` (à créer), `outils/tests_pieges.py` (pièges des familles D et I,
+et le piège K ou E du point 3 s'il en faut un), et ton rapport `rapports/etape1/corrections/bis.md`.
 
 ## Points à traiter
 
@@ -51,39 +52,34 @@ existant ne change), `outils/reproduire.py`, `outils/temoin.py`, `outils/stabili
    commence par « champion <12 premiers caractères de l'empreinte de sa liste> » (voir `pieces.md`) : deux champions jugés le même
    jour comptent pour deux regards, le même champion rejugé par un autre juge n'en ajoute pas.
 
-4. **Gardien.** `labo/banc/jeu.py` passe `indice=sym` à `scelle.verifier` ; `outils/qualite_donnees.py` lit les cartes des mois
-   par `acces.meta_mois` (carte réduite pour les mois scellés ou de contrôle).
-
-5. **Machine à boucles (`outils/boucle.py`).** Verrouiller les écritures du journal et de l'état (deux processus en même temps ne
-   doivent ni coller deux lignes ni s'effacer) ; le retour en arrière de `cmd_fermer` ne doit pas effacer une ligne du compteur
-   des essais écrite au même moment par un autre processus. Un piège à plusieurs processus, comme B21.
-
-6. **Score (`outils/score.py`, commande).** La commande appelle `essais.etape_du_tour` avant de calculer (l'étape d'un essai est
-   celle du tour ouvert) ; la notice dit quelles colonnes sont obligatoires (si l'équipe « silence » ne l'a pas déjà écrit dans
-   ta base : ne duplique pas).
-
 7. **Témoin et pertes rares** (note du correcteur « compteur ») : vérifie par un essai que le témoin au hasard couvre le cas d'une
    stratégie dont les pertes sont trop rares pour figurer dans les journées jugées ; si ce n'est pas le cas, propose la correction
    la plus simple dans `outils/temoin.py`, avec son piège.
 
-8. **Levier par indice (décision D065, écrit par le chef de projet : à relire et à piéger).** `score.levier_du_compte(indice)`
-   et `score.levier_de_taille(indice)` lisent `levier_retenu` dans `labo/config/indices_fusion.json` (20 pour les neuf
-   grands indices, 10 pour HK50, NETH25, CA60, E35, CHINAH). Relis ces deux fonctions, ajoute à la commande
-   `outils/score.py` une option `--indice` (le levier du juge devient celui de l'indice) et écris le piège en famille A :
-   les 14 indices et les symboles du laboratoire rendent la bonne valeur ; un indice inconnu, un levier absent, en texte,
-   en booléen, nul ou au-dessus de 20 est une erreur ; une liste d'un petit indice exposée à 15 fois le capital est refusée
-   avec `levier_max=score.levier_du_compte("HK50")` et acceptée sur NAS100.
 9. **Témoin (`outils/temoin.py`), note de l'équipe « silence ».** Le rapport donne aussi le nombre d'ordres exécutés des
    témoins ; `trades_moyens` ne se compare plus au nombre d'ordres de la stratégie (des ordres simultanés sont réunis en un
    trade). Vérifie par un essai, corrige si c'est fondé.
-10. **Machine à boucles, note du réparateur « pièces ».** `boucle.compte_essais` compte encore la relance, un autre jour, d'un
-    regard déjà inscrit sur la zone de contrôle : un même jugement refait ne doit pas compter un regard de plus.
 
-Précisions : le point 4 est à moitié fait (`labo/banc/jeu.py` passe déjà `indice=sym`, reste `outils/qualite_donnees.py`).
-Pour la famille D, pars de ce que l'équipe « silence » a déjà réparé dans ta base (constante `FIN_JUGEE`, pièges D8 et D17 à
-D19, fonction `_ordres_des_temoins`) : ne le refais pas.
+11. **Colonne `silence` dans les listes refaites par les juges (reste sans propriétaire relevé au contrôle des remarques).**
+    Depuis la réunion de « silence », `moteur.vers_table(..., sec=marche["sec"])` marque les ordres piégés par un arrêt imprévu
+    de la source, et le juge des interdits ne tolère une position gardée d'une séance à l'autre que si elle est marquée. Toute
+    liste REFAITE par un juge (témoin au hasard, causalité `juger_champion`, stabilité, rejeu) doit donc porter la marque,
+    sinon un champion honnête qui a un seul ordre marqué est refusé partout. Cherche tous les appels à `vers_table` et à
+    `table_au_tick` dans tes fichiers, passe les secondes cotées, et écris le piège (un champion honnête avec un ordre piégé
+    passe le témoin, la causalité et la stabilité ; le même sans la marque est refusé par les interdits).
+12. **Marché aux coûts illisibles (doute relevé au contrôle des remarques, M13 et P7).** Une colonne `gliss` (ou `demi`,
+    `agitation`) remplie de valeurs vides (NaN) ou infinies est acceptée sans erreur par le moteur rapide. Ajoute un contrôle
+    d'entrée (erreur claire) là où le moteur reçoit le marché, sans changer aucun calcul ; piège en famille D ou C (dis à
+    l'équipe concernée si c'est C). Le calibrage du moteur sera relancé par le chef de projet après la réunion.
+13. **Regards sans empreinte (doute A09).** Cinq lectures de la zone de contrôle sur cinq indices avec la même étape et le même
+    motif, sans empreinte de candidat, ne comptent qu'un regard. Un regard sans empreinte compte au moins un regard par indice
+    et par jour : corrige la clé du compte dans `outils/scelle.py` (fonction du compte des regards seulement) et écris le piège.
+
+Précisions : pour la famille D, pars de ce que l'équipe « silence » a déjà réparé dans ta base (constante `FIN_JUGEE`, pièges
+D8 et D17 à D19, fonction `_ordres_des_temoins`) : ne le refais pas. Les points 4, 5, 6, 8 et 10 de l'ancienne numérotation sont
+passés à l'équipe « ter ».
 
 ## Limites
-- Chaque point a son piège, qui RATE sur le code d'avant. Familles à garder entièrement attrapées : D, F, I (lourdes : derrière
-  le verrou, en arrière-plan), A et B si tu touches à `outils/score.py`.
+- Chaque point a son piège, qui RATE sur le code d'avant. Familles à garder entièrement attrapées : D et I (lourdes : derrière
+  ton verrou, en arrière-plan).
 - Rien d'autre ne change dans les juges. Ce qui concerne les portes, le verdict ou la livraison : « à faire ailleurs ».
