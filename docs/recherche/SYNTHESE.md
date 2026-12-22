@@ -55,7 +55,7 @@ Petit lexique :
 - Beaucoup de tests portent sur des futures, pas sur des CFD. Les volumes réels et les carnets d'ordres ne sont pas disponibles pour nous.
 - Plusieurs fichiers citent la même étude. Cela ne fait pas plusieurs preuves.
 - **Complément** : les 256 fiches ont eu leurs sources rouvertes par un second lecteur, qui a corrigé une erreur de fait dans 52 d'entre elles (45, puis 7). Preuve annoncée par les fiches : brute 123, sans chiffre 57, nette de frais 35, nette hors échantillon 25, échec annoncé 16 (catalogue). Beaucoup viennent d'actions, de devises ou d'un seul vendeur.
-- 17 fiches viennent d'un site qui refuse les robots de lecture : N011 à N014, N016 à N018, N021 à N027, N029, N050, N121. Le propriétaire doit dire s'il les garde.
+- **18 fiches sont retirées (décision D134)**, avec leurs 21 hypothèses et 12 échecs : 17 venaient d'un site dont le fichier robots.txt refuse les robots de lecture, et N108 d'une recherche poursuivie malgré un message de limite. Rien de ce qu'elles disaient n'est repris ici. Leurs numéros ne servent plus.
 
 ## 1) Les faits les plus solides
 
@@ -620,7 +620,7 @@ Recopié de la section 7 du complément. La recherche a eu deux passes : tours 1
 - **Critère d'arrêt atteint, seconde passe** : le plafond de 18 tours. Vingt-deux angles avaient alors deux tours de suite sans idée gardée. Deux restaient actifs : « Ouvertures, fermetures et gaps » et « Marché calme aux heures creuses ». **Le critère d'épuisement n'est donc pas atteint.**
 - **Un tour sans idée ne prouve pas l'épuisement.** Des moteurs de recherche étaient coupés (crédits, quota). La limite commune de 200 recherches web a été atteinte dès la première passe, puis pendant le tour 7, ce qui a bloqué les tours 8 à 13, puis pendant le tour 17, ce qui a bloqué le tour 18. Beaucoup d'angles se sont donc fermés sans vraie recherche. Les tours 14 à 16 ont eu une recherche web qui marchait.
 - **La qualité baisse.** Sur les 37 idées de la seconde passe, 7 avaient une erreur dans les faits annoncés. Aucune n'est un scalping de quelques minutes gagnant sur un CFD d'indice, net de frais et hors échantillon.
-- **Écart signalé** : au tour 6, un chercheur a continué avec un autre moteur malgré le message de limite. Une fiche gardée en dépend, N108. Au propriétaire de décider.
+- **Écart signalé** : au tour 6, un chercheur a continué avec un autre moteur malgré le message de limite. Ses cinq sources, la fiche N108 et six échecs sont retirés (D134).
 - **Beaucoup d'idées par rapport aux preuves** : 256 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
 
 ## 8) Ce qui reste vide
@@ -632,7 +632,7 @@ Recopié de la section 7 du complément. La recherche a eu deux passes : tours 1
 - **Soirée du GER40** : des chiffres pour l'achat seulement, et rares. Deux règles chiffrées : N220 (0,4 par jour, frais non chiffrés) et N237 (le vendredi, spread non compté). N010 n'est pas significatif et perd en 2026 ; N015 n'a aucun chiffre. Aucune vente chiffrée.
 - **Clôture** : au plus une occasion par jour dans les idées propres à cette heure. Les 5 hypothèses fréquentes comptées là (NIV-4, EXT-5, AVR-19, SOR-1, SOR-4) couvrent toute la séance.
 - **Nuit américaine** : maigre, beaucoup de cas rares. Aucune source ne donne le spread de nuit de Fusion Markets.
-- **Asie** : surtout JP225, AUS200 et HK50, souvent rares. Aucun réservoir quotidien prouvé.
+- **Asie** : surtout JP225 et HK50, souvent rares. Aucun réservoir quotidien prouvé.
 - Le complément conclut qu'aucune idée du midi européen, de l'après-clôture hors États-Unis ou de la soirée du GER40 n'est à la fois fréquente et chiffrée après frais. Seule nuance : N043, ci-dessus, dont la fenêtre déborde sur le matin et l'après-midi. Les replis dans la tendance manquent la nuit américaine, à la clôture et après.
 
 **Familles sans aucune hypothèse à plusieurs occasions par jour** : ouvertures, zone de bruit, gaps, calendrier et annonces, flux et options, nouvelles et chocs. **Presque sans** (une seule) : régimes, garde-fous. La famille « ticks » n'a que 5 hypothèses, toutes à gain faible.

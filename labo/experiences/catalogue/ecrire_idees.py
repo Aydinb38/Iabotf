@@ -5,6 +5,8 @@
 Ligne deja presente avant le catalogue : seule la cellule « Origine » recoit les fiches qui lui manquent. Lignes du catalogue : placees
 apres toutes les autres, triees par etape, puis gain attendu decroissant, puis cout croissant ; leurs cellules « Resultat » et « Lecon »
 sont reprises telles quelles. Une ligne du catalogue dont l'hypothese a disparu n'est retiree que si elle n'a encore ni resultat ni lecon.
+Hypothese retiree par une decision (cle « retirees » du catalogue) : sa ligne sort du tableau et son identifiant est nomme sous le tableau ;
+si la ligne a un resultat ou une lecon, le script refuse et n'ecrit rien.
 Lance deux fois, le script donne le meme fichier.
 """
 from __future__ import annotations
@@ -16,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from labo.experiences.catalogue.verifier import CATALOGUE, COLONNES, COUTS, GAINS, IDEES, MARQUE, cellules, lignes_idees
+from labo.experiences.catalogue.verifier import CATALOGUE, COLONNES, COUTS, GAINS, IDEES, LIGNE_RETRAIT, MARQUE, cellules, ligne_retrait, lignes_idees
 
 ORIGINE, RESULTAT, LECON = 4, 7, 8
 A_TESTER = "à tester"
@@ -72,6 +74,16 @@ def ecrire(cat: dict, texte: str) -> tuple[str, list[str]]:
         if not h["ligne_existante"] and i in presentes and MARQUE not in presentes[i][ORIGINE]:
             raise ValueError(f"{i} : identifiant deja pris par une autre idee")
 
+    retirees = set(cat["retirees"]["hypotheses"])
+    if retirees & set(par_id):
+        raise ValueError(f"identifiant retire present dans les hypotheses : {sorted(retirees & set(par_id))}")
+    for i in sorted(retirees & set(presentes)):
+        c = presentes[i]
+        if MARQUE not in c[ORIGINE]:
+            raise ValueError(f"{i} : identifiant retire, repris par une autre idee")
+        if c[RESULTAT] not in ("", A_TESTER) or c[LECON]:
+            raise ValueError(f"{i} : hypothese retiree, mais sa ligne a un resultat ou une lecon")
+
     gardees = []                                      # lignes qui ne viennent pas du catalogue, dans leur ordre
     orphelines = []
     for i in tableau:
@@ -81,7 +93,7 @@ def ecrire(cat: dict, texte: str) -> tuple[str, list[str]]:
             gardees.append(completer(lignes[i], h) if h else lignes[i])
         elif h is None:
             if c[RESULTAT] in ("", A_TESTER) and not c[LECON]:
-                remarques.append(f"{c[0]} : hypothese disparue du catalogue, ligne sans resultat retiree")
+                remarques.append(f"{c[0]} : hypothese {'retiree par decision' if c[0] in retirees else 'disparue du catalogue'}, ligne sans resultat retiree")
             else:
                 orphelines.append(lignes[i])
                 remarques.append(f"{c[0]} : hypothese disparue du catalogue, ligne gardee car elle a un resultat ou une lecon")
@@ -91,7 +103,10 @@ def ecrire(cat: dict, texte: str) -> tuple[str, list[str]]:
     autres = [l for i, l in enumerate(lignes[tableau[0]:tableau[-1] + 1], tableau[0]) if i not in tableau]
     if autres:
         raise ValueError(f"le tableau est coupe par autre chose qu'une idee : {autres[0][:80]!r}")
-    lignes[tableau[0]:tableau[-1] + 1] = blocs
+    suite = lignes[tableau[-1] + 1:]                  # sous le tableau : la ligne des retraits, refaite a chaque fois
+    for i in [i for i, l in enumerate(suite) if l.startswith(LIGNE_RETRAIT)][::-1]:
+        del suite[i:i + 2 if suite[i + 1:i + 2] == [""] else i + 1]
+    lignes[tableau[0]:] = blocs + (["", ligne_retrait(cat)] if retirees else []) + suite
     return "\n".join(lignes) + ("\n" if texte.endswith("\n") else ""), remarques
 
 

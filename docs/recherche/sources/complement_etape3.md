@@ -9,7 +9,8 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 - Rien n'a été complété de mémoire. Chaque idée renvoie à des sources qu'un chercheur a ouvertes. La colonne « Lu » dit ce qui a vraiment été lu : texte entier, extraits ou résumé seul.
 - Les chiffres sont ceux des auteurs, pas ceux du projet. Aucun n'est un résultat de test ScalpIA. Chaque idée doit être mesurée sur nos ticks.
-- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). **Échecs** : numérotés de 1 à 1534, en section 4.
+- **Fiches** : N001 à N258. Elles sont en section 3 ; N220 à N256 viennent des tours 7 à 18, N257 et N258 de la reprise (tours 19 à 23). 18 sont retirées, il en reste 240. **Échecs** : numérotés de 1 à 1534, en section 4. 12 sont retirés, il en reste 1 522.
+- **« Retiré (D134) »** : la source n'était pas permise (`docs/DECISIONS.md`, D134). Le texte est effacé et ne doit plus servir. Le numéro reste, pour ne pas casser les renvois, et n'est jamais réutilisé. L'adresse reste dans la table des sources, pour qu'une personne puisse lire la page elle-même. Voir « Site qui refuse les robots », section 6.
 - **Identifiants de source** : ANGLE-Tx-n, où Tx est le tour. Dans le texte d'une fiche, un renvoi court (« S7 », « T5-2 », « P3 ») désigne la source du même angle et du même tour. Exemple : « S7 » dans une fiche OPTIONS_FLUX du tour 1 veut dire OPTIONS_FLUX-T1-S7. « H1 », « LIQ-1 » et les codes du même genre renvoient aux fichiers déjà au projet.
 - **Contrôle** : un second lecteur a rouvert les sources de chaque idée gardée. Quand il a trouvé une erreur, la fiche donne le texte corrigé. Ses remarques disent aussi ce qui est ajouté par le chercheur et non testé par la source.
 - **Blocs** : A mesures et décision ; B réservoirs d'occasions fréquentes ; C contexte ; D règles à peu de trades par jour ; E témoins négatifs ; F garde-fous. Ce classement est le nôtre, pas celui des sources.
@@ -17,7 +18,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 
 ## L'essentiel en dix points
 
-1. **Aucune des 258 idées n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
+1. **Aucune des 240 idées encore en place n'est prouvée pour nous.** Aucune source ne montre un scalping de quelques minutes sur un CFD d'indice qui gagne après frais, hors échantillon, avec des occasions fréquentes. Ce sont des situations à mesurer, pas des règles prêtes.
 2. **Le cas le mieux prouvé est aussi l'un des plus rares.** Vendre UK100 avant l'enchère les jours de révision d'indices tient après frais, en réserve et sur les ticks d'un vrai courtier, mais il n'y a qu'environ 8 dates par an (N001).
 3. **La taille du mouvement se prévoit, le sens presque pas.** Exemples : la décision de la Banque du Japon agrandit le mouvement sans donner de sens (N167) ; l'activité avant un saut renseigne sur la suite de la volatilité, pas sur le prix (N202) ; le profil des trois jours d'avant annonce l'amplitude du jour (N083).
 4. **Le coût décide.** Une même recherche garde 53 candidats avec un coût constant et 3 avec le vrai spread de chaque heure ; ces 3 ont ensuite échoué (échec 731). Sur JP225, le spread change deux fenêtres gagnantes en fenêtres perdantes (échec 364). Aux heures creuses, il pèse 4 à 5 fois plus lourd face à l'amplitude sur US100 et US30 (échec 1371).
@@ -26,13 +27,13 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 7. **La vente est plus faible que l'achat, et le miroir n'est pas acquis.** Les miroirs vendeurs du NYSE TICK et de l'IBS échouent (échec 755, échec 756) ; un double sommet vendu fait pire que des ventes au hasard (échec 214). Il faut mesurer chaque sens à part.
 8. **Un fort taux de gagnants ne prouve rien.** 95 % de gagnants sur 2 425 trades du DAX et une perte de 42 966 livres (échec 421) ; 85,7 % sur le Nasdaq et une perte de 60 664 $ (échec 145). Le taux vient surtout de la distance entre stop et cible.
 9. **Les bons témoins éliminent presque tout.** Un niveau au hasard tient presque aussi souvent qu'un vrai niveau (N057, échec 227). Une chaîne de calcul qui gagne aussi sur un marché au hasard a fait retirer d'anciens résultats (échec 730). Une erreur de file d'ordres a fabriqué un t de 19,57, devenu −23,99 une fois corrigée (échec 775). La même règle peut changer de signe selon la minute où commencent les barres (échec 1005), et un pivot dessiné après coup passe de 68 % à 50 % de gagnants quand on attend sa confirmation (échec 1388).
-10. **La recherche s'est arrêtée sur sa règle d'épuisement, au tour 23. Ce n'est pas une preuve qu'il ne reste rien.** Les deux premières passes avaient buté sur leur plafond (6 tours, puis 18), souvent avec des moteurs de recherche à court de crédits ou de quota. Le tour 18 s'est fait sans aucun moteur et ne compte pas. La reprise, avec une recherche web qui marchait, n'ajoute que 2 idées en cinq tours, très faiblement prouvées (N257, N258), contre 219 puis 37 avant. Les deux derniers tours n'avaient que deux angles, puis un, et sept angles se sont fermés sans recherche web correcte. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
+10. **La recherche s'est arrêtée sur sa règle d'épuisement, au tour 23. Ce n'est pas une preuve qu'il ne reste rien.** Les deux premières passes avaient buté sur leur plafond (6 tours, puis 18), souvent avec des moteurs de recherche à court de crédits ou de quota. Le tour 18 s'est fait sans aucun moteur et ne compte pas. La reprise, avec une recherche web qui marchait, n'ajoute que 2 idées en cinq tours, très faiblement prouvées (N257, N258), contre 219 puis 37 avant (18 des 219 ont été retirées ensuite, D134). Les deux derniers tours n'avaient que deux angles, puis un, et sept angles se sont fermés sans recherche web correcte. Restent presque vides : le midi européen, la soirée du GER40, NETH25, CA60, E35, CHINAH et FRA40, et le spread de nuit de notre courtier (sections 6 et 7).
 
 ---
 
 ## 1) Sources lues
 
-3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
+3349 lectures, pour 2922 adresses différentes, dont 1129 lectures et 975 adresses nouvelles aux tours 7 à 18, puis 209 lectures et 161 adresses nouvelles à la reprise (tours 19 à 23). Une adresse lue sous plusieurs angles n'a qu'une ligne, avec tous ses identifiants. Ces nombres comptent les lectures faites ; 59 d'entre elles (42 lignes) sont retirées et ne servent plus (D134). Au moins 198 lectures sont des résumés seuls. Beaucoup d'autres sont des extraits, ou un relevé fait par un outil qui résume la page : il faut revoir la page avant de citer mot à mot. Les pages commerciales, les blogs et les réseaux sociaux sont des preuves faibles, même quand ils sont lus en entier.
 
 
 ### Ouvertures, fermetures et gaps
@@ -114,18 +115,18 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T2-30 | Futures and Option Prices After the Stock Market Close: Evidence from the Korean Markets | Lee, Kwon | 2008 | https://doi.org/10.1108/jdqs-02-2008-b0004 | revue | Résumé seul |
 | OUVERTURES-T2-31 | The predictability of opening returns for the returns of the trading day: Evidence from Taiwan futures market | Chen Chun-nan | 2013 | https://doi.org/10.1016/j.iref.2012.07.012 | revue | Résumé seul |
 | OUVERTURES-T2-32 | Article du JEP 1(2) citant Harris sur le lundi matin | non relevé | 1987 | https://pubs.aeaweb.org/doi/pdf/10.1257/jep.1.2.169 | revue | Extrait |
-| OUVERTURES-T3-1 | So You Want to Know About - The ASX Aftermarket | David Martin | 2025 | https://sywbdt.substack.com/p/so-you-want-to-know-about-the-asx | blog | Texte entier ; graphiques non visibles |
-| OUVERTURES-T3-2 ; PRATIQUE-T3-3 | Did the new ASX Auction changes move the needle for AUS200? | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-at-the-bell-what-changed-after | blog | Longs extraits, presque tout le texte // Texte entier de six billets publics (adresses dans les notes) ; vidéos et épisodes payants non vus. Arrêt ensuite : robots.txt refuse les robots d'IA. |
-| OUVERTURES-T3-3 | AUS200 Trading Edge #25 - The Monday Arvo Long | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-25-the-monday | blog | Texte entier ; vidéo non vue |
-| OUVERTURES-T3-4 | AUS200: Month-End Selling, Then a New Month | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-month-end-selling-then-a-new-c3e | blog | Texte presque entier, plus extraits de la note du même jour |
-| OUVERTURES-T3-5 ; VWAP_EXCES-T3-8 | UK100 Trading Edge #44 - Day After UK Holiday | David Martin | 2025 | https://sywbdt.substack.com/p/uk100-statistical-edge-44-day-after | blog | Texte ; vidéo non vue // texte de la page rendu par le moteur, qui paraît complet |
-| OUVERTURES-T3-6 | SPX500 Edge #66 - UK Open Waterfall | David Martin | 2025 | https://sywbdt.substack.com/p/spx500-edge-66-uk-open-waterfall | blog | Texte ; vidéo non vue |
-| OUVERTURES-T3-7 ; VWAP_EXCES-T3-5 | AUS200 Trading Edge #29 - Overnight Falls, Gap Down | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-29-overnight | blog | Texte ; tableur joint non ouvert // texte de la page rendu par le moteur ; tableur joint non ouvert |
-| OUVERTURES-T3-8 ; VWAP_EXCES-T3-6 | AUS200: A Weak Start, Then a Turnaround? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-a-weak-start-then-a-turnaround-776 | blog | Texte entier // texte de la page rendu par le moteur, qui paraît complet |
-| OUVERTURES-T3-9 | Monday Morning Briefing: After the S&P Sell-Off | David Martin | 2026 | https://sywbdt.substack.com/p/monday-morning-briefing-after-the | blog | Extrait long |
-| OUVERTURES-T3-10 ; VWAP_EXCES-T3-1 | ASX After a Global Rally: Is the Move Already In at the Open? | David Martin | 2026 | https://sywbdt.substack.com/p/asx-after-a-global-rally-is-the-move-8b3 | blog | Texte presque entier // texte de la page rendu par le moteur, qui paraît complet |
-| OUVERTURES-T3-11 | S&P 500 After a Big Rally: What the ASX's First 15 Minutes Says | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-after-a-big-rally-what-dbf | blog | Texte presque entier |
-| OUVERTURES-T3-12 ; VWAP_EXCES-T3-7 | AUS200 Trading Edge #6 - Early Rally Then Fall | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-statistical-edge-6-aus200 | blog | Texte ; vidéo non vue // page entière ; vidéo non vue |
+| OUVERTURES-T3-1 | So You Want to Know About - The ASX Aftermarket | David Martin | 2025 | https://sywbdt.substack.com/p/so-you-want-to-know-about-the-asx | blog | retirée (D134) |
+| OUVERTURES-T3-2 ; PRATIQUE-T3-3 | Did the new ASX Auction changes move the needle for AUS200? | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-at-the-bell-what-changed-after | blog | retirée (D134) |
+| OUVERTURES-T3-3 | AUS200 Trading Edge #25 - The Monday Arvo Long | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-25-the-monday | blog | retirée (D134) |
+| OUVERTURES-T3-4 | AUS200: Month-End Selling, Then a New Month | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-month-end-selling-then-a-new-c3e | blog | retirée (D134) |
+| OUVERTURES-T3-5 ; VWAP_EXCES-T3-8 | UK100 Trading Edge #44 - Day After UK Holiday | David Martin | 2025 | https://sywbdt.substack.com/p/uk100-statistical-edge-44-day-after | blog | retirée (D134) |
+| OUVERTURES-T3-6 | SPX500 Edge #66 - UK Open Waterfall | David Martin | 2025 | https://sywbdt.substack.com/p/spx500-edge-66-uk-open-waterfall | blog | retirée (D134) |
+| OUVERTURES-T3-7 ; VWAP_EXCES-T3-5 | AUS200 Trading Edge #29 - Overnight Falls, Gap Down | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-29-overnight | blog | retirée (D134) |
+| OUVERTURES-T3-8 ; VWAP_EXCES-T3-6 | AUS200: A Weak Start, Then a Turnaround? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-a-weak-start-then-a-turnaround-776 | blog | retirée (D134) |
+| OUVERTURES-T3-9 | Monday Morning Briefing: After the S&P Sell-Off | David Martin | 2026 | https://sywbdt.substack.com/p/monday-morning-briefing-after-the | blog | retirée (D134) |
+| OUVERTURES-T3-10 ; VWAP_EXCES-T3-1 | ASX After a Global Rally: Is the Move Already In at the Open? | David Martin | 2026 | https://sywbdt.substack.com/p/asx-after-a-global-rally-is-the-move-8b3 | blog | retirée (D134) |
+| OUVERTURES-T3-11 | S&P 500 After a Big Rally: What the ASX's First 15 Minutes Says | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-after-a-big-rally-what-dbf | blog | retirée (D134) |
+| OUVERTURES-T3-12 ; VWAP_EXCES-T3-7 | AUS200 Trading Edge #6 - Early Rally Then Fall | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-statistical-edge-6-aus200 | blog | retirée (D134) |
 | OUVERTURES-T3-13 | Buy at 4pm and sell at 4:30pm strategy | skc et autres membres | 2008 | https://www.aussiestockforums.com/threads/buy-at-4pm-and-sell-at-4-30pm-strategy.13387/ | forum | Fil entier |
 | OUVERTURES-T3-14 | Trading The SPI (page 143) | Trembling Hand et autres membres | non relevé | https://www.aussiestockforums.com/threads/trading-the-spi-non-gann-techniques.4876/page-143 | forum | Extrait de la page 143 |
 | OUVERTURES-T3-15 | DAX RSI Level | Augusto Martin D'anna | 2026 | https://www.mql5.com/en/code/80802 | code MT5 | Description entière ; code non ouvert |
@@ -143,7 +144,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T3-27 | Dépôt finance | yfuka86 | non relevé | https://github.com/yfuka86/finance | dépôt public | Extrait d'un guide et un fichier de code |
 | OUVERTURES-T3-29 ; LEAD_LAG_TICKS-T3-9 | 10年前、俺はNTトレードをしていた | shinshin | 2023 | https://note.com/shinshin_trade/n/n19fed82bc235 | blog | Entier // page entière |
 | OUVERTURES-T3-30 | Fiche LEAN 10309 : ouverture du soir à Hong Kong à 17:00 | non relevé | 2026 | https://github.com/QuantConnect/Lean/issues/10309 | dépôt public | Texte de la fiche, et page HKEX sur la séance du soir |
-| OUVERTURES-T3-31 | Morning Session - Monday 2nd March | David Martin | 2026 | https://sywbdt.substack.com/p/morning-session-monday-2nd-march | blog | Début gratuit seulement |
+| OUVERTURES-T3-31 | Morning Session - Monday 2nd March | David Martin | 2026 | https://sywbdt.substack.com/p/morning-session-monday-2nd-march | blog | retirée (D134) |
 | OUVERTURES-T3-32 ; PAR_INDICE-T1-S7 | JP225 CFD : achats de jour et achats de nuit | FXクロムウェル | 2026 | https://note.com/fxcromwell/n/nd707cad35dee | blog | Longs extraits ; adresse déjà connue du projet // Longs extraits |
 | OUVERTURES-T4-1 | Last Minute Bar strategy (DAX, FTSE, DOW) | Leo (pseudonyme) | 2018 | https://www.prorealcode.com/prorealtime-trading-strategies/last-minute-bar-strategy | code partagé | Page, code et commentaires en entier ; image des résultats non vue |
 | OUVERTURES-T4-2 | Eine genial einfache DAX-Strategie? | Oliver Baron | vers 2016 | https://stock3.com/news/eine-genial-einfache-dax-strategie-4619452 | article de presse | Article et commentaires en entier |
@@ -160,19 +161,19 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T4-13 ; VWAP_EXCES-T13-6 | JPX Working Paper No. 14 (futures Nikkei 225, jour et nuit) | JPX | données de 2014 | https://www.jpx.co.jp/corporate/research-study/working-paper/tvdivq0000008q5y-att/JPX_working_paper_No14.pdf | document de travail | Extraits et résumé court // Résumé et introduction. Aucun retour mesuré. |
 | OUVERTURES-T5-1 | The Opening Drive | TraderInput | 2026 | https://traderinput.com/research/strategies/opening-drive/ | site de praticien | Page lue par un outil qui rend un relevé détaillé ; règle citée mot à mot |
 | OUVERTURES-T5-2 ; TENDANCE_LIQUIDITE-T5-2 ; PRATIQUE-T5-15 | Does Price Retest the Initial Balance, and What Happens Next? | TradingStats | 2026 | https://tradingstats.net/initial-balance-retest-statistics/ | site de statistiques | Page, relevé détaillé ; quelques phrases exactes // Page entière // Article et tableaux, par extraction, en deux passages |
-| OUVERTURES-T5-3 ; PRATIQUE-T5-8 | Asia, London, New York: how one session hands off to the next | David Martin | 2026 | https://sywbdt.substack.com/p/asia-london-new-york-how-one-session | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-4 ; PRATIQUE-T5-10 | When London Burns, Does Sydney Follow? | David Martin | 2026 | https://sywbdt.substack.com/p/when-london-burns-does-sydney-follow | lettre de praticien | Page, relevé détaillé // Billet, par extraction détaillée |
-| OUVERTURES-T5-5 ; PRATIQUE-T5-9 | FTSE and AUS200 Down, S&P 500 Up: What Happened Next? | David Martin | 2026 | https://sywbdt.substack.com/p/ftse-and-aus200-down-s-and-p-500-507 | lettre de praticien | Texte ; vidéo non vue // Texte par extraction ; audio non écouté |
-| OUVERTURES-T5-6 ; PRATIQUE-T5-3 | Day Before US CPI: Does a Green or Red First Hour Set the Tone? | David Martin | 2026 | https://sywbdt.substack.com/p/day-before-us-cpi-does-a-green-or-a01 | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-7 ; PRATIQUE-T5-5 | S&P 500: Does a Bounce Off the Lows Carry Into the Next Session? | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-does-a-bounce-off-the-ea4 | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-8 ; PRATIQUE-T5-6 | S&P 500 Down After FOMC: What Happened Next? | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-down-after-fomc-what-9a3 | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-9 ; PRATIQUE-T5-2 | AUS200 Falls Into US CPI Day: What Happens Overnight? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-falls-into-us-cpi-day-what-5ef | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-10 ; PRATIQUE-T5-4 | Bitcoin and Gold Fall Together: Does the ASX First Hour Follow? | David Martin | 2026 | https://sywbdt.substack.com/p/bitcoin-and-gold-fall-together-does-75a | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-11 | AUS200: A Late Sell-Off Into RBA Tuesday | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-a-late-sell-off-into-rba-tuesday-414 | lettre de praticien | Page, relevé détaillé |
-| OUVERTURES-T5-12 ; PRATIQUE-T5-12 | Falls and rallies into NFP Friday: were they mirror images? | David Martin | 2026 | https://sywbdt.substack.com/p/falls-and-rallies-into-nfp-friday | lettre de praticien | Page, relevé détaillé // Billet, par extraction détaillée |
-| OUVERTURES-T5-13 ; PRATIQUE-T5-7 | When the US sells off hard and Asia holds, does the bounce survive into the US open? | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-us-sells-off-hard-and-asia | lettre de praticien | Page, relevé détaillé // Billet entier, par extraction détaillée |
-| OUVERTURES-T5-14 | Columbus Day: Bonds Shut, Stocks Open | David Martin | 2026 | https://sywbdt.substack.com/p/columbus-day-bonds-shut-stocks-open-ee8 | lettre de praticien | Page, relevé détaillé |
-| OUVERTURES-T5-15 | Bitcoin, Australia and the US Sell Off Together: What Next? | David Martin | 2026 | https://sywbdt.substack.com/p/bitcoin-australia-and-the-us-sell-5ad | lettre de praticien | Texte de la page ; audio non écouté |
+| OUVERTURES-T5-3 ; PRATIQUE-T5-8 | Asia, London, New York: how one session hands off to the next | David Martin | 2026 | https://sywbdt.substack.com/p/asia-london-new-york-how-one-session | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-4 ; PRATIQUE-T5-10 | When London Burns, Does Sydney Follow? | David Martin | 2026 | https://sywbdt.substack.com/p/when-london-burns-does-sydney-follow | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-5 ; PRATIQUE-T5-9 | FTSE and AUS200 Down, S&P 500 Up: What Happened Next? | David Martin | 2026 | https://sywbdt.substack.com/p/ftse-and-aus200-down-s-and-p-500-507 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-6 ; PRATIQUE-T5-3 | Day Before US CPI: Does a Green or Red First Hour Set the Tone? | David Martin | 2026 | https://sywbdt.substack.com/p/day-before-us-cpi-does-a-green-or-a01 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-7 ; PRATIQUE-T5-5 | S&P 500: Does a Bounce Off the Lows Carry Into the Next Session? | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-does-a-bounce-off-the-ea4 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-8 ; PRATIQUE-T5-6 | S&P 500 Down After FOMC: What Happened Next? | David Martin | 2026 | https://sywbdt.substack.com/p/s-and-p-500-down-after-fomc-what-9a3 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-9 ; PRATIQUE-T5-2 | AUS200 Falls Into US CPI Day: What Happens Overnight? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-falls-into-us-cpi-day-what-5ef | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-10 ; PRATIQUE-T5-4 | Bitcoin and Gold Fall Together: Does the ASX First Hour Follow? | David Martin | 2026 | https://sywbdt.substack.com/p/bitcoin-and-gold-fall-together-does-75a | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-11 | AUS200: A Late Sell-Off Into RBA Tuesday | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-a-late-sell-off-into-rba-tuesday-414 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-12 ; PRATIQUE-T5-12 | Falls and rallies into NFP Friday: were they mirror images? | David Martin | 2026 | https://sywbdt.substack.com/p/falls-and-rallies-into-nfp-friday | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-13 ; PRATIQUE-T5-7 | When the US sells off hard and Asia holds, does the bounce survive into the US open? | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-us-sells-off-hard-and-asia | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-14 | Columbus Day: Bonds Shut, Stocks Open | David Martin | 2026 | https://sywbdt.substack.com/p/columbus-day-bonds-shut-stocks-open-ee8 | lettre de praticien | retirée (D134) |
+| OUVERTURES-T5-15 | Bitcoin, Australia and the US Sell Off Together: What Next? | David Martin | 2026 | https://sywbdt.substack.com/p/bitcoin-australia-and-the-us-sell-5ad | lettre de praticien | retirée (D134) |
 | OUVERTURES-T5-16 | Lunch Reversal Window: 11:30-13:00 ET Fade Study | Vortex Capital Group | 2026 | https://www.vortexcapitalgroup.com/insights/the-lunch-reversal-window-why-mid-size-morning-drives-fade-between-11-30-and-13-00-et | site commercial | Page, relevé détaillé avec tableau |
 | OUVERTURES-T5-17 | Pre-Market Range and First-Hour US Equity Trading | Vortex Capital Group | 2026 | https://www.vortexcapitalgroup.com/insights/the-pre-market-echo-how-the-04-00-09-30-range-predicts-the-first-hour-of-us-trading | site commercial | Page, relevé détaillé avec tableau |
 | OUVERTURES-T5-18 | EU Close VWAP Bend (polonais) ; même étude : Moscow VWAP Bend (russe) | Vortex Capital Group | 2026 | https://www.vortexcapitalgroup.com/insights/eu-close-vwap-bend-polska-strategia-rewersji-1 | site commercial | Les deux pages, relevés détaillés |
@@ -229,7 +230,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T6-35 ; REFUTATIONS-T6-25 | Opening range breakout on NQ futures | RIP Backtest | 2026 | https://ripbacktest.com/posts/opening-range-breakout-nq-futures/ | test | Début : verdict et règles // Résultats, achats et ventes, témoin |
 | OUVERTURES-T6-36 | Did RTH gaps close better in the past? ; Overnight high and low traded in RTH | TraderInput | 2026 | https://traderinput.com/terminal/stats/studies/gaps-history/ | mesure | Début des deux pages |
 | OUVERTURES-T6-37 | ICT London close kill zone, et quatre autres croyances d'horaire | Perfect Indicators | 2026 | https://perfectindicators.com/myths/kz-londonclose | mesure | Cinq pages courtes entières |
-| OUVERTURES-T6-38 | When the S&P falls the day before an AUS CPI release | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-s-and-p-falls-the-day-before | praticien | Texte entier |
+| OUVERTURES-T6-38 | When the S&P falls the day before an AUS CPI release | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-s-and-p-falls-the-day-before | praticien | retirée (D134) |
 | OUVERTURES-T6-39 | The Gap Map: When US Equity Gaps Continue, Fade, and Mean Nothing | Vortex Capital Group | 2026 | https://www.vortexcapitalgroup.com/insights/the-gap-map-when-us-equity-gaps-continue-fade-and-mean-nothing | praticien | Grande partie de l'article |
 | OUVERTURES-T6-40 ; OPTIONS_FLUX-T6-13 ; INTER_MARCHES-T6-S1 | La Reversión del Cierre en SPDR Sectoriales | Vortex Capital Group | 2026 | https://www.vortexcapitalgroup.com/insights/reversion-cierre-spdr-sectoriales-es | praticien | Grande partie de l'article // Extraction par outil de lecture // relevé de la page par l'outil, pas le texte entier |
 | OUVERTURES-T7-1 | GER40 Evening Coil (expert gratuit, Code Base 78380) | Tomasz Wojciech Forszpaniak | 2026 | https://www.mql5.com/en/code/78380 | code MT5 avec backtest de l'auteur | Description entière de la page ; fichier de code non ouvert |
@@ -334,7 +335,7 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | OUVERTURES-T17-7 | Transcriptions d'entretiens avec Scott Andrews (gaps) | MoneyShow / Scott Andrews | – | https://www.moneyshow.com/articles/videotranstr-28715/ | entretien | résumé de l'outil de deux transcriptions (28715 et 28843) ; aucun chiffre par zone |
 | OUVERTURES-T17-8 | Midnight Open Retracement | LuxAlgo | – | https://br.tradingview.com/script/2Q6FR6pq-Midnight-Open-Retracement-LuxAlgo/ | script commercial | résumé de l'outil ; idée déjà au dossier et réfutée |
 | OUVERTURES-T17-9 ; VWAP_EXCES-T19-10 | Journal de trading Nikkei mini | wavesoft | – | https://ameblo.jp/wavesoft/entry-12960866913.html | blog | résumé de l'outil ; rien d'exploitable // page, via l'outil de résumé |
-| OUVERTURES-T17-10 ; FABRICATION_PRIX-T16-13 | The Market that Never Sleeps | – | – | https://sywbdt.substack.com/p/the-market-that-never-sleeps | billet de blog | résumé de l'outil ; aucun chiffre // extraction ; aucun test |
+| OUVERTURES-T17-10 ; FABRICATION_PRIX-T16-13 | The Market that Never Sleeps | – | – | https://sywbdt.substack.com/p/the-market-that-never-sleeps | billet de blog | retirée (D134) |
 | OUVERTURES-T18-1 ; TENDANCE_LIQUIDITE-T16-13 | First-hour range on ES, NQ, YM, RTY (quatre pages) | Thinridge (Edgeproof LLC) | 2026 | https://thinridge.io/s/first-hour-range-nq | test de praticien | Texte extrait des pages /s/first-hour-range-es, -nq, -ym, -rty : verdict, règle, résultats par période, côtés, jours de semaine ; tableau par année et coûts pour ES et NQ. Pas la page entière. // environ 3 500 premiers caractères |
 | OUVERTURES-T18-2 | Friday-only opening range breakout (TR-26-0005) | Thinridge | 2026 | https://thinridge.io/tr-26-0005 | rapport de backtest | Passages sur la règle, les frais et le tri par jour de semaine. |
 | OUVERTURES-T18-3 | Opening range breakout, rapport TR-26-0002 | Thinridge | 2026 | https://thinridge.io/tr-26-0002 | rapport de backtest | Seul le passage sur le tri par jour et le glissement. |
@@ -613,15 +614,15 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | VWAP_EXCES-T2-S22 ; PRATIQUE-T2-32 ; IA_SELECTION-T2-15 | La hipótesis débil del mercado eficiente: análisis intradiario del indicador técnico MACD en el mercado de futuros sobre el IBEX-35 | Olasolo, Ruiz | données 2000-2006 | https://dialnet.unirioja.es/descarga/articulo/2747749.pdf | article de revue | Extraits. // Extrait : méthode, 14 tableaux, conclusions // Longs extraits |
 | VWAP_EXCES-T2-S23 | Intraday LeBaron effects (déjà au projet) | Bianco, Corsi, Renò | 2009 | https://pmc.ncbi.nlm.nih.gov/articles/PMC2710662/ | article de revue | Longs extraits. |
 | VWAP_EXCES-T3-2 | Big ASX Gap Up: How Far Does It Go the Wrong Way First? | David Martin | 2026 | https://podimo.com/en/shows/nothing-to-see-potxe0/episode/fda1e367-6c16-59f8-9019-93b9ce838235 | fiche de podcast | page entière : description et quatre autres épisodes ; audio non écouté |
-| VWAP_EXCES-T3-3 | ASX 200: A Strong Overnight Lead, Then a Flat or Lower Reopen? | David Martin | 2026 | https://sywbdt.substack.com/p/asx-200-a-strong-overnight-lead-then-171 | blog de praticien | texte de la page rendu par le moteur, qui paraît complet |
-| VWAP_EXCES-T3-4 | AUS200: Does a Weak US Futures Start Carry Into Australia? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-does-a-weak-us-futures-start-854 | blog de praticien | texte de la page rendu par le moteur, qui paraît complet |
+| VWAP_EXCES-T3-3 | ASX 200: A Strong Overnight Lead, Then a Flat or Lower Reopen? | David Martin | 2026 | https://sywbdt.substack.com/p/asx-200-a-strong-overnight-lead-then-171 | blog de praticien | retirée (D134) |
+| VWAP_EXCES-T3-4 | AUS200: Does a Weak US Futures Start Carry Into Australia? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-does-a-weak-us-futures-start-854 | blog de praticien | retirée (D134) |
 | VWAP_EXCES-T3-9 | When To Go Short: S&P Intraday Price Study (Update for 2022) | Jeff Swanson | 2022 | https://easylanguagemastery.com/building-strategies/when-to-go-short-sp-intraday-price-study/ | blog quantitatif | entier, courbes non vues |
 | VWAP_EXCES-T3-10 | When To Go Long: S&P Intraday Price Study (Update for 2022) | Jeff Swanson | 2022 | https://easylanguagemastery.com/building-strategies/sp-intraday-price-study/ | blog quantitatif | texte rendu par le moteur, tableaux compris |
 | VWAP_EXCES-T3-11 | VWAP-CVA context layer strat testing (FINDINGS.md) | BancoMatt | 2026 | https://github.com/BancoMatt/VWAP-CVA-context-layer-strat-testing-MECHANICAL | dépôt public | FINDINGS.md entier, long extrait du README |
 | VWAP_EXCES-T3-12 ; PRATIQUE-T3-8 | Scalping on the short Cac40 and FTSE100 1hr | Francesco78, Nicolas | 2017 | https://www.prorealcode.com/topic/scalping-short-cac40-ftse100-1hr/ | forum | fil entier, images non vues // Fil entier |
 | VWAP_EXCES-T3-13 ; TENDANCE_LIQUIDITE-T3-12 | Strategy 3 CANDLES with CAC40 | Stanko | 2022 | https://www.prorealcode.com/prorealtime-trading-strategies/strategy-3-candles-cac40/ | code public | texte, code et la plupart des commentaires // Page entière (images non vues) ; déjà lue par l'angle VWAP au tour 3 |
 | VWAP_EXCES-T3-14 | ASX 200 Futures Reversal Patterns Put to the Test | David Scutt | 2026 | https://au.investing.com/analysis/asx-200-futures-reversal-patterns-put-to-the-test-200616201 | article d'analyste | entier, tableaux en image non vus |
-| VWAP_EXCES-T3-15 | When the US500 Asia session collapses, does the selling keep going - or wash out? | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-us500-asia-session-collapses | blog de praticien | texte de la page rendu par le moteur |
+| VWAP_EXCES-T3-15 | When the US500 Asia session collapses, does the selling keep going - or wash out? | David Martin | 2026 | https://sywbdt.substack.com/p/when-the-us500-asia-session-collapses | blog de praticien | retirée (D134) |
 | VWAP_EXCES-T3-16 | Gaps - Fade or Follow? | Jordan Craw | 2009 | http://sitmarchive.hubb.com/Articles/Article/1455/Gaps--Fade-or-Follow | article de praticien | entier |
 | VWAP_EXCES-T3-17 | 28 well-known setups tested with measured costs | RedMantis | 2026 | https://www.forexfactory.com/thread/1435678-28-well-known-setups-tested-with-measured-costs-post | forum | fil entier, images non vues |
 | VWAP_EXCES-T3-18 | Intraday Climax Fade: No Edge, the Climax Extreme Is Usually Exceeded | Timon Krüger | 2026 | https://kruegeralgorithms.com/en/research/intraday-climax-fade-no-edge-high-usually-exceeded | étude de praticien pré-enregistrée | entier |
@@ -1235,11 +1236,11 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | SAISONNALITE_REGIMES-T5-30 | Coupe du monde 2010 et attention des investisseurs (document BCE n° 1424) | Ehrmann, Jansen | 2012 | https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp1424.pdf | document de travail | résumé et résumé non technique ; tableaux survolés |
 | SAISONNALITE_REGIMES-T5-31 | What each market really costs to trade | E. Valeros, EV Trading Labs | 2026 | https://evtradelabs.com/blog/spread-real-por-mercado-y-hora | étude de praticien | presque entier |
 | SAISONNALITE_REGIMES-T5-32 ; OPTIONS_FLUX-T5-S25 | Which close did you backtest? | OHLCV (blog) | 2026 | https://ohlcv.io/posts/which-close-did-you-backtest/ | blog quantitatif | début seulement // Extraits sur l'heure et le règlement, pas la page entière |
-| SAISONNALITE_REGIMES-T6-1 ; OPTIONS_FLUX-T1-S13 ; PAR_INDICE-T1-S11 | The importance of some clock ticks late in the day (index futures) | OHLCV | 2026 | https://ohlcv.io/posts/some-clock-ticks-are-more-important | étude de données, blog | Texte entier, graphiques non vus. Déjà cité par deux autres familles du projet (options_flux_t1, par_indice_t1), nouveau pour celle-ci. Ouvert par Tavily après le plafond de recherche. // page entière // 13 000 premiers caractères |
-| SAISONNALITE_REGIMES-T6-2 | ECB decision, 17 December 2026: how the euro, the DAX and gold reacted | KenMacro | 2026 | https://kenmacro.com/release-reactions/ecb-17-dec-2026 | site commercial, statistiques d'annonces | Page entière. Ouverte par Tavily après le plafond de recherche. |
-| SAISONNALITE_REGIMES-T6-3 | Momentum Trading Measured on 60 Minutes and 20 Sessions | Tradeify | 2026 | https://tradeify.co/post/momentum-trading-strategies-for-futures-traders | site commercial, mesure sur barres de 5 minutes | Page entière. Ouverte par Tavily après le plafond de recherche. |
-| SAISONNALITE_REGIMES-T6-4 | 検証003-1 (anomalie de jour de semaine du Nikkei, essai comme tactique) | compass_5555 | 2026 | https://note.com/compass_5555/n/n1db1e3f263ab | billet en japonais, test sur données | Partie gratuite seulement ; la suite est réservée aux membres. Ouverte par Tavily après le plafond de recherche. |
-| SAISONNALITE_REGIMES-T6-5 | Intraday Seasonality in Futures Trading: Reading the Day's Rhythm to Trade with Institutional Flow | NexusFi Academy | 2026 | https://nexusfi.com/a/strategies/intraday-seasonality-futures-trading | article de synthèse d'un forum | Corps de l'article ; paragraphes très longs coupés, listes à puces absentes du texte extrait, graphiques non vus. Ouvert par Tavily après le plafond de recherche. |
+| SAISONNALITE_REGIMES-T6-1 ; OPTIONS_FLUX-T1-S13 ; PAR_INDICE-T1-S11 | The importance of some clock ticks late in the day (index futures) | OHLCV | 2026 | https://ohlcv.io/posts/some-clock-ticks-are-more-important | étude de données, blog | retirée (D134) pour SAISONNALITE_REGIMES-T6-1 // page entière // 13 000 premiers caractères (lectures du tour 1, permises) |
+| SAISONNALITE_REGIMES-T6-2 | ECB decision, 17 December 2026: how the euro, the DAX and gold reacted | KenMacro | 2026 | https://kenmacro.com/release-reactions/ecb-17-dec-2026 | site commercial, statistiques d'annonces | retirée (D134) |
+| SAISONNALITE_REGIMES-T6-3 | Momentum Trading Measured on 60 Minutes and 20 Sessions | Tradeify | 2026 | https://tradeify.co/post/momentum-trading-strategies-for-futures-traders | site commercial, mesure sur barres de 5 minutes | retirée (D134) |
+| SAISONNALITE_REGIMES-T6-4 | 検証003-1 (anomalie de jour de semaine du Nikkei, essai comme tactique) | compass_5555 | 2026 | https://note.com/compass_5555/n/n1db1e3f263ab | billet en japonais, test sur données | retirée (D134) |
+| SAISONNALITE_REGIMES-T6-5 | Intraday Seasonality in Futures Trading: Reading the Day's Rhythm to Trade with Institutional Flow | NexusFi Academy | 2026 | https://nexusfi.com/a/strategies/intraday-seasonality-futures-trading | article de synthèse d'un forum | retirée (D134) |
 | SAISONNALITE_REGIMES-T7-L2 | 日経平均ボラティリティの日内季節性 | 石田功 | 2018 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/nlsgeu000002x3xv-att/rerk1805.pdf | rapport de bourse (JPX), japonais | texte entier |
 | SAISONNALITE_REGIMES-T7-L3 | J-GATE稼働と日経225先物市場の日中流動性 | 高橋慎 | 2018 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/nlsgeu000002x3xv-att/rerk1803.pdf | rapport de bourse (JPX), japonais | texte entier avec figures (5 pages) |
 | SAISONNALITE_REGIMES-T7-L4 | 価格インパクトの日中変動 | 高橋慎 | 2019 | https://www.jpx.co.jp/derivatives/market-report/futures-options-report/archives/nlsgeu000003skum-att/rerk1910.pdf | rapport de bourse (JPX), japonais | texte entier, figures non vues |
@@ -1389,17 +1390,17 @@ Ce fichier complète les fichiers de sources déjà présents dans ce dossier. I
 | PRATIQUE-T4-18 | Anybody trading ASX SPI 200? | Forum Elite Trader | 2009 | https://www.elitetrader.com/et/threads/anybody-trading-asx-spi-200.155775 | forum | Page 1 sur 2, par consigne |
 | PRATIQUE-T4-19 | Scalping Nikkei 225, 36 mois à 200 000 yens | Nontan | non relevé | https://225daytrader.jp/day49-788 | blog | Article et page d'accueil, par consigne ; règles non publiées |
 | PRATIQUE-T4-20 | Strategie di trading sul DAX: breakout intraday e bias overnight | Unger Academy | 2026 | https://ungeracademy.com/it/blog/strategie-trading-dax-breakout-bias | article de formation | Article entier ; version anglaise déjà lue par une autre famille |
-| PRATIQUE-T5-1 | AUS200: CPI Day After an S&P Down Day — Does the ASX Shrug It Off? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-cpi-day-after-an-s-and-p-down-6ba | billet, vendeur d'outil | Billet entier, par extraction détaillée (texte mot à mot non vu) |
-| PRATIQUE-T5-11 | The ASX Opening Test After a Weak FTSE ; Bitcoin's Weekend Slide | David Martin | 2026 | https://sywbdt.substack.com/p/monday-morning-briefing-the-asx-opening ; https://sywbdt.substack.com/p/monday-morning-briefing-bitcoins | billets, vendeur d'outil | Deux billets, par extraction détaillée |
-| PRATIQUE-T5-13 | Oil Spikes, S&P Falls: What Happens Over the Next Three Days? | David Martin | 2026 | https://sywbdt.substack.com/p/oil-spikes-s-and-p-falls-what-happens-ea4 | billet, vendeur d'outil | Billet, par extraction détaillée |
-| PRATIQUE-T5-14 | AUS200 Trading Edge #58 - US500 Open Rockets - Up or Down | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-58-us500-open | billet payant | Début gratuit seulement : condition, nombre de jours, mouvement moyen, total vers les hauts |
+| PRATIQUE-T5-1 | AUS200: CPI Day After an S&P Down Day — Does the ASX Shrug It Off? | David Martin | 2026 | https://sywbdt.substack.com/p/aus200-cpi-day-after-an-s-and-p-down-6ba | billet, vendeur d'outil | retirée (D134) |
+| PRATIQUE-T5-11 | The ASX Opening Test After a Weak FTSE ; Bitcoin's Weekend Slide | David Martin | 2026 | https://sywbdt.substack.com/p/monday-morning-briefing-the-asx-opening ; https://sywbdt.substack.com/p/monday-morning-briefing-bitcoins | billets, vendeur d'outil | retirée (D134) |
+| PRATIQUE-T5-13 | Oil Spikes, S&P Falls: What Happens Over the Next Three Days? | David Martin | 2026 | https://sywbdt.substack.com/p/oil-spikes-s-and-p-falls-what-happens-ea4 | billet, vendeur d'outil | retirée (D134) |
+| PRATIQUE-T5-14 | AUS200 Trading Edge #58 - US500 Open Rockets - Up or Down | David Martin | 2025 | https://sywbdt.substack.com/p/aus200-trading-edge-58-us500-open | billet payant | retirée (D134) |
 | PRATIQUE-T5-16 | How Far Does Price Extend After Breaking the Previous Bar's High? | TradingStats | 2026 | https://tradingstats.net/price-extension-after-breakout/ | étude de praticien | Article et tableaux, par extraction ; graphiques non lus |
 | PRATIQUE-T5-17 | Diary of an LSE stock trader | Mo06 (forum Elite Trader) | 2012-2024 | https://www.elitetrader.com/et/threads/diary-of-an-lse-stock-trader.255007/ | journal de trading public | Pages 1, 25, 29, 33, 34, 36, 38, 40, 42, 45, 48, 50, 53, 56, 57 sur 57, par extraction |
-| PRATIQUE-T5-18 | Is Your Target Too Big for Today? | David Martin | 2026 | https://sywbdt.substack.com/p/is-your-target-too-big-for-today | billet, vendeur d'outil | Billet, par extraction détaillée |
+| PRATIQUE-T5-18 | Is Your Target Too Big for Today? | David Martin | 2026 | https://sywbdt.substack.com/p/is-your-target-too-big-for-today | billet, vendeur d'outil | retirée (D134) |
 | PRATIQUE-T5-19 | Does VWAP Improve the 21/50/200 SMMA 5-Minute Scalper? ; Does Support and Resistance Flip Trading Work? | What Doesn't Work | 2026 | https://whatdoesntwork.com/research/vwap-smma-rsi-5-minute-scalper/ ; https://whatdoesntwork.com/research/support-resistance-flip-retest/ | échecs publiés | Deux pages : règles, coûts, tableaux, verdict, par extraction |
 | PRATIQUE-T5-20 | Gate Design and Stage-Dependent Incentives in Retail Proprietary-Trading Evaluations | Nicholas Hall | 2026 | https://www.alphaxiv.org/abs/2609.14859 | prépublication | Résumé seul |
 | PRATIQUE-T5-21 | FTSE 100 statistics | EV Trading Labs | 2026 | https://evtradelabs.com/stats/FTSE | statistiques | Page, par extraction |
-| PRATIQUE-T5-22 | Columbus Day ; Bitcoin, Australia and the US Sell Off Together ; A Late Sell-Off Into RBA Tuesday | David Martin | 2026 | https://sywbdt.substack.com/p/columbus-day-bonds-shut-stocks-open-ee8 ; https://sywbdt.substack.com/p/bitcoin-australia-and-the-us-sell-5ad ; https://sywbdt.substack.com/p/aus200-a-late-sell-off-into-rba-tuesday-414 | billets, vendeur d'outil | Trois billets, par extraction détaillée |
+| PRATIQUE-T5-22 | Columbus Day ; Bitcoin, Australia and the US Sell Off Together ; A Late Sell-Off Into RBA Tuesday | David Martin | 2026 | https://sywbdt.substack.com/p/columbus-day-bonds-shut-stocks-open-ee8 ; https://sywbdt.substack.com/p/bitcoin-australia-and-the-us-sell-5ad ; https://sywbdt.substack.com/p/aus200-a-late-sell-off-into-rba-tuesday-414 | billets, vendeur d'outil | retirée (D134) |
 | PRATIQUE-T5-23 | The opening week's range — and the Tuesday tell ; The Week-1 Tell | TradingStats | 2026 | https://tradingstats.net/opening-week-range-tuesday-tell/ ; https://tradingstats.net/monthly-pmh-pml-futures-study/ | études de praticien | Deux articles et leurs tableaux, par extraction |
 | PRATIQUE-T6-1 | 2026 Through November: +32.82R (bilan de l'année, table de trades) | SkyAnalyst | 2026 | https://www.skyanalyst.ai/en/blog/ytd-2026 | relevé simulé d'un vendeur | Table entière (353 lignes) lue directement, sommes refaites ; texte par consigne, en partie |
 | PRATIQUE-T6-2 | Bilans mensuels d'octobre et de novembre 2026 | SkyAnalyst | 2026 | https://www.skyanalyst.ai/en/blog/monthly-recap-2026-10 | blog de vendeur | Deux billets par consigne (aussi monthly-recap-2026-11) |
@@ -3055,12 +3056,12 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 
 ### Ouvertures, fermetures et gaps
 
-- La clôture du comptant est surtout étudiée à Londres et à Sydney. La vente de UK100 avant l'enchère les jours de révision est la mieux étayée (N001). La même règle échoue sur AUS200, dans la même source.
+- La vente de UK100 avant l'enchère les jours de révision est la mieux étayée (N001). La même règle échoue sur AUS200, dans la même source.
 - Pour l'heure qui suit la clôture de Francfort, une seule règle est testée avec frais et réserve : suivre la force horaire du GER40, à l'achat. Elle n'est pas significative et perd en 2026 (N010).
 - La pause de cotation du soir se comble en une heure dans 44,7 à 48,7 % des cas sur quatre CFD, sans gain mesuré (N003). Les écarts de week-end se comblent moins vite.
 - Un écart d'ouverture n'attire presque pas plus qu'un prix symétrique, et le contrer perd dans 15 marchés à terme sur 16 après frais (échec 5).
 - L'écart propre à un indice, comparé aux autres, est plus intéressant que l'écart brut (N009), mais la mesure est sans frais et en portefeuille.
-- Beaucoup de règles sur AUS200 et US500 reposent sur 5 à 48 cas d'un même auteur, qui vend l'outil de mesure. Ce sont des pistes et des variables.
+- retiré (D134)
 - Les cassures d'ouverture perdent sur AUS200, HK50 et JP225 sur vrais ticks (échec 18).
 - *Tours 7 à 18.* GER40, achat du soir après une barre étroite en marché calme : c'est une seconde règle chiffrée pour l'heure qui suit la clôture de Francfort, après N010. Achat seul, 5 552 candidats essayés (N220).
 - JP225 pendant le matin d'Europe : acheter une dérive calme, avec peu de ticks pour l'heure, donne environ 65 trades par an et un facteur de 1,68 selon l'auteur (N222).
@@ -3093,7 +3094,7 @@ Par angle. Les chiffres et leurs sources sont dans la fiche ou l'échec cité.
 - La forme de l'excès compte : dérive régulière à contrer (N040), saut à refuser (N044).
 - Le filtre d'asymétrie, bon en échantillon sur le DAX, perd les deux mois suivants (N045). Il sert de témoin négatif.
 - Après un retour perdu, un second essai dans le même sens fait bien pire : 22,7 % de gains contre 48,4 % (N051).
-- Vente après excès de hausse : rien de solide pour l'Europe ; pour AUS200, 14 à 15 cas sans frais (N050).
+- Vente après excès de hausse : rien de solide pour l'Europe.
 - Aucune source ne mesure le retour au VWAP avec un spread qui change selon l'heure.
 - *Tours 7 à 18.* Le premier contact du VWAP après 30 minutes d'un seul côté est presque à pile ou face (échec 1069).
 - Sur ES et NQ, 2008-2026, frais comptés, les signaux de RSI et de stochastique perdent (échec 1072, échec 1073).
@@ -3328,7 +3329,7 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 
 ## 3) Hypothèses testables
 
-258 fiches : N001 à N219 (tours 1 à 6), N220 à N256 (tours 7 à 18), puis N257 et N258 (reprise, tours 19 à 23). Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
+258 numéros : N001 à N219 (tours 1 à 6), N220 à N256 (tours 7 à 18), puis N257 et N258 (reprise, tours 19 à 23). 18 fiches sont retirées (D134) : il en reste 240. Le texte « Situation » vient du chercheur. Il mêle parfois la règle de la source et une adaptation : la ligne « Contrôle » le signale. Partout où un sens manque, il ne faut pas supposer le miroir : le mesurer à part. Tous les tests se font sur ticks bid/ask : un achat paie l'ask et sort au bid, une vente l'inverse.
 
 ### Angle : Ouvertures, fermetures et gaps
 
@@ -3474,62 +3475,21 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Page lue en entier (description, règles, « Our backtest »). Règles et chiffres exacts. À ajouter : l'auteur dit que ses données 1 min sont clairsemées avant 2019, donc la plupart des trades 2015-2021 datent de 2019-2021. Réserve 2024-oct. 2026 : ouverte une seule fois, total +11,6 R, pire baisse -10,1 R. Le stop, la sortie à 12 h et les heures d'entrée sont des choix de l'auteur. Achat seul. Aucune période n'est significative.
 - **Sources** : OUVERTURES-T3-15 (lu : Description entière ; code non ouvert).
 
-#### N011 — AUS200 : achat 9:50-10:00 après une nuit de baisse
+#### N011 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; retour, contre-pied. Référence de recherche : ouvertures-t3-5.
-- **Situation (achat et vente)** : Si les futures ont perdu plus de 50 points dans la nuit et si l'écart de réouverture est sous -10 points : achat à 9:50 Sydney, sortie à 10:00. Vente miroir non donnée, à mesurer après une nuit de hausse.
-- **Heures** : 9:50-10:00 Sydney.
-- **Occasions par jour** : environ 0,05 (estimation).
-- **Ce que la source annonce, corrigé au contrôle** : AUS200, 26 trades : 18 gains, 7 pertes, 1 nul. +2 780 $ à 10 $ le point. Gain moyen 18,67 points, perte moyenne 8,29, facteur 5,79. Période : les dates sont dans le tableau en image de la page, du 21/01/2022 au 11/04/2025. Frais non cités, pas de réserve.
-- **Comment le mesurer** : Prix de 9:50 à l'ask et de 10:00 au bid. Ouvertures avec écart achat-vente large comptées. Séparer avant et après le 23/06/2025 (nouvelle ouverture unique). Tester le miroir.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : mouvement de nuit ; écart de réouverture ; écart achat-vente à 9:50.
-- **Limites** : Très petit échantillon. Règle choisie parmi beaucoup. Changement d'ouverture depuis.
-- **Contrôle** : Tous les chiffres de gain sont exacts. Seul « période non dite » est faux. Filtres confirmés par le sous-titre : « AUS ON FUTURES MOVE < -50, OPEN GAP < -10 » ; le tableau garde aussi des écarts de -10 juste. Texte et tableau en image lus ; vidéo et tableur non ouverts.
-- **Sources** : OUVERTURES-T3-7 (lu : Texte ; tableur joint non ouvert).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-7.
 
-#### N012 — AUS200 : vente 10:00-10:15 après nuit et veille faibles
+#### N012 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; suite, cassure. Référence de recherche : ouvertures-t3-6.
-- **Situation (achat et vente)** : Si la nuit des futures est à -80 points ou moins et si la première heure de la veille était à -15 ou moins : vente à 10:00, sortie à 10:15 ou 11:00. Ne pas garder jusqu'au soir : la séance finit en hausse une fois sur deux. Le lundi avec un écart sous -20 va aussi vers la baisse.
-- **Heures** : 10:00-11:00 Sydney.
-- **Occasions par jour** : moins de 0,02 avec ces seuils.
-- **Ce que la source annonce** : 14 cas : 13 premiers quarts d'heure négatifs (-15,14 points en moyenne), 10 premières heures négatives (-18,79), 7 séances positives sur 14. Lundi avec écart < -20 : 3 clôtures positives sur 18. Sans frais ni réserve.
-- **Comment le mesurer** : Vente au bid à 10:00:00 puis à 10:00:30, rachat à l'ask à 10:15 et 11:00. Varier les seuils pour voir si l'effet est continu.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : mouvement de nuit ; première heure de la veille ; jour de semaine.
-- **Limites** : 14 cas. Filtres choisis après coup. Le filtre du lundi vient d'un début de page gratuit.
-- **Contrôle** : Chiffres et filtres exacts (nuit ≤ -80, première heure de la veille ≤ -15). 15 dates trouvées, une exclue car son premier quart d'heure manque. La source donne des fréquences, pas une règle de vente ni des frais. Lundi : « 3 of 18 occurrences closed positive », écart < -20 ; seul le début gratuit est lisible, la définition de la clôture et la période n'y sont pas.
-- **Sources** : OUVERTURES-T3-8 (lu : Texte entier) ; OUVERTURES-T3-31 (lu : Début gratuit seulement).
+Retirée : les sources de cette fiche sont sur un site dont le fichier robots.txt refuse les robots de lecture. Sources : OUVERTURES-T3-8 ; OUVERTURES-T3-31.
 
-#### N013 — AUS200 : fin de mois vendue dans l'enchère, premier jour acheté
+#### N013 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : ouvertures-t3-7.
-- **Situation (achat et vente)** : Si 16:00-16:30 du dernier jour du mois perd 10 points ou plus : achat à la réouverture de nuit ou à 10:00 le lendemain, sortie à 16:00. Miroir de vente après une hausse de fin de mois : non donné, à mesurer.
-- **Heures** : 17:10 Sydney, puis 10:00-16:00.
-- **Occasions par jour** : environ 3 par an et par indice.
-- **Ce que la source annonce** : 14 cas depuis déc. 2021. De la clôture de nuit à 16:00 : 12 hausses, +26,4 points. De 10:00 à 16:00 : 10 hausses, +13,6 points. Pire cas -102 points. Sans frais, dans l'échantillon.
-- **Précision du contrôle** : Les chiffres sont exacts, mais l'entrée décrite est à corriger : +26,4 points se mesurent depuis la CLÔTURE de la séance de nuit des futures (le matin du premier jour) jusqu'à 16:00, et non depuis la réouverture de nuit. La source ne donne aucun chiffre pour un achat à la réouverture de nuit.
-- **Comment le mesurer** : Entrées à 17:10, à 9:50 et à 10:00. Comparer aux autres premiers jours de mois. Tester la même idée sur GER40, UK100 et HK50 après leur enchère.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : mouvement d'enchère ; fin de mois ou de trimestre ; mouvement du mois.
-- **Limites** : 14 cas. Les deux pertes tombent un premier jour de trimestre.
-- **Contrôle** : Texte lu en entier. 14 cas depuis décembre 2021, 12 hausses, médiane +29,5 ; de 10:00 à 16:00 : 10 hausses, +13,6. Deux baisses : -6 (1/07/2022) et -102 (3/01/2023). Petit échantillon, frais non cités.
-- **Sources** : OUVERTURES-T3-4 (lu : Texte presque entier, plus extraits de la note du même jour).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-4.
 
-#### N014 — US500 : la chute d'après-clôture à Sydney comme alerte de vente
+#### N014 — fiche retirée (D134)
 
-- **Bloc et famille** : C, contexte ; autre marché ou autre indice. Référence de recherche : ouvertures-t3-8.
-- **Situation (achat et vente)** : Vente de US500 vers 16:30 Sydney si le S&P a monté la veille, si AUS200 a fait +20 points ou moins en séance, puis a baissé de 16:00 à 16:30. Achat miroir non donné.
-- **Heures** : 16:30 Sydney jusqu'à la séance américaine.
-- **Occasions par jour** : environ 0,1 (estimation).
-- **Ce que la source annonce, corrigé au contrôle** : SPX sur les 16 heures suivantes : 72 points en moyenne jusqu'au plus bas du jour. C'est une excursion, pas un gain. Nombre de cas : le graphique de la page montre 15 barres, de -5 à -187 points. Seuil de baisse, période de l'exemple et frais absents.
-- **Comment le mesurer** : Vente au bid à 16:30 Sydney. Gains à 1, 4 et 16 h, et excursion dans les deux sens. Comparer aux jours où le S&P a monté sans chute à Sydney.
-- **Données** : ticks de plusieurs indices.
-- **Variables pour l'IA** : mouvement AUS200 16:00-16:30 ; mouvement du S&P la veille ; mouvement de séance AUS200.
-- **Limites** : Excursion sans point de comparaison. Aucun taux de réussite.
-- **Contrôle** : Situation et 72 points exacts. Seul « nombre de cas absent » est faux : les 15 valeurs sont sur le graphique en image, et leur moyenne redonne environ 72. La source ne donne ni heure d'entrée précise, ni sortie. L'entrée à 16:30 est déduite par le chercheur.
-- **Sources** : OUVERTURES-T3-1 (lu : Texte entier ; graphiques non visibles).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-1.
 
 #### N015 — GER40 : achat à 17:30 après une journée faible et un S&P qui ouvre en hausse
 
@@ -3545,47 +3505,17 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Situation exacte : séance 9:00-17:30 négative, future S&P (ES) positif de 15:30 à 16:00, achat à 17:30, sortie à 22:00, heure allemande. Porte sur le future FDAX, pas le CFD. Aucun chiffre de résultat ; l'auteur demande un test propre avec coûts. L'article dit aussi que l'effet de nuit est moins robuste que sur le S&P et qu'il change de signe certaines années. Il se dit rédigé avec l'aide d'une IA.
 - **Sources** : OUVERTURES-T3-16 (lu : Presque entier).
 
-#### N016 — UK100 : vente le lendemain d'un jour férié britannique
+#### N016 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : ouvertures-t3-12.
-- **Situation (achat et vente)** : Vente à 8:00 Londres le jour qui suit un férié britannique, sortie vers 12:00. La source ajoute un contrat tous les 10 points de hausse : ne garder que la première entrée. Pas de côté achat.
-- **Heures** : 8:00-12:00 Londres.
-- **Occasions par jour** : environ 8 par an (estimation).
-- **Ce que la source annonce, corrigé au contrôle** : 20 jours, 16 gains. Gain moyen 595 $ par jour à 10 $ le point, facteur 14,68, pire jour -420 $. Résultat avec renforcement en perte. Période : les dates sont dans le tableau en image, du 31/08/2021 au 22/04/2025. Frais non dits.
-- **Comment le mesurer** : Une seule vente au bid à 8:00, rachat à l'ask à 9:00 et 12:00. Étendre aux lendemains de fériés de GER40, HK50 et JP225 pour avoir plus de cas.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : lendemain de férié ; écart d'ouverture ; mouvement mondial pendant le férié.
-- **Limites** : 20 cas. Le renforcement en perte embellit le taux de réussite.
-- **Contrôle** : Chiffres exacts ; seul « période non dite » est faux. Entrée 17:00 et sortie 21:00 heure de Sydney (AEST), soit 8:00 et 12:00 à Londres en été. ALERTE : le tableau donne le mouvement ouverture vers fin de première séance. Sans renforcement, il est négatif 9 jours sur 20 seulement, soit environ +137 points au total pour un vendeur (mon addition). Le taux de 16 sur 20 vient donc du renforcement. Un seul jour (20/09/2022, +4 140 $) fait environ un tiers du gain. Le graphique montre 3 pertes et un jour proche de zéro. Vidéo non vue.
-- **Sources** : OUVERTURES-T3-5 (lu : Texte ; vidéo non vue).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-5.
 
-#### N017 — US500 : vente quand Londres ouvre en chute
+#### N017 — fiche retirée (D134)
 
-- **Bloc et famille** : E, témoins négatifs ; suite, cassure. Référence de recherche : ouvertures-t3-13.
-- **Situation (achat et vente)** : Si UK100 perd plus de 15 points avant l'ouverture puis plus de 15 dans le premier quart d'heure : vente de US500, objectif 20 points. La source entre à 8:00, avant de connaître le second filtre. À refaire avec entrée à 8:15. Achat miroir non donné.
-- **Heures** : 8:15-12:00 Londres.
-- **Occasions par jour** : environ 0,1 (estimation).
-- **Ce que la source annonce** : 26 trades, 22 gains de 20 points, 4 pertes de 36,25 points en moyenne, +11,35 points par trade, facteur 3,03. Sans frais. Chiffre faussé par l'usage d'une information future.
-- **Comment le mesurer** : Entrée au bid à 8:15 Londres seulement. Objectif 20 points ou 0,3 ATR, stop égal, sortie à midi. Mesurer aussi le miroir d'achat et la même règle sur UK100.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : mouvement UK100 avant 8:00 ; premier quart d'heure UK100 ; mouvement US500 en Asie.
-- **Limites** : Biais de temps certain dans la version publiée.
-- **Contrôle** : Chiffres exacts. Filtres dans le sous-titre, entrée « at UK open » dans le texte. Le défaut signalé est réel : le second filtre n'est connu qu'après 15 minutes. C'est une déduction juste du chercheur, la source n'en parle pas. La source écrit « UK500 » pour le contrat, sans doute une coquille : le titre dit SPX500. Elle dit ne pas avoir de données détaillées à l'intérieur de la séance. Sortie des perdants, période et frais non dits. Vidéo non vue.
-- **Sources** : OUVERTURES-T3-6 (lu : Texte ; vidéo non vue).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-6.
 
-#### N018 — AUS200, lundi soir : achat sous le prix de 16:00
+#### N018 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; retour, contre-pied. Référence de recherche : ouvertures-t3-15.
-- **Situation (achat et vente)** : Le lundi, ordre d'achat 10 points sous le prix de 16:00 Sydney, valable pendant l'après-clôture et la soirée. La source renforce tous les 10 points : ne garder que la première entrée, avec un stop. Sortie non donnée. Pas de côté vente.
-- **Heures** : 16:00-22:00 Sydney.
-- **Occasions par jour** : environ 0,1.
-- **Ce que la source annonce, corrigé au contrôle** : La source ne prend pas tous les lundis. Son sous-titre donne deux filtres oubliés : « MONDAY, OVERNIGHT MOVE > 1, DAY FUTURES < -1 » : lundi, nuit précédente en hausse de plus de 1 point ET futures en baisse de plus de 1 point sur la journée. Les chiffres valent pour ces seuls jours : 24 jours, 21 gains (87,5 %), facteur 7,84, pire jour -1 260 $, baisse maximale -2 320 $ (-23,2 %), avec un achat tous les 10 points sous le prix de 16:00.
-- **Comment le mesurer** : Une seule entrée quand l'ask touche 16:00 moins 10 points. Sorties au prix de 16:00, à 60 min et à la fin de la nuit. Comparer le lundi aux autres jours.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : jour de semaine ; profondeur sous le prix de 16:00 ; mouvement européen.
-- **Limites** : Sans stop cité. Renforcement en perte dangereux avec 2 000 USD.
-- **Contrôle** : Chiffres exacts, mais situation incomplète : ajouter les deux filtres. Le texte ne dit pas jusqu'à quelle heure les ordres restent valables, ni la sortie. Les 24 jours sont ceux pour lesquels l'auteur a des données de prix. Renforcement en perte ; frais et période entière non dits (deux dates citées : 10/03/2025 et 2/06/2025). Vidéo non vue.
-- **Sources** : OUVERTURES-T3-3 (lu : Texte entier ; vidéo non vue).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T3-3.
 
 #### N019 — Dernière minute du comptant : aller contre une tendance sans pause pendant 5 à 11 minutes
 
@@ -3615,103 +3545,33 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Article lu en entier ; figures non vues. Confirmé : stochastique 13,3,3, seuils 10 % et 90 %, entrée 1,5 point au-delà de l'extrême de la veille, stop à 38,2 % de l'étendue de la veille, cibles à 38,2 % et 61,8 % (écrites aussi 138,2 % et 161,8 % en extensions), pas de trade en cas de saut net. Confirmé aussi : indice DAX, environ 4 ans, 117 trades, 66 gagnants, 11 nuls, 40 perdants, gain moyen 58, perte moyenne 42,5, espérance 18 points. Frais non cités pour ce système, pas de hors échantillon, dates du test non données. Précisions : (1) Il n'y a pas de tableau des 117 trades : les chiffres sont dans le texte, plus un graphique. (2) Une seule des deux lignes du stochastique suffit, sur la clôture. (3) Le système prend aussi des entrées sur divergence du stochastique. L'article ne sépare pas les résultats par type d'entrée : les chiffres ne valent donc pas forcément pour la seule règle 10 % / 90 %. (4) Position en deux moitiés, une par cible. Les trades peuvent durer plusieurs jours : ce n'est pas du scalping. (5) L'article dit que c'est une adaptation au DAX d'une méthode de Steve Copan faite pour les futures S&P 500. (6) Il note que la courbe monte plus lentement dans le dernier tiers.
 - **Sources** : OUVERTURES-T4-3 (lu : Article en entier ; figures non vues).
 
-#### N021 — US500 : l'Asie vend, Londres ouvre en hausse, achat à 08:15 Londres
+#### N021 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; autre marché ou autre indice. Référence de recherche : ouvertures-t5-6.
-- **Situation (achat et vente)** : US500 a perdu au moins 40 points pendant la séance d'Asie. UK100 gagne au moins 10 points dans ses 15 premières minutes. Achat US500 à 08:15 Londres. La source tient jusqu'à la clôture américaine. Miroir vendeur (Asie +40, Londres −10) : non donné, à mesurer.
-- **Heures** : 08:15-10:15 Londres.
-- **Occasions par jour** : environ 2 par an aux seuils de la source ; plus avec des seuils bas.
-- **Ce que la source annonce** : US500, depuis janvier 2022 : 11 jours, 10 mesurés. 7 hausses, 3 baisses. Fin médiane +46,5 points depuis l'ouverture de Londres, pire −28 ; creux médian −26,5. Sans frais ni hors échantillon.
-- **Comment le mesurer** : Remesurer depuis 08:15, pas depuis 08:00. Seuils en ATR : Asie −0,3 à −0,8, Londres +0,1 à +0,2. Sorties à 15, 30, 60, 120 min. Tester aussi GER40 et EUSTX50 comme indice acheté.
-- **Données** : ticks de plusieurs indices.
-- **Variables pour l'IA** : rendement US500 en séance d'Asie ; rendement UK100 et GER40 des 15 premières minutes ; désaccord de signe Asie contre Londres.
-- **Limites** : Dix cas. La source ne dit pas combien de filtres ont été essayés.
-- **Contrôle** : Page lue en entier. Seuils (-40 et +10), 11 jours dont 10 mesurés, 7 hausses et 3 baisses, médiane +46,5, pire fin -28, creux médian -26,5 : tout est exact. La source ajoute un pire creux de -80 points. Les points partent de l'ouverture de Londres (08:00), pas de 08:15 : l'entrée à 08:15 n'est pas mesurée. La source dit seulement que 08:15 est le premier moment où la situation est connue. Frais non mentionnés, pas de hors échantillon.
-- **Sources** : OUVERTURES-T5-3 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-3.
 
-#### N022 — US500 : veille du CPI, suivre la première heure de réouverture du soir
+#### N022 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : ouvertures-t5-7.
-- **Situation (achat et vente)** : Au début du jour de bourse qui précède un CPI américain, regarder 18:00-18:59 New York. À 19:00 : achat US500 si l'heure est verte (au moins +1 point), vente si elle est rouge (−1 point ou moins). Sortie pendant ou à la fin de la séance d'Asie ; la source suit jusqu'à la clôture au comptant.
-- **Heures** : 19:00-02:00 New York.
-- **Occasions par jour** : environ 10 par an.
-- **Ce que la source annonce** : US500, nov. 2021 - oct. 2026, 48 séances. Heure verte (18) : Asie en hausse 13 fois, clôture en hausse 15 fois, médiane +28,5 points. Heure rouge (30) : Asie en hausse 11 fois et 3 nulles, clôture en hausse 12 fois, médiane −15,5. Sans frais.
-- **Comment le mesurer** : Compter le gain depuis 19:00 seulement, spread du soir compris, à +1 h, +3 h et fin d'Asie. Comparer aux mêmes heures des jours ordinaires.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : rendement 18:00-19:00 ; jours avant le CPI.
-- **Limites** : La première heure est comprise dans une partie du gain publié. Spread large le soir.
-- **Contrôle** : Texte de la page lu. Chiffres exacts. Périodes : heure verte depuis janvier 2022, heure rouge depuis novembre 2021. 9 séances à première heure plate sont exclues. Réserve importante à ajouter : la séance d'Asie mesurée comprend la première heure, et la source dit que le reste de l'Asie est à peu près pareil dans les deux groupes. Une entrée à 19:00 avec sortie en fin d'Asie n'est donc pas soutenue. La clôture est mesurée de clôture à clôture, pas depuis 19:00. La moyenne du groupe rouge est positive (+10,8) à cause du 9 avril 2025, et vaut -6 sans ce jour. Frais non mentionnés.
-- **Sources** : OUVERTURES-T5-6 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-6.
 
-#### N023 — US500 : jour baissier fini loin de son creux, achat à la réouverture de 18:00
+#### N023 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; retour, contre-pied. Référence de recherche : ouvertures-t5-8.
-- **Situation (achat et vente)** : Trois versions voisines. (a) Asie de la veille à −30 ou moins, clôture au moins 40 points au-dessus du creux, S&P en baisse. (b) Jour de Fed fini en baisse, clôture au moins 20 points au-dessus du creux. (c) Bitcoin, Australie et S&P en baisse ensemble. Achat US500 à 18:00 New York ; cible 24 à 45 points, ou sortie à midi à Londres pour (b). Aucun miroir vendeur publié.
-- **Heures** : 18:00-07:00 New York.
-- **Occasions par jour** : environ 6 par an, les trois réunies.
-- **Ce que la source annonce, corrigé au contrôle** : US500. (a) Depuis août 2021, 13 cas : tous à +45 points ou plus au plus haut depuis la réouverture, 12 clôtures en hausse, moyenne +38,9, pire -7. (b) Du 15 déc. 2022 au 18 juin 2026, 7 cas : Asie + matin de Londres (18:00 New York à 12:00 Londres) en hausse 7 fois sur 7 ; plus haut à +40 ou plus 6 fois sur 7 ; clôture 4 hausses, 3 baisses. (c) Période non donnée, 14 cas : tous à +24 points ou plus au plus haut, creux médian -33, 13 fins sur 14 pas pires que -7. Le cas (c) n'exige pas une clôture loin du creux : ses filtres sont bitcoin sous -2 059,5 $, séance australienne sous -44 points, S&P à -30 ou moins. Frais non mentionnés, pas de hors échantillon.
-- **Comment le mesurer** : Rejouer cible contre stop en ticks : le plus haut ne dit pas si le stop est venu avant. Convertir les seuils en ATR. Attendre la fin du spread large. Tester le miroir : jour haussier fini loin de son sommet, vente.
-- **Données** : ticks de l'indice.
-- **Variables pour l'IA** : distance clôture-creux de la veille en ATR ; rendement de l'Asie de la veille ; lendemain de Fed ; bitcoin de la veille.
-- **Limites** : Très peu de cas, filtres choisis, achat seulement, hausse de fond sur la période.
-- **Contrôle** : Les trois pages ont été lues (texte, pas la vidéo ni l'audio). Les chiffres de résultat sont exacts. Deux erreurs : « depuis août 2021 » ne vaut que pour (a), et le titre « fini loin de son creux » ne vaut pas pour (c). À noter aussi pour (b) : la journée entière est presque à pile ou face (4 contre 3).
-- **Sources** : OUVERTURES-T5-7 (lu : Page, relevé détaillé) ; OUVERTURES-T5-8 (lu : Page, relevé détaillé) ; OUVERTURES-T5-15 (lu : Texte de la page ; audio non écouté).
+Retirée : les sources de cette fiche sont sur un site dont le fichier robots.txt refuse les robots de lecture. Sources : OUVERTURES-T5-7 ; OUVERTURES-T5-8 ; OUVERTURES-T5-15.
 
-#### N024 — AUS200 : soir d'un CPI américain, achat après la clôture de Sydney
+#### N024 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : ouvertures-t5-9.
-- **Situation (achat et vente)** : Jour de CPI américain. Avant 10:00 Sydney, les futures cotaient sous la clôture de la veille. Achat d'AUS200 à la clôture du comptant (16:00 Sydney) ou à la reprise du soir. La source tient jusqu'à 07:00, annonce comprise. Pas d'entrée vendeuse.
-- **Heures** : 16:00-07:00 Sydney.
-- **Occasions par jour** : environ 4 par an.
-- **Ce que la source annonce** : AUS200, 21 jours de CPI, 20 nuits mesurées : 17 hausses, 3 baisses, médiane +32 points, moyenne +36, pire −58. Plus haut médian +58, plus bas −19. Séance 10:00-16:00 : 9 hausses, 12 baisses, médiane −6. Sans frais.
-- **Comment le mesurer** : Découper : 16:00-16:30, 17:10-20:00, puis avant et après 08:30 New York. Spread du soir compris. Comparer aux soirs sans CPI et aux soirs de CPI sans baisse le matin.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : écart des futures avant 10:00 ; jour de CPI américain ; rendement 10:00-16:00.
-- **Limites** : Le gain peut venir de la seule minute du CPI. Répond en partie au manque sur l'après-clôture asiatique.
-- **Contrôle** : Texte de la page lu. Tous les chiffres sont exacts. Le filtre est : futures à au moins 1 point sous la clôture précédente avant l'ouverture. La mesure part de la clôture de 16:00 et va jusqu'à environ 07:00. La reprise du soir comme point d'entrée n'est pas mesurée. La source ne donne pas la date de début ; elle cite des cas d'octobre 2022 à juin 2026. Frais non mentionnés, pas de hors échantillon.
-- **Sources** : OUVERTURES-T5-9 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-9.
 
-#### N025 — US500 : vente du soir quand Londres a chuté mais Wall Street a fini en hausse
+#### N025 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; autre marché ou autre indice. Référence de recherche : ouvertures-t5-12.
-- **Situation (achat et vente)** : UK100 a perdu au moins 100 points la veille, les futures australiens sont sous la clôture, et le S&P 500 a fini en hausse. Vente d'US500 à la réouverture de 18:00 New York. La source mesure la séance entière. Pas de miroir acheteur publié (Londres en forte hausse, S&P en baisse) : à mesurer.
-- **Heures** : 18:00-10:00 New York.
-- **Occasions par jour** : environ 2 par an ; plus avec un seuil bas.
-- **Ce que la source annonce** : US500, 8 cas terminés : 7 clôtures en baisse. Parcours moyen : 105 points vers le bas, 20 vers le haut depuis l'ouverture du soir. 5 cas à plus de 100 points sous l'ouverture. Sans frais ni hors échantillon.
-- **Comment le mesurer** : Seuils en ATR ou en %. Entrée à 18:15 quand le spread est normal, puis à 03:00 New York. Sorties à 1, 2, 4 h. Mesurer aussi sur UK100 à 08:00 Londres et le miroir acheteur.
-- **Données** : ticks de plusieurs indices.
-- **Variables pour l'IA** : rendement UK100 de la veille ; rendement S&P de la veille ; désaccord Londres contre New York.
-- **Limites** : Huit cas. Seuil en points fixes. Trades longs chez la source.
-- **Contrôle** : Texte de la page lu, vidéo non vue. Filtres et chiffres exacts : 8 cas, 7 fins en baisse, 105 points vers le bas contre 20 vers le haut en moyenne, 5 cas à plus de 100 points sous l'ouverture. La période n'est pas donnée. La vente à 18:00 est une déduction : la source ne donne pas d'entrée. Frais non mentionnés.
-- **Sources** : OUVERTURES-T5-5 (lu : Texte ; vidéo non vue).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-5.
 
-#### N026 — AUS200 : vente de la première heure quand bitcoin et or ont chuté et que les futures ont peu réagi
+#### N026 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; autre marché ou autre indice. Référence de recherche : ouvertures-t5-13.
-- **Situation (achat et vente)** : La veille, bitcoin a perdu au moins 1 500 $ et l'or au moins 50 $. Avant 10:00 Sydney, les futures australiens perdent moins de 60 points. Vente d'AUS200 à 10:00, sortie à 11:00. Si les futures ont déjà perdu 60 points ou plus : ne rien faire. Pas d'entrée acheteuse.
-- **Heures** : 10:00-11:00 Sydney.
-- **Occasions par jour** : environ 2 à 3 par an.
-- **Ce que la source annonce** : AUS200, depuis juin 2022, 23 séances. Futures à mieux que −60 : 10 cas, 8 baisses, 1 nulle, 1 hausse, moyenne −25 points de 10:00 à 11:00. Futures à −60 ou moins : 13 cas, 7 hausses, 6 baisses, moyenne −6. Sans frais.
-- **Comment le mesurer** : Bitcoin et or lus chez le même courtier, seuils en %. Rendement net à 10:15, 10:30, 11:00. Tester le même retard sur JP225 à 09:00 et HK50 à 09:30, et le miroir acheteur.
-- **Données** : ticks et donnée extérieure à trouver.
-- **Variables pour l'IA** : rendements de bitcoin et de l'or la veille ; écart des futures avant l'ouverture ; écart restant face à la baisse attendue.
-- **Limites** : Dix cas ; seuil −60 sans doute choisi après coup.
-- **Contrôle** : Texte de la page lu. Chiffres exacts. Le seuil -60 se mesure contre la clôture précédente de Sydney. Le groupe « mieux que -60 » peut contenir des jours où les futures montent : la lecture n'est négative que 17 fois sur 23. Il ne faut donc pas exiger que les futures soient en baisse. Frais non mentionnés, pas de hors échantillon.
-- **Sources** : OUVERTURES-T5-10 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-10.
 
-#### N027 — US500, vendredi d'emploi après une veille à −40 points : préférer la vente
+#### N027 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : ouvertures-t5-15.
-- **Situation (achat et vente)** : Le S&P 500 a perdu au moins 40 points la veille du rapport américain sur l'emploi. Le vendredi, chercher surtout des ventes : par exemple un rebond qui échoue avant 08:30, ou après 09:30 New York (entrée déduite). Après une veille à +40, la source trouve une légère hausse, trop faible pour un vrai miroir acheteur.
-- **Heures** : nuit du jeudi et vendredi 08:30-16:00 New York.
-- **Occasions par jour** : environ 2 par an.
-- **Ce que la source annonce** : S&P 500, août 2021 - sept. 2026. Veille ≤ −40 : 12 cas, 33,3 % de clôtures en hausse contre 53,3 % d'habitude, médiane −36 points, plus bas médian −88,5. Veille ≥ +40 : 8 cas, 62,5 %, médiane +11,5. Sans frais.
-- **Comment le mesurer** : Seuil en ATR. Rendement net de 09:30 à 10:30 et à 16:00, puis de 18:00 à 08:25 la nuit d'avant. Comparer aux vendredis ordinaires après une baisse égale.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : rendement de la veille en ATR ; jour d'emploi.
-- **Limites** : Un jour (4 avril 2025) pèse lourd. Tension avec l'achat d'avant l'annonce déjà noté.
-- **Contrôle** : Texte lu en entier, images des tableaux non lues. Chiffres exacts (9 août 2021 au 30 sept. 2026). Les clôtures sont mesurées contre la clôture de la veille. La phrase exacte est « the deepest at −346 », pas « deepest −346 ». Le 4 avril 2025 (-320) pèse lourd : sans lui, médiane -33 et 36,4 % de hausses. Plusieurs jours portent aussi un autre événement. Les entrées avant 08:30 ou après 09:30 sont déduites, la source n'en donne aucune. Frais non mentionnés.
-- **Sources** : OUVERTURES-T5-12 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-12.
 
 #### N028 — Mercredi : la clôture de mardi annonce le premier bord cassé de la plage lundi-mardi
 
@@ -3727,19 +3587,9 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Page lue en entier. Chiffres exacts, séance de 09:30 à 16:00 New York, barres d'une minute. Limites : la suite d'au moins 0,5 plage (59 et 58 %) porte sur toutes les semaines qui cassent, pas sur le tri selon mardi, et elle se mesure jusqu'à vendredi, pas dans la séance de mercredi. Environ 80 % des premières cassures ont lieu le mercredi. La source dit qu'une partie de l'effet vient de la simple proximité du bord. Elle ne modélise ni entrée, ni sortie, ni frais. Les sorties proposées sont donc déduites.
 - **Sources** : OUVERTURES-T5-20 (lu : Page, relevé détaillé).
 
-#### N029 — US500 : New York perd 100 points, l'Asie tient, achat à la fin de l'Asie
+#### N029 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; autre marché ou autre indice. Référence de recherche : ouvertures-t5-18.
-- **Situation (achat et vente)** : Le S&P 500 a perdu au moins 100 points la veille, puis la séance d'Asie finit en hausse d'au moins 1 point. Achat d'US500 à la fin de l'Asie, sortie avant 09:30 New York. Pas de miroir vendeur publié (New York +100, Asie en baisse) : à mesurer.
-- **Heures** : 02:00-09:25 New York.
-- **Occasions par jour** : environ 5 par an.
-- **Ce que la source annonce** : US500, août 2021 - juin 2026, 27 cas. De la clôture à l'ouverture suivante : 23 hausses (85,2 %), médiane +42 points, moyenne +43, pire −14. Autres jours : 53,1 %, médiane +3. Sans frais. L'Asie est comprise dans ce gain.
-- **Comment le mesurer** : Mesurer seulement depuis la fin de l'Asie, au premier tick après le filtre : +1 h, ouverture de Londres, 09:25 New York. Si la médiane tombe vers +3, abandonner.
-- **Données** : ticks de plusieurs indices.
-- **Variables pour l'IA** : rendement S&P de la veille en ATR ; rendement de l'Asie ; accord ou désaccord des deux.
-- **Limites** : La partie encore à prendre après le filtre n'est pas publiée. Cas groupés en 2022 et 2025.
-- **Contrôle** : Texte lu en entier, tableau en image non lu. Chiffres exacts : 23 hausses, 1 nulle, 3 baisses (-9, -12, -14), médiane +42, moyenne +43 ; 1 239 autres jours à 53,1 % et médiane +3. Période du 9 août 2021 au 30 juin 2026. La mesure part de la clôture américaine de la veille. Le gain après la fin de l'Asie, donc celui de l'entrée proposée, n'est pas publié. Frais non mentionnés, pas de hors échantillon.
-- **Sources** : OUVERTURES-T5-13 (lu : Page, relevé détaillé).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : OUVERTURES-T5-13.
 
 #### N030 — Mardi : achat de séance si lundi a clos sous vendredi
 
@@ -4028,19 +3878,9 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Lu : la page de résumé seule, comme le chercheur ; le rapport complet n'est pas accessible sur cette page. Tableau 1 confirmé : 14:40-14:45, indice en baisse, futur en baisse, base inchangée ; 14:55-15:00, indice en hausse, futur plat, base en baisse. Barres de 5 min du 01/01/2016 au 31/12/2020, IC (futur sur le CSI 500). La baisse du futur est dite « petite » (小幅下跌). Taille par barre, frais et test hors échantillon absents de la page. Limites : le rapport propose de rester sans position à 14:40-14:45, pas de vendre à découvert. Le CSI 500 (moyennes valeurs de Chine continentale) n'est pas CHINAH (actions chinoises cotées à Hong Kong) : le passage à CHINAH est une supposition du chercheur, pas un fait de la source.
 - **Sources** : VWAP_EXCES-T2-S14 (lu : Page de résumé seule.).
 
-#### N050 — AUS200 : vendre à 10:00 quand le S&P a monté mais que Globex rouvre en baisse
+#### N050 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; autre marché ou autre indice. Référence de recherche : vwap_exces-t3-2.
-- **Situation (achat et vente)** : Le S&P 500 finit en hausse la veille. À la réouverture Globex (18:00 à New York), l'US500 perd au moins 5 points contre la clôture, puis encore au moins 5 points dans la première heure. VENTE de l'AUS200 à 10:00, sortie à 16:00 dans la source. Miroir à tester : S&P en baisse, réouverture en hausse, première heure en hausse, ACHAT.
-- **Heures** : signal au début de Globex ; entrée 10:00 Sydney.
-- **Occasions par jour** : environ 3 par an aux seuils de la source, plus avec des seuils relatifs.
-- **Ce que la source annonce** : AUS200, 15 séances depuis août 2021, dont 14 pour la séance australienne : 12 baisses et une nulle, moyenne −28,6 points de 10:00 à 16:00. De la fin de nuit à 16:00 : −53,1 points. Pas de frais, pas de réserve, pas de correction pour le nombre de filtres essayés.
-- **Comment le mesurer** : US500 : bid de 16:00, premier bid après 18:00 et bid de 18:59 à New York. Signal connu avant 10:00 à Sydney, vérifier les décalages d'été. Vendre l'AUS200 au bid à 10:00. Mesurer 15, 30, 60 min et 16:00. Seuils en ATR.
-- **Données** : ticks de plusieurs indices.
-- **Variables pour l'IA** : écart de réouverture US500 en ATR ; première heure US500 ; gain S&P de la veille ; écart AUS200 avant 10:00.
-- **Limites** : 14 cas, trois filtres choisis après coup. Seuils en points fixes. L'écart à la réouverture américaine est large. Miroir non testé.
-- **Contrôle** : Page entière lue. Les trois filtres, les 15 séances depuis août 2021 (14 pour l'AUS200), 12 baisses et une nulle, -28,6 et -53,1 points sont bien dans la source. Le seuil « S&P en hausse » est d'au moins +1 point. La source ne parle pas de frais, ni de réserve, ni de correction : c'est un constat du chercheur, pas une phrase de l'auteur. Le miroir à l'achat n'est pas dans la source. L'auteur vend la plate-forme et le dit.
-- **Sources** : VWAP_EXCES-T3-4 (lu : texte de la page rendu par le moteur, qui paraît complet).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : VWAP_EXCES-T3-4.
 
 #### N051 — Après un retour perdu, ne pas rentrer dans le même sens ; tester le sens inverse
 
@@ -4854,19 +4694,9 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Page lue en entier (pas le PDF). La citation est exacte et les valeurs sont justes. L'erreur porte sur la période et les données : le fait annoncé met trois mesures différentes sous « CFD minute 2015-06/2026 ». Le 59,5 % vient du quotidien 2000-2026 et le -0,18 R vient de 2017-2022. L'idée reste utilisable après correction. Limites : la source est descriptive, sans règle de trading ni frais pour les croisements. Elle dit que le nombre de croisements n'est connu que le soir et n'est pas un signal. Elle ne donne ni la taille des écarts autour du niveau, ni le résultat d'un pari de retour. La règle de contre-pied est bien une déduction du projet, comme l'annonce la description.
 - **Sources** : SAISONNALITE_REGIMES-T5-12 (lu : entier).
 
-#### N108 — Jour de BCE : retour au prix d'avant l'annonce
+#### N108 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : saisonnalite_regimes-t6-1.
-- **Situation (achat et vente)** : Sur GER40 ou EUSTX50, après la première réaction à la décision de la BCE, viser le prix coté juste avant l'annonce : vendre après une hausse, acheter après une baisse. Sortie au retour sur ce prix ou à délai fixe. La source décrit seulement la fréquence du retour ; l'entrée et le sens sont notre déduction.
-- **Heures** : 14:15 à 16:15 CET, jours de décision de la BCE.
-- **Occasions par jour** : environ 8 jours par an.
-- **Ce que la source annonce** : 23 décisions de la BCE depuis le 25/01/2024 : le prix est repassé par le niveau d'avant l'annonce avant la clôture du lendemain dans 87 % des cas. Le 17/12/2026, DAX -0,13 % à 15 min et -0,38 % à 1 h. Après une chute initiale inhabituelle, encore en baisse à la clôture du lendemain 2 fois sur 6. Frais non comptés, pas de hors échantillon.
-- **Comment le mesurer** : Prix milieu juste avant 14:15 CET, entrée 5 à 15 min après, achat à l'ask et vente au bid. Mesurer le retour à 15, 60, 120 min et la perte maximale avant retour. Témoin : même heure et même distance, jours sans annonce. Prévoir l'heure de la conférence de 14:45.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : taille de la première réaction rapportée à l'amplitude habituelle ; distance au prix d'avant l'annonce ; minutes depuis l'annonce ; écart bid-ask.
-- **Limites** : 23 cas, horizon allant jusqu'au lendemain, aucun témoin : un niveau proche est souvent retouché de toute façon. Site commercial.
-- **Contrôle** : Page lue par WebFetch, qui rend des extraits et réponses ciblées, pas le texte brut entier (deux autres outils étaient bloqués par leur quota). Passage retrouvé mot pour mot : « Across all 23 ECB decisions, price traded back through the release price before the next day's close 87% of the time. » Ce 87 % vaut pour le DAX (et EUR/GBP) ; EUR/USD 100 %, or 96 %. Début de l'échantillon : 25/01/2024. Le 17/12/2026, DAX : -0,13 % à 15 min et -0,38 % à 1 h (tableau). Après une baisse des 15 premières minutes plus forte que d'habitude : « still down at the next day's close 2 times out of 6 ». Les mouvements partent du dernier prix avant l'annonce. Limites : aucun coût de trading mentionné, aucun test hors échantillon relevé. L'EURO STOXX 50 ne figure pas dans les extraits lus : l'étendre à EUSTX50 est une déduction. La source ne donne pas de règle d'entrée ni de sens ; le retour peut prendre jusqu'à la clôture du lendemain, donc pas forcément à l'échelle du scalping. Un taux de retour de 87 % ne dit rien de la perte subie avant le retour. Petit échantillon (23 et 6 cas).
-- **Sources** : SAISONNALITE_REGIMES-T6-2 (lu : Page entière. Ouverte par Tavily après le plafond de recherche.).
+Retirée : la source de cette fiche a été trouvée par un chercheur qui a continué avec un autre moteur malgré un message de limite. Source : SAISONNALITE_REGIMES-T6-2.
 
 ### Angle : Pratique des traders et exécution
 
@@ -5039,19 +4869,9 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 - **Contrôle** : Texte entier lu (extraction de la page), tableau des trades compris. Le passage cité est exact. Le total, le taux de gagnants et les 41 minutes sont bons. Seul écart : « 4 stops en une heure » est inexact, il s'agit de 4 entrées sur 66 minutes. L'écart compte pour un filtre de 60 minutes. Autres précisions : les groupes mêlent indices et devises (le 14 : EURUSD, NAS100, US500, GBPUSD ; le 24 : NAS100, EURUSD, GBPUSD), et non des indices seuls. 32 trades sur 37 sont des ventes : rien ne soutient la règle côté achat. La source avertit qu'un tel contrôle pourrait aussi couper les séances à quatre gagnants. Le tableau le montre : le 1er, le 10 et le 23, des ventes gagnantes étaient la troisième (ou plus) en 60 minutes. L'idée reste utilisable comme proposition à tester, une fois le fait corrigé.
 - **Sources** : PRATIQUE-T4-6 (lu : Page ouverte par consigne).
 
-#### N121 — AUS200 : achat le jour de l'inflation australienne après une baisse du S&P
+#### N121 — fiche retirée (D134)
 
-- **Bloc et famille** : D, règles à peu de trades par jour ; calendrier, annonces. Référence de recherche : pratique-t5-2.
-- **Situation (achat et vente)** : Jour d'inflation australienne, S&P de la veille en baisse d'au moins 1 point, futures de nuit pas plus bas que -30 points. Achat, plutôt après la publication qu'à 10:00, car la première heure est neutre. Sortie à 16:00 dans la source ; 15 à 60 min à mesurer. Vente miroir non donnée.
-- **Heures** : 10:00-16:00 Sydney, surtout après 11:30.
-- **Occasions par jour** : quelques-unes par an.
-- **Ce que la source annonce** : AUS200, oct. 2021 à juin 2026, 14 séances, sans frais ni hors échantillon. 13 finissent au-dessus de l'ouverture de 10:00 ; +39 points en moyenne, médiane +41,5 ; 8 gagnent au moins 40. L'exception perd 33. Première heure : 7 hausses, 6 baisses, 1 nulle.
-- **Comment le mesurer** : Entrées à 10:00, 11:00 et juste après la publication (vers 11:30 Sydney, à vérifier). Sorties 15, 30, 60 min et 16:00. Témoin : autres jours après une petite baisse du S&P.
-- **Données** : ticks de l'indice, calendrier daté.
-- **Variables pour l'IA** : jour_CPI_Australie ; rendement S&P veille ; écart des futures de nuit.
-- **Limites** : 14 cas ; l'entrée après publication est une déduction.
-- **Contrôle** : Billet entier lu mot à mot (daté du 30 sept. 2026). Tous les chiffres et les trois filtres concordent. Passage exact : « The ASX finished above the 10am open in 13 of 14, averaging +39 points (median +41.5); the exception finished 33 points lower. » Première heure : « 7 up, 6 down, 1 flat ». Les frais et le hors échantillon ne sont pas mentionnés dans le billet. Réserves : (1) le billet mesure seulement de l'ouverture de 10:00 à la clôture de 16:00 ; l'entrée après la publication et la sortie à 15-60 min sont des ajouts du chercheur, non testés par la source, qui ne donne pas non plus l'heure de publication ; (2) 14 cas seulement, choisis par trois filtres ; l'auteur dit que ce n'est pas une prévision ; (3) l'auteur est le fondateur de la plateforme de données utilisée et déclare un intérêt commercial ; (4) à ajouter : les 14 séances sont toutes passées au-dessus de l'ouverture à un moment (plus haut médian +48 points).
-- **Sources** : PRATIQUE-T5-1 (lu : Billet entier, par extraction détaillée (texte mot à mot non vu)).
+Retirée : la seule source de cette fiche est sur un site dont le fichier robots.txt refuse les robots de lecture. Source : PRATIQUE-T5-1.
 
 ### Angle : Tri des trades par IA
 
@@ -7070,7 +6890,7 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 
 ### Liste complète des échecs, par angle
 
-940 constats pour les tours 1 à 6. Un même échec peut revenir sous deux angles : ce nombre n'est donc pas un nombre d'échecs distincts. Chaque ligne finit par ses sources.
+928 constats pour les tours 1 à 6 : 940 numéros, dont 12 retirés (D134). Un même échec peut revenir sous deux angles : ce nombre n'est donc pas un nombre d'échecs distincts. Chaque ligne finit par ses sources.
 
 
 #### Ouvertures, fermetures et gaps
@@ -7108,14 +6928,14 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 31. JP225, suivre le sens du jour dans la nuit : 71 % des nuits s'étendent vers le haut après un jour haussier, mais 613 jours donnent -0,6 yen par trade après 10 yens de coût (achats +18,2, ventes -19,1). Règle écrite avant le test. [OUVERTURES-T3-21]
 32. JP225, dernière heure de nuit contre ouverture de 8:45 : même sens 49,2 %, sens inverse 50,8 %. Rien à prendre. [OUVERTURES-T3-23]
 33. GER40, contrer l'enchère de clôture de 17:30 : +1,15 point brut au mieux, coût 1,2 point, 0 version sur 4 retenue. [OUVERTURES-T3-28]
-34. AUS200 après une hausse mondiale : 42 jours, +50,2 points depuis la veille mais -2,1 points de 10:00 à 16:00. Le mouvement est déjà dans l'ouverture. [OUVERTURES-T3-10]
-35. US500 après un S&P fort et un premier quart d'heure faible à Sydney : 29 cas, moyenne -4,3 points mais médiane +14. Le côté vente n'est pas soutenu. [OUVERTURES-T3-11]
+34. retiré (D134) [OUVERTURES-T3-10]
+35. retiré (D134) [OUVERTURES-T3-11]
 36. HK50, grille en séance du soir : test sur données simulées, environ 150 trades, environ -5 points par trade après frais. [OUVERTURES-T3-26]
 37. UK100 après 16:30 en suivant le retard de cotation sur le Dow : plus de 90 % de réussite dit sans preuve, écart de 4 points. C'est de l'arbitrage de retard, à ne pas utiliser. [OUVERTURES-T3-25]
 38. Nikkei, nuit vers jour : pente 0,072, R² 0,005. Piège de données : la séance de nuit datée D précède le jour D ; une variable de l'auteur mesurait en fait l'inverse du jour. [OUVERTURES-T3-27]
 39. Nikkei moins TOPIX, contrer le jour dans la nuit : R² de 0,0084 à 0,025, frais non cités, méthode abandonnée. TOPIX hors de la liste. [OUVERTURES-T3-29]
 40. JP225 CFD 2011-2026 : achats de l'ouverture à la clôture du jour tous perdants ; achats de la clôture à l'ouverture suivante tous gagnants, facteur environ 1,1. C'est la dérive de nuit déjà connue. [OUVERTURES-T3-32]
-41. Depuis la réforme de Sydney du 23/06/2025, le premier quart d'heure donne le sens du jour dans 56 % des cas (13,9 points de moins qu'avant) et une forte première heure casse son extrême dans 78 % des cas contre 88 %. Les règles d'ouverture AUS200 plus anciennes sont affaiblies. [OUVERTURES-T3-2]
+41. retiré (D134) [OUVERTURES-T3-2]
 42. Jouer le retournement de l'ouverture du soir après la pause qui suit la clôture : futures TAIEX, 2001-2026, 6 points l'aller-retour. 0 réglage gagnant sur 48, meilleur facteur de profit 0,79. [OUVERTURES-T4-6]
 43. Suivre l'élan des 30 à 90 premières minutes de la séance du soir : 216 réglages, tous perdants, meilleur facteur de profit 0,64. Pourtant la corrélation avec la nuit entière va de 0,22 à 0,34. Un lien statistique n'est pas un trade. [OUVERTURES-T4-6]
 44. Cassure entre 22:00 et 01:00 (heure de Taipei) : facteur de profit 0,758. Suivi d'élan en pleine nuit : 0 réglage gagnant sur 81. Profil de volume du soir : 0 sur 72. [OUVERTURES-T4-6]
@@ -7481,12 +7301,12 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 389. Régimes de hausse : accélération d'une hausse calme, +38,5 pb nets en 10 jours contre +36,9 un jour au hasard. Cassure d'un canal montant au record : -0,18 R net (32 trades). [SAISONNALITE_REGIMES-T5-28 ; SAISONNALITE_REGIMES-T5-12]
 390. Scalping ES et NQ : 941 conditions simples (heure, VWAP, RSI, place dans le jour…), aucune ne survit après frais. Une stratégie passe de +3,3 ticks sur bougies d'une minute à -0,9 sur ticks réels. [SAISONNALITE_REGIMES-T5-29]
 391. Stocks de pétrole : suivre les 5 premières minutes sur WTI perd environ 2,6 à 2,9 pb avant frais. Pétrole, pas indice. [SAISONNALITE_REGIMES-T5-13]
-392. Pas d'habitude générale des secondes rondes sur futures d'indices : à midi, les secondes finissant par zéro bougent 1,1 à 1,2 fois leurs voisines, contre 1,9 à 2,5 fois de 15:50:30 à 15:54:59. La source ne mesure pas les quarts d'heure de toute la journée. [SAISONNALITE_REGIMES-T6-1]
-393. US30 à 15:55:00 contre la tendance du jour : 61 % sur un an (YM), mais 53 % sur près de sept ans. NQ, ES et RTY : 51 à 54 % sur un an, proche du hasard. [SAISONNALITE_REGIMES-T6-1]
-394. Dernier quart d'heure à contresens d'une grosse journée : 51 % NQ et RTY, 54 % ES, 57 % YM. À contresens du mois en fin de mois : 47 à 53 %. Rien d'exploitable montré. [SAISONNALITE_REGIMES-T6-1]
-395. Acheter l'heure la plus forte perd avant frais (ES -2,38, NQ -19,68 points sur l'heure suivante). Attendre 25 % de repli ne sauve rien : -1,39 et -14,51 sur les ordres remplis, alors que les signaux jamais remplis gagnaient +3,18 et +22,85 (sélection adverse). 47 séances. [SAISONNALITE_REGIMES-T6-3]
-396. Jour de semaine seul sur Nikkei 225 mini : aucune tactique retenue par l'auteur ; la nuit du mardi était négative en 2015-18. [SAISONNALITE_REGIMES-T6-4]
-397. L'affirmation « premier extrême après annonce retourné plus de 55 % du temps sur ES » est donnée sans étude nommée, ni période, ni définition. Les chiffres par jour (jeudi 66 %) viennent de 50 semaines anciennes. Inutilisable comme preuve. [SAISONNALITE_REGIMES-T6-5]
+392. retiré (D134) [SAISONNALITE_REGIMES-T6-1]
+393. retiré (D134) [SAISONNALITE_REGIMES-T6-1]
+394. retiré (D134) [SAISONNALITE_REGIMES-T6-1]
+395. retiré (D134) [SAISONNALITE_REGIMES-T6-3]
+396. retiré (D134) [SAISONNALITE_REGIMES-T6-4]
+397. retiré (D134) [SAISONNALITE_REGIMES-T6-5]
 
 #### Pratique des traders et exécution
 
@@ -7547,9 +7367,9 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 452. Ancienne résistance devenue support, en 1 heure (août 2025 à juin 2026, coût 6 points de base) : 10 marchés sur 11 perdent. S&P 318 trades, -7,42 points de base, facteur 0,63. Seul le Nasdaq est positif : 312 trades, +3,91, facteur 1,18, moins que l'achat simple. [PRATIQUE-T5-19]
 453. Journal réel déclaré UK100, actions et S&P : sur les pages qui séparent les durées, trades dans la journée +4 179 points de base, positions de plusieurs jours -11 328. Les gros trous (-6,2 %, -7,75 %, -12,03 % du compte en une semaine) viennent surtout des positions gardées. Relevé non vérifié. [PRATIQUE-T5-17]
 454. Même journal, 103 semaines relevées : +64 564 points de base à la vente et +1 313 à l'achat. Sans mars-août 2020, il reste +4 329 à la vente et +3 846 à l'achat sur 87 semaines. Le gain vendeur est surtout un krach. [PRATIQUE-T5-17]
-455. Une étude à 9 clôtures en hausse sur 11 a été démentie dès son application en direct, le 23 octobre 2026 : S&P à -43 points. L'auteur le dit lui-même. [PRATIQUE-T5-11]
-456. Régime de gamma sur 185 séances : il ne donne pas le sens (47 % de suite sur AUS200) et n'ajoute rien sur le FTSE une fois l'amplitude récente connue. [PRATIQUE-T5-18]
-457. Lendemain de Fed : 7 cas sur 7 en hausse de 18:00 New York à 12:00 Londres. Le projet a déjà un échantillon bien plus grand (121 cas) où le contre-pied du lendemain de Fed ne marche que 45 % du temps. Les 7 cas ne prouvent rien. [PRATIQUE-T5-6]
+455. retiré (D134) [PRATIQUE-T5-11]
+456. retiré (D134) [PRATIQUE-T5-18]
+457. retiré (D134) [PRATIQUE-T5-6]
 458. Réussir l'épreuve d'une société de financement ne prouve pas un talent : la taille seule donne environ 0,40 de chance sans aucun avantage. Résumé seul lu. [PRATIQUE-T5-20]
 459. CAC 40 en bougies de 10 s, objectif 5 points, stop 38 : l'auteur dit que sur environ 8 mois « il ne donne pas de bons résultats ». Longues listes d'heures interdites. Seuil de réussite d'environ 88 % (calcul fait ici). [PRATIQUE-T6-11]
 460. UK100 15 min, repli dans la tendance (MACD + Supertrend) : pertes régulières, montant non dit. Selon un modérateur, inverser les signaux ne rend jamais gagnante une stratégie perdante. [PRATIQUE-T6-14]
@@ -8529,7 +8349,7 @@ Angle ouvert au tour 20 : renfort, reprise après un stop, retournement, ordre m
 1349. Coût du soir même avec le future ouvert : au barème IG, le spread après la clôture du comptant vaut environ 1,5 à 2 fois celui de la journée (Pays-Bas, Espagne, Allemagne, France, FTSE). Hors heures du future, IG dit coter selon sa propre vue, parfois influencée par ses clients, sans repère externe. Ce n'est pas une mesure Fusion. [FABRICATION_PRIX-T13-1]
 1350. Coût juste après la clôture de New York (chez IG, pas Fusion). CFD cash à 16:15-16:30 et 17:00-18:00 : US500 1,5 point contre 0,4 en séance ; Tech 100 5 contre 1 ; Wall Street 9,8 contre 2,4. En version MT4 l'écart est plus faible à 17:00-18:00 : 0,9 ; 3 ; 9,8. Un scalp après la clôture doit être jugé avec ce spread. Colonnes aplaties à la lecture : appariement à vérifier. [FABRICATION_PRIX-T16-1 ; FABRICATION_PRIX-T16-2]
 1351. Japon 225 chez IG : hors des tranches principales le spread passe à 30 points contre 7 en tranche normale (15 aux bords, heure de Singapour). Courtier différent de Fusion : ordre de grandeur seulement. [FABRICATION_PRIX-T16-1 ; FABRICATION_PRIX-T16-2]
-1352. AUS200 cash : les jours de détachement, IG retire le dividende du prix dès 16:00 Sydney la veille. Une « nuit de baisse » ou un gap (N011, N012, N152) peut donc être en partie mécanique. L'heure chez Fusion n'est pas connue : à chercher dans les ticks. Précise le garde-fou déjà acquis sur les marches de dividende. [FABRICATION_PRIX-T16-3]
+1352. AUS200 cash : les jours de détachement, IG retire le dividende du prix dès 16:00 Sydney la veille. Un gap (N152) peut donc être en partie mécanique. L'heure chez Fusion n'est pas connue : à chercher dans les ticks. Précise le garde-fou déjà acquis sur les marches de dividende. [FABRICATION_PRIX-T16-3]
 1353. GER40, dépôt personnel (Dukascopy, barres 1 min, fin 2024 à fin 2026) : le retournement de la fenêtre asiatique donne +0,148R à +0,028R selon les coûts, mais 53 cas hors échantillon et 92 % du gain sur 5 trades ; la cassure d'ouverture perd après coûts (PF 0,16, 126 trades). Preuve faible. [FABRICATION_PRIX-T16-14]
 
 #### Marché calme aux heures creuses
@@ -8780,7 +8600,7 @@ Chaque fiche a sa propre liste de variables. Voici le regroupement utile. Toutes
 **Heure et calendrier**
 
 4. Tranche horaire croisée avec le signe de l'heure finie (N071).
-5. Jours de Fed, BCE, Banque du Japon, CPI, emploi, adjudication, révision d'indice, expiration (N099, N108, N166, N095, N158, N001, N131).
+5. Jours de Fed, BCE, Banque du Japon, CPI, emploi, adjudication, révision d'indice, expiration (N099, échec 1477, N166, N095, N158, N001, N131).
 6. Époque du marché : avant ou après le début de la cotation de nuit des actions américaines (N194).
 
 **Forme du mouvement**
@@ -8958,12 +8778,12 @@ Quinze idées ne sont pas des fiches. Treize sont des variantes, une était conn
 
 ### Idée non gardée, faute de citation vérifiée
 
-- **AUS200 : acheter le retour 30 points sous l'ouverture après un départ en hausse** (référence pratique-t3-5, source PRATIQUE-T3-3). Le second lecteur n'a pas rouvert la page, car le site refuse les robots d'IA. Ses chiffres ne sont pas repris ici. Une personne peut relire la page à la main.
+- retiré (D134) [PRATIQUE-T3-3]. Le second lecteur n'avait pas rouvert la page, car le site refuse les robots.
 
 ### Citations corrigées ou précisées au contrôle
 
-- 45 fiches avaient une erreur dans les faits annoncés. Le texte corrigé est dans la fiche : N005, N011, N014, N016, N018, N023, N033, N040, N043, N045, N046, N048, N051, N053, N056, N060, N062, N068, N073, N080, N081, N083, N092, N097, N107, N109, N112, N117, N120, N128, N130, N133, N136, N142, N143, N147, N151, N157, N178, N187, N194, N196, N197, N209, N213.
-- 12 fiches étaient justes, avec une précision à ajouter : N003, N013, N035, N085, N103, N105, N114, N149, N158, N169, N171, N172.
+- 40 fiches avaient une erreur dans les faits annoncés (45 avec les fiches retirées). Le texte corrigé est dans la fiche : N005, N033, N040, N043, N045, N046, N048, N051, N053, N056, N060, N062, N068, N073, N080, N081, N083, N092, N097, N107, N109, N112, N117, N120, N128, N130, N133, N136, N142, N143, N147, N151, N157, N178, N187, N194, N196, N197, N209, N213.
+- 11 fiches étaient justes, avec une précision à ajouter (12 avec les fiches retirées) : N003, N035, N085, N103, N105, N114, N149, N158, N169, N171, N172.
 - 5 fiches ne s'appuient que sur des résumés : N049, N061, N085, N210, N211. À traiter comme des pistes très faibles.
 
 **Tours 7 à 18.** Les 37 idées gardées ont toutes eu leur source rouverte.
@@ -8982,11 +8802,19 @@ Quinze idées ne sont pas des fiches. Treize sont des variantes, une était conn
 
 ### Site qui refuse les robots
 
-Le site sywbdt.substack.com refuse les robots d'IA dans son fichier robots.txt. Un chercheur l'a constaté au tour 3 et s'est arrêté. D'autres chercheurs avaient lu ou ont lu ensuite des pages du même site : 52 lectures au total. 17 fiches en dépendent : N011, N012, N013, N014, N016, N017, N018, N021, N022, N023, N024, N025, N026, N027, N029, N050, N121. Ne pas y retourner avec un outil automatique. Le propriétaire doit décider s'il garde ces fiches.
+Le site sywbdt.substack.com refuse les robots de lecture dans son fichier robots.txt. Un chercheur l'a constaté au tour 3 et s'est arrêté. D'autres chercheurs avaient lu ou ont lu ensuite des pages du même site : 52 lectures aux tours 1 à 6, puis deux aux tours 16 et 17 (FABRICATION_PRIX-T16-13 et OUVERTURES-T17-10), alors que la consigne de ne pas y aller était déjà écrite. Cela fait 54 lectures. Aux tours 19 à 23, aucune page n'en a été ouverte, d'après les notes des chercheurs.
 
-**Tours 16 et 17** : deux chercheurs ont encore ouvert une page de ce site (FABRICATION_PRIX-T16-13 et OUVERTURES-T17-10), alors que la consigne ci-dessus était déjà écrite. Aucune des fiches N220 à N256 n'en dépend. Cela fait 54 lectures au total.
+**Ce qui a été fait (décision D134).** Un refus s'obéit, il ne se contourne pas. Tout ce que ces pages avaient appris au projet est retiré de ce fichier :
 
-**Tours 19 à 23** : la consigne interdisait ce site. Aucune page n'en a été ouverte, d'après les notes des chercheurs.
+- 17 fiches : N011, N012, N013, N014, N016, N017, N018, N021, N022, N023, N024, N025, N026, N027, N029, N050, N121 ;
+- 6 échecs : 34, 35, 41, 455, 456, 457 ;
+- l'idée non gardée de cette section, une phrase de la section 2 et les notes de lecture qui citaient ces pages.
+
+N108, sa source et quatre autres sources sont retirées aussi, pour une autre raison (section 7, première passe). Avec elles partent 6 échecs : 392 à 397.
+
+Les adresses restent dans la table des sources, avec la mention « retirée (D134) » : une personne peut lire ces pages elle-même (`docs/A_FAIRE_PAR_MOI.md`, point 8). Ne pas y retourner avec un outil automatique. L'historique git garde les anciennes versions de ce fichier : il n'est pas réécrit.
+
+**note.com, à ne pas confondre.** Le chef de projet a lu le fichier robots.txt de note.com le 2026-12-22. Il interdit `/api/*` à tous les robots, mais pas les pages d'articles (`/<auteur>/n/<article>`). Les sources d'articles note.com restent donc, sauf SAISONNALITE_REGIMES-T6-4, retirée avec les autres sources du message de limite. Les trois listes `/api/` demandées au tour 19 ne sont citées nulle part.
 
 ### Sources vues seulement dans un extrait de moteur de recherche
 
@@ -9003,7 +8831,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 
 ### Sources non lues ou lues trop peu, par angle
 
-1319 notes des chercheurs, dont 506 des tours 7 à 18 et 120 des tours 19 à 23. Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
+1308 notes des chercheurs, dont 505 des tours 7 à 18 et 120 des tours 19 à 23 (1319 avec les 11 notes retirées, D134). Les chiffres cités ici ne sont pas vérifiés et ne doivent pas servir.
 
 
 #### Ouvertures, fermetures et gaps
@@ -9032,8 +8860,8 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 2 : arXiv 2607.03669, 2610.06948, 2612.08094 : non ouverts.
 - Tour 2 : SQ週の法則 辞典 et note kei22 : payants.
 - Tour 2 : pinescriptforge.com : écarté, chiffres incohérents.
-- Tour 3 : David Martin, règles n° 1, 2, 5, 15, 20, 22 et 58 : payantes (la n° 2, sur l'après-clôture de Sydney, visait juste le manque).
-- Tour 3 : David Martin, notes de décembre 2026 : titres seulement.
+- Tour 3 : retiré (D134).
+- Tour 3 : retiré (D134).
 - Tour 3 : まるこ, parties payantes ; note kei22 payante.
 - Tour 3 : Fil « Trading The SPI », autres pages que la 143 : non ouvertes.
 - Tour 3 : Journal DAX de NexusFi (fil 56653) : non ouvert.
@@ -9049,11 +8877,11 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 4 : Sohn et Zhang, CSI 300 : repéré, pas ouvert.
 - Tour 4 : Durham, https://durham-repository.worktribe.com/OutputFile/1402814 : repéré, pas ouvert.
 - Tour 4 : NexusFi, guide DAX, et orderflowfutures.com, journée du DAX : extraits seuls.
-- Tour 5 : D. Martin, notes payantes ou coupées : « S&P sold off in Asia », « US rockets from open », « gapped down and stayed heavy », « S&P Gaps Down Big », « Day Two After a Strong Globex First Hour », « After the RBA », « Updated: S&P Drops 100+ », notes du 7 au 21 décembre 2026, séances du soir de février 2026.
+- Tour 5 : retiré (D134).
 - Tour 5 : HKEX, bilan de la séance du soir ; Sohn et Zhang 2017 ; Durham 1402814 : repérés aux tours précédents, toujours pas ouverts.
 - Tour 5 : arXiv 2612.34649 : résumé et début seulement, porte sur yen, euro et or.
 - Tour 5 : Unger Academy, sommaire du blog : page vide.
-- Tour 6 : David Martin, articles payants (RBA Tuesday the last ten minutes ; The S&P sold off in Asia ; What happens when the S&P gaps ; PPI days ; autres) : abonnement.
+- Tour 6 : retiré (D134).
 - Tour 6 : Code et seuils des fiches BacktestStudio : inscription demandée.
 - Tour 6 : Bilan de la séance du soir de la bourse de Hong Kong, Sohn et Zhang 2017, thèse de Durham 1402814 : non ouverts.
 - Tour 6 : Yao et Chan, retournement après 16:00 à Hong Kong : extraits de recherche seulement, déjà connus.
@@ -9246,14 +9074,14 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 2 : Délèze, thèse, https://hdl.handle.net/10138/135742 : repérée, non ouverte.
 - Tour 2 : arXiv 2603.05862, 2602.18912, 2610.31141 : repérés, non ouverts.
 - Tour 2 : Diaw 2009, thèse sur le CAC 40 : résumé seul, hors sujet.
-- Tour 3 : Bulletins, vidéos et notes payants de David Martin (AUS200 #5, #20, #58 ; UK100 #15 ; notes 14 à 20) : abonnement.
-- Tour 3 : Bulletins « The ASX Opening Test After an S&P Rally » et « The First Hour After a Strong ASX Day » : titres vus, textes non trouvés.
+- Tour 3 : retiré (D134).
+- Tour 3 : retiré (D134).
 - Tour 3 : Message d'origine de Trade2Win sur les heures de retournement du FTSE (60 à 80 % selon un membre) : introuvable.
 - Tour 3 : SPI ASX Daytrading Statistics 2024 (Chart Spots) : payant.
 - Tour 3 : HSI VWAP Deviation Backtest (pinescriptforge) : extrait seul, chiffres incohérents dans la page.
 - Tour 3 : Thèse de l'Université du Minho sur le FTSE (5 680 règles M5) : extrait seul.
 - Tour 3 : Pages chinoises CSDN et ptradeai : extraits seuls, pas de test intrajournalier crédible.
-- Tour 3 : Tableur joint à AUS200 Edge #29, images des fils ProRealCode et Forex Factory : non ouverts.
+- Tour 3 : Images des fils ProRealCode et Forex Factory : non ouvertes.
 - Tour 4 : nexusfi, « fade DAX spikes » (accès refusé, 403).
 - Tour 4 : Page DOAJ de l'article de Caporale et Plastun (403 ; version ouverte de l'université lue à la place).
 - Tour 4 : Étude NQ Stats d'origine sur l'ouverture de 08:00 (non trouvée par la recherche).
@@ -9272,7 +9100,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 5 : Krüger : RSI(2) sur 15 marchés, jours de plus haut, bougies de référence : reçus, non lus ; PDF en allemand non ouverts.
 - Tour 5 : edgelabtrading.com (turtle soup, RSI) et trois pages edgeful : reçues, non lues.
 - Tour 5 : Sources sur SPI 200, KOSPI, TAIEX, Nifty et FDAX en allemand : recherches refusées, quota commun épuisé.
-- Tour 6 : sywbdt, trois billets de décembre 2026 : début seul, la suite est payante.
+- Tour 6 : retiré (D134).
 - Tour 6 : algomatictrading, retour à la moyenne FTSE 100 : la page lue ne donne pas les règles, elles sont derrière un autre lien.
 - Tour 6 : Kim S. W., KOSPI 200, JAKO202204859071788 et JAKO201922441756714 : résumés seuls ; demandent le carnet ou des flux.
 - Tour 6 : arXiv 2508.06788 : non lu ici.
@@ -9292,7 +9120,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 9 : Définitions de « Extended 2ATR Fade » et « 3Bar Exhaust Fade » non trouvées.
 - Tour 9 : mql5, pages 2 et suivantes des listes d'articles.
 - Tour 10 : Toute recherche par mots : budget web du tour épuisé, non contourné.
-- Tour 10 : sywbdt.substack.com, épisodes payants (AUS200 n° 2, 5, 20 ; UK100 n° 15) : titres et conditions seulement, aucun contournement.
+- Tour 10 : retiré (D134).
 - Tour 10 : tick-stream.xyz/blog et fondeoreal.com/en/lab : pas de réponse.
 - Tour 10 : Réglages de la règle « VWAP stretch fade » de Thinridge : non publiés sur les pages ouvertes ; https://thinridge.io/search-10 répond 404 ; page d'archive non consultée.
 - Tour 16 : Tse 1999, Market microstructure of FT-SE 100 index futures (Journal of Futures Markets) : pas de texte libre vu ; extrait de moteur seulement.
@@ -9526,7 +9354,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 6 : AUT, FOMC et futures VIX : résumé seulement.
 - Tour 6 : Rosa, Fedspeak (IJCB) et When the Fed Sneezes (infi.70024) : extrait ou résumé seulement.
 - Tour 6 : Baltussen et al., texte complet (intramom.pdf) : extrait seulement.
-- Tour 6 : compass_5555, 検証003-1 : fin réservée aux membres.
+- Tour 6 : retiré (D134).
 - Tour 6 : arXiv 2611.09286, 2410.20214, 2610.32300 : titre ou résumé seulement.
 - Tour 7 : redalyc.org 96917636004 et 96917645006 (IBEX) : accès refusé (403).
 - Tour 7 : Thèse de M. Moreno García (ebuah.uah.es) : 403.
@@ -9578,7 +9406,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 2 : Oliván Fuertes 2021, Ibex et DAX sur deux jours : notice seule.
 - Tour 2 : gloom.sh (cartes CBBC, payant) et shoot-down.site (cartes de fin de journée) : extrait seulement, à vérifier pour tester les idées HK50.
 - Tour 2 : instrumentledger.com : texte produit par machine et non relu, écarté.
-- Tour 3 : Épisodes payants de D. Martin (fiches 1, 5, 15, 20, 58) : accès payant.
+- Tour 3 : retiré (D134).
 - Tour 3 : Autres billets de D. Martin (nov.-déc. 2026) : robots.txt refuse les robots d'IA, lecture arrêtée.
 - Tour 3 : Patreon ChingTrading (dollar/yuan et HSI) : règle et code non lisibles.
 - Tour 3 : easytrader HSI et tradealgo.blogspot HSI 2015 : résultats en images ou extrait trop court.
@@ -9593,7 +9421,7 @@ Aux tours 7 à 18, deux textes n'ont été vus que par une synthèse automatique
 - Tour 4 : 225daytrader.jp, règles de la méthode : dans une lettre par courriel, pas d'inscription faite.
 - Tour 4 : elitetrader.com SPI 200, page 2 : non ouverte.
 - Tour 4 : Kagels Trading, livre électronique Daytrading : non ouvert.
-- Tour 5 : Fiches payantes de David Martin (#1, 2, 5, 15, 20, 22, 53, 81, 86, 93 et la fin de la 58) et plusieurs billets coupés : abonnement requis. Seules les conditions du titre sont visibles.
+- Tour 5 : retiré (D134).
 - Tour 5 : trade2win.com, Anyone scalping the FTSE Futures, pages 20 et 100 : refus 403.
 - Tour 5 : ProRealCode, CAC40 Trend Following on 10-sec Timeframe : adresse introuvable (404) ; CAC 40 Spread Strategy 3 min : adresse non donnée.
 - Tour 5 : Journal Mo06 : 42 pages sur 57 non ouvertes à ce tour (la 35 avait été lue au tour 3).
@@ -10427,6 +10255,8 @@ La recherche a eu trois temps : tours 1 à 6, tours 7 à 18, puis une reprise, t
 
 « Sources notées » compte chaque lecture notée par un chercheur. Une même adresse peut donc revenir.
 
+**Retrait après coup (D134).** Les tableaux de cette section disent ce que la recherche a fait. Ils ne sont pas changés. Ensuite, 18 des 219 fiches de la première passe ont été retirées : 8 du tour 3, 9 du tour 5 et 1 du tour 6. Il reste donc 201 + 37 + 2 = **240 fiches**. 59 des lectures notées ne servent plus.
+
 ### Première passe, tours 1 à 6
 
 | Tour | Angles | Idées proposées | Jugées nouvelles | Gardées | Sources notées |
@@ -10464,7 +10294,7 @@ Idées gardées par angle et par tour (« – » : angle pas encore ouvert) :
 - **Critère d'arrêt** : le plafond de 6 tours. Au tour 6, les seize angles comptaient encore comme actifs, même si le nombre d'idées nouvelles baissait : 57 au tour 3, 34, 35, puis 18.
 - **Quatre angles ajoutés au tour 3** après une relecture critique : heures creuses, nouvelles imprévues, foule des particuliers, motifs trouvés par la machine.
 - **Moteurs de recherche coupés** : à partir du tour 4 surtout, un moteur n'avait plus de crédits et la limite commune de 200 recherches web a été atteinte. Plusieurs angles n'ont pas fait les douze requêtes demandées aux tours 4, 5 et 6. La suite s'est faite dans une base d'articles et dans les sommaires de sites déjà connus.
-- **Écart à signaler** : au tour 6, le chercheur de l'angle « heures, calendrier » a continué avec un autre moteur alors que le message de limite demandait de ne pas le faire. Ses cinq sources (SAISONNALITE_REGIMES-T6-1 à T6-5) viennent de là. Une seule fiche gardée en dépend : N108. Au propriétaire de décider s'il la garde.
+- **Écart signalé, et ce qui a été fait** : au tour 6, le chercheur de l'angle « heures, calendrier » a continué avec un autre moteur alors que le message de limite demandait de ne pas le faire. Ses cinq sources (SAISONNALITE_REGIMES-T6-1 à T6-5) viennent de là. Elles sont retirées, avec la fiche qui en dépendait, N108, et les échecs 392 à 397 (décision D134). La page de SAISONNALITE_REGIMES-T6-1 avait déjà été lue au tour 1 par deux autres angles, sans rapport avec ce message de limite : ces deux lectures restent permises, avec les échecs 532, 538 et 668 qui les citent.
 
 ### Seconde passe, tours 7 à 18
 
@@ -10559,12 +10389,12 @@ Idées gardées par angle et par tour (« – » : angle sans chercheur à ce to
 - **Limite 1 : les deux tours vides étaient petits.** Le tour 22 n'avait que deux angles, le tour 23 un seul. Ils ne disent rien des vingt-quatre autres.
 - **Limite 2 : quatorze angles n'ont pas été repris.** Parmi eux, sept ont cherché pour la dernière fois au tour 13 ou avant, quand la recherche web était coupée ou presque : pratique des traders, options et échéances, autres marchés, réfutations, nouvelles imprévues, foule des particuliers, tri des trades par IA (ce dernier depuis le tour 6). Leur fermeture est donc la moins solide.
 - **Limite 3 : beaucoup de lectures passent par un outil qui résume la page.** Un détail a pu manquer.
-- **À signaler** : au tour 19, un chercheur a demandé trois listes de note.com avant de voir que le fichier robots.txt du site l'interdit. Il s'est arrêté et n'en cite rien. Plusieurs accès refusés (erreur 403) ont été notés et laissés, d'après les notes.
+- **À signaler** : au tour 19, un chercheur a demandé trois listes de note.com avant de voir que le fichier robots.txt du site l'interdit. Il s'est arrêté et n'en cite rien. Vérifié par le chef de projet le 2026-12-22 : ce fichier interdit `/api/*` à tous les robots, mais pas les pages d'articles. Les sources d'articles note.com restent donc. Plusieurs accès refusés (erreur 403) ont été notés et laissés, d'après les notes.
 - **La qualité reste faible.** N257 repose sur un seul jour d'un indice hors de notre liste. N258 repose sur un essai non significatif, qui perd encore.
 
 ### Ce qu'il faut en retenir
 
-- **La recherche s'est arrêtée parce qu'elle ne rapportait presque plus rien** : 219 idées gardées en six tours, 37 en douze, puis 2 en cinq. « Rien trouvé » ne prouve pas que rien n'existe.
+- **La recherche s'est arrêtée parce qu'elle ne rapportait presque plus rien** : 219 idées gardées en six tours (201 après le retrait D134), 37 en douze, puis 2 en cinq. « Rien trouvé » ne prouve pas que rien n'existe.
 - **Épuisée au sens de la règle, pas au sens absolu.** Le rendement est devenu très faible avec ces outils et ces angles. Les angles non repris restent un doute.
-- **Beaucoup d'idées par rapport aux preuves** : 258 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
+- **Beaucoup d'idées par rapport aux preuves** : 240 idées testées ensemble donneront des gagnants par hasard. Il faut compter tous les essais et garder une réserve de données jamais vue.
 - **La suite utile est la mesure** : le midi européen, la soirée du GER40, l'heure après la clôture et les indices peu couverts se rempliront plus sûrement sur les ticks du courtier. Si l'on cherche encore un jour, commencer par les sept angles de la limite 2.

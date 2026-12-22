@@ -51,7 +51,7 @@ Règles de fréquence, de gain et de coût, et exceptions voulues : section 2 de
 | Pas de devises (surtout le dollar-yen) | N150, N166, N172, N203, N204 |
 | Pas d'indice de volatilité | N153, N161, N162, N163 |
 | Pas d'obligations | N155, N156, N157 |
-| Pas de cryptomonnaies, d'or ni de pétrole | N026, N151, N198 |
+| Pas de cryptomonnaies, d'or ni de pétrole | N151, N198 |
 | Pas de données d'options | N144, N145 |
 | Pas de carte des barrières CBBC (Hong Kong) | N113 |
 | Pas de ticks de CA60 | N171 |
@@ -108,7 +108,7 @@ Ordre : gain attendu, puis coût, puis étape. Le détail des réglages est dans
 - **Fréquences jugées.** Quand la fiche ne donne aucun chiffre, la fréquence est une estimation « à compter » : le premier comptage sur nos ticks peut déplacer des hypothèses d'un rang.
 - **Noms du socle.** 12 noms cités dans `variables_socle` (`n_haut_sp`, `n_bas_sp`, `n_clot_sp`, `n_haut_jour`, `n_bas_jour`, `n_haut_nuit`, `n_bas_nuit`, `n_haut_seance`, `n_bas_seance`, `n_ouv_seance`, `u15`, `u45`) sont des lignes internes de la table : des prix ou des unités, pas des variables données au modèle. Ils servent à écrire une règle, pas à nourrir un modèle.
 - **SAI-9** (N169) peut être impossible l'hiver : pause de 12:00 à 14:00 à Hong Kong (échec 1347). À vérifier dans MT5.
-- **17 fiches** viennent d'un site qui refuse les robots de lecture, et N108 dépend de sources trouvées après un message de limite. Le propriétaire doit dire s'il les garde.
+- **18 fiches retirées** (décision D134) : 17 d'un site qui refuse les robots de lecture, et N108. Voir « Passe de complément ».
 - **Compte des essais.** 308 hypothèses mesurées ensemble donneront des gagnants par hasard. Tous les réglages essayés se comptent.
 - **Signature des messages de commit.** Ils portent les deux lignes d'attribution que l'outil de travail demande, comme ceux d'avant cette mission. Si le propriétaire n'en veut pas, c'est à lui de le décider pour toute la branche.
 - **Reprise en cours.** À son retour, les sections 7 et 8 de la synthèse, le catalogue et ce rapport sont à compléter.
@@ -136,14 +136,14 @@ Le script ne juge pas le sens des phrases. Une règle mal résumée ne se voit q
 
 | Défaut | Suite | Ce qui a été fait |
 |---|---|---|
-| V1-1 | repris | EXT-22 : cible 45 de la version (a) ; (b) = ANN-8, (c) sans hypothèse, faute de bitcoin |
-| V1-2 | repris | ANN-7 : médianes comptées de clôture à clôture ; moyenne rouge positive ajoutée |
+| V1-1 | repris | retiré (D134) |
+| V1-2 | repris | retiré (D134) |
 | V1-3 | repris | EXT-21, OUV-15 : type de moyenne non dit, à mesurer |
-| V1-4 | repris | AVR-7 : bornes de l'Asie non données, à fixer |
-| V1-5 | repris | ANN-5 : 10:00 est la seule entrée chiffrée |
+| V1-4 | repris | retiré (D134) |
+| V1-5 | repris | retiré (D134) |
 | V1-6 | repris | Deux variables de gap marquées « primitive existante » |
-| V1-7 | repris | GAP-4, OUV-16 : la vente est une déduction |
-| V1-8 | repris | AVR-8 et N025 : matin de l'Europe ajouté |
+| V1-7 | repris | retiré (D134) |
+| V1-8 | repris | retiré (D134) |
 | V1-9 | repris | GF-12 : titre « baisse de 1 à 2 % » |
 | V2-1 | repris | NIV-25 et N047 : volume absent noté, US30 sans preuve |
 | V2-2 | repris | OUV-17 : le lien n'est plus positif en 2022-2024 |

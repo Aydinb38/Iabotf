@@ -5,7 +5,11 @@
 Controle : chaque fiche du complement (section 3) est rangee ; fiches et hypotheses se citent dans les deux sens ; les noms de variables
 existent dans la table du socle ; listes fermees ; identifiants uniques ; chaque hypothese a sa ligne dans docs/IDEES.md et chaque ligne
 venue du catalogue a son hypothese ; IDEES.md dit la meme chose que le catalogue (ecrire_idees.py n'y changerait rien ; titre, etape, gain
-et cout des lignes existantes) ; gain et cout suivent les regles de rangement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+et cout des lignes existantes) ; gain et cout suivent les regles de rangement.
+
+Format 2 : la cle « retirees » nomme les fiches et les hypotheses retirees par une decision (source non permise). Un identifiant retire ne
+revient nulle part : ni hypothese, ni ligne d'IDEES.md, ni texte du catalogue ; la fiche retiree est vide et marquee ici et dans le
+complement. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
 """
 from __future__ import annotations
 
@@ -43,6 +47,11 @@ DONNEES = ["ticks de l'indice", "second indice", "calendrier daté"]      # ou �
 INDICES = ["tous", "NAS100", "US500", "US30", "GER40", "UK100", "FRA40", "EUSTX50", "AUS200", "JP225", "HK50", "NETH25", "E35", "CHINAH"]
 SANS_TICKS = ["CA60"]                                # indice d'une fiche, mais pas d'une hypothese
 
+DECISION = "D134"
+MARQUE_RETRAIT = f"fiche retirée ({DECISION})"          # titre de la fiche, ici et dans le complement
+RAISON_RETRAIT = f"retirée : source non permise ({DECISION})"
+LIGNE_RETRAIT = f"Lignes retirées ({DECISION}) : "      # sous le tableau d'IDEES.md, ecrite par ecrire_idees.py
+
 CHAMPS_FICHE = {"titre", "bloc", "famille", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees",
                 "testable", "raison_non_testable", "hypotheses"}
 CHAMPS_HYPOTHESE = {"id", "ligne_existante", "etape", "famille", "titre", "regle", "sens", "tranches", "indices", "fiches",
@@ -54,6 +63,21 @@ def fiches_du_complement(texte: str) -> list[str]:
     """Les fiches de la section 3 : un titre « #### N » suivi de trois chiffres."""
     m = re.search(r"^## 3\).*?(?=^## 4\)|\Z)", texte, re.M | re.S)
     return re.findall(r"^#### (N\d{3})\b", m.group(0), re.M) if m else []
+
+
+def textes_du_complement(texte: str) -> dict[str, tuple[str, list[str]]]:
+    """{fiche: (suite de sa ligne de titre, lignes non vides de son texte)}, section 3 seulement."""
+    m = re.search(r"^## 3\).*?(?=^## 4\)|\Z)", texte, re.M | re.S)
+    s = {}
+    for bloc in re.split(r"^(?=#{3,4} )", m.group(0), flags=re.M) if m else []:
+        t = re.match(r"#### (N\d{3})\b *(.*)\n?", bloc)
+        if t:
+            s[t[1]] = (t[2].strip(), [l for l in bloc[t.end():].splitlines() if l.strip() and l.strip() != "---"])
+    return s
+
+
+def ligne_retrait(cat: dict) -> str:
+    return LIGNE_RETRAIT + ", ".join(cat["retirees"]["hypotheses"]) + "."
 
 
 def cellules(ligne: str) -> list[str] | None:
@@ -94,9 +118,26 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
             return False
         return True
 
-    if cat.get("format") != 1:
+    if cat.get("format") != 2:
         faute("format inconnu")
     fiches, hypotheses, variables = cat.get("fiches", {}), cat.get("hypotheses", []), cat.get("variables", [])
+    retirees = cat.get("retirees")
+    if not isinstance(retirees, dict) or set(retirees) != {"decision", "fiches", "hypotheses"} or retirees["decision"] != DECISION:
+        faute(f"cle « retirees » absente ou mal formee (decision {DECISION}, fiches, hypotheses)")
+        retirees = {"decision": DECISION, "fiches": [], "hypotheses": []}
+    f_ret, h_ret = set(retirees["fiches"]), set(retirees["hypotheses"])
+    for champ in ("fiches", "hypotheses"):
+        for i, n in Counter(retirees[champ]).items():
+            if n > 1:
+                faute(f"{i} : nomme {n} fois dans retirees")
+    interdits = re.compile(r"\b(" + "|".join(map(re.escape, sorted(f_ret | h_ret))) + r")\b") if f_ret | h_ret else re.compile(r"(?!)")
+
+    def sans_retiree(ou, objet):
+        for i in sorted(set(interdites_dans(objet)) - {ou}):
+            faute(f"{ou} : cite {i}, qui est retiree")
+
+    def interdites_dans(objet):
+        return interdits.findall(json.dumps(objet, ensure_ascii=False))
 
     # --- fiches du complement
     attendues = fiches_du_complement(complement)
@@ -109,6 +150,22 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         if n not in attendues:
             faute(f"{n} : fiche du catalogue absente du complement")
 
+    # --- fiches retirees
+    marquees = {n for n, (titre, _) in textes_du_complement(complement).items() if "retirée" in titre}
+    for n in sorted(f_ret | marquees | {n for n, f in fiches.items() if "retiree" in f}):
+        titre, texte = textes_du_complement(complement).get(n, ("", []))
+        if n not in f_ret:
+            faute(f"{n} : fiche marquee retiree, absente de la cle « retirees »")
+        if titre != f"— {MARQUE_RETRAIT}":
+            faute(f"{n} : fiche retiree sans la marque « {MARQUE_RETRAIT} » dans le complement")
+        elif len(texte) != 1 or not texte[0].startswith("Retirée : "):
+            faute(f"{n} : fiche retiree qui garde du texte dans le complement (une seule ligne « Retirée : … » permise)")
+        f = fiches.get(n)
+        if f is None:
+            faute(f"{n} : fiche retiree absente du catalogue")
+        elif f.get("retiree") is not True or f.get("titre") != MARQUE_RETRAIT or f.get("raison_non_testable") != RAISON_RETRAIT:
+            faute(f"{n} : identifiant retire reutilise, ou fiche retiree mal marquee dans le catalogue")
+
     # --- hypotheses
     ids = Counter(h.get("id") for h in hypotheses)
     for i, n in ids.items():
@@ -120,6 +177,9 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         if not champs(ou, h, CHAMPS_HYPOTHESE):
             continue
         cite.setdefault(h["id"], set()).update(h["fiches"])
+        if ou in h_ret:
+            faute(f"{ou} : identifiant retire, present dans les hypotheses")
+        sans_retiree(ou, h)
         if not re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", ou):
             faute(f"{ou} : identifiant mal forme")
         for champ in ("titre", "regle", "raison_gain", "raison_cout"):
@@ -156,8 +216,20 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
 
     # --- fiches
     for n, f in fiches.items():
+        if n in f_ret or "retiree" in f:
+            if not champs(n, f, CHAMPS_FICHE | {"retiree"}):
+                continue
+            dans(n, "bloc", f["bloc"], list("ABCDEF"))
+            dans(n, "famille", f["famille"], FAMILLES)
+            if f["testable"] is not False:
+                faute(f"{n} : fiche retiree dite testable")
+            for champ in ("hypotheses", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees"):
+                if f[champ]:
+                    faute(f"{n} : fiche retiree avec un champ rempli ({champ})")
+            continue
         if not champs(n, f, CHAMPS_FICHE):
             continue
+        sans_retiree(n, f)
         dans(n, "bloc", f["bloc"], list("ABCDEF"))
         dans(n, "famille", f["famille"], FAMILLES)
         dans(n, "sens", f["sens"], SENS)
@@ -188,6 +260,9 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
         ou = f"variable {v.get('nom')}"
         if not champs(ou, v, CHAMPS_VARIABLE):
             continue
+        sans_retiree(ou, v)
+        if not v["fiches"]:
+            faute(f"{ou} : aucune fiche")
         if v["dans_la_table"] is not None and v["dans_la_table"] not in PAR_NOM:
             faute(f"{ou} : inconnue de la table du socle ({v['dans_la_table']})")
         for n in v["fiches"]:
@@ -199,6 +274,12 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
     for i, n in Counter(c[0] for c in lignes).items():
         if n > 1:
             faute(f"{i} : {n} lignes dans IDEES.md")
+    for c in lignes:
+        if c[0] in h_ret:
+            faute(f"{c[0]} : identifiant retire, present dans une ligne d'IDEES.md")
+        sans_retiree(c[0], c)
+    if [l for l in idees.splitlines() if l.startswith(LIGNE_RETRAIT)] != ([ligne_retrait({"retirees": retirees})] if h_ret else []):
+        faute("IDEES.md : la ligne « Lignes retirées » ne dit pas la meme chose que le catalogue")
     par_id = {c[0]: c for c in lignes}
     for h in hypotheses:
         c = par_id.get(h.get("id"))
@@ -239,8 +320,11 @@ def verifier(cat: dict, idees: str, complement: str) -> list[str]:
 
 def comptes(cat: dict) -> str:
     fiches, hyp = cat["fiches"], cat["hypotheses"]
-    s = [f"fiches : {len(fiches)}, dont testables {sum(f['testable'] for f in fiches.values())} ; hypotheses : {len(hyp)}, dont lignes "
-         f"existantes {sum(h['ligne_existante'] for h in hyp)} ; variables : {len(cat['variables'])}, dont dans la table "
+    ret = cat["retirees"]
+    s = [f"fiches : {len(fiches)}, dont retirees {len(ret['fiches'])} ({ret['decision']}), testables {sum(f['testable'] for f in fiches.values())} ; "
+         f"hypotheses retirees : {len(ret['hypotheses'])}",
+         f"hypotheses : {len(hyp)}, dont lignes existantes {sum(h['ligne_existante'] for h in hyp)} ; "
+         f"variables : {len(cat['variables'])}, dont dans la table "
          f"{sum(v['dans_la_table'] is not None for v in cat['variables'])}, avec une primitive existante seulement "
          f"{sum(v['dans_la_table'] is None and v['primitive_existante'] for v in cat['variables'])}"]
 
