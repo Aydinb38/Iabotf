@@ -19,7 +19,7 @@ impossible », sauf si la fiche permet une fenêtre qui tient dans ce que M2c di
 hors de portée) ; `labo/portable/variables.py` (la `TABLE`) ; `docs/recherche/catalogue_etape3.json` ;
 `rapports/etape3/preparation/mission_synthese_idees.md` (les règles de vérité : elles valent ici) ; pour chaque hypothèse, ses
 fiches dans la section 3 de `docs/recherche/sources/complement_etape3.md` ; `labo/banc/signaux.py` (règles de l'étape 2) ;
-les décisions D127, D129, D134 à D139 et D141.
+les décisions D127, D129, D134 à D139, D141 et D142.
 
 ## Le but
 

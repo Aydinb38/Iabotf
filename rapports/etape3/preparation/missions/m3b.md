@@ -17,7 +17,7 @@ D124), `outils/stabilite.py`, `outils/reproduire.py`, `outils/rejouer_ticks.py`,
 `outils/scelle.py` (regards sur la zone de contrôle) ; `labo/banc/pieces.py`, les programmes et le rapport du banc B2b
 (fiche du champion, `labo/banc/repetition_porte.py`, lancement d'une porte de plus de deux heures) ; les rapports
 `rapports/etape1/corrections/derniere.md`, `ultime.md` et `limite.md` (changements d'interface) ; les décisions D099, D106,
-D108, D118, D120, D124, D130, D132, D133, D135 à D139, D141.
+D108, D118, D120, D124, D130, D132, D133, D135 à D139, D141, D142.
 
 ## Tes fichiers
 
@@ -38,8 +38,10 @@ quatre familles, deux indices pour la limite atteinte) sont ouverts et fermés p
 moteur : ils n'ont pas besoin des programmes de M3a.
 C'est **toi** qui écris la fabrique de cette copie, dans `occ_essais_pieces.py` (une fonction nommée : M3c la reprendra) ; tu
 ne modifies pas `occ_bac.py`. La fabrique avance par étapes reprenables (une tâche de fond meurt à deux heures), avec des
-chemins relatifs ; la copie, une fois la porte 2 franchie, est **gardée** dans le dossier provisoire et recopiée pour chaque
-essai, puis effacée à la fin de la mission ; ton rapport donne la durée mesurée de la porte 2 dans cette copie. Dans cette copie, la porte et les juges tournent en vrai, **avec** enregistrement, et le
+chemins relatifs ; la copie est créée par `occ_bac.preparer(dossier)` (elle reste sur le disque d'un programme à l'autre) ; une
+fois la porte 2 franchie, elle est **gardée** et recopiée pour chaque essai ; chaque copie d'essai est effacée dès que
+l'essai finit, et la copie gardée à la fin de la mission (le disque n'a qu'une dizaine de Go libres : mesure la taille de
+la copie, écris-la, et n'en garde jamais deux) ; ton rapport donne la durée mesurée de la porte 2 dans cette copie. Dans cette copie, la porte et les juges tournent en vrai, **avec** enregistrement, et le
 registre des regards est celui de la copie. Dans le vrai dépôt, `outils/porte.py` ne se lance jamais, même avec
 `--sans-enregistrer` (pour les portes 2 et suivantes, il peut inscrire un regard sur la zone de contrôle).
 

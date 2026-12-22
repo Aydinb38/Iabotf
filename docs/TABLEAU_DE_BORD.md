@@ -32,7 +32,7 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (141 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (142 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard ou ne gagne après frais, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête, et un bot qui perd ne sera jamais déclaré « VALIDÉ ». En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas, ordres qui ne se retrouvent pas quand on les rejoue tick par tick) bloque toujours. J'ai précisé ce point aujourd'hui (décision D124) : sans cela, le projet serait resté bloqué à l'étape 2 tant qu'aucune idée simple ne gagne, alors que votre cahier des charges prévoit que c'est l'IA de l'étape 4 qui doit faire la différence.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.

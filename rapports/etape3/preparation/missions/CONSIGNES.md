@@ -10,8 +10,8 @@ Personne ne répondra à une question : décide, note ta décision dans ton rapp
    texte » en tête : c'est le plan. Ta mission est une de ses « Missions de construction », précisée par ta fiche de mission
    (`rapports/etape3/preparation/missions/<mission>.md`). En cas de désaccord entre les deux, la fiche de mission l'emporte.
 3. `docs/REGLES_PORTAGE.md` pour tout ce qui peut finir dans le robot.
-4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D139, D141. D135 fixe qui écrit quoi entre les missions (une seule évaluation
-   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137, D139 et D141 donnent les précisions venues des
+4. `docs/DECISIONS.md`, décisions D116, D117, D124 à D139, D141, D142. D135 fixe qui écrit quoi entre les missions (une seule évaluation
+   des règles, un seul critère d'entrée, une seule conversion des bougies) ; D137, D139, D141 et D142 donnent les précisions venues des
    deux relectures des fiches de mission.
 
 Si le plan se trompe (un fait du code le contredit), ne le suis pas en silence et ne l'ignore pas non plus : écris l'écart dans

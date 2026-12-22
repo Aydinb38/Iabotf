@@ -15,7 +15,7 @@ priment sur le plan) ; les rapports de M0, M1 et M2 et leur code (`occ_formats.p
 `outils/boucle.py` en entier, `outils/comparer.py`, `outils/essais.py`, `outils/score.py`, `outils/causalite.py` et
 `outils/temoin.py` (leurs minimums de décisions) ; `labo/banc/tour_etape2.py` et le rapport du banc B2b (la mécanique d'un
 tour qui survit aux coupures) ; `docs/recherche/catalogue_etape3.json` et, s'ils existent, le rapport de M2b et
-`m2b_traduction.json` ; les décisions D109, D110, D114, D119, D120, D129 à D131, D133, D135 à D139, D141.
+`m2b_traduction.json` ; les décisions D109, D110, D114, D119, D120, D129 à D131, D133, D135 à D139, D141, D142.
 
 ## Tes fichiers
 
@@ -75,7 +75,9 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
    - **Budget (D141).** Un tour mesure 120 variantes au plus, dont 12 réservées au bruit (les signaux de bruit sont
      tirés, avec une graine écrite, parmi les vrais signaux du tour et gardent leur grille). Remplissage dans l'ordre
      « élevé », « moyen », « faible ». Chaque famille de la fiche a son tour de famille ; ce qui dépasse va dans des tours
-     de contenu « complément », qui **peuvent réunir plusieurs familles**, jamais juste après le tour de la même famille.
+     de contenu « complément ». Les tours de complément **se remplissent jusqu'à 108 variantes, toutes familles réunies**,
+     dans l'ordre des hypothèses ; un tour de complément n'est ouvert que si le précédent est plein (sur le vrai
+     catalogue : 32 tours ainsi, 38 avec un complément par famille).
      **Le total de l'étape = 120 × le nombre de tours qui mesurent** (familles, compléments, challenger et défi compris) :
      c'est le plafond que le format du plan exige. Si ce total dépasse 3 000 : (1) les hypothèses « faible » passent à une
      seule rareté (10 %), donc 3 variantes ; (2) si cela ne suffit pas, **le plafond monte à ce total, jusqu'à 4 200**, et
@@ -85,11 +87,18 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
      en a un ; (4) seulement si « élevé » et « moyen » dépassent à eux seuls 4 200 : les « moyen » passent à une rareté, et
      si cela ne suffit pas le plafond monte à leur total, avec la barre écrite. Le plan écrit ce qu'il a fait, marche par
      marche (clé `budget`).
-   - **Nom d'approche d'un tour** : il se déduit de la ligne du tour dans le plan, par une seule fonction de
-     `occ_couverture.py` : « <famille, ou complément n> : <premier alias> à <dernier alias>, <indice> ». Il est donc fixé
-     avant le premier tour et ne change plus. Refaire les mêmes signaux garde le même nom (la machine à boucles interdit
-     une approche après deux échecs identiques : une famille de plusieurs tours ne doit pas se bloquer elle-même, et un nom
-     qui changerait pour y échapper serait une fuite).
+   - **Nom d'approche et famille d'un tour (D142)** : ils se déduisent de la ligne du tour dans le plan, par une seule
+     fonction de `occ_couverture.py`. Nom : « <famille, ou complément> : <premier alias> à <dernier alias> sur <indice> »,
+     sans aucun chiffre avant l'indice (le format du pari l'exige : `occ_formats._pari`). Famille d'un tour de complément,
+     dans le plan, le pari, le rapport et la machine à boucles : la famille du catalogue qui y a le plus de variantes ; à
+     égalité, celle du premier alias. Jamais deux tours de mesure de suite avec la même famille et le même indice.
+     `--plan` compare tous les noms deux à deux avec `boucle.meme_nom` (pour elle, l'ordre des mots ne compte pas) ; si
+     deux noms sont quasi identiques, il déplace d'un signal la coupure entre ces tours, et recommence. Tours sans alias
+     dans le plan : « reprise du champion sur <indice> », « ensemble de la réserve sur <indice> » ; un tour de défi reçoit
+     son nom par la même règle quand ses signaux sont écrits, avant son ouverture. Un nom ne change plus ensuite ; refaire
+     les mêmes signaux garde le même nom (la machine à boucles interdit une approche après deux échecs identiques : une
+     famille de plusieurs tours ne doit pas se bloquer elle-même, et un nom qui changerait pour y échapper serait une
+     fuite).
    - Ce que le plan fait de chaque état de la traduction : `traduite` → mesurée au tour de sa famille ; `information
      seulement` → mesurée pour information, état « non générable » ; `non testable` → « non essayée », avec sa raison ;
      `attend une primitive` → « non essayée : primitive absente », et **la fin est refusée** si son gain attendu est « élevé »
@@ -127,7 +136,8 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
    journées est annulée, et le rapport le dit.
 4. Liste non jugeable (trop peu de décisions pour la causalité ou les témoins) : non présentée, le signal reste en réserve.
 5. Bruit tenu dehors : jamais dans la réserve, la table des seuils ni une liste ; pause du tour au seuil écrit ; chaîne
-   « fautive » : signaux suspendus, puis mêmes grilles remesurées sans rien recompter.
+   « fautive » : signaux suspendus, puis mêmes grilles remesurées sans rien recompter, sauf la nouvelle ligne
+   des Sharpe (un essai : plan, 6.1).
 6. Réserve : planté gagnant en A, porteur en A porteur, bruit dehors, les deux cas de doublon, A qui redescend en B ;
    **réserve A vide** : `reserve.json` à zéro, pas de `signaux_admis.json`, pas de tour « ensemble », sans erreur ; une
    réserve qui se vide après avoir été pleine : l'ancien `signaux_admis.json` est retiré. Une
@@ -143,8 +153,9 @@ neufs. Rien n'est écrit dans le vrai dépôt, et un essai le montre.
     à la fermeture, chaque hypothèse du tour a son résultat et sa leçon dans `docs/IDEES.md` de la copie.
 12. `--plan` sur un cas fabriqué (catalogue réduit, traduction, étalonnage et classement fabriqués) : relancé, il sort
     identique ; il passe le vérificateur de format du plan des tours ; chaque état de la traduction est rangé comme écrit
-    plus haut ; une famille qui dépasse un tour continue en « complément » ; les trois marches du budget sont montrées (une
-    par cas fabriqué) ; `transposee` et le second indice suivent leur règle ; un étalonnage `durci` change le taux et la
+    plus haut ; une famille qui dépasse un tour continue en « complément » ; les quatre marches du budget sont montrées (une
+    par cas fabriqué) ; chaque ligne du plan donne un pari que `occ_formats.defauts("pari", …)` accepte, et deux tours de
+    la même famille s'ouvrent l'un après l'autre, même après deux échecs ; `transposee` et le second indice suivent leur règle ; un étalonnage `durci` change le taux et la
     table de pause ; un étalonnage qui dit `etalonne` = faux est refusé. Puis `--plan` sur le
     vrai catalogue avec un classement fabriqué, **vers un fichier provisoire** : il ne refuse pas, et le rapport donne ses
     comptes (tours, signaux-sens, essais prévus) comme un ordre de grandeur, pas comme le plan.

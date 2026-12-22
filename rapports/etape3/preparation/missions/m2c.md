@@ -18,7 +18,7 @@ loi) ; `rapports/etape3/preparation/socle_portable.md` ; tout `labo/portable/` (
 `variables.py`, `generer.py`, `essai_variables.py` et ses `MUTATIONS`, `essais.py`, `mutation.py`) ; le rapport de M0
 (`rapports/etape3/preparation/construction/m0.md` : boucles du socle compilées et gardées, `occ_formats.py`) ; les fiches
 des hypothèses de ton lot (section 3 de `docs/recherche/sources/complement_etape3.md`) ; les décisions D116, D117, D127, D137,
-D139 et D141.
+D139, D141 et D142.
 
 ## Règles (elles priment)
 
@@ -52,8 +52,10 @@ D139 et D141.
    M2, définition 2) ; l'essai de M2 la contrôle. `occ_formats.py` : seulement si une liste de variables y est écrite en
    dur, et tu le dis. `occ_essais_socle.py` (batterie de M0) : seulement ce qui t'empêche de passer, sans rien prouver de
    moins, et tu le dis — les comptes de variables encore écrits en dur ; le contrôle « MQL5 et primitives : pas un octet
-   changé », qui devient « aucune ligne d'avant n'a été changée ni retirée » (depuis `c61c796`, `primitives.py` et
-   `Primitives.mqh` ne montrent que des ajouts ; les fichiers de `genere/` sont jugés par leur régénération) ; la longueur
+   changé », qui devient « aucune ligne d'avant n'a été changée ni retirée » (depuis `c61c796`, `git diff --numstat` ne montre
+   aucune ligne retirée dans `primitives.py` et `Primitives.mqh`, et `ancienne_ecriture()` charge aussi le `primitives.py`
+   de `c61c796` : une ligne ajoutée à l'intérieur d'une primitive d'avant est alors vue par l'égalité au bit ; les fichiers
+   de `genere/` sont jugés par leur régénération) ; la longueur
    du petit marché de cette batterie, si elle est encore sous 60 jours civils (une primitive de 30 journées n'y aurait
    jamais de valeur). Si le réparateur de M0 l'a déjà fait (quatrième ajout à sa fiche), tu n'y touches pas.
 
@@ -61,7 +63,8 @@ D139 et D141.
 
 Les primitives du lot dans `labo/portable/primitives.py` et `Primitives.mqh` ; leurs lignes dans `variables.py` ; une
 contre-épreuve par primitive dans `essai_variables.MUTATIONS` ; si une primitive demande plus de 14 journées, une série
-d'essai d'au moins 60 journées ajoutée à `labo/portable/series.py` ; les fichiers produits par `generer.py` ;
+d'essai d'au moins 60 journées ajoutée à `labo/portable/series.py` (et son nom dans `NOMS_SERIES`, que la batterie compare) ;
+s'il y a lieu, la ligne de `occ_regles.py` (règle 7) ; les fichiers produits par `generer.py` ;
 `rapports/etape3/preparation/socle_portable.json`, que la batterie du socle récrit (tu l'enregistres avec ton lot) ; ton
 rapport `rapports/etape3/preparation/construction/m2c_<lot>.md`.
 
@@ -74,7 +77,9 @@ rapport `rapports/etape3/preparation/construction/m2c_<lot>.md`.
    (deux valeurs manquantes égales ne prouvent rien). Même règle pour les 100 séries de la preuve 4.
 2. **Contre-épreuve** : chaque primitive abîmée exprès fait échouer son essai.
 3. **Elle ne lit pas l'avenir** : la série coupée, ou changée au hasard, après la bougie `j` donne les mêmes valeurs jusqu'à
-   `j`. Et elle n'a pas d'état caché : calculée d'un bloc ou par morceaux avec son historique, mêmes valeurs.
+   `j`. Et elle n'a pas d'état caché : calculée d'un bloc ou par morceaux avec son historique, mêmes valeurs. Pour une primitive
+   de plus de 14 journées, les preuves 2 et 3 se font aussi sur la série de 60 journées, avec le nombre de valeurs
+   présentes (l'essai « avenir » du socle tourne sur cinq séries nommées en dur : la nouvelle n'y est pas d'office).
 4. **Écriture naïve** : chaque variable nouvelle comparée, sur 100 séries tirées avec une graine, à une écriture lente et
    évidente que tu gardes dans l'essai (boucles simples, aucune astuce).
 5. **Le socle entier tient toujours** : `python3 -m labo.portable.essais --verrou <verrou>` finit par « TOUT TIENT » ; le

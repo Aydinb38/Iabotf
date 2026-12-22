@@ -10,7 +10,7 @@ Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/occ_m3c`, branche `etape3/m
 `rapports/etape3/preparation/missions/CONSIGNES.md` ; `rapports/etape3/preparation/conception_labo.md` en entier (sections
 6.5, 6.6, 8 et 9 surtout : le tableau des essais et les quatre répétitions) ; les rapports de construction `m0.md` à
 `m3b.md` et tout le code de `labo/experiences/occasions/` ; `outils/porte.py` en entier ; `labo/banc/repetition_porte.py` et
-le rapport du banc B2b ; les décisions D099, D118, D120, D124, D130, D132, D133, D135 à D139, D141.
+le rapport du banc B2b ; les décisions D099, D118, D120, D124, D130, D132, D133, D135 à D139, D141, D142.
 
 ## Tes fichiers
 

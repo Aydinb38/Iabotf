@@ -157,3 +157,11 @@ l'étape 2, sans quoi la porte 2 restera fermée :
 
 Un point déjà fait se prouve par son essai. La répétition générale (point 8) doit passer par chacun : un classement fabriqué avec au
 moins un indice à historique court, et un champion fabriqué dont la ligne « Reproductibilité » passe vraiment.
+
+## Second complément du chef de projet (ajouté à 23:13 UTC le 22 décembre, pour le relecteur et le second développeur)
+
+Dans la copie de la répétition (`repetition_porte.preparer`), le `.gitignore` de la racine s'écrit `/donnees/` (avec la
+barre devant) et `__pycache__/`. Écrit `donnees/` tout court, il cache aussi `labo/donnees/`, du code où sont six juges
+(`acces.py`, `convertir.py`, `exness.py`, `alpari.py`, `telecharger_secondaire.py`, `__init__.py`) : ils ne sont alors pas
+enregistrés dans le git de la copie, et la machine à boucles n'y verrait pas un changement. Essai à ajouter : dans la copie,
+`git check-ignore` ne retient aucun fichier de `empreintes.JUGES`, et `git ls-files labo/donnees` les montre tous.
