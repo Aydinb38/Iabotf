@@ -52,8 +52,10 @@ double OnTester()
 """
 
 
-def lancer(travail: Path, noter=None) -> dict:
-    """`noter(resultat)` est appele apres chaque essai : la question est longue, rien n'est perdu si elle est coupee."""
+def lancer(travail: Path, noter=None, ancien: dict | None = None, seulement: set | None = None) -> dict:
+    """`noter(resultat)` est appele apres chaque essai : la question est longue, rien n'est perdu si elle est coupee.
+    `seulement` = {(forme, arbres, feuilles)} ne refait que ces essais et garde les autres de `ancien`."""
+    gardes = {(e["forme"], e["arbres"], e["feuilles_par_arbre"]): e for e in (ancien or {}).get("essais", [])} if seulement else {}
     res = {"vecteurs": VECTEURS, "delai_max_compilation_s": mt5.DELAI_S, "memoire_max_mo": MEMOIRE_MAX_MO, "essais": []}
     boosters = {}
     for f in FEUILLES:
@@ -64,14 +66,23 @@ def lancer(travail: Path, noter=None) -> dict:
         rates, faits = [], []                 # tailles (en feuilles) deja refusees ; (feuilles, memoire) deja compilees
         for a in ARBRES:
             for f in FEUILLES:
+                total = a * f
+                garde = gardes.get((forme, a, f))
+                if garde and (forme, a, f) not in seulement:
+                    res["essais"].append(garde)
+                    if "memoire_metaeditor_mo" in garde:
+                        faits.append((total, garde["memoire_metaeditor_mo"]))
+                    if "echec" in garde:
+                        rates.append(total)
+                    continue
                 e = {"forme": forme, "arbres": a, "feuilles_par_arbre": f}
                 res["essais"].append(e)
-                total = a * f
-                prevu = max((mo * total / t for t, mo in faits if t >= 10000), default=0)
+                t_max, mo_max = max(faits, default=(1, 0))              # proportion depuis le plus gros essai deja fait
+                prevu = mo_max * total / t_max if t_max >= 10000 else 0
                 if rates and total >= min(rates):
                     e["saute"] = f"une taille plus petite ({min(rates)} feuilles en tout) a deja echoue dans cette ecriture"
                 elif prevu > MEMOIRE_MAX_MO:
-                    e["saute"] = f"compilation estimee a {prevu:.0f} Mo de memoire (proportion des essais plus petits)"
+                    e["saute"] = f"compilation estimee a {prevu:.0f} Mo de memoire (proportion du plus gros essai deja fait)"
                 else:
                     chemin = travail / "modele_coupe.txt"
                     boosters[f].save_model(chemin, num_iteration=a)

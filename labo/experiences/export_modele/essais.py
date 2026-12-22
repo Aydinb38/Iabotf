@@ -1,6 +1,6 @@
 """Refait tous les essais de la mission « export » et ecrit rapports/etape9/preparation/export_modele.json.
 
-Usage : python3 -m labo.experiences.export_modele.essais [--questions 2,3,4,5,6] [--travail DOSSIER] [--sortie FICHIER]
+Usage : python3 -m labo.experiences.export_modele.essais [--questions 2,3,4,5,6] [--tailles ...] [--travail DOSSIER] [--sortie FICHIER]
 Une question non demandee garde sa derniere reponse dans le fichier. Sans MetaTrader 5, rien de ce qui a besoin de lui n'est lance :
 le programme verifie seulement l'exportateur et les fonctions portables en Python, dit ce qu'il saute et rend le code 3.
 Code 0 : tout a tourne et les egalites attendues tiennent ; 1 : une egalite attendue ne tient pas ; 2 : un essai n'a pas tourne.
@@ -80,6 +80,7 @@ def sans_mt5(travail: Path) -> int:
 def main() -> int:
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--questions", default=",".join(TITRES))
+    a.add_argument("--tailles", help="question 5 : ne refaire que ces tailles, par exemple tableaux:5000x127,si_sinon:500x127")
     a.add_argument("--travail", default=str(Path(tempfile.gettempdir()) / "export_modele"))
     a.add_argument("--sortie", default=str(SORTIE))
     o = a.parse_args()
@@ -108,8 +109,9 @@ def main() -> int:
     def noter5(r):
         rep["5"] = r
         noter()
+    seulement = {(t.split(":")[0], *map(int, t.split(":")[1].split("x"))) for t in o.tailles.split(",")} if o.tailles else None
     fonctions = {"2": lambda: q2_predictions.lancer(travail), "3": question3, "4": lambda: q4_chaines.lancer(travail),
-                 "5": lambda: q5_taille.lancer(travail, noter5), "6": lambda: q6_autres.lancer(travail)}
+                 "5": lambda: q5_taille.lancer(travail, noter5, rep.get("5"), seulement), "6": lambda: q6_autres.lancer(travail)}
     for q in o.questions.split(","):
         print(f"{TITRES[q]}...", flush=True)
         t0 = time.time()
