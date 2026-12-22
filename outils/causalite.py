@@ -639,7 +639,8 @@ def juger_champion(generateur, symbole: str, periode, ordres: dict, fraction: np
     per = periodes if len(periodes) > 1 else periodes[0]
     n_coupes = max(COUPES_MIN, int(n_coupes))
     elan, regles = _renseignements(generateur)
-    res = _rapport_vide() | {"elan_jours": elan, "portefeuille": regles, "n_coupes_demandees": n_coupes, "graine": GRAINE, "fenetres": []}
+    res = _rapport_vide() | {"elan_jours": elan, "portefeuille": regles, "n_coupes_demandees": n_coupes, "graine": GRAINE, "fenetres": [],
+                            "memes_decisions_que_le_champion": False}
     refus, jours = temoin.lier(symbole, periodes, {"champion": (ordres, fraction, table)}, scenario=scenario, motif="causalité du champion",
                                regard_controle=regard_controle)
     if refus["champion"]:
@@ -685,7 +686,8 @@ def juger_fichiers(generateur: str, symbole: str, periode, decisions: Path, tabl
                    regard_controle: tuple | None = None, scenario: str = "base") -> dict:
     """Relance le jugement depuis les fichiers. Déterministe ; tout ce qu'il faut pour le refaire est dans le rapport.
     `generateur` : « module:fonction ». Une entrée illisible donne un refus avec sa raison, jamais une erreur."""
-    res = _rapport_vide() | {"juge": "outils/causalite.py", "generateur": generateur, "symbole": symbole, "scenario": scenario}
+    res = _rapport_vide() | {"juge": "outils/causalite.py", "generateur": generateur, "symbole": symbole, "scenario": scenario,
+                            "memes_decisions_que_le_champion": False}
     try:
         import importlib
         import inspect

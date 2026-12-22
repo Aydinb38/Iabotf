@@ -2274,6 +2274,7 @@ def _i_causalite(m: dict, periode, pm: dict, t: Path) -> None:
     def poser(nom: str, generateur, garder=None, periode=periode) -> None:
         """Champion d'un générateur sur la période : fichiers de décisions et liste d'ordres."""
         o = _admises(m, generateur(m), periode)
+        o = {k: x[o["t_dec"] >= acces._s(periode[0])] for k, x in o.items()}       # la première séance commence la veille au soir
         o, tab = _liste(m, o, pm)
         if garder is not None:
             g = garder(tab)
