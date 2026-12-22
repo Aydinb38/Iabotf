@@ -1,6 +1,7 @@
 """Essais du banc de l'étape 2 : rapides, sans aucune donnée réelle.
 
     python3 -m labo.banc.essais_banc            (code retour 0 si tout est vert)
+    python3 -m labo.banc.essais_banc --silence-reel STOXX50 2023-05     (à part : des ordres pris dans un vrai arrêt de la source)
     python3 -m labo.banc.essais_banc --reel     (à part : le protocole « essai » sur le vrai USTEC, derrière le verrou de la machine)
 
 Un marché est FABRIQUÉ (labo.donnees.acces.charger_milieu est remplacé pendant les essais) ; tout le reste est le vrai code :
@@ -799,6 +800,9 @@ def passe_reelle() -> None:
             dire(f"{nom} : liste acceptée sans refus", sc.get("verdict") == "OK" and not sc.get("raisons"), {k: sc.get(k) for k in ("score", "trades_par_jour", "win_rate")})
             dire(f"{nom} : échelle du banc = moteur", off["moteur"]["ecarts_avec_l_echelle"] == 0, off["moteur"])
             dire(f"{nom} : stabilité par mois", len(off["par_mois"]) == 6, [round(x["croissance_jour_pb"], 1) for x in off["par_mois"]])
+            c = pieces.Champion(BON, "essai", etape2.lire_variante(nom))
+            g = pieces.faire(c, "generateur")
+            dire(f"{nom} : le générateur redonne les décisions et la liste au bit près, sur les six mois", g["memes_decisions_au_bit_pres"] and g["meme_liste_d_ordres"], (g["decisions"], g["ecarts"]))
             if nom == "essai_signaux":
                 ch = etape2.chemins(nom, BON, "essai")
                 tick, _ = rejouer_ticks.juger_fichiers(BON, periode, ch["decisions"], ch["table"])
@@ -808,6 +812,26 @@ def passe_reelle() -> None:
         print("  mesures sur trois mois :", json.dumps({k: m[k] for k in ("cout_sur_sigma_median_recent", "minutes_ouvertes_par_jour", "devin")}, ensure_ascii=False))
         print("  capital :", json.dumps({k: v["raison"] for k, v in m["capital"]["hypotheses"].items()}, ensure_ascii=False))
         print(f"  mémoire au plus haut : {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6:.2f} Go")
+
+
+def silence_reel(sym: str, mois: str) -> None:
+    """Un mois réel où la source s'arrête sans prévenir : des ordres sans limite atteignable, toutes les dix minutes, dont ceux qui
+    traversent l'arrêt doivent porter la marque, et eux seuls."""
+    print(f"Passe réelle : silences de {sym}, {mois}")
+    y, mo = int(mois[:4]), int(mois[5:])
+    periode = (f"{mois}-01", f"{y + mo // 12:04d}-{mo % 12 + 1:02d}-01")
+    with monde_reel():
+        d = jeu.charger(sym, mois, mois)
+        k = np.where(calculs.eligibles(d, 7200))[0][::10]
+        dec = _decisions(sym, d, k, 0.5) | {"duree_max": np.full(k.shape[0], 7200, np.int64)}
+        dec |= {"tp": 100.0 * d["unite"][k], "sl": 100.0 * d["unite"][k]}
+        table, _, inf = etape2.table_officielle(sym, dec, periode, "essai : silence réel")
+        m = zones.charger_marche(sym, *periode, "essai : silence réel")
+        vrais = marche.traverse_silence(m["sec"], table["t_entree"].to_numpy(np.int64), table["t_sortie"].to_numpy(np.int64))
+    marques = table["silence"].to_numpy(np.int64) > 0
+    dire("des ordres réels traversent un arrêt et portent la marque", marques.sum() > 0 and np.array_equal(marques, vrais), {"ordres": len(table), "marqués": int(marques.sum())})
+    dire("le juge des interdits ne refuse pas la liste", not interdits.controler(table), interdits.controler(table))
+    print("  sans les marques :", interdits.controler(table.assign(silence=0)) or "aucun refus non plus")
 
 
 def _etat_du_depot() -> str:
@@ -830,6 +854,9 @@ def main() -> int:
     t0, avant = time.time(), _etat_du_depot()
     if sys.argv[1:] == ["--reel"]:
         passe_reelle()
+        return _fin(t0, avant)
+    if sys.argv[1:2] == ["--silence-reel"]:                     # par exemple STOXX50 2023-05
+        silence_reel(*sys.argv[2:4])
         return _fin(t0, avant)
     essai_niveau()
     essai_zones()
