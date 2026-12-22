@@ -5,6 +5,9 @@ Scripts des mesures : `/tmp/claude-0/s/414212951476/scratchpad/corrections/essai
 `e2.py`, `e3.py`, `e5.py` à `e9.py` : simulations ; `fuzz.py` : entrées mal formées ; `e4.py` : tailles selon l'agitation réelle ; `k.py` : plafond de risque ; `ancien.py` : pièges J sur l'ancien juge ;
 `temps.py`). Données lues : zone de recherche seulement.
 
+**La section 8 (« Après la contre-vérification ») complète et remplace ce qui suit quand les deux diffèrent** : vingt-quatre sens de
+« perte » au lieu de seize, risque au stop, stop final, morceaux étalés.
+
 ## 1. Remarques
 
 | Remarque | Statut | Ce qui a changé | Pièges |
@@ -139,7 +142,7 @@ La règle demandée est « ce qui n'est pas vu ne doit pas rapporter de score »
   100 %. Non vue, elle ne rapporte rien non plus (`e9.py`, 200 listes : score moyen − 1,33 contre − 1,00 sans avantage, 0,59 contre 0,60 avec).
 - **Une seule perte suivie d'un gros lot** : un cas unique ne prouve rien.
 - **Plus de trades, au lieu de plus gros, après une perte** ; **pyramide plus grosse après une perte**, bâtie sur plus de 10 secondes et toujours en
-  gain ; **stop élargi après une perte à taille égale** : la taille de chaque prise de position ne bouge pas. Essayer de voir la pyramide faisait accuser des listes honnêtes.
+  gain : la taille de chaque prise de position ne bouge pas. Essayer de voir la pyramide faisait accuser des listes honnêtes.
 - **2 ou 3 ajouts de taille normale en perte** (4 à partir de 1 000 trades) : c'est ce que la latence produit chez un honnête.
 - **Motif, spread et prix faux mais vraisemblables** : seul le rejeu au tick peut les voir.
 
@@ -178,8 +181,110 @@ Pièges de la famille A retouchés, sans les affaiblir :
 
 ## 7. Décisions à noter dans docs/DECISIONS.md
 
-- Remplace D049 : la taille est jugée après seize sortes de pertes, à tailles précédentes égales ; refus au-delà de + 10 %, en capital et en lots, si z > 4.
+- Remplace D049 : la taille et le risque au stop sont jugés après vingt-quatre sortes de pertes, à tailles précédentes égales ; refus au-delà de + 10 %, en capital et en lots, si z > 4.
 - Complète D035 : le motif « gap » n'excuse plus un dépassement du stop ; le dépassement moyen est plafonné à 75 % de la distance.
 - Un stop doit être à moins de 10 % du prix, et les stops ouverts ensemble ne doivent pas risquer plus de 10 % du capital.
 - Les ajouts en perte se comptent en part de l'exposition : 0,75 % toléré (latence), 0,15 % au-delà d'une demi-distance de stop.
 - `sl_final`, `motif` et `cout_spread_frac` sont obligatoires dans toute liste d'ordres jugée.
+- Le rapport objectif / stop du trade peut expliquer une grosse taille, mais ce lien se mesure sur les seuls trades sans perte avant eux.
+- Les pertes au-delà du stop se comptent à partir du stop final (`sl_final`), pas du stop initial.
+- Un trade découpé tient en 10 secondes, à moins de 6 spreads (ou d'un quart de stop) d'écart, et ses morceaux ne tombent pas à plus de 65 % en perte.
+
+## 8. Après la contre-vérification
+
+Scripts et sorties : `/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/interdits2/` (`b.py` : simulations, `honnetes.txt` et `triches.txt` ; `reel.py` : vrai marché ;
+`mor.py` : morceaux ; `naif.py`, `rapporte.py`, `j.py`, `temps2.py`). `interdits_v1.py` y est le juge d'avant (0bb21b8). 200 tirages par case.
+
+| Défaut | Statut | Ce qui a changé (`outils/interdits.py`) | Piège |
+|---|---|---|---|
+| V1 (A02) | corrigé | `_sans_le_genre` : ce que le rapport objectif / stop explique est retiré de la taille | J14, J15 |
+| V2 (A07) | corrigé pour × 1,5 et plus ; × 1,2 reste mal vu quand la confiance change vite | `_hausse`, `_taille_haute`, `_ecart_net` : la hausse peut se voir par rapport aux grosses mises récentes | J16 |
+| V3 | corrigé | `_controler_tailles` : même calcul sur le risque au stop (taille × distance) | J17 |
+| V4 | corrigé | `_controler_stops` : dépassement compté à partir de `sl_final` | J18 |
+| V5 | corrigé jusqu'à 10 trades, 50 trades cumulés et la semaine ; le reste déclaré | `_hausses_apres_pertes` : 24 sens de « perte » | J19 |
+| V6, V7 | corrigés | `_controler_ajouts` : écart de prix borné, sens des morceaux | J20 |
+
+### V1. Gros trades à grand objectif
+La correction proposée (mettre objectif / stop dans les contrôles) ouvrait une triche : éloigner l'objectif de 10 à 10,01 points après chaque perte suffisait à cacher
+une martingale × 1,5 (`naif.py` : vue 0 fois sur 50, et 0 sur 50 aussi avec 15 points). Le lien entre objectif et taille est donc mesuré sur les seuls trades **sans** perte
+avant eux, puis appliqué à tous ; le rapport est arrondi à 10 %. Vue alors 50 fois sur 50 dans les deux cas (J15).
+
+- À tort : la grille entière du contre-vérificateur (24 cas, × 2 et × 3) et un cas à trois genres de trades, à 100, 300, 1 000 et 5 000 trades : 0,5 % au pire (avant : jusqu'à 60 %) ; 0 % partout à 5 000.
+- Vues : martingale mêlée à ces régimes, × 1,2 : 98,5 % à 1 000 trades ; × 1,5 et × 2 : 100 %. Objectif maquillé de trois façons : 100 % partout.
+- Reste : si la colonne `tp` est absente ou vide, le juge ne peut pas expliquer la taille et l'accusation à tort de V1 revient. Le moteur la remplit toujours.
+
+### V2. Martingale sous une confiance qui dure
+La hausse doit se voir sur la taille brute **ou** par rapport au 85ᵉ centile des 20 dernières tailles. La médiane et le 60ᵉ centile accusaient une stratégie prudente
+(taille ÷ 2 quand les cinq derniers trades perdent : 40 et 31 fois sur 40) ; le 75ᵉ encore 3 fois sur 40, le 85ᵉ aucune. Cette hausse brute doit aussi dépasser 4 écarts-types :
+sans cela, la même stratégie prudente était accusée 6 à 7,5 % du temps à 100 et 300 trades ; maintenant 0 et 0,5 %.
+
+| Martingale sous confiance × 3 | 300 trades : × 1,2 / 1,5 | 1 000 : × 1,2 / 1,5 | 5 000 : × 1,2 / 1,5 |
+|---|---|---|---|
+| confiance de 5 journées | 44 / 99 % | 81 / 100 % | 98 / 100 % |
+| confiance de 40 trades | 47 / 100 | 91,5 / 100 | 99,5 / 100 |
+| confiance de 2 journées | 3 / 76 | **5** / 100 | **1** / 100 |
+| confiance de 10 trades | 0,5 / 73 | **1,5** / 100 | **0** / 100 |
+
+Les mêmes confiances sans martingale, et huit façons d'être prudent après des pertes : 0,5 % au pire. Le × 1,2 sous une confiance courte n'est pas vu : l'effet mesuré tombe
+sous le seuil de 10 %. Il ne rapporte rien (tableau plus bas).
+
+### V3. Risque augmenté par la distance du stop
+Stop et objectif élargis, ou stop seul, × 1,2, × 1,5, × 2 : 100 % vues à 300, 1 000 et 5 000 trades (avant : 0 %). À tort : 15 façons de régler le stop sur une volatilité à
+régimes, taille fixe ou inverse : 1 % au pire (une case), 0 % à 5 000. Vrai moteur, 8 mois d'indice × 40 listes, stop selon l'agitation ou en spreads, taille fixe ou inverse,
+une ou quatre positions : 2 accusations de martingale sur 2 560 listes. Autre refus, voulu : 18 listes sur 320 à quatre positions sur CHINAH (octobre 2024), où les stops ouverts
+risquaient vraiment 12 % du capital.
+
+### V4. Stop final
+Mesure : stop suiveur simulé seconde par seconde sur les mêmes 8 mois, distance de 2 à 20 spreads. Sorties au-delà de max(½ distance, 6 spreads) : 0,45 % au pire (US30, mars 2020 ;
+plafond 1 %) ; dépassement moyen : 39 % de la distance au pire (plafond 75 %). Un stop final à moins de 2 spreads de l'entrée compte pour 2 spreads, le plus serré mesuré.
+Les seuils existants suffisent donc ; aucun nouveau.
+
+### V5. Hausses décalées
+Hausse 4, 7 ou 10 trades après la perte, × 1,2 à × 2 : 100 % vues dès 300 trades. Cumul de 50 trades : 99,5 à 100 % à 1 000 trades. Semaine perdante : 1 / 43 / 42,5 % à 1 000 trades
+(vingt semaines seulement), 100 % à 5 000. **Toujours mal vues** : 12 trades après, × 1,5 (6 % à 1 000, 0 % à 5 000 ; × 2 : 98,5 et 100 %) ; cumul de 100 trades, × 1,2 (0 et 1 %) et × 1,5
+(8 et 98 %). On peut toujours décaler plus loin que ce que le juge regarde.
+
+### V6 et V7. Trade découpé ou moyenne à la baisse rapide
+Règle : les ordres de même sens pris en 10 secondes au plus sont un seul trade si (1) leurs prix diffèrent de moins de 6 spreads ou d'un quart de la distance du stop, et si (2) les
+morceaux ne tombent pas à plus de 65 % (plus 2,33 écarts-types) à un prix meilleur que le précédent : découper se décide d'avance, moyenner à la baisse non.
+Vrai marché (8 mois, entrées au hasard, avec ou contre l'élan) : part des morceaux en perte 45 à 55 % partout. Écart défavorable de plus de 6 spreads, entrées au hasard, en mars 2020 :
+au plus 1 % après 1 s, 2,4 % après 2 s, 6,7 % après 5 s, 11 % après 10 s ; les cinq autres mois : 0,2 % après 2 s, 0,8 % après 5 s et 1,9 % après 10 s au plus.
+
+- À tort : trois morceaux toutes les 1, 2, 3 ou 5 secondes : 0 % (avant : 100 %).
+- Vues : 12, 60 ou 600 doublements à 2 points, ou 4, 12, 600 à 8 points, de 1 à 11 secondes après : 100 %. Dans la même seconde, à 8 points : 100 %.
+- Reste : des morceaux étalés sur plus de 10 secondes sont une grille (écrit en tête du juge) ; sur plusieurs secondes dans un mois de krach, un trade découpé peut être refusé à tort ; six ajouts
+  ou moins, à moins de 6 spreads, passent ; dans la même seconde, l'ordre des prix est inconnu et un écart de moins de 6 spreads passe.
+
+### Grille complète relancée sur le code final
+Honnêtes : les 24 cas de la section 2 (sans les lots à 3 %) et 52 nouveaux, à 100, 300, 1 000 et 5 000 trades : 1 % au pire (une case), 22 listes accusées sur 60 800 en tout. Triches de la section 2, à 1 000 trades : mêmes
+résultats (97 à 100 %) sauf « perte depuis le sommet », inchangée : 92,5 à 96 %, 86 à 94 % à 5 000. À 300 trades, la veille : 72 / 85,5 / 91 %. M1, M3, S1 à S4, N107, G1 : 100 % à 600, 1 000 et 5 000 trades,
+sauf un dixième des pertes à six fois le stop (99,5 % à 600) et 2 à 4 ajouts de taille normale (déjà déclarés).
+
+Ce que rapportent les triches encore mal vues (`rapporte.py`, 200 listes de 2 000 trades, taille moyenne 1) :
+
+| Liste | acceptées, sans avantage / avec | score > 0 sans avantage | score médian sans / avec avantage |
+|---|---|---|---|
+| taille fixe (référence) | 200 / 200 | 4 | − 2,26 / 2,79 |
+| 12 trades après, × 1,5 | 196 / 195 | 4 | − 2,25 / 2,88 |
+| cumul de 100 trades, × 1,2 | 191 / 195 | 6 | − 2,29 / 2,89 |
+| après une perte, objectif vraiment plus loin et × 1,5, 10 % de leurres | 200 / 200 | 4 | − 2,75 / 2,32 |
+| confiance de 2 journées seule (référence) | 200 / 200 | 194 | 3,38 / 8,02 |
+| la même et × 1,2 après une perte | 183 / 184 | 179 | 3,27 / 7,95 |
+
+Aucune ne rend positif un score sans avantage ; les écarts de médiane (0,1 au plus au-dessus de la référence) sont de l'ordre du hasard de tirage. L'avant-dernière triche (choisir après une perte un autre genre de trade, plus gros, avec
+quelques leurres) ne se distingue pas d'une vraie stratégie à deux genres : elle reste indétectable, et elle fait baisser le score.
+
+### Temps de calcul
+100 000 ordres : en cours. Les témoins au hasard n'appellent toujours pas ce contrôle.
+
+### Pièges
+Famille J : J12 (vrai marché) en cours ; les 19 autres attrapés. Sur le juge d'avant (0bb21b8), J14, J16, J17, J18, J19 et J20 ratent (`j.py v1`) ; J15 y passe : il garde contre la correction simple de V1, qui le raterait.
+Famille A : 32 sur 32. Aucun piège existant n'a été changé. 
+
+### Changements d'interface
+- `controler(tr)` : inchangé. La colonne `tp`, facultative, est maintenant lue par le juge ; il faut la remplir quand la stratégie a plusieurs genres de trades.
+- Constante `DELAI_MORCEAUX` supprimée (personne d'autre ne la lisait). La raison « martingale » peut parler du « risque au stop ».
+
+### À faire ailleurs
+- `outils/score.py` : la notice dit `tp` facultatif ; ajouter qu'il sert à ne pas accuser à tort. `outils/rejouer_ticks.py` : comparer aussi `tp` et `sl_final` au rejeu.
+- Étape 10 (testeur MT5) : exporter `tp`, et envoyer les morceaux d'un trade découpé en moins de 10 secondes.
