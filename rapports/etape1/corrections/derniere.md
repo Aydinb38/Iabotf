@@ -23,9 +23,11 @@ Scripts et sorties : `corrections/essais/derniere/` du dossier de travail.
 | 6.9 | fait par le chef de projet | vérifié |
 | 6 bis.1 | **déjà fait** : `porte._noter` prend le levier de l'indice | — |
 | 6 bis.2, 6 bis.3 | à faire | oui |
-| 6 bis.4 | `corr/quater` n'a aucun commit après 95d4732 au moment de ce rapport | laissé au réparateur |
+| 6 bis.4 | `corr/quater` a avancé (d0234d1) pendant cette mission ; pas réunie ici | laissé au réparateur, comme demandé |
 
-@@BASE@@
+Familles sur le code de départ (3a9f494) : A 47/47, C 23/23, J 28/28 ; E 10/11 (E2, attendu : `donnees/scelle` n'est pas dans cet espace) ; G 34/34
+(645 s) ; F 44/45 (F12) ; K 7/8 (K1 : `periodes_jugees.json` lu par personne et absent des juges). B, D, I et H n'ont pas été relancées sur le départ :
+« quater » donne B 26/26, D 48/48, I 30/30 avant ses corrections.
 
 ## 1. Le témoin au hasard et la « limite atteinte » (D099) : FAIT
 
@@ -43,9 +45,9 @@ Scripts et sorties : `corrections/essais/derniere/` du dossier de travail.
 
 | Piège | Ce qu'il montre | avant | après |
 |---|---|---|---|
-| G38 | étape 2 où le témoin dit « ne bat pas le hasard » : franchie par limite, ligne citée ; fermée avec 11 tours, 3 familles, ligne non déclarée, fausse preuve, futur, tick, reproductibilité, témoin en panne ou contredit, sans fichier de limite | @@G38a@@ | @@G38@@ |
-| G39 | étape 3 : un indice → fermée, deux → franchie ; preuve effacée → refusée partout | @@G39a@@ | @@G39@@ |
-| G40 | `VERDICT.md` sans l'étape, sans ses lignes, ou dans deux paragraphes → refusé | @@G40a@@ | @@G40@@ |
+| G38 | étape 2 où le témoin dit « ne bat pas le hasard » : franchie par limite, ligne citée ; fermée avec 11 tours, 3 familles, ligne non déclarée, fausse preuve, futur, tick, reproductibilité, témoin en panne ou contredit, sans fichier de limite | RATÉ (jamais franchie) | attrapé |
+| G39 | étape 3 : un indice → fermée, deux → franchie ; preuve effacée → refusée partout | RATÉ | attrapé |
+| G40 | `VERDICT.md` sans l'étape, sans ses lignes, ou dans deux paragraphes → refusé | l'ancien contrôle acceptait l'étape citée sans sa ligne (appel direct, seul cas rejoué) | attrapé |
 
 **Substitut, dit dans le piège** : le marché fabriqué n'a pas de champion bon partout sauf contre le hasard. G38 et G39 remplacent donc la
 seule réponse du témoin ; tout le reste de la porte est vrai.
@@ -67,7 +69,7 @@ Deux lignes communes ou d'optimisation nouvelles, jamais négociables :
 Aussi : le regard sur la zone de contrôle doit porter l'empreinte du champion ; la porte passe `variantes_d_origine` au témoin, qui les ajoute ;
 `_reculs_annonces` reconnaît une liste vue parmi les Sharpe d'un banc ; le challenger d'une comparaison citée doit être l'indice du tour.
 
-Pièges : G45 (@@G45a@@ avant, @@G45@@ après) ; F48 (recul annoncé après avoir vu la liste au banc : avant « AMÉLIORÉ », RATÉ ; après
+Pièges : G45 (RATÉ, 1 sur 6 avant, attrapé après) ; F48 (recul annoncé après avoir vu la liste au banc : avant « AMÉLIORÉ », RATÉ ; après
 « RIEN DE MIEUX »).
 
 ## 3. Levier de l'indice et frais gonflés : FAIT
@@ -87,7 +89,8 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
 ## 4. Scellé, reproductibilité, qualité : FAIT
 
 - **Verdict et pièces d'un coup** : `scelle.inscrire_verdict` reçoit pièces et lignes fausses et les écrit avec le verdict ; un appel sans
-  elles est refusé, rien n'est inscrit (E8 étendu).
+  elles est refusé, rien n'est inscrit (E8 étendu). L'ancien E8 acceptait justement cet appel nu ; sur l'ancien juge, le nouveau E8 s'arrête en
+  erreur (argument inconnu).
 - **Relances enfermées** : `outils/reproduire.py` fait refuser par le système (Landlock) toute lecture hors du projet, pour **toutes** les
   pièces. Permis : le projet ; les vrais dossiers derrière les liens `brut`, `jeux`, `meta`, `s1`, `secondaire` de `donnees/` ; Python et ses paquets ;
   les dossiers du système ; un dossier de travail à elle (`TMPDIR` et `HOME`). Réseau TCP fermé. Si le système ne sait pas enfermer, la
@@ -114,18 +117,18 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
 2. **Périodes figées (D108)** : `periodes_jugees.json` est un juge gelé (K1 ratait sans cela). Nouvelle ligne « Périodes jugées », jamais
    négociable : tours, champion, classement, pièces. Un indice dont les données commencent après le début du protocole long n'a que le court.
    La machine à boucles refuse aussi : la première liste d'une étape sur une autre fenêtre n'est pas jugée. F46 (avant RATÉ), G41
-   (@@G41a@@ avant, @@G41@@ après).
+   (RATÉ, 0 refus sur 5 avant, attrapé après).
 3. **Journal des essais raccourci** : chaque tour garde `nb_essais_lus` ; plus petit ensuite → `JournalAbime`. La machine n'ouvre ni ne ferme, et
    `comparer.py` rend `panne: true`, « indeterminee », code 4. F47 (avant : « candidat », RATÉ).
 4. **Familles du défi (D109)** : comptées par groupes, jamais plus que `meme_nom`. Une famille non rangée n'ajoute rien et est affichée.
-   G42 (@@G42a@@ avant, @@G42@@ après).
+   G42 (RATÉ, 0 sur 6 avant, attrapé après).
 5. **Un tour dit ses essais (D110)** : le rapport de chaque tour jugé, et du tout premier départ, dit `essais` (ou `n_reglages_essayes`) ; sinon la
-   somme de ceux de ses bancs. Le compteur doit en porter au moins autant sous ce tour. G43 (@@G43a@@ avant, @@G43@@ après).
+   somme de ceux de ses bancs. Le compteur doit en porter au moins autant sous ce tour. G43 (RATÉ, 3 sur 6 avant, attrapé après).
 6. **Frais durs rejoués (D111)** : `verdict_final` rejoue les décisions au spread × 1,5 et refuse une liste présentée différente. G36.
 7. **Verdict relu (T205)** : toutes les pièces, dont `temoins.json`, sont comparées au registre, et le verdict refait au verdict inscrit. G35
    (RATÉ avec l'ancienne comparaison).
 8. **Moteurs (D112)** : heure limite absente, vide ou infinie, et prix ou demi-spread vides ou infinis : même refus dans les deux moteurs. C12
-   @@C12@@. Vitesse, même banc :
+   : 6 refus sur 20 avant (RATÉ), 20 sur 20 après. Vitesse, même banc :
 
 | | avant | après |
 |---|---|---|
@@ -181,7 +184,7 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
 
 - **Indice et levier** : ligne nouvelle, jamais négociable. Champion d'`etat.json`, tour couronné, chaque tour jugé, rapports du témoin, de la causalité,
   du rejeu au tick et de la stabilité portent leur indice et le levier que le compte y donne. Un tour sur un autre indice garde le sien. G44
-  (@@G44a@@ avant, @@G44@@ après).
+  (RATÉ, 0 sur 5 avant, attrapé après).
 - `frais_durs` : `score.calculer(table_durs, periode, levier_max=levier, spread_x=FACTEUR_FRAIS_DURS)`. Le point 3 est donc fini.
 
 ## 7. Toutes les familles
@@ -223,7 +226,7 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
 **Étapes 9 à 11** : `VERDICT.md`, avant le premier sous-titre et dans un même paragraphe : « Étape 5 passée par « limite atteinte », lignes
 excusées : 2. Plateau ; … » (`verdict_final.py` et `verifier_livraison.py` affichent la liste).
 
-**Chef de projet** : refaire les pièces dites en tête ; réunir `corr/quater` si elle avance ; `docs/` : nombre de juges.
+**Chef de projet** : refaire les pièces dites en tête ; réunir la suite de `corr/quater` (réparateur) ; `docs/` : nombre de juges.
 
 ## Décisions à noter
 
@@ -237,6 +240,8 @@ excusées : 2. Plateau ; … » (`verdict_final.py` et `verifier_livraison.py` a
 - Une relance peut encore lire un résultat rangé exprès parmi les fichiers du système ou des paquets de Python, le porter dans son code, ou le trouver
   dans le projet sous une autre forme (notice de `reproduire.py`).
 - La ligne du nombre d'essais (Deflated Sharpe) de la porte utilise le compte de l'étape, pas `variantes_d_origine` : non demandé, non changé.
+- L'indice d'un tour est celui annoncé à son ouverture ; la porte contrôle le levier, pas que les prix de la liste viennent de cet indice (le champion, lui,
+  est rejoué sur son marché).
 - G38 et G39 reposent sur le substitut du témoin dit plus haut.
 - Le classement fabriqué n'a qu'un vrai marché ; les autres indices y sont des noms et un mois vide.
 - Les nouvelles pièces de l'étape 1 n'ont pas été refaites ici, et la vérification MT5 complète n'a pas été lancée avec le moteur corrigé.
