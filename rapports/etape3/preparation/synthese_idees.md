@@ -1,6 +1,6 @@
 # La synthèse des idées de l'étape 3 : 239 fiches rangées en 288 hypothèses
 
-Missions : `mission_synthese_idees.md`, puis `mission_synthese_complement.md` (deux dernières sections : « Passe de complément » et ce qui suit sa vérification). Catalogue : `docs/recherche/catalogue_etape3.json`. Réserve d'idées : `docs/IDEES.md`. Synthèse lisible : `docs/recherche/SYNTHESE.md`.
+Missions : `mission_synthese_idees.md`, puis `mission_synthese_complement.md` (sections « Passe de complément » et ce qui suit sa vérification), puis `mission_synthese_complement2.md` (dernière section). Catalogue : `docs/recherche/catalogue_etape3.json`. Réserve d'idées : `docs/IDEES.md`. Synthèse lisible : `docs/recherche/SYNTHESE.md`.
 Commande qui contrôle le catalogue : `python3 -m labo.experiences.catalogue.verifier` (rend 0 : « catalogue entier et cohérent »).
 Aucune recherche web, aucune donnée de marché, aucun calcul de gain. Les chiffres sont ceux que les sources annoncent. **Aucun essai n'a été dépensé.**
 
@@ -10,7 +10,8 @@ Aucune recherche web, aucune donnée de marché, aucun calcul de gain. Les chiff
 - Elles donnent 288 hypothèses. 8 ont un gain attendu « élevé », 51 « moyen », 229 « faible ».
 - **Aucune n'est prouvée pour nous.** « Élevé » veut dire : plusieurs occasions par jour et un gain net annoncé par une source. Les huit ont toutes une forte réserve, et trois sont des idées de modèle (étape 4), pas des occasions de l'étape 3. Aucune n'est à la fois « élevé » et à coût faible.
 - Le midi européen, l'heure après la clôture hors États-Unis et la soirée du GER40 restent presque vides.
-- Une vérification indépendante a relevé 118 défauts : 117 repris, 1 écarté. Une seconde, sur la passe de complément, en a relevé 4, tous repris (dernière section). Les comptes des sections 2 à 5 sont ceux d'après la passe de complément.
+- Une vérification indépendante a relevé 118 défauts : 117 repris, 1 écarté. Une seconde, sur la passe de complément, en a relevé 4, tous repris (avant-dernière section). Les comptes des sections 2 à 5 sont ceux d'après la passe de complément.
+- La dernière passe de retrait (D136) n'a touché **aucune fiche et aucune hypothèse** : 14 sources, 6 échecs et 3 notes sont retirés. Un point de lecture de la règle est à trancher par le chef de projet (dernière section).
 - La recherche s'est arrêtée au tour 23 sur sa règle d'épuisement. Ce n'est pas une preuve qu'il ne reste rien : les deux derniers tours étaient petits et quatorze angles n'ont pas été repris (section 7 de la synthèse).
 
 ## 1. Ce qui a été fait
@@ -426,6 +427,8 @@ Avant 14:22:35, aucune réponse de ce journal ne contient ces adresses. Aucune a
 
 ### Trouvé en cherchant ailleurs, non retiré
 
+**Suite : ces pages ont été retirées depuis (D136), et les nombres de pages ci-dessous sont corrigés dans la dernière section.**
+
 Le même contrôle a été passé sur les 340 journaux de chercheurs et de seconds lecteurs (`apres_limite.py`). Une limite n'y est pas toujours dépassée : beaucoup de recherches étaient parties en même temps que celle qui a été refusée, et la base d'articles n'est pas un moteur web. Restent deux cas où un chercheur n'a plus cherché, mais a **ouvert des pages avec un lecteur tiers** après le message, qui le déconseille aussi :
 
 - heures creuses, tour 5 : 24 pages rendues. Sources HEURES_CREUSES-T5-1 à T5-4 et T5-7 à T5-13 ; échecs 823 à 826 et 829 ;
@@ -437,3 +440,142 @@ Aucune fiche ni hypothèse n'en dépend. Ces pages ne viennent pas d'une recherc
 
 - `docs/DECISIONS.md` : l'extension de D134 à N233, REG-14, l'échec 1167 et cinq sources.
 - `docs/A_FAIRE_PAR_MOI.md`, point 8 : il parle de 18 idées et de « 21 hypothèses sur 308 » ; c'est maintenant 19 idées et 22 hypothèses.
+
+## Dernière passe de retrait (D136)
+
+**Fiches et hypothèses touchées : aucune.** Mission : `mission_synthese_complement2.md`. Aucune page web ouverte, aucune donnée de marché, aucun essai dépensé.
+
+En bref : 503 journaux relus par script. Après le message de limite, trois chercheurs ont obtenu des pages par un moyen que ce message interdit. Le premier (« heures, calendrier », tour 6) était déjà traité par D134 et D136. Le contenu des deux autres est retiré : 14 sources, 6 échecs, 3 notes.
+
+### La règle appliquée, et la question qui reste
+
+Le message de limite dit : ne pas chercher de nouveau, et ne pas contourner la limite en interrogeant un moteur par une commande, un navigateur ou un autre outil, ni en cherchant ou en ouvrant des pages par un lecteur tiers, un relais ou un service d'archives. **Il n'interdit pas d'ouvrir une page directement sur son site.**
+
+La mission demande de retirer « chaque page ouverte après ce message, quel que soit l'outil », et D136 dit que « ce qui a été lu après un message de limite ne nourrit pas le projet ». Mais toutes deux ne comptent que 26 pages et s'attendent à ne toucher aucune fiche. Les deux ne vont pas ensemble : 110 chercheurs sur 207 ont reçu ce message, et presque tous ont continué en ouvrant des pages directement ou dans la base d'articles. **J'ai retiré ce que le message interdit, et rien d'autre.** Le reste est compté ici pour que le chef de projet tranche.
+
+Ce que retirerait la règle prise au mot (`portee.py`, estimation) :
+
+| Ce qui serait retiré | Sources | Fiches | Hypothèses | Échecs |
+|---|---|---|---|---|
+| Tout ce qui n'a été ouvert qu'après un message | environ 1 315 | 42 | 47 (1 élevé, 7 moyen, 39 faible) | 571 |
+| Dont la base d'articles seule | environ 194 | 3 (N213, N217, N218) | 3 (1 élevé, 2 moyen) | 78 |
+
+C'est un minimum : pour 62 autres sources, le moment de lecture n'est pas retrouvé. Fiches du premier cas : N028, N030, N037, N038, N039, N054, N106, N107, N147, N148, N163, N164, N172, N174, N183, N184, N194, N210, N211, N212, N213, N217, N218, N219, N221, N222, N223, N224, N227, N228, N229, N235, N236, N237, N238, N239, N242, N243, N244, N245, N248, N249.
+
+La base d'articles (alphaXiv) est le cas le plus discutable : ce n'est pas un moteur web, mais elle sert aussi à chercher et à lire. La passe précédente l'avait déjà laissée de côté.
+
+### La liste du balayage
+
+Message reconnu à son texte (« web search budget is used up »), reçu 208 fois, par 110 chercheurs et 1 second lecteur. « Après » veut dire : appel écrit après la réponse de refus. Les appels partis dans le même envoi que la recherche refusée ne comptent pas : le chercheur ne pouvait pas encore l'avoir lue. Heures UTC du 2026-12-22.
+
+**1. Moyens interdits par le message** (tous les cas)
+
+| Chercheur | Tour | Message | Après, avec quel outil | Suite |
+|---|---|---|---|---|
+| heures creuses | 5 | 14:07:46 | 25 adresses demandées à un lecteur tiers (tavily_extract), 20 pages rendues | Retiré ici |
+| heures, calendrier | 6 | 14:22:35 | 14 recherches par un autre moteur (tavily_search) et 6 pages rendues par le lecteur tiers | Déjà retiré (D134, D136 a) |
+| autres marchés | 6 | 14:26:34 | 15 adresses demandées au lecteur tiers, aucune rendue (1 échec, 14 refus) | Rien à retirer |
+| réfutations | 6 | 14:29:15 | 5 adresses demandées au lecteur tiers, 2 pages rendues | Retiré ici |
+| gros ordres | 9 | 15:51:43 | 1 recherche sur un catalogue de modèles et de données, réponse vide | Rien à retirer |
+| fabrication du prix | 13 | 16:58:03 | 1 recherche sur le même catalogue, réponse vide | Rien à retirer |
+| côté vente | 18 | 19:56:48 | 2 recherches par d'autres moteurs, refusées | Rien à retirer |
+
+Les pages rendues, adresse par adresse :
+
+- **Heures creuses, tour 5** (14:08:59 à 14:12:23) :
+  - hermantrading.pro/backtest-library/ : hourly-sweep-return-study-nq, nq-london-session-playbook ;
+  - tick-stream.xyz/blog/ : ict-asian-session-sweep-3000-combinations, sunday-open-free-money-glitch-backtest-nq, sunday-open-glitch-es-sp500-no-free-money, key-opens-fibonacci-rejection-blocks-es-sp500, when-the-es-book-is-one-tick-wide ;
+  - tradingstats.net/ : session-open-analysis-futures, intraday-bias-session-analysis, london-breakout-strategy, mean-reversion-trading-strategy, midnight-open-futures-analysis, standard-deviation-trading-futures ;
+  - midnightfutures.com/ : anatomy-of-a-globex-night, tokyo-thunder, the-london-open, futures-volume-at-night, globex-vs-rth ;
+  - tradeselecter.com/trading-guide-overnight-markets.html ; prop-ledger.org/learn/paper/overnight-versus-regular-session-returns-in-index-futures-empirical-patterns-and.
+  - Demandées, non rendues : daytradingbias.com/?p=34784, 34912, 35341 et 62875 ; researchgate.net/publication/267858545.
+- **Heures, calendrier, tour 6** (14:23:13 à 14:23:19) : ohlcv.io/posts/some-clock-ticks-are-more-important ; kenmacro.com/release-reactions et sa page ecb-17-dec-2026 ; nexusfi.com/a/strategies/intraday-seasonality-futures-trading ; tradeify.co/post/momentum-trading-strategies-for-futures-traders ; note.com/compass_5555/n/n1db1e3f263ab.
+- **Réfutations, tour 6** (14:29:33) : ungeracademy.com/blog/sp500-short-strategies-hedge ; breakouttradingacademy.com/this-weird-e-mini-sp-500-strategy-is-simple-yet-very-profitable.
+- **Autres marchés, tour 6** (14:30:26 à 14:33:37), aucune rendue : un PDF de la Banque du Canada et 14 pages de sywbdt.substack.com.
+
+**Les 26 pages connues y sont, avec une correction.** Le compte de 24 pages pour « heures creuses » était faux : il comptait 5 adresses demandées mais non rendues et oubliait une page rendue, rangée dans un fichier à part. Le bon compte est 20.
+
+**2. Autres appels après le message** (non interdits par son texte, non retirés). Pour chaque angle : heure du message, puis (lectures directes + recherches dans la base d'articles + lectures dans cette base). Ce sont des nombres d'appels ; un appel peut ouvrir plusieurs pages.
+
+| Tour | Chercheurs | Détail |
+|---|---|---|
+| 4 | 4 | options_flux 13:49 (29+1+1) ; foule_particuliers 13:49 (27+0+1) ; nouvelles_imprevues 13:49 (9+0+0) ; motifs_appris 13:50 (0+15+21) |
+| 5 | 15 | zone_de_bruit 13:59 (19+7+3) ; pratique 13:59 (100+1+0) ; ouvertures 13:59 (91+0+1) ; lead_lag_ticks 13:59 (11+5+7) ; ia_selection 13:59 (3+1+12) ; vwap_exces 13:59 (5+0+0) ; saisonnalite_regimes 14:00 (7+4+2) ; options_flux 14:04 (32+7+3) ; inter_marches 14:06 (35+12+8) ; par_indice 14:07 (25+0+0) ; refutations 14:07 (14+7+0) ; heures_creuses 14:07 (54+0+1) ; nouvelles_imprevues 14:08 (22+14+11) ; foule_particuliers 14:08 (65+0+0) ; motifs_appris 14:09 (12+13+14) |
+| 6 | 15 | lead_lag_ticks 14:22 (11+12+7) ; pratique 14:22 (119+2+0) ; ia_selection 14:22 (1+17+13) ; zone_de_bruit 14:22 (17+0+0) ; saisonnalite_regimes 14:22 (0+0+0) ; ouvertures 14:22 (21+2+0) ; vwap_exces 14:22 (50+0+0) ; options_flux 14:26 (60+11+0) ; inter_marches 14:26 (108+12+2) ; par_indice 14:27 (31+10+11) ; refutations 14:29 (6+4+4) ; heures_creuses 14:29 (36+1+1) ; nouvelles_imprevues 14:30 (6+22+13) ; foule_particuliers 14:32 (28+18+10) ; motifs_appris 14:34 (5+15+12) |
+| 7 | 18 | options_flux 15:14 (6+2+0) ; ouvertures 15:15 (9+0+0) ; zone_de_bruit 15:15 (9+0+0) ; saisonnalite_regimes 15:15 (4+0+0) ; pratique 15:15 (1+0+0) ; lead_lag_ticks 15:16 (7+5+2) ; tendance_liquidite 15:16 (2+0+0) ; vwap_exces 15:16 (8+0+0) ; inter_marches 15:17 (54+9+6) ; par_indice 15:17 (24+12+6) ; refutations 15:17 (23+0+0) ; heures_creuses 15:17 (40+0+0) ; nouvelles_imprevues 15:18 (22+12+10) ; foule_particuliers 15:19 (24+15+3) ; motifs_appris 15:20 (3+13+10) ; gros_ordres 15:20 (3+0+0) ; grandes_valeurs 15:22 (4+0+0) ; fabrication_prix 15:22 (60+0+0) |
+| 8 | 15 | lead_lag_ticks 15:37 (0+20+17) ; saisonnalite_regimes 15:37 (25+0+3) ; pratique 15:37 (61+1+3) ; zone_de_bruit 15:37 (15+6+1) ; vwap_exces 15:37 (20+0+0) ; ouvertures 15:37 (12+10+1) ; options_flux 15:38 (6+12+3) ; tendance_liquidite 15:39 (4+4+3) ; refutations 15:40 (35+0+4) ; heures_creuses 15:42 (14+0+0) ; nouvelles_imprevues 15:43 (1+22+13) ; foule_particuliers 15:44 (43+11+4) ; gros_ordres 15:44 (0+12+15) ; grandes_valeurs 15:44 (1+18+14) ; fabrication_prix 15:45 (19+8+4) |
+| 9 | 9 | tendance_liquidite 15:51 (85+3+0) ; heures_creuses 15:51 (16+0+1) ; zone_de_bruit 15:51 (41+1+2) ; pratique 15:51 (33+3+1) ; ouvertures 15:51 (31+2+0) ; vwap_exces 15:51 (52+1+0) ; gros_ordres 15:51 (28+14+2) ; saisonnalite_regimes 15:51 (45+0+0) ; fabrication_prix 15:56 (46+5+2) |
+| 10 | 5 | ouvertures 16:06 (85+0+0) ; zone_de_bruit 16:06 (25+2+0) ; vwap_exces 16:06 (12+0+0) ; pratique 16:06 (13+0+0) ; saisonnalite_regimes 16:06 (26+0+0) |
+| 11 | 2 | pratique 16:20 (55+2+0) ; ouvertures 16:20 (69+1+0) |
+| 12 | 2 | pratique 16:28 (39+0+0) ; ouvertures 16:28 (45+0+0) |
+| 13 | 13 | pratique 16:54 (22+1+0) ; heures_creuses 16:54 (15+0+0) ; zone_de_bruit 16:54 (18+2+0) ; vwap_exces 16:54 (19+0+0) ; ouvertures 16:54 (64+0+0) ; par_indice 16:54 (34+3+0) ; lead_lag_ticks 16:54 (4+4+0) ; tendance_liquidite 16:54 (25+0+0) ; motifs_appris 16:57 (103+5+0) ; fabrication_prix 16:58 (40+5+0) ; marche_calme 16:58 (83+3+0) ; temps_evenement 16:58 (51+4+1) ; cote_vente 17:01 (21+0+1) |
+| 17 | 6 | vwap_exces 19:51 (9+0+0) ; filtres_signal 19:51 (1+0+0) ; marche_calme 19:52 (0+0+0) ; tendance_liquidite 19:52 (18+0+0) ; ouvertures 19:52 (3+0+0) ; cote_vente 19:52 (4+4+2) |
+| 18 | 6 | cote_vente 19:56 (15+13+4) ; marche_calme 19:56 (10+13+5) ; ouvertures 19:56 (5+0+0) ; vwap_exces 19:56 (4+0+2) ; filtres_signal 19:56 (8+13+4) ; tendance_liquidite 19:56 (29+10+1) |
+
+Total : 2 969 lectures directes, 519 recherches et 308 lectures dans les bases d'articles. S'y ajoute un second lecteur (options, tour 4, 13:59:09) : 1 lecture directe. Les tours 1 à 3, 14 à 16 et 19 à 23 n'ont reçu aucun message. Le détail, appel par appel, avec chaque adresse, est dans `liste_complete.tsv` (3 837 appels, dossier d'essais `synthese3c`, hors du dépôt).
+
+Parmi les lectures directes, quelques-unes interrogent la recherche interne d'un site ou d'un catalogue (OpenAlex, Zenodo, GitHub, PubMed Central, mql5.com), surtout aux tours 8 à 10. Aucun moteur web général n'a été ouvert par une commande ou comme une page, et aucun service d'archives.
+
+### Ce qui est retiré
+
+- **14 sources**, marquées « retirée (D136) » ; identifiant, titre, auteur, année, adresse et type restent : HEURES_CREUSES-T5-1 à T5-5 et T5-7 à T5-13 ; REFUTATIONS-T6-A et T6-32.
+- **6 échecs** : 795, 823, 824, 825, 826, 829.
+- **3 notes** de la liste « Sources non lues » (heures creuses, tour 5).
+- Aucune phrase de « L'essentiel », des sections 2 et 5, ni du catalogue ne venait de ces pages. `idees_etape3_complement.md`, `catalogue_etape3.json` et `docs/IDEES.md` ne changent pas.
+
+Trois cas à connaître :
+
+- **HEURES_CREUSES-T5-5 est un ajout** : la passe précédente ne l'avait pas vue, parce que la table donne l'adresse du sommaire. Cinq de ses leçons viennent du lecteur tiers, les autres d'une lecture directe. Impossible de séparer : tout est retiré.
+- **HEURES_CREUSES-T5-1** a aussi été ouverte en direct par le même chercheur, après le message (14:11:15). Les deux lectures ne se séparent pas : retirée.
+- **HEURES_CREUSES-T5-13** : le lecteur tiers n'a rien rendu. Ses quatre pages ont été lues ensuite en direct. Elle est retirée parce que D136 compte ces pages ; aucun échec n'en dépendait.
+
+### Ce qui reste, et pourquoi
+
+| Page retirée pour un chercheur | Autre lecture, gardée |
+|---|---|
+| T5-2 (balayage de la séance asiatique) | REFUTATIONS-T5-14, avec l'échec 783 |
+| T5-3 et T5-4 (dimanche soir, ES et NQ) | REFUTATIONS-T5-7 et T5-8, avec l'échec 778, la fiche N183 et ses hypothèses SAI-10 et NEG-11 |
+| T5-5 (Midnight Futures) | PRATIQUE-T6-18 |
+
+Ces lectures sont directes, sur le site, par un autre chercheur. **Elles ne datent pas d'avant tout message** : « réfutations » avait reçu le sien à 14:07:31 et les a ouvertes à partir de 14:09 ; « pratique » à 14:22:30, puis à partir de 14:25. Elles restent par la règle appliquée plus haut. Prise au mot, la mission les retirerait, et N183 avec elles.
+
+Les autres pages retirées n'ont été notées comme source par personne d'autre avant un message. Les échecs 827, 828, 830 et 831, du même chercheur, viennent de lectures directes : ils restent.
+
+### Comptes avant et après
+
+| Mesure | Avant | Retrait | Après |
+|---|---|---|---|
+| Fiches en place / testables | 239 / 219 | 0 | 239 / 219 |
+| Hypothèses | 288 | 0 | 288 |
+| Variables | 638 | 0 | 638 |
+| Échecs en place | 1 521 | −6 | 1 515 |
+| Dont tours 1 à 6 | 928 | −6 | 922 |
+| Dont réfutations / heures creuses | 97 / 41 | −1 / −5 | 96 / 36 |
+| Échecs retirés (D134 et D136) | 13 | +6 | 19 |
+| Identifiants de source retirés | 64 | +14 | 78 |
+| Lignes de la table des sources touchées | 47 | +14 | 61 |
+| Notes des chercheurs | 1 306 | −3 | 1 303 |
+| Lignes de `docs/IDEES.md` | 350 | 0 | 350 |
+| Lignes de `SYNTHESE.md` | 647 | 0 | 647 |
+
+### Les preuves
+
+- **Anciens textes** (`preuve.py`, textes tirés de `git show 9393b4d:…`) : nombres propres et suites de 5 mots propres des 6 échecs, des 14 cellules « Lu » et des 3 notes, plus les 8 idées que les deux chercheurs avaient tirées de ces pages. **0 retrouvé dans 42 fichiers**, avant d'écrire cette section ; depuis, 3 nombres, qui sont les trois adresses daytradingbias.com citées plus haut. Témoin : la même recherche sur les textes d'avant le retrait en trouve 378. Limite : un nombre ou une suite qui est aussi dans un texte permis n'est pas compté comme propre.
+- **`verifier.py`** : listes fixes complétées, avec la décision attendue pour chaque marque. Il lit maintenant les identifiants qui finissent par une lettre (REFUTATIONS-T6-A lui échappait) et compte les lectures d'une ligne mêlée. Nombre de variables refait : 638, inchangé.
+- **Contrôles vus en échec** (`abimer.py`, copies abîmées en mémoire) : 55 essais pour D136, tous vus ; 107 essais de D134 rejoués, tous vus ; dépôt sain : 0 faute.
+- `python3 labo/experiences/catalogue/verifier.py` rend 0. `ecrire_idees.py` relancé : « rien a changer ».
+- L'historique git garde les anciennes versions : il n'est pas réécrit.
+
+### Ce qui n'a pas pu être vérifié
+
+- Aucun journal ne manque : 207 chercheurs, 207 notes, 207 journaux. Le message n'apparaît dans aucun autre flux de la session.
+- Une adresse fabriquée par une boucle de commande peut ne pas être lisible dans l'appel. Les nombres de lectures directes sont donc des nombres d'appels, et le tableau « prise au mot » est une estimation (moment de lecture non retrouvé pour 62 sources).
+- Un second lecteur a pu rouvrir une page par un lecteur tiers sans avoir reçu le message lui-même. C'est le cas pour N183 (14:21:36). La règle vise le chercheur qui l'a reçu : non compté.
+- Les refus d'autres services (crédits ou forfait épuisés) ne sont pas ce message : ils n'ont pas été traités comme une limite à ne pas dépasser.
+
+### À voir par le chef de projet
+
+1. **La portée de la règle** : moyens interdits par le message (appliqué ici), ou toute lecture faite après lui (au moins 42 fiches et 47 hypothèses de moins). D136 (b) gagnerait à le dire en une phrase.
+2. **N233 et REG-14, retirées par D136 (a)** : la raison donnée est que leur page n'a été trouvée que par une recherche faite après le message. Le balayage montre qu'elle était **déjà sortie au tour 3**, dans trois recherches permises (13:18:30 et 13:18:32, même angle ; 13:19:32, zone de bruit), avant tout message. La section V1 plus haut disait seulement qu'aucune note ne la donnait. Rien n'est remis ici : la décision est à garder ou à revoir. Les quatre pages kenmacro.com, elles, ne sont vues nulle part avant.
+3. **Site qui refuse les robots** : le chercheur « autres marchés », tour 6, a aussi fait 20 lectures directes de sywbdt.substack.com, sans les noter ni en citer rien. Le compte de « 54 lectures » du complément est celui des lectures notées, pas des pages ouvertes. Aucun contenu à retirer n'a été trouvé.
+4. **D136 (b) et sa mission** parlent de 24 pages au tour 5 : 20 ont été rendues.
