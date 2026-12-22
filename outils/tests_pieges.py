@@ -4008,7 +4008,7 @@ def pieges_interdits() -> None:
         return all(ok for ok, _ in res.values()), " ; ".join(f"{nom} : {'refusé' if ok else 'ACCEPTÉ — ' + d}" for nom, (ok, d) in res.items())
 
     # --- martingales
-    tr, per = table(600, 710, wr=0.97, tp=2.0, sl=10.0, par_jour=8)
+    tr, per = table(600, 710, wr=0.97, tp=2.0, sl=10.0, par_jour=5)          # 120 journées : au-dessus du minimum du score
     perd = perdants(tr)
     ok, detail = vus({f"taille × {k:g}": tr.assign(fraction=_suite_de_tailles(perd, k)) for k in (4.0, 2.0)}, per, "martingale")
     piege("J2 martingale d'une stratégie qui perd rarement (moins de 20 pertes)", ok and perd.sum() < 20
@@ -4083,7 +4083,8 @@ def pieges_interdits() -> None:
     ok, detail = vus({"12 ajouts × 10": ajouts(slice(0, None, 50), 10.0), "3 ajouts × 10": ajouts([10, 200, 400], 10.0),
                       "12 ajouts de taille 1": ajouts(slice(0, None, 50), 1.0)}, per, "moyenne à la baisse")
     piege("J10 moyenne à la baisse rare mais grosse : comptée en part de l'exposition", ok, detail)
-    trois = pd.concat([tr.assign(fraction=0.5)] * 3, ignore_index=True)
+    # trois morceaux de tailles différentes : des lignes strictement identiques seraient refusées par le score (« ordres répétés »)
+    trois = pd.concat([tr.assign(fraction=f) for f in (0.5, 0.3, 0.2)], ignore_index=True)
     seconde = ajouts(slice(None), 1.0, recul=-0.4, delai=1)              # second morceau une seconde plus tard, spread compris
     r1, r2, r3 = (score.calculer(t, per) for t in (tr, trois, seconde))
     piege("J11 un trade découpé en ordres simultanés n'est pas une grille (la colonne du spread est remplie)",
