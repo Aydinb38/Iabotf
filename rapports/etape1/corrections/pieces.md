@@ -289,7 +289,7 @@ Un contre-vérificateur indépendant a rejoué ces corrections et trouvé neuf d
 | causalité : lecture des fichiers permise | I19 |
 | causalité : période entière non comparée | I20 |
 | causalité : objectif compté dans le contrôle inverse | I7 |
-@@M7@@
+| causalité : appels dans le même processus | I7, I19 |
 
 ### Compléments aux remarques jugées corrigées
 - S15 : avec des queues très épaisses sur 60 journées, 4,8 à 5,2 % des meilleures de 100 sans talent passent encore. Avec un avantage de 5 écarts types
@@ -314,6 +314,6 @@ Un contre-vérificateur indépendant a rejoué ces corrections et trouvé neuf d
 
 ### Résultats de cette reprise
 - Famille I : 23/23 attrapés (628 s).
-@@DG@@
+- Famille D : 27/27 (606 s) ; famille G : 17/17 (29 s). Les autres familles n'ont pas été lancées (consigne).
 - Les scripts d'essai (`mutants.py`, `mut4.py`, `mut6.py`) sont hors du dépôt, comme demandé ; les tableaux ci-dessus en gardent le résultat. Les garder dans `outils/` est
   une décision du chef de projet.
