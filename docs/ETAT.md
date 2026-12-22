@@ -1,6 +1,6 @@
 # ÉTAT DU PROJET ScalpIA — à relire après chaque coupure ou compaction
 
-**Dernière mise à jour : 2026-12-22, vers 09:20 UTC (session 1, après la limite d'usage et un redémarrage de la machine)**
+**Dernière mise à jour : 2026-12-22, vers 10:45 UTC (session 1 ; vague 1 des corrections réunie, vague 2 lancée)**
 
 ## Étape en cours : 1 (fin : corrections demandées par la relecture finale, puis gel des juges et porte 1) — étape 2 préparée en avance
 
@@ -20,25 +20,25 @@
 - Relecture finale faite (six rapports dans `rapports/etape1/relecture/`) : **avis unanime « ne pas geler en l'état »**. Défauts à corriger : A01–A23 et N01–N04 (machine), N101–N109 et N201–N208 (moteur), T101–T114 et T201–T207 (statistiques), plus les remarques S/M/P restées « partielles ».
 - Déjà corrigé et enregistré : marché ancré au mois (D055, pièges D26-D27), rejeu au tick mois par mois, fin utilisable d'une décision par l'horaire habituel de la source (D056, N104/N206 ; pièges D5, D28), jeu de données v3 (D057, à reconstruire).
 
-### En route — campagne de corrections (sous-agents correcteurs, chacun dans son espace git)
-- Consignes et missions : `rapports/etape1/corrections/CONSIGNES.md`, `mission_<nom>.md`. Rapports : `rapports/etape1/corrections/<nom>.md`. Chaque mission : correcteur → contre-vérificateur au contexte neuf → réparateur.
-- Espaces de travail : dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/wt/<nom>`, branches locales `corr/<nom>`. Les calculs lourds passent par le verrou `flock /tmp/claude-0/s/414212951476/scratchpad/lourd.lock` (la machine a redémarré une fois par saturation de la mémoire) ; un seul calcul lourd à la fois.
-- **Réunies dans la branche principale** : `corr/mt5outils`, `corr/scelle`, `corr/compteur` (avec « boucles »), `corr/interdits`, `corr/moteur`. Décisions D058 à D064. Pièges relancés sur le code réuni : A 43/43, B et F 57/57, E et K 18/18, J 20/20, C 23/23. La famille D rate par désaccord entre branches (durée minimale de 100 journées) : la branche « silence » l'a déjà réparée chez elle.
-- **Flux encore au travail (ne pas les relancer ; lire leurs résultats dans `journal.jsonl` du dossier du flux)** :
-  - `corr/pieces` (témoin, causalité, stabilité, reproductibilité) : correcteur et contre-vérificateur finis (quatre points encore partiels : N102, A03, T111, T110 ; défauts PV1 à PV9), réparateur en cours ;
-  - `corr/silence` (base `183687e`) : un ordre honnête piégé par un arrêt imprévu de la source est marqué par le moteur (colonne `silence`), vérifié par le rejeu au tick et toléré par le juge des interdits sous deux plafonds mesurés (0,5 % et 3,5 % des ordres) ; correcteur fini (J 23/23, A 43/43, D 43/43), contre-vérificateur en cours ;
-  - `etape2/banc` (base `b70c217`, mission `rapports/etape2/mission_banc.md`) : auteur et relecteur finis (défauts D1 à D8 du relecteur), réparateur en cours.
-- **Prêt à lancer après la réunion de « pièces » et de « silence »** : équipe « portes » (`mission_portes.md`) et équipe « bis » (`mission_bis.md`), scripts de flux préparés dans le dossier temporaire (`edition/wf_portes.js`, `edition/wf_bis.js`, à lancer avec `args: {"base": "<tête réunie>"}` après avoir créé les espaces `wt/portes` et `wt/bis` et leurs liens `donnees/`).
-- Jeu de données v3 : **construit** pour les 13 indices (823 mois, aucune panne, `donnees/jeux/v3/`), à vérifier contre le moteur.
-- Calibrage du moteur en répétition sur le code réuni : 11 indices jugés bons (33 mois, écart général −0,003 spread par ordre) ; SPN35 et CHINAH non mesurés. Le calibrage officiel se refait après la réunion de « silence » (elle retouche `labo/moteur.py`).
-- Si la machine redémarre : le travail non enregistré des correcteurs reste dans leurs espaces (`git status`) ; relancer le flux concerné avec la consigne « SI TU REPRENDS UN TRAVAIL COUPÉ » déjà écrite dans les scripts.
+### En route — vague 2 des corrections (quatre équipes de sous-agents, chacune dans son espace git)
+- **Vague 1 finie et réunie** dans la branche principale (sept branches : `corr/mt5outils`, `corr/scelle`, `corr/compteur`, `corr/interdits`, `corr/moteur`, `corr/pieces`, `corr/silence`, plus `etape2/banc`). Décisions D058 à D076. Pièges sur le code réuni (tête `56e1454`) : A et F 77/77, J 25/25, B, C, E, K bons avant la dernière réunion ; **D, G et I à remettre d'aplomb** (désaccords entre branches) : c'est le premier point des équipes « bis » (D, I) et « portes » (G).
+- Contrôle des 119 remarques de relecture fait (D069) : état de chacune dans le dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/edition/relecture_etat_0228a7e.json` (71 corrigées, 41 en cours, 7 sans propriétaire, toutes réparties depuis).
+- **Quatre flux lancés le 2026-12-22 vers 10:40 UTC, base `56e1454` (ne pas les relancer tant qu'ils tournent ; résultats de chaque agent dans `/root/.claude/projects/-home-user-Iabotf/3c8b6b04-e779-57c8-8b2f-f501e5caff5d/subagents/workflows/<identifiant>/journal.jsonl`)** :
+  - « portes » : mission `rapports/etape1/corrections/mission_portes.md`, espace `/tmp/claude-0/s/414212951476/scratchpad/wt/portes`, branche `corr/portes`, flux `wf_2bfc448e-174`, verrou `lourd.lock` ;
+  - « bis » : `mission_bis.md` (causalité, témoin, stabilité, reproductibilité, pièges D et I), espace `wt/bis`, branche `corr/bis`, flux `wf_63e1e815-4e7`, verrou `lourd2.lock` ;
+  - « ter » : `mission_ter.md` (machine à boucles, compteur, comparaison, score, un point du juge des interdits ; pièges A, B, F, J), espace `wt/ter`, branche `corr/ter`, flux `wf_1cfb02a8-8e3`, sans verrou ;
+  - banc de l'étape 2, partie B1 : `rapports/etape2/mission_banc_B1.md` (recette et générateur du champion, trousse des pièces, levier par indice, spread trop large, colonne `silence`, deux autres familles de variantes), espace `wt/etape2b`, branche `etape2/pieces`, flux `wf_b7b8494a-8e2`, verrou `lourd.lock`.
+  - Scripts des flux : `/tmp/claude-0/s/414212951476/scratchpad/edition/wf_{portes,bis,ter,etape2b}.js` (relance après une coupure : `Workflow({scriptPath, args: {"base": "56e1454"}, resumeFromRunId})` ; chaque consigne dit quoi faire d'un travail coupé).
+- Règle de mémoire : deux calculs lourds au plus à la fois (verrous `/tmp/claude-0/s/414212951476/scratchpad/lourd.lock` et `/tmp/claude-0/s/414212951476/scratchpad/lourd2.lock`), toujours en arrière-plan, `NUMBA_NUM_THREADS=1`. Une tâche de fond est tuée au bout de deux heures : découper.
+- Jeu de données v3 : **construit** pour les 13 indices (823 mois, `donnees/jeux/v3/`).
+- Répétitions faites sur le code réuni (chiffres provisoires, juges non gelés) : calibrage du moteur bon sur 11 indices (SPN35 et CHINAH en cours de répétition) ; mesures de l'étape 2 sur 13 indices (coût médian rapporté au mouvement : NAS100 0,28 ; GER40 0,39 ; US30 0,45 ; US500 0,53 ; FRA40 0,62 ; JP225 0,74 ; AUS200 0,90 ; HK50 0,93 ; NETH25 0,93 ; UK100 1,04 ; CHINAH 1,11 ; EUSTX50 1,39 ; E35 2,33).
 
 ### Prochaines actions
-1. Réunir `corr/pieces` puis `corr/silence` (conflits attendus dans `outils/tests_pieges.py`, famille D : garder la réparation de « silence »), relancer les familles D, G et I sur le code réuni, écrire les décisions D065 et suivantes.
-2. Lancer « portes » et « bis » ; à leur fin, les réunir.
-3. Tout relancer avec les juges définitifs : batterie complète des pièges (`python3 outils/tests_pieges.py`), calibrage complet du moteur (environ 40 minutes), `python3 outils/verif_mt5.py` (puis `git checkout outils/mt5/essai/EssaiMinimal.ex5`), `labo/mesures/stop_cache.py`, `labo/mesures/niveau_prudent.py`, vérification du jeu v3 ; supprimer les anciens rapports `*_trous.json`.
-4. Écrire `rapports/etape1/relecture_juges.json` (chaque remarque : `corrigee` ou `ecartee`, avec sa preuve) ; `python3 outils/empreintes.py geler --motif "fin de l'étape 1"` ; `python3 outils/porte.py 1` doit rendre 0 ; écrire `docs/ETAPES.md`, `docs/TABLEAU_DE_BORD.md`.
-5. Étape 2 : réunir `etape2/banc` ; partie B (fiche du champion `rapports/etape2/champion.json`, pièces de la porte 2) ; mesures et bancs complets sur les 13 indices par des tours (`labo/banc/tour_etape2.py`), classement, challenger, défi par un sous-agent, porte 2.
+1. À la fin de chaque flux : lire le résultat du réparateur dans le journal, chercher les noms interdits dans le diff, réunir la branche (`git merge --no-ff`), relancer les familles de pièges touchées, noter les décisions (prochaine : D077).
+2. Quand « portes », « bis » et « ter » sont réunies : batterie complète des pièges (`python3 outils/tests_pieges.py`, dans un espace à part car le juge de reproductibilité déplace `.git` pendant une relance), calibrage complet du moteur (13 indices, à découper), `python3 outils/verif_mt5.py` (puis `git checkout outils/mt5/essai/EssaiMinimal.ex5`), `labo/mesures/stop_cache.py`, `labo/mesures/niveau_prudent.py`, `labo/mesures/horaire_habituel.py`, supprimer les anciens `*_trous.json`.
+3. Écrire `rapports/etape1/relecture_juges.json` (8 rapports de relecture, 119 remarques : `corrigee` ou `ecartee`, chacune avec sa preuve vérifiée par un sous-agent) ; `python3 outils/empreintes.py vider-caches` ; gel des données et des juges (`python3 outils/empreintes.py geler --motif "fin de l'étape 1"`) ; `python3 outils/porte.py 1` doit rendre 0 ; écrire `docs/ETAPES.md`, `docs/TABLEAU_DE_BORD.md`.
+4. Étape 2 : réunir `etape2/pieces` ; inscrire au compteur les essais des bancs provisoires (D073) ; partie B2 (fiche du champion au format de la porte, liste de contrôle, défi) ; mesures officielles sur 13 indices ; tours par `labo/banc/tour_etape2.py` ; bancs officiels, classement, challenger, porte 2.
+5. Étapes 3 à 11 ensuite, dans l'ordre des fiches.
 
 ### Économie d'usage
 - La limite hebdomadaire du modèle principal a été atteinte le 2026-12-19 (reprise le 2026-12-22). Règle depuis : le travail bien spécifié et toutes les relectures vont à des sous-agents (autre réserve d'usage) ; le fil principal décide, réunit et vérifie.
