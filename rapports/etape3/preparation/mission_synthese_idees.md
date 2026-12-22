@@ -5,11 +5,17 @@ on range ce que la recherche a **lu**, pour que les boucles de l'étape 3 sachen
 
 ## Pourquoi
 
-La recherche a gardé plus de 219 idées d'occasions (fiches `N001`, `N002`…, section 3 de
+La recherche a gardé 256 idées d'occasions à ce jour (fiches `N001` à `N256`, section 3 de
 `docs/recherche/sources/complement_etape3.md` ; liste courte : `docs/recherche/idees_etape3_complement.md`). Elles ne sont pas encore
 dans la mémoire des boucles, `docs/IDEES.md` (§5 des règles : « idée, origine, gain attendu, résultat, leçon » ; à chaque tour, on y
 choisit « l'idée au meilleur gain attendu pour son coût de calcul »). Et la synthèse `docs/recherche/SYNTHESE.md`, pièce de la
 porte 3, date d'avant ce complément.
+
+La recherche a repris pour quelques tours (son tour 18 s'était fait sans moteur de recherche). Si des fiches `N257` et suivantes
+arrivent après le départ de cette mission, une passe de complément les rangera : `verifier.py` doit les signaler (fiche du
+complément absente du catalogue). La section 7 du complément (« Comment la recherche s'est arrêtée ») sera réécrite à la fin de
+cette reprise : recopie ce qu'elle dit aujourd'hui, en notant que la reprise est en cours. Trois titres « #### Nouvelles
+imprévues » des sections 4 à 6 ne sont pas des fiches : une fiche commence par `#### N` suivi de trois chiffres.
 
 Depuis, le socle portable existe (`labo/portable/`, rapport `rapports/etape3/preparation/socle_portable.md`) : 103 variables et
 43 primitives calculées à l'identique au laboratoire et dans MetaTrader 5. Une idée dont les variables sont déjà dans la table
