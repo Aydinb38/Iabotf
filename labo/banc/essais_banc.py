@@ -430,6 +430,11 @@ def essai_pieces() -> None:
     dire("il s'arrête avant la zone de contrôle", not s["stable"] and s["controle"] is not None and not (scelle.lire_registre().get("regards_controle") if scelle.REGISTRE.exists() else None), s["controle"])
     f = pieces.faire(c, "relances")["relances"][0]
     dire("relance au format de outils/reproduire.py", "--sortie {sortie}" in f["commande"] and (etape2.RACINE / f["enregistre"]).is_file(), f["commande"])
+    v0 = variante("essai_signaux") | {"nom": "essai_sans_trade", "selection": {"critere": "moyenne", "min_trades": 10 ** 6}}
+    c0 = pieces.Champion(HASARD, "essai", v0)
+    pieces.faire(c0, "banc")
+    g = pieces.faire(c0, "generateur")
+    dire("aucun réglage retenu : liste vide, générateur vide, pas de panne", g["decisions"] == 0 and g["memes_decisions_au_bit_pres"] and g["meme_liste_d_ordres"])
     tout = pieces.config_du_champion(c, True)
     dire("configuration sans aucun chiffre caché", not [k for k, y in stabilite.reglages_chiffres(tout, etape2.RACINE)[0].items() if y != y], len(tout["modele"]))
 

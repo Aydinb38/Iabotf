@@ -102,8 +102,9 @@ class Champion:
 
 
 # ------------------------------------------------------------------ le générateur sur toute la période
-def listes_du_generateur(sym: str, periode: tuple[str, str], recette: Path, voisins: dict[str, dict], motif: str) -> dict:
-    """{nom: (décisions, liste d'ordres)} du générateur sur toute la période, mois par mois, pour chaque jeu de facteurs."""
+def listes_du_generateur(sym: str, periode: tuple[str, str], recette: Path, voisins: dict[str, dict], motif: str, modele_de_liste) -> dict:
+    """{nom: (décisions, liste d'ordres)} du générateur sur toute la période, mois par mois, pour chaque jeu de facteurs.
+    `modele_de_liste` : une liste d'ordres quelconque, dont une liste vide reprend les colonnes."""
     import pandas as pd
     from outils import rejouer_ticks
     f = generateur.pour(recette)
@@ -121,8 +122,9 @@ def listes_du_generateur(sym: str, periode: tuple[str, str], recette: Path, vois
         del m, d
     res = {}
     for nom, x in morceaux.items():
-        if not x:
-            raise ValueError(f"« {nom} » : aucun ordre sur la période")
+        if not x:                                                          # aucun réglage retenu dans aucun pli : liste vide, pas une panne
+            res[nom] = (generateur._vide(), modele_de_liste.iloc[:0].copy())
+            continue
         table = pd.concat([t for _, t in x], ignore_index=True)
         table["groupe"] = np.arange(len(table), dtype=np.int64)
         res[nom] = ({c: np.concatenate([o[c] for o, _ in x]) for c in generateur.COLONNES}, table)
@@ -140,8 +142,8 @@ def faire_banc(c: Champion) -> dict:
 def faire_generateur(c: Champion) -> dict:
     nom, dossier = c.module()
     module = generateur.ecrire_module(c.ch["recette"], dossier, nom.partition(":")[0].rpartition(".")[2])
-    decisions, table = listes_du_generateur(c.sym, c.periode, c.ch["recette"], {"champion": {}}, "pièces : générateur du champion")["champion"]
     dec, liste = dict(np.load(c.ch["decisions"])), score.lire_table(c.ch["table"])
+    decisions, table = listes_du_generateur(c.sym, c.periode, c.ch["recette"], {"champion": {}}, "pièces : générateur du champion", liste)["champion"]
     ecarts = generateur.ecarts(decisions, dec)
     return c.ecrire("generateur.json", {"generateur": nom, "module": str(module), "decisions": int(decisions["t_dec"].shape[0]), "decisions_de_la_liste": int(len(liste)),
                                         "ecarts": ecarts, "memes_decisions_au_bit_pres": not ecarts,
@@ -185,7 +187,7 @@ def _voisins_du_jeu(c: Champion, config: dict) -> list[dict]:
             etiquette = f"{cle}_{'bas' if i == 0 else 'haut'}"
             demandes[etiquette] = {cle: y / x}
             lignes.append({"parametre": nom, "valeur": y, "etiquette": etiquette})
-    listes = listes_du_generateur(c.sym, c.periode, c.ch["recette"], demandes, "pièces : réglages voisins")
+    listes = listes_du_generateur(c.sym, c.periode, c.ch["recette"], demandes, "pièces : réglages voisins", score.lire_table(c.ch["table"]))
     return [x | {"liste": listes[x["etiquette"]][1]} for x in lignes]
 
 
@@ -249,6 +251,7 @@ def faire_temoin(c: Champion) -> dict:
 def faire_causalite(c: Champion) -> dict:
     from outils import causalite
     nom, dossier = c.module()
+    generateur.ecrire_module(c.ch["recette"], dossier, nom.partition(":")[0].rpartition(".")[2])       # celui de cette variante, pas d'une autre
     if c.dans_un_bac:
         sys.path.insert(0, str(dossier))
     r = causalite.juger_fichiers(nom, c.sym, c.periode, c.ch["decisions"], c.ch["table"])

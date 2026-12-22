@@ -27,11 +27,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import warnings
 from pathlib import Path
 
 import lightgbm  # noqa: F401 — importés ici : le juge ferme les fichiers pendant ses appels, tout doit être chargé avant
 import numba.np.ufunc.parallel  # noqa: F401
 import numpy as np
+from numba.core.errors import NumbaSystemWarning
 
 RACINE = Path(__file__).resolve().parents[2]
 if str(RACINE) not in sys.path:
@@ -41,6 +43,9 @@ from labo import barres, etiquettes, marche, moteur  # noqa: E402
 from labo.banc import calculs, indicateurs, recettes  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from outils.temps import jour_de_seance  # noqa: E402
+
+# un avertissement sans effet, répété à chaque appel du juge : fichiers fermés, numba ne peut pas créer un verrou inutile ici
+warnings.filterwarnings("ignore", message=".*Could not obtain multiprocessing lock", category=NumbaSystemWarning)
 
 MIN_BOUGIES_AVANT = 400                 # comme labo/banc/jeu.py (qui ne s'importe pas ici : il lit le registre des zones) ; vérifié par les essais
 ELAN_JOURS = 26                         # journées ouvrables avant la première décision : au moins les 35 jours civils du jeu de données
