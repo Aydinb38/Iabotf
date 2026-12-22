@@ -68,7 +68,7 @@ SPREADS_MORCEAUX = 6.0       # ... ou de moins de 6 spreads (mouvement honnête 
 PART_MORCEAUX_EN_PERTE = 0.65  # ... et s'ils ne tombent pas presque toujours à un prix meilleur que le premier
 TAILLE_POUSSIERE = 0.10      # un trade de moins de 10 % de la taille de référence est une poussière
 HAUSSE_TAILLE = 1.10         # hausse de taille après une perte à partir de laquelle on accuse...
-Z_TAILLE = 4.0               # ... si elle est à plus de 4 écarts-types,
+Z_TAILLE = 4.0               # ... si elle est à plus de 4 écarts-types, à tailles précédentes égales et sans cette précaution,
 Z_ROBUSTE = 3.3              # ... à plus de 3,3 avec un écart-type qui résiste à quelques sauts de taille isolés,
 P_TAILLE = 2e-4              # ... ou, s'il y a peu de pertes (ou peu de gains), plus rare que cela par permutation
 PEU = 30
@@ -262,6 +262,13 @@ def _sans_le_genre(y: np.ndarray, controles: list, x: np.ndarray, genre: np.ndar
     return y - g @ np.linalg.lstsq(c.T @ c, c.T @ y[ref], rcond=1e-10)[0][-2:]
 
 
+def _ecart_net(v: np.ndarray, x: np.ndarray) -> float:
+    """Écart des moyennes de v quand x est vrai ou faux ; 0 s'il ne dépasse pas Z_TAILLE écarts-types (peu de trades)."""
+    a, b = v[x], v[~x]
+    h = float(a.mean() - b.mean())
+    return h if h > Z_TAILLE * np.sqrt(a.var() / a.shape[0] + b.var() / b.shape[0]) else 0.0
+
+
 def _hausse(y: np.ndarray, controles: list, x: np.ndarray, jour: np.ndarray, genre: np.ndarray, haute: np.ndarray,
             prouver: bool = True) -> float:
     """Hausse moyenne de y (logarithme de la taille) quand x est vrai, à contrôles égaux ; 0 si elle n'est pas prouvée.
@@ -272,7 +279,7 @@ def _hausse(y: np.ndarray, controles: list, x: np.ndarray, jour: np.ndarray, gen
     if n < 10 or min(n1, n - n1) < 2:
         return 0.0
     y = _sans_le_genre(y, controles, x, genre)
-    if max(v[x].mean() - v[~x].mean() for v in (y, y - haute)) <= seuil:
+    if not any(_ecart_net(v, x) > seuil for v in (y, y - haute)):
         return 0.0
     c = np.column_stack(controles)
     c = np.column_stack([np.ones(n), c - c.mean(axis=0)])
