@@ -2,7 +2,7 @@
  "nom": "ia_filtre_regles",
  "famille": "ia qui filtre des règles",
  "genre": "ia_filtre",
- "description": "une règle simple, essayée dans ses deux sens (suivre et contre), donne le sens et l'instant ; un modèle (arbres boostés) apprend le gain net du trade de cette règle, sur ses seuls signaux, et n'en garde que les meilleurs ; la règle, le trade et la sévérité joués sont les mieux notés sur tout ce qui précède",
+ "description": "un représentant de chacune des neuf familles du banc de signaux, essayé dans ses deux sens (suivre et contre), donne le sens et l'instant ; un modèle (arbres boostés) apprend le gain net du trade de cette règle, sur ses seuls signaux, et n'en garde que les meilleurs ; la règle, le trade et la sévérité joués sont les mieux notés sur tout ce qui précède",
  "regles": [
   "elan15_1_suivre",
   "elan15_1_contre",
@@ -12,8 +12,14 @@
   "bruit_1_contre",
   "moyenne_jour_1_suivre",
   "moyenne_jour_1_contre",
+  "veille_suivre",
+  "veille_contre",
   "depart_seance_suivre",
   "depart_seance_contre",
+  "compression_suivre",
+  "compression_contre",
+  "rejet_meche_suivre",
+  "rejet_meche_contre",
   "suite5_suivre",
   "suite5_contre"
  ],
