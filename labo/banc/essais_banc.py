@@ -27,15 +27,19 @@ RACINE = Path(__file__).resolve().parents[2]
 if str(RACINE) not in sys.path:
     sys.path.insert(0, str(RACINE))
 
-from labo import horaires, moteur  # noqa: E402
-from labo.banc import calculs, etape2, jeu, modele, tour_etape2, zones  # noqa: E402
+import numba  # noqa: E402
+
+numba.config.THREADING_LAYER = "workqueue"      # le juge de causalité se recopie : la couche par défaut ne le supporte pas ici
+
+from labo import horaires, marche, moteur  # noqa: E402
+from labo.banc import calculs, etape2, generateur, jeu, modele, pieces, recettes, tour_etape2, zones  # noqa: E402
 from labo.donnees import acces  # noqa: E402
 from labo.mesures import capital  # noqa: E402
-from outils import boucle, essais, rejouer_ticks, scelle, score, stats  # noqa: E402
+from outils import boucle, causalite, essais, interdits, rejouer_ticks, scelle, score, stabilite, stats  # noqa: E402
 from outils.temps import date_iso  # noqa: E402
 from outils.tests_pieges import bac_a_sable  # noqa: E402
 
-BON, HASARD = "USTEC", "US500"
+BON, HASARD, PETIT = "USTEC", "US500", "HK50"            # PETIT : un indice au levier de 10
 PAS_S = 10                                       # une cotation toutes les dix secondes : assez pour le moteur, et rapide
 SURVEILLES = ("rapports",)                      # le code peut changer pendant les essais, pas les rapports
 RATES: list[str] = []
@@ -78,7 +82,7 @@ def _fabriquer(sym: str, graine: int, retour: bool) -> dict:
 @contextlib.contextmanager
 def monde_fabrique():
     """Bac à sable complet : marché fabriqué, jeu de données, rapports et journaux dans un dossier temporaire."""
-    marches = {BON: _fabriquer(BON, 1, True), HASARD: _fabriquer(HASARD, 2, False)}
+    marches = {BON: _fabriquer(BON, 1, True), HASARD: _fabriquer(HASARD, 2, False), PETIT: _fabriquer(PETIT, 3, True)}
 
     def lire(sym, debut, fin, motif="", regard_controle=None, mois_absents="erreur", elan_jours=0):
         m = marches[sym]
@@ -91,7 +95,7 @@ def monde_fabrique():
         etape2.RACINE, etape2.DOSSIER = t, t / "rapports" / "etape2"
         try:
             for sym in marches:
-                for y, m in jeu.mois_entre("2019-08", "2020-06"):
+                for y, m in jeu.mois_entre("2019-08" if sym != PETIT else "2020-02", "2020-06" if sym != PETIT else "2020-02"):
                     jeu.construire_mois(sym, y, m)
             yield t
         finally:
@@ -114,7 +118,9 @@ def essai_niveau() -> None:
     court = rng.normal(2e-4, 3e-3, 99)
     dire("99 journées : aucun score", calculs.resume(court, court)["score_pb"] is None)
     dire("aucun niveau dans les variantes", all("niveau" not in json.loads(f.read_text())["selection"] for f in etape2.VARIANTES.glob("*.json")))
-    dire("tailles du tri sous le plafond de la liste officielle", calculs.LEVIER_MAX == score.LEVIER_DE_TAILLE)
+    plafonds = {s: calculs.levier_de(s) for s in ("HK50", "SPN35", "USTEC")}
+    dire("plafond des tailles par indice : HK50 et SPN35 à 9,75, NAS100 à 19,5", plafonds == {"HK50": 9.75, "SPN35": 9.75, "USTEC": 19.5}, plafonds)
+    dire("la taille demandée s'y arrête", calculs.fraction(np.array([1e4]), np.array([1.0]), 1.0, 0.005, plafonds["HK50"])[0] == 9.75)
 
 
 # ------------------------------------------------------------------ point 3
@@ -181,7 +187,7 @@ def essai_liste_officielle() -> None:
     dire("tailles plafonnées et reportées dans les décisions", len(table) == k.shape[0] == inf["tailles_reduites"] and table["fraction"].max() <= score.LEVIER_DE_TAILLE and np.array_equal(gardees["fraction"], table["fraction"])
          and np.allclose(score.plafonner_tailles(table), table["fraction"], rtol=1e-12), inf)
     dire("le juge accepte la liste plafonnée", score.calculer(table, periode)["verdict"] == "OK")
-    vraie, score.plafonner_tailles = score.plafonner_tailles, lambda tr: np.where(np.arange(len(tr)) == 3, 0.0, 1.0)
+    vraie, score.plafonner_tailles = score.plafonner_tailles, lambda tr, levier: np.where(np.arange(len(tr)) == 3, 0.0, 1.0)
     try:
         table, gardees, inf = etape2.table_officielle(BON, _decisions(BON, d, k, 1.0), periode, "essai : plus de place")
     finally:
@@ -282,6 +288,185 @@ def essai_journees() -> None:
     dire("pli écarté : ses journées comptent pour zéro", hors["jours"] == juge and not any(hors["gains"]))
 
 
+# ------------------------------------------------------------------ partie B1
+def _jour_plein(sym: str, mois: str, rang: int) -> tuple[dict, np.ndarray]:
+    """(jeu du mois, lignes admises pour 30 minutes de sa `rang`-ième journée)."""
+    d = jeu.charger(sym, mois, mois)
+    ok = np.where(calculs.eligibles(d, 1800))[0]
+    return d, ok[d["jour"][ok] == np.unique(d["jour"][ok])[rang]]
+
+
+def essai_petit_levier() -> None:
+    print("B1, point 1. Levier par indice")
+    periode = etape2.periode_du_juge(BON, "essai")
+    d, k = _jour_plein(PETIT, "2020-02", 5)
+    table, _, inf = etape2.table_officielle(PETIT, _decisions(PETIT, d, k[::60][:8], 25.0), periode, "essai : petit indice")
+    dire("liste d'un petit indice plafonnée à 9,75", len(table) > 3 and table["fraction"].max() == 9.75 and inf["tailles_reduites"] == len(table), inf["ordres"])
+    dire("elle passe le juge avec un levier de 10", score.calculer(table, periode, levier_max=10)["verdict"] == "OK")
+    dire("la même à 19,5 serait refusée", score.calculer(table.assign(fraction=19.5), periode, levier_max=10)["verdict"] != "OK")
+
+
+def essai_spread() -> None:
+    print("B1, point 2. Spread trop large")
+    dire("le plafond est la constante du juge", bool(calculs.spread_permis(np.array([1.0]), np.array([interdits.SPREAD_MAX / 2]))[0])
+         and not calculs.spread_permis(np.array([1.0]), np.array([interdits.SPREAD_MAX / 2 * 1.0001]))[0])
+    lire = jeu.charger
+
+    def heure_chere(t: np.ndarray) -> np.ndarray:
+        return (t // 3600) % 24 == 15
+
+    def jeu_cher(*a, **k):
+        d = lire(*a, **k)
+        d["demi"] = np.where(heure_chere(d["t_dec"]), 0.0012 * d["prix"], d["demi"])
+        return d
+
+    v = variante("essai_signaux") | {"nom": "essai_spread", "trades": [[4.0, 4.0, 1800]], "filtres": ["toutes_heures"]}
+    jeu.charger = jeu_cher
+    try:
+        res = etape2.banc(BON, "essai", v)
+    finally:
+        jeu.charger = lire
+    dec = np.load(etape2.chemins(v["nom"], BON, "essai")["proposees"])
+    x = res["spread_trop_large"]["journees_de_test"]
+    dire("aucune décision proposée quand le spread dépasse le plafond", dec["t_dec"].shape[0] > 100 and not heure_chere(dec["t_dec"]).any(), dec["t_dec"].shape[0])
+    dire("décisions écartées comptées dans le rapport", 0 < x["ecartees"] < x["decisions_lues"] and abs(x["part"] - x["ecartees"] / x["decisions_lues"]) < 1e-12, x)
+
+    m = marche.charger(BON, "2020-01-25", "2020-03-10", motif="essai")
+    m["demi"] = np.where(heure_chere(m["sec"]), 0.0012 * m["mo"], m["demi"])
+    o = generateur.pour(etape2.chemins(v["nom"], BON, "essai")["recette"])(m)
+    dire("le générateur suit la même règle", o["t_dec"].shape[0] > 50 and not heure_chere(o["t_dec"]).any(), o["t_dec"].shape[0])
+
+
+def essai_silence() -> None:
+    print("B1, point 3. Ordre piégé par un arrêt imprévu de la source")
+    periode = etape2.periode_du_juge(BON, "essai")
+    d, k = _jour_plein(BON, "2020-02", 7)
+    k = k[[k.shape[0] // 3]]
+    t = int(d["t_dec"][k[0]])
+    vrai = acces.charger_milieu
+
+    def coupe(fin: int):
+        def lire(*a, **o):
+            m = vrai(*a, **o)
+            g = (m["sec"] < t + 300) | (m["sec"] >= fin)
+            return {c: x[g] if isinstance(x, np.ndarray) else x for c, x in m.items()}
+        return lire
+
+    try:
+        acces.charger_milieu = coupe(t + 300 + 3 * 3600)
+        loin = _decisions(BON, d, k, 0.5)
+        loin |= {"tp": 200.0 * d["unite"][k], "sl": 200.0 * d["unite"][k]}
+        dans_la_seance = etape2.table_officielle(BON, loin, periode, "essai : silence")[0]
+        acces.charger_milieu = coupe(t + 300 + 26 * 3600)
+        lendemain = etape2.table_officielle(BON, loin, periode, "essai : silence")[0]
+    finally:
+        acces.charger_milieu = vrai
+    dire("arrêt de trois heures au milieu d'un ordre : l'ordre est marqué", dans_la_seance["silence"].tolist() == [1] and dans_la_seance["t_sortie"][0] >= t + 3 * 3600)
+    dire("arrêt jusqu'au lendemain : marqué, et le juge des interdits le tolère", lendemain["silence"].tolist() == [1] and not interdits.controler(lendemain), interdits.controler(lendemain))
+    dire("sans la marque, le juge le refuse", bool(interdits.controler(lendemain.assign(silence=0))), (interdits.controler(lendemain.assign(silence=0)) or [""])[0][:90])
+
+
+def _petite_ia(nom: str, **plus) -> dict:
+    v = variante("essai_ia") | {"nom": nom, "trades": [[4.0, 4.0, 1800]], "quantiles": [0.9]} | plus
+    v["modele"] |= {"tours_max": 25, "arret": 8}
+    return v
+
+
+def _exact(v: dict, sym: str = BON) -> list[str]:
+    """Écarts entre le générateur (recette relue, marché seul) et la liste officielle, sur deux mois du protocole « essai »."""
+    ch = etape2.chemins(v["nom"], sym, "essai")
+    o = generateur.pour(ch["recette"])(marche.charger(sym, "2020-01-25", "2020-05-06", motif="essai"))
+    a, b = etape2._j("2020-03-02"), etape2._j("2020-04-30")
+    dec = generateur.dans_les_journees(dict(np.load(ch["decisions"])), a, b)
+    return generateur.ecarts(generateur.dans_les_journees(o, a, b), dec) if dec["t_dec"].shape[0] > 50 else ["trop peu de décisions pour conclure"]
+
+
+def essai_recette(t: Path) -> None:
+    print("B1, points 4 et 5. Recette du champion et générateur")
+    v = _petite_ia("essai_recette")
+    etape2.banc(BON, "essai", v, 1)
+    etape2.officiel(BON, "essai", v)
+    ch = etape2.chemins(v["nom"], BON, "essai")
+    rec = recettes.lire(ch["recette"])
+    modeles = sorted(ch["recette"].parent.glob("*.txt"))
+    dire("recette complète : dates, réglage, modèle et empreintes", [p["test"] for p in rec["plis"]] == [["2020-01-01", "2020-07-01"]] and rec["plis"][0]["jeu"]["seuil"] is not None
+         and {f.name: etape2._sha256(f) for f in modeles} == rec["fichiers"] and len(modeles) == 1, rec["fichiers"])
+    textes = {}
+    for fils in (1, 2):
+        etape2.calculer(BON, "essai", v, fils, t / f"recette_{fils}")
+        textes[fils] = (t / f"recette_{fils}" / modeles[0].name).read_bytes()
+    dire("réapprendre avec le même nombre de fils redonne le même modèle, octet pour octet", textes[1] == modeles[0].read_bytes())
+    print(f"  (deux fils au lieu d'un : modèle {'identique' if textes[2] == textes[1] else 'DIFFÉRENT'})")
+    dire("la commande --sortie refait la même liste à partir de rien", (etape2.refaire_la_liste(BON, "essai", v, t / "refaite.parquet", 1)["ordres"] > 0)
+         and score.empreinte_table(score.lire_table(t / "refaite.parquet")) == score.empreinte_table(score.lire_table(ch["table"])))
+    dire("générateur : les décisions de la liste officielle, au bit près", not (e := _exact(v)), e)
+    dire("mêmes règles que le jeu de données (400 bougies, 35 jours d'élan)", generateur.MIN_BOUGIES_AVANT == jeu.MIN_BOUGIES_AVANT and generateur.ELAN_JOURS * 7 / 5 >= jeu.ELAN_JOURS)
+    # le contrat du juge de causalité : module « nom:fonction », fichiers déclarés, marché donné seulement, rien du futur
+    sys.path.insert(0, str(t / "champions"))
+    generateur.ecrire_module(ch["recette"], t / "champions", "etape2_essai_causal")
+    m = {c: x for c, x in marche.charger(BON, "2020-02-10", "2020-03-20", motif="essai").items() if c not in ("hab_jour", "hab_fin")}
+    r = causalite.verifier("etape2_essai_causal:decisions", m, n_coupes=12)
+    dire("le juge de causalité relance le générateur : il ne lit pas le futur", r["causal"], {c: r.get(c) for c in ("n_coupes", "essais", "n_ecarts", "raison")})
+    texte = modeles[0].read_text()
+    modeles[0].write_text(texte + "\n")
+    dire("modèle retouché : refusé", leve(lambda: _exact(v), ValueError) is not None)
+    modeles[0].write_text(texte)
+
+
+def essai_pieces() -> None:
+    print("B1, point 6. Trousse des pièces")
+    v = _petite_ia("essai_pieces")
+    c = pieces.Champion(BON, "essai", v)
+    pieces.faire(c, "banc")
+    g = pieces.faire(c, "generateur")
+    dire("générateur : mêmes décisions et même liste d'ordres sur toute la période", g["memes_decisions_au_bit_pres"] and g["meme_liste_d_ordres"], g["decisions"])
+    x = pieces.faire(c, "voisins")
+    entree = json.loads((c.dossier / "stabilite_entree.json").read_text())
+    dire("deux voisins par réglage du jeu, chacun avec sa liste", x["voisins"] == 10 and not x["reglages_sans_effet"] and all((etape2.RACINE / y["table"]).is_file() for y in entree["voisins"]), x["voisins"])
+    dire("aucune liste de contrôle préparée", "controle" not in entree and "decisions_controle" not in entree)
+    s = pieces.faire(c, "stabilite")
+    dire("le juge de stabilité lit les voisins sans en refuser un seul", s["voisins"]["n_voisins"] == 10 and not s["voisins"]["voisins_invalides"] and not s["voisins"]["reglages_sans_les_deux_cotes"], s)
+    dire("il s'arrête avant la zone de contrôle", not s["stable"] and s["controle"] is not None and not (scelle.lire_registre().get("regards_controle") if scelle.REGISTRE.exists() else None), s["controle"])
+    f = pieces.faire(c, "relances")["relances"][0]
+    dire("relance au format de outils/reproduire.py", "--sortie {sortie}" in f["commande"] and (etape2.RACINE / f["enregistre"]).is_file(), f["commande"])
+    tout = pieces.config_du_champion(c, True)
+    dire("configuration sans aucun chiffre caché", not [k for k, y in stabilite.reglages_chiffres(tout, etape2.RACINE)[0].items() if y != y], len(tout["modele"]))
+
+
+def essai_familles() -> None:
+    print("B1, point 7. Deux autres familles")
+    familles = {json.loads(f.read_text())["famille"] for f in etape2.VARIANTES.glob("*.json") if not f.stem.startswith("essai")}
+    dire("quatre familles d'idées dans les variantes", len(familles) == 4, sorted(familles))
+    for nom, plus in (("ia_filtre_regles", {"regles": ["elan15_1_contre", "cassure60_contre"], "trades": [[4.0, 4.0, 1800]], "quantiles": [0.5, 0.8]}),
+                      ("ia_choix_du_trade", {"trades": [[2.0, 2.0, 600], [4.0, 2.0, 1800], [8.0, 4.0, 3600]], "quantiles": [0.8, 0.95]})):
+        entiere = variante(nom)
+        dire(f"{nom} : grille comptée", etape2.taille_de_grille(entiere) == len(etape2.cles_ia(entiere)) * len(entiere["quantiles"]) > 0, etape2.taille_de_grille(entiere))
+        v = entiere | plus | {"nom": f"{nom}_essai", "selection": {"critere": "moyenne", "min_trades": 5}}
+        v["modele"] |= {"tours_max": 25, "arret": 8}
+        res = etape2.banc(BON, "essai", v, 1)
+        off = etape2.officiel(BON, "essai", v)
+        dire(f"{nom} : des trades sur l'indice qui a un avantage, liste acceptée", off["score"]["verdict"] == "OK" and off["moteur"]["ordres"] > 100 and off["moteur"]["ecarts_avec_l_echelle"] == 0,
+             (off["moteur"]["ordres"], res["plis"][0]["choix"]))
+        dire(f"{nom} : le générateur redonne ses décisions", not (e := _exact(v)), e)
+
+
+def essai_duree() -> None:
+    print("B1, point 8. Durée sans rien calculer sur le test")
+    pli, vus, lus = etape2.plis(BON, "essai")[0], [], []
+    noter, jouer, lire = recettes.noter, recettes.jouer, jeu.charger
+    recettes.jouer = lambda d, cib, tr, idx, *a: (vus.append(int(d["jour"][idx].max())), jouer(d, cib, tr, idx, *a))[1]
+    recettes.noter = lambda *a: (vus.append(0), noter(*a))[1]
+    jeu.charger = lambda s, a, b, **k: (lus.append(b), lire(s, a, b, **k))[1]
+    avant = essais.compte(2)["n_variantes"]
+    try:
+        r = etape2.duree(BON, "essai", _petite_ia("essai_duree"), 1)
+    finally:
+        recettes.noter, recettes.jouer, jeu.charger = noter, jouer, lire
+    dire("aucune ligne des journées de test n'est jouée, ni même lue", 0 < max(vus) < pli["valid"][1] and max(lus) == "2019-12", (date_iso(max(vus)), max(lus)))
+    dire("durées et mémoire seulement : aucun gain montré, rien au compteur", not any(x in json.dumps(r) for x in ("gain", "score", "sharpe", "choix", "win_rate"))
+         and r["memoire_au_plus_haut_go"] > 0 and essais.compte(2)["n_variantes"] == avant, r["plis"])
+
+
 # ------------------------------------------------------------------ point 5
 def essai_capital() -> None:
     print("Point 5. Compatibilité avec 2 000 USD")
@@ -297,6 +482,9 @@ def essai_capital() -> None:
     dire("compte trop petit : incompatible dans les deux hypothèses", z["exclu"], z["hypotheses"]["0.01"]["raison"])
     lev = capital.juger("NAS100", 20000.0, {"a": 0.0001}, 0.005, 0.1, capital=90.0)
     dire("levier au-dessus de 20 : incompatible, avec le chiffre", lev["verdict"] == capital.NON and "levier" in lev["raison"], lev["raison"])
+    lev = capital.juger("HK50", 25000.0, {"a": 0.0001}, 0.005, 0.1, capital=25.0)
+    dire("petit indice : jugé avec son levier de 10", lev["verdict"] == capital.NON and "au-dessus de 10" in lev["raison"] and lev["levier_du_compte"] == 10
+         and max(x["taille_visee"] for x in lev["par_stop"].values()) == 9.75, lev["raison"])
     tous = [i for i, v in capital._indices().items() if v["taille_contrat"] and v["devise"] in capital._changes()]
     dire("taille de contrat et change connus pour tous les indices", len(tous) == len(capital._indices()), f"{len(tous)} indices")
     m = etape2.mesures(BON, "2019-08", "2020-06")
@@ -407,7 +595,7 @@ def _verdict_du_juge(nom: str, r: dict, voulu: str) -> None:
 
 def _liste_fautive(nom: str, v: dict, quand: str) -> None:
     """Des tailles de trente fois le capital, écrites exprès : le juge doit refuser la liste."""
-    vraie, score.plafonner_tailles = score.plafonner_tailles, lambda tr: np.full(len(tr), 30.0)
+    vraie, score.plafonner_tailles = score.plafonner_tailles, lambda tr, levier: np.full(len(tr), 30.0)
     try:
         r = _tour(nom, v)
     finally:
@@ -652,6 +840,13 @@ def main() -> int:
             essai_liste_officielle()
             essai_ia()
             essai_journees()
+            essai_petit_levier()
+            essai_spread()
+            essai_silence()
+            essai_recette(t)
+            essai_pieces()
+            essai_familles()
+            essai_duree()
             essai_capital()
             essai_classement()
             essai_tour()

@@ -29,7 +29,8 @@ import json
 import sys
 from pathlib import Path
 
-import lightgbm  # noqa: F401 — importé ici pour que le juge le charge une fois pour toutes
+import lightgbm  # noqa: F401 — importés ici : le juge ferme les fichiers pendant ses appels, tout doit être chargé avant
+import numba.np.ufunc.parallel  # noqa: F401
 import numpy as np
 
 RACINE = Path(__file__).resolve().parents[2]
