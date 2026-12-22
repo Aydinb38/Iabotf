@@ -4018,6 +4018,50 @@ def _j_silences(m: dict, periode) -> None:
           and any("stop caché" in x for x in r_peu), f"{len(peu)} ordres, {100 * part:.1f} % marqués : {[x[:110] for x in r_peu]}")
 
 
+def _j_marques_impossibles() -> None:
+    """Marques « silence » qu'aucun arrêt de la source n'explique (durée impossible), ou cachées sous des ordres poussières."""
+    tr, _ = table(1000, 901, wr=0.55, tp=6.0, sl=6.0, par_jour=5)             # ordres de 600 s, sans aucune infraction
+    n, un, rangs = len(tr), np.arange(len(tr)), np.linspace(20, len(tr) - 60, 40).astype(int)
+
+    def garder(k: int, duree: int, taille: float = 1.0) -> pd.DataFrame:
+        """k positions gardées `duree` secondes, puis sorties en petit gain, toutes marquées."""
+        g = np.isin(un, rangs[:k])
+        return tr.assign(t_sortie=np.where(g, tr["t_entree"] + duree, tr["t_sortie"]), silence=g, motif=tr["motif"].where(~g, "objectif"),
+                         prix_sortie=tr["prix_sortie"].where(~g, tr["prix_entree"] + 6.0 * tr["sens"]), fraction=np.where(g, taille, 1.0))
+
+    def cacher(k: int, duree: int) -> pd.DataFrame:
+        """k sorties à cinq distances de stop, marquées, sur des ordres de `duree` secondes."""
+        g = np.isin(un, np.linspace(5, n - 5, k).astype(int))
+        return tr.assign(t_sortie=np.where(g, tr["t_entree"] + duree, tr["t_sortie"]), silence=g, motif=tr["motif"].where(~g, "stop"),
+                         prix_sortie=tr["prix_sortie"].where(~g, tr["prix_entree"] - 30.0 * tr["sens"]))
+
+    def juger(cas: dict) -> tuple[bool, str]:
+        """cas : {nom: (liste, mot attendu dans l'accusation, ou None si la liste doit être acceptée)}."""
+        res = {nom: (interdits.controler(t), mot) for nom, (t, mot) in cas.items()}
+        return (all(any(mot in x for x in r) if mot else not r for r, mot in res.values()),
+                " ; ".join(f"{nom} : {r[0][:75] if r else 'acceptée'}" for nom, (r, _) in res.items()))
+
+    jour = 86400
+    ok, detail = juger({"48 stops cachés, ordres de 600 s": (cacher(48, 600), "stop caché"), "48, ordres de 60 s": (cacher(48, 60), "stop caché"),
+                        "9 pertes gardées 5 jours": (garder(9, 5 * jour), "perte laissée"), "une seule gardée 5 jours": (garder(1, 5 * jour), "perte laissée"),
+                        "9 gardées 30 jours": (garder(9, 30 * jour), "perte laissée"), "9 gardées 700 jours": (garder(9, 700 * jour), "perte laissée"),
+                        "possible, 12 stops dépassés en 1 200 s": (cacher(12, 1200), None), "possible, 9 gardées 4,5 jours": (garder(9, 9 * jour // 2), None)})
+    trou = marche.config()["trou_s"]
+    piege("J24 marque « silence » sur un ordre trop court pour traverser un silence, ou gardé plus longtemps qu'aucun arrêt mesuré : la marque n'excuse rien",
+          ok and getattr(interdits, "SILENCE_MIN_S", None) == trou, f"{detail} ; durée minimale du juge = trou_s de la configuration ({trou} s)")
+
+    def poussieres(t: pd.DataFrame) -> pd.DataFrame:
+        """La même liste, noyée dans 9 000 ordres de 1 % de la taille."""
+        return pd.concat([t] + [tr.assign(silence=False, fraction=0.01, t_entree=tr["t_entree"] + 20 + 7 * j, t_sortie=tr["t_sortie"] + 20 + 7 * j)
+                                for j in range(9)], ignore_index=True)
+    varie = np.exp(0.5 * np.random.default_rng(GRAINE + 902).normal(size=n))
+    ok, detail = juger({"40 gardées et 9 000 poussières": (poussieres(garder(40, jour)), "vise ses arrêts"), "9 gardées de taille 20": (garder(9, jour, 20.0), "vise ses arrêts"),
+                        "120 stops cachés et 9 000 poussières": (poussieres(cacher(120, 1200)), "stop caché"),
+                        "honnête, 5 gardées, tailles variables": (garder(5, jour).assign(fraction=varie), None)})
+    piege("J25 plafonds des silences comptés aussi en part de l'exposition : ni des ordres poussières, ni de grosses tailles ne cachent des positions "
+          "gardées ou des stops dépassés", ok, detail)
+
+
 def pieges_interdits() -> None:
     print("J. Les pratiques interdites")
     faux = [f"{nom} : {sc.get('raisons')}" for g in range(5) for nom, (tr, per) in _tables_honnetes(g).items()
@@ -4132,6 +4176,7 @@ def pieges_interdits() -> None:
           justes, " ; ".join(details))
 
     _j_silences(m, periode)
+    _j_marques_impossibles()
 
     # --- entrées mal formées
     bizarres = {"tailles en texte": tr.assign(fraction="gros"), "stop en texte": tr.assign(sl_initial="non"), "sans sens": tr.drop(columns=["sens"]),

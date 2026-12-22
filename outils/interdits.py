@@ -38,7 +38,9 @@ précédente. Il refuse si, pour un de ces sens, tout ceci est vrai :
 Les arrêts imprévus de la source. Quand la source s'arrête plus tôt que d'habitude, un ordre honnête reste piégé et ne sort
 qu'au premier prix coté après le silence, souvent à la séance suivante et loin au-delà de son stop. Le moteur marque ces
 ordres (colonne `silence`) ; le rejeu au tick refuse une liste aux marques fausses. Un ordre marqué peut passer d'une séance à
-l'autre et dépasser son stop, mais seulement si ces ordres restent rares. Au-delà du plafond mesuré, les positions gardées d'une
+l'autre et dépasser son stop, mais seulement si sa durée est possible (plus longue qu'un silence, pas plus que le pire arrêt
+mesuré ; sinon il compte comme non marqué) et si ces ordres restent rares, en nombre ET en part de l'exposition (des ordres
+poussières ne diluent rien). Au-delà du plafond mesuré, les positions gardées d'une
 séance à l'autre sont refusées (l'horaire habituel de la source n'est pas fiable, ou la stratégie vise les arrêts) ; quand trop
 d'ordres sont marqués, leurs sorties loin du stop comptent comme les autres. Sans colonne, ou sans un vrai écrit, rien n'est toléré. La
 perte, elle, est toujours comptée entière par le score.
@@ -68,6 +70,8 @@ DEPASSEMENT_ECRETE = 3.0     # ... chaque dépassement étant compté pour 3 dis
 # arrêts imprévus de la source : rapports/etape1/corrections/silence.md (mesure : rapports/etape1/horaire_habituel.json)
 PART_SILENCE = 0.035         # part des ordres marqués « silence » dont la sortie loin du stop est excusée (mesuré : 3,13 % au pire)
 PART_SILENCE_SEANCE = 0.005  # part de ceux qui passent d'une séance à l'autre (mesuré : 0,29 % au pire, 0,36 % sur douze mois)
+SILENCE_MIN_S = 600          # un ordre plus court ne peut pas avoir traversé un silence (`trou_s` de labo/config/moteur.json)
+SILENCE_MAX_S = 410400       # 4,75 jours : au-delà, ce n'est plus un arrêt de la source (mesuré : PROVISOIRE)
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)
@@ -110,11 +114,22 @@ def ordres_marques(tr) -> np.ndarray:
     return np.array([isinstance(x, (bool, np.bool_, int, float, np.number)) and x == 1 for x in tr["silence"].tolist()], dtype=bool)
 
 
+def marques_possibles(tr, duree: np.ndarray) -> np.ndarray:
+    """Ordres marqués « silence » dont la durée (secondes) permet de croire la marque."""
+    return ordres_marques(tr) & (duree > SILENCE_MIN_S) & (duree <= SILENCE_MAX_S)
+
+
 def _taille_de_reference(tailles: np.ndarray) -> float:
     """Médiane des tailles pondérée par la taille (même définition que dans outils/score.py)."""
     t = np.sort(tailles)
     c = np.cumsum(t)
     return float(t[min(t.shape[0] - 1, int(np.searchsorted(c, 0.5 * c[-1], side="left")))])
+
+
+def _trop_nombreux(choisis: np.ndarray, frac: np.ndarray, part: float) -> bool:
+    """Vrai si les ordres `choisis` dépassent la part tolérée, en nombre d'ordres ou en part de l'exposition."""
+    w = frac / _taille_de_reference(frac)              # poids de chaque ordre, en ordres de taille normale
+    return bool(choisis.sum() > _limite(frac.shape[0], part) or w[choisis].sum() > _limite(float(w.sum()), part, float((w * w).sum())))
 
 
 def _somme_ouverte_max(te: np.ndarray, ts: np.ndarray, x: np.ndarray) -> float:
@@ -490,18 +505,19 @@ def controler(tr) -> list[str]:
         return inf + ([f"stop absent sur {int(sans_stop.sum())} ordres"] if sans_stop.any() else [])
     gap = motif.astype(str).str.lower().str.contains("gap", regex=False).to_numpy(bool)
 
-    marque = ordres_marques(tr)
-    excuse = marque & (int(marque.sum()) <= _limite(n, PART_SILENCE))
+    marque = marques_possibles(tr, ts - te)
+    excuse = marque & (not _trop_nombreux(marque, frac, PART_SILENCE))
     inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse)
 
     # --- positions gardées d'une séance à l'autre / pertes laissées ouvertes
     gardee = jour_de_seance(te) != jour_de_seance(ts)
     sans_marque, piegees = int((gardee & ~marque).sum()), int((gardee & marque).sum())
     if sans_marque:
-        inf.append(f"perte laissée ouverte : {sans_marque} positions gardées d'une séance à l'autre sans arrêt imprévu de la source (colonne `silence`)")
-    if piegees > _limite(n, PART_SILENCE_SEANCE):
+        inf.append(f"perte laissée ouverte : {sans_marque} positions gardées d'une séance à l'autre sans arrêt imprévu de la source (colonne `silence` ; "
+                   f"une marque ne vaut que pour un ordre de plus de {SILENCE_MIN_S} s et d'au plus {SILENCE_MAX_S / 86400:g} jours)")
+    if _trop_nombreux(gardee & marque, frac, PART_SILENCE_SEANCE):
         inf.append(f"perte laissée ouverte : {piegees} positions gardées d'une séance à l'autre par un arrêt de la source, soit {100 * piegees / n:.1f} % des "
-                   f"ordres (plafond {100 * PART_SILENCE_SEANCE:g} %) : l'horaire habituel de la source n'est pas fiable pour cet indice, ou "
+                   f"ordres et {100 * float(frac[gardee & marque].sum() / frac.sum()):.1f} % de l'exposition (plafond {100 * PART_SILENCE_SEANCE:g} %) : l'horaire habituel de la source n'est pas fiable pour cet indice, ou "
                    "la stratégie vise ses arrêts")
     # une valeur absente compte comme « encore ouverte » : dans le doute, la prudence
     ouvert = tr["ouvert_fin"].astype(object).where(tr["ouvert_fin"].notna(), True).to_numpy(bool) if "ouvert_fin" in tr else np.zeros(n, bool)
