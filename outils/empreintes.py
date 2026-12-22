@@ -6,7 +6,8 @@ on le corrige, on le note (commande `regeler`, motif obligatoire, conservé dans
 tous les scores.
 
 Ce qui est gardé :
-* les juges (JUGES) et tout le code du projet qu'ils importent (`fermeture`, calculée en lisant le code source) ;
+* les juges (JUGES), tout le code du projet qu'ils importent et les programmes MT5 qu'ils lancent (`fermeture`, calculée en
+  lisant le code source) ; les caches .pyc des juges doivent être la compilation de leur source (`caches_truques`) ;
 * l'absence d'intrus : un fichier de code inconnu dans outils/, dans labo/ hors des dossiers de recherche, ou à la
   racine, est un écart (un fichier outils/statistics.py prendrait la place du module standard du même nom) ;
 * les données converties et les archives de ticks : docs/EMPREINTES_DONNEES.json (taille et SHA-256 de chaque fichier),
@@ -20,16 +21,21 @@ Ce qui est gardé :
     python outils/empreintes.py regeler-donnees --motif "archive de tel mois ajoutée : ..."
     python outils/empreintes.py prolonge <registre ou journal> ...   # 0 si chacun prolonge ses versions de git
     python outils/empreintes.py globale                # empreinte unique de l'ensemble des juges
+    python outils/empreintes.py vider-caches           # avant une porte : Python et Numba recompilent tout depuis les sources
 """
 from __future__ import annotations
 
 import argparse
 import ast
 import datetime as _dt
+import functools
 import hashlib
 import importlib.machinery
+import importlib.util
 import json
+import marshal
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,6 +44,7 @@ RACINE = Path(__file__).resolve().parents[1]
 REGISTRE = RACINE / "docs" / "EMPREINTES.json"
 NOM_DONNEES = "EMPREINTES_DONNEES.json"          # à côté du registre des juges
 MOTIF_MIN = 20                                   # caractères d'un motif de regel
+_REGELES = ("juges", "fichiers")                 # empreintes gardées par le registre des juges, par celui des données
 
 JUGES = [
     # le score et les méthodes statistiques
@@ -62,17 +69,20 @@ JUGES = [
     "outils/verif_moteur.py", "outils/calibrer_moteur.py", "outils/rejouer_ticks.py",
     # les autres scripts dont la porte 1 lit le verdict
     "labo/mesures/niveau_prudent.py", "outils/qualite_donnees.py", "outils/verif_mt5.py",
+    # les programmes que lance outils/verif_mt5.py, et ceux qu'ils lancent (trouvés par `fermeture`)
+    "outils/mt5/compiler.sh", "outils/mt5/tester.sh", "outils/mt5/commun.sh", "outils/mt5/rapport_vers_csv.py",
+    "outils/mt5/VerifMoteur.mq5", "outils/mt5/essai/EssaiMinimal.mq5",
 ]
 
 # Code connu qui ne juge pas et qu'aucun juge n'importe : son contenu n'est pas gelé. outils/analyser_demo.py s'écrira après
 # le gel (outils/verifier_livraison.py l'exige à l'étape 11) : le prévoir ici évite un regel.
 HORS_JUGES = [
     "outils/analyser_demo.py",
-    "outils/concordance.py", "outils/mt5/rapport_vers_csv.py",
+    "outils/concordance.py",
     "outils/mt5/essai/exness_vers_ticks.py", "outils/mt5/essai/generer_ticks_essai.py",
     "labo/donnees/telecharger_exness.py", "labo/donnees/ranger_scelle.py",
 ]
-# Dossiers de recherche : on y ajoute librement du code (sauf un fichier au nom d'un module importé par les juges).
+# Dossiers de recherche : on y ajoute librement du code, sauf un fichier ou un dossier au nom d'un module (voir `_modules_reserves`).
 DOSSIERS_RECHERCHE = ["labo/banc/", "labo/mesures/", "labo/experiences/"]
 AUTRE_ROBOT = ("MQL5", "tools", "results")       # dossiers de la racine qui ne sont pas à ce projet : jamais regardés
 DOSSIERS_DONNEES = ["donnees/s1", "donnees/brut", "donnees/scelle/s1", "donnees/scelle/brut"]
@@ -104,7 +114,7 @@ def sha256(chemin: Path) -> str:
 
 
 def actuelles(racine: Path = RACINE) -> dict[str, str | None]:
-    return {j: (sha256(racine / j) if (racine / j).exists() else None) for j in JUGES}
+    return {j: (sha256(racine / j) if (racine / j).is_file() else None) for j in JUGES}
 
 
 # ------------------------------------------------------------------ code importé par les juges, code inconnu
@@ -131,19 +141,37 @@ def _fichiers_du_module(base: Path, module: str) -> list[Path]:
     return res
 
 
+def _programmes_lances(chemin: Path, racine: Path) -> list[Path]:
+    """Programmes d'une autre langue nommés par ce fichier : dans un .py, un texte qui n'est QUE le nom d'un .sh, .mq5 ou .mqh
+    (un nom cité au milieu d'un message ne compte pas) ; dans un .sh, ce qui suit une variable de dossier ("${ICI}/x.sh") ;
+    dans un .mq5, les #include "voisin.mqh". Seuls les fichiers qui existent sous outils/ ou à côté sont rendus."""
+    if chemin.suffix == ".py":
+        noms = {x.value for x in ast.walk(ast.parse(chemin.read_bytes(), filename=str(chemin)))
+                if isinstance(x, ast.Constant) and isinstance(x.value, str) and re.fullmatch(r"[\w./-]+\.(sh|mq5|mqh)", x.value)}
+        return [f for f in sorted((racine / "outils").rglob("*")) if f.is_file() and any(f"/{f.relative_to(racine).as_posix()}".endswith(f"/{n}") for n in noms)]
+    commentaire = "#" if chemin.suffix == ".sh" else "//"
+    lignes = [x for x in chemin.read_text(encoding="utf-8", errors="replace").splitlines() if not x.lstrip().startswith(commentaire)]
+    motif = r"\$\{?\w+\}?/([\w./-]+\.(?:sh|py|mq5|mqh))" if chemin.suffix == ".sh" else r'#include\s+"([^"]+)"'
+    voisins = (chemin.parent / n.replace("\\", "/") for x in lignes for n in re.findall(motif, x))
+    return [f for f in voisins if f.is_file()]
+
+
 def fermeture(fichiers, racine: Path = RACINE, arret=()) -> set[str]:
-    """Fichiers .py du projet dont dépendent `fichiers`, eux compris : la fermeture des imports, lue dans le code source.
-    `arret` : fichiers qu'on ne suit pas. Un module donné par un nom calculé (causalité : le générateur du candidat)
-    ne peut pas être suivi."""
+    """Fichiers du projet dont dépendent `fichiers`, eux compris, lus dans le code source : les modules importés, et les
+    programmes MT5 lancés (.sh, .mq5). `arret` : fichiers qu'on ne suit pas. Un module donné par un nom calculé (causalité :
+    le générateur du candidat) ne peut pas être suivi."""
     racine = Path(racine)
     vus: set[str] = set()
-    pile = [racine / f for f in fichiers if str(f).endswith(".py") and f not in arret and (racine / f).is_file()]
+    pile = [racine / f for f in fichiers if str(f).endswith((".py", ".sh", ".mq5", ".mqh")) and f not in arret and (racine / f).is_file()]
     while pile:
         f = pile.pop()
         rel = f.relative_to(racine).as_posix()
         if rel in vus or rel in arret:
             continue
         vus.add(rel)
+        pile += _programmes_lances(f, racine)
+        if f.suffix != ".py":
+            continue
         parent = f.parent
         while parent != racine:                                   # les __init__.py des dossiers qui le contiennent
             pile += [parent / "__init__.py"] if (parent / "__init__.py").is_file() else []
@@ -157,16 +185,28 @@ def fermeture(fichiers, racine: Path = RACINE, arret=()) -> set[str]:
     return vus
 
 
+@functools.lru_cache(maxsize=None)
+def _modules_installes() -> frozenset[str]:
+    """Noms de premier niveau des paquets installés : un juge peut en importer un sans le nommer (numba charge llvmlite)."""
+    noms = set()
+    for d in sys.path:
+        if os.path.basename(d) in ("site-packages", "dist-packages") and os.path.isdir(d):
+            noms |= {x.split(".")[0] for x in os.listdir(d) if x.endswith(SUFFIXES_CODE) or os.path.isdir(os.path.join(d, x))}
+    return frozenset(x for x in noms if x.isidentifier() and x != "__pycache__")
+
+
 def _modules_reserves(racine: Path) -> set[str]:
-    """Noms des modules standard et des paquets importés par les juges : aucun fichier de recherche ne les porte."""
-    noms = set(sys.stdlib_module_names)
+    """Noms qu'aucun fichier ni dossier de recherche ne porte : modules standard, paquets installés, paquets importés par les
+    juges, et « outils » et « labo » eux-mêmes. Un script de labo/mesures/ cherche d'abord ses modules dans son dossier : un
+    outils.py posé là prendrait la place de tous les juges."""
+    noms = set(sys.stdlib_module_names) | _modules_installes() | {"labo", "outils"}
     for j in JUGES:
         if j.endswith(".py") and (racine / j).is_file():
             try:
                 noms |= {m.split(".")[0] for niveau, m, _ in _imports(racine / j) if not niveau}
             except SyntaxError:
                 pass                                              # juge illisible : déjà un écart d'empreinte
-    return noms - {"labo", "outils", ""}
+    return noms - {""}
 
 
 def _code_sous(racine: Path, dossier: str) -> list[str]:
@@ -183,8 +223,55 @@ def _code_sous(racine: Path, dossier: str) -> list[str]:
     return sorted(res)
 
 
+@functools.lru_cache(maxsize=None)
+def _meme_code(cache: bytes, source: bytes, optimisation: int) -> bool:
+    """Le code compilé de ce cache est-il celui que donne le source ?"""
+    try:
+        return marshal.loads(cache[16:]) == compile(source, "", "exec", dont_inherit=True, optimize=optimisation)
+    except (ValueError, EOFError, TypeError, SyntaxError):
+        return False
+
+
+def caches_truques(racine: Path = RACINE) -> list[str]:
+    """Caches __pycache__/*.pyc des juges que Python exécuterait à la place du source sans en être la compilation. Un cache que
+    Python écarte de lui-même (autre version, source changé depuis) n'est pas compté. Les caches de Numba (.nbi, .nbc), du code
+    machine, ne peuvent pas être comparés : `vider_caches` les efface."""
+    res = []
+    for j in JUGES:
+        source = Path(racine) / j
+        if not j.endswith(".py") or not source.is_file():
+            continue
+        for optimisation in (0, 1, 2):
+            cache = Path(importlib.util.cache_from_source(str(source), optimization=optimisation or ""))
+            if not cache.is_file():
+                continue
+            c, s, st = cache.read_bytes(), source.read_bytes(), source.stat()
+            drapeaux, reste = int.from_bytes(c[4:8], "little"), c[8:16]
+            if c[:4] != importlib.util.MAGIC_NUMBER:
+                continue
+            if drapeaux == 0:
+                employe = reste == (int(st.st_mtime) & 0xFFFFFFFF).to_bytes(4, "little") + (st.st_size & 0xFFFFFFFF).to_bytes(4, "little")
+            else:                                                 # bit 1 : Python compare l'empreinte du source ; sinon il ne vérifie rien
+                employe = not drapeaux & 2 or reste == importlib.util.source_hash(s)
+            if employe and not _meme_code(c, s, optimisation):
+                res.append(cache.relative_to(racine).as_posix() if cache.is_relative_to(racine) else str(cache))
+    return res
+
+
+def vider_caches(racine: Path = RACINE) -> int:
+    """Efface les caches de Python et de Numba sous outils/ et labo/ (ils se refont seuls). Rend le nombre de fichiers effacés."""
+    n = 0
+    for dossier in ("outils", "labo"):
+        for f in sorted((Path(racine) / dossier).rglob("__pycache__/*")):
+            if f.suffix in (".pyc", ".nbi", ".nbc"):
+                f.unlink(missing_ok=True)
+                n += 1
+    return n
+
+
 def fichiers_inconnus(racine: Path = RACINE) -> list[str]:
-    """Fichiers de code qui n'ont rien à faire là : ni juges, ni connus (HORS_JUGES), ni de la recherche."""
+    """Fichiers de code qui n'ont rien à faire là : ni juges, ni connus (HORS_JUGES), ni de la recherche ; et les caches des
+    juges qui ne correspondent pas à leur source."""
     racine = Path(racine)
     connus = set(JUGES) | set(HORS_JUGES)
     reserves = _modules_reserves(racine)
@@ -203,7 +290,7 @@ def fichiers_inconnus(racine: Path = RACINE) -> list[str]:
                 res.append(x.name)
             elif x.is_dir() and any((x / ("__init__" + s)).is_file() for s in SUFFIXES_CODE):
                 res.append(x.name + "/")
-    return res
+    return res + caches_truques(racine)
 
 
 def empreinte_globale(racine: Path = RACINE) -> str:
@@ -218,14 +305,27 @@ def empreinte_groupe(nom: str, racine: Path = RACINE) -> str:
     """Empreinte unique d'un sous-ensemble de juges (GROUPES)."""
     fichiers = GROUPES[nom]
     assert all(f in JUGES for f in fichiers), "un groupe ne contient que des juges"
-    a = {f: (sha256(racine / f) if (racine / f).exists() else None) for f in fichiers}
+    a = {f: (sha256(racine / f) if (racine / f).is_file() else None) for f in fichiers}
     return hashlib.sha256("\n".join(f"{k}:{a[k]}" for k in sorted(a)).encode()).hexdigest()
 
 
+class RegistreIllisible(SystemExit):
+    """Registre d'empreintes abîmé : `geler` s'arrête avec ce message, `verifier` répond « pas intacts »."""
+
+
 def lire(registre: Path = REGISTRE) -> dict | None:
-    if not registre.exists():
+    """Contenu d'un registre d'empreintes ; None s'il n'existe pas. Lève RegistreIllisible s'il est abîmé."""
+    if not os.path.lexists(registre):
         return None
-    return json.loads(registre.read_text(encoding="utf-8"))
+    try:
+        reg = json.loads(registre.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise RegistreIllisible(f"registre illisible : {registre.name} : {type(e).__name__}") from None
+    champ = next((c for c in _REGELES if isinstance(reg, dict) and isinstance(reg.get(c), dict)), None)
+    if champ is None or not isinstance(reg.get("historique", []), list) \
+            or (champ == "fichiers" and not all(isinstance(v, dict) and {"octets", "sha256"} <= set(v) for v in reg[champ].values())):
+        raise RegistreIllisible(f"registre illisible : {registre.name} n'a pas la forme d'un registre d'empreintes")
+    return reg
 
 
 def _maintenant() -> str:
@@ -331,9 +431,8 @@ def tete_git(fichier: Path) -> bytes | None:
     return _contenu(depot, "HEAD", Path(os.path.abspath(fichier)).relative_to(depot).as_posix())
 
 
-# Champs des registres .json qui ont le droit de changer
+# Champs des registres .json qui ont le droit de changer (_REGELES, plus haut, si l'historique dit pourquoi)
 _LIBRES = ("dernier_gel", "commit", "globale", "n_fichiers", "octets", "refus")    # refus : 200 derniers, comptés par nb_refus
-_REGELES = ("juges", "fichiers")                                                   # changent si l'historique dit pourquoi
 _ETATS = ("VERROUILLE", "OUVERT", "UTILISE")
 
 
@@ -466,14 +565,14 @@ def _controler_registre(registre: Path, ancien: dict | None, regel: bool) -> Non
 
 
 # ------------------------------------------------------------------ données
-def _fichiers_donnees(racine: Path) -> dict[str, int]:
-    """Taille de chaque fichier des dossiers de données gelés (liens suivis)."""
+def _fichiers_donnees(racine: Path) -> dict[str, int | None]:
+    """Taille de chaque fichier des dossiers de données gelés (liens suivis) ; None pour un lien cassé."""
     res = {}
     for dossier in DOSSIERS_DONNEES + DOSSIERS_DONNEES_FACULTATIFS:
         for d, _, noms in os.walk(Path(racine) / dossier, followlinks=True):
             for n in noms:
                 f = Path(d) / n
-                res[f.relative_to(racine).as_posix()] = f.stat().st_size
+                res[f.relative_to(racine).as_posix()] = f.stat().st_size if f.is_file() else None
     return dict(sorted(res.items()))
 
 
@@ -483,6 +582,9 @@ def _photo_donnees(racine: Path) -> dict:
     vides = [d for d in DOSSIERS_DONNEES if not any(f.startswith(d + "/") for f in tailles)]
     if vides:
         raise SystemExit(f"gel des données refusé : dossiers absents ou vides : {vides}")
+    casses = [f for f, n in tailles.items() if n is None]
+    if casses:
+        raise SystemExit(f"gel des données refusé : liens cassés : {casses[:5]}")
     return {f: {"octets": n, "sha256": sha256(Path(racine) / f)} for f, n in tailles.items()}
 
 
@@ -523,18 +625,22 @@ def geler_donnees(motif: str, racine: Path = RACINE, registre: Path | None = Non
 def verifier_donnees(racine: Path = RACINE, registre: Path | None = None, complet: bool = False) -> dict:
     """Les données sont-elles celles du gel ? `complet` = False : présence et tailles (moins d'une seconde) ;
     True : tous les SHA-256 sont recalculés (toutes les archives sont relues). Un remplacement à taille égale ne se voit
-    qu'avec `complet`. Rend {"intacts", "gelees", "complet", "absents", "changes", "nouveaux", "n_fichiers"}."""
+    qu'avec `complet`. Rend {"intacts", "gelees", "complet", "absents", "changes", "nouveaux", "n_fichiers", "raison"}. Un registre
+    illisible donne « pas intacts » et la raison ; un lien cassé, « changé »."""
     registre = Path(registre or Path(racine) / "docs" / NOM_DONNEES)
-    reg = lire(registre)
-    geles = (reg or {}).get("fichiers") or {}
+    raison = "données jamais gelées"
+    try:
+        geles = (lire(registre) or {}).get("fichiers") or {}
+    except RegistreIllisible as e:
+        geles, raison = {}, str(e)
     if not geles:
-        return {"intacts": False, "gelees": False, "complet": bool(complet), "absents": [], "changes": [], "nouveaux": [], "n_fichiers": 0}
+        return {"intacts": False, "gelees": False, "complet": bool(complet), "absents": [], "changes": [], "nouveaux": [], "n_fichiers": 0, "raison": raison}
     ici = _fichiers_donnees(racine)
     absents = [f for f in geles if f not in ici]
     nouveaux = [f for f in ici if f not in geles]
     changes = [f for f, n in ici.items() if f in geles and (n != geles[f]["octets"] or (complet and sha256(Path(racine) / f) != geles[f]["sha256"]))]
     return {"intacts": not (absents or changes or nouveaux), "gelees": True, "complet": bool(complet), "absents": absents,
-            "changes": changes, "nouveaux": nouveaux, "n_fichiers": len(geles)}
+            "changes": changes, "nouveaux": nouveaux, "n_fichiers": len(geles), "raison": ""}
 
 
 # ------------------------------------------------------------------ gel des juges
@@ -547,13 +653,13 @@ def geler(motif: str, racine: Path = RACINE, registre: Path = REGISTRE, regel: b
     inconnus = fichiers_inconnus(racine)
     if inconnus:
         raise SystemExit(f"gel refusé : fichiers de code inconnus : {inconnus} (les retirer, les ranger dans un dossier de "
-                         f"recherche, ou les ajouter à JUGES ou HORS_JUGES dans outils/empreintes.py)")
+                         f"recherche, ou les ajouter à JUGES ou HORS_JUGES dans outils/empreintes.py ; un cache : `vider-caches`)")
     try:
         oublies = sorted(fermeture(JUGES, racine) - set(JUGES))
     except SyntaxError as e:
         raise SystemExit(f"gel refusé : juge illisible : {e}") from None
     if oublies:
-        raise SystemExit(f"gel refusé : fichiers importés par un juge sans être des juges : {oublies}")
+        raise SystemExit(f"gel refusé : fichiers importés ou lancés par un juge sans être des juges : {oublies}")
     ancien = lire(registre)
     _controler_registre(registre, ancien, regel)
     if regel and (not motif or len(motif.strip()) < MOTIF_MIN):
@@ -579,8 +685,14 @@ def geler(motif: str, racine: Path = RACINE, registre: Path = REGISTRE, regel: b
 
 def verifier(racine: Path = RACINE, registre: Path = REGISTRE) -> dict:
     """Renvoie {"intacts": bool, "ecarts": [...], "inconnus": [...], "geles": bool, "regels": n}. Un fichier de code
-    inconnu est un écart. Les données ont leur propre contrôle (`verifier_donnees`)."""
-    reg = lire(registre)
+    inconnu, ou un cache truqué, est un écart ; un registre illisible aussi. Les données ont leur propre contrôle
+    (`verifier_donnees`)."""
+    try:
+        reg = lire(registre)
+        if reg is not None and not isinstance(reg.get("juges"), dict):
+            raise RegistreIllisible(f"registre illisible : {registre.name} ne contient pas d'empreintes de juges")
+    except RegistreIllisible as e:
+        return {"intacts": False, "geles": False, "ecarts": [str(e)], "inconnus": [], "regels": 0}
     if reg is None:
         return {"intacts": False, "geles": False, "ecarts": ["empreintes jamais enregistrées"], "inconnus": [], "regels": 0}
     a = actuelles(racine)
@@ -606,7 +718,11 @@ def main() -> int:
     f = sp.add_parser("prolonge")
     f.add_argument("fichiers", nargs="+")
     sp.add_parser("globale")
+    sp.add_parser("vider-caches")
     a = p.parse_args()
+    if a.cmd == "vider-caches":
+        print(f"{vider_caches()} fichier(s) de cache effacé(s) sous outils/ et labo/.")
+        return 0
     if a.cmd == "geler":
         reg = geler(a.motif)
         d = lire(REGISTRE.parent / NOM_DONNEES) or {}
@@ -634,7 +750,7 @@ def main() -> int:
     if d["intacts"]:
         print(f"DONNÉES INTACTES ({d['n_fichiers']} fichiers, {'empreintes complètes' if d['complet'] else 'tailles seules'}).")
     elif not d["gelees"]:
-        print("DONNÉES JAMAIS GELÉES")
+        print(d["raison"].upper())
     else:
         print("DONNÉES MODIFIÉES : " + " ; ".join(f"{len(d[k])} {k} {d[k][:5]}" for k in ("absents", "changes", "nouveaux") if d[k]))
     return 0 if v["intacts"] and d["intacts"] else 1

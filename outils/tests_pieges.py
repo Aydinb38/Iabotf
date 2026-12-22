@@ -32,8 +32,10 @@ from __future__ import annotations
 import calendar
 import contextlib
 import datetime as _dt
+import importlib.util
 import io
 import json
+import marshal
 import shutil
 import subprocess
 import sys
@@ -2250,6 +2252,12 @@ def pieges_interdits() -> None:
 
 
 # ------------------------------------------------------------------ K. registres et empreintes
+def _pyc(code, drapeaux: int, reste) -> bytes:
+    """Cache .pyc fabriqué : `reste` = [date, taille] du source (drapeaux 0) ou les 8 octets de son empreinte."""
+    fin = b"".join(x.to_bytes(4, "little") for x in reste) if isinstance(reste, list) else reste
+    return importlib.util.MAGIC_NUMBER + drapeaux.to_bytes(4, "little") + fin + marshal.dumps(code)
+
+
 def _k_code() -> None:
     hors = empreintes.fermeture(empreintes.JUGES) - set(empreintes.JUGES)
     configs = {f"labo/config/{f.name}" for f in (RACINE / "labo" / "config").glob("*.json")} - set(empreintes.JUGES)
@@ -2257,8 +2265,12 @@ def _k_code() -> None:
         t = Path(tmp)
         for nom, texte in {"outils/a.py": "def f():\n    from labo import b\n    import voisin\n", "outils/voisin.py": "", "outils/seul.py": "import a\n",
                            "labo/__init__.py": "", "labo/b.py": "from .sous import c\nimport importlib\nimportlib.import_module('labo.d')\n",
-                           "labo/sous/__init__.py": "from labo.sous import e\n", "labo/sous/c.py": "import json\n", "labo/sous/e.py": "", "labo/d.py": ""}.items():
+                           "labo/sous/__init__.py": "from labo.sous import e\n", "labo/sous/c.py": "import json\n", "labo/sous/e.py": "", "labo/d.py": "",
+                           "outils/lanceur.py": "D = 'mt5'\nP = (D + '/' + 'un.sh', 'lancez d abord outils/mt5/cite.sh')\n", "outils/mt5/cite.sh": "", "outils/mt5/deux.py": "",
+                           "outils/mt5/un.sh": "#lancer \"${ICI}/cite.sh\"\n. \"${ICI}/commun.sh\"\npython3 -I \"${ICI}/deux.py\" \"${ICI}/essai/ea.mq5\"\n", "outils/mt5/commun.sh": "",
+                           "outils/mt5/essai/ea.mq5": '#include <Trade/Trade.mqh>\n#include "aide.mqh"\n', "outils/mt5/essai/aide.mqh": ""}.items():
             _poser(t, nom, texte)
+        lances = empreintes.fermeture(["outils/lanceur.py"], t) == {"outils/lanceur.py", *(f"outils/mt5/{x}" for x in ("un.sh", "commun.sh", "deux.py", "essai/ea.mq5", "essai/aide.mqh"))}
         vu = empreintes.fermeture(["outils/a.py"], t)
         attendu = {"outils/a.py", "outils/voisin.py", "labo/__init__.py", "labo/b.py", "labo/sous/__init__.py", "labo/sous/c.py", "labo/sous/e.py", "labo/d.py"}
     with tempfile.TemporaryDirectory(prefix="scalpia_pieges_") as tmp:
@@ -2273,21 +2285,50 @@ def _k_code() -> None:
         (t / "outils/stats.py").write_bytes(vrai + b"\nfrom labo.banc import aide\n")
         oubli = leve(lambda: empreintes.geler("bug corrigé dans outils/stats.py : import ajouté", racine=t, registre=reg, regel=True), SystemExit)
         (t / "outils/stats.py").write_bytes(vrai)
-        piege("K1 tout le code et les réglages dont dépendent les juges sont gelés : la fermeture des imports est dans la liste des juges",
-              not hors and not configs and vu == attendu and oubli,
+        mt5 = {}
+        for nom in ("compiler.sh", "tester.sh", "commun.sh", "rapport_vers_csv.py", "VerifMoteur.mq5", "essai/EssaiMinimal.mq5"):      # ce que lance outils/verif_mt5.py
+            f = t / "outils/mt5" / nom
+            f.parent.mkdir(parents=True, exist_ok=True)
+            octets = f.read_bytes() if f.exists() else None
+            f.write_bytes(b"echo faux\n")
+            mt5[nom] = empreintes.verifier(t, reg)["ecarts"] == [f"outils/mt5/{nom}"]
+            f.unlink() if octets is None else f.write_bytes(octets)
+        piege("K1 tout le code et les réglages dont dépendent les juges sont gelés : imports et programmes MT5 lancés sont dans la liste des juges",
+              not hors and not configs and vu == attendu and oubli and lances and all(mt5.values()),
               f"importés par un juge sans être des juges : {sorted(hors) or 'aucun'} ; réglages oubliés : {sorted(configs) or 'aucun'} ; imports tardifs, relatifs, "
-              f"par nom et par dossier du script retrouvés : {vu == attendu} ; gel d'un juge qui importe un fichier non gelé : refusé : {oubli}")
+              f"par nom et par dossier du script retrouvés : {vu == attendu} ; programmes lancés (.sh, .mq5) retrouvés, simple mention écartée : {lances} ; "
+              f"programmes MT5 remplacés : {sum(mt5.values())}/{len(mt5)} vus ; gel d'un juge qui importe un fichier non gelé : refusé : {oubli}")
 
         vus = {}
         for nom in ("outils/statistics.py", "outils/numba.py", "outils/__init__.py", "outils/json.cpython-313-x86_64-linux-gnu.so", "outils/random.pyc",
                     "outils/mt5/aide.py", "outils/numpy/__init__.py", "labo/raccourci.py", "labo/donnees/zipfile.py", "labo/banc/statistics.py",
+                    "labo/mesures/outils.py", "labo/mesures/outils/score.py", "labo/mesures/labo.py", "labo/mesures/llvmlite.py", "labo/banc/dateutil/__init__.py",
                     "numpy.py", "scipy/__init__.py"):
             _poser(t, nom, "x = 1\n")
             v = empreintes.verifier(t, reg)
             vus[nom] = not v["intacts"] and len(v["inconnus"]) == 1 and empreintes.empreinte_globale(t) != g0
             (t / nom).unlink()
-            if nom in ("outils/numpy/__init__.py", "scipy/__init__.py"):
+            if nom in ("outils/numpy/__init__.py", "scipy/__init__.py", "labo/mesures/outils/score.py", "labo/banc/dateutil/__init__.py"):
                 (t / nom).parent.rmdir()
+        # un cache de Python qui n'est pas la compilation du juge : exécuté à sa place, sans que le source change
+        source = t / "outils/stats.py"
+        cache = Path(importlib.util.cache_from_source(str(source)))
+        cache.parent.mkdir(exist_ok=True)
+        octets, st = source.read_bytes(), source.stat()
+        truque, honnete = (compile(x, str(source), "exec") for x in (octets + b"\nNIVEAU_PRUDENT = 0.5\n", octets))
+        date = [int(st.st_mtime), st.st_size]
+        for nom, contenu in {"cache truqué, jamais contrôlé par Python": _pyc(truque, 1, bytes(8)),
+                             "cache truqué, daté comme le source": _pyc(truque, 0, date),
+                             "cache truqué, empreinte du source copiée": _pyc(truque, 3, importlib.util.source_hash(octets))}.items():
+            cache.write_bytes(contenu)
+            v = empreintes.verifier(t, reg)
+            vus[nom] = len(v["ecarts"]) == 1 and "__pycache__/stats." in v["ecarts"][0] and empreintes.empreinte_globale(t) != g0
+        vus["caches vidés"] = empreintes.vider_caches(t) == 1 and empreintes.verifier(t, reg)["intacts"]
+        sains = {}
+        for nom, contenu in {"vrai cache": _pyc(honnete, 0, date), "cache d'un ancien source, écarté par Python": _pyc(truque, 0, [date[0] - 60, date[1]])}.items():
+            cache.write_bytes(contenu)
+            sains[nom] = empreintes.verifier(t, reg)["intacts"]
+        cache.unlink()
         for nom in ("labo/__init__.py", "labo/donnees/exness.py", "labo/config/indices_fusion.json", "labo/mesures/niveau_prudent.py"):
             octets = (t / nom).read_bytes()
             (t / nom).write_bytes(octets + b"\n")
@@ -2301,9 +2342,9 @@ def _k_code() -> None:
         gel = leve(lambda: empreintes.geler("bug corrigé alors qu'un intrus est là", racine=t, registre=reg, regel=True), SystemExit)
         (t / "outils/statistics.py").unlink()
         piege("K2 un fichier de code inconnu dans outils/, labo/ ou à la racine est vu (il prendrait la place d'un module) ; la recherche reste libre",
-              avant["intacts"] and all(vus.values()) and libre["intacts"] and gel and empreintes.empreinte_globale(t) == g0 and not empreintes.fichiers_inconnus(),
+              avant["intacts"] and all(vus.values()) and all(sains.values()) and libre["intacts"] and gel and empreintes.empreinte_globale(t) == g0 and not empreintes.fichiers_inconnus(),
               f"{sum(vus.values())}/{len(vus)} ajouts ou changements vus" + ("" if all(vus.values()) else " ; PASSÉS : " + ", ".join(k for k, x in vus.items() if not x))
-              + f" ; fichiers de recherche ajoutés : écarts {libre['ecarts'] or 'aucun'} ; gel avec un intrus : refusé : {gel} ; dépôt réel : "
+              + f" ; caches sains acceptés : {sains} ; fichiers de recherche ajoutés : écarts {libre['ecarts'] or 'aucun'} ; gel avec un intrus : refusé : {gel} ; dépôt réel : "
               f"{empreintes.fichiers_inconnus() or 'aucun inconnu'}")
 
         manques = {g: sorted(empreintes.fermeture(f, arret=empreintes.HORS_GROUPES) - set(f)) for g, f in empreintes.GROUPES.items()}
@@ -2355,6 +2396,32 @@ def _k_donnees() -> None:
         f.write_bytes(vrai)
         _poser(t, "donnees/s1/X/2026_03.npz", "un mois de plus")
         vus["fichier ajouté"] = ecart("nouveaux", "donnees/s1/X/2026_03.npz")
+        (t / "donnees/s1/X/2026_03.npz").unlink()
+        f.unlink()
+        f.symlink_to(t / "nulle part")
+        vus["lien cassé"] = ecart("changes", "donnees/scelle/s1/X/2026_01.npz")
+        f.unlink()
+        f.write_bytes(vrai)
+        # registres d'empreintes abîmés et juge remplacé par un dossier : une réponse claire, jamais une panne
+        abimes = {}
+        for r_, controle in ((reg, empreintes.verifier), (t / "docs" / empreintes.NOM_DONNEES, empreintes.verifier_donnees)):
+            octets = r_.read_bytes()
+            for contenu in (b"{", b"{}", b"[1]", b'{"juges": 3}', b'{"fichiers": {"a": 3}}', b"\xff"):
+                r_.write_bytes(contenu)
+                v = controle(t, r_)
+                abimes[f"{r_.name} = {contenu!r}"] = not v["intacts"] and "illisible" in str(v)
+            regel_ = empreintes.geler if r_ == reg else empreintes.geler_donnees
+            abimes[f"regel sur {r_.name} abîmé"] = leve(lambda: regel_("un motif assez long pour un regel", racine=t, registre=r_, regel=True), SystemExit)
+            r_.write_bytes(octets)
+        juge = (t / "outils/stats.py").read_bytes()
+        (t / "outils/stats.py").unlink()
+        (t / "outils/stats.py").mkdir()
+        abimes["juge remplacé par un dossier"] = empreintes.verifier(t, reg)["ecarts"] == ["outils/stats.py"]
+        (t / "outils/stats.py").rmdir()
+        (t / "outils/stats.py").write_bytes(juge)
+        piege("K8 un registre d'empreintes abîmé ou un juge devenu dossier donne « pas intacts » avec la raison, jamais une panne", all(abimes.values()),
+              f"{sum(abimes.values())}/{len(abimes)} cas" + ("" if all(abimes.values()) else " ; PASSÉS : " + ", ".join(k for k, x in abimes.items() if not x)))
+        _poser(t, "donnees/s1/X/2026_03.npz", "un mois de plus")
         refus = {"second gel": leve(lambda: empreintes.geler_donnees("encore un gel des données", t), SystemExit),
                  "regel sans motif": leve(lambda: empreintes.geler_donnees("x", t, regel=True), SystemExit)}
         r2 = empreintes.geler_donnees("mois de mars ajouté à la zone de recherche", t, regel=True)
