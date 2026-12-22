@@ -1,0 +1,255 @@
+"""Relit le catalogue des idees de l'etape 3 et rend 0 seulement s'il est entier et coherent.
+
+    python3 labo/experiences/catalogue/verifier.py [catalogue.json [IDEES.md [complement.md]]]
+
+Controle : chaque fiche du complement (section 3) est rangee ; fiches et hypotheses se citent dans les deux sens ; les noms de variables
+existent dans la table du socle ; listes fermees ; identifiants uniques ; chaque hypothese a sa ligne dans docs/IDEES.md et chaque ligne
+venue du catalogue a son hypothese. Affiche ensuite les comptes. Aucune donnee de marche n'est lue.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(RACINE))
+
+CATALOGUE = RACINE / "docs/recherche/catalogue_etape3.json"
+IDEES = RACINE / "docs/IDEES.md"
+COMPLEMENT = RACINE / "docs/recherche/sources/complement_etape3.md"
+MARQUE = "catalogue_etape3.json"      # dans la cellule « Origine » : ligne ecrite par ecrire_idees.py
+COLONNES = 9
+
+FAMILLES_FICHE_3 = [
+    "ouvertures et fermetures de séance", "zone de bruit", "retour au VWAP", "repli dans la tendance", "cassure après compression",
+    "faux départ et prise de liquidité", "niveaux de la veille, de la nuit et de la séance précédente", "gaps", "excès puis retour",
+    "avance ou retard face aux autres indices", "vitesse et déséquilibre des ticks", "saisonnalité par heure et par jour", "régimes de marché"]
+FAMILLES = FAMILLES_FICHE_3 + [
+    "calendrier et annonces", "flux, enchères et options", "nouvelles et chocs", "modèle appris et étiquettes", "sorties et gestion",
+    "garde-fou", "témoin négatif"]
+TRANCHES = ["nuit américaine", "Asie", "ouverture et matin de l'Europe", "midi européen", "ouverture et matin des États-Unis",
+            "après-midi des États-Unis", "clôture", "après clôture", "toutes les heures"]
+SENS = ["achat", "vente", "les deux", "aucun"]
+FREQUENCES = ["plusieurs par jour", "une par jour", "rare"]
+PREUVES = ["net de frais hors échantillon", "net de frais", "brut", "sans chiffre", "échec annoncé"]
+ETAPES = ["3", "4", "5", "6", "7"]
+GAINS = ["élevé", "moyen", "faible"]                 # ordre de docs/IDEES.md : le meilleur gain d'abord
+COUTS = ["faible", "moyen", "élevé"]                 # puis le moins cher
+DONNEES = ["ticks de l'indice", "second indice", "calendrier daté"]      # ou « absente : ... »
+INDICES = ["tous", "NAS100", "US500", "US30", "GER40", "UK100", "FRA40", "EUSTX50", "AUS200", "JP225", "HK50", "NETH25", "E35", "CHINAH"]
+SANS_TICKS = ["CA60"]                                # indice d'une fiche, mais pas d'une hypothese
+
+CHAMPS_FICHE = {"titre", "bloc", "famille", "sens", "tranches", "indices", "occasions_par_jour", "frequence", "preuve", "donnees",
+                "testable", "raison_non_testable", "hypotheses"}
+CHAMPS_HYPOTHESE = {"id", "ligne_existante", "etape", "famille", "titre", "regle", "sens", "tranches", "indices", "fiches",
+                    "variables_socle", "primitives_a_ecrire", "donnees", "frequence", "gain_attendu", "raison_gain", "cout", "raison_cout"}
+CHAMPS_VARIABLE = {"nom", "definition", "dans_la_table", "primitive_existante", "fiches"}
+
+
+def fiches_du_complement(texte: str) -> list[str]:
+    """Les fiches de la section 3 : un titre « #### N » suivi de trois chiffres."""
+    m = re.search(r"^## 3\).*?(?=^## 4\)|\Z)", texte, re.M | re.S)
+    return re.findall(r"^#### (N\d{3})\b", m.group(0), re.M) if m else []
+
+
+def cellules(ligne: str) -> list[str] | None:
+    """Les cellules d'une ligne du tableau des idees ; None pour toute autre ligne (titre, separateur, texte)."""
+    ligne = ligne.strip()
+    c = [x.strip() for x in ligne[1:-1].split("|")] if ligne.startswith("|") and ligne.endswith("|") else []
+    return c if c and re.fullmatch(r"[A-Z0-9]+-\d+", c[0]) else None
+
+
+def lignes_idees(texte: str) -> dict[str, list[str]]:
+    """{identifiant: cellules} ; un identifiant ecrit deux fois est une faute, signalee par verifier()."""
+    return {c[0]: c for c in map(cellules, texte.splitlines()) if c}
+
+
+def verifier(cat: dict, idees: str, complement: str) -> list[str]:
+    from labo.portable.variables import PAR_NOM
+
+    fautes: list[str] = []
+    faute = fautes.append
+
+    def dans(ou, champ, valeur, liste):
+        if valeur not in liste:
+            faute(f"{ou} : {champ} hors liste ({valeur!r})")
+
+    def liste_de(ou, champ, valeurs, liste):
+        if not isinstance(valeurs, list) or not valeurs:
+            faute(f"{ou} : {champ} vide")
+            return
+        for v in valeurs:
+            dans(ou, champ, v, liste)
+
+    def donnees(ou, valeurs):
+        liste_de(ou, "donnees", [v for v in valeurs if not str(v).startswith("absente : ")] or DONNEES, DONNEES)
+
+    def champs(ou, objet, attendus):
+        if set(objet) != attendus:
+            faute(f"{ou} : champs manquants {sorted(attendus - set(objet))}, en trop {sorted(set(objet) - attendus)}")
+            return False
+        return True
+
+    if cat.get("format") != 1:
+        faute("format inconnu")
+    fiches, hypotheses, variables = cat.get("fiches", {}), cat.get("hypotheses", []), cat.get("variables", [])
+
+    # --- fiches du complement
+    attendues = fiches_du_complement(complement)
+    if not attendues:
+        faute("aucune fiche trouvee dans la section 3 du complement")
+    for n in attendues:
+        if n not in fiches:
+            faute(f"{n} : fiche du complement absente du catalogue")
+    for n in fiches:
+        if n not in attendues:
+            faute(f"{n} : fiche du catalogue absente du complement")
+
+    # --- hypotheses
+    ids = Counter(h.get("id") for h in hypotheses)
+    for i, n in ids.items():
+        if n > 1:
+            faute(f"{i} : identifiant ecrit {n} fois")
+    cite = {}                                         # identifiant -> fiches citees
+    for h in hypotheses:
+        ou = str(h.get("id"))
+        if not champs(ou, h, CHAMPS_HYPOTHESE):
+            continue
+        cite.setdefault(h["id"], set()).update(h["fiches"])
+        if not re.fullmatch(r"[A-Z][A-Z0-9]*-\d+", ou):
+            faute(f"{ou} : identifiant mal forme")
+        for champ in ("titre", "regle", "raison_gain", "raison_cout"):
+            if not str(h[champ]).strip():
+                faute(f"{ou} : {champ} vide")
+        dans(ou, "etape", h["etape"], ETAPES)
+        dans(ou, "famille", h["famille"], FAMILLES)
+        dans(ou, "sens", h["sens"], SENS)
+        dans(ou, "frequence", h["frequence"], FREQUENCES)
+        dans(ou, "gain_attendu", h["gain_attendu"], GAINS)
+        dans(ou, "cout", h["cout"], COUTS)
+        liste_de(ou, "tranches", h["tranches"], TRANCHES)
+        liste_de(ou, "indices", h["indices"], INDICES)
+        donnees(ou, h["donnees"])
+        if not h["fiches"]:
+            faute(f"{ou} : aucune fiche citee")
+        for n in h["fiches"]:
+            if n not in fiches:
+                faute(f"{ou} : fiche inconnue {n}")
+            elif ou not in fiches[n].get("hypotheses", []):
+                faute(f"{ou} : cite {n}, qui ne la cite pas en retour")
+        for v in h["variables_socle"]:
+            if v not in PAR_NOM:
+                faute(f"{ou} : variable inconnue de la table du socle ({v})")
+
+    # --- fiches
+    for n, f in fiches.items():
+        if not champs(n, f, CHAMPS_FICHE):
+            continue
+        dans(n, "bloc", f["bloc"], list("ABCDEF"))
+        dans(n, "famille", f["famille"], FAMILLES)
+        dans(n, "sens", f["sens"], SENS)
+        dans(n, "frequence", f["frequence"], FREQUENCES)
+        dans(n, "preuve", f["preuve"], PREUVES)
+        liste_de(n, "tranches", f["tranches"], TRANCHES)
+        liste_de(n, "indices", f["indices"], INDICES + SANS_TICKS)
+        donnees(n, f["donnees"])
+        if f["testable"] is True:
+            if not f["hypotheses"]:
+                faute(f"{n} : fiche testable sans hypothese")
+        elif f["testable"] is False:
+            if f["hypotheses"]:
+                faute(f"{n} : fiche non testable avec une hypothese")
+            if not f["raison_non_testable"].strip():
+                faute(f"{n} : fiche non testable sans raison")
+        else:
+            faute(f"{n} : testable doit etre vrai ou faux")
+        for i in f["hypotheses"]:
+            if n not in cite.get(i, ()):
+                faute(f"{n} : cite {i}, qui ne la cite pas en retour ou n'existe pas")
+
+    # --- variables
+    for nom, n in Counter(v.get("nom") for v in variables).items():
+        if n > 1:
+            faute(f"variable {nom} : nom ecrit {n} fois")
+    for v in variables:
+        ou = f"variable {v.get('nom')}"
+        if not champs(ou, v, CHAMPS_VARIABLE):
+            continue
+        if v["dans_la_table"] is not None and v["dans_la_table"] not in PAR_NOM:
+            faute(f"{ou} : inconnue de la table du socle ({v['dans_la_table']})")
+        for n in v["fiches"]:
+            if n not in fiches:
+                faute(f"{ou} : fiche inconnue {n}")
+
+    # --- docs/IDEES.md
+    lignes = [c for c in map(cellules, idees.splitlines()) if c]
+    for i, n in Counter(c[0] for c in lignes).items():
+        if n > 1:
+            faute(f"{i} : {n} lignes dans IDEES.md")
+    par_id = {c[0]: c for c in lignes}
+    for h in hypotheses:
+        c = par_id.get(h.get("id"))
+        if c is None:
+            faute(f"{h.get('id')} : hypothese sans ligne dans IDEES.md")
+            continue
+        if len(c) != COLONNES:
+            faute(f"{c[0]} : {len(c)} cellules dans IDEES.md au lieu de {COLONNES}")
+            continue
+        if bool(h.get("ligne_existante")) == (MARQUE in c[4]):
+            faute(f"{c[0]} : « ligne_existante » ne correspond pas a IDEES.md")
+        for n in h.get("fiches", []):
+            if n not in re.findall(r"\bN\d{3}\b", c[4]):
+                faute(f"{c[0]} : {n} absente de la cellule « Origine »")
+    for c in lignes:
+        if c[0] not in ids and len(c) > 4 and MARQUE in c[4]:
+            faute(f"{c[0]} : ligne d'IDEES.md venue du catalogue sans hypothese")
+    return fautes
+
+
+def comptes(cat: dict) -> str:
+    fiches, hyp = cat["fiches"], cat["hypotheses"]
+    s = [f"fiches : {len(fiches)}, dont testables {sum(f['testable'] for f in fiches.values())} ; hypotheses : {len(hyp)}, dont lignes "
+         f"existantes {sum(h['ligne_existante'] for h in hyp)} ; variables : {len(cat['variables'])}, dont dans la table "
+         f"{sum(v['dans_la_table'] is not None for v in cat['variables'])}, avec une primitive existante seulement "
+         f"{sum(v['dans_la_table'] is None and v['primitive_existante'] for v in cat['variables'])}"]
+
+    def bloc(titre, compte, ordre):
+        s.append(f"\n{titre}")
+        s.extend(f"  {compte[x]:4d}  {x}" for x in ordre)
+
+    bloc("hypotheses par etape", Counter(h["etape"] for h in hyp), ETAPES)
+    bloc("hypotheses par famille", Counter(h["famille"] for h in hyp), FAMILLES)
+    bloc("hypotheses par tranche (une hypothese peut en couvrir plusieurs)", Counter(t for h in hyp for t in h["tranches"]), TRANCHES)
+    bloc("dont plusieurs occasions par jour",
+         Counter(t for h in hyp if h["frequence"] == FREQUENCES[0] for t in h["tranches"]), TRANCHES)
+    bloc("hypotheses par gain attendu", Counter(h["gain_attendu"] for h in hyp), GAINS)
+    bloc("hypotheses par cout", Counter(h["cout"] for h in hyp), COUTS)
+    croise = Counter((h["gain_attendu"], h["cout"]) for h in hyp)
+    s.append("\ngain attendu et cout (faible / moyen / élevé)")
+    s.extend(f"  {g:7s} " + " / ".join(str(croise[g, c]) for c in COUTS) for g in GAINS)
+    raisons = Counter(f["raison_non_testable"].split(" : ")[0] for f in fiches.values() if not f["testable"])
+    bloc("fiches non testables par raison", raisons, [r for r, _ in raisons.most_common()])
+    vides = [x for x in FAMILLES_FICHE_3 if not any(h["famille"] == x for h in hyp)]
+    s.append("\nfamilles de la fiche 3 sans hypothese testable : " + (", ".join(vides) or "aucune"))
+    return "\n".join(s)
+
+
+def principal(arguments: list[str]) -> int:
+    chemins = [Path(a) for a in arguments] + [CATALOGUE, IDEES, COMPLEMENT][len(arguments):]
+    cat = json.loads(chemins[0].read_text(encoding="utf-8"))
+    fautes = verifier(cat, chemins[1].read_text(encoding="utf-8"), chemins[2].read_text(encoding="utf-8"))
+    for f in fautes:
+        print("FAUTE", f)
+    if fautes:
+        print(f"{len(fautes)} faute(s)")
+        return 1
+    print(comptes(cat))
+    print("\ncatalogue entier et coherent")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(principal(sys.argv[1:]))
