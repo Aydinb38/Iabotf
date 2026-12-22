@@ -188,3 +188,84 @@ vérifié la syntaxe. **I est à relancer après la réunion.**
 
 - La porte 2 n'a jamais tourné sur un vrai champion : seulement sur le marché fabriqué. Sa durée sur de vraies données n'est pas mesurée.
 - La copie de validation contient les juges de « bis » non réunis ; seule la relance après réunion fait foi.
+
+## 10. Après la contre-vérification
+
+Une contre-vérification indépendante du commit `009ac6b` a classé une partie des points ci-dessus « partielle ». Cette section remplace ce
+que les § 2, 3, 4 et 8 disent de ces points. Tout a été essayé dans une copie jetable qui réunit ma branche, « bis » et « ter » (branche
+principale) : c'est l'état après réunion.
+
+### Ce que devient chaque reproche
+
+| Reproche | Correction | Piège |
+|---|---|---|
+| Une configuration vide, ou qui oublie un réglage, passe | Ligne neuve, jamais négociable : « la configuration pilote le bot, et chaque voisin sort du même bot ». La porte relance le générateur avec la configuration du champion et doit retrouver ses décisions et ses ordres. Un réglage lu mais absent, une configuration déroulée ou copiée, un réglage caché en valeur par défaut : refus | G29, G7 |
+| Voisins : la liste du champion à la taille retouchée ; commande `cp` d'un fichier du dehors | Chaque voisin est refait par le même générateur, un seul réglage changé. Une copie ne sert donc plus à rien pour le champion ni pour ses voisins | G29 |
+| La fiche annonce 5 positions ensemble | Doit être égale à ce que le générateur déclare au juge du futur | G4 |
+| Verdict : pièces refaites après l'avoir vu (A06) | L'empreinte de toutes les pièces et les lignes fausses sont écrites au registre (`jugement`) avant le verdict. Un autre calcul est refusé sans rien montrer, et compté | G31, G10 |
+| `--sans-marche` montre un score pendant l'ouverture | Refusé tant qu'aucun verdict n'est inscrit, ou pour d'autres pièces | G32, G31 |
+| Verdict : le bot n'est pas lié à l'étape 8 | Même indice, configuration, voisins et limites que `rapports/etape8/champion.json` ; générateur relancé sur la zone scellée avant tout calcul | G7, G25 |
+| Lignes gardées dans `porte_N.json` jamais relues (N04) | Relues une à une par la porte suivante et par la livraison : absente, fausse sans excuse, ou contradictoire = refus | G22, G27 |
+| Classement : 11 indices réduits à leur nom, un meilleur indice laissé derrière | Chaque score est refait, l'ordre aussi (règle D052) | G30 |
+| MT5 « IDENTIQUE » avec la liste du moteur recopiée et un rapport « oui » (N203) | Fichier recopié à l'octet refusé ; le rapport doit contenir ses trades | G20 |
+| Rapport MT5 d'une ligne écrit à la main | Le tableau « Deals » est comparé à la liste : sens, prix, minute et seconde de chaque entrée | G7 |
+| Frais durs payés un ordre sur deux, ou rendus à la sortie (A19) | Vérifiés ordre par ordre, entrée et sortie (mesures ci-dessous) | G7 |
+| Reculs annoncés à la fermeture (G3 rate avec « ter ») | La fabrique les annonce à l'ouverture | G3 |
+| Journal de compilation, épreuves en double, preuves sans rapport (A14) | Nom exact `ScalpIA.mq5`, une seule compilation ; chaque épreuve une fois, avec sa propre preuve qui cite l'épreuve et le `.ex5` | G24 |
+| Zip : rapports MT5, trades, classement, épreuves sans original ; « INVALIDÉ » (A12) | Originaux dans `rapports/etape10/epreuve/`, noms exacts, verdict lu en mots entiers | G27 |
+| Essais annoncés en texte, imbriqués ou sous `n_essais` (T206) | Tous lus ; une valeur illisible est un refus | G4 |
+| Raisons creuses (« --- »), preuve « x », calibration absurde | Au moins trois mots différents ; preuve = fichier existant ou phrase ; la calibration doit faire mieux que la moyenne constante | G4, G20, G24 ; la calibration n'a pas de cas propre |
+| `tester.sh` : 2026.05.99, date sur deux lignes (S14) | Dates lues par le calendrier ; aucune option sur deux lignes | G33 |
+| Tour « candidat » fermé « RIEN DE MIEUX » (N02) | Sans trace d'un recul non annoncé : progrès caché, jamais négociable. Avec la trace écrite par la machine à boucles : le tour ne compte ni comme progrès, ni dans le plateau | G19 |
+
+**Trouvé en route.** Un indice à historique court passait derrière tout le monde si l'on retirait le score « court » des autres ; ces scores
+sont maintenant exigés (G30).
+
+### Mesures derrière les seuils neufs
+
+Moteur du laboratoire, mêmes décisions, spread × 1,5, mars 2025, USTEC, DE30 et JP225, trois profils (214 à 3 720 ordres communs) :
+
+| Ordres fermés à la même seconde | Surcharge payée, entrée et sortie | Règle |
+|---|---|---|
+| tous, à l'entrée seule | 0,500 | ≥ 0,45 pour 98 % des ordres |
+| à l'objectif | 0,000 du 1er au 90e centile | ≥ −0,05 |
+| au temps | 0,73 au pire 1er centile, 1,00 au milieu | ≥ 0,70 |
+| au stop | de −2,6 à 1,0 par ordre ; moyenne 0,04 à 0,58 | moyenne pas négative, à trois erreurs types près |
+
+Ma première version de cette règle refusait **tous** ces bots honnêtes (3 à 8 % d'ordres au stop hors limite) alors que les pièges
+passaient ; seule la mesure l'a montré. Avec la règle retenue, les neuf cas ont 100 % d'ordres conformes. La liste en frais durs se fait avec les
+**mêmes décisions** que la liste normale, pas en relançant le générateur sur un marché plus cher.
+
+### Changements d'interface
+
+- **Générateur** : `f(marche, config=None)`, sans autre paramètre ; chaque réglage lu par son nom, `config["nom"]`.
+- **Fiche** : un voisin peut avoir un fichier `config` à lui (modèle réentraîné).
+- **Classement** : `table_long` / `table_court`, leurs `sha256_…`, `score_…` et `verdict_…` pour chaque indice.
+- **Étape 9** : une preuve par épreuve, texte de `rapports/etape9/` qui cite le nom de l'épreuve et les 12 premiers caractères du `.ex5`.
+- **Registre du scellé** : clé `jugement`. **`temoins.json`** : clé `reglages`.
+- `verdict_final.juger_dossier` n'a plus d'argument `inscrire` : avec le marché, le verdict est toujours inscrit.
+- **Zip** : `preuves/rapports_mt5/` et `preuves/trades/` portent les noms des pièces de l'épreuve.
+- `tester.sh` : code 2 aussi pour une date inexistante, une fin avant le début, une option sur deux lignes.
+
+### À faire ailleurs
+
+- **scellé** : `inscrire_verdict` devrait recevoir lui-même les pièces et les lignes fausses. Aujourd'hui `verdict_final.py` les écrit au registre
+  juste avant ; un appel direct à `inscrire_verdict` ne les écrit pas, et la porte 10 le refuse.
+- **reproduire** : une commande qui lit un fichier hors du projet est encore acceptée pour les pièces autres que le champion et ses voisins.
+- **Étape 2** : bancs à mettre au contrat du générateur ; classement à écrire dans `rapports/etape2/classement.json` avec ses listes.
+- **Banc de tours de l'étape 2** : annoncer les reculs à l'ouverture.
+- **Étape 9** : format des preuves ci-dessus.
+- **Après réunion** : relancer G, puis C, D et I, que je n'ai pas lancées.
+
+### Pièges
+
+@@PIEGES@@
+
+### Ce qui n'est pas prouvé
+
+- Aucun vrai champion n'est passé par ces portes. La ligne neuve relance le bot et chaque voisin mois par mois : sa durée sur cinq ans de
+  vraies données n'est pas mesurée.
+- Le rapport du testeur est relu dans un format fabriqué d'après celui de MT5 ; aucun vrai rapport avec des trades n'existe encore ici.
+- Un chercheur qui écrirait lui-même un faux rapport complet, prix et heures compris, ne serait pas vu : la porte vérifie l'accord des
+  pièces, pas la signature de MT5.
+- Les nombres écrits dans le code du générateur sont affichés pour être relus ; un réglage laissé là n'est pas refusé d'office.
