@@ -838,9 +838,9 @@ def criteres_optimisation(n: int, racine: Path = RACINE, liens: bool = False) ->
         return m()
 
     L += [_juger("Fiche du champion (champion.json)", lambda: f"complète, commit {fiche()['commit'][:8]}", False),
-          _juger("Le champion bat les deux témoins au hasard", lambda: _relancer_temoin(n, lie(), d, racine), False),
-          _juger("Le champion ne lit pas le futur", lambda: _relancer_causalite(lie(), d, racine), False),
-          _juger("Le champion tient quand ses ordres sont rejoués au tick", lambda: _relancer_rejeu(lie(), d, racine), False),
+          _juger("Pièce : le champion bat les deux témoins au hasard", lambda: _relancer_temoin(n, lie(), d, racine), False),
+          _juger("Pièce : le champion ne lit pas le futur", lambda: _relancer_causalite(lie(), d, racine), False),
+          _juger("Pièce : le champion tient quand ses ordres sont rejoués au tick", lambda: _relancer_rejeu(lie(), d, racine), False),
           _juger("4. Stabilité", lambda: _relancer_stabilite(n, lie(), d, racine)),
           _juger("La liste de la zone de contrôle vient du bot", lambda: _relancer_causalite_controle(n, lie(), racine), False),
           _juger("5. Reproductibilité", lambda: _relancer_reproduction(n, lie(), d, racine), False)]

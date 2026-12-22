@@ -80,10 +80,10 @@ PART_ORDRES_COMMUNS = 0.90
 TOLERANCE_ENTREE_S = 2
 PART_TRADES_CONCORDANTS = 0.99
 ECART_RENDEMENT_MAX = 0.02
-# Baisse du rendement par ordre, en part de la surcharge de spread annoncée, quand les mêmes décisions paient un spread × 1,5.
-# Mesurée avec le moteur sur trois indices et quatre profils (deux mois) : 0,90 à 1,06 ; 0,55 au plus bas sur des huitièmes de liste
-# (rapports/etape1/corrections/portes.md). Une colonne multipliée sans toucher aux prix donne 0.
-BAISSE_MIN = 0.5
+# Part de la surcharge de spread annoncée qui doit se retrouver dans les prix d'entrée quand les mêmes décisions paient un spread × 1,5.
+# Le moteur entre au demi-spread : la part vaut 0,5 sur tous les ordres, quels que soient l'indice et les réglages (mesuré sur trois
+# marchés, rapports/etape1/corrections/portes.md). Une colonne multipliée sans toucher aux prix donne 0.
+ENTREE_PAYEE_MIN = 0.45
 VALIDE, NON_VALIDE = "VALIDÉ", "NON VALIDÉ"
 TIRES, RELUS = "tirés maintenant", "relus (tirés pendant l'ouverture du scellé)"
 
@@ -129,9 +129,12 @@ def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_nor
     taille = np.abs(table["fraction"].to_numpy(np.float64)[i])
     surcharge = float(((cb - ca) * taille).sum())
     baisse = float((score._rendements_ordres(table)[i] - score._rendements_ordres(table_durs)[j]).sum())
-    payee = surcharge > 0 and baisse >= BAISSE_MIN * surcharge
+    entree = table["prix_entree"].to_numpy(np.float64)[i]
+    pire = table["sens"].to_numpy(np.float64)[i] * (table_durs["prix_entree"].to_numpy(np.float64)[j] - entree) / entree
+    a_l_entree = float((pire * taille).sum()) / surcharge if surcharge > 0 else 0.0
+    payee = a_l_entree >= ENTREE_PAYEE_MIN
     return {"ok": bool(_positif(fd.get("score")) and memes and plus_dur and pas_mieux and payee),
-            "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None, "surcharge_payee_dans_les_prix": bool(payee),
+            "baisse_sur_surcharge": baisse / surcharge if surcharge > 0 else None, "part_payee_a_l_entree": a_l_entree, "surcharge_payee_dans_les_prix": bool(payee),
             "verdict": fd.get("verdict"), "score": fd.get("score"), "raisons": fd.get("raisons", []),
             "part_ordres_communs": part, "rapport_des_spreads_median": rapport, "memes_ordres": bool(memes),
             "spread_plus_large": bool(plus_dur), "score_pas_meilleur_qu_en_frais_normaux": bool(pas_mieux)}
@@ -300,7 +303,7 @@ def calculer_verdict(p: dict, n_tirages_temoin: int = temoin.N_TIRAGES_MIN) -> d
     ligne(4, "Survit à des frais plus mauvais que prévu", fd.get("ok") is True,
           f"score avec spread × {FACTEUR_FRAIS_DURS:g} = {fd.get('score')} pb/j ; mêmes ordres : {fd.get('memes_ordres')} "
           f"({fd.get('part_ordres_communs')}) ; rapport des spreads : {fd.get('rapport_des_spreads_median')} ; "
-          f"surcharge retrouvée dans les prix : {fd.get('baisse_sur_surcharge')} (minimum {BAISSE_MIN}) "
+          f"part de la surcharge payée à l'entrée : {fd.get('part_payee_a_l_entree')} (minimum {ENTREE_PAYEE_MIN}) ; baisse totale / surcharge : {fd.get('baisse_sur_surcharge')} "
           f"{fd.get('raison', '')} {fd.get('erreur', '')}")
     ligne(5, "Ne repose pas sur quelques trades", ok_juge and _positif(sc.get("gain_jour_sans_1pct_meilleurs_trades_pb")),
           f"gain sans les 1 % meilleurs trades = {sc.get('gain_jour_sans_1pct_meilleurs_trades_pb')} pb/j")
