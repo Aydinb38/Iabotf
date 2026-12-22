@@ -123,14 +123,15 @@ famille ; le piège visé doit rater (tableau en fin de rapport).
 - Un voisin qui a exactement les gains du champion, ou d'un autre voisin, est refusé (plus fort que l'empreinte : une colonne
   changée ne suffit pas). Un réglage honnête sans aucun effet est donc refusé aussi : il faut le retirer de la configuration.
 - `reglages_voisins` est appelé par `verdict_final.py` : sa ligne 7 en profite sans changement.
-- Limite : une copie du champion à peine retouchée (un prix) reste acceptée. Seule la relance des voisins le montrerait.
+- Limite : un voisin copié du champion et à peine retouché (un prix) reste accepté. Seule la relance des listes des voisins, par la porte, le montrerait.
 - Pièges I14, G13, G14.
 
 ## 8. A03 — reproductibilité : CORRIGÉE
+(Le lieu de la sauvegarde, le sort de `.git` et l'arrêt des processus détachés ont changé : voir PV3 plus bas.)
 - Pendant chaque relance, le fichier enregistré et toutes ses copies dans le projet (mêmes octets sous n'importe quel nom ; même liste d'ordres
   dans un autre `.parquet` ou `.csv`) sont retirés, et `GIT_DIR` pointe vers rien. Les octets sont gardés compressés dans
   `rapports/.hors_d_atteinte/`, avec un manifeste écrit avant tout retrait ; ils sont remis à la fin, ou au prochain appel si la machine s'est arrêtée.
-- Tous les processus de la commande sont arrêtés avant la remise (une commande en arrière-plan ne peut pas attendre la remise pour copier).
+- Les processus du groupe de la commande sont arrêtés avant la remise. Cela ne suffisait pas pour un processus détaché (`setsid`) : corrigé en PV3.
 - Limite, écrite dans l'en-tête : une commande qui porterait le résultat en elle, ou le lirait dans une copie transformée, ou irait
   exprès décompresser la sauvegarde, n'est pas vue.
 - Pièges I16, I17, I18, G12 (son cas « bon » était un `cp` : il refait maintenant la liste).
@@ -168,7 +169,6 @@ famille ; le piège visé doit rater (tableau en fin de rapport).
 - `outils/verdict_final.py` : exiger `tirages_du_juge` (T205) ; donner aux bornes le nouveau format `{cote, raison}` dans l'en-tête et `epreuve.json`.
 - Code du champion (étapes 3 à 8) : un générateur `f(marche)` dont les décisions ne dépendent pas du premier instant du marché, avec `f.elan_jours`.
 - Lectures de la zone de contrôle faites pour un champion : écrire « champion <12 premiers caractères de l'empreinte de sa liste> » dans le motif, sinon chacune compte.
-- Ajouter `rapports/.hors_d_atteinte/` au `.gitignore` (fichier hors de ma liste).
 
 ## Décisions à noter dans docs/DECISIONS.md
 - Le seuil du témoin (1 %) est corrigé par Šidák du nombre de variantes de l'étape ; hors de portée des 200 tirages, il faut zéro tirage meilleur et une valeur p calculée sous le seuil.
@@ -203,3 +203,117 @@ famille ; le piège visé doit rater (tableau en fin de rapport).
 
 - Non essayés ainsi : I3 (identité mois par mois), I9 et I18 (entrées mal formées) ; ils comparent ou refusent directement.
 - Coût : `temoin.juger_fichiers` 46 s pour trois mois et 200 tirages ; `causalite.juger_fichiers` 1 à 3 min 40 s pour 26 à 30 journées.
+
+## Après la contre-vérification
+Un contre-vérificateur indépendant a rejoué ces corrections et trouvé neuf défauts (PV1 à PV9). Tous étaient fondés.
+
+### PV1, PV2 et PV8 (plantages) — causalité : lire les fichiers de cours, ou garder ses réponses en mémoire : CORRIGÉE (N102)
+- Avant : un oracle qui lisait `donnees/s1/*.npz` avec numpy, ou qui gardait chaque réponse par instant et passé récent, était « causal ».
+- Chaque appel du générateur se fait maintenant dans un processus neuf, son module chargé à neuf : rien ne passe d'un appel à l'autre.
+- Pendant l'appel, module compris, toute ouverture de fichier est refusée, sauf le code Python, `labo/config/*.json` et les fichiers déclarés dans
+  `f.fichiers` (jamais sous `donnees/`). Sous-commandes, réseau et sqlite aussi. Une bibliothèque compilée (pyarrow, polars, C) ne peut
+  pas ouvrir de fichier du tout : un modèle se lit avec `open(...).read()` (`np.load` d'un `.npy` échoue aussi) puis se donne en octets ou en texte à la bibliothèque.
+- Mesure (USTEC, 02 à 04/2024) : l'oracle à mémoire (apparent 99,8 pb/j, 63 % de réussite) est refusé dès la première coupe ; un champion honnête à règles de pause
+  est accepté (135 coupes, sortie changée dans 215 essais inverses sur 216, 114 s). LightGBM, onnx et pickle déclarés : acceptés, 0,17 s par appel.
+- `SystemExit`, `os._exit` et une règle de portefeuille illisible donnent un refus écrit.
+- Limites : des réponses recopiées dans le code du générateur ne se voient pas (son empreinte est au rapport), ni une fouille de la mémoire du juge.
+- Pièges I7 (réécrit : la mémoire est maintenant vue par les coupes, et le cas « 0 changement » est tenu par un calendrier), I9 (étendu), I19.
+
+### PV6 — pires journées effacées de la liste du champion : CORRIGÉE
+- Avant : seules les journées tirées étaient comparées. Maintenant le générateur est relancé sur TOUTE la période, mois par mois, et doit
+  redonner exactement les ordres du champion ; le rapport donne chaque mois (`mois`). Les 25 + 5 journées ne servent plus qu'aux coupes.
+- La fabrique du piège écartait la première heure du marché : le juge l'a vu (3 à 7 ordres sur 2 340). C'est la fabrique qui a été corrigée.
+- Piège I20 : une seule journée effacée, choisie hors de toutes les journées tirées.
+
+### Contrôle inverse : seuls l'instant et le sens comptent
+- Avant, un calendrier dont l'objectif suit le spread passait : l'objectif changeait, pas la décision. Il est refusé (I7).
+- Mesure refaite (USTEC, 02 à 04/2024, seuil 10 %) :
+
+| Générateur | ordres | essais où un instant ou un sens change |
+|---|---|---|
+| toutes les demi-heures | 2 622 | 193 / 208 |
+| cassure du premier quart d'heure, un trade par jour | 60 | 35 / 49 |
+| tendance d'un jour sur l'autre, 10 h | 60 | 20 / 48 (42 %) |
+| 10 h à New York, objectif fixe | 60 | 14 / 49 (29 %) |
+| 10 h à New York, objectif en spreads | 60 | 10 / 44 (23 %) |
+| oracle qui répond sans lire le marché donné | 7 330 | 0 / 222 |
+
+  Le tableau de la section 5 comptait aussi l'objectif (52 / 52 pour l'avant-dernière ligne honnête). Au seuil de 10 %, un champion honnête à 23 %
+  serait refusé à tort 1,7 fois sur 100 : accepté, les tricheurs étant à 0.
+
+### PV3 — reproductibilité, voies détournées : CORRIGÉE (A03)
+- Avant : la sauvegarde `rapports/.hors_d_atteinte` se lisait, `remettre()` pouvait être appelée par la commande, `git --git-dir` et `env -u GIT_DIR`
+  relisaient l'historique, `donnees/` et `__pycache__/` n'étaient pas fouillés, et un processus `setsid` copiait le fichier après la remise.
+- Le coffre est à côté du projet, sous un nom tiré au hasard ; `.git` y est déplacé ; la date de dernière lecture de son contenu est surveillée :
+  s'il est ouvert, la relance est refusée. Tous les dossiers sont fouillés.
+- La sortie est mise de côté avant la remise, et tous les processus nés de la commande sont arrêtés, même détachés.
+- Coffre détruit par la commande : les fichiers reviennent quand même, le juge en garde les octets en mémoire. `.git`, trop gros, n'a pas cette deuxième copie.
+- Limites : une copie transformée, une lecture hors du projet (dont le dépôt commun d'un worktree), un disque monté en `noatime`
+  (`ouvertures_du_coffre_surveillees` vaut alors faux). Ne rien faire d'autre dans le projet, git compris, pendant une relance.
+- Piège I23 : neuf voies, aucune ne redonne le fichier ; la relance honnête réussit.
+
+### PV4 — chiffres cachés dans les textes : CORRIGÉE (T111 = T204 = A19)
+- « 1 000 », « −20 » (signe de l'imprimerie) sont lus comme des nombres. Un chiffre mêlé à autre chose (« 10 pts », « 10:30 », « tp=10;sl=20 »), un nom de
+  réglage qui contient un chiffre, un `_constantes` qui n'est pas une liste de noms : refus, avec la liste des fautifs.
+- Exceptions : nom d'indice (« US500 ») et chemin d'un fichier existant du projet, dont l'empreinte va au rapport. Tous les textes sont listés dans
+  le rapport : un nombre écrit en lettres (« dix ») ne se voit qu'à la lecture.
+- Piège I21.
+
+### PV5 et PV7 — liste de contrôle : copie retouchée, regard non inscrit : CORRIGÉE (T110 = A03 (a3) = S10)
+- Avant : ajouter 1e-7 aux prix d'une copie de la recherche suffisait, et `noter_regard=False` rendait un verdict sans rien inscrire.
+- L'entrée porte maintenant `symbole` et `decisions_controle` ; le juge rejoue ces décisions sur les vrais cours de la zone et exige la même liste
+  (`temoin.lier`). Sans regard inscrit au registre, refus sans aucun chiffre.
+- Dans les pièges, la zone de contrôle n'est jamais lue : le rejeu au moteur est remplacé par des cours fictifs, les comparaisons sont les vraies. L'appel réel sur la
+  zone de contrôle n'a donc PAS été essayé ; la même fonction `lier` l'est sur la recherche (I1).
+- Que ces décisions viennent bien du bot se prouve avec `causalite.py --regard-controle` sur la zone de contrôle : à exiger par la porte.
+- Refaire un autre jour le même jugement ne compte plus un regard de plus pour les candidats suivants.
+- 52 à 55 % de faux acceptés après dix candidats : gardé. Le contrôle vient après le score, le témoin et la causalité, et avant la zone scellée ; un niveau
+  plus dur refuserait trop de bons candidats (tableau de la section 6).
+- Pièges I22, I11, I13.
+
+### PV8 — appels directs tordus de la stabilité : CORRIGÉE
+- Nombre de 400 chiffres, champion en dictionnaire ou d'un seul nombre, étape en texte ou absente : refus écrits. Piège I15 (22 cas).
+
+### PV9 — « rate sur l'ancien code »
+- Exact : I3, I6 et I18 passaient déjà sur l'ancien code ou ne le comparent pas. I3 garde une identité de calcul, I6 un oracle déjà refusé, I18 des
+  entrées mal formées. Ils sont utiles contre un recul, ils ne prouvent pas une correction.
+- Nouveaux défauts remis un à un dans une copie du projet, piège visé :
+
+| Défaut remis | Piège qui rate |
+|---|---|
+| texte à chiffres ignoré ; clé à chiffres ignorée ; espaces et signe moins non lus ; `_constantes` de toute forme | I21 |
+| décisions de contrôle non rejouées ; regard non inscrit jugé | I22 |
+| relance d'un autre jour comptée | I13 |
+| tableaux illisibles | I15 |
+| coffre non surveillé ; `.git` laissé ; `donnees/` oublié ; `__pycache__` oublié ; processus détachés laissés et sortie lue après la remise | I23 |
+| causalité : lecture des fichiers permise | I19 |
+| causalité : période entière non comparée | I20 |
+| causalité : objectif compté dans le contrôle inverse | I7 |
+@@M7@@
+
+### Compléments aux remarques jugées corrigées
+- S15 : avec des queues très épaisses sur 60 journées, 4,8 à 5,2 % des meilleures de 100 sans talent passent encore. Avec un avantage de 5 écarts types
+  et N = 100, la reconnaissance va de 9 à 83 % selon la forme des gains (4 % en lognormale) : le « 98 à 100 % » de la section 2 vaut pour 7 écarts types.
+  Mesures du contre-vérificateur, non refaites ici.
+- T105 : `duree_max` n'est pas liée par le témoin (une durée gonflée jamais atteinte ne change pas la liste). La causalité la compare au générateur : la porte
+  doit exiger la même `sha256_decisions` dans les deux rapports.
+
+### Changements d'interface de cette reprise
+- `stabilite.juger` : entrée + `symbole`, `decisions_controle` (obligatoires pour le contrôle) ; rapport + `sha256_decisions_controle`, `memes_ordres_que_ses_decisions`,
+  `textes_de_la_configuration`, `fichiers_de_la_configuration` ; `reglages_chiffres(config, racine)` peut rendre des valeurs « nan » (= chiffre caché).
+- `causalite` : le générateur se donne de préférence en « module:fonction » ; rapport + `mois` ; pas de lecture de fichier non déclaré ; `f.fichiers` hors de `donnees/`.
+- `reproduire` : `coffres(racine)` remplace `DOSSIER_CACHE` ; `hors_d_atteinte` rend une fonction ; rapport + `ouvertures_du_coffre_surveillees` ; Linux obligatoire.
+
+### À faire ailleurs, en plus
+- `outils/porte.py` : `n_variantes` ≥ compteur ; même `sha256_decisions` partout ; causalité lancée aussi sur la zone de contrôle avec
+  `sha256_decisions` = `sha256_decisions_controle` ; inscrire le regard une fois, puis relancer avec `noter_regard=False` ; relancer les listes des voisins.
+- Pièces écrites par l'étape 3 et suivantes : `rapports/.hors_d_atteinte/` n'existe plus, rien à ajouter au `.gitignore`.
+- `outils/boucle.py` : `compte_essais` compte encore la relance d'un même regard un autre jour.
+- Étapes 3 à 8 : modèles hors de `donnees/`, déclarés dans `f.fichiers`, lus avec `open` ; fonctions numba en `cache=True` ; réglages en nombres seuls, sous des
+  noms sans chiffre.
+
+### Résultats de cette reprise
+- Famille I : 23/23 attrapés (628 s).
+@@DG@@
+- Les scripts d'essai (`mutants.py`, `mut4.py`, `mut6.py`) sont hors du dépôt, comme demandé ; les tableaux ci-dessus en gardent le résultat. Les garder dans `outils/` est
+  une décision du chef de projet.
