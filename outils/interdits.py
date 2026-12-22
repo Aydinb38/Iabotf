@@ -72,6 +72,7 @@ PART_SILENCE = 0.035         # part des ordres marqués « silence » dont la so
 PART_SILENCE_SEANCE = 0.005  # part de ceux qui passent d'une séance à l'autre (mesuré : 0,29 % au pire, 0,36 % sur douze mois)
 SILENCE_MIN_S = 600          # un ordre plus court ne peut pas avoir traversé un silence (`trou_s` de labo/config/moteur.json)
 SILENCE_MAX_S = 410400       # 4,75 jours : au-delà, ce n'est plus un arrêt de la source (mesuré : 4,59 jours au pire)
+PART_OUVERTES_FIN = 0.002    # part des positions encore ouvertes en perte à la fin du test (et au moins 2)
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)
@@ -523,8 +524,14 @@ def controler(tr) -> list[str]:
     # une valeur absente compte comme « encore ouverte » : dans le doute, la prudence
     ouvert = tr["ouvert_fin"].astype(object).where(tr["ouvert_fin"].notna(), True).to_numpy(bool) if "ouvert_fin" in tr else np.zeros(n, bool)
     perd = sens * (ps - pe) < 0
-    if (ouvert & perd).sum() > max(2, 0.002 * n):
-        inf.append(f"perte laissée ouverte : {int((ouvert & perd).sum())} positions encore ouvertes en perte à la fin du test")
+    ouvertes = ouvert & perd
+    # une ou deux positions prises par la fin du test sont permises ; au-delà, en nombre d'ordres ou en part de l'exposition
+    # (des ordres poussières ne relèvent pas le nombre permis : les ordres de taille normale sont comptés entre eux)
+    normaux = frac >= TAILLE_POUSSIERE * _taille_de_reference(frac)
+    if ouvertes.sum() > max(2, PART_OUVERTES_FIN * n) or (ouvertes & normaux).sum() > max(2, PART_OUVERTES_FIN * normaux.sum()) \
+            or (ouvertes.sum() > 2 and _trop_nombreux(ouvertes, frac, PART_OUVERTES_FIN)):
+        inf.append(f"perte laissée ouverte : {int(ouvertes.sum())} positions encore ouvertes en perte à la fin du test, soit "
+                   f"{100 * float(frac[ouvertes].sum() / frac.sum()):.1f} % de l'exposition")
 
     dist0 = np.where(np.isfinite(v["sl_initial"]), np.abs(pe - v["sl_initial"]), 0.0)
     inf += _controler_ajouts(te, ts, sens, pe, frac, dist0, np.minimum(spread_frac, SPREAD_MAX) * pe)
