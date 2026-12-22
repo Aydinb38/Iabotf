@@ -21,6 +21,9 @@ Le journal sert à trois choses :
      listes notées dans l'étape depuis son début. Rien ne le remet jamais à zéro, ni une comparaison perdue, ni un
      couronnement, même après une vraie hausse : les variantes d'un banc déjà vu restent des essais, et la deuxième
      meilleure d'un banc de bruit, présentée après le couronnement de la meilleure, passait pour un progrès 8 fois sur 30.
+     Le compte repart à l'étape suivante pour une idée neuve, mais une liste DÉJÀ INSCRITE à une étape antérieure garde le
+     compte de son étape d'origine, ajouté à celui de l'étape en cours (`_etapes_d_origine`, D078) : sans cela, les suivantes d'un banc
+     de 1 000 variantes de bruit passaient pour des progrès à l'étape d'après 25 fois sur 60.
 
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
 numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
@@ -60,6 +63,8 @@ REPERES = ("decision", "champion", "ouverture")      # lignes qui ne sont pas de
 DECISIONS = ("candidat", "champion", "indeterminee")
 ETAPES = range(1, 12)
 ETAPES_NOTEES = range(2, 9)                          # celles où des listes d'ordres sont comparées
+SHARPE_EGAL = 1e-6                                   # deux listes au même Sharpe journalier, à ceci près, sur autant de journées : la même stratégie
+SHARPE_DE_BANC = 1e-10                               # pareil, mais face à tous les Sharpe d'un banc : à 1e-6, un candidat neuf en croiserait un par hasard
 N_MAX = 1_000_000_000                                # au-delà, un nombre d'essais, un rang ou une durée est une faute
 
 
@@ -99,6 +104,12 @@ def _defaut(x) -> str | None:
         return f"nombre d'essais invalide {str(x.get('n'))[:30]}"
     if genre == "comparaison" and not (_entier(x.get("rang"), 1) and _entier(x.get("variantes"), 1)):
         return "rang ou nombre de variantes absent"
+    if genre == "comparaison" and any(k in x for k in ("etapes_d_origine", "variantes_d_origine", "comparaisons_d_origine")):
+        origine = x.get("etapes_d_origine")
+        if not (isinstance(origine, list) and origine and all(_entier(e, 1) and e < x["etape"] for e in origine)
+                and _entier(x.get("variantes_d_origine"), 0) and x["variantes_d_origine"] <= x["variantes"]
+                and _entier(x.get("comparaisons_d_origine"), 0) and x["comparaisons_d_origine"] < x["rang"]):
+            return "étapes d'origine illisibles"
     if not (x.get("empreinte") is None or _texte(x["empreinte"])) or (genre in ("comparaison", *REPERES) and not x.get("empreinte")):
         return "empreinte illisible (un texte est attendu)"
     if genre in ("comparaison", "decision") and not _texte(x.get("champion")):
@@ -344,10 +355,41 @@ def nombre_variantes(etape: int) -> int:
     return _variantes(_de_l_etape(lire(), etape_valide(etape)), GENRES)
 
 
+def la_meme_liste(x: dict, empreinte: str, sharpe: float | None, jours: int | None) -> bool:
+    """Cette ligne du compteur porte-t-elle sur cette liste (même empreinte), ou sur la même stratégie à peine réécrite (même
+    Sharpe journalier sur autant de journées, la ligne n'en portant qu'un) ?"""
+    vus = x.get("sharpes") or []
+    return x["genre"] in GENRES and (x.get("empreinte") == empreinte or (
+        x["genre"] != "variantes" and sharpe is not None and len(vus) == 1 and abs(vus[0] - sharpe) <= SHARPE_EGAL and x.get("jours") == jours))
+
+
+def _dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
+    """Un des Sharpe de cette ligne est-il celui de la liste, recalculé sur autant de journées ? Mesuré : le même calcul refait
+    diffère de moins de 1e-12 ; un candidat neuf croise par hasard un banc de 50 000 Sharpe moins d'une fois sur 10 000."""
+    return (x["genre"] in GENRES and sharpe is not None and jours is not None and x.get("jours") == jours
+            and any(abs(v - sharpe) <= SHARPE_DE_BANC for v in x.get("sharpes") or []))
+
+
+def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: float | None, jours: int | None) -> list[int]:
+    """Étapes antérieures à `etape` où cette liste a déjà été inscrite, seule ou dans un banc (D078). `lignes` : tout le journal.
+
+    Ce qui n'est pas reconnu : une liste dont on change assez d'ordres pour bouger son Sharpe ; une liste d'un banc inscrit
+    sans ses Sharpe, sans leur nombre de journées ni son empreinte ; une liste d'un banc rejugée sur une autre période."""
+    return [e for e in range(1, etape) if any(la_meme_liste(x, empreinte, sharpe, jours) or _dans_le_banc(x, sharpe, jours) for x in _de_l_etape(lignes, e))]
+
+
+def _nombre_comparaisons(lignes: list[dict]) -> int:
+    """Nombre de comparaisons d'une étape, d'après leurs rangs ; ce qu'un rang doit à une étape d'origine n'y est pas compté."""
+    rangs = [x["rang"] - x.get("comparaisons_d_origine", 0) for x in lignes if x["genre"] == "comparaison"]
+    return max([len(rangs), *rangs])
+
+
 def enregistrer_comparaison(etape: int, empreinte_candidat: str, empreinte_champion: str, sharpe=None,
                             jours: int | None = None, origine: str = "outils/comparer.py", tour: int | None = None) -> dict:
     """Inscrit une comparaison candidat / champion et renvoie son rang dans l'étape et le nombre de variantes
-    parmi lesquelles le candidat a été choisi. La même paire présentée de nouveau retrouve son rang d'origine."""
+    parmi lesquelles le candidat a été choisi. La même paire présentée de nouveau retrouve son rang d'origine. Un candidat déjà
+    inscrit à une étape antérieure porte en plus les variantes et les comparaisons de toute cette étape : la ligne le dit
+    (`etapes_d_origine`, `variantes_d_origine`, `comparaisons_d_origine`). Une liste neuve n'en paie rien, même après lui."""
     declaree = etape_valide(etape)
     if not _texte(empreinte_candidat) or not _texte(empreinte_champion):
         raise ValueError("essais.enregistrer_comparaison : empreintes exigées")
@@ -360,16 +402,22 @@ def _inscrire_comparaison(declaree: int, empreinte_candidat: str, empreinte_cham
                           origine: str, tour: int | None) -> dict:
     """La suite de `enregistrer_comparaison`, sous le verrou."""
     etape, tour = etape_du_tour(declaree, tour, candidat=empreinte_candidat, champion=empreinte_champion)
-    lignes = _de_l_etape(lire(), etape)
-    comparaisons = [x for x in lignes if x["genre"] == "comparaison"]
-    for x in comparaisons:
-        if x.get("empreinte") == empreinte_candidat and x.get("champion") == empreinte_champion:
+    toutes = lire()
+    lignes = _de_l_etape(toutes, etape)
+    for x in lignes:
+        if x["genre"] == "comparaison" and x.get("empreinte") == empreinte_candidat and x.get("champion") == empreinte_champion:
             return {"rang": x["rang"], "variantes": x["variantes"], "deja_vue": True}
-    rang = 1 + max([len(comparaisons)] + [x["rang"] for x in comparaisons])
-    variantes = max(1, _variantes(lignes))              # toute l'étape, couronnements compris
+    rang, variantes, trace = 1 + _nombre_comparaisons(lignes), _variantes(lignes), {}      # toute l'étape, couronnements compris
+    origine = _etapes_d_origine(toutes, etape, empreinte_candidat, sharpes[0] if len(sharpes) == 1 else None, jours)
+    if origine:
+        avant = [_de_l_etape(toutes, e) for e in origine]
+        trace = {"etapes_d_origine": origine, "variantes_d_origine": sum(_variantes(x) for x in avant),
+                 "comparaisons_d_origine": sum(_nombre_comparaisons(x) for x in avant)}
+        rang, variantes = rang + trace["comparaisons_d_origine"], variantes + trace["variantes_d_origine"]
+    variantes = max(1, variantes)
     _ajouter({"quand": _maintenant(), "etape": etape, "genre": "comparaison", "origine": origine, "n": 1,
               "empreinte": empreinte_candidat, "champion": empreinte_champion, "rang": rang, "variantes": variantes,
-              "sharpes": sharpes, "jours": jours, "tour": tour,
+              "sharpes": sharpes, "jours": jours, "tour": tour, **trace,
               **({"etape_declaree": declaree} if declaree != etape else {}), **_marque_libre()})
     return {"rang": rang, "variantes": variantes, "deja_vue": False}
 

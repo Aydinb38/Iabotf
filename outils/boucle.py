@@ -128,7 +128,6 @@ ETAPES_SANS_SCORE = (1, 9, 10, 11)
 # les mesures que le juge de la comparaison suit (outils/comparer.py, SUIVIS)
 MESURES_SUIVIES = ("trades_par_jour", "gagnants_par_jour", "win_rate", "part_journees_gagnantes", "perte_max", "gain_jour_sans_5pct_meilleurs_jours_pb")
 RECULS_MAX = 3                                       # mesures annoncées en recul dans un tour : au-delà, c'est un permis général
-SHARPE_EGAL = 1e-6                                   # deux listes au même Sharpe journalier, à ceci près, sur autant de journées : la même stratégie
 # étapes sans liste d'ordres : juges que la machine sait lancer -> (ce que leur rapport doit dire, où il est écrit, étapes où ils
 # prouvent quelque chose). Rapport : « --sortie » = la machine choisit le fichier ; sinon sa place fixe ; None = le juge n'en écrit
 # pas, son code de retour suffit. Les autres juges ne rendent pas de verdict par leur commande, ou ne jugent qu'un champion
@@ -923,12 +922,8 @@ def _reculs_annonces(tour: dict, tours: list[dict], lignes: list[dict], candidat
     """Mesures que l'ouverture du tour a permis de voir reculer. Si cette liste (ou la même stratégie à peine réécrite) a été notée
     ou comparée avant l'ouverture, à n'importe quelle étape, c'est l'annonce du tour d'alors qui compte : après avoir vu le
     résultat, ce n'est plus une annonce. `lignes` : le compteur des essais avant ce jugement ; `mesure` : ce que le juge en dit."""
-    ouvertures, sharpe = _ouvertures(lignes), mesure.get("sharpe_jour")
-
-    def la_meme(x: dict) -> bool:
-        vus = x.get("sharpes") or []
-        return x["genre"] in ("variantes", "score", "comparaison") and (x.get("empreinte") == candidat or (
-            x["genre"] != "variantes" and sharpe is not None and len(vus) == 1 and abs(vus[0] - sharpe) <= SHARPE_EGAL and x.get("jours") == mesure.get("n_jours")))
+    from outils import essais
+    ouvertures = _ouvertures(lignes)
 
     def annonce(t: dict | None, avant: float) -> list[str]:
         """Ce que ce tour annonçait, s'il s'est ouvert avant la ligne `avant` et n'a pas été retouché depuis."""
@@ -936,7 +931,7 @@ def _reculs_annonces(tour: dict, tours: list[dict], lignes: list[dict], candidat
         annonces = (t or {}).get("reculs_annonces")
         return list(annonces.get("mesures") or []) if isinstance(annonces, dict) and place < avant and ecrit == _empreinte_ouverture(t) else []
 
-    vue = next((i for i, x in enumerate(lignes) if la_meme(x)), len(lignes))
+    vue = next((i for i, x in enumerate(lignes) if essais.la_meme_liste(x, candidat, mesure.get("sharpe_jour"), mesure.get("n_jours"))), len(lignes))
     if vue > ouvertures.get(tour["id"], (float("inf"), None))[0]:
         return annonce(tour, vue)
     return annonce(next((t for t in tours if t["id"] == lignes[vue].get("tour")), None), vue) if vue < len(lignes) else []

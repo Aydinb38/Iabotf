@@ -14,7 +14,8 @@ machine le vérifie, et écrit au journal la période du champion (`champion_bat
 * On compare la croissance du capital réinvesti, journée par journée (log(1 + gain du jour)), par un test apparié
   (outils/stats.py). La valeur p est corrigée deux fois de l'effet de sélection :
     - par le nombre de variantes parmi lesquelles le candidat a été choisi (toutes les variantes et listes notées
-      dans l'étape depuis son début, couronnements ou non, outils/essais.py) ;
+      dans l'étape depuis son début, couronnements ou non, outils/essais.py) ; un candidat déjà inscrit à une étape
+      antérieure porte aussi le compte de cette étape, variantes et comparaisons (D078) ;
     - par le rang de la comparaison dans l'étape : la k-ième doit passer le seuil 5 % / (k × (k + 1))
       (5 % pour le test du score et 5 % pour celui du départage : 10 % en tout sur une étape entière).
   Ces deux nombres viennent du compteur automatique, pas de l'appelant.
