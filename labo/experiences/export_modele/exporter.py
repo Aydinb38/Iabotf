@@ -9,6 +9,7 @@ Le morceau donne, pour le prefixe P :
   const int P_NB_VARIABLES                     nombre de variables d'entree, dans l'ordre du modele
   double    P_Score(const double &x[])         score brut (celui de LightGBM avec raw_score=True)
   double    P_Probabilite(const double score)  classification : 1/(1+exp(-sigmoide*score)), avec l'exponentielle portable
+  double    P_Prevision(const double score)    regression : la prevision (le score, divise par le nombre d'arbres pour une foret)
 
 Deux ecritures : « tableaux » (tableaux a plat parcourus par une boucle) et « si_sinon » (une fonction de if/else par arbre).
 Ce qui n'est pas porte est refuse avec un message : plusieurs classes, feuilles lineaires, objectif transforme, categories pandas.
@@ -17,8 +18,11 @@ Regles de LightGBM reproduites (verifiees par essais.py) :
   - une entree de valeur absolue <= 1e-35 (en simple precision) vaut zero ;
   - « x <= seuil » va a gauche ; une valeur manquante (NaN) suit la direction par defaut si le noeud connait les valeurs
     manquantes, sinon elle vaut zero ; avec zero_as_missing, zero et NaN suivent la direction par defaut ;
+  - seuil infini (« tout ce qui n'est pas manquant va a gauche ») : MQL5 n'a pas d'ecriture pour l'infini ; le seuil devient le
+    plus grand nombre (DBL_MAX) et une entree +infini est ramenee a ce meme nombre, ce qui donne le meme chemin ;
   - variable categorielle : le nombre est coupe a l'entier (vers zero) ; NaN, negatif, trop grand ou inconnu : a droite ;
-  - les feuilles sont additionnees arbre par arbre, dans l'ordre du fichier, a partir de 0.
+  - les feuilles sont additionnees arbre par arbre, dans l'ordre du fichier, a partir de 0 ; pour une foret (boosting=rf)
+    LightGBM rend avec raw_score=True la SOMME, et divise par le nombre d'arbres seulement pour la sortie finale.
 """
 from __future__ import annotations
 
@@ -31,6 +35,7 @@ import numpy as np
 
 FORMES = ("tableaux", "si_sinon")
 MARQUE = "//@MODELE@"
+PLUS_GRAND = float(np.finfo(np.float64).max)
 ZERO = float(np.float32(1e-35))            # le « zero » de LightGBM
 OBJECTIFS_CLASSES = ("binary", "cross_entropy", "xentropy")
 OBJECTIFS_REGRESSION = ("regression", "regression_l1", "huber", "fair", "quantile", "mape")
@@ -120,8 +125,10 @@ def lire(chemin) -> Modele:
                  colle("variable", np.int32), colle("seuil", np.float64), colle("regle", np.int32), colle("gauche", np.int32),
                  colle("droite", np.int32), colle("cat_debut", np.int32), colle("cat_mots", np.int32),
                  colle("ensemble", np.uint32), colle("feuille", np.float64))
-    if not (np.isfinite(mod.seuil).all() and np.isfinite(mod.feuille).all()):
-        raise NonPorte("seuil ou feuille infini ou manquant")
+    if np.isnan(mod.seuil).any() or (mod.seuil == -np.inf).any() or (np.abs(mod.seuil) == PLUS_GRAND).any() \
+            or not np.isfinite(mod.feuille).all():
+        raise NonPorte("seuil ou feuille manquant, ou seuil egal a moins l'infini ou au plus grand nombre")
+    mod.seuil[mod.seuil == np.inf] = PLUS_GRAND          # voir « seuil infini » en tete de fichier
     return mod
 
 
@@ -154,7 +161,7 @@ def _entrees(m: Modele, p: str) -> str:
    for(int j=0;j<{m.nb_variables};j++)
      {{
       const double v=x[j];
-      z[j]=(v>=-{ZERO!r} && v<={ZERO!r}) ? 0.0 : v;
+      z[j]=(v>=-{ZERO!r} && v<={ZERO!r}) ? 0.0 : (v>DBL_MAX) ? DBL_MAX : v;
      }}
 """
 
@@ -204,7 +211,7 @@ def _tableaux(m: Modele, p: str) -> str:
         }}
       score+={p}_feuille[~n];
      }}
-   return({'score/' + str(m.moyenne) + '.0' if m.moyenne else 'score'});
+   return(score);
   }}
 """
 
@@ -246,7 +253,7 @@ double {p}_Score(const double &x[])
   {{
 {_entrees(m, p)}   double score=0.0;
 {appels}
-   return({'score/' + str(m.moyenne) + '.0' if m.moyenne else 'score'});
+   return(score);
   }}
 """
 
@@ -259,13 +266,10 @@ def ecrire(m: Modele, forme: str = "tableaux", prefixe: str = "Modele") -> str:
     s = (f"// Modele porte par l'exportateur : {m.nb_arbres} arbres, {m.feuille.size} feuilles, {m.nb_variables} variables.\n"
          f"const int {p}_NB_VARIABLES={m.nb_variables};\n")
     s += _tableaux(m, p) if forme == "tableaux" else _si_sinon(m, p)
-    if m.classes:
-        s += code_fonctions_portables(p) + f"""double {p}_Probabilite(const double score)
-  {{
-   return(1.0/(1.0+{p}_Exp({nombre(-m.sigmoide)}*score)));
-  }}
-"""
-    return s
+    s += code_fonctions_portables(p) if m.classes else ""
+    moyen = f"score/{m.moyenne}.0" if m.moyenne else "score"
+    nom, rendu = ("Probabilite", f"1.0/(1.0+{p}_Exp({nombre(-m.sigmoide)}*({moyen})))") if m.classes else ("Prevision", moyen)
+    return s + f"double {p}_{nom}(const double score)\n  {{\n   return({rendu});\n  }}\n"
 
 
 def assembler(gabarit: str, morceau: str) -> str:

@@ -11,6 +11,7 @@ import pwd
 import re
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -57,10 +58,29 @@ def installe() -> bool:
     return (TERMINAL / "terminal64.exe").exists() and (TERMINAL / "MetaEditor64.exe").exists()
 
 
+def _memoire_metaeditor() -> int:
+    """Memoire (octets) du plus gros processus MetaEditor en ce moment ; lecture seule de /proc."""
+    plus = 0
+    for d in Path("/proc").glob("[0-9]*"):
+        try:
+            if b"MetaEditor64" in (d / "cmdline").read_bytes():
+                plus = max(plus, int((d / "statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE"))
+        except OSError:
+            pass
+    return plus
+
+
 def compiler(source: Path, delai: int = DELAI_S) -> dict:
-    """Compile avec MetaEditor. Rend duree, taille, messages ; 'ok' est faux si rien n'est produit (sans lever d'erreur)."""
+    """Compile avec MetaEditor. Rend duree, memoire, taille, messages ; 'ok' est faux si rien n'est produit (sans erreur levee)."""
+    memoire, fini = [0], threading.Event()
+
+    def surveiller():
+        while not fini.wait(0.5):
+            memoire[0] = max(memoire[0], _memoire_metaeditor())
+    threading.Thread(target=surveiller, daemon=True).start()
     r = subprocess.run([str(OUTILS_MT5 / "compiler.sh"), str(source), "--type", "experts"], capture_output=True, text=True,
                        env=os.environ | {"MT5_DELAI_COMPILATION": str(delai)})
+    fini.set()
     texte = r.stdout + r.stderr
     ex5 = source.with_suffix(".ex5")
     ligne = re.search(r"^Result: .*$", texte, re.M)
@@ -68,9 +88,17 @@ def compiler(source: Path, delai: int = DELAI_S) -> dict:
     place = re.search(r"dans le terminal : .*\\MQL5\\Experts\\(.*)\.ex5", texte)
     messages = [x for x in texte.splitlines() if re.search(r"error|warning|ERREUR", x) and not x.startswith("Result")][:5]
     return {"ok": bool(place) and r.returncode in (0, 1), "propre": r.returncode == 0, "code": r.returncode,
-            "resultat": ligne.group(0).strip() if ligne else None, "messages": messages,
+            "resultat": ligne.group(0).strip() if ligne else None, "messages": messages, "memoire_metaeditor_mo": round(memoire[0] / 1e6),
             "duree_s": float(duree.group(1)) if duree else None, "source_octets": source.stat().st_size,
             "ex5_octets": ex5.stat().st_size if ex5.exists() else None, "expert": place.group(1) if place else None}
+
+
+def compiler_options(source: Path, options: tuple) -> dict:
+    """Compile avec des options de MetaEditor (par exemple "/avx2"), par le lanceur de ce dossier."""
+    r = subprocess.run([str(Path(__file__).with_name("compiler_options.sh")), str(source), *options], capture_output=True, text=True)
+    n = source.stem
+    return {"ok": r.returncode == 0, "resultat": (r.stdout.strip().splitlines() or [r.stderr[-500:]])[-1],
+            "expert": f"ScalpIA\\{n}\\{n}"}
 
 
 def executer(expert: str, nom: str, travail: Path, delai: int = DELAI_S) -> dict:
@@ -101,14 +129,14 @@ def valeur(passage: dict, cle: str) -> float:
     return float(m.group(1))
 
 
-def faire(nom: str, corps: str, entrees: dict, sorties: dict, travail: Path, tolerer_critique: bool = False):
+def faire(nom: str, corps: str, entrees: dict, sorties: dict, travail: Path, tolerer_critique: bool = False, options: tuple = ()):
     """Ecrit le programme, le compile, donne les entrees {nom: tableau}, l'execute et relit les sorties {nom: type}.
     Rend (tableaux lus, compilation, passage)."""
     dossier = travail / f"export_{nom}"
     dossier.mkdir(parents=True, exist_ok=True)
     source = dossier / f"export_{nom}.mq5"
     source.write_text(ENTETE + corps, encoding="ascii")
-    c = compiler(source)
+    c = compiler_options(source, options) if options else compiler(source)
     if not c["ok"]:
         raise Echec(f"compilation de {nom} : {c}")
     COMMUN.mkdir(parents=True, exist_ok=True)

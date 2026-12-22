@@ -26,6 +26,7 @@ MODELES = {
     "sans_absent": ({"objective": "binary", "use_missing": False}, 200, []),
     "categories": ({"objective": "regression_l1", "min_data_per_group": 5, "cat_smooth": 1.0}, 200, CATEGORIES),
     "foret": ({"objective": "binary", "boosting": "rf", "bagging_fraction": 0.6, "bagging_freq": 1}, 100, []),
+    "foret_regression": ({"objective": "regression", "boosting": "rf", "bagging_fraction": 0.6, "bagging_freq": 1}, 60, []),
 }
 
 
@@ -72,7 +73,8 @@ def vecteurs(rng, m: Modele, n: int):
     q[:noeuds.size] = noeuds[:q.size]                       # tous les noeuds passent au moins une fois
     cote = rng.integers(-1, 2, size=lignes.size)
     s = m.seuil[q]
-    x[lignes, m.variable[q]] = np.where(cote == 0, s, np.nextafter(s, np.where(cote > 0, np.inf, -np.inf)))
+    with np.errstate(over="ignore"):                        # au-dessus du plus grand nombre : l'infini
+        x[lignes, m.variable[q]] = np.where(cote == 0, s, np.nextafter(s, np.where(cote > 0, np.inf, -np.inf)))
     cases = rng.random((n - 2 * tiers, x.shape[1])) < 0.3
     x[2 * tiers:][cases] = rng.choice(LIMITES, size=int(cases.sum()))
     return x, {"vecteurs": n, "tires_au_sort": tiers, "avec_valeurs_sur_un_seuil_ou_juste_a_cote": tiers,
