@@ -341,7 +341,7 @@ def _ligne_plateau(n: int) -> dict:
         couronnes = [i for i, t in enumerate(tours) if t.get("verdict") in ("AMÉLIORÉ", boucle.DEPART)]
         depuis = tours[couronnes[-1] + 1:] if couronnes else tours
         ouverts = [t["id"] for t in tours if not t.get("verdict")]
-        caches = [t["id"] for t in tours if t.get("progres_refuse_par_le_chercheur")]
+        caches = [t["id"] for t in tours if t.get("progres_refuse_par_le_chercheur")]     # la boucle lève la marque si ce progrès est couronné depuis
         etat["negociable"] = not ouverts and not caches
         derniers = [t for t in depuis if _juge(t) and not _hors_de_portee(t)][-PLATEAU_TOURS:]
         f = _familles(derniers)

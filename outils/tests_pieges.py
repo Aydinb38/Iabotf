@@ -3171,12 +3171,17 @@ def generateur_fabrique(m: dict, distance: float = CONFIG_FABRIQUEE["distance_en
     return _finir(m, b, (np.abs(mv) > 0) & ((t // 60) % 7 == 0), np.sign(mv), k=float(distance), duree=int(duree))
 
 
-def _jouer_fabrique(periode, regard=None, **reglages) -> tuple[pd.DataFrame, dict]:
-    """La liste d'ordres et les décisions prises du champion fabriqué, comme le ferait le script d'une étape."""
-    from outils import temoin as t_
-    m = marche.charger(SYMBOLE, *periode, regard_controle=regard)
-    pris, tab = _liste(m, _admises(m, generateur_fabrique(m, **reglages), t_._periodes(periode)[0]), marche.parametres_moteur())
+def _jouer_le_bot(m: dict, periode, **reglages) -> tuple[pd.DataFrame, dict]:
+    """La liste d'ordres et les décisions prises du champion fabriqué, avec les règles d'admission du laboratoire et rien d'autre."""
+    o = generateur_fabrique(m, **reglages)
+    lim = marche.limites(m, o["t_dec"])
+    ok = lim["admis"](o["duree_max"]) & np.isin(jour_de_seance(o["t_dec"]), score.journees(periode))
+    pris, tab = _liste(m, {**{k: v[ok] for k, v in o.items()}, "t_limite": lim["t_limite"][ok]}, marche.parametres_moteur())
     return tab, pris
+
+
+def _jouer_fabrique(periode, regard=None, **reglages) -> tuple[pd.DataFrame, dict]:
+    return _jouer_le_bot(marche.charger(SYMBOLE, *periode, regard_controle=regard), periode, **reglages)
 
 
 @contextlib.contextmanager
@@ -3302,6 +3307,7 @@ def _petit_mois(sym: str, mois: str) -> dict:
 def _calibrage_fabrique(t: Path) -> dict:
     """Le rapport de calibrage, assemblé par le vrai juge à partir de mesures fabriquées."""
     d = t / "rapports" / "etape1"
+    d.mkdir(parents=True, exist_ok=True)
     sauve = (calibrer_moteur.verif_moteur.verifier, calibrer_moteur.verif_moteur.chemin_rapport, calibrer_moteur.RACINE)
     calibrer_moteur.verif_moteur.verifier = lambda sym, mois, n: _petit_mois(sym, mois)
     calibrer_moteur.verif_moteur.chemin_rapport = lambda sym, mois: d / f"verif_moteur_{sym}_{mois}.json"
@@ -3390,8 +3396,9 @@ def _franchir(t: Path, n: int, enregistrer) -> dict:
     return r
 
 
-ESSAIS_FABRIQUES = [("famille A", "cassure", 14), ("famille A", "rebond", 16), ("famille B", "canal", 18), ("famille B", "pivot", 20), ("famille C", "tendance", 24),
-                    ("famille D", "proposition du défi", 28)]
+# (famille, approche, distance des sorties en spreads) : des sorties trop proches, toutes battues par le champion (distance 8)
+ESSAIS_FABRIQUES = [("famille A", "cassure", 2.4), ("famille A", "rebond", 2.8), ("famille B", "canal", 3.2), ("famille B", "pivot", 3.6), ("famille C", "tendance", 4),
+                    ("famille D", "proposition du défi", 3.8)]
 
 
 def _tour_enregistre(t: Path, enregistrer, verdict: str, etape: int, famille: str, approche: str, **k) -> int:
@@ -3444,7 +3451,7 @@ def _defi_honnete(t: Path, n: int, enregistrer, essai) -> dict:
 
 def _classement_fabrique(t: Path, fiche: dict) -> dict:
     """Classement des treize indices : le champion fabriqué en premier, une liste moins bonne en challenger."""
-    challenger = "rapports/etape2/essai_14.parquet"
+    challenger = "rapports/etape2/essai_4.parquet"
     lignes = []
     for rang, nom in enumerate(x["fusion"] for x in couts.config()["symboles"].values()):
         rel = fiche["champion"] if rang == 0 else challenger
@@ -3458,15 +3465,15 @@ def _etape_2_honnete(t: Path, enregistrer) -> dict:
     """L'étape 2 du bout en bout : la machine à boucles, les listes du vrai moteur, la fiche du champion, le défi, le classement."""
     d = "rapports/etape2"
     fiche = _tables_du_champion(t, d)
-    for x in (12, *(x[2] for x in ESSAIS_FABRIQUES)):
+    for x in (2, *(x[2] for x in ESSAIS_FABRIQUES)):
         _jouer_fabrique(PERIODE_FABRIQUEE, distance=x)[0].to_parquet(t / d / f"essai_{x}.parquet")
     enregistrer("listes de l'étape 2")
 
     def essai(famille, approche, distance) -> int:
         return _tour_enregistre(t, enregistrer, "RIEN DE MIEUX", 2, famille, approche, candidat=f"{d}/essai_{distance}.parquet")
 
-    codes = [_tour_enregistre(t, enregistrer, "POINT DE DÉPART", 2, "famille Z", "première liste", candidat=f"{d}/essai_12.parquet", premier=True, periode=list(PERIODE_FABRIQUEE)),
-             _tour_enregistre(t, enregistrer, "AMÉLIORÉ", 2, "famille Z", "distance plus courte", candidat=fiche["champion"])]
+    codes = [_tour_enregistre(t, enregistrer, "POINT DE DÉPART", 2, "famille Z", "première liste", candidat=f"{d}/essai_2.parquet", premier=True, periode=list(PERIODE_FABRIQUEE)),
+             _tour_enregistre(t, enregistrer, "AMÉLIORÉ", 2, "famille Z", "sorties plus lointaines", candidat=fiche["champion"])]
     codes += [essai(*x) for x in ESSAIS_FABRIQUES[:-1]]
     defi = _defi_honnete(t, 2, enregistrer, lambda: codes.append(essai(*ESSAIS_FABRIQUES[-1])))
     _ecrire_json(t, f"{d}/classement.json", _classement_fabrique(t, fiche))
@@ -3480,7 +3487,7 @@ def _etape_3_honnete(t: Path, enregistrer) -> dict:
     """L'étape 3 : le champion de l'étape 2 repris, des essais sans progrès, un défi, la réserve d'occasions."""
     d, fiche = "rapports/etape3", json.loads((t / "rapports/etape2/champion.json").read_text(encoding="utf-8"))
     codes = [_tour_enregistre(t, enregistrer, "POINT DE DÉPART", 3, "famille Z", "reprise", candidat=fiche["champion"], premier=True)]
-    listes = [(f, a, _poser(t, f"{d}/essai_{x}.parquet", _jouer_fabrique(PERIODE_FABRIQUEE, distance=x)[0])) for (f, a, _), x in zip(ESSAIS_FABRIQUES, (13, 15, 17, 19, 22, 26))]
+    listes = [(f, a, _poser(t, f"{d}/essai_{x}.parquet", _jouer_fabrique(PERIODE_FABRIQUEE, distance=x)[0])) for (f, a, _), x in zip(ESSAIS_FABRIQUES, (2.6, 3, 3.4, 2.7, 2.3, 3.9))]
     enregistrer("listes de l'étape 3")
 
     def essai(famille, approche, candidat) -> int:
@@ -3522,6 +3529,19 @@ def _juges_en_memoire(t: Path):
             return json.loads(json.dumps(garde[cle], default=float)) if isinstance(garde[cle], dict) else garde[cle]
         return appel
 
+    def par_contenu(f):
+        """La lecture du code d'un fichier (ses imports, ses pièges déclarés) ne dépend que de ses octets."""
+        lus: dict = {}
+
+        def appel(chemin=Path(__file__)):
+            octets = Path(chemin).read_bytes()
+            if octets not in lus:
+                lus[octets] = f(chemin)
+            return lus[octets]
+        return appel
+
+    global noms_declares
+    lecteurs, empreintes._imports, noms_declares = (empreintes._imports, noms_declares), par_contenu(empreintes._imports), par_contenu(noms_declares)
     sauve = [(m, n, getattr(m, n)) for m, n in ((temoin, "juger_fichiers"), (causalite, "juger_fichiers"), (rejouer_ticks, "juger_fichiers"), (stabilite, "juger"),
                                                 (reproduire, "reproduire"))]
     for m, n, f in sauve:
@@ -3529,6 +3549,7 @@ def _juges_en_memoire(t: Path):
     try:
         yield garde
     finally:
+        empreintes._imports, noms_declares = lecteurs
         for m, n, f in sauve:
             setattr(m, n, f)
 
@@ -3858,7 +3879,7 @@ def _g_limite(t: Path, h: dict, enregistrer) -> None:
               "explication": "Douze tours dans plusieurs familles d'idées : aucun autre indice n'a pu être classé avec les données présentes ; voir les rapports."}
     sans = {f"{d}/classement.json": None, lim: limite}
     tot = _porte_avec(t, 2, sans)                                     # six tours jugés seulement
-    for x, (fam, app) in zip((13.5, 15.5, 17.5, 19.5, 21, 23, 25), [("famille E", "gap"), ("famille E", "nuit"), ("famille F", "midi"), ("famille A", "matin"), ("famille B", "soir"),
+    for x, (fam, app) in zip((2.2, 2.5, 2.9, 3.1, 3.3, 3.5, 3.7), [("famille E", "gap"), ("famille E", "nuit"), ("famille F", "midi"), ("famille A", "matin"), ("famille B", "soir"),
                                                                     ("famille F", "aube"), ("famille E", "heure pleine")]):
         nom = f"{d}/plus_{x}.parquet"
         _jouer_fabrique(PERIODE_FABRIQUEE, distance=x)[0].to_parquet(t / nom)
@@ -4097,19 +4118,15 @@ def _commande_du_juge(module, *args) -> tuple[int, str]:
 def _pieces_de_l_epreuve(dossier: Path, distance: float = CONFIG_FABRIQUEE["distance_en_spreads"], origine: str = "testeur_mt5") -> None:
     """Le dossier de l'épreuve, comme l'étape 10 le fera : décisions du bot, moteur en frais normaux et en frais durs, voisins, export du testeur."""
     dossier.mkdir(parents=True, exist_ok=True)
-    m = marche.charger(SYMBOLE, *PERIODE_SCELLEE, motif="piège : épreuve")
-    pm = marche.parametres_moteur()
-
-    def jouer(d: float, duree: int = CONFIG_FABRIQUEE["duree_max_s"]):
-        return _liste(m, _admises(m, generateur_fabrique(m, d, duree), temoin._periodes(PERIODE_SCELLEE)[0]), pm)
-
-    pris, moteur_ = jouer(distance)
-    m_dur = marche.charger(SYMBOLE, *PERIODE_SCELLEE, scenario="dur", motif="piège : épreuve, frais durs")
-    dur = moteur.vers_table(moteur.simuler(m_dur, pris, **pm), pris, sec=m_dur["sec"])
+    regard = getattr(verdict_final, "REGARD", (10, "piège : épreuve"))                    # l'élan du marché lit la fin de la zone de contrôle
+    m = marche.charger(SYMBOLE, *PERIODE_SCELLEE, motif="piège : épreuve", regard_controle=regard)
+    moteur_, pris = _jouer_le_bot(m, PERIODE_SCELLEE, distance=distance)
+    m_dur = marche.charger(SYMBOLE, *PERIODE_SCELLEE, scenario="dur", motif="piège : épreuve, frais durs", regard_controle=regard)
+    dur = moteur.vers_table(moteur.simuler(m_dur, pris, **marche.parametres_moteur()), pris, sec=m_dur["sec"])
     voisins = []
     for nom, valeurs in (("distance_en_spreads", (distance - 1, distance + 1)), ("duree_max_s", (780, 1020))):
         for v in valeurs:
-            tab = jouer(v)[1] if nom == "distance_en_spreads" else jouer(distance, v)[1]
+            tab, _ = _jouer_le_bot(m, PERIODE_SCELLEE, **({"distance": v} if nom == "distance_en_spreads" else {"distance": distance, "duree": v}))
             tab.to_parquet(dossier / f"{nom}_{v}.parquet")
             voisins.append({"parametre": nom, "valeur": v, "table": f"{nom}_{v}.parquet"})
     for nom, tab in (("ordres", moteur_), ("ordres_moteur", moteur_), ("ordres_frais_durs", dur)):
@@ -4280,6 +4297,7 @@ def _g_epreuve_finale() -> None:
         _poser(t, ".gitignore", "donnees/\n__pycache__/\n")
         _copie_des_juges(t)
         pieces = _pieces_de_l_etape_9(t)
+        _poser(t, "rapports/boucles/journal.jsonl", "")               # aucun tour : les étapes d'avant sont supposées
         rng = np.random.default_rng(GRAINE + 50)
         essais.noter(8, "piège : essais des étapes 2 à 8", n=500, sharpes=list(rng.normal(0.0, 0.03, 60)), jours=1500)
         with scelle._modifier():
@@ -4428,8 +4446,10 @@ def _g_reproductibilite() -> None:
         cas["fiche de relance absente"] = reproduire.reproduire(6, delai=120, racine=t)
         cas["aucun champion couronné pour l'étape"] = reproduire.reproduire(7, delai=120, racine=t)
         _ecrire_json(t, "rapports/etape6/champion.json", {"relances": [{"commande": refaire, "enregistre": "tables/champion.parquet"}]})
-        _poser(t, "tables/champion.parquet", autre)                    # la liste du champion est échangée après son couronnement
-        cas["liste du champion changée depuis son couronnement"] = reproduire.reproduire(6, delai=120, racine=t)
+        _poser(t, "tables/champion.parquet", autre)                    # la liste du champion et sa copie sont échangées après son couronnement
+        for copie in (t / "rapports/boucles/champions").glob("*.parquet"):
+            autre.to_parquet(copie)
+        cas["liste du champion et sa copie changées depuis son couronnement"] = reproduire.reproduire(6, delai=120, racine=t)
         piege("G12 reproductibilité : le juge relance lui-même les commandes et compare les listes d'ordres ligne à ligne",
               ok_tables and bonne["identique"] is True and bonne["n_ecarts"] == 0 and all(x["identique"] is False for x in cas.values()),
               " ; ".join(f"{k} : {v} écart(s)" for k, v in tables_.items()) + f" ; relance fidèle : identique {bonne['identique']} ; "
@@ -4440,13 +4460,13 @@ PERIODE_STABILITE = ("2021-01-04", "2025-10-01")
 
 
 def _liste_de_gains(periode, gains) -> pd.DataFrame:
-    """Liste d'ordres (un trade par journée de séance, taille 1, stop à 10 %) qui donne ces gains du jour, dans l'ordre du temps."""
+    """Liste d'ordres (un trade par journée de séance, taille 1, stop à 9 %) qui donne ces gains du jour, dans l'ordre du temps."""
     j = score.journees(periode)
     g = np.asarray(gains, dtype=np.float64)
     te = j[:g.shape[0]] * 86400 + 15 * 3600
     prix = 20000.0
     return pd.DataFrame({"t_entree": te, "t_sortie": te + 600, "sens": 1, "prix_entree": prix, "prix_sortie": prix * (1.0 + g), "fraction": 1.0,
-                         "frais_frac": 0.0, "sl_initial": prix * 0.9, "sl_final": prix * 0.9,
+                         "frais_frac": 0.0, "sl_initial": prix * 0.91, "sl_final": prix * 0.91, "motif": "temps", "cout_spread_frac": 4e-5,
                          "tp": prix + 5000.0 + zlib.crc32(np.round(g, 9).tobytes()) % 10 ** 6 / 1000.0})      # un objectif propre à chaque liste
 
 
@@ -4535,7 +4555,7 @@ def _g_stabilite() -> None:
         c2 = boucle.compte_essais()
     piege("G14 stabilité : la liste des réglages vient du fichier de configuration du champion (aucun oubli possible), et chaque regard sur la zone de contrôle compte pour un essai",
           extraits == attendus and constantes == ["graine", "version"] and not oubli["stable"]
-          and oubli["voisins"]["reglages_sans_les_deux_cotes"] == ["ia.seuil"]
+          and oubli["voisins"].get("reglages_sans_les_deux_cotes") == ["ia.seuil"]
           and (c0["regards_controle"], c1["regards_controle"], c2["regards_controle"]) == (0, 2, 3) and c2["n_essais"] == c0["n_essais"] + 3
           and s1["stable"] and s1["correction_du_nombre_d_essais"]["n_essais"] == c0["n_essais"] + 1,
           f"réglages extraits : {sorted(extraits)} ; constantes déclarées : {constantes} ; réglage « ia.seuil » sans voisin : stable = {oubli['stable']} ; "

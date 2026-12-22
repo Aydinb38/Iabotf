@@ -85,6 +85,8 @@ ECART_RENDEMENT_MAX = 0.02
 # marchés, rapports/etape1/corrections/portes.md). Une colonne multipliée sans toucher aux prix donne 0.
 ENTREE_PAYEE_MIN = 0.45
 VALIDE, NON_VALIDE = "VALIDÉ", "NON VALIDÉ"
+# Le marché se charge avec les jours d'avant (l'élan : horaires habituels, moyennes) : ceux de mai 2026 sont dans la zone de contrôle.
+REGARD = (10, "épreuve finale : jours d'avant le 1er juin, pour amorcer le marché")
 TIRES, RELUS = "tirés maintenant", "relus (tirés pendant l'ouverture du scellé)"
 
 
@@ -193,7 +195,8 @@ def _decisions_liees(p: dict, periode, table) -> str | None:
     if moteur_ is None:
         return "liste d'ordres du moteur absente : rien ne relie les décisions à la liste jugée"
     fraction = np.broadcast_to(np.asarray(p["fraction"], dtype=np.float64), np.shape(p["ordres"]["t_dec"]))
-    refus, _ = temoin.lier(p["symbole"], [periode], {"moteur": (p["ordres"], fraction, moteur_)}, motif="épreuve finale (étape 10)")
+    refus, _ = temoin.lier(p["symbole"], [periode], {"moteur": (p["ordres"], fraction, moteur_)}, motif="épreuve finale (étape 10)",
+                            regard_controle=REGARD)
     return refus["moteur"]
 
 
@@ -402,7 +405,7 @@ def charger_pieces(dossier: Path, avec_marche: bool = True) -> dict:
         p["rapport_mt5"] = (dossier / e["rapport_mt5"]).read_bytes()
     if avec_marche:
         from labo import marche
-        p["marche"] = marche.charger(e["symbole"], e["periode"][0], e["periode"][1], scenario="base", motif="épreuve finale (étape 10)")
+        p["marche"] = marche.charger(e["symbole"], e["periode"][0], e["periode"][1], scenario="base", motif="épreuve finale (étape 10)", regard_controle=REGARD)
         p["parametres_moteur"] = marche.parametres_moteur()
     elif (dossier / "temoins.json").exists():
         p["temoins"] = json.loads((dossier / "temoins.json").read_text(encoding="utf-8"))
