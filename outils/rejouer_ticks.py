@@ -506,8 +506,11 @@ def _refus(entete: dict, raisons: list[str]) -> tuple[dict, pd.DataFrame]:
 
 
 def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: pd.DataFrame, *, max_positions: int = 1,
-          regard_controle: tuple | None = None, scenario: str = "base", latence_ms: int | None = None) -> tuple[dict, pd.DataFrame]:
-    """Rejoue les décisions dans les deux moteurs et juge. Rend (rapport, liste d'ordres au tick)."""
+          regard_controle: tuple | None = None, scenario: str = "base", latence_ms: int | None = None,
+          empreinte_champion: str | None = None) -> tuple[dict, pd.DataFrame]:
+    """Rejoue les décisions dans les deux moteurs et juge. Rend (rapport, liste d'ordres au tick).
+    regard_controle : (étape, motif) si la période touche la zone de contrôle ; le juge y ajoute l'empreinte du champion
+    (`empreinte_champion`, celle de son fichier ; à défaut, celle du contenu de la liste)."""
     periodes, defauts = _periodes_lues(periode)
     entete, defauts_reglages = _entete(symbole, periodes, scenario, latence_ms, max_positions)
     defauts += defauts_reglages
@@ -518,6 +521,11 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
         defauts.append(f"décisions mal formées : {x}")
     if not isinstance(table_champion, pd.DataFrame):
         defauts.append("liste d'ordres du champion absente ou d'un autre type qu'un tableau")
+    if regard_controle and not defauts:
+        try:
+            regard_controle = regard_du_champion(regard_controle, empreinte_champion or score.empreinte_table(table_champion))
+        except ValueError as x:
+            defauts.append(str(x))
     if defauts:
         return _refus(entete, defauts)
     debut, fin = min(a for a, _ in periodes), max(b for _, b in periodes)
@@ -544,8 +552,8 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     places = min(int(max_positions), max(1, observees))
     pris = une_position_a_la_fois(o["t_dec"], r0["t_sortie"], r0["etat"] > 0, places, groupe, s)
     table_ticks = table_au_tick(r0, o, fraction, pris, groupe, infos["silence_tick"])
-    sc_r = score.calculer(table_rapide, per)
-    sc_t = score.calculer(table_ticks, per)
+    sc_r = score.calculer(table_rapide, per, regard_controle=regard_controle)
+    sc_t = score.calculer(table_ticks, per, regard_controle=regard_controle)
     # écart ordre par ordre (ordres exécutés par les deux moteurs), en spreads de l'ordre
     deux = (r1["etat"] > 0) & (r0["etat"] > 0)
     spread = 2.0 * np.where(r1["demi_entree"] > 0, r1["demi_entree"], np.nan)
@@ -608,6 +616,16 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     return rapport, table_ticks
 
 
+def regard_du_champion(regard, empreinte: str) -> tuple | None:
+    """Regard sur la zone de contrôle au nom d'un champion : (étape, « champion <12 caractères> : motif », empreinte de sa
+    liste). Deux champions jugés le même jour font ainsi deux regards (outils/stabilite.py, `rang_du_regard`). Un regard
+    déjà mis à ce nom, ou mal formé (le gardien le refusera), est rendu tel quel."""
+    if not isinstance(regard, (tuple, list)) or len(regard) < 2 or not isinstance(regard[1], str) or not regard[1].strip():
+        return regard
+    nom = f"champion {empreinte[:12]}"
+    return (regard[0], regard[1] if regard[1].startswith(nom) else f"{nom} : {regard[1].strip()}", empreinte)
+
+
 def _sha256(chemin: Path) -> str | None:
     return hashlib.sha256(chemin.read_bytes()).hexdigest() if chemin.is_file() else None
 
@@ -621,7 +639,7 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, **option
         entete, reglages = _entete(symbole, periodes, options.get("scenario", "base"), options.get("latence_ms"), options.get("max_positions", 1))
         rapport, table_ticks = _refus(entete, [f"fichier illisible ou incomplet : {x}", *defauts, *reglages])
     else:
-        rapport, table_ticks = juger(symbole, periode, o, fraction, champion, **options)
+        rapport, table_ticks = juger(symbole, periode, o, fraction, champion, empreinte_champion=_sha256(table), **options)
     rapport["sha256_decisions"], rapport["sha256_champion"] = _sha256(decisions), _sha256(table)
     return rapport, table_ticks
 

@@ -302,22 +302,32 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
 
     Un regard = (étape, motif, empreinte du candidat). `plages` : {indice et couche: [(début, fin), ...]} en secondes ; sans
     elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé ; une
-    relecture de ce qu'il a déjà lu en ouvre un nouveau, le même jour ou non. Le nombre de lectures reste inscrit."""
+    relecture de ce qu'il a déjà lu en ouvre un nouveau, le même jour ou non. Le nombre de lectures reste inscrit.
+    Sans empreinte, on ne sait pas quel candidat regarde : un regard ne vaut alors que pour un indice et une journée."""
     regard = _regard((etape, motif, empreinte))
     if regard is None:
         raise AccesControleRefuse("Regard mal formé : (étape de 1 à 11, motif écrit, empreinte du candidat en hexadécimal ou rien).")
     dc, ds = debut_controle(), debut_scelle()
     ici = [(k, (max(int(a), dc), min(int(b), ds))) for k, liste in (plages or {"?": [(dc, ds)]}).items() for a, b in liste]
-    ici = [(k, p) for k, p in ici if p[1] > p[0]]
+    par_indice: dict = {}                       # nom d'une plage : l'indice, puis la couche
+    for k, p in ici:
+        if p[1] > p[0]:
+            par_indice.setdefault(k.split(" ")[0] if regard[2] is None else None, []).append((k, p))
     with _modifier() as reg:
-        regards = reg["regards_controle"]
-        r = next((x for x in reversed(regards) if (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard), None)
-        if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in ici):
-            r = {"quand": _maintenant(), "etape": regard[0], "motif": regard[1], "empreinte": regard[2], "lectures": 0, "plages": {}}
-            regards.append(r)
-        r["lectures"] += 1
-        for k, p in ici:
-            r["plages"].setdefault(k, []).append(list(p))
+        regards, quand = reg["regards_controle"], _maintenant()
+        for indice, lues in par_indice.items():
+            def meme(x: dict) -> bool:
+                return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard \
+                    and (indice is None or (x.get("indice"), str(x.get("quand"))[:10]) == (indice, quand[:10]))
+
+            r = next((x for x in reversed(regards) if meme(x)), None)
+            if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in lues):
+                r = {"quand": quand, "etape": regard[0], "motif": regard[1], "empreinte": regard[2], "lectures": 0, "plages": {}}
+                r |= {} if indice is None else {"indice": indice}
+                regards.append(r)
+            r["lectures"] += 1
+            for k, p in lues:
+                r["plages"].setdefault(k, []).append(list(p))
         return len(regards)
 
 
