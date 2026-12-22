@@ -25,6 +25,8 @@
 - Espaces de travail (dossier temporaire `/tmp/claude-0/s/414212951476/scratchpad/wt/<nom>`, branches locales `corr/<nom>`, base `e15591f`) :
   `compteur` (score, stats, comparer, essais, puis `boucles` pour la machine à boucles), `interdits`, `scelle` (gardien, empreintes), `pieces` (témoin, causalité, stabilité, reproductibilité), `moteur` (rejeu au tick, calibrage, pièges C ; à lancer après l'enregistrement de D056).
 - Chaque mission : correcteur → contre-vérificateur au contexte neuf → réparateur. Les calculs lourds passent par le verrou `flock /tmp/claude-0/s/414212951476/scratchpad/lourd.lock` (la machine a redémarré une fois par saturation de la mémoire).
+- Autres travaux lancés en parallèle (sous-agents Opus) : outils MT5 promis au propriétaire (`MesureCompte.mq5`, `ExporterTicks.mq5`, lecteurs Python) dans l'espace `wt/mt5outils` (branche `corr/mt5outils`, flux `scalpia-outils-mt5-proprietaire`).
+- Fait pendant l'attente : bibliographie terminée (8 familles, `docs/recherche/SYNTHESE.md`), réserve d'idées remplie (`docs/IDEES.md`, 62 hypothèses), horaire habituel de la source réglé par la mesure (`rapports/etape1/horaire_habituel.json`, D056), mission de la vague 2 écrite (`rapports/etape1/corrections/mission_portes.md`).
 - Si la machine redémarre : le travail non enregistré des correcteurs reste dans leurs espaces (`git status`) ; relancer le flux avec les mêmes consignes « REPRISE » (script du flux : `scalpia-corrections-juges-vague-1-reprise`).
 
 ### Prochaines actions
@@ -33,7 +35,6 @@
 3. Tout relancer avec les juges définitifs : batterie complète des pièges (`python3 outils/tests_pieges.py`, environ 12 minutes), les deux calibrages du moteur (environ 40 minutes), `python3 outils/verif_mt5.py` (puis `git checkout outils/mt5/essai/EssaiMinimal.ex5`), `labo/mesures/stop_cache.py`, `labo/mesures/niveau_prudent.py`, jeu de données v3 (`python3 -m labo.banc.jeu construire ...`) et sa vérification contre le moteur.
 4. Écrire `rapports/etape1/relecture_juges.json` (chaque remarque : `corrigee` ou `ecartee`, avec sa preuve) ; `python3 outils/empreintes.py geler --motif "fin de l'étape 1"` ; `python3 outils/porte.py 1` doit rendre 0 ; écrire `docs/ETAPES.md`, `docs/DECISIONS.md` (D052 et suivantes), `docs/TABLEAU_DE_BORD.md`.
 5. Étape 2 : adapter le banc (`labo/banc/etape2.py`, variantes dans `labo/banc/variantes/`) aux juges corrigés (compteur d'essais, « point de départ », même période), écrire `labo/banc/tour_etape2.py`, mesures + tours de boucle (au moins 5 tours et 3 familles), classement, stabilité, défi par un sous-agent, porte 2.
-6. Reprendre la bibliographie (2 familles + `docs/recherche/SYNTHESE.md`, flux `scalpia-recherche-bibliographique`, sur Opus) pour l'étape 3 et remplir `docs/IDEES.md`.
 
 ### Économie d'usage
 - La limite hebdomadaire du modèle principal a été atteinte le 2026-12-19 (reprise le 2026-12-22). Règle depuis : le travail bien spécifié et toutes les relectures vont à des sous-agents Opus ; le fil principal décide, réunit et vérifie.
