@@ -94,8 +94,15 @@ OUTILS_MT5 = RACINE / "outils" / "mt5"
 SOURCE_EA = OUTILS_MT5 / "VerifMoteur.mq5"
 MT5_RACINE = Path(os.environ.get("MT5_RACINE", "/opt/mt5_scalpia"))
 MT5_TERMINAL = MT5_RACINE / "prefix" / "drive_c" / "MT5"
-MT5_COMMUN = (MT5_RACINE / "prefix" / "drive_c" / "users" / pwd.getpwuid(os.getuid()).pw_name / "AppData" / "Roaming"
-              / "MetaQuotes" / "Terminal" / "Common" / "Files" / "scalpia")
+
+
+def mt5_commun() -> Path:
+    """Dossier commun du terminal, que lit l'EA. Calculé à l'usage, jamais à l'import : demander le nom de l'utilisateur ouvre un
+    fichier du système, et le juge de causalité ferme toute ouverture de fichier pendant qu'il importe le module d'un générateur
+    (celui des pièges importe tous les juges, dont celui-ci)."""
+    return (MT5_RACINE / "prefix" / "drive_c" / "users" / pwd.getpwuid(os.getuid()).pw_name / "AppData" / "Roaming"
+            / "MetaQuotes" / "Terminal" / "Common" / "Files" / "scalpia")
+
 
 # famille « artificiel »
 T0_ARTIFICIEL = 1_000_000_020_000        # 9 septembre 2001 à 01:47:00 UTC : une minute ronde, loin des données du projet
@@ -443,7 +450,7 @@ def compiler() -> dict:
 def lancer_mt5(expert: str, nom: str, ticks: str, ordres: str, latence: int, dist_min: float, dossier: Path) -> dict:
     """Lance le testeur en mode 3 sur un essai. Rend le chemin du CSV de l'EA et ce que dit le journal."""
     assert nom.startswith("verif_mt5_")
-    (MT5_COMMUN / f"{nom}.csv").unlink(missing_ok=True)
+    (mt5_commun() / f"{nom}.csv").unlink(missing_ok=True)
     if dossier.exists():
         shutil.rmtree(dossier)
     cmd = [str(OUTILS_MT5 / "tester.sh"), "--expert", expert, "--modele", "3", "--nom", nom, "--sortie", str(dossier),
@@ -819,13 +826,13 @@ def main() -> int:
             demi = demi_spread_du_laboratoire(labo, t)                   # demi-spread du modèle de coûts (heure, agitation)
             if "verif_moteur" in familles:
                 o = ordres_verif_moteur(labo, sym, a.n)
-                ecrire_ticks(MT5_COMMUN / f"{base}_vm.ticks", t, mid, demi)
-                ecrire_ordres(MT5_COMMUN / f"{base}_vm.ordres", o)
-                fichiers += [MT5_COMMUN / f"{base}_vm.ticks", MT5_COMMUN / f"{base}_vm.ordres"]
+                ecrire_ticks(mt5_commun() / f"{base}_vm.ticks", t, mid, demi)
+                ecrire_ordres(mt5_commun() / f"{base}_vm.ordres", o)
+                fichiers += [mt5_commun() / f"{base}_vm.ticks", mt5_commun() / f"{base}_vm.ordres"]
                 for lat in latences:
                     rapport["essais"].append(essai(expert, travail, modifies, sym, mois, "verif_moteur", f"{base}_vm", t, mid, demi, o, lat, 0.0))
                 if not a.garder_fichiers:
-                    (MT5_COMMUN / f"{base}_vm.ticks").unlink(missing_ok=True)
+                    (mt5_commun() / f"{base}_vm.ticks").unlink(missing_ok=True)
                 x = recoupement_verif_moteur(sym, mois, rapport["essais"], o)
                 rapport.setdefault("recoupement_avec_verif_moteur", {})[f"{sym}_{mois}"] = x
                 if "impossible" in x:
@@ -834,22 +841,22 @@ def main() -> int:
                 dist_min = round(0.75 * spread * 8) / 8                  # proche de 0,75 spread, exact en binaire
                 rng = np.random.default_rng([GRAINE, 1])
                 o = ordres_couverture(rng, t, sec, a.n, spread)
-                ecrire_ticks(MT5_COMMUN / f"{base}_couv.ticks", t, mid, demi)
-                ecrire_ordres(MT5_COMMUN / f"{base}_couv.ordres", o)
-                fichiers += [MT5_COMMUN / f"{base}_couv.ticks", MT5_COMMUN / f"{base}_couv.ordres"]
+                ecrire_ticks(mt5_commun() / f"{base}_couv.ticks", t, mid, demi)
+                ecrire_ordres(mt5_commun() / f"{base}_couv.ordres", o)
+                fichiers += [mt5_commun() / f"{base}_couv.ticks", mt5_commun() / f"{base}_couv.ordres"]
                 for lat in latences:
                     rapport["essais"].append(essai(expert, travail, modifies, sym, mois, "couverture", f"{base}_couv", t, mid, demi, o, lat, dist_min))
                 if not a.garder_fichiers:
-                    (MT5_COMMUN / f"{base}_couv.ticks").unlink(missing_ok=True)
+                    (mt5_commun() / f"{base}_couv.ticks").unlink(missing_ok=True)
         if "artificiel" in familles:
             rng = np.random.default_rng([GRAINE, 2])
             t, mid, demi = ticks_artificiels(rng, 300_000)
             o = ordres_artificiels(rng, t, a.n)
             base = "verif_mt5_artificiel"
             print(f"ticks artificiels : {t.shape[0]} ticks", flush=True)
-            ecrire_ticks(MT5_COMMUN / f"{base}.ticks", t, mid, demi)
-            ecrire_ordres(MT5_COMMUN / f"{base}.ordres", o)
-            fichiers += [MT5_COMMUN / f"{base}.ticks", MT5_COMMUN / f"{base}.ordres"]
+            ecrire_ticks(mt5_commun() / f"{base}.ticks", t, mid, demi)
+            ecrire_ordres(mt5_commun() / f"{base}.ordres", o)
+            fichiers += [mt5_commun() / f"{base}.ticks", mt5_commun() / f"{base}.ordres"]
             for lat, dm in [(x, DIST_MIN_ARTIFICIEL) for x in latences] + ESSAIS_ARTIFICIELS_EN_PLUS:
                 rapport["essais"].append(essai(expert, travail, modifies, "ARTIFICIEL", "aucun", "artificiel", base, t, mid, demi, o, lat, dm))
         if "decimal" in familles:
@@ -858,9 +865,9 @@ def main() -> int:
             o = ordres_artificiels(rng, t, a.n, DISTANCES_DECIMALES)
             base = "verif_mt5_decimal"
             print(f"ticks décimaux : {t.shape[0]} ticks", flush=True)
-            ecrire_ticks(MT5_COMMUN / f"{base}.ticks", t, mid, demi)
-            ecrire_ordres(MT5_COMMUN / f"{base}.ordres", o)
-            fichiers += [MT5_COMMUN / f"{base}.ticks", MT5_COMMUN / f"{base}.ordres"]
+            ecrire_ticks(mt5_commun() / f"{base}.ticks", t, mid, demi)
+            ecrire_ordres(mt5_commun() / f"{base}.ordres", o)
+            fichiers += [mt5_commun() / f"{base}.ticks", mt5_commun() / f"{base}.ordres"]
             for lat, dm in ESSAIS_DECIMAUX:
                 rapport["essais"].append(essai(expert, travail, modifies, "DECIMAL", "aucun", "decimal", base, t, mid, demi, o, lat, dm))
     except (Echec, OSError) as x:
@@ -870,7 +877,7 @@ def main() -> int:
         if not a.garder_fichiers:
             for f in fichiers:
                 f.unlink(missing_ok=True)
-            for f in MT5_COMMUN.glob("verif_mt5_*.csv") if MT5_COMMUN.exists() else []:
+            for f in mt5_commun().glob("verif_mt5_*.csv") if mt5_commun().exists() else []:
                 f.unlink(missing_ok=True)
 
     essais = rapport["essais"]
