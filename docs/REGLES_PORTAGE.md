@@ -86,3 +86,69 @@ Ce qui reste risqué, à mesurer sur le compte (étape 10) :
 - le décalage de l'heure du serveur, en direct et dans le testeur, n'a pas pu être essayé sans compte ;
 - un indice coté à trois décimales demande de changer l'échelle du socle (centièmes de point) et de refaire l'essai ;
 - les jours fériés hors des États-Unis ne sont pas dans le calendrier ; le CA60 n'a pas de séance principale connue.
+
+## Réseaux de neurones, modèles de séquences et ensembles (préparation de l'étape 4, décision D140)
+
+Origine : `rapports/etape4/preparation/export_reseaux.md` et `export_reseaux.json`. Code : `labo/experiences/export_reseaux/`
+(boucles de référence `boucles.py`, jumeaux MQL5 `modele_*.mqh` et `Reseaux.mqh`, exportateur `exportateur.py`). Commande qui refait
+tout (2 à 3 heures, vrai MT5 build 6415) : `python3 -m labo.experiences.export_reseaux.essais`. Résultat : **451 égalités jugées,
+toutes tenues, 19 contre-épreuves toutes vues** ; code 4 et non 0, parce que la voie ONNX n'a pas pu être mesurée dans MT5.
+Un vérificateur indépendant a refait l'égalité avec 152 modèles à lui : 0 différence.
+
+Ce qui est prouvé égal au bit près, et jusqu'à quelle taille :
+
+| Famille | Taille prouvée | Taille conseillée à l'étape 4 | Une prédiction dans MT5 |
+|---|---|---|---|
+| Réseau à couches (redresseur, redresseur à fuite, tanh, sigmoïde) | 6 × 256, essayé jusqu'à 3 × 1024 | jusqu'à 6 × 256 | 0,2 ms |
+| Convolutions à une dimension, avec dilatations | 128 pas × 64 variables, 128 canaux | 64 × 32, 32 à 64 canaux | 0,2 à 1,8 ms |
+| GRU | 128 × 64, mémoire 128 | 64 × 32, mémoire 32 à 64 | 0,5 à 1,6 ms |
+| LSTM | 128 × 64, mémoire 128 | 64 × 32, mémoire 32 | 1,0 ms |
+| Bloc d'attention | 128 × 64, largeur 128, 8 têtes | 64 × 32, largeur 32 | 1,3 ms |
+| Ensemble (moyenne, moyenne pondérée, moyenne des probabilités, vote) | 2 LightGBM + réseau + GRU | la somme de ses membres | moins de 0,1 ms en plus |
+| ONNX | rien de prouvé | ne pas s'en servir | non mesuré |
+
+Les tailles conseillées viennent du testeur de MT5 : rejouer 500 000 bougies prend environ 8 minutes à 1 ms par prédiction, et plus de
+4 heures à 31 ms (le plus gros modèle essayé).
+
+Règles (elles continuent la première liste) :
+
+13. **Réseaux et séquences** : le score vient de la boucle de `boucles.py` au laboratoire et de son jumeau MQL5 écrit par
+    `exportateur.py`, jamais de la bibliothèque d'entraînement. Ordre fixe : le biais d'abord, puis les entrées dans l'ordre 0, 1, 2...
+    Les poids appris en simple précision sont convertis en `double` une fois pour toutes, puis écrits en toutes lettres.
+14. **Normalisation** : centre, échelle et borne appris sur l'entraînement seul et écrits en constantes. `(x-centre)/echelle` (une
+    division, jamais une multiplication par l'inverse), puis coupe entre −borne et +borne. Une colonne constante se reconnaît à
+    **plus grand = plus petit**, jamais à un écart-type nul (celui d'une colonne de 1,1 vaut 2,2e-16) : son échelle est 1. Même
+    traitement si l'échelle est sous un milliardième du centre (constante `NEGLIGEABLE`) : une grandeur très grande qui varie très peu
+    doit d'abord être ramenée à une référence. Toujours passer par `apprendre_normalisation` ; le mieux est de retirer une telle colonne.
+15. **Valeur manquante à l'entrée d'un réseau** : dans le jeu de données, elle reste manquante (règle 7 du socle). C'est seulement à
+    l'entrée du réseau, après normalisation, que `NaN` ou infini devient 0, la valeur centrale ; si l'absence peut informer, ajouter
+    une entrée témoin (1 = absente, 0 = présente). Test : `!(v>=-DBL_MAX && v<=DBL_MAX)`. Cette règle remplace, pour les réseaux,
+    la fin de la règle 8 ; LightGBM garde son `NaN`.
+16. **Valeurs démesurées** : les écarter avant d'apprendre la moyenne et l'écart-type (une seule valeur de 1e300 les rend
+    inutilisables ; l'apprentissage refuse alors un résultat infini).
+17. **Fenêtre recalculée en entier à chaque bougie**, état de départ à zéro (GRU, LSTM) : aucun état gardé d'une bougie à l'autre.
+    **Historique trop court** (moins de T bougies) : aucune décision, aucun remplissage inventé ; `ValueError` au laboratoire,
+    `P_Entrees` rend `false` dans MT5, et le robot doit tester ce `false` et attendre.
+18. **Ensembles** : les modèles s'additionnent dans un ordre écrit. Vote : on compte les `score >= seuil`.
+19. **Pas de matrices de MQL5** (`matrix`, `vector`, `MatMul`) : dans notre installation, un programme qui en contient ne démarre pas.
+20. **Pas d'ONNX dans le robot.** Son moteur n'était pas dans notre MT5, donc rien n'est mesuré dans MT5. Mais ONNX calcule en simple
+    précision, et hors de MT5 il s'écarte déjà du laboratoire : jusqu'à 0,19 sur le score d'un LightGBM converti ; un seuil posé
+    exactement sur un score du laboratoire est franchi environ une fois sur deux ; le même modèle LightGBM donne d'autres scores avec
+    deux fils qu'avec un. L'égalité au bit près ne peut donc pas tenir par cette voie.
+21. **Avant la livraison** : refaire l'égalité avec le vrai modèle appris et ses vrais seuils (règle 12), et vérifier qu'aucun score
+    n'est constant.
+22. **Entraînement coupé à un nombre de paquets écrit d'avance**, jamais à une durée : sinon les poids dépendent de la charge de la machine.
+
+Outil d'entraînement : scikit-learn suffit pour les réseaux à couches ; pour les autres familles, JAX pour processeur seul, dans un
+environnement à part que `labo/experiences/export_reseaux/installer.sh` refait depuis l'index officiel des paquets Python, toutes
+versions figées (325 Mo, jamais dans le dépôt). Même graine, mêmes poids : un modèle peut être refait. La bibliothèque ne sert qu'à
+trouver les poids.
+
+Ce qui reste risqué :
+
+- **Le temps d'entraînement**, pas le portage, limitera l'étape 4 : 10 à 30 passes d'un GRU de 64 pas × 32 variables demandent de
+  8 minutes à près de 2 heures par période de validation, selon la taille et la charge de la machine (durées mesurées sur une machine
+  partagée : elles varient du simple au triple).
+- **Les entrées** : un modèle de séquences lit 64 bougies d'un coup ; une seule bougie différente change 64 prédictions de suite.
+- **Une seule machine et un seul build de MT5 essayés** ; MT5 s'est bloqué une fois pendant un essai, sans cause trouvée (l'essai a été refait).
+- **Portable ne veut pas dire utile** : rien ici ne dit qu'une de ces familles gagne, et le risque de surapprentissage croît avec la taille.
