@@ -304,6 +304,36 @@ def main():
                          "creux dépassé 1 fois sur 20 %": round(float(np.percentile(dd, 95)), 1)})
     w(md(pd.DataFrame(rows)) + "\n")
 
+    # 11. minute de fermeture
+    w("## 11. Et si le robot fermait à une autre minute ?\n")
+    w(f"Le robot ferme tout {CFG['flat']} minutes avant la clôture (15h55 à New York). Pour mesurer ce que ce choix doit au hasard, la "
+      "même stratégie est rejouée avec une fermeture à chaque minute de 15h30 à 15h59.\n")
+    rows, sh = [], {}
+    for plabel, per in periods:
+        vals = {}
+        for k in range(1, 31):
+            s, tr, mask = simulate(now, per, flat=k)
+            vals[k] = (D.perf(daily(s, tr, mask, target, max_lev)).get("sharpe", 0), D.trade_stats(tr).get("avg_bps", 0))
+        sh[plabel] = vals
+    for label, f in ((f"fermeture retenue (15h{60 - CFG['flat']})", lambda v: v[CFG["flat"]]), ("fermeture à 15h59", lambda v: v[1]),
+                     ("fermeture à 15h50", lambda v: v[10]), ("fermeture à 15h45", lambda v: v[15]),
+                     ("moyenne des 30 minutes", lambda v: tuple(round(float(np.mean([x[i] for x in v.values()])), 2) for i in (0, 1))),
+                     ("la moins bonne des 30", lambda v: tuple(min(x[i] for x in v.values()) for i in (0, 1))),
+                     ("la meilleure des 30", lambda v: tuple(max(x[i] for x in v.values()) for i in (0, 1)))):
+        r = {"fermeture": label}
+        for plabel, _ in periods:
+            short = plabel.split(" ")[0] + " " + plabel.split(" ")[-1]
+            r[f"{short} : Sharpe"], r[f"{short} : gain moyen (pb)"] = f(sh[plabel])
+        rows.append(r)
+    r = {"fermeture": "rang de la fermeture retenue (1 = meilleure)"}
+    for plabel, _ in periods:
+        short = plabel.split(" ")[0] + " " + plabel.split(" ")[-1]
+        ref = sh[plabel][CFG["flat"]]
+        r[f"{short} : Sharpe"] = f"{1 + sum(v[0] > ref[0] for v in sh[plabel].values())}/30"
+        r[f"{short} : gain moyen (pb)"] = f"{1 + sum(v[1] > ref[1] for v in sh[plabel].values())}/30"
+    rows.append(r)
+    w(md(pd.DataFrame(rows)) + "\n")
+
     text = "\n".join(out)
     print(text)
     if a.out:

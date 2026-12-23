@@ -154,3 +154,18 @@ Les journées du backtest (toutes périodes réunies) sont tirées au sort par b
 | avantage divisé par deux | Dynamique | 12.6 | -5.8 | 34.2 | 14.1 | 26.4 | 44.1 | 22.1 | 38.7 |
 | avantage divisé par deux | Maximum | 16.1 | -8.4 | 46.4 | 15.3 | 27.6 | 44.4 | 28.7 | 48.4 |
 
+## 11. Et si le robot fermait à une autre minute ?
+
+Le robot ferme tout 5 minutes avant la clôture (15h55 à New York). Pour mesurer ce que ce choix doit au hasard, la même stratégie est rejouée avec une fermeture à chaque minute de 15h30 à 15h59.
+
+| fermeture | Mise 2013-2019 : Sharpe | Mise 2013-2019 : gain moyen (pb) | Validation 2020-2023 : Sharpe | Validation 2020-2023 : gain moyen (pb) | Hors 2024-2026 : Sharpe | Hors 2024-2026 : gain moyen (pb) |
+|---|---|---|---|---|---|---|
+| fermeture retenue (15h55) | 1.06 | 3.34 | 1.86 | 6.15 | 1.17 | 4.59 |
+| fermeture à 15h59 | 1.13 | 3.61 | 1.59 | 5.08 | 1.24 | 4.87 |
+| fermeture à 15h50 | 1.06 | 3.26 | 1.69 | 5.02 | 1.12 | 4.48 |
+| fermeture à 15h45 | 1.1 | 3.37 | 1.54 | 4.33 | 1.34 | 5.33 |
+| moyenne des 30 minutes | 1.05 | 3.24 | 1.65 | 4.9 | 1.29 | 4.97 |
+| la moins bonne des 30 | 0.95 | 2.89 | 1.48 | 4.05 | 1.01 | 4.05 |
+| la meilleure des 30 | 1.13 | 3.61 | 1.86 | 6.15 | 1.45 | 5.49 |
+| rang de la fermeture retenue (1 = meilleure) | 14/30 | 13/30 | 1/30 | 1/30 | 25/30 | 25/30 |
+

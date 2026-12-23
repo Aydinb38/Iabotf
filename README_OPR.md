@@ -200,6 +200,9 @@ glissement, gains réinvestis. Rapport complet : [`results/opr/US100_rapport.md`
 | 2020-2023 | validation | 898 | 43,8 % | 1,34 | +27,2 % | 1,86 | 7,9 % | 73 % | -3,8 % |
 | **2024-2026** | **test final, jamais vu** | **634** | **39,9 %** | **1,30** | **+17,0 %** | **1,17** | **16,4 %** | **64 %** | **-8,0 %** |
 
+Le chiffre de 2020-2023 est flatté par un hasard favorable sur la minute de fermeture : comptez plutôt un Sharpe de
+1,65 sur cette période (§7).
+
 **Par année**
 
 | Année | Rendement | Creux max | Mois gagnants | | Année | Rendement | Creux max | Mois gagnants |
@@ -313,6 +316,14 @@ Un **VPS proche du courtier** est fortement conseillé.
 la même stratégie donne un Sharpe moyen de 0,89 / 1,64 / 0,84 sur les trois périodes, contre 1,06 / 1,86 / 1,17 aux
 minutes rondes. Attendez-vous donc plutôt à un **Sharpe entre 0,8 et 1,2** qu'au chiffre du haut de la fourchette.
 
+**La part de chance dans la minute de fermeture.** Rejouée avec une fermeture à chaque minute de 15h30 à 15h59, la
+stratégie donne un Sharpe moyen de 1,05 / 1,65 / 1,29 sur les trois périodes, contre 1,06 / 1,86 / 1,17 à 15h55.
+
+- Sur 2020-2023, 15h55 est la meilleure des 30 minutes : c'est de la chance, le vrai niveau est autour de 1,65.
+- Sur 2024-2026, c'est l'inverse : 15h55 est 25e sur 30.
+- La minute de fermeture ne change donc rien en moyenne. Le réglage reste à 15h55 pour garder une marge avant la
+  clôture ; n'en attendez pas un gain.
+
 **Quelques grosses journées font tout le gain.** 66 journées sur 3 414 (2 %) produisent la totalité du bénéfice. Sans
 le meilleur 1 % des journées, le Sharpe tombe à 0,56. Il faut donc rester branché tous les jours : manquer une grande
 journée de tendance coûte cher, et de longues périodes plates sont normales.
@@ -406,7 +417,8 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
 
 - **Profils prêts à l'emploi** : copiez les fichiers de [`MQL5/Presets/`](MQL5/Presets) dans le dossier `MQL5/Presets`
   de MetaTrader. Dans la fenêtre des paramètres du robot (ou du testeur), cliquez sur **Charger** et choisissez
-  `IABot_OPR_Prudent`, `_Equilibre`, `_Dynamique` ou `_Maximum`.
+  `IABot_OPR_Prudent`, `_Equilibre`, `_Dynamique` ou `_Maximum`. Ces fichiers ne changent que la stratégie et le
+  risque : vos réglages d'horloge sont conservés.
 - **Premier lancement** : le robot a besoin d'environ un mois d'historique M5. Le terminal le télécharge tout seul ;
   en attendant, le panneau affiche « Niveaux du jour : en préparation ».
 - **Testeur MT5** : symbole du Nasdaq, M5, « Chaque tick basé sur des ticks réels ». Dans le testeur, la détection
@@ -532,7 +544,7 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
 ```
 MQL5/Experts/IABot/IABot_OPR.mq5        ← LE robot OPR (Nasdaq 100)
 MQL5/Presets/IABot_OPR_*.set            ← réglages des 4 profils de risque (à charger dans MT5)
-results/opr/US100_rapport.md            ← tous les résultats de l'OPR dynamique (10 sections)
+results/opr/US100_rapport.md            ← tous les résultats de l'OPR dynamique (11 sections)
 results/opr/US100_capital.png           ← courbe de capital et rendements mensuels
 results/opr/US100_trades.csv, _jours.csv← liste des trades et rendement de chaque jour
 results/opr/opr_classique.md, a_map.csv ← résultats de l'OPR classique
