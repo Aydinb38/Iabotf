@@ -1,8 +1,10 @@
 # Corrections « derniere » : dernière passe sur les juges avant le gel
 
-> **PIÈCES À REFAIRE.** `labo/moteur.py` et `labo/moteur_ticks.py` ont changé (point 6.8) : `calibrage_moteur.json`, les
+> **PIÈCES À REFAIRE.** `labo/moteur.py` et `labo/moteur_ticks.py` ont changé (point 6.8, puis D12) : `calibrage_moteur.json`, les
 > `verif_moteur_*.json`, `verif_mt5.json` et son rejeu sont à refaire, par le chef de projet, après la réunion. `qualite_donnees.json`
-> aussi (point 4 : il doit porter `empreinte_juges`). Aucun chiffre du moteur ne bouge (mêmes résultats à 1e-6 près sur le banc).
+> aussi (point 4 : il doit porter `empreinte_juges`, et `mois_a_mesurer` pour chaque indice). Aucun chiffre du moteur ne bouge (mêmes résultats à 1e-6 près sur le banc).
+
+> **LIRE AUSSI « Après la contre-vérification »**, plus bas : elle complète ou remplace ce que disent les points 1, 2, 4 et 6.
 
 Aucun seuil existant n'a bougé. `outils/stats.py` et `labo/mesures/niveau_prudent.py` n'ont pas été touchés.
 
@@ -23,7 +25,7 @@ Scripts et sorties : `corrections/essais/derniere/` du dossier de travail.
 | 6.9 | fait par le chef de projet | vérifié |
 | 6 bis.1 | **déjà fait** : `porte._noter` prend le levier de l'indice | — |
 | 6 bis.2, 6 bis.3 | à faire | oui |
-| 6 bis.4 | `corr/quater` a avancé (d0234d1) pendant cette mission ; pas réunie ici | laissé au réparateur, comme demandé |
+| 6 bis.4 | `corr/quater` a avancé pendant cette mission | réunie ensuite (5b303b8), voir « Après la contre-vérification » |
 
 Familles sur le code de départ (3a9f494) : A 47/47, C 23/23, J 28/28 ; E 10/11 (E2, attendu : `donnees/scelle` n'est pas dans cet espace) ; G 34/34
 (645 s) ; F 44/45 (F12) ; K 7/8 (K1 : `periodes_jugees.json` lu par personne et absent des juges). B, D, I et H n'ont pas été relancées sur le départ :
@@ -93,7 +95,7 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
   erreur (argument inconnu).
 - **Relances enfermées** : `outils/reproduire.py` fait refuser par le système (Landlock) toute lecture hors du projet, pour **toutes** les
   pièces. Permis : le projet ; les vrais dossiers derrière les liens `brut`, `jeux`, `meta`, `s1`, `secondaire` de `donnees/` ; Python et ses paquets ;
-  les dossiers du système ; un dossier de travail à elle (`TMPDIR` et `HOME`). Réseau TCP fermé. Si le système ne sait pas enfermer, la
+  les dossiers du système ; un dossier de travail à elle (`TMPDIR` et `HOME`). Réseau fermé (TCP d'abord, tout le reste depuis D8). Si le système ne sait pas enfermer, la
   relance est refusée. Une copie du résultat rangée derrière un lien de `donnees/` est refusée aussi.
 - **I32** : neuf voies. Avant : RATÉ, un résultat tout fait copié ou déplacé depuis un dossier voisin donnait « identique ». Après : 9/9 fermées,
   la relance honnête passe ; I16 à I30 et G12 restent attrapés.
@@ -188,7 +190,7 @@ Chaque appel de `score.calculer` dans un juge, hors pièges :
   (RATÉ, 0 sur 5 avant, attrapé après).
 - `frais_durs` : `score.calculer(table_durs, periode, levier_max=levier, spread_x=FACTEUR_FRAIS_DURS)`. Le point 3 est donc fini.
 
-## 7. Toutes les familles
+## 7. Toutes les familles (avant la contre-vérification)
 
 Lancées une par une sur un clone du commit 6e81f6f (aucun fichier de `outils/` ni de `labo/` n'a changé depuis). Machine partagée : les durées varient.
 
@@ -199,6 +201,56 @@ Lancées une par une sur un clone du commit 6e81f6f (aucun fichier de `outils/` 
 
 322 pièges sur 323. Seul E2 rate, comme prévu : `donnees/scelle` n'est pas dans cet espace. A, E, F, H et J ont tourné en entier une fois de plus sur un
 code voisin, G par morceaux, avec le même résultat ; la batterie d'un seul tenant n'a pas été lancée deux fois (consigne : chef de projet).
+
+## Après la contre-vérification
+
+Rapport lu : celui du contre-vérificateur de « derniere », et celui de « quater ». « avant » = le code réuni (5b303b8), sur une copie jetable.
+
+**6 bis.4 : FAIT.** La tête finale de `corr/quater` (15642da) est réunie. Rien d'autre à en tirer pour les portes et le verdict final : ses pièges
+passent avec les nôtres.
+
+| Défaut | Correction | Piège | avant | après |
+|---|---|---|---|---|
+| D1 étape 2, témoin et classement excusés ensemble | la limite est refusée quand ces deux lignes sont fausses : le classement remplace la condition des deux indices | G38 | RATÉ (ce cas passait) | attrapé |
+| D2 indice à historique long jugé sur le seul protocole court | la machine et la porte refusent la fenêtre courte à cet indice, sauf face à un champion à historique court ; score long obligatoire au classement | F46, G41 | F46 RATÉ ; G41 RATÉ, 5 refus sur 11 | attrapés, 11 sur 11 |
+| D3 relances à plusieurs processus refusées | chaque relance a sa propre mémoire partagée, vide ; à défaut, seuls ses propres sémaphores sont lisibles | I33 | RATÉ | attrapé |
+| D4 essais notés pendant le tour puis effacés | `rapports/essais/temoin.json` garde la taille et l'empreinte du journal ; un journal qui ne prolonge pas son témoin est « abîmé » | F49 | RATÉ | attrapé |
+| D5 ancien rapport de qualité à l'empreinte recopiée | il doit dire `mois_a_mesurer`, égal aux mois de recherche, ce que l'ancien ne dit pas | G20 | RATÉ, 23 refus sur 25 | 25 sur 25 |
+| D6 familles comptées selon l'ordre des tours | union des groupes et des mêmes noms, sans ordre | G42 | RATÉ, 6 sur 7 | 7 sur 7 |
+| D7 appel isolé plus lent | gardé, par décision : voir dessous | — | — | — |
+| D8 autres voies vers un résultat tout fait | filtre du noyau : plus aucun appel réseau, ni socket Unix, ni mémoire ou file partagée entre programmes ; liste blanche de variables d'environnement | I33 | RATÉ (1 voie fermée sur 7) | attrapé |
+| D9 numéro de ligne inventé, pièces inventées | lignes de 1 à 10, une fois chacune ; les pièces sont relues dans le dossier de l'épreuve | E8 | RATÉ | attrapé |
+| D10 phrase qui nie la limite | phrase exacte exigée, toute autre refusée en tête | G40 | RATÉ, 4 refus sur 8 | 8 sur 8 |
+| D11 « essais : 0,5 » | entier exigé | G43 | RATÉ, 6 sur 8 | 8 sur 8 |
+| D12 ordres ou ticks illisibles | heure, sens, objectif, stop, durée ou nombre de ticks vides, heure limite ou durée hors de portée : même refus dans les deux moteurs | C12 | RATÉ, 20 refus sur 31 | 31 sur 31 |
+
+**Trouvé en plus** : un rapport de causalité honnête fermait la porte des essais (son champ `n_coupes` était lu comme un banc non inscrit). Corrigé, cas ajouté à G43.
+
+**Piège réécrit** : F46 consacrait la faute D2 (il attendait qu'un indice à historique long passe sur la fenêtre courte). Il attend maintenant un refus.
+
+**D7, décision.** Le contrôle lit six colonnes. Mesuré sans lui, sur le même banc : 0,5 ms par appel pour 2,6 millions de secondes, contre 7 à 8 ms avec, car il
+faut lire toute la mémoire une fois. Aucune écriture essayée (somme, maximum, produit) n'est nettement plus rapide que la somme déjà utilisée. Le retirer
+laisserait passer un prix vide ; il reste. Qui rejoue le même marché le contrôle une fois (`exiger_marche`), puis passe `marche_verifie=True` et ne paie plus rien.
+
+**Pièges que le contre-vérificateur n'avait pas pu essayer sur le code d'avant** : G35 rate avec l'ancienne comparaison des pièces, G37 rate avec
+`verdict_final.py` de 3a9f494, et G40 rate (4 refus sur 8).
+
+**Limites nouvelles**
+- Le journal des essais **et** son témoin remis ensemble à un ancien état ne se voient pas tout de suite, sauf si le total passe sous celui qu'un tour a gardé.
+- Réunir deux branches qui ont chacune des essais : garder un journal et son témoin, puis ajouter les lignes nouvelles de l’autre à la fin : le journal prolonge alors son témoin.
+- `multiprocessing.Manager` (socket Unix) est refusé dans une relance ; `Pool`, `Process` et les sémaphores passent.
+- Hors x86_64 et aarch64, le filtre n'existe pas : la relance est refusée.
+- Un indice à historique long qui bat un champion à historique court sur la fenêtre courte devra être rejugé sur la longue pour que la porte s'ouvre.
+- Un tour annoncé sur un second indice : la porte ne prouve pas que sa liste vient des prix de cet indice (dit plus bas aussi).
+- Un `sens` autre que +1 ou −1 n'est refusé que par le rejeu au tick, pas par les moteurs.
+
+**Changements d'interface en plus** : `boucle.refus_de_fenetre(periode, indice, racine, compare_a)` ; un tour porte `temoin_des_essais` ; `essais.temoin()` et
+`rapports/essais/temoin.json` (à enregistrer dans git avec le journal) ; `reproduire` : champ `memoire_partagee` au rapport ; `essais` d'un rapport de tour : entier ;
+`qualite_donnees.json` : `mois_a_mesurer` obligatoire ; `scelle.inscrire_verdict(..., dossier)` ; `moteur_ticks.colonne_ordres`.
+
+**Familles, sur un dépôt jetable** (049970d pour A, E, F, H, J, K ; c233d57 pour les autres, seul un piège, G41, y change) ; durées sans l'attente du verrou :
+
+(tableau en cours : B et D à relancer après un redémarrage de la machine)
 
 ## Changements d'interface
 
@@ -211,7 +263,7 @@ code voisin, G par morceaux, avec le même résultat ; la batterie d'un seul ten
 - `porte._familles(tours, n, racine)`, `_alternatives(n, racine)`, `_ligne_plateau(n, racine)`, `_essais_inscrits(n, d, racine)`.
 - `verifier_livraison.verifier` rend `lignes_excusees` ; `_verdict_ecrit(texte, calcule, {étape: lignes})`.
 - `verdict_final` : `lignes_excusees(racine)` et le champ du même nom ; `liste_aux_frais_durs(marche, ordres, fraction, parametres_moteur)`.
-- `scelle.inscrire_verdict(empreinte_table, verdict, pieces, lignes_fausses)` ; le registre porte `jugement`.
+- `scelle.inscrire_verdict(empreinte_table, verdict, pieces, lignes_fausses, dossier)` : `dossier` de l'épreuve exigé à la première inscription ; le registre porte `jugement`.
 - `temoin.juger_fichiers(..., n_variantes, variantes_d_origine=0)` ; le rapport porte `variantes_d_origine`, et `n_variantes` est la somme.
 - `essais` : `total_inscrit()`, `exiger_rien_perdu()`, `variantes_d_origine(etape, empreinte, sharpe, jours)`, `dans_le_banc` (avait un tiret bas).
 - `comparer` : `panne: true` et code 4 quand rien n'a pu être comparé.
@@ -226,16 +278,20 @@ code voisin, G par morceaux, avec le même résultat ; la batterie d'un seul ten
 **Banc de l'étape 2** (`labo/banc/`, sans quoi la porte 2 restera fermée) :
 - ouvrir chaque tour avec `--indice` (D114) ; écrire `essais` au premier niveau du rapport de tour, égal à ce que le compteur porte sous ce tour ;
 - écrire `familles` dans `defi.json` ; lire les dates dans `labo/config/periodes_jugees.json` ;
+- pour chaque indice à historique long : `table_long`, `score_long` et `verdict_long` **obligatoires** dans `classement.json` (D2) ;
+- `labo/banc/essais_banc.py`, branche `etape2/porte` : là où le banc retire des lignes du journal dans son bac à sable, refaire ou retirer aussi
+  `rapports/essais/temoin.json`, sinon le journal est dit abîmé (D4) ;
 - pour NETH25, SPN35 et CHINAH : protocole court seulement, donc ni `table_long`, ni `score_long`, ni `verdict_long` dans `classement.json` ;
 - annoncer les reculs (`mesures_en_recul`, `reculs_acceptes`) **avant** de voir la liste au banc : après, l'annonce ne vaut plus ;
 - inscrire les Sharpe des bancs avec `jours` et en précision entière ; des relances qui ne lisent que le projet et `donnees/`.
 
 **Étapes 3 à 8** : `periode` dans chaque pièce chiffrée ; pour une « limite atteinte » sur le témoin, un tour jugé sur un second indice.
 
-**Étapes 9 à 11** : `VERDICT.md`, avant le premier sous-titre et dans un même paragraphe : « Étape 5 passée par « limite atteinte », lignes
-excusées : 2. Plateau ; … » (`verdict_final.py` et `verifier_livraison.py` affichent la liste).
+**Étapes 9 à 11** : `VERDICT.md`, avant le premier sous-titre, une phrase **exacte** par étape, seule dans son paragraphe ou son point de liste :
+« Étape 5 passée par « limite atteinte », lignes excusées : 2. Plateau ; … » (`verdict_final.py` l'affiche toute prête). Toute autre phrase
+de tête qui parle de « limite atteinte » fait refuser la livraison : les explications vont dans le détail.
 
-**Chef de projet** : refaire les pièces dites en tête ; réunir la suite de `corr/quater` (réparateur) ; `docs/` : nombre de juges.
+**Chef de projet** : refaire les pièces dites en tête ; `docs/` : nombre de juges.
 
 ## Décisions à noter
 
