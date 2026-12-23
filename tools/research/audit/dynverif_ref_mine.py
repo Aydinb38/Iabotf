@@ -149,6 +149,32 @@ class Bars:
         return out
 
 
+def rescaled_open(B: Bars, target_bps: float) -> Bars:
+    """second cost model (the one the library on disk used on 2026-12-23 02:06 UTC): year by year the spreads are
+    multiplied so that the median of so/o over the session bars that have a spread at the open is target_bps; bars
+    without a spread at the open (and years without any) get a flat target_bps of the close"""
+    import copy
+    out = copy.copy(B)
+    so = B.so.copy()
+    sc = B.sc.copy()
+    fac = {}
+    for y in np.unique(B.year):
+        r = B.year == y
+        pos = B.has[r] & (B.so[r] > 0)
+        med = float(np.median((B.so[r] / B.o[r] * 1e4)[pos])) if pos.any() else 0.0
+        flat = np.where(B.has[r], target_bps * 1e-4 * B.c[r], np.nan)
+        if med > 0.05:
+            fac[int(y)] = target_bps / med
+            so[r] = np.where(pos, B.so[r] * fac[int(y)], flat)
+            sc[r] = np.where(pos, B.sc[r] * fac[int(y)], flat)
+        else:
+            fac[int(y)] = 0.0
+            so[r] = flat
+            sc[r] = flat
+    out.so, out.sc, out.factor = so, sc, fac
+    return out
+
+
 def load(path: str = "data/idx_dv/US100.parquet") -> Bars:
     assert "idx_dv" in path and "/idx/" not in path, "design/validation files only"
     return Bars(pd.read_parquet(path))
@@ -166,7 +192,8 @@ class Opt:
     exec_missing: str = "skip"
     dec_missing: str = "ffill"          # bar M-1 missing: "ffill" (decide on the last available close) or "skip"
     sigma_full_only: bool = False       # sensitivity: early closes and sessions ending before 15:50 never enter a window
-    max_age: int = 0                    # > 0: a sigma / volatility window older than this many calendar days is not used
+    max_age: int = 0                    # > 0: a sigma window that spans more than this many calendar days is not used
+    vol_max_age: int = 0                # > 0: same for the 15 closes of the sizing volatility (exposure 0 that day)
     lookback: int = 14
     target: float = 0.02
     max_lev: float = 4.0
@@ -250,6 +277,8 @@ class Strategy:
         r = cl[1:] / cl[:-1] - 1.0                      # r[t] is the return of session idx[t + 1]
         expo = np.zeros(nd)
         for t in range(opt.lookback, len(r)):
+            if opt.vol_max_age > 0 and dnum[idx[t + 1]] - dnum[idx[t - opt.lookback]] > opt.vol_max_age:
+                continue                                 # the 15 closes idx[t-14] .. idx[t] are too old: no exposure
             sd = float(np.std(r[t - opt.lookback:t], ddof=1))
             expo[idx[t + 1]] = min(opt.max_lev, opt.target / sd) if sd > 0 else opt.max_lev
         self.expo = expo

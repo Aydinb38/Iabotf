@@ -22,18 +22,31 @@ cut must be unchanged.
      leak_sigma  sigma computed WITHOUT the one-session shift and with a window centred on today (uses later sessions)
 
 Run from the repository root:  python3 tools/research/audit/dynverif_ref_causality.py [n_cuts]
+(DYNVERIF_ENGINE=live in the environment runs the same test on the oprdyn.py / oprlib.py that are on disk.)
 Reads data/idx_dv only.
 """
 from __future__ import annotations
 
 import copy
+import hashlib
+import os
 import sys
 import time
 
 import numpy as np
 import pandas as pd
 
-from dynverif_ref_frozen import L, Dn, IDX_DV
+if os.environ.get("DYNVERIF_ENGINE") == "live":          # the files on disk now (read only), instead of the audited copies
+    _R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+    sys.path.insert(0, os.path.join(_R, "tools", "research"))
+    import oprlib as L
+    import oprdyn as Dn
+    IDX_DV = os.path.join(_R, "data", "idx_dv")
+    WHICH = "LIVE files: " + ", ".join(n + " md5 " + hashlib.md5(open(os.path.join(_R, "tools", "research", n), "rb").read()).hexdigest() for n in ("oprdyn.py", "oprlib.py"))
+else:
+    from dynverif_ref_frozen import L, Dn, IDX_DV
+    WHICH = "frozen audited copy"
+assert IDX_DV.endswith(os.path.join("data", "idx_dv"))
 
 KW = dict(first=600, step=30, xstep=30, trail=3, last_entry=960, flat_time=959)
 FIELDS = ("o", "h", "l", "c", "so", "sh", "sl", "sc")
@@ -138,7 +151,7 @@ def main():
     d = L.load("US100", idx_dir=IDX_DV)
     base = run(d)
     tr = base["tr"]
-    print(f"engine (frozen audited copy), recorded spreads: {len(tr)} trades, sum {tr['ret'].sum():+.5f}")
+    print(f"engine ({WHICH}), recorded spreads: {len(tr)} trades, sum {tr['ret'].sum():+.5f}")
     ts_index = {int(t): i for i, t in enumerate(d.ts)}
     rng = np.random.default_rng(20261223)
     cuts = []

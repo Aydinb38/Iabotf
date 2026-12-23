@@ -1,0 +1,135 @@
+# Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
+**22/22 scénarios réussis**
+
+## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
+_679 trades, solde final 19930 USD, drawdown max 10.1 %_
+- OK  nombre de trades suffisant (679)
+- OK  chaque entrée a lieu sur un repère de 30 minutes, de 10h00 à 15h30 New York
+- OK  jamais deux positions en même temps
+- OK  aucune position gardée la nuit : tout est fermé au plus tard à 15h55 New York (max 15h55)
+- OK  aucun trade le week-end
+- OK  chaque position a un stop de protection dès l'ouverture
+- OK  exposition jamais supérieure au maximum du profil (max x4.00 pour x4)
+- OK  risque au stop de l'ordre de la volatilité visée (max 2.05 % pour 2 %)
+- OK  exposition = volatilité visée / volatilité de l'indice (à l'arrondi du lot près)
+- OK  distance du stop = 1 x volatilité journalière (médiane 0.999, de 0.957 à 1.029 selon l'écart à l'ouverture)
+- OK  aucun échec d'ordre dans le journal
+
+## ✅ 2. Fidélité au moteur de recherche : mêmes trades, à la minute et au prix près (OPR dynamique et classique)
+- OK  OPR dynamique : 1962 trades identiques (99.70 % du moteur de recherche, 99.64 % de l'EA)
+- OK  OPR classique : 9282 trades identiques (99.95 % du moteur de recherche, 99.95 % de l'EA)
+
+## ✅ 3. Calendrier de Wall Street 2013-2023 : jours fériés, demi-séances, fermetures exceptionnelles
+_calendrier de référence : exchange_calendars (XNYS)_
+- OK  séances préparées par l'EA : 2667
+- OK  aucune séance un jour férié ou un week-end (0 en trop)
+- OK  demi-séances reconnues : 23 (référence : 23) 
+- OK  demi-séances : positions fermées au plus tard à 12h55 New York (10 trades, max 12h55)
+- OK  fermeture exceptionnelle du 5 décembre 2018 (deuil national) respectée
+
+## ✅ 4. Calendrier et heure d'été sur 2024-2031 (cotations synthétiques) : séances exactes, ouverture à 09h30 New York
+_calendrier de référence : exchange_calendars (XNYS)_
+- OK  séances de l'EA = séances du NYSE (1967 jours ; écarts : [])
+- OK  demi-séances identiques (20 ; écarts : [])
+- OK  niveaux calculés à la première cotation de 09h30 New York, été comme hiver
+- OK  entrées sur les repères de New York toute l'année (1597 trades)
+
+## ✅ 5. Autres horloges de courtier (GMT+2 heure d'été européenne, GMT+0, GMT+9) : mêmes trades qu'avec New York + 7 h
+- OK  GMT+2 / heure d'été européenne : 679/679 trades identiques en heure universelle (679 trades)
+- OK  GMT+0 sans heure d'été : 679/679 trades identiques en heure universelle (679 trades)
+- OK  GMT+9 (séance à cheval sur minuit) : 679/679 trades identiques en heure universelle (679 trades)
+- OK  GMT+9 avec 1 trade max par jour et perte journalière max : 463/463 trades identiques (463 trades)
+- OK  limite de perte déclenchée les mêmes jours (339)
+
+## ✅ 6. Compte réel ou démo simulé : détection automatique du décalage GMT du serveur
+- OK  mêmes trades qu'en mode testeur (679 trades)
+- OK  décalage GMT mesuré et journalisé
+- OK  un réglage manuel erroné est ignoré quand la détection automatique est active
+
+## ✅ 7. Compte netting : comportement identique
+- OK  mêmes trades qu'en hedging (204)
+- OK  mode netting détecté
+
+## ✅ 8. Requotes fréquents (30 %) : nouvelles tentatives, stop toujours posé
+- OK  requotes simulés (168)
+- OK  trades quasi identiques (204 contre 204)
+- OK  stop toujours posé malgré les requotes
+- OK  aucune position gardée la nuit
+
+## ✅ 9. Courtier qui ignore le stop à l'ouverture : l'EA le pose immédiatement
+- OK  stop posé après ouverture sur chaque trade (204/204)
+- OK  toutes les positions finissent protégées
+
+## ✅ 10. Courtier qui refuse le stop : fermeture de sécurité immédiate (jamais de position sans stop)
+- OK  fermeture de sécurité déclenchée à chaque fois (147 fois pour 147 trades)
+- OK  chaque position non protégée est fermée dans la même seconde
+- OK  plus aucune entrée le jour même après un refus
+
+## ✅ 11. Stops level élevé et modes de remplissage FOK / IOC / RETURN : aucune requête invalide
+- OK  le robot trade toujours (204)
+- OK  aucun rejet 'invalid stops' ni 'frozen'
+- OK  mode de remplissage FOK : mêmes trades (204)
+- OK  mode de remplissage IOC : mêmes trades (204)
+- OK  mode de remplissage RETURN : mêmes trades (204)
+
+## ✅ 12. Limite de perte journalière : plus de trade le jour même ; coupe-circuit drawdown : arrêt, puis réarmement
+- OK  limite journalière déclenchée (126 jour(s))
+- OK  position fermée au déclenchement, aucun nouveau trade le jour même
+- OK  coupe-circuit drawdown déclenché
+- OK  position fermée à l'arrêt et plus aucun trade ensuite (1 trade(s) avant l'arrêt)
+- OK  l'arrêt survit au redémarrage du terminal (aucun trade ensuite)
+- OK  reprise après 'Réarmer le robot' (68 trades)
+
+## ✅ 13. Petits capitaux : jamais d'exposition au-delà du maximum ; capital insuffisant = aucun trade
+- OK  300 USD : 204 trades, exposition max x3.81 (<= x4)
+- OK  25 USD : le lot minimum dépasserait l'exposition maximale, aucun trade
+
+## ✅ 14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés
+- OK  Prudent : exposition médiane x0.94, max x2.00 (plafond x2)
+- OK  Équilibré : exposition médiane x1.90, max x4.00 (plafond x4)
+- OK  Dynamique : exposition médiane x2.84, max x5.99 (plafond x6)
+- OK  Maximum : exposition médiane x3.79, max x8.00 (plafond x8)
+- OK  exposition proportionnelle au profil
+- OK  réglage personnalisé : exposition plafonnée à x1 (max x1.00)
+
+## ✅ 15. Options de la stratégie : sens unique, trades max par jour, dernière entrée, sorties, lot fixe
+- OK  achats uniquement (116)
+- OK  ventes uniquement (88)
+- OK  un trade par jour au maximum (147 trades)
+- OK  pas d'entrée dans les 2 dernières heures
+- OK  sortie 'aucune' : positions gardées jusqu'à la fin de séance (ou stop)
+- OK  lot fixe respecté
+- OK  stop désactivable (avertissement journalisé)
+- OK  OPR classique : range 09h30-09h45 calculé chaque jour (249), entrées à partir de 09h45 (1020 trades)
+
+## ✅ 16. Jours fermés ajoutés par l'utilisateur
+- OK  aucun trade les jours ajoutés (2023.01.31;2023.04.24)
+- OK  dates illisibles signalées et ignorées
+
+## ✅ 17. Algo Trading désactivé : aucun ordre, raison journalisée
+- OK  aucun ordre envoyé
+- OK  raison écrite dans le journal
+
+## ✅ 18. Paramètres invalides : initialisation refusée
+- OK  INIT_PARAMETERS_INCORRECT renvoyé pour 7 réglages incohérents
+
+## ✅ 19. Redémarrage du terminal en pleine position : reprise exacte (niveaux recalculés, position gérée)
+- OK  une position ouverte au moment de l'arrêt
+- OK  mêmes trades après le redémarrage que sans interruption (125 trades)
+- OK  solde final identique (12869.60 contre 12869.60)
+
+## ✅ 20. Spread anormal : signal mis en attente puis abandonné, aucun ordre au-delà du spread maximum
+- OK  aucun trade avec un spread 12 fois plus large (823 signaux bloqués)
+- OK  filtre désactivable (204 trades)
+
+## ✅ 21. Autres indices (US500, US30) : le robot fonctionne sans réglage propre au symbole
+- OK  US500 : 220 trades, exposition max x4.00, aucun échec d'ordre
+- OK  US30 : 233 trades, exposition max x4.00, aucun échec d'ordre
+
+## ✅ 22. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
+- OK  san_dyn : aucune erreur mémoire / UB / division par zéro / NaN (2112 trades)
+- OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1115 trades)
+- OK  san_live_requote : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
+- OK  san_reject : aucune erreur mémoire / UB / division par zéro / NaN (147 trades)
+- OK  san_tiny : aucune erreur mémoire / UB / division par zéro / NaN (0 trades)
+

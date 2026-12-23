@@ -1,5 +1,9 @@
 # IABot EURUSD v10.1 : robot de trading autonome 100 % EURUSD (MetaTrader 5, M5)
 
+> **Nouveau : IABot OPR**, un second robot, indépendant de celui-ci. Il trade l'OPR (le range d'ouverture de Wall Street,
+> 15h30 à Paris) sur le Nasdaq 100. Guide complet, résultats et installation : [`README_OPR.md`](README_OPR.md).
+> Fichier : [`MQL5/Experts/IABot/IABot_OPR.mq5`](MQL5/Experts/IABot/IABot_OPR.mq5).
+
 Expert Advisor **entièrement automatique**, qui travaille **uniquement sur EURUSD**. Il ne lit **aucune autre paire** :
 un seul graphique et rien d'autre à configurer. Une fois lancé, il fait tout seul :
 
@@ -350,9 +354,11 @@ build/eurusd/emu --data data/m1/EURUSD_MT5c.csv --symbol EURUSD --commission 0
 
 ```
 MQL5/Experts/IABot/IABot_EURUSD.mq5  ← LE robot (v10, 100 % EURUSD)
+MQL5/Experts/IABot/IABot_OPR.mq5     ← robot OPR sur le Nasdaq 100 (voir README_OPR.md)
 MQL5/Experts/IABot/IABot_FX_M5.mq5   ← ancien robot, non maintenu
 MQL5/Experts/IABot/IABot_M5.mq5      ← ancien robot (or), non maintenu
 MQL5/Presets/IABot_EURUSD_*.set     ← réglages des 4 profils de risque (à charger dans MT5)
+MQL5/Presets/IABot_OPR_*.set        ← les 4 profils de risque du robot OPR
 results/                             ← résultats détaillés
 tools/mql5emu/                       ← émulateur MQL5
 tools/verify/                        ← scénarios de vérification + rapports

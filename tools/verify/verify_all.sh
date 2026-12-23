@@ -10,4 +10,6 @@ rc=0
 python3 "$ROOT/tools/verify/run_scenarios.py" "$ROOT/build/eurusd" "$ROOT/data/m1" "$ROOT/tools/verify/last_report_eurusd.md" eurusd || rc=1
 python3 "$ROOT/tools/verify/run_scenarios.py" "$ROOT/build/fx" "$ROOT/data/m1" "$ROOT/tools/verify/last_report_fx.md" fx || rc=1
 python3 "$ROOT/tools/verify/run_scenarios.py" "$ROOT/build/gold" "$ROOT/data/m1" "$ROOT/tools/verify/last_report.md" gold || rc=1
+# robot OPR sur indice (seulement si ses données sont là : tools/data/fetch_indices.sh US100 US500 US30)
+if [ -f "$ROOT/data/m1/US100_DUKA.csv" ]; then "$ROOT/tools/verify/verify_opr.sh" || rc=1; fi
 exit $rc

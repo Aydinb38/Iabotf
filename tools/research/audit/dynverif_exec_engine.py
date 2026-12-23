@@ -201,7 +201,7 @@ class Verif:
 
     # -----------------------------------------------------------------------------------------------------------------
     def run(self, delay=0, close_late=False, avg="m1", slip_bps=0.0, pess=False, spread="so", stopK=None, stop_fill="level",
-            flat_time=959, max_trades=99, mark_rule="exact", days=None):
+            flat_time=959, max_trades=99, mark_rule="exact", days=None, noise_bp=0.0, anchor_noise_bp=0.0, seed=0):
         """Paper strategy with execution switches. Returns one row per trade.
         delay       fills of the mark decisions at the open of the first bar >= M + delay
         close_late  the end-of-session close is late by `delay` minutes too
@@ -210,7 +210,12 @@ class Verif:
         spread      'so' | 'max5o' | 'max5'
         stopK       protective stop at stopK x sigma_d x session open from the entry fill, checked inside every bar
         stop_fill   'level' (at the stop, or at the open when the bar opens beyond it) | 'extreme' (bar extreme)
-        mark_rule   'exact' the bar stamped M must exist | 'm5' first bar of [M, M+5)"""
+        mark_rule   'exact' the bar stamped M must exist | 'm5' first bar of [M, M+5)
+        noise_bp    another feed: the close read at each mark is multiplied by 1 + N(0, noise_bp) (fills unchanged)
+        anchor_noise_bp  another feed: both bands of the day are shifted by 1 + N(0, anchor_noise_bp) (another open / close print)"""
+        rng = np.random.default_rng(seed)
+        nz = rng.standard_normal((self.nd, len(MARKS))) * noise_bp * 1e-4 if noise_bp > 0 else None
+        az = rng.standard_normal(self.nd) * anchor_noise_bp * 1e-4 if anchor_noise_bp > 0 else None
         o, h, l, c = self.M["o"], self.M["h"], self.M["l"], self.M["c"]
         spb, sph, spc = self.M[spread], self.M["sh"], self.M["sc"]
         has = self.has
@@ -262,7 +267,7 @@ class Verif:
 
             k_scan = 0                                               # stop already checked for the bars before this column
             done = False
-            for M in MARKS:
+            for mi, M in enumerate(MARKS):
                 if M >= flat:
                     break
                 kM = M - OPEN
@@ -285,6 +290,10 @@ class Verif:
                 kp = int(prev[-1])
                 pc = c[d, kp]
                 pu, pl = self.UB[d, kp], self.LB[d, kp]
+                if nz is not None:
+                    pc = pc * (1.0 + nz[d, mi])
+                if az is not None:
+                    pu = pu * (1.0 + az[d]); pl = pl * (1.0 + az[d])
                 if avg == "m1":
                     av = float(np.mean(tp[prev]))
                 elif avg == "m1c":

@@ -228,6 +228,128 @@ def main():
             trd = t_eng[t_eng["date"] == B.dates[i]]
             print(f"  {B.dates[i]}: last bar {hhmm(M.S0 + B.last[i])}, bars at or after 12:55: {[hhmm(775 + int(x)) for x in after[:5]]}; "
                   f"engine-reading trades that day: {[(('L' if r.dir > 0 else 'S'), hhmm(r.entry_min), hhmm(r.exit_min), r.why) for r in trd.itertuples(index=False)]}")
+    # ------------------------------------------------------------------------------------------ 8
+    sec("8. decision values quoted in F1 and F4 (my implementation)")
+
+    def trace(opt, day, mark):
+        S = M.Strategy(B, opt)
+        log = []
+        S.sim_day(B.dates.index(dt.date.fromisoformat(day)), log)
+        e = [x for x in log if x["mark"] == mark and not x["lost"]][0]
+        return f"c {e['c']:.3f} UB {e['ub']:.3f} LB {e['lb']:.3f} A {e['A']:.3f}"
+
+    print(f"  2020-03-17 10:00 engine reading   : {trace(M.ENGINE, '2020-03-17', 600)}")
+    print(f"  2020-03-17 10:00 literal PC       : {trace(replace(M.ENGINE, pc_valid_only=False), '2020-03-17', 600)}")
+    print(f"  2013-12-13 14:30 engine reading   : {trace(M.ENGINE, '2013-12-13', 870)}")
+    print(f"  2013-12-13 14:30 sigma not frozen : {trace(replace(M.ENGINE, sigma_freeze_early=False), '2013-12-13', 870)}")
+    print(f"  2020-12-16 15:30 engine reading   : {trace(M.ENGINE, '2020-12-16', 930)}")
+    print(f"  2020-12-16 15:30 sigma not frozen : {trace(replace(M.ENGINE, sigma_freeze_early=False), '2020-12-16', 930)}")
+    for day in ("2013-12-13", "2020-12-16"):
+        i = B.dates.index(dt.date.fromisoformat(day))
+        pos = list(eng.vidx).index(i)
+        win = [int(x) for x in eng.vidx[pos - 14:pos]]
+        ec = [str(B.dates[j]) for j in win if B.early[j]]
+        print(f"  early closes in the sigma window of {day}: {ec}; bars at or after 13:00 on them: {[int(B.has[j, 780 - M.S0:].sum()) for j in win if B.early[j]]}")
+    n_after = [int(B.has[i, 780 - M.S0:].sum()) for i in range(B.nd) if B.early[i] and B.cash[i] and START <= B.dates[i] <= END]
+    print(f"  early-close sessions 2013-2023: {len(n_after)}; bars at or after 13:00 on them: min {min(n_after)}, max {max(n_after)}")
+
+    # ------------------------------------------------------------------------------------------ 9
+    sec("9. raw parquet rows behind the two fills quoted in F11")
+    rw = {k: raw[k].to_numpy() for k in ("o", "c", "so", "sc")}
+    for day, mins in (("2020-12-16", (929, 930, 959)), ("2020-03-17", (599, 600, 630))):
+        dno = (dt.date.fromisoformat(day) - dt.date(1970, 1, 1)).days
+        for m in mins:
+            k = np.flatnonzero((dayno == dno) & (minute == m))
+            assert len(k) == 1
+            k = int(k[0])
+            print(f"  {day} {hhmm(m)}: o {rw['o'][k]:.3f} so {rw['so'][k]:.3f} o+so {rw['o'][k] + rw['so'][k]:.3f} | c {rw['c'][k]:.3f}")
+
+    # ------------------------------------------------------------------------------------------ 10
+    sec("10. F2: sessions whose exposure differs between 'valid sessions only' and 'every cash session' closes")
+    e_all = M.Strategy(B, replace(M.ENGINE, size_valid_only=False)).expo
+    in_per = np.array([START <= x <= END for x in B.dates])
+    diff = eng.valid & in_per & (np.abs(eng.expo - e_all) > 1e-12)
+    skipped = B.cash & ~eng.valid & in_per
+    print(f"  cash sessions of 2013-2023 not valid for the engine (no bar at 09:30 / 09:31): {int(skipped.sum())}")
+    print(f"  valid sessions whose exposure differs: {int(diff.sum())} of {int((eng.valid & in_per).sum())}; "
+          f"largest |difference| {float(np.max(np.abs(eng.expo - e_all)[eng.valid & in_per])):.3f}; mean exposure {float(eng.expo[eng.valid & in_per].mean()):.4f} "
+          f"(valid only) versus {float(e_all[eng.valid & in_per].mean()):.4f} (every cash session)")
+    runs = []
+    cur = 0
+    for i in np.flatnonzero(eng.valid & in_per):
+        if diff[i]:
+            cur += 1
+        elif cur:
+            runs.append(cur)
+            cur = 0
+    if cur:
+        runs.append(cur)
+    print(f"  lengths of the runs of consecutive valid sessions with a different exposure: {runs}")
+    for day in ("2020-03-10", "2020-03-17", "2020-03-18", "2020-03-31"):
+        i = B.dates.index(dt.date.fromisoformat(day))
+        print(f"  {day}: exposure {eng.expo[i]:.3f} (valid only) versus {e_all[i]:.3f} (every cash session)")
+
+    # ------------------------------------------------------------------------------------------ 11
+    sec("11. F14 / F15 details: bars of the engine's mask, 2013 bars that do have a spread")
+    msk = (d.mod >= d.open_min) & (d.mod < d.close_min)
+    print(f"  bars with 09:30 <= minute < 16:00 in the engine's arrays: {int(msk.sum())} (report: 1,145,740); in my matrices: {int(B.has.sum())}")
+    dnow = L.with_costs(d, "now", target_bps=0.50)
+    yr = d.bar_day.astype("datetime64[Y]").astype(int) + 1970
+    k = msk & (yr == 2013)
+    kz = k & (d.sc > 0)
+    print(f"  2013 after rescaling: median sc/c over all session bars {np.median(dnow.sc[k] / d.c[k] * 1e4):.4f} bp; over the bars with a recorded spread > 0 "
+          f"{np.median(dnow.sc[kz] / d.c[kz] * 1e4):.4f} bp (report: 0.5308); bars with sc == 0: {int((k & (d.sc == 0)).sum())}, with so == 0: {int((k & (d.so == 0)).sum())}")
+    print(f"  default target of with_costs when target_bps is not given (mean of the medians of the last two years of the file): "
+          f"{float(L.session_spread_bps(d).iloc[-2:].mean()):.4f} bp")
+
+    # ------------------------------------------------------------------------------------------ 12
+    sec("12. F8: holidays and early closes 2024-2030 typed in by hand versus the engine's rules (no data involved)")
+    hol = """
+    2024-01-01 2024-01-15 2024-02-19 2024-03-29 2024-05-27 2024-06-19 2024-07-04 2024-09-02 2024-11-28 2024-12-25
+    2025-01-01 2025-01-09 2025-01-20 2025-02-17 2025-04-18 2025-05-26 2025-06-19 2025-07-04 2025-09-01 2025-11-27 2025-12-25
+    2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25
+    2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24
+    2028-01-17 2028-02-21 2028-04-14 2028-05-29 2028-06-19 2028-07-04 2028-09-04 2028-11-23 2028-12-25
+    2029-01-01 2029-01-15 2029-02-19 2029-03-30 2029-05-28 2029-06-19 2029-07-04 2029-09-03 2029-11-22 2029-12-25
+    2030-01-01 2030-01-21 2030-02-18 2030-04-19 2030-05-27 2030-06-19 2030-07-04 2030-09-02 2030-11-28 2030-12-25
+    """.split()
+    ear = """
+    2024-07-03 2024-11-29 2024-12-24  2025-07-03 2025-11-28 2025-12-24  2026-11-27 2026-12-24  2027-11-26
+    2028-07-03 2028-11-24  2029-07-03 2029-11-23 2029-12-24  2030-07-03 2030-11-29 2030-12-24
+    """.split()
+    eh = sorted(str(x.date()) for y in range(2024, 2031) for x in L.us_holidays(y))
+    ee = sorted(str(x.date()) for y in range(2024, 2031) for x in L.us_early_closes(y))
+    print(f"  holidays 2024-2030: by hand {len(hol)}, engine {len(eh)}; only by hand {sorted(set(hol) - set(eh))}; only engine {sorted(set(eh) - set(hol))}")
+    print(f"  early closes 2024-2030: by hand {len(ear)}, engine {len(ee)}; only by hand {sorted(set(ear) - set(ee))}; only engine {sorted(set(ee) - set(ear))}")
+
+    # ------------------------------------------------------------------------------------------ 13
+    sec("13. F11 (time stamp convention): median range of the bars labelled 09:27 ... 09:33 New York, 2015-2023")
+    rng = (raw["h"].to_numpy() - raw["l"].to_numpy()) / raw["c"].to_numpy() * 1e4
+    wk = (year >= 2015) & (year <= 2023)
+    print("  " + " | ".join(f"{hhmm(m)} {np.median(rng[wk & (minute == m)]):.2f} bp ({int((wk & (minute == m)).sum())} bars)" for m in range(567, 574)))
+
+    # ------------------------------------------------------------------------------------------ 14
+    sec("14. concentration of the result by year, 'now' 0.5 bp, engine reading (my implementation)")
+    Bn = B.rescaled(0.50)
+    en = M.Strategy(Bn, M.ENGINE)
+    tn = en.run(START, END)
+    dln = en.daily(tn, START, END)
+    ty = np.array([x.year for x in tn["date"]])
+    dy = np.array([x.year for x in dln["date"]])
+    tot_d = float(tn["ret"][(ty <= 2019)].sum())
+    tot_v = float(tn["ret"][(ty >= 2020)].sum())
+    eqd = float(np.log1p(dln["ret"][dy <= 2019]).sum())
+    eqv = float(np.log1p(dln["ret"][dy >= 2020]).sum())
+    for y in range(2013, 2024):
+        s = float(tn["ret"][ty == y].sum())
+        lg = float(np.log1p(dln["ret"][dy == y]).sum())
+        print(f"   {y}: trades {int((ty == y).sum()):3d}, mean {1e4 * float(tn['ret'][ty == y].mean()):+7.3f} bp, sum of trade returns {s:+.5f} "
+              f"({100 * s / (tot_d if y <= 2019 else tot_v):5.1f}% of its period), year return with sizing {100 * (math.exp(lg) - 1):+6.2f}% "
+              f"({100 * lg / (eqd if y <= 2019 else eqv):5.1f}% of the period's log growth), Sharpe {M.sharpe(dln['ret'][dy == y]):+.2f}")
+    for lab, keep in (("DESIGN without 2018", (dy <= 2019) & (dy != 2018)), ("DESIGN 2013-2017", dy <= 2017), ("DESIGN 2014-2019", (dy >= 2014) & (dy <= 2019))):
+        kt = {"DESIGN without 2018": (ty <= 2019) & (ty != 2018), "DESIGN 2013-2017": ty <= 2017, "DESIGN 2014-2019": (ty >= 2014) & (ty <= 2019)}[lab]
+        x = tn["ret"][kt].to_numpy()
+        print(f"   {lab}: trades {len(x)}, mean {1e4 * x.mean():+.4f} bp, t {x.mean() / x.std(ddof=1) * math.sqrt(len(x)):.2f}, Sharpe {M.sharpe(dln['ret'][keep]):.3f}")
     print(f"\ntotal run time {time.time() - T0:.1f}s")
 
 

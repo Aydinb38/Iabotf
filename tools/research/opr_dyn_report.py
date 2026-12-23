@@ -64,6 +64,19 @@ def row(label, s, tr, mask, target, max_lev):
             "années positives": p["years_pos"]}
 
 
+def bootstrap_paths(r, n_paths, horizon, block, seed):
+    """Parcours fictifs : journées tirées au sort par blocs de longueur moyenne `block` (bootstrap stationnaire)."""
+    rng = np.random.default_rng(seed)
+    n = len(r)
+    start = rng.integers(0, n, size=(n_paths, horizon))
+    new = rng.random((n_paths, horizon)) < 1.0 / block
+    idx = np.empty((n_paths, horizon), dtype=np.int64)
+    idx[:, 0] = start[:, 0]
+    for t in range(1, horizon):
+        idx[:, t] = np.where(new[:, t], start[:, t], (idx[:, t - 1] + 1) % n)
+    return r[idx]
+
+
 def md(df):
     cols = list(df.columns)
     out = ["| " + " | ".join(str(c) for c in cols) + " |", "|" + "|".join("---" for _ in cols) + "|"]
@@ -263,6 +276,33 @@ def main():
                 r[f"{short} : drawdown %"] = p.get("dd", 0)
             rows.append(r)
         w(md(pd.DataFrame(rows)) + "\n")
+
+    # 10. à quoi s'attendre : rééchantillonnage des journées
+    w("## 10. À quoi s'attendre sur 3 ans : 5 000 tirages au sort\n")
+    w("Les journées du backtest (toutes périodes réunies) sont tirées au sort par blocs d'une dizaine de jours pour fabriquer 5 000 "
+      "parcours de 3 ans. « Avantage divisé par deux » : la même chose en retirant à chaque journée la moitié du gain moyen, "
+      "pour le cas où le réel ferait deux fois moins bien que le backtest.\n")
+    rows = []
+    for half in (False, True):
+        for pname, tg, ml in PROFILES:
+            dr = pd.concat([daily(*keep[label], tg, ml) for label, _ in periods]).sort_index().to_numpy(copy=True)
+            x = bootstrap_paths(dr - (0.5 * dr.mean() if half else 0.0), 5000, 756, 10, 12345)
+            eq = np.cumprod(1.0 + x, axis=1)
+            cagr = (eq[:, -1] ** (252.0 / x.shape[1]) - 1.0) * 100.0
+            peak = np.maximum.accumulate(np.maximum(eq, 1.0), axis=1)
+            dd = (1.0 - eq / peak).max(axis=1) * 100.0
+            years = np.prod(1.0 + x.reshape(len(x), 3, 252), axis=2) - 1.0
+            months = np.prod(1.0 + x.reshape(len(x), 36, 21), axis=2) - 1.0
+            rows.append({"hypothèse": "avantage divisé par deux" if half else "comme le backtest", "profil": pname,
+                         "rendement annuel médian %": round(float(np.median(cagr)), 1),
+                         "1 cas sur 20 fait moins de (% par an)": round(float(np.percentile(cagr, 5)), 1),
+                         "1 cas sur 20 fait plus de (% par an)": round(float(np.percentile(cagr, 95)), 1),
+                         "3 ans perdants (% des cas)": round(float((cagr < 0).mean() * 100), 1),
+                         "années perdantes %": round(float((years < 0).mean() * 100), 1),
+                         "mois perdants %": round(float((months < 0).mean() * 100), 1),
+                         "creux médian %": round(float(np.median(dd)), 1),
+                         "creux dépassé 1 fois sur 20 %": round(float(np.percentile(dd, 95)), 1)})
+    w(md(pd.DataFrame(rows)) + "\n")
 
     text = "\n".join(out)
     print(text)
