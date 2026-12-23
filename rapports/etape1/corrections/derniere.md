@@ -252,10 +252,10 @@ laisserait passer un prix vide ; il reste. Qui rejoue le même marché le contr�
 
 | Famille | A | B | C | D | E | F | G | H | I | J | K |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| attrapés | 49/49 | en cours | 23/23 | 48/48 | 10/11 | 49/49 | 45/45 | 1/1 | 33/33 | 28/28 | 11/11 |
-| secondes | 10 | en cours | 10 | 792 | 17 | 93 | 830 | 2 | 766 | 12 | 91 |
+| attrapés | 49/49 | 27/27 | 23/23 | 48/48 | 10/11 | 49/49 | 45/45 | 1/1 | 33/33 | 28/28 | 11/11 |
+| secondes | 10 | 1038 | 10 | 792 | 17 | 93 | 830 | 2 | 766 | 12 | 91 |
 
-Seul E2 rate, comme prévu (`donnees/scelle` absent de cet espace).
+324 pièges sur 325. Seul E2 rate, comme prévu (`donnees/scelle` absent de cet espace). D avait été coupée par un redémarrage de la machine : le compte est celui de sa relance entière.
 
 ## Changements d'interface
 
