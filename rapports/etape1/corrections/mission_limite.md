@@ -45,19 +45,27 @@ Cette ligne mélange deux choses :
   calibrage du moteur est lié à leur empreinte), `labo/banc/`, `labo/portable/`, `labo/experiences/` (d'autres équipes y
   travaillent). `outils/rejouer_ticks.py` n'est pas dans le groupe « moteur » : tu peux le modifier.
 
-## Point 0 — réunir les deux autres équipes (travail du réparateur)
+## Point 0 — réunir les autres équipes (travail du réparateur ; récrit à 04:31 UTC le 23 décembre, D145 et D146)
 
-Quand le réparateur commence, il regarde où en sont la dernière passe et « ultime » :
+La dernière passe a fini : elle est dans la branche principale (tête `c1751ec` de `corr/derniere`, réunie par `dd5860d`).
+« ultime » a fini aussi, mais **ne la réunis pas toi-même** : réunie à la dernière passe, elle rate trois de ses pièges (F71,
+F73, F74), et une équipe à part, « union », répare cette réunion dans la branche `corr/union` (espace
+`/tmp/claude-0/s/414212951476/scratchpad/wt/union`, mission `rapports/etape1/corrections/mission_union.md`, rapport
+`rapports/etape1/corrections/union.md`). Donc, quand tu commences :
 
-- fini = la section « Après la contre-vérification » existe dans le rapport de l'équipe, sur sa branche
-  (`git show corr/derniere:rapports/etape1/corrections/derniere.md`, `git show corr/ultime:rapports/etape1/corrections/ultime.md`),
-  et aucun programme ne tourne dans son espace (`pgrep -af wt/derniere`, `pgrep -af wt/ultime`) ;
-- si la branche principale contient déjà l'équipe (`git merge-base --is-ancestor corr/derniere claude/festive-feynman-gg4nok`,
-  idem pour `corr/ultime`), réunis la branche principale (`git merge --no-ff claude/festive-feynman-gg4nok`) ; sinon réunis la
-  branche de l'équipe finie ;
-- conflits : garde les pièges des deux côtés ; dans `outils/porte.py`, garde les deux travaux (le tien sur le rejeu et la limite,
-  le leur sur la stabilité, les essais et le reste) ; relance les familles touchées ;
-- une équipe travaille encore : écris « RÉUNION À FAIRE : <nom de l'équipe> » en tête du rapport, et continue.
+1. réunis la **branche principale** (`git merge --no-ff claude/festive-feynman-gg4nok`) : tu reçois la dernière passe finie
+   (ta branche n'en avait que la réunion provisoire). Garde les pièges des deux côtés ; dans `outils/porte.py`, garde les deux
+   travaux. Relance les familles touchées ;
+2. ne réunis **jamais** `corr/ultime` par son nom ;
+3. regarde si « union » a fini : son rapport sur sa branche a une section « Après la contre-vérification »
+   (`git show corr/union:rapports/etape1/corrections/union.md`), et personne n'y travaille (`pgrep -af wt/union` ne montre rien).
+   Si oui, réunis `corr/union` (`git merge --no-ff corr/union` ; attendu : trois zones en conflit dans `outils/porte.py` ; garde
+   les deux travaux, le tien sur le rejeu et la limite, le leur sur le reste), puis relance toutes les familles : les pièges des
+   trois équipes doivent être attrapés ensemble (les tiens à partir de 85, ceux d'« ultime » de 70 à 75, ceux d'« union » à partir
+   de 90). Refais ce contrôle une seconde fois juste avant de finir ;
+4. si « union » travaille encore à ce moment-là, écris « RÉUNION À FAIRE : corr/union » en tête de ton rapport et finis ton
+   travail : le chef de projet réunira. Si `corr/union` contient déjà ta branche
+   (`git merge-base --is-ancestor corr/limite corr/union`), réunis-la simplement (aucun conflit attendu) et dis-le.
 
 ## Point 1 — le rejeu au tick en deux lignes (D124)
 
@@ -164,52 +172,34 @@ chaque famille, les changements d'interface (noms exacts des champs et des ligne
 ce que `labo/banc/pieces.py` et la répétition de la porte 2 doivent suivre ; laboratoire de l'étape 3), « Décisions à noter », les
 limites, ce qui n'est pas prouvé.
 
-## Ajout du chef de projet, pour le réparateur (écrit à 01:27 UTC le 23 décembre ; décision D143)
+## Ajout du chef de projet (2), pour le réparateur — écrit à 04:31 UTC le 23 décembre ; décisions D145 et D146
 
-L'équipe « ultime » a fini (branche `corr/ultime`, tête `421d241`, rapport `rapports/etape1/corrections/ultime.md` sur sa
-branche) : réunis-la au point 0. Elle laisse deux choses dans un juge qu'elle n'avait pas le droit de toucher,
-`outils/verdict_final.py`. Tu les fais **après** la réunion, dans cet ordre. Le contre-vérificateur n'a pas à les chercher
-dans le travail du premier correcteur : elles n'y sont pas.
+Cet ajout remplace celui de 01:27 UTC (D143) et l'emporte sur ce que ta consigne de départ dit de la réunion d'« ultime ».
 
-**A. Le verdict final suit D118, comme les portes** (défaut N1 du contre-vérificateur de « ultime », bloquant).
-`calculer_verdict` retire encore les gains de tout voisin qui a la liste du champion (variable `recopie`) : un champion
-admis aux portes grâce à D118 raterait la ligne 7 de l'épreuve finale, qui ne se joue qu'une fois. Le correctif est prêt,
-essayé sur une copie par le réparateur de « ultime » :
-`/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/ultime_rep/verdict_final.patch` (deux fichiers : `outils/verdict_final.py` et
-`outils/tests_pieges.py` ; il supprime `recopie`, nomme dans la ligne 7 les réglages sans effet d'un seul côté, remplace un
-cas de `_cas_du_verdict` par une copie des deux côtés et ajoute le piège G75). Applique-le avec `git apply --3way`, ou à la
-main s'il ne s'applique plus (quatre petits morceaux, décrits dans `ultime.md`). Preuve attendue : G75 rate avant, est
-attrapé après ; tout `_g_verdict` est attrapé.
+**Ce qui n'est plus à toi.** Les points A et B de D143 (le verdict final suit D118 ; le réglage sans effet des deux côtés à
+l'épreuve finale) sont passés à l'équipe « union », qui a un vérificateur indépendant : ne touche ni à `outils/verdict_final.py`
+ni à `outils/stabilite.py`, et n'applique pas le correctif `verdict_final.patch`.
 
-**B. À l'épreuve finale seulement : un réglage sans effet des deux côtés sur la zone scellée (D143).** La zone scellée est
-courte (quelques mois) : un réglage qui joue rarement peut n'y changer aucun ordre, ni vers le bas ni vers le haut. Avec la
-règle des portes (« égal des deux côtés : refusé »), un champion stable raterait la ligne 7, et personne ne peut plus retirer
-le réglage à ce moment-là. Règle décidée, **pour `verdict_final.py` seulement** (aux portes 2 à 8 rien ne change : refus, le
-réglage se retire de la configuration) :
+**Le point 0 est récrit plus haut** : la branche principale d'abord ; `corr/union` seulement si cette équipe a fini.
 
-- un réglage dont **tous** les voisins lus, des deux côtés, ont exactement la liste du champion (même empreinte de table)
-  est **écarté du compte** : ni « tient », ni « ne tient pas », ni « incomplet », ni « invalide ». La ligne 7 le nomme
-  (« sans effet sur la zone scellée : … ») ;
-- la part des réglages qui tiennent se calcule sur les **autres** réglages, avec le même seuil : un réglage mort ne compte
-  jamais comme « tient », il ne peut donc pas couvrir un réglage fragile ;
-- « au moins deux voisins » se lit sur les voisins des réglages gardés ; si **tous** les réglages sont écartés, la ligne
-  est vraie et le dit (rien ne contredit la stabilité prouvée à la porte 8 ; les autres lignes jugent le reste) ;
-- copie d'un seul côté : règle D118 (point A) ; le lien avec le bot de l'étape 8 et ses voisins, refaits pendant
-  l'ouverture, reste exigé ; aucun seuil ne bouge.
+**Ce que la dernière passe a changé depuis la réunion provisoire que porte ta branche**, et qui touche ton travail (lis
+« Après la contre-vérification » de `rapports/etape1/corrections/derniere.md`, une fois la branche principale réunie) :
 
-Écris-le au plus simple (un paramètre de `stabilite.reglages_voisins` que seul `verdict_final.py` passe, la valeur par
-défaut gardant la règle des portes ; ou dans `verdict_final.py`, avant l'appel), sans changer un seul résultat des portes :
-les familles G et I le montrent.
+- le journal des essais a un **témoin** (`rapports/essais/temoin.json`, piège F49) : il ne peut que s'allonger. Un piège qui
+  remet ou récrit `rapports/essais/journal.jsonl` dans son bac à sable sans remettre le témoin obtient maintenant « journal
+  abîmé » (code 4) à l'ouverture suivante : c'est ce qui a fait rater F71, F73 et F74. Relis tes pièges du chemin du pire avec
+  cette règle ;
+- à l'étape 2, la ligne du témoin et celle du classement **ne s'excusent jamais ensemble** (D1) : ton chemin du pire à la porte 2
+  doit garder un classement complet (`table_long`, `score_long`, `verdict_long` pour chaque indice à historique long, aucun de
+  ces champs pour NETH25, SPN35 et CHINAH) ;
+- `VERDICT.md` doit porter la phrase **exacte** de la porte (« Étape N passée par « limite atteinte », lignes excusées : … »,
+  piège G40) : ton chemin jusqu'à la livraison l'emploie ;
+- `scelle.inscrire_verdict(empreinte_table, verdict, pieces, lignes_fausses, dossier)` : le dossier de l'épreuve est exigé, les
+  lignes vont de 1 à 10 ;
+- le rapport d'un tour jugé dit `essais` (un entier), un indice à historique long se juge sur le protocole long
+  (`boucle.refus_de_fenetre(periode, indice, racine, compare_a)`) ;
+- une relance de reproductibilité n'a plus ni réseau ni prise locale, et la machine a changé de noyau au redémarrage de
+  02:10 UTC : **relance la famille I** en entier sur le code réuni.
 
-Pièges (famille G, numéros libres à la suite des tiens), chacun raté sur le code d'avant :
-1. un réglage mort des deux côtés, les autres tiennent : ligne 7 vraie, réglage nommé, part calculée sans lui ;
-2. un réglage fragile (un voisin perdant) et trois réglages morts des deux côtés : ligne 7 **fausse** (0 sur 1). Une
-   écriture qui compterait les morts comme « tient » donnerait 3 sur 4 et passerait : montre que ce piège la rate ;
-3. tous les réglages morts des deux côtés : ligne vraie, et le texte le dit ;
-4. à une porte (2 à 8), la même fiche avec un réglage mort des deux côtés reste refusée (cite le piège existant qui le
-   montre, ou ajoute le cas).
-
-**C. Rapport.** Une section « Ajout D143 » dans `limite.md` : A et B, l'essai avant et après, les pièges. Si le temps ou la
-place te manque, fais A d'abord, et écris en tête du rapport « D143 (B) À FAIRE ». Dans ta réponse finale, dis aussi ce que
-le banc de l'étape 2 doit suivre de « ultime » (déjà noté : pour un réglage sans effet d'un seul côté, ne présenter que la
-valeur la plus éloignée de ce côté, sans déclarer `bornes` ; code 4 à l'ouverture d'un tour, rouvrir sans l'annonce).
+**Dans ta réponse finale**, dis toujours ce que le banc de l'étape 2 doit suivre (D124 : les deux lignes du rejeu ; le cas du
+champion perdant avec une « limite atteinte »), et où en est la réunion avec « union ».
