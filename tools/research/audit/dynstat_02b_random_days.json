@@ -1,0 +1,499 @@
+{
+ "n_draw": 500,
+ "real": {
+  "DESIGN": [
+   1.105554,
+   3.683492,
+   1427
+  ],
+  "VALID": [
+   1.533282,
+   4.565831,
+   899
+  ],
+  "ALL": [
+   1.250862,
+   4.024516,
+   2326
+  ]
+ },
+ "random": {
+  "day_same_year": {
+   "median_level_ratio": 1.349621,
+   "traded_days_with_a_different_pnl_pct": 67.484156,
+   "corr_daily_returns_with_real": 0.861324,
+   "DESIGN": {
+    "sharpe": {
+     "real": 1.105554,
+     "null_mean": 1.200836,
+     "null_sd": 0.144713,
+     "null_p5": 0.953163,
+     "null_med": 1.205139,
+     "null_p95": 1.43611,
+     "null_max": 1.610956,
+     "pctile": 24.6,
+     "p_one_sided": 0.754491,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 3.683492,
+     "null_mean": 3.613276,
+     "null_sd": 0.464166,
+     "null_p5": 2.815857,
+     "null_med": 3.60958,
+     "null_p95": 4.390859,
+     "null_max": 4.804105,
+     "pctile": 55.4,
+     "p_one_sided": 0.447106,
+     "n": 500
+    },
+    "trades_mean": 1423.814,
+    "trades_real": 1427
+   },
+   "VALID": {
+    "sharpe": {
+     "real": 1.533282,
+     "null_mean": 1.307315,
+     "null_sd": 0.208018,
+     "null_p5": 0.94632,
+     "null_med": 1.3212,
+     "null_p95": 1.653578,
+     "null_max": 1.812006,
+     "pctile": 86.0,
+     "p_one_sided": 0.141717,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.565831,
+     "null_mean": 4.322518,
+     "null_sd": 0.890672,
+     "null_p5": 2.934362,
+     "null_med": 4.272517,
+     "null_p95": 5.739909,
+     "null_max": 6.900059,
+     "pctile": 61.0,
+     "p_one_sided": 0.391218,
+     "n": 500
+    },
+    "trades_mean": 896.092,
+    "trades_real": 899
+   },
+   "ALL": {
+    "sharpe": {
+     "real": 1.250862,
+     "null_mean": 1.236786,
+     "null_sd": 0.114491,
+     "null_p5": 1.043218,
+     "null_med": 1.240275,
+     "null_p95": 1.416565,
+     "null_max": 1.636764,
+     "pctile": 53.6,
+     "p_one_sided": 0.46507,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.024516,
+     "null_mean": 3.883976,
+     "null_sd": 0.44237,
+     "null_p5": 3.131178,
+     "null_med": 3.884835,
+     "null_p95": 4.572427,
+     "null_max": 5.256946,
+     "pctile": 62.2,
+     "p_one_sided": 0.379242,
+     "n": 500
+    },
+    "trades_mean": 2319.906,
+    "trades_real": 2326
+   }
+  },
+  "shape_same_year": {
+   "median_level_ratio": 1.349154,
+   "traded_days_with_a_different_pnl_pct": 46.39725,
+   "corr_daily_returns_with_real": 0.950647,
+   "DESIGN": {
+    "sharpe": {
+     "real": 1.105554,
+     "null_mean": 1.167993,
+     "null_sd": 0.084887,
+     "null_p5": 1.031549,
+     "null_med": 1.165093,
+     "null_p95": 1.307969,
+     "null_max": 1.421652,
+     "pctile": 23.8,
+     "p_one_sided": 0.762475,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 3.683492,
+     "null_mean": 3.769027,
+     "null_sd": 0.272483,
+     "null_p5": 3.329885,
+     "null_med": 3.760148,
+     "null_p95": 4.220933,
+     "null_max": 4.502424,
+     "pctile": 37.8,
+     "p_one_sided": 0.622754,
+     "n": 500
+    },
+    "trades_mean": 1420.196,
+    "trades_real": 1427
+   },
+   "VALID": {
+    "sharpe": {
+     "real": 1.533282,
+     "null_mean": 1.330984,
+     "null_sd": 0.114053,
+     "null_p5": 1.141333,
+     "null_med": 1.330884,
+     "null_p95": 1.51618,
+     "null_max": 1.639193,
+     "pctile": 96.4,
+     "p_one_sided": 0.037924,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.565831,
+     "null_mean": 4.020229,
+     "null_sd": 0.511781,
+     "null_p5": 3.207987,
+     "null_med": 4.016087,
+     "null_p95": 4.908554,
+     "null_max": 5.537007,
+     "pctile": 87.0,
+     "p_one_sided": 0.131737,
+     "n": 500
+    },
+    "trades_mean": 895.894,
+    "trades_real": 899
+   },
+   "ALL": {
+    "sharpe": {
+     "real": 1.250862,
+     "null_mean": 1.22312,
+     "null_sd": 0.07065,
+     "null_p5": 1.107243,
+     "null_med": 1.221256,
+     "null_p95": 1.349431,
+     "null_max": 1.42915,
+     "pctile": 66.4,
+     "p_one_sided": 0.337325,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.024516,
+     "null_mean": 3.865368,
+     "null_sd": 0.264927,
+     "null_p5": 3.423543,
+     "null_med": 3.859047,
+     "null_p95": 4.337452,
+     "null_max": 4.687247,
+     "pctile": 75.6,
+     "p_one_sided": 0.245509,
+     "n": 500
+    },
+    "trades_mean": 2316.09,
+    "trades_real": 2326
+   }
+  },
+  "level_same_year": {
+   "median_level_ratio": 1.350833,
+   "traded_days_with_a_different_pnl_pct": 63.344269,
+   "corr_daily_returns_with_real": 0.865447,
+   "DESIGN": {
+    "sharpe": {
+     "real": 1.105554,
+     "null_mean": 1.175446,
+     "null_sd": 0.144565,
+     "null_p5": 0.9316,
+     "null_med": 1.186142,
+     "null_p95": 1.411652,
+     "null_max": 1.571242,
+     "pctile": 32.2,
+     "p_one_sided": 0.678643,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 3.683492,
+     "null_mean": 3.534464,
+     "null_sd": 0.451644,
+     "null_p5": 2.793878,
+     "null_med": 3.523175,
+     "null_p95": 4.256108,
+     "null_max": 5.086004,
+     "pctile": 63.2,
+     "p_one_sided": 0.369261,
+     "n": 500
+    },
+    "trades_mean": 1421.232,
+    "trades_real": 1427
+   },
+   "VALID": {
+    "sharpe": {
+     "real": 1.533282,
+     "null_mean": 1.357603,
+     "null_sd": 0.198942,
+     "null_p5": 1.025259,
+     "null_med": 1.361211,
+     "null_p95": 1.679779,
+     "null_max": 1.949113,
+     "pctile": 79.4,
+     "p_one_sided": 0.207585,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.565831,
+     "null_mean": 4.273418,
+     "null_sd": 0.866704,
+     "null_p5": 2.789567,
+     "null_med": 4.314251,
+     "null_p95": 5.711566,
+     "null_max": 6.751161,
+     "pctile": 62.2,
+     "p_one_sided": 0.379242,
+     "n": 500
+    },
+    "trades_mean": 897.044,
+    "trades_real": 899
+   },
+   "ALL": {
+    "sharpe": {
+     "real": 1.250862,
+     "null_mean": 1.238271,
+     "null_sd": 0.113887,
+     "null_p5": 1.052534,
+     "null_med": 1.237867,
+     "null_p95": 1.42232,
+     "null_max": 1.555176,
+     "pctile": 54.2,
+     "p_one_sided": 0.459082,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.024516,
+     "null_mean": 3.817361,
+     "null_sd": 0.417903,
+     "null_p5": 3.115592,
+     "null_med": 3.805678,
+     "null_p95": 4.511267,
+     "null_max": 4.932065,
+     "pctile": 68.2,
+     "p_one_sided": 0.319361,
+     "n": 500
+    },
+    "trades_mean": 2318.276,
+    "trades_real": 2326
+   }
+  },
+  "day_any_year": {
+   "median_level_ratio": 1.526071,
+   "traded_days_with_a_different_pnl_pct": 72.808855,
+   "corr_daily_returns_with_real": 0.812098,
+   "DESIGN": {
+    "sharpe": {
+     "real": 1.105554,
+     "null_mean": 1.155177,
+     "null_sd": 0.173761,
+     "null_p5": 0.868622,
+     "null_med": 1.159518,
+     "null_p95": 1.434317,
+     "null_max": 1.66854,
+     "pctile": 36.6,
+     "p_one_sided": 0.634731,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 3.683492,
+     "null_mean": 3.782335,
+     "null_sd": 0.609948,
+     "null_p5": 2.800125,
+     "null_med": 3.795165,
+     "null_p95": 4.808509,
+     "null_max": 5.560061,
+     "pctile": 42.4,
+     "p_one_sided": 0.576846,
+     "n": 500
+    },
+    "trades_mean": 1234.876,
+    "trades_real": 1427
+   },
+   "VALID": {
+    "sharpe": {
+     "real": 1.533282,
+     "null_mean": 1.335831,
+     "null_sd": 0.201925,
+     "null_p5": 1.01823,
+     "null_med": 1.345434,
+     "null_p95": 1.671458,
+     "null_max": 1.957206,
+     "pctile": 83.8,
+     "p_one_sided": 0.163673,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.565831,
+     "null_mean": 3.790231,
+     "null_sd": 0.789519,
+     "null_p5": 2.453607,
+     "null_med": 3.839145,
+     "null_p95": 5.101837,
+     "null_max": 6.345102,
+     "pctile": 83.6,
+     "p_one_sided": 0.165669,
+     "n": 500
+    },
+    "trades_mean": 1097.034,
+    "trades_real": 899
+   },
+   "ALL": {
+    "sharpe": {
+     "real": 1.250862,
+     "null_mean": 1.225306,
+     "null_sd": 0.134936,
+     "null_p5": 1.015316,
+     "null_med": 1.218498,
+     "null_p95": 1.451358,
+     "null_max": 1.62303,
+     "pctile": 57.4,
+     "p_one_sided": 0.427146,
+     "n": 500
+    },
+    "avg_bp": {
+     "real": 4.024516,
+     "null_mean": 3.78327,
+     "null_sd": 0.492469,
+     "null_p5": 2.973954,
+     "null_med": 3.776754,
+     "null_p95": 4.56106,
+     "null_max": 5.379775,
+     "pctile": 67.4,
+     "p_one_sided": 0.327345,
+     "n": 500
+    },
+    "trades_mean": 2331.91,
+    "trades_real": 2326
+   }
+  }
+ },
+ "deterministic": {
+  "flat (own level, no time shape)": {
+   "DESIGN": [
+    1.004556,
+    3.729711,
+    1295
+   ],
+   "VALID": [
+    1.574607,
+    5.255875,
+    815
+   ],
+   "ALL": [
+    1.194592,
+    4.319201,
+    2110
+   ]
+  },
+  "sqrt(t) shape, own level": {
+   "DESIGN": [
+    1.291377,
+    4.135588,
+    1476
+   ],
+   "VALID": [
+    1.064916,
+    2.928555,
+    931
+   ],
+   "ALL": [
+    1.211168,
+    3.668721,
+    2407
+   ]
+  },
+  "average shape, own level": {
+   "DESIGN": [
+    1.164706,
+    3.773053,
+    1388
+   ],
+   "VALID": [
+    1.405149,
+    4.274465,
+    867
+   ],
+   "ALL": [
+    1.245224,
+    3.965835,
+    2255
+   ]
+  },
+  "zero width (bands = open / previous close)": {
+   "DESIGN": [
+    0.273474,
+    0.731486,
+    3367
+   ],
+   "VALID": [
+    1.374847,
+    2.629589,
+    2009
+   ],
+   "ALL": [
+    0.677626,
+    1.440803,
+    5376
+   ]
+  },
+  "half width (0.5 x sigma)": {
+   "DESIGN": [
+    1.126274,
+    2.86055,
+    2232
+   ],
+   "VALID": [
+    1.790127,
+    3.920207,
+    1392
+   ],
+   "ALL": [
+    1.3637,
+    3.26757,
+    3624
+   ]
+  },
+  "double width (2 x sigma)": {
+   "DESIGN": [
+    0.835027,
+    3.171334,
+    592
+   ],
+   "VALID": [
+    0.111735,
+    -2.793405,
+    343
+   ],
+   "ALL": [
+    0.590027,
+    0.9832,
+    935
+   ]
+  },
+  "triple width (3 x sigma)": {
+   "DESIGN": [
+    0.646488,
+    5.365012,
+    226
+   ],
+   "VALID": [
+    0.266195,
+    -2.812947,
+    88
+   ],
+   "ALL": [
+    0.523447,
+    3.0731,
+    314
+   ]
+  }
+ }
+}

@@ -1,0 +1,49 @@
+=== hand-built scenarios (tie rules, exit before entry) ===
+T1  flat, c == UB, c > A at 10:00 -> no entry (strict >)
+    levels  10:00: c=100.0 UB=100.0 A=98.11111111111111; 10:30: c=100.0 UB=100.0 A=99.05555555555557; 11:00: c=100.0 UB=100.0 A=99.37037037037038
+    engine  (no trade)
+    refer.  (no trade)
+    engine == reference: True; both as expected: True
+T1b control: c = UB + 0.01 -> long at 10:00
+    levels  10:00: c=100.01 UB=100.0 A=98.11133333333333; 10:30: c=100.01 UB=100.0 A=99.06066666666678; 11:00: c=100.01 UB=100.0 A=99.37711111111126
+    engine  L 10:00->15:59 100.510->100.010 (-49.7bp)
+    refer.  L 10:00->15:59 100.510->100.010 (-49.7bp)
+    engine == reference: True; both as expected: True
+T3  flat, c > UB, c == A at 10:00 -> no entry (strict >)
+    levels  10:00: c=101.0 UB=100.0 A=101.0; 10:30: c=101.0 UB=100.0 A=101.0; 11:00: c=101.0 UB=100.0 A=101.0
+    engine  (no trade)
+    refer.  (no trade)
+    engine == reference: True; both as expected: True
+T2  long, c == UB, c > A at 10:30 -> hold (strict <), exit at 11:00
+    levels  10:00: c=101.0 UB=100.0 A=100.02222222222221; 10:30: c=100.0 UB=100.0 A=95.12222222222222; 11:00: c=99.99 UB=100.0 A=96.74807407407407
+    engine  L 10:00->11:00 90.500->99.990 (+1048.6bp)
+    refer.  L 10:00->11:00 90.500->99.990 (+1048.6bp)
+    engine == reference: True; both as expected: True
+T4  long, c > UB, c == A at 10:30 -> hold (strict <); at 11:00 c < LB: exit and short
+    levels  10:00: c=103.0 UB=100.0 A=100.06666666666666; 10:30: c=101.0 UB=100.0 A=101.0; 11:00: c=99.0 UB=100.0 A=100.98518518518517
+    engine  L 10:00->11:00 102.500->99.000 (-341.5bp); S 11:00->15:59 99.000->99.500 (-50.5bp)
+    refer.  L 10:00->11:00 102.500->99.000 (-341.5bp); S 11:00->15:59 99.000->99.500 (-50.5bp)
+    engine == reference: True; both as expected: True
+T5  long, then c < LB and c < A at 10:30 -> long closed and short opened at 10:30
+    levels  10:00: c=101.0 UB=100.0 A=100.02222222222221; 10:30: c=95.0 UB=100.0 A=97.5111111111111; 11:00: c=95.0 UB=100.0 A=96.67407407407407
+    engine  L 10:00->10:30 95.500->95.000 (-52.4bp); S 10:30->15:59 95.000->95.500 (-52.6bp)
+    refer.  L 10:00->10:30 95.500->95.000 (-52.4bp); S 10:30->15:59 95.000->95.500 (-52.6bp)
+    engine == reference: True; both as expected: True
+all scenarios: engine == reference: True   [0.6s]
+
+=== random data sets with holes: 12 data sets ===
+valid sessions 2620, reference trades 2061, engine trades 2061, exact matches 2061, days that differ 0
+cases exercised: sessions opening at 09:31 190, sessions rejected (late start) 115, early-close sessions 35 (trades on them 15), exits on the last bar of a truncated day 233, flat-time exits on a later bar 6, decisions on a close older than M-1 2898, decisions lost (bar M missing) 3539, max |daily return difference| 2.64e-16   [17.5s]
+
+=== random data sets around the early closes (10 Oct .. 31 Dec): 72 data sets ===
+valid sessions 3963, reference trades 2605, engine trades 2605, exact matches 2605, days that differ 0
+cases exercised: sessions opening at 09:31 290, sessions rejected (late start) 144, early-close sessions 114 (trades on them 56), exits on the last bar of a truncated day 649, flat-time exits on a later bar 18, decisions on a close older than M-1 3818, decisions lost (bar M missing) 4531, max |daily return difference| 8.33e-17   [27.3s]
+
+=== power check: days that differ from the engine when one switch is put back to the literal reading ===
+   first_bar_max        {'general': 140, 'early season': 220}
+   sigma_early_cutoff   {'general': 1, 'early season': 11}
+   pc_from_valid_only   {'general': 13, 'early season': 11}
+   missing_band         {'general': 6, 'early season': 6}
+   flat_missing         {'general': 3, 'early season': 1}
+   sigma_min_sessions   {'general': 9, 'early season': 57}
+total 73.9s

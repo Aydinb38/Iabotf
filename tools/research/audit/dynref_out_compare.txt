@@ -1,0 +1,471 @@
+
+====================================================================================================
+1. blind version (written before the engine was read) versus the SPEC configuration
+====================================================================================================
+blind: 2322 trades, sum 0.6499867174 | SPEC: 2322 trades, sum 0.6499867174 | identical trade lists: True
+
+====================================================================================================
+2. calendar: independent derivation versus oprlib.us_holidays / us_early_closes
+====================================================================================================
+2012-2023: holidays reference 112 engine 112 only-ref [] only-engine []
+2012-2023: early closes reference 26 engine 26 only-ref [] only-engine []
+2024-2030: holidays reference 70 engine 70 only-ref [] only-engine []
+2024-2030: early closes reference 17 engine 17 only-ref [] only-engine []
+weekday sessions 2013-2023, neither holiday nor early close, whose last bar is before 15:00: 6
+   2013-08-09 Fri first bar 09:30 last bar 10:42 bars 73
+   2013-09-27 Fri first bar 09:30 last bar 11:09 bars 100
+   2013-09-30 Mon first bar 09:36 last bar 12:55 bars 120
+   2013-10-03 Thu first bar 09:49 last bar 12:38 bars 94
+   2014-12-31 Wed first bar 09:30 last bar 14:00 bars 271
+   2015-12-31 Thu first bar 09:30 last bar 13:00 bars 211
+listed holidays 2013-2023 that have session bars in the file: 65; of which the feed goes on after 13:00: [('2015-02-16', '15:59', 316)]
+listed early closes 2013-2023 present in the file: 23; latest last bar 13:15 (a full session would end at 15:59)
+engine flatcap versus reference calendar on the 3455 days of the file: 0 differences []
+
+====================================================================================================
+3. sessions and levels
+====================================================================================================
+engine valid sessions (Session.ok): 2914 | reference SPEC: 2913 | reference ENGINE_LIKE: 2914 | cash sessions with bars: 2938
+  engine-only versus SPEC : [datetime.date(2013, 10, 2)]
+  SPEC-only versus engine : []
+  engine versus ENGINE_LIKE: identical = True
+cash sessions without a 09:30 bar: 25
+   2012-01-19 Thu first bar 11:15 last bar 15:59 bars 285  -> engine: not valid
+   2012-04-19 Thu first bar 09:47 last bar 15:59 bars 373  -> engine: not valid
+   2012-07-03 Tue first bar 09:37 last bar 13:00 bars 204  -> engine: not valid
+   2012-07-06 Fri first bar 12:49 last bar 15:59 bars 191  -> engine: not valid
+   2012-07-10 Tue first bar 09:37 last bar 15:59 bars 383  -> engine: not valid
+   2013-05-22 Wed first bar 11:00 last bar 15:59 bars 300  -> engine: not valid
+   2013-06-03 Mon first bar 11:20 last bar 15:59 bars 277  -> engine: not valid
+   2013-09-30 Mon first bar 09:36 last bar 12:55 bars 120  -> engine: not valid
+   2013-10-01 Tue first bar 09:32 last bar 15:59 bars 311  -> engine: not valid
+   2013-10-02 Wed first bar 09:31 last bar 15:59 bars 299  -> engine: valid (O = open of 09:31)
+   2013-10-03 Thu first bar 09:49 last bar 12:38 bars 94  -> engine: not valid
+   2013-10-07 Mon first bar 09:43 last bar 15:59 bars 334  -> engine: not valid
+   2013-10-17 Thu first bar 10:30 last bar 15:59 bars 315  -> engine: not valid
+   2013-10-18 Fri first bar 12:19 last bar 15:59 bars 206  -> engine: not valid
+   2013-10-21 Mon first bar 09:33 last bar 15:59 bars 372  -> engine: not valid
+   2013-10-22 Tue first bar 11:31 last bar 15:59 bars 254  -> engine: not valid
+   2013-10-23 Wed first bar 12:43 last bar 15:59 bars 182  -> engine: not valid
+   2014-01-22 Wed first bar 09:41 last bar 15:59 bars 359  -> engine: not valid
+   2014-01-27 Mon first bar 12:36 last bar 15:59 bars 183  -> engine: not valid
+   2015-05-06 Wed first bar 09:44 last bar 15:59 bars 376  -> engine: not valid
+   2017-01-30 Mon first bar 10:00 last bar 15:59 bars 185  -> engine: not valid
+   2018-02-14 Wed first bar 09:35 last bar 15:59 bars 374  -> engine: not valid
+   2020-03-09 Mon first bar 09:35 last bar 15:59 bars 372  -> engine: not valid
+   2020-03-16 Mon first bar 09:46 last bar 15:59 bars 374  -> engine: not valid
+   2023-11-29 Wed first bar 09:35 last bar 15:59 bars 382  -> engine: not valid
+valid engine sessions 2013-2023 whose previous close (S.prev_close) is NOT the close of the previous cash session:
+   2013-05-23: engine PC 2737.040 = close of 2013-02-22; previous cash session 2013-05-22 [11:00-15:59, 300 bars] closed at 2998.587; error -8.72% = 41.2 x sigma(09:59)
+   2013-06-04: engine PC 2984.509 = close of 2013-05-31; previous cash session 2013-06-03 [11:20-15:59, 277 bars] closed at 2989.036; error -0.15% = 0.7 x sigma(09:59)
+   2013-10-02: engine PC 3224.215 = close of 2013-09-27; previous cash session 2013-10-01 [09:32-15:59, 311 bars] closed at 3248.862; error -0.76% = 3.9 x sigma(09:59)
+   2013-10-04: engine PC 3251.887 = close of 2013-10-02; previous cash session 2013-10-03 [09:49-12:38, 94 bars] closed at 3206.246; error +1.42% = 7.1 x sigma(09:59)
+   2013-10-08: engine PC 3242.568 = close of 2013-10-04; previous cash session 2013-10-07 [09:43-15:59, 334 bars] closed at 3215.259; error +0.85% = 3.7 x sigma(09:59)
+   2013-10-28: engine PC 3245.230 = close of 2013-10-15; previous cash session 2013-10-23 [12:43-15:59, 182 bars] closed at 3338.882; error -2.80% = 9.1 x sigma(09:59)
+   2014-01-23: engine PC 3614.599 = close of 2014-01-21; previous cash session 2014-01-22 [09:41-15:59, 359 bars] closed at 3626.168; error -0.32% = 1.9 x sigma(09:59)
+   2014-01-28: engine PC 3542.158 = close of 2014-01-24; previous cash session 2014-01-27 [12:36-15:59, 183 bars] closed at 3509.463; error +0.93% = 5.2 x sigma(09:59)
+   2015-05-07: engine PC 4409.281 = close of 2015-05-05; previous cash session 2015-05-06 [09:44-15:59, 376 bars] closed at 4380.004; error +0.67% = 2.3 x sigma(09:59)
+   2017-01-31: engine PC 5165.672 = close of 2017-01-27; previous cash session 2017-01-30 [10:00-15:59, 185 bars] closed at 5127.853; error +0.74% = 5.5 x sigma(09:59)
+   2018-02-15: engine PC 6552.970 = close of 2018-02-13; previous cash session 2018-02-14 [09:35-15:59, 374 bars] closed at 6676.459; error -1.85% = 4.6 x sigma(09:59)
+   2020-03-10: engine PC 8529.320 = close of 2020-03-06; previous cash session 2020-03-09 [09:35-15:59, 372 bars] closed at 7938.160; error +7.45% = 14.4 x sigma(09:59)
+   2020-03-17: engine PC 7948.450 = close of 2020-03-13; previous cash session 2020-03-16 [09:46-15:59, 374 bars] closed at 6948.790; error +14.39% = 21.2 x sigma(09:59)
+   2023-11-30: engine PC 16007.139 = close of 2023-11-28; previous cash session 2023-11-29 [09:35-15:59, 382 bars] closed at 15987.449; error +0.12% = 0.7 x sigma(09:59)
+   -> 14 sessions
+data hole: cash sessions around it ['2013-02-21', '2013-02-22', '2013-05-22', '2013-05-23', '2013-05-28']
+   exposure (literal / engine-like) of the sessions that follow: [('2013-05-23', 0.75, 2.14), ('2013-05-28', 0.75, 0.77), ('2013-05-29', 0.75, 0.77), ('2013-05-30', 0.75, 0.77), ('2013-05-31', 0.75, 0.77), ('2013-06-04', 0.75, 0.76), ('2013-06-05', 0.74, 0.76), ('2013-06-06', 0.73, 0.75), ('2013-06-07', 0.73, 0.75), ('2013-06-10', 0.73, 0.75), ('2013-06-11', 0.75, 0.75), ('2013-06-12', 0.75, 0.74), ('2013-06-13', 0.74, 0.75), ('2013-06-14', 2.31, 0.76), ('2013-06-17', 2.28, 0.75), ('2013-06-18', 2.23, 2.19), ('2013-06-19', 2.17, 2.16)]
+   sigma window of 2013-05-23: 2013-02-04 .. 2013-02-22; of 2013-06-13: 2013-02-21 .. 2013-06-12
+engine versus reference ENGINE_LIKE: max|O diff| 0  max|PC diff| 0  max|sigma diff| 0  max relative band diff 0 at None over 1035925 bars
+engine versus reference SPEC       : max|O diff| 0  max|PC diff| 1e+03  max|sigma diff| 0.000627  max relative band diff 0.106 at (datetime.date(2020, 3, 17), 697) over 1035626 bars
+
+====================================================================================================
+4. trade by trade (date, direction, entry minute, exit minute, entry price, exit price; tolerance 1e-9)
+====================================================================================================
+reference SPEC         vs engine: reference trades 2322, engine trades 2326, exact matches 2317 (99.78% of reference, 99.61% of engine), same entry/other exit 0, same times/other price 0, reference only 5, engine only 9, days that differ 9
+reference ENGINE_LIKE  vs engine: reference trades 2326, engine trades 2326, exact matches 2326 (100.00% of reference, 100.00% of engine), same entry/other exit 0, same times/other price 0, reference only 0, engine only 0, days that differ 0
+largest price difference between engine and ENGINE_LIKE fills: 0
+engine exit reasons: {'rule': 1540, 'flat time': 781, 'last bar of the day': 5}
+reference SPEC exits: {'rule': 1537, 'flat': 780, 'last_close': 5}
+
+====================================================================================================
+5. attribution of each mismatching day (reference SPEC versus engine)
+====================================================================================================
+all 5 trade switches flipped: days that differ from the engine = 0
+2013-05-23 Thu: reconciled by ['pc_from_valid_only']  engine -32.7bp, reference +0.0bp, engine - reference -32.7bp
+      REF: (no trade)
+      ENG: L 10:30->13:30 2993.063->2986.243 (-22.8bp); L 14:00->15:59 2994.142->2991.172 (-9.9bp)
+2013-06-04 Tue: reconciled by ['pc_from_valid_only']  engine -40.9bp, reference -25.1bp, engine - reference -15.8bp
+      REF: L 10:00->11:00 3003.937->2995.387 (-28.5bp); S 13:30->15:59 2976.735->2975.745 (+3.3bp)
+      ENG: L 10:00->11:00 3003.937->2995.387 (-28.5bp); S 14:00->15:59 2972.037->2975.745 (-12.5bp)
+2013-10-02 Wed: reconciled by ['first_bar_max + pc_from_valid_only']  engine +25.1bp, reference +0.0bp, engine - reference +25.1bp
+      REF: (no trade)
+      ENG: L 11:30->15:59 3244.833->3252.969 (+25.1bp)
+2013-10-04 Fri: reconciled by ['first_bar_max + pc_from_valid_only']  engine +0.0bp, reference +39.7bp, engine - reference -39.7bp
+      REF: L 10:30->11:00 3230.104->3228.196 (-5.9bp); L 11:30->15:59 3227.832->3242.568 (+45.7bp)
+      ENG: (no trade)
+2013-12-13 Fri: reconciled by ['sigma_early_cutoff']  engine -34.3bp, reference +0.0bp, engine - reference -34.3bp
+      REF: (no trade)
+      ENG: S 14:30->15:30 3451.798->3463.654 (-34.3bp)
+2015-05-07 Thu: reconciled by ['pc_from_valid_only']  engine +0.0bp, reference +9.5bp, engine - reference -9.5bp
+      REF: L 11:00->15:30 4396.196->4400.394 (+9.5bp)
+      ENG: (no trade)
+2020-03-10 Tue: reconciled by ['pc_from_valid_only']  engine -219.6bp, reference +0.0bp, engine - reference -219.6bp
+      REF: (no trade)
+      ENG: S 11:00->13:30 8089.890->8124.660 (-43.0bp); S 14:00->15:00 8058.810->8201.120 (-176.6bp)
+2020-03-17 Tue: reconciled by ['pc_from_valid_only']  engine -241.8bp, reference +115.1bp, engine - reference -357.0bp
+      REF: L 11:30->15:59 7335.850->7420.300 (+115.1bp)
+      ENG: S 10:00->10:30 6988.770->7157.790 (-241.8bp)
+2020-12-16 Wed: reconciled by ['sigma_early_cutoff']  engine -14.7bp, reference +0.0bp, engine - reference -14.7bp
+      REF: (no trade)
+      ENG: L 15:30->15:59 12689.791->12671.099 (-14.7bp)
+
+per class (switch): days, trades and return attributed
+  pc_from_valid_only                            days 5 (2013-05-23, 2013-06-04, 2015-05-07, 2020-03-10, 2020-03-17): engine 7 trades -535.1bp, reference 4 trades +99.5bp, difference -634.6bp
+  first_bar_max + pc_from_valid_only            days 2 (2013-10-02, 2013-10-04): engine 1 trades +25.1bp, reference 2 trades +39.7bp, difference -14.7bp
+  sigma_early_cutoff                            days 2 (2013-12-13, 2020-12-16): engine 2 trades -49.1bp, reference 0 trades +0.0bp, difference -49.1bp
+
+====================================================================================================
+6. summary statistics and the effect of each switch (recorded spreads)
+====================================================================================================
+engine (oprdyn.run_dyn)                        n=2326 mean=+2.4942bp sum=+0.58015 | DESIGN n=1427 mean=+1.5388bp sum=+0.21959 | VALID n=899 mean=+4.0107bp sum=+0.36056
+reference ENGINE_LIKE                          n=2326 mean=+2.4942bp sum=+0.58015 | DESIGN n=1427 mean=+1.5388bp sum=+0.21959 | VALID n=899 mean=+4.0107bp sum=+0.36056
+reference SPEC (literal)                       n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969
+single switch flipped from SPEC towards the engine:
+  S1 first-bar rule (09:31 accepted as session   n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 0
+  S2 sigma window: early-close days frozen aft   n=2324 mean=+2.7757bp sum=+0.64508 | DESIGN n=1427 mean=+1.5898bp sum=+0.22686 | VALID n=897 mean=+4.6624bp sum=+0.41822 | days changed vs SPEC 2
+  S3 PC taken from the previous VALID session    n=2324 mean=+2.5100bp sum=+0.58333 | DESIGN n=1426 mean=+1.5519bp sum=+0.22130 | VALID n=898 mean=+4.0316bp sum=+0.36204 | days changed vs SPEC 6
+  S4 missing bar M-1: band of the last existin   n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 0
+  S5 missing flat bar on an early close          n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 0
+  S6 sigma with 10..13 sessions                  n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 0
+single switch put back to the literal reading, starting from the engine:
+  S1 first-bar rule (09:31 accepted as session   n=2326 mean=+2.4868bp sum=+0.57843 | DESIGN n=1427 mean=+1.5267bp sum=+0.21786 | VALID n=899 mean=+4.0107bp sum=+0.36056 | days changed vs engine 2: ['2013-10-02', '2013-10-04']
+  S2 sigma window: early-close days frozen aft   n=2324 mean=+2.5175bp sum=+0.58506 | DESIGN n=1426 mean=+1.5640bp sum=+0.22302 | VALID n=898 mean=+4.0316bp sum=+0.36204 | days changed vs engine 2: ['2013-12-13', '2020-12-16']
+  S3 PC taken from the previous VALID session    n=2324 mean=+2.7757bp sum=+0.64508 | DESIGN n=1427 mean=+1.5898bp sum=+0.22686 | VALID n=897 mean=+4.6624bp sum=+0.41822 | days changed vs engine 7: ['2013-05-23', '2013-06-04', '2013-10-02', '2013-10-04', '2015-05-07', '2020-03-10', '2020-03-17']
+  S4 missing bar M-1: band of the last existin   n=2326 mean=+2.4942bp sum=+0.58015 | DESIGN n=1427 mean=+1.5388bp sum=+0.21959 | VALID n=899 mean=+4.0107bp sum=+0.36056 | days changed vs engine 0: []
+  S5 missing flat bar on an early close          n=2326 mean=+2.4942bp sum=+0.58015 | DESIGN n=1427 mean=+1.5388bp sum=+0.21959 | VALID n=899 mean=+4.0107bp sum=+0.36056 | days changed vs engine 0: []
+
+per year: trades and sum of the trade returns
+  year  eng n    eng sum like n   like sum spec n   spec sum   eng-spec
+  2013    145   -0.07288    145   -0.07288    143   -0.06313   -0.00975
+  2014    214   +0.01598    214   +0.01598    214   +0.01598   +0.00000
+  2015    218   -0.00938    218   -0.00938    219   -0.00843   -0.00095
+  2016    223   -0.03408    223   -0.03408    223   -0.03408   +0.00000
+  2017    202   +0.02916    202   +0.02916    202   +0.02916   +0.00000
+  2018    225   +0.28297    225   +0.28297    225   +0.28297   +0.00000
+  2019    200   +0.00782    200   +0.00782    200   +0.00782   +0.00000
+  2020    221   -0.03955    221   -0.03955    218   +0.01957   -0.05913
+  2021    218   +0.10812    218   +0.10812    218   +0.10812   +0.00000
+  2022    256   +0.15417    256   +0.15417    256   +0.15417   +0.00000
+  2023    204   +0.13783    204   +0.13783    204   +0.13783   +0.00000
+   all   2326   +0.58015   2326   +0.58015   2322   +0.64999   -0.06983
+
+daily returns engine vs reference ENGINE_LIKE: same 2681 days = True, max |daily return diff| 5.27e-16, max |exposure diff| 9.86e-14
+  ENGINE_LIKE  2013-2023         days 2681 mean exposure 2.179 Sharpe reference 0.676 | engine perf(): 0.68 over 2681 days
+  ENGINE_LIKE  DESIGN 2013-2019  days 1678 mean exposure 2.494 Sharpe reference 0.311 | engine perf(): 0.31 over 1678 days
+  ENGINE_LIKE  VALID 2020-2023   days 1003 mean exposure 1.650 Sharpe reference 1.385 | engine perf(): 1.39 over 1003 days
+  SPEC         2013-2023         days 2680 mean exposure 2.185 Sharpe reference 0.722 | engine perf(): 0.68 over 2681 days
+  SPEC         DESIGN 2013-2019  days 1677 mean exposure 2.504 Sharpe reference 0.336 | engine perf(): 0.31 over 1678 days
+  SPEC         VALID 2020-2023   days 1003 mean exposure 1.652 Sharpe reference 1.473 | engine perf(): 1.39 over 1003 days
+
+====================================================================================================
+7. decision trace of every mismatching day
+====================================================================================================
+
+--- 2013-05-23 Thu  bars 390  first bar 09:30  missing []
+    reconciled by: ['pc_from_valid_only']
+    SPEC       : O 2972.943  PC 2998.587 (close of 2013-05-22)  sigma window 2013-02-04..2013-02-22  early closes in window []
+        10:00 dec.bar 09:59 c 2970.325 UB 3004.942 LB 2966.642 A 2973.555 pos +0 
+        10:30 dec.bar 10:29 c 2990.990 UB 3005.642 LB 2965.948 A 2978.602 pos +0 
+        11:00 dec.bar 10:59 c 2981.967 UB 3007.292 LB 2964.312 A 2981.248 pos +0 
+        11:30 dec.bar 11:29 c 2989.981 UB 3008.224 LB 2963.389 A 2983.778 pos +0 
+        12:00 dec.bar 11:59 c 2992.867 UB 3010.020 LB 2961.607 A 2985.450 pos +0 
+        12:30 dec.bar 12:29 c 2993.393 UB 3009.762 LB 2961.863 A 2987.218 pos +0 
+        13:00 dec.bar 12:59 c 2993.380 UB 3010.101 LB 2961.527 A 2987.899 pos +0 
+        13:30 dec.bar 13:29 c 2986.282 UB 3010.626 LB 2961.007 A 2988.285 pos +0 
+        14:00 dec.bar 13:59 c 2992.343 UB 3011.003 LB 2960.633 A 2988.112 pos +0 
+        14:30 dec.bar 14:29 c 2993.542 UB 3012.634 LB 2959.016 A 2988.716 pos +0 
+        15:00 dec.bar 14:59 c 2997.885 UB 3012.601 LB 2959.049 A 2989.410 pos +0 
+        15:30 dec.bar 15:29 c 2993.045 UB 3012.339 LB 2959.308 A 2989.869 pos +0 
+    ENGINE_LIKE: O 2972.943  PC 2737.040 (close of 2013-02-22)  sigma window 2013-02-04..2013-02-22  early closes in window []
+        10:00 dec.bar 09:59 c 2970.325 UB 2979.244 LB 2731.239 A 2973.555 pos +0 
+        10:30 dec.bar 10:29 c 2990.990 UB 2979.938 LB 2730.600 A 2978.602 pos +0 c>UB & c>A
+        11:00 dec.bar 10:59 c 2981.967 UB 2981.574 LB 2729.094 A 2981.248 pos +1 c>UB & c>A
+        11:30 dec.bar 11:29 c 2989.981 UB 2982.497 LB 2728.244 A 2983.778 pos +1 c>UB & c>A
+        12:00 dec.bar 11:59 c 2992.867 UB 2984.279 LB 2726.604 A 2985.450 pos +1 c>UB & c>A
+        12:30 dec.bar 12:29 c 2993.393 UB 2984.023 LB 2726.839 A 2987.218 pos +1 c>UB & c>A
+        13:00 dec.bar 12:59 c 2993.380 UB 2984.359 LB 2726.530 A 2987.899 pos +1 c>UB & c>A
+        13:30 dec.bar 13:29 c 2986.282 UB 2984.879 LB 2726.052 A 2988.285 pos +1 
+        14:00 dec.bar 13:59 c 2992.343 UB 2985.253 LB 2725.707 A 2988.112 pos +0 c>UB & c>A
+        14:30 dec.bar 14:29 c 2993.542 UB 2986.870 LB 2724.218 A 2988.716 pos +1 c>UB & c>A
+        15:00 dec.bar 14:59 c 2997.885 UB 2986.837 LB 2724.248 A 2989.410 pos +1 c>UB & c>A
+        15:30 dec.bar 15:29 c 2993.045 UB 2986.578 LB 2724.487 A 2989.869 pos +1 c>UB & c>A
+    REF SPEC trades: (no trade)
+    ENGINE trades  : L 10:30->13:30 2993.063->2986.243 (-22.8bp); L 14:00->15:59 2994.142->2991.172 (-9.9bp)
+
+--- 2013-06-04 Tue  bars 390  first bar 09:30  missing []
+    reconciled by: ['pc_from_valid_only']
+    SPEC       : O 2993.998  PC 2989.036 (close of 2013-06-03)  sigma window 2013-02-11..2013-05-31  early closes in window []
+        10:00 dec.bar 09:59 c 3001.223 UB 3000.403 LB 2982.642 A 2997.537 pos +0 c>UB & c>A
+        10:30 dec.bar 10:29 c 3002.582 UB 3001.492 LB 2981.555 A 2998.410 pos +1 c>UB & c>A
+        11:00 dec.bar 10:59 c 2995.307 UB 3001.636 LB 2981.411 A 2999.973 pos +1 
+        11:30 dec.bar 11:29 c 2997.493 UB 3002.555 LB 2980.494 A 2998.660 pos +0 
+        12:00 dec.bar 11:59 c 2998.712 UB 3003.413 LB 2979.636 A 2998.597 pos +0 
+        12:30 dec.bar 12:29 c 2985.451 UB 3003.911 LB 2979.140 A 2997.288 pos +0 
+        13:00 dec.bar 12:59 c 2988.420 UB 3004.778 LB 2978.274 A 2995.766 pos +0 
+        13:30 dec.bar 13:29 c 2976.839 UB 3004.780 LB 2978.272 A 2994.654 pos +0 c<LB & c<A
+        14:00 dec.bar 13:59 c 2972.006 UB 3005.798 LB 2977.256 A 2992.274 pos -1 c<LB & c<A
+        14:30 dec.bar 14:29 c 2966.892 UB 3006.603 LB 2976.452 A 2989.607 pos -1 c<LB & c<A
+        15:00 dec.bar 14:59 c 2969.369 UB 3006.789 LB 2976.266 A 2987.821 pos -1 c<LB & c<A
+        15:30 dec.bar 15:29 c 2969.052 UB 3006.166 LB 2976.888 A 2986.213 pos -1 c<LB & c<A
+    ENGINE_LIKE: O 2993.998  PC 2984.509 (close of 2013-05-31)  sigma window 2013-02-11..2013-05-31  early closes in window []
+        10:00 dec.bar 09:59 c 3001.223 UB 3000.403 LB 2978.124 A 2997.537 pos +0 c>UB & c>A
+        10:30 dec.bar 10:29 c 3002.582 UB 3001.492 LB 2977.039 A 2998.410 pos +1 c>UB & c>A
+        11:00 dec.bar 10:59 c 2995.307 UB 3001.636 LB 2976.895 A 2999.973 pos +1 
+        11:30 dec.bar 11:29 c 2997.493 UB 3002.555 LB 2975.980 A 2998.660 pos +0 
+        12:00 dec.bar 11:59 c 2998.712 UB 3003.413 LB 2975.123 A 2998.597 pos +0 
+        12:30 dec.bar 12:29 c 2985.451 UB 3003.911 LB 2974.628 A 2997.288 pos +0 
+        13:00 dec.bar 12:59 c 2988.420 UB 3004.778 LB 2973.764 A 2995.766 pos +0 
+        13:30 dec.bar 13:29 c 2976.839 UB 3004.780 LB 2973.761 A 2994.654 pos +0 
+        14:00 dec.bar 13:59 c 2972.006 UB 3005.798 LB 2972.747 A 2992.274 pos +0 c<LB & c<A
+        14:30 dec.bar 14:29 c 2966.892 UB 3006.603 LB 2971.944 A 2989.607 pos -1 c<LB & c<A
+        15:00 dec.bar 14:59 c 2969.369 UB 3006.789 LB 2971.758 A 2987.821 pos -1 c<LB & c<A
+        15:30 dec.bar 15:29 c 2969.052 UB 3006.166 LB 2972.379 A 2986.213 pos -1 c<LB & c<A
+    REF SPEC trades: L 10:00->11:00 3003.937->2995.387 (-28.5bp); S 13:30->15:59 2976.735->2975.745 (+3.3bp)
+    ENGINE trades  : L 10:00->11:00 3003.937->2995.387 (-28.5bp); S 14:00->15:59 2972.037->2975.745 (-12.5bp)
+
+--- 2013-10-02 Wed  bars 299  first bar 09:31  missing ['09:30-09:30', '09:32-09:44', '09:46-09:58', '10:00-10:01', '10:06-10:12', '10:14-10:14', '10:20-10:20', '10:22-10:24', '10:27-10:27', '10:32-10:32', '10:37-10:37', '10:39-10:39'] ...
+    reconciled by: ['first_bar_max + pc_from_valid_only']
+    SPEC       : session not valid (no 09:30 bar) -> no decision
+    ENGINE_LIKE: O 3234.077  PC 3224.215 (close of 2013-09-27)  sigma window 2013-09-10..2013-09-27  early closes in window []
+        10:00 no decision: the 10:00 bar is missing (pos +0)
+        10:30 dec.bar 10:29 c 3236.352 UB 3242.762 LB 3215.557 A 3236.515 pos +0 
+        11:00 no decision: the 11:00 bar is missing (pos +0)
+        11:30 dec.bar 11:29 c 3243.967 UB 3241.925 LB 3216.391 A 3238.918 pos +0 c>UB & c>A
+        12:00 dec.bar 11:59 c 3246.691 UB 3243.751 LB 3214.571 A 3240.797 pos +1 c>UB & c>A
+        12:30 dec.bar 12:29 c 3245.794 UB 3243.730 LB 3214.591 A 3242.552 pos +1 c>UB & c>A
+        13:00 dec.bar 12:59 c 3248.043 UB 3243.294 LB 3215.026 A 3243.887 pos +1 c>UB & c>A
+        13:30 dec.bar 13:29 c 3252.648 UB 3244.050 LB 3214.272 A 3244.700 pos +1 c>UB & c>A
+        14:00 dec.bar 13:59 c 3254.388 UB 3244.424 LB 3213.900 A 3245.896 pos +1 c>UB & c>A
+        14:30 dec.bar 14:29 c 3252.860 UB 3245.936 LB 3212.392 A 3246.619 pos +1 c>UB & c>A
+        15:00 no decision: the 15:00 bar is missing (pos +1)
+        15:30 dec.bar 15:14 c 3248.276 UB 3246.544 LB 3211.786 A 3246.827 pos +1 c>UB & c>A
+    REF SPEC trades: (no trade)
+    ENGINE trades  : L 11:30->15:59 3244.833->3252.969 (+25.1bp)
+
+--- 2013-10-04 Fri  bars 297  first bar 09:30  missing ['09:31-09:45', '09:47-09:55', '09:57-09:57', '09:59-10:03', '10:05-10:09', '10:11-10:14', '10:16-10:17', '10:19-10:20', '10:22-10:23', '10:28-10:28', '10:38-10:40', '10:44-10:45'] ...
+    reconciled by: ['first_bar_max + pc_from_valid_only']
+    SPEC       : O 3213.643  PC 3206.246 (close of 2013-10-03)  sigma window 2013-09-10..2013-09-27  early closes in window []
+        10:00 no decision: the 10:00 bar is missing (pos +0)
+        10:30 dec.bar 10:29 c 3229.655 UB 3222.273 LB 3197.636 A 3227.034 pos +0 c>UB & c>A
+        11:00 dec.bar 10:59 c 3227.852 UB 3222.103 LB 3197.805 A 3229.363 pos +1 
+        11:30 dec.bar 11:28 c 3228.498 UB 3221.442 LB 3198.465 A 3228.419 pos +0 c>UB & c>A
+        12:00 dec.bar 11:59 c 3230.565 UB 3223.256 LB 3196.655 A 3228.622 pos +1 c>UB & c>A
+        12:30 dec.bar 12:29 c 3238.957 UB 3223.235 LB 3196.676 A 3229.678 pos +1 c>UB & c>A
+        13:00 dec.bar 12:59 c 3238.770 UB 3222.802 LB 3197.108 A 3231.619 pos +1 c>UB & c>A
+        13:30 dec.bar 13:29 c 3238.473 UB 3223.553 LB 3196.358 A 3232.786 pos +1 c>UB & c>A
+        14:00 dec.bar 13:59 c 3237.779 UB 3223.924 LB 3195.988 A 3233.660 pos +1 c>UB & c>A
+        14:30 dec.bar 14:29 c 3239.838 UB 3225.428 LB 3194.489 A 3234.261 pos +1 c>UB & c>A
+        15:00 dec.bar 14:59 c 3243.760 UB 3226.435 LB 3193.483 A 3235.099 pos +1 c>UB & c>A
+        15:30 dec.bar 15:14 c 3245.694 UB 3226.241 LB 3193.677 A 3235.573 pos +1 c>UB & c>A
+    ENGINE_LIKE: O 3213.643  PC 3251.887 (close of 2013-10-02)  sigma window 2013-09-11..2013-10-02  early closes in window []
+        10:00 no decision: the 10:00 bar is missing (pos +0)
+        10:30 dec.bar 10:29 c 3229.655 UB 3260.547 LB 3205.084 A 3227.034 pos +0 
+        11:00 dec.bar 10:59 c 3227.852 UB 3260.744 LB 3204.890 A 3229.363 pos +0 
+        11:30 dec.bar 11:28 c 3228.498 UB 3260.615 LB 3205.017 A 3228.419 pos +0 
+        12:00 dec.bar 11:59 c 3230.565 UB 3262.182 LB 3203.469 A 3228.622 pos +0 
+        12:30 dec.bar 12:29 c 3238.957 UB 3261.957 LB 3203.692 A 3229.678 pos +0 
+        13:00 dec.bar 12:59 c 3238.770 UB 3261.865 LB 3203.782 A 3231.619 pos +0 
+        13:30 dec.bar 13:29 c 3238.473 UB 3263.105 LB 3202.557 A 3232.786 pos +0 
+        14:00 dec.bar 13:59 c 3237.779 UB 3263.618 LB 3202.050 A 3233.660 pos +0 
+        14:30 dec.bar 14:29 c 3239.838 UB 3264.701 LB 3200.980 A 3234.261 pos +0 
+        15:00 dec.bar 14:59 c 3243.760 UB 3265.423 LB 3200.266 A 3235.099 pos +0 
+        15:30 dec.bar 15:14 c 3245.694 UB 3265.051 LB 3200.634 A 3235.573 pos +0 
+    REF SPEC trades: L 10:30->11:00 3230.104->3228.196 (-5.9bp); L 11:30->15:59 3227.832->3242.568 (+45.7bp)
+    ENGINE trades  : (no trade)
+
+--- 2013-12-13 Fri  bars 370  first bar 09:30  missing ['14:15-14:29', '15:00-15:04']
+    reconciled by: ['sigma_early_cutoff']
+    SPEC       : O 3475.371  PC 3459.102 (close of 2013-12-12)  sigma window 2013-11-22..2013-12-12  early closes in window ['2013-11-29']
+        10:00 dec.bar 09:59 c 3458.683 UB 3480.472 LB 3454.025 A 3468.144 pos +0 
+        10:30 dec.bar 10:29 c 3461.025 UB 3483.832 LB 3450.680 A 3465.377 pos +0 
+        11:00 dec.bar 10:59 c 3463.017 UB 3484.175 LB 3450.339 A 3464.932 pos +0 
+        11:30 dec.bar 11:29 c 3460.002 UB 3484.025 LB 3450.489 A 3463.983 pos +0 
+        12:00 dec.bar 11:59 c 3459.375 UB 3483.702 LB 3450.810 A 3463.070 pos +0 
+        12:30 dec.bar 12:29 c 3462.506 UB 3483.812 LB 3450.701 A 3462.614 pos +0 
+        13:00 dec.bar 12:59 c 3460.455 UB 3483.684 LB 3450.827 A 3462.233 pos +0 
+        13:30 dec.bar 13:29 c 3462.269 UB 3483.658 LB 3450.854 A 3462.104 pos +0 
+        14:00 dec.bar 13:59 c 3458.648 UB 3482.617 LB 3451.889 A 3462.064 pos +0 
+        14:30 dec.bar 14:14 c 3450.589 UB 3483.942 LB 3450.572 A 3461.710 pos +0 
+        15:00 no decision: the 15:00 bar is missing (pos +0)
+        15:30 dec.bar 15:29 c 3462.403 UB 3487.667 LB 3446.863 A 3460.939 pos +0 
+    ENGINE_LIKE: O 3475.371  PC 3459.102 (close of 2013-12-12)  sigma window 2013-11-22..2013-12-12  early closes in window ['2013-11-29']
+        10:00 dec.bar 09:59 c 3458.683 UB 3480.472 LB 3454.025 A 3468.144 pos +0 
+        10:30 dec.bar 10:29 c 3461.025 UB 3483.832 LB 3450.680 A 3465.377 pos +0 
+        11:00 dec.bar 10:59 c 3463.017 UB 3484.175 LB 3450.339 A 3464.932 pos +0 
+        11:30 dec.bar 11:29 c 3460.002 UB 3484.025 LB 3450.489 A 3463.983 pos +0 
+        12:00 dec.bar 11:59 c 3459.375 UB 3483.702 LB 3450.810 A 3463.070 pos +0 
+        12:30 dec.bar 12:29 c 3462.506 UB 3483.812 LB 3450.701 A 3462.614 pos +0 
+        13:00 dec.bar 12:59 c 3460.455 UB 3483.684 LB 3450.827 A 3462.233 pos +0 
+        13:30 dec.bar 13:29 c 3462.269 UB 3483.609 LB 3450.902 A 3462.104 pos +0 
+        14:00 dec.bar 13:59 c 3458.648 UB 3482.569 LB 3451.938 A 3462.064 pos +0 
+        14:30 dec.bar 14:14 c 3450.589 UB 3483.893 LB 3450.620 A 3461.710 pos +0 c<LB & c<A
+        15:00 no decision: the 15:00 bar is missing (pos -1)
+        15:30 dec.bar 15:29 c 3462.403 UB 3487.619 LB 3446.912 A 3460.939 pos -1 
+    REF SPEC trades: (no trade)
+    ENGINE trades  : S 14:30->15:30 3451.798->3463.654 (-34.3bp)
+
+--- 2015-05-07 Thu  bars 390  first bar 09:30  missing []
+    reconciled by: ['pc_from_valid_only']
+    SPEC       : O 4374.997  PC 4380.004 (close of 2015-05-06)  sigma window 2015-04-16..2015-05-05  early closes in window []
+        10:00 dec.bar 09:59 c 4381.986 UB 4392.986 LB 4362.030 A 4388.140 pos +0 
+        10:30 dec.bar 10:29 c 4383.990 UB 4394.006 LB 4361.011 A 4387.718 pos +0 
+        11:00 dec.bar 10:59 c 4394.974 UB 4392.629 LB 4362.386 A 4388.626 pos +0 c>UB & c>A
+        11:30 dec.bar 11:29 c 4403.176 UB 4393.465 LB 4361.551 A 4390.525 pos +1 c>UB & c>A
+        12:00 dec.bar 11:59 c 4398.106 UB 4394.309 LB 4360.708 A 4392.772 pos +1 c>UB & c>A
+        12:30 dec.bar 12:29 c 4407.563 UB 4396.240 LB 4358.780 A 4394.340 pos +1 c>UB & c>A
+        13:00 dec.bar 12:59 c 4410.577 UB 4397.461 LB 4357.560 A 4396.697 pos +1 c>UB & c>A
+        13:30 dec.bar 13:29 c 4402.429 UB 4398.145 LB 4356.877 A 4397.959 pos +1 c>UB & c>A
+        14:00 dec.bar 13:59 c 4402.148 UB 4400.953 LB 4354.072 A 4398.799 pos +1 c>UB & c>A
+        14:30 dec.bar 14:29 c 4409.892 UB 4403.509 LB 4351.518 A 4399.681 pos +1 c>UB & c>A
+        15:00 dec.bar 14:59 c 4408.618 UB 4404.316 LB 4350.712 A 4400.492 pos +1 c>UB & c>A
+        15:30 dec.bar 15:29 c 4400.626 UB 4404.448 LB 4350.581 A 4400.882 pos +1 
+    ENGINE_LIKE: O 4374.997  PC 4409.281 (close of 2015-05-05)  sigma window 2015-04-16..2015-05-05  early closes in window []
+        10:00 dec.bar 09:59 c 4381.986 UB 4422.350 LB 4362.030 A 4388.140 pos +0 
+        10:30 dec.bar 10:29 c 4383.990 UB 4423.377 LB 4361.011 A 4387.718 pos +0 
+        11:00 dec.bar 10:59 c 4394.974 UB 4421.991 LB 4362.386 A 4388.626 pos +0 
+        11:30 dec.bar 11:29 c 4403.176 UB 4422.832 LB 4361.551 A 4390.525 pos +0 
+        12:00 dec.bar 11:59 c 4398.106 UB 4423.682 LB 4360.708 A 4392.772 pos +0 
+        12:30 dec.bar 12:29 c 4407.563 UB 4425.625 LB 4358.780 A 4394.340 pos +0 
+        13:00 dec.bar 12:59 c 4410.577 UB 4426.855 LB 4357.560 A 4396.697 pos +0 
+        13:30 dec.bar 13:29 c 4402.429 UB 4427.543 LB 4356.877 A 4397.959 pos +0 
+        14:00 dec.bar 13:59 c 4402.148 UB 4430.370 LB 4354.072 A 4398.799 pos +0 
+        14:30 dec.bar 14:29 c 4409.892 UB 4432.944 LB 4351.518 A 4399.681 pos +0 
+        15:00 dec.bar 14:59 c 4408.618 UB 4433.756 LB 4350.712 A 4400.492 pos +0 
+        15:30 dec.bar 15:29 c 4400.626 UB 4433.889 LB 4350.581 A 4400.882 pos +0 
+    REF SPEC trades: L 11:00->15:30 4396.196->4400.394 (+9.5bp)
+    ENGINE trades  : (no trade)
+
+--- 2020-03-10 Tue  bars 390  first bar 09:30  missing []
+    reconciled by: ['pc_from_valid_only']
+    SPEC       : O 8240.220  PC 7938.160 (close of 2020-03-09)  sigma window 2020-02-18..2020-03-06  early closes in window []
+        10:00 dec.bar 09:59 c 8192.410 UB 8282.720 LB 7897.218 A 8181.178 pos +0 
+        10:30 dec.bar 10:29 c 8197.970 UB 8291.006 LB 7889.236 A 8202.460 pos +0 
+        11:00 dec.bar 10:59 c 8089.990 UB 8297.881 LB 7882.613 A 8185.000 pos +0 
+        11:30 dec.bar 11:29 c 7988.110 UB 8323.377 LB 7858.051 A 8156.934 pos +0 
+        12:00 dec.bar 11:59 c 8008.250 UB 8310.729 LB 7870.235 A 8125.120 pos +0 
+        12:30 dec.bar 12:29 c 8073.060 UB 8313.411 LB 7867.652 A 8120.043 pos +0 
+        13:00 dec.bar 12:59 c 8093.110 UB 8328.342 LB 7853.268 A 8114.264 pos +0 
+        13:30 dec.bar 13:29 c 8123.230 UB 8325.334 LB 7856.166 A 8114.255 pos +0 
+        14:00 dec.bar 13:59 c 8059.640 UB 8326.236 LB 7855.297 A 8111.443 pos +0 
+        14:30 dec.bar 14:29 c 8090.700 UB 8332.171 LB 7849.580 A 8106.352 pos +0 
+        15:00 dec.bar 14:59 c 8199.550 UB 8333.877 LB 7847.936 A 8111.708 pos +0 
+        15:30 dec.bar 15:29 c 8243.650 UB 8336.661 LB 7845.254 A 8123.073 pos +0 
+    ENGINE_LIKE: O 8240.220  PC 8529.320 (close of 2020-03-06)  sigma window 2020-02-18..2020-03-06  early closes in window []
+        10:00 dec.bar 09:59 c 8192.410 UB 8573.311 LB 8197.720 A 8181.178 pos +0 
+        10:30 dec.bar 10:29 c 8197.970 UB 8581.887 LB 8189.434 A 8202.460 pos +0 
+        11:00 dec.bar 10:59 c 8089.990 UB 8589.004 LB 8182.559 A 8185.000 pos +0 c<LB & c<A
+        11:30 dec.bar 11:29 c 7988.110 UB 8615.394 LB 8157.063 A 8156.934 pos -1 c<LB & c<A
+        12:00 dec.bar 11:59 c 8008.250 UB 8602.303 LB 8169.711 A 8125.120 pos -1 c<LB & c<A
+        12:30 dec.bar 12:29 c 8073.060 UB 8605.079 LB 8167.029 A 8120.043 pos -1 c<LB & c<A
+        13:00 dec.bar 12:59 c 8093.110 UB 8620.534 LB 8152.098 A 8114.264 pos -1 c<LB & c<A
+        13:30 dec.bar 13:29 c 8123.230 UB 8617.420 LB 8155.106 A 8114.255 pos -1 
+        14:00 dec.bar 13:59 c 8059.640 UB 8618.354 LB 8154.204 A 8111.443 pos +0 c<LB & c<A
+        14:30 dec.bar 14:29 c 8090.700 UB 8624.497 LB 8148.269 A 8106.352 pos -1 c<LB & c<A
+        15:00 dec.bar 14:59 c 8199.550 UB 8626.263 LB 8146.563 A 8111.708 pos -1 
+        15:30 dec.bar 15:29 c 8243.650 UB 8629.144 LB 8143.779 A 8123.073 pos +0 
+    REF SPEC trades: (no trade)
+    ENGINE trades  : S 11:00->13:30 8089.890->8124.660 (-43.0bp); S 14:00->15:00 8058.810->8201.120 (-176.6bp)
+
+--- 2020-03-17 Tue  bars 389  first bar 09:30  missing ['10:52-10:52']
+    reconciled by: ['pc_from_valid_only']
+    SPEC       : O 7184.660  PC 6948.790 (close of 2020-03-16)  sigma window 2020-02-24..2020-03-13  early closes in window []
+        10:00 dec.bar 09:59 c 6988.200 UB 7233.472 LB 6901.581 A 7089.180 pos +0 
+        10:30 dec.bar 10:29 c 7155.620 UB 7236.409 LB 6898.740 A 7080.327 pos +0 
+        11:00 dec.bar 10:59 c 7232.740 UB 7260.533 LB 6875.408 A 7115.830 pos +0 
+        11:30 dec.bar 11:29 c 7335.200 UB 7289.952 LB 6846.955 A 7169.518 pos +0 c>UB & c>A
+        12:00 dec.bar 11:59 c 7422.570 UB 7278.600 LB 6857.934 A 7209.935 pos +1 c>UB & c>A
+        12:30 dec.bar 12:29 c 7402.690 UB 7273.649 LB 6862.723 A 7254.066 pos +1 c>UB & c>A
+        13:00 dec.bar 12:59 c 7358.560 UB 7281.203 LB 6855.417 A 7269.603 pos +1 c>UB & c>A
+        13:30 dec.bar 13:29 c 7298.240 UB 7270.824 LB 6865.455 A 7273.913 pos +1 c>UB & c>A
+        14:00 dec.bar 13:59 c 7400.620 UB 7270.791 LB 6865.487 A 7285.152 pos +1 c>UB & c>A
+        14:30 dec.bar 14:29 c 7461.090 UB 7289.110 LB 6847.769 A 7300.549 pos +1 c>UB & c>A
+        15:00 dec.bar 14:59 c 7419.900 UB 7284.142 LB 6852.574 A 7312.804 pos +1 c>UB & c>A
+        15:30 dec.bar 15:29 c 7347.700 UB 7284.229 LB 6852.490 A 7316.880 pos +1 c>UB & c>A
+    ENGINE_LIKE: O 7184.660  PC 7948.450 (close of 2020-03-13)  sigma window 2020-02-24..2020-03-13  early closes in window []
+        10:00 dec.bar 09:59 c 6988.200 UB 8002.451 LB 7135.848 A 7089.180 pos +0 c<LB & c<A
+        10:30 dec.bar 10:29 c 7155.620 UB 8005.701 LB 7132.911 A 7080.327 pos -1 
+        11:00 dec.bar 10:59 c 7232.740 UB 8032.389 LB 7108.787 A 7115.830 pos +0 
+        11:30 dec.bar 11:29 c 7335.200 UB 8064.935 LB 7079.368 A 7169.518 pos +0 
+        12:00 dec.bar 11:59 c 7422.570 UB 8052.377 LB 7090.720 A 7209.935 pos +0 
+        12:30 dec.bar 12:29 c 7402.690 UB 8046.899 LB 7095.671 A 7254.066 pos +0 
+        13:00 dec.bar 12:59 c 7358.560 UB 8055.256 LB 7088.117 A 7269.603 pos +0 
+        13:30 dec.bar 13:29 c 7298.240 UB 8043.774 LB 7098.496 A 7273.913 pos +0 
+        14:00 dec.bar 13:59 c 7400.620 UB 8043.737 LB 7098.529 A 7285.152 pos +0 
+        14:30 dec.bar 14:29 c 7461.090 UB 8064.004 LB 7080.210 A 7300.549 pos +0 
+        15:00 dec.bar 14:59 c 7419.900 UB 8058.507 LB 7085.178 A 7312.804 pos +0 
+        15:30 dec.bar 15:29 c 7347.700 UB 8058.604 LB 7085.091 A 7316.880 pos +0 
+    REF SPEC trades: L 11:30->15:59 7335.850->7420.300 (+115.1bp)
+    ENGINE trades  : S 10:00->10:30 6988.770->7157.790 (-241.8bp)
+
+--- 2020-12-16 Wed  bars 390  first bar 09:30  missing []
+    reconciled by: ['sigma_early_cutoff']
+    SPEC       : O 12614.289  PC 12594.409 (close of 2020-12-15)  sigma window 2020-11-25..2020-12-15  early closes in window ['2020-11-27']
+        10:00 dec.bar 09:59 c 12598.089 UB 12647.029 LB 12561.720 A 12594.411 pos +0 
+        10:30 dec.bar 10:29 c 12609.219 UB 12662.006 LB 12546.767 A 12597.959 pos +0 
+        11:00 dec.bar 10:59 c 12620.259 UB 12662.155 LB 12546.619 A 12606.045 pos +0 
+        11:30 dec.bar 11:29 c 12630.299 UB 12676.331 LB 12532.465 A 12611.031 pos +0 
+        12:00 dec.bar 11:59 c 12651.289 UB 12672.540 LB 12536.250 A 12617.584 pos +0 
+        12:30 dec.bar 12:29 c 12643.139 UB 12672.091 LB 12536.698 A 12622.691 pos +0 
+        13:00 dec.bar 12:59 c 12643.089 UB 12671.501 LB 12537.287 A 12625.118 pos +0 
+        13:30 dec.bar 13:29 c 12631.799 UB 12680.141 LB 12528.661 A 12626.512 pos +0 
+        14:00 dec.bar 13:59 c 12642.819 UB 12680.651 LB 12528.152 A 12628.660 pos +0 
+        14:30 dec.bar 14:29 c 12627.539 UB 12676.415 LB 12532.381 A 12628.271 pos +0 
+        15:00 dec.bar 14:59 c 12677.789 UB 12682.500 LB 12526.306 A 12631.604 pos +0 
+        15:30 dec.bar 15:29 c 12688.789 UB 12689.633 LB 12519.184 A 12635.530 pos +0 
+    ENGINE_LIKE: O 12614.289  PC 12594.409 (close of 2020-12-15)  sigma window 2020-11-25..2020-12-15  early closes in window ['2020-11-27']
+        10:00 dec.bar 09:59 c 12598.089 UB 12647.029 LB 12561.720 A 12594.411 pos +0 
+        10:30 dec.bar 10:29 c 12609.219 UB 12662.006 LB 12546.767 A 12597.959 pos +0 
+        11:00 dec.bar 10:59 c 12620.259 UB 12662.155 LB 12546.619 A 12606.045 pos +0 
+        11:30 dec.bar 11:29 c 12630.299 UB 12676.331 LB 12532.465 A 12611.031 pos +0 
+        12:00 dec.bar 11:59 c 12651.289 UB 12672.540 LB 12536.250 A 12617.584 pos +0 
+        12:30 dec.bar 12:29 c 12643.139 UB 12672.091 LB 12536.698 A 12622.691 pos +0 
+        13:00 dec.bar 12:59 c 12643.089 UB 12671.501 LB 12537.287 A 12625.118 pos +0 
+        13:30 dec.bar 13:29 c 12631.799 UB 12679.263 LB 12529.538 A 12626.512 pos +0 
+        14:00 dec.bar 13:59 c 12642.819 UB 12679.772 LB 12529.029 A 12628.660 pos +0 
+        14:30 dec.bar 14:29 c 12627.539 UB 12675.537 LB 12533.258 A 12628.271 pos +0 
+        15:00 dec.bar 14:59 c 12677.789 UB 12681.621 LB 12527.183 A 12631.604 pos +0 
+        15:30 dec.bar 15:29 c 12688.789 UB 12688.755 LB 12520.061 A 12635.530 pos +0 c>UB & c>A
+    REF SPEC trades: (no trade)
+    ENGINE trades  : L 15:30->15:59 12689.791->12671.099 (-14.7bp)
+
+====================================================================================================
+8. missing bars, ties and same-mark reversals (points on which both implementations agree)
+====================================================================================================
+year  decisions  bar M missing (decision lost; of which in position)  bar M-1 missing (decided on an older close; median / max age in minutes)
+2013       1997      73 ( 15)                                          60  (15 / 28)
+2014       2905      53 ( 23)                                          95  (15 / 15)
+2015       2991       9 (  3)                                           0  (0 / 0)
+2016       2997      21 ( 11)                                           7  (5 / 29)
+2017       2986       2 (  2)                                           1  (4 / 4)
+2018       2981       1 (  1)                                           1  (2 / 2)
+2019       3006       0 (  0)                                           0  (0 / 0)
+2020       2999       1 (  0)                                           0  (0 / 0)
+2021       3018       0 (  0)                                           0  (0 / 0)
+2022       3005       1 (  0)                                           1  (1 / 1)
+2023       2975       1 (  0)                                           0  (0 / 0)
+total: 31860 decisions taken, 162 lost because bar M is missing, 165 taken on a close older than M-1
+exact ties in 31860 decisions: {'c==UB': 0, 'c==LB': 0, 'c==A': 0}; smallest relative distance between c and a level: 6.47e-08; decisions within 1e-9: 0, within 1e-6: 11
+exit and opposite entry at the same mark: engine 5, reference SPEC 5
+positions closed on the last bar of a truncated day (no flat-time bar):
+   2015-11-02 L entry 10:30 exit 15:00 (last bar of the day 15:00) +43.2bp
+   2015-11-03 L entry 12:00 exit 15:00 (last bar of the day 15:00) +31.0bp
+   2015-11-05 S entry 14:30 exit 15:00 (last bar of the day 15:00) -7.0bp
+   2017-07-03 S entry 11:00 exit 11:45 (last bar of the day 11:45) +6.3bp
+   2018-02-02 S entry 13:30 exit 15:49 (last bar of the day 15:49) +76.3bp
+sensitivity to the two other readings of a missing bar (reference, recorded spreads):
+  SPEC (bar M missing: lost; M-1 missing: older close) n=2322 mean=+2.7993bp sum=+0.64999 | DESIGN n=1426 mean=+1.6150bp sum=+0.23030 | VALID n=896 mean=+4.6840bp sum=+0.41969
+  A1 bar M missing -> next existing bar          n=2325 mean=+2.8393bp sum=+0.66014 | DESIGN n=1429 mean=+1.6826bp sum=+0.24045 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 15 (years [2013, 2014, 2016])
+  A2 bar M-1 missing -> no decision              n=2317 mean=+2.7830bp sum=+0.64482 | DESIGN n=1421 mean=+1.5843bp sum=+0.22513 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 13 (years [2013, 2014, 2016])
+  A1 + A2                                        n=2319 mean=+2.8455bp sum=+0.65988 | DESIGN n=1423 mean=+1.6879bp sum=+0.24019 | VALID n=896 mean=+4.6840bp sum=+0.41969 | days changed vs SPEC 21 (years [2013, 2014, 2016])
+  A3 sigma window: full sessions only            n=2314 mean=+2.7966bp sum=+0.64714 | DESIGN n=1421 mean=+1.6410bp sum=+0.23319 | VALID n=893 mean=+4.6355bp sum=+0.41395 | days changed vs SPEC 62 (years [2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023])
+
+total run time 82.1s

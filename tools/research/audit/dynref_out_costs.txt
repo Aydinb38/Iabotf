@@ -1,0 +1,88 @@
+
+====================================================================================================
+1. prices untouched, source not mutated
+====================================================================================================
+  ts  'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  o   'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  h   'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  l   'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  c   'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  vol 'now' copy == loaded: True (same memory: True); loaded object unchanged: True; loaded == raw parquet column: True
+  so  loaded object unchanged after with_costs: True; 'now' copy differs from recorded on 3267169 of 3281243 bars; loaded == raw parquet column: True
+  sh  loaded object unchanged after with_costs: True; 'now' copy differs from recorded on 3267169 of 3281243 bars; loaded == raw parquet column: True
+  sl  loaded object unchanged after with_costs: True; 'now' copy differs from recorded on 3267169 of 3281243 bars; loaded == raw parquet column: True
+  sc  loaded object unchanged after with_costs: True; 'now' copy differs from recorded on 3267169 of 3281243 bars; loaded == raw parquet column: True
+  mod      identical in the 'now' copy: True
+  bar_day  identical in the 'now' copy: True
+  i0       identical in the 'now' copy: True
+  i1       identical in the 'now' copy: True
+  days     identical in the 'now' copy: True
+  flatcap  identical in the 'now' copy: True
+  atr      identical in the 'now' copy: True
+  bands identical with both cost models: True; the session view of the 'now' copy carries the rescaled spreads: True and not the recorded ones: True
+
+====================================================================================================
+2. median session spread per year, basis points of the price (independent computation on the raw parquet)
+====================================================================================================
+session bars: engine mask 1145740, independent New York conversion 1145740, same bars: True
+ year    bars  rec. sc/c    factor | after:    sc/c    so/o    sh/h    sl/l sc/c cash days  mean so/o | engine fn | zero so rec. zero so now
+ 2012   91741     0.0000   0.00000 |         0.5000  0.5000  0.5000  0.5000         0.5000     0.5000 |    0.5000 |      100.00%       0.00%
+ 2013   68764     6.5607   0.07621 |         0.5000  0.5024  0.4883  0.4871         0.4990     0.3279 |    0.5000 |       20.36%      20.36%
+ 2014   95784     5.5023   0.09087 |         0.5000  0.5026  0.4965  0.4996         0.4998     0.4241 |    0.5000 |        0.00%       0.00%
+ 2015   98748     2.3868   0.20949 |         0.5000  0.4991  0.5031  0.5055         0.4998     0.5469 |    0.5000 |        0.00%       0.00%
+ 2016   98382     2.1863   0.22870 |         0.5000  0.4987  0.5061  0.4894         0.4985     0.4888 |    0.5000 |        0.00%       0.00%
+ 2017   98355     1.7950   0.27855 |         0.5000  0.4997  0.5123  0.5001         0.4999     0.5290 |    0.5000 |        0.00%       0.00%
+ 2018   98581     1.5315   0.32648 |         0.5000  0.4882  0.5010  0.5010         0.4999     0.4790 |    0.5000 |        0.00%       0.00%
+ 2019   99039     1.3928   0.35900 |         0.5000  0.4672  0.5010  0.5009         0.4999     0.4679 |    0.5000 |        0.00%       0.00%
+ 2020   99532     1.3454   0.37164 |         0.5000  0.4836  0.5000  0.4999         0.4999     0.4987 |    0.5000 |        0.00%       0.00%
+ 2021   99367     0.9746   0.51304 |         0.5000  0.4577  0.4859  0.4863         0.4999     0.4447 |    0.5000 |        0.00%       0.00%
+ 2022   99180     1.1144   0.44869 |         0.5000  0.4591  0.4938  0.4941         0.4997     0.4433 |    0.5000 |        0.00%       0.00%
+ 2023   98267     0.9849   0.50766 |         0.5000  0.4753  0.4934  0.4935         0.4999     0.4701 |    0.5000 |        0.00%       0.00%
+2013-2023: max |now - recorded x factor(year)| over all bars and the four spread fields: 0; 2012 (no recorded spread): max |now - 0.5bp x close|: 0
+
+====================================================================================================
+3. what the rescaling leaves as it is
+====================================================================================================
+session bars with a recorded spread of exactly 0 from 2013 on: 14003 bars on 38 days, from 2013-01-02 to 2013-02-22
+2013: median recorded sc/c over all session bars 6.5607 bp, over the bars with a spread 6.9643 bp -> after rescaling the bars with a spread have a median of 0.5308 bp and the others cost 0
+same trades (date, direction, entry minute, exit minute) under hist / now / zero: True (2326 trades)
+ year trades | cost per round trip, bp:  now mean now median  now max zero-cost trades | recorded mean recorded median | gross mean bp     net now    net recorded
+ 2013    145 |                             0.3706     0.5282    0.733               30 |        4.8606          6.9262 |      -0.1656    -0.5362      -5.0262
+ 2014    214 |                             0.4259     0.5060    0.879                0 |        4.6859          5.5656 |      +5.4327    +5.0068      +0.7468
+ 2015    218 |                             0.5621     0.5047    2.768                0 |        2.6826          2.4090 |      +2.2522    +1.6901      -0.4305
+ 2016    223 |                             0.4957     0.5116    1.899                0 |        2.1671          2.2368 |      +0.6388    +0.1431      -1.5284
+ 2017    202 |                             0.5314     0.5021    2.179                0 |        1.9076          1.8024 |      +3.3513    +2.8199      +1.4438
+ 2018    225 |                             0.4834     0.4929    0.990                0 |        1.4805          1.5095 |     +14.0567   +13.5733     +12.5762
+ 2019    200 |                             0.4493     0.4625    0.817                0 |        1.2514          1.2884 |      +1.6426    +1.1933      +0.3912
+ 2020    221 |                             0.5052     0.4931    0.957                0 |        1.3594          1.3266 |      -0.4303    -0.9356      -1.7898
+ 2021    218 |                             0.4366     0.4546    0.949                0 |        0.8510          0.8860 |      +5.8105    +5.3739      +4.9595
+ 2022    256 |                             0.4199     0.4341    1.116                0 |        0.9358          0.9675 |      +6.9579    +6.5380      +6.0221
+ 2023    204 |                             0.4440     0.4612    0.708                0 |        0.8747          0.9085 |      +7.6313    +7.1872      +6.7566
+  DESIGN 2013-2019  trades 1427: cost now mean 0.4793 bp (median 0.4990), recorded mean 2.6239 bp; gross +4.1627 bp, net now +3.6835 bp, net recorded +1.5388 bp
+  VALID 2020-2023   trades 899: cost now mean 0.4504 bp (median 0.4602), recorded mean 1.0055 bp; gross +5.0162 bp, net now +4.5658 bp, net recorded +4.0107 bp
+  2013-2023         trades 2326: cost now mean 0.4681 bp (median 0.4857), recorded mean 1.9984 bp; gross +4.4926 bp, net now +4.0245 bp, net recorded +2.4942 bp
+trades that pay no spread at all under the 'now' model: 30, from 2013-01-04 to 2013-02-21; charging them 0.5 bp each would lower the DESIGN mean by 0.0105 bp per trade
+2014-2023, after rescaling: median so/o over all session bars 0.4841 bp, at the bars where fills happen (10:00, 10:30, ..., 15:30, 15:59) 0.4840 bp (mean 0.4753 bp)
+
+====================================================================================================
+4. the author's numbers with the 'now' model (claimed: DESIGN 1427 trades +3.68 bp Sharpe 1.11; VALID 899 trades +4.57 bp Sharpe 1.53)
+====================================================================================================
+  engine DESIGN: {'n': 1427, 'win': 37.5, 'avg_bps': 3.68, 'pf': 1.294, 't': 2.95}  {'days': 1678, 'cagr': np.float64(15.9), 'sharpe': 1.11, 'dd': 18.1, 'months_pos': 59.8, 'worst_month': -8.1, 'med_month': 1.25, 'years_pos': '5/7', 't_day': 2.85}
+  engine VALID : {'n': 899, 'win': 42.9, 'avg_bps': 4.57, 'pf': 1.241, 't': 2.21}  {'days': 1003, 'cagr': np.float64(21.35), 'sharpe': 1.53, 'dd': 11.0, 'months_pos': 68.8, 'worst_month': -5.2, 'med_month': 2.43, 'years_pos': '4/4', 't_day': 3.06}
+  reference ENGINE_LIKE (independent rescaling) vs engine 'now': reference 2326 engine 2326 exact 2326 | DESIGN n=1427 mean=+3.683bp Sharpe=1.106 | VALID n= 899 mean=+4.566bp Sharpe=1.533 | all n=2326 mean=+4.025bp Sharpe=1.251
+  reference SPEC        (independent rescaling) vs engine 'now': reference 2322 engine 2326 exact 2317 | DESIGN n=1426 mean=+3.756bp Sharpe=1.138 | VALID n= 896 mean=+5.238bp Sharpe=1.621 | all n=2322 mean=+4.328bp Sharpe=1.302
+
+====================================================================================================
+5. effect of each engine deviation under the 'now' model (one switch put back to the literal reading)
+====================================================================================================
+  engine as it is                                      DESIGN n=1427 mean=+3.683bp Sharpe=1.106 | VALID n= 899 mean=+4.566bp Sharpe=1.533
+  S3 PC = close of the previous cash session           DESIGN n=1427 mean=+3.730bp Sharpe=1.119 | VALID n= 897 mean=+5.216bp Sharpe=1.595
+  S2 early-close days not frozen in sigma              DESIGN n=1426 mean=+3.710bp Sharpe=1.119 | VALID n= 898 mean=+4.587bp Sharpe=1.540
+  S1 09:30 bar required                                DESIGN n=1427 mean=+3.672bp Sharpe=1.100 | VALID n= 899 mean=+4.566bp Sharpe=1.533
+  S7 sizing closes from every cash session             DESIGN n=1427 mean=+3.683bp Sharpe=1.116 | VALID n= 899 mean=+4.566bp Sharpe=1.564
+  S4 band of minute M-1                                DESIGN n=1427 mean=+3.683bp Sharpe=1.106 | VALID n= 899 mean=+4.566bp Sharpe=1.533
+  S5 flat bar missing                                  DESIGN n=1427 mean=+3.683bp Sharpe=1.106 | VALID n= 899 mean=+4.566bp Sharpe=1.533
+  S3 + S7 (one fix: close of every cash session)       DESIGN n=1427 mean=+3.730bp Sharpe=1.124 | VALID n= 897 mean=+5.216bp Sharpe=1.615
+  all of them (reference SPEC)                         DESIGN n=1426 mean=+3.756bp Sharpe=1.138 | VALID n= 896 mean=+5.238bp Sharpe=1.621
+
+total run time 25.9s

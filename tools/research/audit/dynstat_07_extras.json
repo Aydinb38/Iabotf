@@ -1,0 +1,231 @@
+{
+ "sizing": {
+  "DESIGN": {
+   "sharpe_vol_target": 1.105554,
+   "sharpe_fixed_exposure": 1.159845,
+   "mean_exposure": 2.494271,
+   "shuffled_mean": 1.06577,
+   "shuffled_sd": 0.117779,
+   "pctile_of_real": 62.55
+  },
+  "VALID": {
+   "sharpe_vol_target": 1.533282,
+   "sharpe_fixed_exposure": 1.110483,
+   "mean_exposure": 1.650361,
+   "shuffled_mean": 1.147172,
+   "shuffled_sd": 0.195866,
+   "pctile_of_real": 98.15
+  },
+  "ALL": {
+   "sharpe_vol_target": 1.250862,
+   "sharpe_fixed_exposure": 1.124403,
+   "mean_exposure": 2.178552,
+   "shuffled_mean": 1.084383,
+   "shuffled_sd": 0.097526,
+   "pctile_of_real": 95.35
+  }
+ },
+ "per_trade_ci": {
+  "DESIGN": {
+   "avg_bp": 3.683492,
+   "lo90": 1.744425,
+   "hi90": 5.735196,
+   "p_le_0": 0.0008,
+   "trades": 1427
+  },
+  "VALID": {
+   "avg_bp": 4.565831,
+   "lo90": 1.114201,
+   "hi90": 7.723994,
+   "p_le_0": 0.0157,
+   "trades": 899
+  },
+  "ALL": {
+   "avg_bp": 4.024516,
+   "lo90": 2.206293,
+   "hi90": 5.774213,
+   "p_le_0": 0.0004,
+   "trades": 2326
+  }
+ },
+ "exposure_terciles": {
+  "DESIGN": {
+   "low": {
+    "trades": 406,
+    "avg_bp": 7.091989,
+    "sd_bp": 67.271612,
+    "mean_exposure": 1.438706,
+    "t": 2.124219
+   },
+   "mid": {
+    "trades": 502,
+    "avg_bp": 3.164894,
+    "sd_bp": 40.029127,
+    "mean_exposure": 2.420043,
+    "t": 1.771475
+   },
+   "high": {
+    "trades": 519,
+    "avg_bp": 1.518727,
+    "sd_bp": 31.889631,
+    "mean_exposure": 3.618914,
+    "t": 1.08496
+   }
+  },
+  "VALID": {
+   "low": {
+    "trades": 303,
+    "avg_bp": 1.142607,
+    "sd_bp": 80.192809,
+    "mean_exposure": 0.920665,
+    "t": 0.248018
+   },
+   "mid": {
+    "trades": 293,
+    "avg_bp": 7.52421,
+    "sd_bp": 56.300451,
+    "mean_exposure": 1.491526,
+    "t": 2.287615
+   },
+   "high": {
+    "trades": 303,
+    "avg_bp": 5.128311,
+    "sd_bp": 44.097025,
+    "mean_exposure": 2.546715,
+    "t": 2.024354
+   }
+  },
+  "ALL": {
+   "low": {
+    "trades": 745,
+    "avg_bp": 6.086144,
+    "sd_bp": 73.263055,
+    "mean_exposure": 1.137724,
+    "t": 2.267437
+   },
+   "mid": {
+    "trades": 750,
+    "avg_bp": 2.837039,
+    "sd_bp": 45.474391,
+    "mean_exposure": 2.055647,
+    "t": 1.708555
+   },
+   "high": {
+    "trades": 831,
+    "avg_bp": 3.247977,
+    "sd_bp": 36.142845,
+    "mean_exposure": 3.339935,
+    "t": 2.590545
+   }
+  }
+ },
+ "by_side": {
+  "DESIGN": {
+   "long": {
+    "trades": 754,
+    "avg_bp": 3.578615,
+    "t": 2.593552,
+    "win_pct": 40.848806,
+    "sharpe": 0.964104,
+    "share_of_profit_pct": 51.333707
+   },
+   "short": {
+    "trades": 673,
+    "avg_bp": 3.800992,
+    "t": 1.768697,
+    "win_pct": 33.729569,
+    "sharpe": 0.667058,
+    "share_of_profit_pct": 48.666293
+   }
+  },
+  "VALID": {
+   "long": {
+    "trades": 475,
+    "avg_bp": 8.064503,
+    "t": 3.22987,
+    "win_pct": 47.368421,
+    "sharpe": 1.858366,
+    "share_of_profit_pct": 93.323656
+   },
+   "short": {
+    "trades": 424,
+    "avg_bp": 0.646327,
+    "t": 0.191399,
+    "win_pct": 37.971698,
+    "sharpe": 0.511919,
+    "share_of_profit_pct": 6.676344
+   }
+  },
+  "ALL": {
+   "long": {
+    "trades": 1229,
+    "avg_bp": 5.31238,
+    "t": 4.135465,
+    "win_pct": 43.368592,
+    "sharpe": 1.27773,
+    "share_of_profit_pct": 69.745726
+   },
+   "short": {
+    "trades": 1097,
+    "avg_bp": 2.581687,
+    "t": 1.391869,
+    "win_pct": 35.369189,
+    "sharpe": 0.612884,
+    "share_of_profit_pct": 30.254274
+   }
+  },
+  "short_2018": {
+   "trades": 94,
+   "avg_bp": 25.025091,
+   "share_of_short_profit_pct": 83.060276
+  },
+  "short_ex_2018": {
+   "trades": 1003,
+   "avg_bp": 0.478317,
+   "t": 0.264391
+  }
+ },
+ "excursion": {
+  "unlevered": {
+   "worst_mae_pct": 3.518882,
+   "p99_mae_pct": 1.371106,
+   "worst_trade_pct": -2.607386,
+   "best_trade_pct": 4.293334
+  },
+  "spec 2% / max 4": {
+   "worst_floating_loss_pct": 2.971237,
+   "p99_floating_loss_pct": 2.042653,
+   "worst_closed_trade_pct": -2.66133,
+   "date_of_worst": "2016-08-26",
+   "loss_if_3pct_gap_at_cap_pct": 12.0
+  },
+  "1% / max 4": {
+   "worst_floating_loss_pct": 2.31491,
+   "p99_floating_loss_pct": 1.049995,
+   "worst_closed_trade_pct": -2.271599,
+   "date_of_worst": "2014-09-09",
+   "loss_if_3pct_gap_at_cap_pct": 12.0
+  },
+  "2% / max 6": {
+   "worst_floating_loss_pct": 4.423547,
+   "p99_floating_loss_pct": 2.095318,
+   "worst_closed_trade_pct": -3.991996,
+   "date_of_worst": "2016-08-26",
+   "loss_if_3pct_gap_at_cap_pct": 18.0
+  },
+  "3% / max 8": {
+   "worst_floating_loss_pct": 5.942474,
+   "p99_floating_loss_pct": 3.118991,
+   "worst_closed_trade_pct": -5.322661,
+   "date_of_worst": "2016-08-26",
+   "loss_if_3pct_gap_at_cap_pct": 24.0
+  },
+  "4% / max 10": {
+   "worst_floating_loss_pct": 7.428093,
+   "p99_floating_loss_pct": 4.158655,
+   "worst_closed_trade_pct": -6.653326,
+   "date_of_worst": "2016-08-26",
+   "loss_if_3pct_gap_at_cap_pct": 30.0
+  }
+ }
+}

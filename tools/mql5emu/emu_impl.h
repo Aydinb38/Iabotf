@@ -310,7 +310,7 @@ int CopyRates(const string& sym, ENUM_TIMEFRAMES tf, int start, int count, MqlAr
   for (long k = 0; k < avail; k++) {
     const EmuBar& b = s.bars[(size_t)(n - 1 - (start + k))];
     MqlRates r{b.t, b.o, b.h, b.l, b.c, b.tv, (int)std::llround(E.cfg.spread_points), 0};
-    out.v[(size_t)(out.series ? k : avail - 1 - k)] = r;
+    out.v[(size_t)(avail - 1 - k)] = r;   // stored oldest first: MqlArray::map() reverses the index of a series array
   }
   return (int)avail;
 }
@@ -440,7 +440,7 @@ int CopyBuffer(int handle, int buffer, int start, int count, MqlArray<double>& o
   out.v.resize((size_t)avail);
   for (long k = 0; k < avail; k++) {
     double v = ind.buf[(size_t)buffer][(size_t)(n - 1 - (start + k))];
-    out.v[(size_t)(out.series ? k : avail - 1 - k)] = v;
+    out.v[(size_t)(avail - 1 - k)] = v;   // stored oldest first (see CopyRates)
   }
   return (int)avail;
 }

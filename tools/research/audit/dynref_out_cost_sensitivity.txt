@@ -1,0 +1,8 @@
+cost model             | DESIGN 2013-2019                             | VALID 2020-2023
+zero spread (gross)    | n=1427 mean=+4.163bp Sharpe=1.28 CAGR=18.8%  | n=899 mean=+5.016bp Sharpe=1.66 CAGR=23.4%
+now, target 0.50 bp    | n=1427 mean=+3.683bp Sharpe=1.11 CAGR=15.9%  | n=899 mean=+4.566bp Sharpe=1.53 CAGR=21.4%
+now, target 0.75 bp    | n=1427 mean=+3.444bp Sharpe=1.02 CAGR=14.5%  | n=899 mean=+4.341bp Sharpe=1.47 CAGR=20.4%
+now, target 0.90 bp    | n=1427 mean=+3.300bp Sharpe=0.97 CAGR=13.6%  | n=899 mean=+4.206bp Sharpe=1.43 CAGR=19.8%
+now, target 1.00 bp    | n=1427 mean=+3.204bp Sharpe=0.93 CAGR=13.1%  | n=899 mean=+4.115bp Sharpe=1.41 CAGR=19.4%
+now, target 1.50 bp    | n=1427 mean=+2.725bp Sharpe=0.76 CAGR=10.3%  | n=899 mean=+3.665bp Sharpe=1.28 CAGR=17.4%
+recorded spreads       | n=1427 mean=+1.539bp Sharpe=0.31 CAGR=3.5%   | n=899 mean=+4.011bp Sharpe=1.39 CAGR=19.0%

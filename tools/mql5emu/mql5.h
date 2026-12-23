@@ -438,12 +438,19 @@ datetime StructToTime(MqlDateTime& s);
 string TimeToString(datetime t, int mode = TIME_DATE | TIME_MINUTES);
 inline datetime TimeCurrent() { return E.tick.time; }
 inline datetime TimeTradeServer() { return E.tick.time; }
+// US daylight saving time by date (2nd Sunday of March -> 1st Sunday of November), the rule of the data files' clock
+inline bool emu_us_dst(datetime t) {
+  MqlDateTime d; TimeToStruct(t, d);
+  if (d.mon < 3 || d.mon > 11) return false;
+  if (d.mon > 3 && d.mon < 11) return true;
+  int first_dow = ((d.day_of_week - (d.day - 1)) % 7 + 7) % 7;   // weekday of the 1st of the month (0 = Sunday)
+  int first_sunday = 1 + (7 - first_dow) % 7;
+  return d.mon == 3 ? d.day >= first_sunday + 7 : d.day < first_sunday;
+}
 inline datetime TimeGMT() {
   if (E.cfg.tester) return E.tick.time;  // like MT5's tester
-  MqlDateTime d; TimeToStruct(E.tick.time, d);
   long off = E.cfg.gmt_offset_live * 3600L;
-  // US DST approximation for the simulated broker clock
-  if (E.cfg.live_dst && d.mon > 3 && d.mon < 11) off += 3600;
+  if (E.cfg.live_dst && emu_us_dst(E.tick.time)) off += 3600;   // simulated broker clock: GMT+2, GMT+3 during US DST
   return E.tick.time - off;
 }
 inline datetime TimeLocal() { return TimeGMT(); }

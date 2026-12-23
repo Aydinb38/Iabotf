@@ -1,0 +1,111 @@
+{
+ "n_draw": 500,
+ "real": {
+  "DESIGN": [
+   1.105554,
+   3.683492,
+   1427
+  ],
+  "VALID": [
+   1.533282,
+   4.565831,
+   899
+  ],
+  "ALL": [
+   1.250862,
+   4.024516,
+   2326
+  ]
+ },
+ "mean_abs_open_to_close_real_pct": 0.732044,
+ "mean_abs_open_to_close_null_pct": 0.694733,
+ "periods": {
+  "DESIGN": {
+   "sharpe": {
+    "real": 1.105554,
+    "null_mean": -0.194546,
+    "null_sd": 0.385768,
+    "null_p5": -0.826297,
+    "null_med": -0.200261,
+    "null_p95": 0.428688,
+    "null_max": 0.957825,
+    "pctile": 100.0,
+    "p_one_sided": 0.001996,
+    "n": 500
+   },
+   "avg_bp": {
+    "real": 3.683492,
+    "null_mean": -0.469954,
+    "null_sd": 1.086019,
+    "null_p5": -2.195214,
+    "null_med": -0.522496,
+    "null_p95": 1.369295,
+    "null_max": 3.14173,
+    "pctile": 100.0,
+    "p_one_sided": 0.001996,
+    "n": 500
+   },
+   "trades_mean": 1590.944,
+   "trades_real": 1427,
+   "null_avg_bp_se": 0.048568
+  },
+  "VALID": {
+   "sharpe": {
+    "real": 1.533282,
+    "null_mean": -0.138413,
+    "null_sd": 0.495863,
+    "null_p5": -0.972312,
+    "null_med": -0.11355,
+    "null_p95": 0.645487,
+    "null_max": 1.039856,
+    "pctile": 100.0,
+    "p_one_sided": 0.001996,
+    "n": 500
+   },
+   "avg_bp": {
+    "real": 4.565831,
+    "null_mean": -0.455426,
+    "null_sd": 2.146779,
+    "null_p5": -3.826843,
+    "null_med": -0.414712,
+    "null_p95": 3.100907,
+    "null_max": 6.915703,
+    "pctile": 98.8,
+    "p_one_sided": 0.013972,
+    "n": 500
+   },
+   "trades_mean": 947.838,
+   "trades_real": 899,
+   "null_avg_bp_se": 0.096007
+  },
+  "ALL": {
+   "sharpe": {
+    "real": 1.250862,
+    "null_mean": -0.172622,
+    "null_sd": 0.311111,
+    "null_p5": -0.698574,
+    "null_med": -0.185201,
+    "null_p95": 0.361486,
+    "null_max": 0.811611,
+    "pctile": 100.0,
+    "p_one_sided": 0.001996,
+    "n": 500
+   },
+   "avg_bp": {
+    "real": 4.024516,
+    "null_mean": -0.471664,
+    "null_sd": 1.040396,
+    "null_p5": -2.186928,
+    "null_med": -0.491353,
+    "null_p95": 1.363832,
+    "null_max": 2.682214,
+    "pctile": 100.0,
+    "p_one_sided": 0.001996,
+    "n": 500
+   },
+   "trades_mean": 2538.782,
+   "trades_real": 2326,
+   "null_avg_bp_se": 0.046528
+  }
+ }
+}

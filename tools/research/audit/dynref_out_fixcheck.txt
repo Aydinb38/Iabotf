@@ -1,0 +1,16 @@
+
+===== cost model: hist =====
+engine as it is                    n=2326 mean=+2.4942bp | DESIGN n=1427 mean=+1.5388bp | VALID n=899 mean=+4.0107bp
+engine, previous close patched     n=2324 mean=+2.7757bp | DESIGN n=1427 mean=+1.5898bp | VALID n=897 mean=+4.6624bp
+valid sessions whose previous close changes: 14; days whose trades change: 7
+patched engine versus reference (ENGINE_LIKE with the literal previous close): reference 2324 engine 2324 exact matches 2324
+  DESIGN: Sharpe 0.31 -> 0.33, CAGR 3.47 -> 3.7, max drawdown 29.9 -> 28.8
+  VALID: Sharpe 1.39 -> 1.45, CAGR 19.02 -> 19.93, max drawdown 11.5 -> 11.4
+
+===== cost model: now =====
+engine as it is                    n=2326 mean=+4.0245bp | DESIGN n=1427 mean=+3.6835bp | VALID n=899 mean=+4.5658bp
+engine, previous close patched     n=2324 mean=+4.3033bp | DESIGN n=1427 mean=+3.7295bp | VALID n=897 mean=+5.2161bp
+valid sessions whose previous close changes: 14; days whose trades change: 7
+patched engine versus reference (ENGINE_LIKE with the literal previous close): reference 2324 engine 2324 exact matches 2324
+  DESIGN: Sharpe 1.11 -> 1.12, CAGR 15.9 -> 16.13, max drawdown 18.1 -> 18.1
+  VALID: Sharpe 1.53 -> 1.59, CAGR 21.35 -> 22.28, max drawdown 11.0 -> 10.7
