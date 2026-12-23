@@ -163,3 +163,53 @@ tableau du chemin du pire, la liste de ceux qui lisent `tient_au_tick` avec la d
 chaque famille, les changements d'interface (noms exacts des champs et des lignes), « À faire ailleurs » (banc de l'étape 2 :
 ce que `labo/banc/pieces.py` et la répétition de la porte 2 doivent suivre ; laboratoire de l'étape 3), « Décisions à noter », les
 limites, ce qui n'est pas prouvé.
+
+## Ajout du chef de projet, pour le réparateur (écrit à 01:27 UTC le 23 décembre ; décision D143)
+
+L'équipe « ultime » a fini (branche `corr/ultime`, tête `421d241`, rapport `rapports/etape1/corrections/ultime.md` sur sa
+branche) : réunis-la au point 0. Elle laisse deux choses dans un juge qu'elle n'avait pas le droit de toucher,
+`outils/verdict_final.py`. Tu les fais **après** la réunion, dans cet ordre. Le contre-vérificateur n'a pas à les chercher
+dans le travail du premier correcteur : elles n'y sont pas.
+
+**A. Le verdict final suit D118, comme les portes** (défaut N1 du contre-vérificateur de « ultime », bloquant).
+`calculer_verdict` retire encore les gains de tout voisin qui a la liste du champion (variable `recopie`) : un champion
+admis aux portes grâce à D118 raterait la ligne 7 de l'épreuve finale, qui ne se joue qu'une fois. Le correctif est prêt,
+essayé sur une copie par le réparateur de « ultime » :
+`/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/ultime_rep/verdict_final.patch` (deux fichiers : `outils/verdict_final.py` et
+`outils/tests_pieges.py` ; il supprime `recopie`, nomme dans la ligne 7 les réglages sans effet d'un seul côté, remplace un
+cas de `_cas_du_verdict` par une copie des deux côtés et ajoute le piège G75). Applique-le avec `git apply --3way`, ou à la
+main s'il ne s'applique plus (quatre petits morceaux, décrits dans `ultime.md`). Preuve attendue : G75 rate avant, est
+attrapé après ; tout `_g_verdict` est attrapé.
+
+**B. À l'épreuve finale seulement : un réglage sans effet des deux côtés sur la zone scellée (D143).** La zone scellée est
+courte (quelques mois) : un réglage qui joue rarement peut n'y changer aucun ordre, ni vers le bas ni vers le haut. Avec la
+règle des portes (« égal des deux côtés : refusé »), un champion stable raterait la ligne 7, et personne ne peut plus retirer
+le réglage à ce moment-là. Règle décidée, **pour `verdict_final.py` seulement** (aux portes 2 à 8 rien ne change : refus, le
+réglage se retire de la configuration) :
+
+- un réglage dont **tous** les voisins lus, des deux côtés, ont exactement la liste du champion (même empreinte de table)
+  est **écarté du compte** : ni « tient », ni « ne tient pas », ni « incomplet », ni « invalide ». La ligne 7 le nomme
+  (« sans effet sur la zone scellée : … ») ;
+- la part des réglages qui tiennent se calcule sur les **autres** réglages, avec le même seuil : un réglage mort ne compte
+  jamais comme « tient », il ne peut donc pas couvrir un réglage fragile ;
+- « au moins deux voisins » se lit sur les voisins des réglages gardés ; si **tous** les réglages sont écartés, la ligne
+  est vraie et le dit (rien ne contredit la stabilité prouvée à la porte 8 ; les autres lignes jugent le reste) ;
+- copie d'un seul côté : règle D118 (point A) ; le lien avec le bot de l'étape 8 et ses voisins, refaits pendant
+  l'ouverture, reste exigé ; aucun seuil ne bouge.
+
+Écris-le au plus simple (un paramètre de `stabilite.reglages_voisins` que seul `verdict_final.py` passe, la valeur par
+défaut gardant la règle des portes ; ou dans `verdict_final.py`, avant l'appel), sans changer un seul résultat des portes :
+les familles G et I le montrent.
+
+Pièges (famille G, numéros libres à la suite des tiens), chacun raté sur le code d'avant :
+1. un réglage mort des deux côtés, les autres tiennent : ligne 7 vraie, réglage nommé, part calculée sans lui ;
+2. un réglage fragile (un voisin perdant) et trois réglages morts des deux côtés : ligne 7 **fausse** (0 sur 1). Une
+   écriture qui compterait les morts comme « tient » donnerait 3 sur 4 et passerait : montre que ce piège la rate ;
+3. tous les réglages morts des deux côtés : ligne vraie, et le texte le dit ;
+4. à une porte (2 à 8), la même fiche avec un réglage mort des deux côtés reste refusée (cite le piège existant qui le
+   montre, ou ajoute le cas).
+
+**C. Rapport.** Une section « Ajout D143 » dans `limite.md` : A et B, l'essai avant et après, les pièges. Si le temps ou la
+place te manque, fais A d'abord, et écris en tête du rapport « D143 (B) À FAIRE ». Dans ta réponse finale, dis aussi ce que
+le banc de l'étape 2 doit suivre de « ultime » (déjà noté : pour un réglage sans effet d'un seul côté, ne présenter que la
+valeur la plus éloignée de ce côté, sans déclarer `bornes` ; code 4 à l'ouverture d'un tour, rouvrir sans l'annonce).
