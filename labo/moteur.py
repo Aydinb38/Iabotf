@@ -43,6 +43,8 @@ import numpy as np
 import pandas as pd
 from numba import njit
 
+from labo.moteur_ticks import colonne_ordres, exiger_finis, heures_limites
+
 NON_EXECUTE, OBJECTIF, STOP, STOP_GAP, TEMPS, FIN_SEANCE, OUVERT, IMMEDIAT = 0, 1, 2, 3, 4, 5, 6, 7
 MOTIFS = {0: "non_execute", 1: "objectif", 2: "stop", 3: "stop_gap", 4: "temps", 5: "fin_seance", 6: "ouvert",
           7: "ferme_aussitot"}
@@ -243,33 +245,34 @@ def glissement_stop(marche: dict, k: float = 0.5826, demi_vie: float = 120.0) ->
                             np.ascontiguousarray(marche["n"]).astype(np.float64), float(k), float(demi_vie))
 
 
-def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: float = 0.0, sans_limite: bool = False) -> dict:
+def exiger_marche(marche: dict) -> None:
+    """Refuse un marché incomplet, ou dont une heure, un prix, un nombre de ticks ou un coût est vide (NaN) ou infini."""
+    for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss"):
+        if cle not in marche:
+            raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
+    exiger_finis({cle: marche[cle] for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss", "agitation") if cle in marche}, "marché aux prix ou aux coûts")
+
+
+def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: float = 0.0, sans_limite: bool = False,
+            marche_verifie: bool = False) -> dict:
     """Simule des ordres indépendants.
 
     marche : sec, mo, mh, ml, mc (prix milieu en points), n (ticks par seconde), demi (demi-spread du broker visé,
              en points), gliss (glissement de stop attendu à chaque seconde, en points). Un marché sans `demi`, `gliss`
-             ou `n` est refusé : voir labo/marche.py (`charger`, `habiller`). Un coût absent (NaN) ou infini aussi.
+             ou `n` est refusé : voir labo/marche.py (`charger`, `habiller`). Un prix ou un coût absent (NaN) ou infini aussi.
     ordres : t_dec (secondes Unix), sens (+1/-1), tp, sl (points), duree_max (secondes, 0 = sans),
-             t_limite (secondes Unix : fin de séance, obligatoire sauf `sans_limite=True`).
+             t_limite (secondes Unix : fin de séance, obligatoire et finie pour chaque ordre, sauf `sans_limite=True`).
+             Une valeur vide (NaN), ou une heure ou une durée hors de portée, est refusée.
+    marche_verifie : `exiger_marche` vient d'être passé sur ce marché (outils/temoin.py y joue des centaines de tirages).
     """
-    for cle in ("sec", "mo", "mh", "ml", "mc", "n", "demi", "gliss"):
-        if cle not in marche:
-            raise KeyError(f"marché incomplet : colonne « {cle} » absente (utiliser labo.marche.charger ou habiller)")
-    for cle in ("demi", "gliss", "agitation"):              # la somme n'est finie que si toutes les valeurs le sont
-        if cle in marche and not np.isfinite(np.asarray(marche[cle], dtype=np.float64).sum()):
-            raise ValueError(f"marché aux coûts illisibles : colonne « {cle} » avec des valeurs absentes ou infinies")
-    if "t_limite" not in ordres and not sans_limite:
-        raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
-    t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)
-    n = t_dec.shape[0]
+    if not marche_verifie:
+        exiger_marche(marche)
+    n = np.asarray(ordres["t_dec"]).shape[0]
+    t_dec = colonne_ordres(ordres, "t_dec", n, np.int64)
+    t_limite = heures_limites(ordres, n, sans_limite, SANS_LIMITE)
 
     def col(nom, typ, defaut=None):
-        v = ordres.get(nom)
-        if v is None:
-            if defaut is None:
-                raise KeyError(f"ordres sans colonne « {nom} »")
-            v = np.full(n, defaut)
-        return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
+        return colonne_ordres(ordres, nom, n, typ, defaut)
 
     sec = np.ascontiguousarray(marche["sec"], dtype=np.int64)
     etat, t_e, p_e, t_s, p_s, p_ref, demi_e = _simuler(
@@ -279,7 +282,7 @@ def simuler(marche: dict, ordres: dict, gliss_marche: float = 0.0, dist_min: flo
         np.ascontiguousarray(marche["n"], dtype=np.int64),
         np.ascontiguousarray(marche["demi"], dtype=np.float64), np.ascontiguousarray(marche["gliss"], dtype=np.float64),
         t_dec, col("sens", np.int64), col("tp", np.float64), col("sl", np.float64),
-        col("duree_max", np.int64, 0), col("t_limite", np.int64, SANS_LIMITE),
+        col("duree_max", np.int64, 0), t_limite,
         float(gliss_marche), float(dist_min))
     return {"etat": etat, "t_entree": t_e, "prix_entree": p_e, "t_sortie": t_s, "prix_sortie": p_s,
             "prix_ref": p_ref, "demi_entree": demi_e}

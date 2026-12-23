@@ -28,6 +28,11 @@ Le journal sert à trois choses :
 Une même liste d'ordres (même empreinte) présentée deux fois ne compte qu'une fois. L'étape va de 1 à 11 : un autre
 numéro est refusé (les essais inscrits sous un numéro inventé échapperaient à la correction). Un journal illisible est
 une erreur (`JournalAbime`), jamais un compte plus petit ; une ligne qui le rendrait illisible n'est pas écrite (ValueError).
+À côté du journal, `temoin.json` garde sa longueur, son empreinte et son total après chaque ajout : le journal ne peut que
+s'allonger. Des lignes effacées ou réécrites se voient, même remplacées par d'autres : plus rien ne s'inscrit, ne se compare ni ne se ferme avant
+qu'il soit remis depuis git. Pour réunir deux journaux : ajouter les lignes neuves à la fin. Un journal d'avant cette règle n'a pas de témoin : il en
+reçoit un au premier ajout ; un tour de boucle ouvert depuis l'exige. Limite : le journal et son témoin ramenés ENSEMBLE à un état plus ancien
+ne se voient ici que si le total descend sous celui que la machine à boucles a lu ; la porte, elle, relit l'histoire de git.
 La lecture et l'ajout se font sous un verrou : deux juges lancés en même temps ne reçoivent pas le même rang, et personne ne
 lit un journal absent pendant que git change de branche.
 
@@ -48,6 +53,7 @@ import argparse
 import contextlib
 import datetime as _dt
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -266,11 +272,44 @@ def remplacer(chemin: Path, octets: bytes) -> None:
         neuf.unlink(missing_ok=True)
 
 
+def temoin() -> Path:
+    """Le fichier qui garde la longueur et l'empreinte du journal, à côté de lui."""
+    return JOURNAL.with_name("temoin.json")
+
+
+def _contenu() -> bytes:
+    return JOURNAL.read_bytes().rstrip(b"\n") if JOURNAL.exists() else b""
+
+
+def _garder_temoin() -> None:
+    octets = _contenu()
+    remplacer(temoin(), json.dumps({"octets": len(octets), "sha256": hashlib.sha256(octets).hexdigest(), "quand": _maintenant()}).encode("utf-8"))
+
+
+def _exiger_temoin(tour_neuf: int | None = None) -> None:
+    """JournalAbime si le journal ne commence plus par ce qu'il contenait au dernier ajout, ou si son témoin a disparu. `tour_neuf` : le
+    tour qui s'ouvre, dont l'ouverture va s'inscrire."""
+    if not temoin().exists():
+        if any(t.get("temoin_des_essais") and t["id"] != tour_neuf for t in _tours()):
+            raise JournalAbime(f"le témoin du journal des essais ({temoin().name}) a disparu ; remettre le dossier depuis git")
+        return
+    try:
+        garde = json.loads(temoin().read_text(encoding="utf-8"))
+        n, sha = int(garde["octets"]), str(garde["sha256"])
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, OverflowError) as e:
+        raise JournalAbime(f"témoin du journal des essais illisible ({type(e).__name__}) ; remettre le dossier depuis git") from None
+    octets = _contenu()
+    if n < 0 or hashlib.sha256(octets[:n]).hexdigest() != sha or octets[n:n + 1] not in (b"", b"\n"):
+        raise JournalAbime("journal des essais changé : des lignes déjà inscrites ont été effacées ou réécrites ; le remettre depuis git")
+
+
 def _ajouter(ligne: dict) -> None:
-    """Ajoute une ligne, relue comme `lire` la relira : ce qui rendrait le journal illisible n'est jamais écrit."""
+    """Ajoute une ligne, relue comme `lire` la relira : ce qui rendrait le journal illisible n'est jamais écrit, et rien ne s'ajoute à un
+    journal qui a perdu des lignes."""
     defaut = _defaut(ligne)
     if defaut:
         raise ValueError(f"essai non inscrit : {defaut}")
+    _exiger_temoin(ligne["tour"] if ligne["genre"] == "ouverture" else None)
     octets = (json.dumps(ligne, ensure_ascii=False) + "\n").encode("utf-8")
     with open(JOURNAL, "ab+") as f:
         if f.seek(0, os.SEEK_END):
@@ -278,6 +317,7 @@ def _ajouter(ligne: dict) -> None:
             if f.read(1) != b"\n":                   # dernière ligne sans fin de ligne : ne pas s'y coller
                 octets = b"\n" + octets
         f.write(octets)
+    _garder_temoin()
 
 
 def _duree(jours) -> int | None:
@@ -350,6 +390,23 @@ def _variantes(lignes: list[dict], genres=("variantes", "score")) -> int:
     return total
 
 
+def total_inscrit() -> int:
+    """Nombre d'essais écrits dans tout le journal, doublons compris : il ne peut que monter. La machine à boucles le garde dans chaque
+    tour ; un journal effacé ou raccourci se voit alors tout de suite (`exiger_rien_perdu`)."""
+    return sum(x["n"] for x in lire() if x["genre"] in GENRES)
+
+
+def exiger_rien_perdu() -> int:
+    """Le compte lu maintenant, ou JournalAbime si des lignes ont été effacées ou réécrites depuis le dernier ajout (`_exiger_temoin`), ou
+    s'il est plus petit que le dernier compte gardé par la machine à boucles."""
+    with _verrou(lecture=True):
+        _exiger_temoin()
+    lu, garde = total_inscrit(), max((t["nb_essais_lus"] for t in _tours() if _entier(t.get("nb_essais_lus"), 0)), default=0)
+    if lu < garde:
+        raise JournalAbime(f"journal des essais raccourci : {lu} essais lus, la machine à boucles en avait lu {garde} ; le remettre depuis git")
+    return lu
+
+
 def nombre_variantes(etape: int) -> int:
     """Nombre de variantes essayées dans une étape, depuis son début (0 si rien n'est inscrit) : variantes des bancs, listes
     notées et listes comparées (empreintes distinctes). C'est le nombre N de « la meilleure de N » pour le témoin et la
@@ -365,11 +422,20 @@ def la_meme_liste(x: dict, empreinte: str, sharpe: float | None, jours: int | No
         x["genre"] != "variantes" and sharpe is not None and len(vus) == 1 and abs(vus[0] - sharpe) <= SHARPE_EGAL and x.get("jours") == jours))
 
 
-def _dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
+def dans_le_banc(x: dict, sharpe: float | None, jours: int | None) -> bool:
     """Un des Sharpe de cette ligne est-il celui de la liste, recalculé sur autant de journées ? Mesuré : le même calcul refait
     diffère de moins de 1e-12 ; un candidat neuf croise par hasard un banc de 50 000 Sharpe moins d'une fois sur 10 000."""
     return (x["genre"] in GENRES and sharpe is not None and jours is not None and x.get("jours") == jours
             and any(abs(v - sharpe) <= SHARPE_DE_BANC for v in x.get("sharpes") or []))
+
+
+def variantes_d_origine(etape: int, empreinte: str, sharpe: float | None = None, jours: int | None = None) -> int:
+    """Variantes des étapes d'avant où cette liste a déjà été inscrite : à ajouter à celles de l'étape quand on juge un champion venu
+    d'une étape antérieure (il a été choisi parmi elles aussi). Au moins ce que dit sa ligne « comparaison » du journal."""
+    etape, lignes = etape_valide(etape), lire()
+    calcule = sum(_variantes(_de_l_etape(lignes, e), GENRES) for e in _etapes_d_origine(lignes, etape, empreinte, sharpe, _duree(jours)))
+    ecrites = [x.get("variantes_d_origine", 0) for x in _de_l_etape(lignes, etape) if x["genre"] == "comparaison" and x.get("empreinte") == empreinte]
+    return max([calcule, *ecrites])
 
 
 def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: float | None, jours: int | None) -> list[int]:
@@ -392,7 +458,7 @@ def _etapes_d_origine(lignes: list[dict], etape: int, empreinte: str, sharpe: fl
         for e, inscrites in par_etape.items():
             for x in inscrites:
                 seule = la_meme_liste(x, *qui)
-                if seule or _dans_le_banc(x, *qui[1:]):
+                if seule or dans_le_banc(x, *qui[1:]):
                     trouvees.add(e)
                 if seule and len(x.get("sharpes") or []) == 1:
                     a_voir.append((x.get("empreinte") or empreinte, x["sharpes"][0], x.get("jours")))      # jamais « sans empreinte » : ce serait tous les bancs
@@ -495,10 +561,12 @@ def retirer_couronnement(ligne: dict) -> None:
         raise ValueError("essais.retirer_couronnement : seul un repère de champion peut être retiré, jamais un essai")
     texte = json.dumps(ligne, ensure_ascii=False)
     with _verrou():
+        _exiger_temoin()
         lignes = JOURNAL.read_text(encoding="utf-8").split("\n") if JOURNAL.exists() else []
         if texte in lignes:
             del lignes[len(lignes) - 1 - lignes[::-1].index(texte)]
             remplacer(JOURNAL, "\n".join(lignes).encode("utf-8"))
+            _garder_temoin()
 
 
 def compte(etape: int | None = None, depuis: str | None = None, tour: int | None = None) -> dict:

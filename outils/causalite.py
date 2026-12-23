@@ -797,21 +797,21 @@ def _iso(jour: int) -> str:
     return (_dt.date(1970, 1, 1) + _dt.timedelta(days=int(jour))).isoformat()
 
 
-def _gains_du_jour(table, periode, regard=None) -> tuple[np.ndarray, np.ndarray]:
+def _gains_du_jour(table, periode, regard=None, indice: str | None = None) -> tuple[np.ndarray, np.ndarray]:
     """(journées, gains du jour) d'une liste d'ordres, calculés par le juge du score ; une période trop courte pour un score
-    convient. Une liste refusée par le juge du score est refusée ici."""
+    convient. Une liste refusée par le juge du score, avec le levier de son indice, est refusée ici."""
     from outils import score
-    sc = score.calculer(table, periode, detail=True, regard_controle=regard)
+    sc = score.calculer(table, periode, detail=True, levier_max=score.compte_de(indice)["levier_max"], regard_controle=regard)
     if "_gains" not in sc:
         raise ValueError(f"liste d'ordres refusée par le juge du score : {[str(x)[:160] for x in sc.get('raisons', [])[:2]]}")
     return np.asarray(sc["_jours"], dtype=np.int64), np.asarray(sc["_gains"], dtype=np.float64)
 
 
-def _choisir_fenetres(jours: np.ndarray, table, periode, rng, regard=None) -> list[int]:
+def _choisir_fenetres(jours: np.ndarray, table, periode, rng, regard=None, indice: str | None = None) -> list[int]:
     """Une journée par tranche de la période, plus les journées les plus gagnantes du champion."""
     tranches = np.array_split(jours, min(N_FENETRES, jours.shape[0]))
     choix = {int(x[int(rng.integers(x.shape[0]))]) for x in tranches}
-    j, g = _gains_du_jour(table, periode, regard)
+    j, g = _gains_du_jour(table, periode, regard, indice)
     for k in np.argsort(-g, kind="stable")[:N_MEILLEURES]:
         if g[k] > 0 and j[k] in jours:
             choix.add(int(j[k]))
@@ -1036,7 +1036,7 @@ def _juger_les_journees(generateur, symbole: str, periodes, per, jours: np.ndarr
                         taille: float | None, n_coupes: int, scenario: str, regard_controle, fenetres_vues: list) -> dict:
     """Coupes dans les journées tirées ; s'arrête à la première preuve d'une lecture du futur."""
     rng = np.random.default_rng([GRAINE, zlib.crc32(np.ascontiguousarray(ordres["t_dec"]).tobytes())])
-    fenetres = _choisir_fenetres(jours, table, per, rng, regard_controle)
+    fenetres = _choisir_fenetres(jours, table, per, rng, regard_controle, symbole)
     par_fenetre = -(-n_coupes // len(fenetres))
     total = {"n_coupes": 0, "essais": 0, "changements": 0, "essais_inverses": 0, "n_lignes": 0}
     raison, ecarts = None, []
@@ -1069,13 +1069,14 @@ def juger_fichiers(generateur: str, symbole: str, periode, decisions: Path, tabl
     """Relance le jugement depuis les fichiers. Déterministe ; tout ce qu'il faut pour le refaire est dans le rapport.
     `generateur` : « module:fonction ». Une entrée illisible donne un refus avec sa raison, jamais une erreur."""
     res = _rapport_vide() | {"juge": "outils/causalite.py", "generateur": generateur, "symbole": symbole, "scenario": scenario,
-                            "memes_decisions_que_le_champion": False}
+                            "indice": None, "levier_max": None, "memes_decisions_que_le_champion": False}
     try:
         from outils import rejouer_ticks, score, temoin
 
         def sha(chemin) -> str:
             return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
 
+        res |= score.compte_de(str(symbole))                  # indice inconnu : refus, jamais un levier par défaut
         res |= {"periode": [list(x) for x in temoin._periodes(periode)], "sha256_decisions": sha(decisions), "sha256_champion": sha(table)}
         infos = _decrire(str(generateur))
         res |= {"sha256_module": sha(infos["source"]), "sha256_fichiers": {x: sha(RACINE / x) for x in infos["fichiers"]}}

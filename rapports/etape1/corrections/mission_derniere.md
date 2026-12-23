@@ -2,14 +2,18 @@
 
 Équipe : un correcteur, un contre-vérificateur au contexte neuf (lecture seule), un réparateur.
 Espace : `/tmp/claude-0/s/414212951476/scratchpad/wt/derniere`, branche `corr/derniere`. Verrou des calculs lourds : `lourd2.lock`.
+Base : `c080c9d` = la branche principale (`557944d`) **plus la réunion provisoire de `corr/quater`** (tête de son correcteur,
+`95d4732`). L'équipe « quater » n'a pas fini : son contre-vérificateur travaille, son réparateur ajoutera des commits. Tu pars de
+son code tel qu'il est ; le réparateur de cette mission réunira la tête finale de `corr/quater` (voir le point 6 bis).
 
 ## Pourquoi
 
-Toutes les équipes de correction sont réunies dans la branche principale : « ter », « ter2 », « bis », « portes », « quater », et
-le banc de l'étape 2. Chacune a laissé des points pour les fichiers des autres, écrits dans la section « À faire ailleurs » de son
-rapport (`rapports/etape1/corrections/{ter,ter2,bis,portes,quater}.md`, `rapports/etape2/pieces_partie_A.md`,
-`rapports/etape2/tours_partie_B2a.md`). Cette mission ferme tous ceux qui touchent un juge. **Les juges sont gelés juste après** :
-ce qui n'est pas corrigé maintenant ne pourra plus l'être sans tout recalculer.
+Les équipes de correction « ter », « ter2 », « bis » et « portes » sont réunies dans la branche principale, et ta branche a en plus le
+travail du correcteur de « quater ». Chacune a laissé des points pour les fichiers des autres, écrits dans la section « À faire
+ailleurs » de son rapport (`rapports/etape1/corrections/{ter,ter2,bis,portes,quater}.md`, `rapports/etape2/pieces_partie_A.md`). Un
+contrôle de cinq relecteurs neufs a revérifié les 119 remarques de la relecture d'origine et en a laissé trois ouvertes et dix cas
+voisins (point 6). Cette mission ferme tout ce qui touche un juge. **Les juges sont gelés juste après** : ce qui n'est pas corrigé
+maintenant ne pourra plus l'être sans tout recalculer.
 
 ## Fichiers
 
@@ -49,9 +53,10 @@ Battre le hasard dit si le bot est bon, pas si le chiffre est vrai. Donc :
    existent (`LIMITE_TOURS` tours jugés dans `LIMITE_FAMILLES` familles, lignes déclarées, explication, preuves = rapports de tours jugés).
 2. À partir de l'étape 3, quand la ligne du témoin fait partie des lignes excusées, les tours jugés de l'étape doivent couvrir **au
    moins deux indices** (celui du champion et un autre). L'indice d'un tour se lit dans ce que la machine à boucles a écrit elle-même
-   (journal des boucles, rapport du juge qu'elle a lancé), jamais dans `limite_atteinte.json`. S'il n'y est pas aujourd'hui, fais-le
-   écrire par `outils/boucle.py` à l'ouverture ou au jugement du tour, à partir du symbole des listes jugées. À l'étape 2, le
-   classement de tous les indices (`classement.json`, déjà exigé) tient lieu de cette condition.
+   (journal des boucles, rapport du juge qu'elle a lancé), jamais dans `limite_atteinte.json`. Depuis « quater », la machine à
+   boucles écrit l'indice du tour à son ouverture (`ouvrir --indice`, champ `indice` du tour, du jugement et du champion) : sers-t'en ;
+   un tour sans indice ne compte pour aucun indice. À l'étape 2, le classement de tous les indices (`classement.json`, déjà
+   exigé) tient lieu de cette condition.
 3. Restent jamais négociables : la fiche du champion, le futur (causalité, recherche et contrôle), le rejeu au tick, la
    reproductibilité, « la configuration pilote le bot, et chaque voisin sort du même bot », « la liste de la zone de contrôle vient du
    bot », les juges intacts, les journaux, les essais comptés, la porte précédente, le défi, un tour ouvert, un progrès caché.
@@ -179,9 +184,30 @@ nouveau. Chaque point ci-dessous est une décision du chef de projet (D108 à D1
    par « quater », ou s'il reste une limite écrite (avec la décision ou le rapport qui la porte). N'en corrige aucun de plus sans
    un essai qui montre un faux résultat.
 
-## Point 6 bis — restes de « quater » et du banc B2a
+## Point 6 bis — restes de « quater »
 
-(À compléter par le chef de projet à la réunion de ces deux équipes : leurs sections « À faire ailleurs ».)
+Le correcteur de « quater » (rapport `rapports/etape1/corrections/quater.md`, sections « Changements d'interface » et « À faire
+ailleurs ») a donné à chaque juge de mérite le levier de l'indice, regroupé les regards par champion (`scelle.compter_regards`) et
+ajouté le facteur des frais gonflés (`spread_x`, décision D093). Il laisse aux portes :
+
+1. `outils/porte.py`, là où le score du champion est recalculé (ligne 122 dans sa version) : le levier de l'indice du champion,
+   `levier_max=score.compte_de(c.get("indice"))["levier_max"]`. Cherche tous les autres appels de `score.calculer` des portes et du
+   verdict final : aucun ne doit noter une vraie liste avec le levier 20 par défaut.
+2. `outils/porte.py` refuse, aux étapes 2 à 8, un champion, un tour jugé ou un rapport de juge de mérite (témoin, causalité, rejeu au
+   tick, stabilité) dont `indice` est `null`, ou dont `indice` et `levier_max` ne sont pas ceux du champion (un tour jugé sur un
+   autre indice que celui du champion garde le sien : c'est permis, c'est même demandé par le point 1.2). Ligne jamais négociable.
+   Pièges : champion sans indice ; rapport du témoin fait pour un autre indice ; petit indice jugé avec le levier d'un grand.
+3. `outils/verdict_final.py`, `frais_durs` : la seconde liste est notée avec
+   `score.calculer(table_durs, periode, levier_max=levier, spread_x=FACTEUR_FRAIS_DURS)` — le même facteur 1,5 que celui qui fabrique
+   la liste (point 6.6) — et les autres notes du verdict (liste jugée, voisins) avec `levier_max=levier`,
+   `levier = score.compte_de(indice)["levier_max"]`. C'est le point 3 de cette mission : dis ce qui en reste.
+4. **Réunion finale de « quater » (réparateur de cette mission).** Quand l'équipe « quater » a fini, sa branche `corr/quater` a des
+   commits de plus que `95d4732` (`git log 95d4732..corr/quater`). Réunis-les dans ta branche (`git merge --no-ff corr/quater`),
+   résous les conflits en gardant les deux intentions, relis son rapport mis à jour (« À faire ailleurs », défauts du
+   contre-vérificateur : `/tmp/claude-0/s/414212951476/scratchpad/corrections/essais/quater_verif/RAPPORT.md`), traite ce qui te
+   revient, puis relance les familles touchées. Si la branche n'a pas avancé, écris-le : le chef de projet fera la réunion.
+
+Les restes du banc B2a pour un juge, s'il y en a, seront traités à part par le chef de projet.
 
 ## Point 7 — relance de tout, par familles
 

@@ -155,27 +155,76 @@ def _simuler_ticks(t, mid, demi, t_dec, sens, tp, sl, duree_max, t_limite, laten
 SANS_LIMITE = np.iinfo(np.int64).max // 4000      # plus grande heure limite (secondes) représentable en millisecondes
 
 
+def heures_limites(ordres: dict, n: int, sans_limite: bool, infini: int) -> np.ndarray:
+    """Heure limite de chacun des `n` ordres (secondes Unix). La même règle pour les deux moteurs (labo/moteur.py l'importe) :
+    colonne absente ou None, heure vide (None, NaN) ou infinie : refus. Avec `sans_limite=True`, ces ordres reçoivent `infini`.
+    Une heure finie trop grande pour un entier (1e300) est toujours refusée."""
+    v = ordres.get("t_limite")
+    if v is None:
+        if not sans_limite:
+            raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
+        return np.full(n, infini, dtype=np.int64)
+    v = np.broadcast_to(np.asarray(v), (n,))
+    if v.dtype.kind in "iu":
+        return np.ascontiguousarray(v, dtype=np.int64)
+    x = np.asarray(v, dtype=np.float64)
+    vides = ~np.isfinite(x)
+    if vides.any() and not sans_limite:
+        raise ValueError(f"« t_limite » vide ou infinie pour {int(vides.sum())} ordres : donner l'heure de fin de séance, ou passer sans_limite=True")
+    if (np.abs(x[~vides]) > 2.0 ** 62).any():
+        raise ValueError("« t_limite » hors de portée : ce n'est pas une heure en secondes Unix")
+    res = np.full(n, infini, dtype=np.int64)
+    res[~vides] = x[~vides].astype(np.int64)
+    return res
+
+
+def exiger_finis(colonnes: dict, quoi: str) -> None:
+    """Refuse des colonnes qui ont une valeur vide ou infinie. Une somme finie prouve que toutes les valeurs le sont, et se calcule
+    vite, sans copie ; une somme qui déborde renvoie à la lecture valeur par valeur. Une colonne d'entiers n'a rien à vérifier."""
+    for nom, x in colonnes.items():
+        x = np.asarray(x)
+        if x.dtype.kind in "iub":
+            continue
+        x = x if x.dtype.kind == "f" else x.astype(np.float64)
+        with np.errstate(over="ignore", invalid="ignore"):
+            fini = np.isfinite(x.sum()) or bool(np.isfinite(x).all())
+        if not fini:
+            raise ValueError(f"{quoi} illisibles : colonne « {nom} » avec des valeurs absentes ou infinies")
+
+
+def colonne_ordres(ordres: dict, nom: str, n: int, typ, defaut=None) -> np.ndarray:
+    """Une colonne des `n` ordres, au type du moteur. La même règle pour les deux moteurs : colonne absente sans `defaut`, valeur vide
+    (None, NaN), ou entier hors de portée (au-delà de SANS_LIMITE, qui déborderait en millisecondes) : refus."""
+    v = ordres.get(nom)
+    if v is None:
+        if defaut is None:
+            raise KeyError(f"ordres sans colonne « {nom} »")
+        v = defaut
+    v = np.broadcast_to(np.asarray(v), (n,))
+    v = v if v.dtype.kind in "iubf" else v.astype(np.float64)
+    if v.dtype.kind == "f" and np.isnan(v).any():
+        raise ValueError(f"ordres illisibles : colonne « {nom} » avec des valeurs absentes")
+    if typ is np.int64 and ((v > SANS_LIMITE) | (v < -SANS_LIMITE)).any():
+        raise ValueError(f"ordres illisibles : colonne « {nom} » avec des valeurs infinies ou hors de portée")
+    return np.ascontiguousarray(v, dtype=typ)
+
+
 def simuler_ticks(t_ms, mid, demi, ordres: dict, latence_ms: int = 250, dist_min: float = 0.0, sans_limite: bool = False) -> dict:
     """Rejoue des ordres tick par tick. Les ticks doivent être dans l'ordre du temps (labo.donnees.acces.lire_ticks
     les rend triés) : un temps qui recule est refusé, car la recherche du tick de décision serait fausse.
-    Comme dans le moteur rapide, `t_limite` (fin de séance) est obligatoire, sauf `sans_limite=True`."""
-    if ordres.get("t_limite") is None and not sans_limite:
-        raise KeyError("ordres sans « t_limite » (fin de séance) : la donner, ou passer sans_limite=True en connaissance de cause")
+    Comme dans le moteur rapide, `t_limite` (fin de séance) est obligatoire, sauf `sans_limite=True`, et un prix ou un
+    demi-spread vide ou infini est refusé, ainsi qu'un ordre à l'heure, au sens, aux distances ou à la durée vides."""
+    exiger_finis({"temps": t_ms, "mid": mid, "demi": demi}, "ticks aux prix ou aux coûts")
     t_ms = np.ascontiguousarray(t_ms, dtype=np.int64)
     if t_ms.shape[0] > 1 and (np.diff(t_ms) < 0).any():
         raise ValueError("ticks hors de l'ordre du temps : les trier avant de les donner au moteur au tick")
-    t_dec = np.ascontiguousarray(ordres["t_dec"], dtype=np.int64)
-    n = t_dec.shape[0]
+    n = np.asarray(ordres["t_dec"]).shape[0]
+    t_dec = colonne_ordres(ordres, "t_dec", n, np.int64)
+    t_limite = np.minimum(heures_limites(ordres, n, sans_limite, SANS_LIMITE), SANS_LIMITE)      # pas de débordement en millisecondes
 
     def col(nom, typ, defaut=None):
-        v = ordres.get(nom)
-        if v is None:
-            if defaut is None:
-                raise KeyError(f"ordres sans colonne « {nom} »")
-            v = np.full(n, defaut)
-        return np.ascontiguousarray(np.broadcast_to(np.asarray(v), (n,)), dtype=typ)
+        return colonne_ordres(ordres, nom, n, typ, defaut)
 
-    t_limite = np.minimum(col("t_limite", np.int64, SANS_LIMITE), SANS_LIMITE)      # pas de débordement en millisecondes
     etat, t_e, p_e, t_s, p_s, p_ref = _simuler_ticks(
         t_ms, np.ascontiguousarray(mid, dtype=np.float64),
         np.ascontiguousarray(demi, dtype=np.float64), t_dec, col("sens", np.int64), col("tp", np.float64),

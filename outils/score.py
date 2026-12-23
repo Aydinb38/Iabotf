@@ -172,7 +172,7 @@ def journees(periode) -> np.ndarray:
     return _lire_periode(periode)[0]
 
 
-def _garde_des_zones(jours: np.ndarray, periode, te: np.ndarray, ts: np.ndarray, regard_controle) -> list[str]:
+def _garde_des_zones(jours: np.ndarray, periode, te: np.ndarray, ts: np.ndarray, regard_controle, indice: str | None = None) -> list[str]:
     """Passe la période ET les instants des ordres au gardien (outils/scelle.py) ; renvoie les refus. Un regard déclaré
     sous une étape qui n'existe pas est refusé, et rien n'est inscrit."""
     debut, fin = (int(x) for x in debut_journee([int(jours[0]), int(jours[-1]) + 1]))
@@ -186,7 +186,7 @@ def _garde_des_zones(jours: np.ndarray, periode, te: np.ndarray, ts: np.ndarray,
             annonce = periode[0] if len(periode) == 1 else periode                  # une seule période, écrite seule ou en liste
             if reg["etat"] == "UTILISE" and [list(annonce)] == [x.get("periode") for x in reg["ouvertures"]]:
                 return []                            # l'épreuve est finie : la porte en recalcule le verdict, rien d'autre
-        scelle.verifier(debut, fin, "juge du score", regard_controle)
+        scelle.verifier(debut, fin, "juge du score", regard_controle, indice=indice)
     except (scelle.AccesScelleRefuse, scelle.AccesControleRefuse) as e:
         return [str(e)]
     except (AttributeError, IndexError, KeyError, TypeError, ValueError) as e:
@@ -348,6 +348,19 @@ def levier_du_compte(indice: str) -> float:
     return float(levier)
 
 
+def compte_de(indice: str | None) -> dict:
+    """Levier que les juges appliquent à une liste d'ordres, écrit tel quel dans leurs rapports : {"indice": nom du courtier ou
+    None, "levier_max": x}. Sans indice : LEVIER_MAX, et `indice` vaut None pour que cela se voie (la porte peut le refuser).
+    Un indice inconnu ou sans levier retenu lève ValueError."""
+    if indice is None:
+        return {"indice": None, "levier_max": float(LEVIER_MAX)}
+    from labo import horaires
+    try:
+        return {"indice": horaires.nom_fusion(str(indice)), "levier_max": levier_du_compte(indice)}
+    except KeyError as e:
+        raise ValueError(str(e.args[0])) from None
+
+
 def levier_de_taille(indice: str) -> float:
     """Plafond conseillé pour fixer les tailles sur cet indice : la même marge de sécurité que LEVIER_DE_TAILLE."""
     return LEVIER_DE_TAILLE / LEVIER_MAX * levier_du_compte(indice)
@@ -406,14 +419,22 @@ def _rejet(raisons: list[str], **plus) -> dict:
 
 
 def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, controle_interdits: bool = True,
-             detail: bool = False, levier_max: float = LEVIER_MAX, regard_controle: tuple | None = None) -> dict:
+             detail: bool = False, levier_max: float = LEVIER_MAX, regard_controle: tuple | None = None,
+             indice: str | None = None, spread_x: float = 1.0) -> dict:
     """Calcule le score et toutes les mesures.
 
     periode : ("AAAA-MM-JJ", "AAAA-MM-JJ") (fin exclue) ou liste de telles périodes : le juge construit lui-même la
     liste des journées de séance. Une liste d'identifiants de journées est acceptée si aucun jour ouvrable n'y manque.
-    regard_controle : (étape, motif) si la période touche la zone de contrôle ; le regard est inscrit au registre."""
+    regard_controle : (étape, motif) si la période touche la zone de contrôle ; le regard est inscrit au registre.
+    indice : écrit au registre avec ce regard ; il ne choisit PAS le levier (voir `levier_du_compte`, `levier_max`).
+    spread_x : 1 à coût réel. Une liste dont les spreads ont été gonflés (frais durs) donne ici son facteur : les deux plafonds de
+    vraisemblance du spread sont multipliés par lui, rien d'autre. De 1 à `interdits.SPREAD_X_MAX`. Le juge ne sait pas si la liste a
+    vraiment été gonflée : à n'employer que sur une liste acceptée à coût réel, en vérifiant le gonflage (verdict_final.frais_durs)."""
     if not isinstance(tr, pd.DataFrame) or not tr.columns.is_unique:
         return _rejet(["liste d'ordres illisible (tableau attendu, sans colonne en double)"])
+    refus_facteur = interdits.facteur_refuse(spread_x)
+    if refus_facteur:
+        return _rejet([refus_facteur])
     manquantes = [c for c in COLONNES if c not in tr.columns]
     if manquantes:
         return _rejet([f"colonnes manquantes : {manquantes}"])
@@ -428,14 +449,14 @@ def calculer(tr: pd.DataFrame, periode, capital: float = CAPITAL_REFERENCE, cont
     if invalides:
         return _rejet(invalides, n_ordres=int(len(tr)))
     te, ts = _nombre(tr, "t_entree"), _nombre(tr, "t_sortie")
-    refus_zone = _garde_des_zones(jours, periode, te, ts, regard_controle)
+    refus_zone = _garde_des_zones(jours, periode, te, ts, regard_controle, indice)
     if refus_zone:
         return _rejet(refus_zone, n_ordres=int(len(tr)))
     tr = _en_nombres(tr)
     r_ordres = _rendements_ordres(tr) if len(tr) else np.zeros(0)
     if not np.isfinite(r_ordres).all():
         return _rejet([f"rendement non fini sur {int((~np.isfinite(r_ordres)).sum())} ordres"], n_ordres=int(len(tr)))
-    infractions = interdits.controler(tr) if controle_interdits else []
+    infractions = interdits.controler(tr, spread_x) if controle_interdits else []
     if infractions:
         return _rejet(infractions, n_ordres=int(len(tr)))
     if controle_interdits:
@@ -629,7 +650,7 @@ def main() -> int:
     except (KeyError, OSError, ValueError) as e:
         print("REFUS :", e.args[0] if isinstance(e, KeyError) else e)
         return 4
-    res = calculer(tr, periode, levier_max=levier, regard_controle=(etape, a.regard_controle) if a.regard_controle else None)
+    res = calculer(tr, periode, levier_max=levier, indice=a.indice, regard_controle=(etape, a.regard_controle) if a.regard_controle else None)
     res.update({"juge": "outils/score.py", "etape": etape, "indice": a.indice, "levier_max": levier, "empreinte_table": empreinte,
                 "empreinte_juges": empreintes.empreinte_globale()})
     essais.noter(etape, "outils/score.py " + str(a.ordres), 1, sharpes=res.get("sharpe_jour"), jours=res.get("n_jours"),

@@ -489,13 +489,18 @@ def _entete(symbole: str, periodes: list, scenario: str, latence_ms, max_positio
     """(ce que la porte compare au champion, réglages invalides) ; complété par les empreintes dans `juger_fichiers`."""
     c, defauts = marche.config(), []
     latence, places = _entier(c["latence_reference_ms"] if latence_ms is None else latence_ms, 0), _entier(max_positions, 1)
+    compte = {"indice": None, "levier_max": None}
+    try:
+        compte = score.compte_de(str(symbole))                # indice inconnu : refus, jamais un levier par défaut
+    except (OSError, ValueError) as x:
+        defauts.append(str(x))
     if places is None:
         defauts.append(f"réglage max_positions invalide : {max_positions}")
     if latence is None:
         defauts.append(f"délai d'exécution invalide : {latence_ms}")
     if not isinstance(scenario, str) or scenario not in couts.config()["scenarios"]:
         defauts.append(f"scénario de coûts inconnu : {scenario} (connus : {', '.join(couts.config()['scenarios'])})")
-    return {"juge": "outils/rejouer_ticks.py", "symbole": symbole, "periode": [list(x) for x in periodes], "scenario": scenario,
+    return {"juge": "outils/rejouer_ticks.py", "symbole": symbole, **compte, "periode": [list(x) for x in periodes], "scenario": scenario,
             "latence_ms": latence, "reglages_de_reference": bool(not defauts and scenario == "base" and latence == int(c["latence_reference_ms"])),
             "dist_min": marche.parametres_moteur()["dist_min"], "max_positions": places}, defauts
 
@@ -553,8 +558,8 @@ def juger(symbole: str, periode, o: dict, fraction: np.ndarray, table_champion: 
     places = min(int(max_positions), max(1, observees))
     pris = une_position_a_la_fois(o["t_dec"], r0["t_sortie"], r0["etat"] > 0, places, groupe, s)
     table_ticks = table_au_tick(r0, o, fraction, pris, groupe, infos["silence_tick"])
-    sc_r = score.calculer(table_rapide, per, regard_controle=regard_controle)
-    sc_t = score.calculer(table_ticks, per, regard_controle=regard_controle)
+    sc_r = score.calculer(table_rapide, per, levier_max=entete["levier_max"], regard_controle=regard_controle)
+    sc_t = score.calculer(table_ticks, per, levier_max=entete["levier_max"], regard_controle=regard_controle)
     # écart ordre par ordre (ordres exécutés par les deux moteurs), en spreads de l'ordre
     deux = (r1["etat"] > 0) & (r0["etat"] > 0)
     spread = 2.0 * np.where(r1["demi_entree"] > 0, r1["demi_entree"], np.nan)
@@ -641,8 +646,9 @@ def un_seul_regard():
 
     Le témoin note 400 tirages sur la même période : sans cela, chacun ouvrait un regard, donc un essai de plus au compteur. Le
     gardien reste devant chaque lecture (tous ses refus demeurent) ; seule l'inscription d'une plage que ce jugement a déjà fait
-    inscrire est omise. Un regard sans empreinte de champion est toujours inscrit, et le jugement suivant repart de zéro."""
-    inscrire, deja = scelle.noter_regard_controle, {}
+    inscrire est omise. Un jugement qui passe minuit garde le jour où il a commencé. Un regard sans empreinte de champion est toujours
+    inscrit, et le jugement suivant repart de zéro."""
+    inscrire, deja, jours = scelle.noter_regard_controle, {}, {}
 
     def une_fois(etape, motif, empreinte=None, plages=None) -> int:
         if empreinte is None or plages is None:
@@ -651,7 +657,8 @@ def un_seul_regard():
         reste = {k: r for k, p in plages.items() if (r := _plages_restantes(p, (lues or {}).get(k, [])))}
         if lues is not None and not reste:
             return len(scelle.lire_registre()["regards_controle"])
-        n = inscrire(etape, motif, empreinte, reste or plages)
+        jour = jours.setdefault((etape, motif, empreinte), scelle._maintenant()[:10])
+        n = inscrire(etape, motif, empreinte, reste or plages, jour)
         lues = deja.setdefault((etape, motif, empreinte), {})      # noté après l'inscription : une inscription refusée ne compte pas
         for k, r in reste.items():
             lues.setdefault(k, []).extend(r)

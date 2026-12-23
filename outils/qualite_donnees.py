@@ -16,7 +16,11 @@ Pour chaque indice :
     python3 outils/qualite_donnees.py        ->  rapports/etape1/qualite_donnees.json et .md
 
 Les fiches des mois se lisent par `acces.meta_mois` : pour un mois scellé ou de contrôle, des comptes seulement, ni prix ni
-spread. Le spread médian d'une année ne porte donc que sur ses mois de la zone de recherche.
+spread. Le spread médian d'une année ne porte donc que sur ses mois de la zone de recherche. De même, un mois de contrôle ne donne ici
+que l'heure de ses cotations (horaires du courtier, trous) : ses prix ne sont pas lus. Une erreur d'heure s'y voit par l'horaire du
+courtier source, qui se décale ; la comparaison des profils d'agitation, elle, ne porte que sur les mois de recherche.
+
+Le rapport garde l'empreinte des juges (`empreinte_juges`) : la porte de l'étape 1 refuse un rapport fait avec d'autres juges.
 """
 from __future__ import annotations
 
@@ -127,13 +131,18 @@ def _presence(sec: np.ndarray) -> dict:
     return {"jours": jours, "grille": grille}
 
 
-def analyser_mois(chemin_npz: str, fuseau: str) -> dict:
+def _de_recherche(annee: int, mois: int) -> bool:
+    """Le mois entier est-il avant la zone de contrôle ? (seuls ces mois donnent leurs prix)"""
+    return _dt.date(annee + (mois == 12), mois % 12 + 1, 1) <= scelle.date_debut("controle")
+
+
+def analyser_mois(chemin_npz: str, fuseau: str, prix: bool = True) -> dict:
+    """Mesures d'un mois. `prix=False` : l'heure des cotations seulement, sans ouvrir les prix (« profil » vide)."""
     z = np.load(chemin_npz)
     sec = z["sec"].astype(np.int64)
     if sec.shape[0] < 3600:
         return {"vide": True}
-    mid = (z["bc"].astype(np.float64) + z["ac"].astype(np.float64)) * 0.5
-    prof = profil_mois(sec, mid, fuseau)
+    prof = profil_mois(sec, (z["bc"].astype(np.float64) + z["ac"].astype(np.float64)) * 0.5, fuseau) if prix else np.full(N_TR, np.nan)
     pr = _presence(sec)
     grille, jours = pr["grille"], pr["jours"]
     nj = jours.shape[0]
@@ -213,8 +222,9 @@ def controler(sym: str) -> dict:
     fuseau = FUSEAUX[sym]
     mois = {}
     for cle in sorted(libres):
-        mois[f"{cle[0]}-{cle[1]:02d}"] = analyser_mois(str(libres[cle].with_suffix(".npz")), fuseau)
-    profils = {k: np.array([np.nan if v is None else v for v in m["profil"]]) for k, m in mois.items() if not m.get("vide")}
+        mois[f"{cle[0]}-{cle[1]:02d}"] = analyser_mois(str(libres[cle].with_suffix(".npz")), fuseau, _de_recherche(*cle))
+    recherche = {f"{y}-{m:02d}" for y, m in libres if _de_recherche(y, m)}
+    profils = {k: np.array([np.nan if v is None else v for v in m["profil"]]) for k, m in mois.items() if not m.get("vide") and k in recherche}
     # profil habituel : médiane des mois (tranches connues dans au moins 30 % des mois)
     if profils:
         pile = np.vstack(list(profils.values()))
@@ -255,7 +265,7 @@ def controler(sym: str) -> dict:
         "ticks_par_seconde_cotee_par_an": {str(a): round(float(np.mean(v)), 2) for a, v in sorted(par_an.items())},
         "spread_source_median_par_an": {str(a): round(float(np.nanmedian(v)), 2) for a, v in sorted(spread_an.items())},
         "heure": {
-            "mois_mesures": len(mesures), "mois_suspects": suspects, "mois_non_mesurables": non_mesurables,
+            "mois_a_mesurer": len(recherche), "mois_mesures": len(mesures), "mois_suspects": suspects, "mois_non_mesurables": non_mesurables,
             "correlation_moyenne_sans_decalage": round(float(np.mean([h["correlation_0"] for h in mesures])), 4) if mesures else None,
             "correlation_moyenne_decale_d_une_heure": round(float(np.mean([h["correlation_une_heure"] for h in mesures])), 4) if mesures else None,
             "decalages_trouves_min": dict(Counter(str(h["decalage_min"]) for h in mesures).most_common(6)),
@@ -270,7 +280,9 @@ def controler(sym: str) -> dict:
 
 
 def main() -> int:
-    res = {"quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    from outils import empreintes
+    res = {"juge": "outils/qualite_donnees.py", "empreinte_juges": empreintes.empreinte_globale(),
+           "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "sources": {"exness": "archive publique de ticks Exness (ticks.ex2archive.com)", "alpari": "archive publique de ticks Alpari (ticks.alpari.org)"},
            "debut_scelle": str(scelle.date_debut("scelle")), "symboles": {},
            "methode_erreurs_d_heure": "profil d'agitation par tranche de 5 minutes en heure locale de la bourse, comparé au profil habituel ; "
@@ -295,7 +307,7 @@ def main() -> int:
         h = s["heure"]
         if h["mois_mesures"] and len(h["mois_suspects"]) > PART_MOIS_SUSPECTS_MAX * h["mois_mesures"]:
             problemes.append(f"{sym} : {len(h['mois_suspects'])} mois aux horodatages suspects {h['mois_suspects']}")
-        if h["mois_mesures"] < 0.8 * max(1, s["n_mois"] - len(_mois(DONNEES / 'scelle' / 's1' / sym))):
+        if h["mois_mesures"] < 0.8 * max(1, h["mois_a_mesurer"]):
             problemes.append(f"{sym} : test d'heure mesurable sur seulement {h['mois_mesures']} mois")
         if s["hors_ordre"] > 1e-6 * max(1, s["ticks_bruts"]):
             problemes.append(f"{sym} : {s['hors_ordre']} ticks hors ordre")

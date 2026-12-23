@@ -89,7 +89,7 @@ NIVEAU_CONTROLE = 0.20
 PART_CONTROLE = 0.50
 PART_RECOPIEE_MAX = 0.50     # part des trades du contrôle retrouvés à l'identique (sens et prix) dans la recherche
 PB = 1e4
-MOTIF_REGARD = "contrôle de stabilité de la porte"
+MOTIF_REGARD = scelle.MOTIF_STABILITE
 
 
 def _croissances(gains) -> np.ndarray:
@@ -390,18 +390,7 @@ def rang_du_regard(regards: list, motif: str) -> int:
     regards = [r if isinstance(r, dict) else {} for r in regards] if isinstance(regards, list) else []
     premiere = next((i for i, r in enumerate(regards) if r.get("motif") == motif), None)
     a_compter = regards + [{"motif": motif, "quand": scelle._maintenant()}] if premiere is None else regards[:premiere + 1]
-    autres, jours, listes = 0, {}, {}
-    for r in a_compter:
-        texte = str(r.get("motif", ""))
-        m = re.search(r"champion ([0-9a-f]{12})", texte)
-        if not m:
-            autres += 1
-            continue
-        if MOTIF_REGARD in texte and texte in listes.get(m.group(1), ()):
-            continue
-        jours.setdefault(m.group(1), set()).add(str(r.get("quand", ""))[:10])
-        listes.setdefault(m.group(1), set()).update([texte] if MOTIF_REGARD in texte else [])
-    return autres + sum(max(len(jours[c]), len(listes[c])) for c in jours)
+    return scelle.compter_regards(a_compter)
 
 
 def _part_recopiee(controle, recherche) -> float:
@@ -431,9 +420,9 @@ def _table(x, racine: Path):
     return score.lire_table(chemin), hashlib.sha256(chemin.read_bytes()).hexdigest()
 
 
-def _gains(table, periode, quoi: str, regard=None) -> np.ndarray:
-    """Gains du jour calculés par le juge du score ; une liste qu'il refuse est refusée ici."""
-    sc = score.calculer(table, periode, detail=True, regard_controle=regard)
+def _gains(table, periode, quoi: str, levier: float, regard=None) -> np.ndarray:
+    """Gains du jour calculés par le juge du score, avec le levier de l'indice du champion ; une liste qu'il refuse est refusée ici."""
+    sc = score.calculer(table, periode, detail=True, levier_max=levier, regard_controle=regard)
     if sc.get("verdict") != "OK":
         raise ValueError(f"{quoi} : le juge du score répond {sc.get('verdict')} {[str(x)[:160] for x in sc.get('raisons', [])[:2]]}")
     return np.asarray(sc["_gains"], dtype=np.float64)
@@ -454,7 +443,7 @@ def _periode_de_recherche(periode):
     return paires if len(paires) > 1 else paires[0]
 
 
-def _voisins_lus(voisins, periode, racine: Path, empreintes_lues: list) -> list:
+def _voisins_lus(voisins, periode, levier: float, racine: Path, empreintes_lues: list) -> list:
     """Remplace la liste d'ordres de chaque voisin par ses gains du jour ; un voisin illisible le reste (il sera refusé)."""
     if not isinstance(voisins or [], (list, tuple)):
         return voisins
@@ -467,7 +456,7 @@ def _voisins_lus(voisins, periode, racine: Path, empreintes_lues: list) -> list:
         try:
             table, sha = _table(v.get("table"), racine)
             empreintes_lues.append({**x, "table": str(v["table"]) if isinstance(v["table"], (str, Path)) else None, "sha256": sha})
-            x["gains"] = _gains(table, periode, f"voisin {x['parametre']}={x['valeur']}")
+            x["gains"] = _gains(table, periode, f"voisin {x['parametre']}={x['valeur']}", levier)
         except Exception as e:                                # voisin absent, illisible ou refusé par le juge du score
             x["gains"] = f"{type(e).__name__} : {e}"[:300]
         lus.append(x)
@@ -479,7 +468,7 @@ def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RA
     déjà lues). Même entrée → même verdict. Une pièce absente ou illisible donne un refus écrit, jamais une erreur.
     `noter_regard=False` : vérifier un rapport déjà rendu ; le contrôle est refusé si son regard n'est pas au registre."""
     vide = {"ok": False}
-    res = {"juge": "outils/stabilite.py", "etape": etape, "stable": False,
+    res = {"juge": "outils/stabilite.py", "etape": etape, "stable": False, "indice": None, "levier_max": None,
            "quand": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "periodes": vide, "controle": vide, "voisins": vide, "correction_du_nombre_d_essais": None}
     try:
@@ -488,10 +477,11 @@ def juger(entree: dict, etape: int, noter_regard: bool = True, racine: Path = RA
             raise ValueError(f"étape illisible : {etape!r}")
         if not isinstance(entree, dict):
             raise ValueError("un dictionnaire est attendu")
+        res |= score.compte_de(entree.get("symbole"))         # sans symbole : 20, écrit « indice: null » ; symbole inconnu : refus
         periode = _periode_de_recherche(entree.get("periode"))
         champion, sha = _table(entree.get("champion"), racine)
         res |= {"periode": entree["periode"], "periode_controle": list(_zone("controle")), "sha256_champion": sha}
-        gains = _gains(champion, periode, "champion")
+        gains = _gains(champion, periode, "champion", res["levier_max"])
     except Exception as e:
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
     res["periodes"] = par_periodes(gains)
@@ -540,7 +530,7 @@ def _juger_controle(entree: dict, champion, sha: str, g0: float, etape: int, not
         infos["part_recopiee_de_la_recherche"] = part
         if part > PART_RECOPIEE_MAX:
             return infos | {"ok": False, "rang_du_regard": rang, "raison": f"{100 * part:.0f} % des ordres de la zone de contrôle ont le sens et les prix d'un ordre de la recherche : liste recopiée"}
-        gains = _gains(table, _zone("controle"), "liste de la zone de contrôle", regard)
+        gains = _gains(table, _zone("controle"), "liste de la zone de contrôle", res["levier_max"], regard)
         _prouver_le_controle(entree, table, regard, racine, res)
         return zone_controle(gains, g0, rang) | infos | {"memes_ordres_que_ses_decisions": True}
     except Exception as e:
@@ -559,7 +549,7 @@ def _juger_voisins(entree: dict, gains: np.ndarray, periode, racine: Path, res: 
         reglages, constantes = reglages_chiffres(config, racine)
         textes, fichiers = _textes(config, racine)
         lues: list = []
-        v = reglages_voisins(gains, _voisins_lus(entree.get("voisins"), periode, racine, lues), reglages, entree.get("bornes"),
+        v = reglages_voisins(gains, _voisins_lus(entree.get("voisins"), periode, res["levier_max"], racine, lues), reglages, entree.get("bornes"),
                              entree.get("sans_voisin"))
         v |= {"textes_de_la_configuration": textes, "fichiers_de_la_configuration": fichiers}
         declarees = config.get("_constantes") if isinstance(config.get("_constantes"), (list, tuple)) else []

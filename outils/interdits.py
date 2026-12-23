@@ -75,6 +75,7 @@ SILENCE_MAX_S = 410400       # 4,75 jours : au-delà, ce n'est plus un arrêt de
 PART_OUVERTES_FIN = 0.002    # part des positions encore ouvertes en perte à la fin du test (et au moins 2)
 SPREAD_MAX = 0.002           # spread déclaré, en part du prix (mesuré : 0,0014 au pire ; 0,0021 à frais × 1,5)
 SPREAD_MEDIAN_MAX = 0.001    # ... et sa médiane (mesuré : 0,0003 au pire)
+SPREAD_X_MAX = 2.0           # plus grand facteur de gonflage des spreads accepté (frais durs : 1,5 ; le projet n'en a pas d'autre)
 STOP_MAX_PRIX = 0.10         # distance du stop, en part du prix (plus grand mouvement d'une heure mesuré : 7,8 %)
 STOP_MAX_CAPITAL = 0.10      # perte du capital si tous les stops ouverts en même temps sont touchés
 PART_AJOUT_PERTE = 0.0075    # part de l'exposition ajoutée à un prix défavorable par la seule latence (mesurée au pire)
@@ -161,7 +162,7 @@ def _pire_prix_ouvert(te: np.ndarray, ts: np.ndarray, prix: np.ndarray, quand: n
 
 
 # ------------------------------------------------------------------ stops
-def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, excuse) -> list[str]:
+def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, excuse, spread_x: float) -> list[str]:
     inf: list[str] = []
     n = pe.shape[0]
     sans_stop = ~np.isfinite(sl0) | (sl0 <= 0)
@@ -186,9 +187,10 @@ def _controler_stops(sens, pe, ps, frac, sl0, sl1, spread_frac, gap, te, ts, exc
                    f"sont touchés (plafond {100 * STOP_MAX_CAPITAL:.0f} %)")
 
     # spread déclaré : il sert de tolérance ci-dessous, il doit donc rester vraisemblable
-    if int((spread_frac > SPREAD_MAX).sum()) > _limite(n, PART_ORDRES_AU_DELA) or np.median(spread_frac) > SPREAD_MEDIAN_MAX:
+    trop = int((spread_frac > SPREAD_MAX * spread_x).sum())
+    if trop > _limite(n, PART_ORDRES_AU_DELA) or np.median(spread_frac) > SPREAD_MEDIAN_MAX * spread_x:
         inf.append(f"spread déclaré invraisemblable : médiane {1e4 * float(np.median(spread_frac)):.1f} pb du prix, "
-                   f"{int((spread_frac > SPREAD_MAX).sum())} ordres au-dessus de {1e4 * SPREAD_MAX:.0f} pb "
+                   f"{trop} ordres au-dessus de {1e4 * SPREAD_MAX * spread_x:.0f} pb "
                    "(il excuserait un stop caché)")
     spread = np.minimum(spread_frac, SPREAD_MAX) * pe
 
@@ -456,8 +458,19 @@ def _controler_tailles(te, ts, sens, frac, r, dist, objectif) -> list[str]:
 
 
 # ------------------------------------------------------------------ le juge
-def controler(tr) -> list[str]:
-    """tr : DataFrame des ordres. Renvoie la liste des infractions (vide si tout est propre)."""
+def facteur_refuse(spread_x) -> str | None:
+    """Raison de refuser ce facteur des spreads (None s'il est bon). Sans plafond, un facteur trop grand éteindrait la garde du spread."""
+    if isinstance(spread_x, bool) or not isinstance(spread_x, (int, float)) or not 1.0 <= spread_x <= SPREAD_X_MAX:
+        return f"facteur des spreads invalide : {spread_x!r} (un nombre de 1 à {SPREAD_X_MAX:g})"
+    return None
+
+
+def controler(tr, spread_x: float = 1.0) -> list[str]:
+    """tr : DataFrame des ordres. Renvoie la liste des infractions (vide si tout est propre). `spread_x` : facteur par lequel les
+    spreads de cette liste ont été gonflés (frais durs) ; seuls les deux plafonds de vraisemblance du spread sont multipliés."""
+    refus = facteur_refuse(spread_x)
+    if refus:
+        return [refus]
     inf: list[str] = []
     n = len(tr)
     if n == 0:
@@ -509,7 +522,7 @@ def controler(tr) -> list[str]:
 
     marque = marques_possibles(tr, ts - te)
     excuse = marque & (not _trop_nombreux(marque, frac, PART_SILENCE))
-    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse)
+    inf += _controler_stops(sens, pe, ps, frac, v["sl_initial"], v["sl_final"], spread_frac, gap, te, ts, excuse, spread_x)
 
     # --- positions gardées d'une séance à l'autre / pertes laissées ouvertes
     gardee = jour_de_seance(te) != jour_de_seance(ts)

@@ -245,7 +245,7 @@ def _ordres_du_tirage(p: dict, b: int, debut_jours: np.ndarray, fuseau: str) -> 
     return o, p["frac"][ordre]
 
 
-def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict) -> tuple[pd.DataFrame, int]:
+def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict, marche_verifie: bool = False) -> tuple[pd.DataFrame, int]:
     """Joue des ordres tirés sur un morceau de marché : rend leur table et le nombre d'ordres non admis."""
     hors = 0
     if "symbole" in marche:
@@ -257,7 +257,7 @@ def _jouer(marche: dict, o: dict, frac: np.ndarray, parametres_moteur: dict) -> 
         o = {k: v[admis] for k, v in o.items()}
         o["t_limite"] = lim["t_limite"][admis]
         frac = frac[admis]
-    res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, **parametres_moteur)
+    res = moteur.simuler(marche, o, sans_limite="t_limite" not in o, marche_verifie=marche_verifie, **parametres_moteur)
     # pas de marques « silence » ici : elles n'excusent rien au juge des interdits, qui ne lit pas les listes des témoins
     return moteur.vers_table(res, o, fraction=frac)[COLONNES_GARDEES], hors
 
@@ -277,11 +277,12 @@ def _tirer_sur(blocs, fuseau: str, jours: np.ndarray, preparations: list[dict], 
         tables: list[list] = [[] for _ in lot]
         for d, f, lecture in blocs():
             m = lecture()
+            moteur.exiger_marche(m)                              # une fois par morceau, pas à chaque tirage
             for q, (o, frac) in enumerate(ordres):
                 x0 = 0 if d is None else int(np.searchsorted(o["t_dec"], d, side="left"))
                 x1 = o["t_dec"].shape[0] if f is None else int(np.searchsorted(o["t_dec"], f, side="left"))
                 if x1 > x0:
-                    tab, hors = _jouer(m, {k: v[x0:x1] for k, v in o.items()}, frac[x0:x1], parametres_moteur)
+                    tab, hors = _jouer(m, {k: v[x0:x1] for k, v in o.items()}, frac[x0:x1], parametres_moteur, marche_verifie=True)
                     tables[q].append(tab)
                     sorties[lot[q][0]]["n_hors_fenetre"][lot[q][1]] += hors
             del m
@@ -431,19 +432,24 @@ def juger(score_strategie: dict, temoin_sens: dict, temoin_jour: dict, n_variant
 
 
 def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirages: int = N_TIRAGES_MIN,
-                   regard_controle: tuple | None = None, scenario: str = "base", *, n_variantes: int) -> dict:
+                   regard_controle: tuple | None = None, scenario: str = "base", *, n_variantes: int, variantes_d_origine: int = 0) -> dict:
     """Prouve que les décisions donnent la liste d'ordres, tire les deux témoins (graines figées) et juge.
 
+    `n_variantes` : celles de l'étape ; `variantes_d_origine` : celles des étapes d'avant où cette liste a été choisie
+    (outils/essais.py, `variantes_d_origine`). Le seuil est corrigé de leur somme, écrite « n_variantes » dans le rapport.
     Déterministe : mêmes fichiers, même période, mêmes `n_tirages`, `n_variantes` et `scenario` (tous écrits dans le
     rapport) → même rapport. Une entrée illisible ou incohérente donne un refus avec sa raison, jamais une erreur."""
     res = {"juge": "outils/temoin.py", "bat_le_hasard": False, "p_valeur": 1.0, "symbole": symbole, "scenario": scenario,
-           "n_tirages_demandes": n_tirages, "n_variantes": n_variantes,
+           "indice": None, "levier_max": None,
+           "n_tirages_demandes": n_tirages, "n_variantes": n_variantes, "variantes_d_origine": variantes_d_origine,
            "graines": {"jour_et_sens": stats.GRAINE, "jour_seul": stats.GRAINE + 1}}
     try:
         from outils import rejouer_ticks
+        if isinstance(variantes_d_origine, bool) or not isinstance(variantes_d_origine, int) or variantes_d_origine < 0:
+            raise ValueError(f"variantes_d_origine : un entier positif ou nul est attendu, pas {variantes_d_origine!r}")
+        n_variantes = _nombre_de_variantes(n_variantes) + variantes_d_origine
         with rejouer_ticks.un_seul_regard():                  # chaque tirage repasse la même période au gardien
-            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario,
-                                         _nombre_de_variantes(n_variantes))
+            return res | _juger_fichiers(symbole, periode, Path(decisions), Path(table), int(n_tirages), regard_controle, scenario, n_variantes)
     except Exception as e:                                    # pièce absente, illisible ou lecture refusée : refus écrit
         return res | {"raison": f"entrée refusée : {type(e).__name__} : {e}"[:500]}
 
@@ -451,9 +457,10 @@ def juger_fichiers(symbole: str, periode, decisions: Path, table: Path, n_tirage
 def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_controle, scenario, n_variantes) -> dict:
     from labo import marche as _marche
     from outils import rejouer_ticks
+    compte = score.compte_de(str(symbole))                    # indice inconnu : refus, jamais un levier par défaut
     periodes = _periodes(periode)
     per = periodes if len(periodes) > 1 else periodes[0]
-    infos = {"periode": [list(x) for x in periodes], "parametres_moteur": _marche.parametres_moteur(),
+    infos = compte | {"periode": [list(x) for x in periodes], "parametres_moteur": _marche.parametres_moteur(),
              "sha256_decisions": hashlib.sha256(decisions.read_bytes()).hexdigest(),
              "sha256_champion": hashlib.sha256(table.read_bytes()).hexdigest()}
     o, frac = rejouer_ticks.lire_decisions(decisions)
@@ -464,7 +471,7 @@ def _juger_fichiers(symbole, periode, decisions, table, n_tirages, regard_contro
     infos |= {"n_decisions": int(o["t_dec"].shape[0]), "n_ordres": int(len(tab)), "memes_ordres_que_le_champion": refus["champion"] is None}
     if refus["champion"]:
         return infos | {"raison": refus["champion"]}
-    sc = score.calculer(tab, per, regard_controle=regard_controle)
+    sc = score.calculer(tab, per, levier_max=compte["levier_max"], regard_controle=regard_controle)
     infos |= {"score_strategie": sc.get("score"), "verdict_du_score": sc.get("verdict"), "raisons_du_score": sc.get("raisons", [])}
     if sc.get("verdict") != "OK":
         return infos | {"raison": "score de la stratégie absent, refusé ou non fini"}
@@ -492,8 +499,14 @@ def main() -> int:
     a = p.parse_args()
     periode = score.lire_periode(a.periode[0], a.periode[1], a.periodes)
     comptees = max(int(essais.compte(a.etape)["n_essais"]), int(essais.nombre_variantes(a.etape)))
+    try:                                                      # une liste illisible est refusée plus bas, avec sa raison
+        tab = score.lire_table(a.table)
+        sc = {} if a.regard_controle else score.calculer(tab, periode, levier_max=score.levier_du_compte(a.symbole))
+        avant = essais.variantes_d_origine(a.etape, score.empreinte_table(tab), sc.get("sharpe_jour"), sc.get("n_jours"))
+    except (KeyError, OSError, TypeError, ValueError):
+        avant = 0
     res = juger_fichiers(a.symbole, periode, Path(a.decisions), Path(a.table), a.tirages,
-                         (a.etape, a.regard_controle) if a.regard_controle else None, n_variantes=max(1, comptees, a.variantes))
+                         (a.etape, a.regard_controle) if a.regard_controle else None, n_variantes=max(1, comptees, a.variantes), variantes_d_origine=avant)
     res["etape"] = a.etape
     res["essais_comptes_a_l_etape"] = comptees
     res["empreinte_juges"] = empreintes.empreinte_globale()

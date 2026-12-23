@@ -228,7 +228,11 @@ def main() -> int:
     p.add_argument("--n", type=int, default=12000)
     p.add_argument("--silences-seuls", action="store_true", help="ne garder que les ordres qui traversent un silence imprévu (rapport à part)")
     a = p.parse_args()
-    res = verifier(a.sym, a.mois, a.n, a.silences_seuls)
+    try:
+        res = verifier(a.sym, a.mois, a.n, a.silences_seuls)
+    except (OSError, ValueError, KeyError) as e:              # mois absent, symbole inconnu, zone interdite : rien n'est écrit
+        print("REFUS :", str(e.args[0]) if e.args else e)
+        return 4
     out = chemin_rapport(a.sym, a.mois, a.silences_seuls)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False))

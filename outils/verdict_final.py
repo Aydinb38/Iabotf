@@ -31,7 +31,11 @@ La période jugée n'est pas choisie après coup : c'est celle annoncée à l'ou
 Les tirages des deux témoins demandent le marché scellé : ils sont faits pendant l'unique ouverture, après avoir prouvé que
 les décisions données donnent bien la liste d'ordres du moteur (mêmes prix, mêmes stops, mêmes objectifs), et gardés dans
 <dossier>/temoins.json. La porte de l'étape 10 relance ensuite ce juge sans le marché (--sans-marche) : tout est
-recalculé à partir des listes d'ordres, et les tirages gardés sont relus tels quels. Une relecture ne s'inscrit pas.
+recalculé à partir des listes d'ordres, et les tirages gardés sont relus tels quels. Une relecture ne s'inscrit pas ; si elle ne redonne
+pas le verdict et les lignes fausses inscrits, elle est refusée sans rien montrer.
+
+La liste aux frais durs est refaite pendant l'ouverture par ce juge : il rejoue les décisions avec le spread × 1,5
+(`liste_aux_frais_durs`) et note SA liste ; celle du dossier doit lui être égale, sinon rien n'est inscrit.
 
 UN SEUL VERDICT. Le verdict tiré du marché est inscrit au registre du scellé AVANT d'être écrit ou affiché, avec l'empreinte de TOUTES
 les pièces et les numéros des lignes fausses : le premier calcul est le seul. Une pièce refaite ensuite, même autour de la même liste
@@ -126,7 +130,7 @@ def _apparier(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
 
 def frais_durs(table: pd.DataFrame, table_durs: pd.DataFrame, periode, score_normal: dict, levier_max: float = score.LEVIER_MAX) -> dict:
     """Ligne 4 : la seconde table rejoue les MÊMES décisions avec un spread au moins 1,5 fois plus large, vraiment payé dans les prix."""
-    fd = score.calculer(table_durs, periode, levier_max=levier_max)
+    fd = score.calculer(table_durs, periode, levier_max=levier_max, spread_x=FACTEUR_FRAIS_DURS)
     for t in (table, table_durs):
         if "cout_spread_frac" not in t.columns:
             return {"ok": False, "raison": "colonne cout_spread_frac absente : le spread payé ne peut pas être vérifié"}
@@ -566,16 +570,21 @@ def defauts_du_dossier(dossier: Path) -> list[str]:
         return [f"dossier illisible : {type(x).__name__} : {x}"]
 
 
-def etapes_par_limite(racine: Path = RACINE) -> list[int]:
-    """Étapes dont la porte a été franchie par « limite atteinte » (citées en tête de VERDICT.md)."""
-    res = []
+def lignes_excusees(racine: Path = RACINE) -> dict[str, list[str]]:
+    """{étape : lignes excusées} des portes franchies par « limite atteinte » (à citer en tête de VERDICT.md)."""
+    res = {}
     for f in sorted((Path(racine) / "rapports" / "portes").glob("porte_*.json")):
         try:
             j = json.loads(f.read_text(encoding="utf-8"))
-            res += [int(j["etape"])] if j.get("limite_atteinte") else []
+            res |= {str(int(j["etape"])): [str(x) for x in j["limite_atteinte"]["lignes"]]} if j.get("limite_atteinte") else {}
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    return sorted(res)
+    return dict(sorted(res.items(), key=lambda x: int(x[0])))
+
+
+def etapes_par_limite(racine: Path = RACINE) -> list[int]:
+    """Étapes dont la porte a été franchie par « limite atteinte »."""
+    return [int(n) for n in lignes_excusees(racine)]
 
 
 def _empreintes_des_pieces(dossier: Path) -> dict:
@@ -587,29 +596,64 @@ def _jugement_inscrit() -> dict:
     return j if isinstance(j, dict) else {}
 
 
+def _toutes_les_pieces(dossier: Path) -> dict:
+    """Empreintes des pièces du dossier et des tirages gardés pendant l'ouverture (temoins.json)."""
+    temoins = dossier / "temoins.json"
+    return _empreintes_des_pieces(dossier) | {"temoins.json": _sha(temoins) if temoins.exists() else None}
+
+
 def _exiger_les_pieces_inscrites(dossier: Path) -> None:
-    """Rien n'est montré avant l'inscription du verdict, ni pour d'autres pièces que celles qui y sont inscrites."""
+    """Rien n'est montré avant l'inscription du verdict, ni pour d'autres pièces que celles qui y sont inscrites, tirages compris."""
     gardees = _jugement_inscrit().get("pieces")
     if not isinstance(gardees, dict) or not isinstance(scelle.lire_registre().get("verdict"), dict):
         raise scelle.VerdictRefuse("Aucun verdict inscrit au registre du scellé : une relecture sans le marché ne montre rien avant lui.")
-    changees = [k for k, h in _empreintes_des_pieces(dossier).items() if gardees.get(k) != h]
+    ici = _toutes_les_pieces(dossier)
+    changees = [k for k in sorted(set(ici) | set(gardees)) if gardees.get(k) is None or gardees.get(k) != ici.get(k)]
     if changees:
         raise scelle.VerdictRefuse(f"Ces pièces ne sont pas celles du verdict inscrit : {', '.join(changees[:5])}.")
 
 
-def _refuser_un_second_calcul(pieces: dict, lignes: list | None = None, inscrire: bool = False) -> None:
-    """Le premier calcul fait sur le marché scellé est le seul : ses pièces et ses lignes fausses sont gardées au registre
-    (« jugement ») avant le verdict. Un calcul différent est refusé et compté."""
+def _exiger_le_verdict_inscrit(res: dict) -> None:
+    """Une relecture redonne le verdict et les lignes fausses du registre, ou elle est refusée sans rien montrer."""
+    reg = scelle.lire_registre()
+    if (reg["verdict"].get("verdict"), _jugement_inscrit().get("lignes_fausses")) != (res["verdict"], res["lignes_manquantes"]):
+        raise scelle.VerdictRefuse("La relecture ne redonne pas le verdict et les lignes fausses inscrits au registre du scellé.")
+
+
+def _refuser_un_second_calcul(pieces: dict) -> None:
+    """Le premier calcul fait sur le marché scellé est le seul (`scelle.inscrire_verdict` garde ses pièces). Avant même de
+    calculer : un dossier dont une pièce a changé depuis est refusé, et la tentative est comptée."""
     with scelle._modifier() as reg:
         premier = reg.get("jugement")
-        neuf = {"pieces": pieces, "lignes_fausses": lignes}
-        meme = premier is None or (all(premier.get("pieces", {}).get(k) == h for k, h in pieces.items()) and (lignes is None or premier == neuf))
-        if meme and premier is None and inscrire and reg["etat"] == "OUVERT" and len(reg["ouvertures"]) == 1 and reg.get("verdict") is None:
-            reg["jugement"] = neuf
+        meme = premier is None or all((premier.get("pieces") or {}).get(k) == h for k, h in pieces.items())
         if not meme:
             reg["nb_refus_verdict"] = reg.get("nb_refus_verdict", 0) + 1
     if not meme:
-        raise scelle.VerdictRefuse("Un premier calcul est déjà inscrit au registre avec d'autres pièces, ou d'autres lignes fausses : l'épreuve ne se rejoue pas.")
+        raise scelle.VerdictRefuse("Un premier calcul est déjà inscrit au registre avec d'autres pièces : l'épreuve ne se rejoue pas.")
+
+
+def liste_aux_frais_durs(marche: dict, ordres: dict, fraction, parametres_moteur: dict) -> pd.DataFrame:
+    """La liste d'ordres des mêmes décisions, rejouées par le moteur sur le même marché (coûts « base ») avec un spread multiplié par
+    FACTEUR_FRAIS_DURS. C'est cette liste que le dossier de l'épreuve doit présenter (« table_frais_durs »)."""
+    from labo import marche as _marche, moteur
+    dur = {**marche, "demi": np.asarray(marche["demi"], dtype=np.float64) * FACTEUR_FRAIS_DURS}
+    o = {k: np.asarray(v) for k, v in ordres.items()}
+    o["t_limite"] = _marche.limites(marche, np.asarray(o["t_dec"], dtype=np.int64), marche["symbole"])["t_limite"]
+    return moteur.vers_table(moteur.simuler(dur, o, **parametres_moteur), o, fraction=fraction, sec=marche["sec"])
+
+
+def _refaire_les_frais_durs(p: dict) -> pd.DataFrame:
+    """La liste aux frais durs refaite par le juge. Celle du dossier doit être la même, à l'arrondi près ; sinon rien n'est inscrit."""
+    from outils import rejouer_ticks
+    try:
+        fraction = np.broadcast_to(np.asarray(p["fraction"], dtype=np.float64), np.shape(p["ordres"]["t_dec"]))
+        refaite = liste_aux_frais_durs(p["marche"], p["ordres"], fraction, p["parametres_moteur"])
+        ok, detail = rejouer_ticks.meme_liste(refaite, p["table_frais_durs"])
+    except (AttributeError, KeyError, TypeError, ValueError) as x:
+        ok, detail = False, f"{type(x).__name__} : {x}"
+    if not ok:
+        raise scelle.VerdictRefuse(f"Verdict non inscrit : la liste aux frais durs n'est pas celle que donnent les décisions avec le spread × {FACTEUR_FRAIS_DURS:g} ({detail[:300]}).")
+    return refaite
 
 
 def _juger_sur_le_marche(dossier: Path) -> tuple[dict, bytes | None]:
@@ -618,6 +662,7 @@ def _juger_sur_le_marche(dossier: Path) -> tuple[dict, bytes | None]:
     p["reglages_lies"] = _lier_les_reglages(p)
     if not p["reglages_lies"]["ok"]:
         raise scelle.VerdictRefuse(f"Verdict non inscrit : les listes ne sortent pas du bot de l'étape 8 ({p['reglages_lies']['detail'][:300]}).")
+    p["table_frais_durs"] = _refaire_les_frais_durs(p)
     res = calculer_verdict(p)
     tirages = res.pop("_tirages")
     if res["tirages"] != TIRES and res["score"]["verdict"] == "OK":
@@ -636,17 +681,17 @@ def juger_dossier(dossier: Path, avec_marche: bool = True) -> dict:
         _refuser_un_second_calcul(_empreintes_des_pieces(dossier))
         res, temoins = _juger_sur_le_marche(dossier)
         pieces = _empreintes_des_pieces(dossier) | {"temoins.json": hashlib.sha256(temoins).hexdigest()}
-        _refuser_un_second_calcul(pieces, res["lignes_manquantes"], inscrire=True)
-        res["inscription"] = scelle.inscrire_verdict(pieces[json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]], res["verdict"])
+        table = json.loads((dossier / "epreuve.json").read_text(encoding="utf-8"))["table"]
+        res["inscription"] = scelle.inscrire_verdict(pieces[table], res["verdict"], pieces, res["lignes_manquantes"], dossier)
         (dossier / "temoins.json").write_bytes(temoins)
     else:
         _exiger_les_pieces_inscrites(dossier)
         res = calculer_verdict(charger_pieces(dossier, False))
         res.pop("_tirages")
-        temoins = dossier / "temoins.json"
-        pieces = _empreintes_des_pieces(dossier) | {"temoins.json": _sha(temoins) if temoins.exists() else None}
+        _exiger_le_verdict_inscrit(res)
+        pieces = _toutes_les_pieces(dossier)
     res["pieces"] = pieces
-    res["etapes_par_limite_atteinte"] = etapes_par_limite()
+    res["etapes_par_limite_atteinte"], res["lignes_excusees"] = etapes_par_limite(), lignes_excusees()
     res["empreinte_juges"] = empreintes.empreinte_globale()
     return res
 
@@ -688,7 +733,8 @@ def main() -> int:
         Path(x.sortie).parent.mkdir(parents=True, exist_ok=True)
         Path(x.sortie).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
     if res["etapes_par_limite_atteinte"]:
-        print("Étapes passées par « limite atteinte » (à citer en tête de VERDICT.md) :", res["etapes_par_limite_atteinte"])
+        for n, lignes in res["lignes_excusees"].items():
+            print(f"À citer en tête de VERDICT.md : étape {n} passée par « limite atteinte », lignes excusées : " + " ; ".join(lignes))
     for l in res["lignes"]:
         print(("[OUI] " if l["ok"] else "[NON] ") + f"{l['numero']:>2}. {l['critere']} — {l['detail']}")
     print("VERDICT :", res["verdict"] + (" (en attente du propriétaire)" if res["en_attente_du_proprietaire"] else ""))

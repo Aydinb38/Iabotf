@@ -17,8 +17,10 @@ Le découpage (labo/config/decoupage.json) est fixé avant tout test :
   annoncée est le SHA-256 de mt5/ScalpIA.ex5) et UNE période annoncée d'avance : elle part de la première journée scellée,
   compte au moins JOURS_EPREUVE_MIN journées ouvrables et ne dépasse pas aujourd'hui.
 * Aucune lecture du scellé ne passe tant que l'ouverture n'est pas enregistrée dans git (dernier commit).
-* Un seul verdict : `inscrire_verdict` garde au registre la liste d'ordres jugée et son verdict. La première inscription est
-  définitive ; une autre liste, ou un autre verdict pour la même liste, est refusé. Après usage la zone passe à l'état
+* Un seul verdict : `inscrire_verdict` garde au registre, d'un seul coup, la liste d'ordres jugée, son verdict, l'empreinte de toutes
+  les pièces et les lignes fausses. La première inscription est définitive ; une autre liste, un autre verdict, une autre pièce ou
+  d'autres lignes fausses sont refusés, et une demande sans les pièces l'est aussi. Le dossier de l'épreuve est relu : ses pièces
+  doivent y être, avec leur vraie empreinte (`temoins.json`, écrit juste après, est seulement annoncé). Après usage la zone passe à l'état
   UTILISE et ne se rouvre plus.
 * Un registre effacé ne remet rien à neuf : si git le connaît, l'état devient EFFACE (ou ILLISIBLE s'il est abîmé), tout est
   refusé, et le seul remède est de reprendre le fichier dans git.
@@ -59,6 +61,8 @@ JOURS_EPREUVE_MIN = 120
 PART_RELUE_MAX = 0.5             # au-delà, une lecture est une relecture (les juges lisent mois par mois, avec 7 jours de suite)
 JOURS_DE_SUITE = 7               # jours lus après un mois pour finir ses positions (au moins ceux de outils/rejouer_ticks.py) : comptés à part
 VERDICTS = ("VALIDÉ", "NON VALIDÉ")
+LIGNES_DU_VERDICT = 10                                      # critères de outils/verdict_final.py, numérotés de 1 à 10
+MOTIF_STABILITE = "contrôle de stabilité de la porte"          # écrit par outils/stabilite.py dans le motif de ses regards
 
 
 class AccesScelleRefuse(PermissionError):
@@ -297,12 +301,13 @@ def _part_deja_lue(plage: tuple[int, int], lues: list) -> bool:
     return False
 
 
-def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, plages: dict | None = None) -> int:
+def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, plages: dict | None = None, jour: str | None = None) -> int:
     """Consigne une lecture de la zone de contrôle. Renvoie le nombre total de regards (chacun compte pour un essai).
 
     Un regard = (étape, motif, empreinte du candidat). `plages` : {indice et couche: [(début, fin), ...]} en secondes ; sans
-    elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé ; une
-    relecture de ce qu'il a déjà lu en ouvre un nouveau, le même jour ou non. Le nombre de lectures reste inscrit.
+    elles, la lecture vaut pour toute la zone. Une lecture nouvelle prolonge le dernier regard de même clé et de même jour ; un
+    autre jour, ou une relecture de ce qu'il a déjà lu, en ouvre un nouveau. Le nombre de lectures reste inscrit. `jour` : celui où
+    le jugement en cours a commencé (`rejouer_ticks.un_seul_regard`) ; un jugement qui passe minuit reste un seul regard.
     Sans empreinte, on ne sait pas quel candidat regarde : un regard ne vaut alors que pour un indice et une journée."""
     regard = _regard((etape, motif, empreinte))
     if regard is None:
@@ -315,10 +320,11 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
             par_indice.setdefault(k.split(" ")[0] if regard[2] is None else None, []).append((k, p))
     with _modifier() as reg:
         regards, quand = reg["regards_controle"], _maintenant()
+        jour = jour or quand[:10]
         for indice, lues in (par_indice or {None: []}).items():       # rien de la zone dans ces plages : une lecture quand même
             def meme(x: dict) -> bool:
-                return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard \
-                    and (indice is None or (x.get("indice"), str(x.get("quand"))[:10]) == (indice, quand[:10]))
+                return (x.get("etape"), x.get("motif"), x.get("empreinte")) == regard and str(x.get("quand"))[:10] == jour \
+                    and (indice is None or x.get("indice") == indice)
 
             r = next((x for x in reversed(regards) if meme(x)), None)
             if r is None or not isinstance(r.get("plages"), dict) or any(_part_deja_lue(p, r["plages"].get(k, [])) for k, p in lues):
@@ -329,6 +335,31 @@ def noter_regard_controle(etape: int, motif: str, empreinte: str | None = None, 
             for k, p in lues:
                 r["plages"].setdefault(k, []).append(list(p))
         return len(regards)
+
+
+def champion_du_motif(regard: dict) -> str | None:
+    """Les 12 premiers caractères de l'empreinte du champion nommé par le motif d'un regard (None : aucun)."""
+    m = re.search(r"champion ([0-9a-f]{12})", str(regard.get("motif", "")))
+    return m.group(1) if m else None
+
+
+def compter_regards(regards: list[dict], champion_de=champion_du_motif) -> int:
+    """Nombre de regards sur la zone de contrôle que valent ces lignes du registre (D089). Au nom d'un même champion, des juges
+    différents lisent les mêmes journées de la même stratégie : cela vaut autant de regards que de journées de lecture, ou que de
+    listes de contrôle différentes présentées à la stabilité si elles sont plus nombreuses. Tout autre regard compte pour un.
+    `champion_de(regard)` : le champion au nom duquel il compte, ou None. Même règle pour le rang d'un regard
+    (outils/stabilite.py) et pour le compteur des essais (outils/boucle.py), qui n'accepte que les champions qu'il connaît."""
+    autres, jours, listes = 0, {}, {}
+    for r in regards:
+        champion, motif = champion_de(r), str(r.get("motif", ""))
+        if champion is None:
+            autres += 1
+            continue
+        if MOTIF_STABILITE in motif and motif in listes.get(champion, ()):
+            continue
+        jours.setdefault(champion, set()).add(str(r.get("quand", ""))[:10])
+        listes.setdefault(champion, set()).update([motif] if MOTIF_STABILITE in motif else [])
+    return autres + sum(max(len(jours[c]), len(listes[c])) for c in jours)
 
 
 def _porte_9() -> dict:
@@ -411,31 +442,68 @@ def ouvrir(etape: int, empreinte: str, motif: str, periode=None) -> None:
                                   "periode": [d0.isoformat(), d1.isoformat()], "empreinte_juges": empreintes.empreinte_globale()})
 
 
-def inscrire_verdict(empreinte_table: str, verdict: str) -> dict:
-    """Inscrit au registre la liste d'ordres jugée (son SHA-256) et le verdict de l'unique épreuve ; appelée par
-    outils/verdict_final.py. Renvoie l'inscription en place.
+def _sha256_ecrit(x) -> bool:
+    return isinstance(x, str) and re.fullmatch(r"[0-9a-f]{64}", x) is not None
 
-    La première inscription est définitive et ne se fait que pendant l'ouverture. La redemander à l'identique (relecture
-    par la porte) la renvoie telle quelle, même après la fermeture. Une autre liste d'ordres, ou un autre verdict pour la même
-    liste, lève VerdictRefuse, et la tentative est comptée."""
-    if not isinstance(empreinte_table, str) or not re.fullmatch(r"[0-9a-f]{64}", empreinte_table):
+
+def _pieces_du_dossier(empreinte_table, pieces: dict, dossier) -> None:
+    """VerdictRefuse si le dossier de l'épreuve ne contient pas ces pièces-là, ou si sa liste jugée est une autre."""
+    from outils import verdict_final
+    try:
+        d = Path(dossier)
+        nommees, table = set(verdict_final.fichiers_pieces(d)), json.loads((d / "epreuve.json").read_text(encoding="utf-8"))["table"]
+        vraies = {nom: empreintes.sha256(d / nom) for nom in nommees}
+    except (OSError, KeyError, TypeError, ValueError, AttributeError, RecursionError) as e:
+        raise VerdictRefuse(f"Verdict refusé : le dossier de l'épreuve ne peut pas être relu ({type(e).__name__} : {e}).") from None
+    if set(pieces) != nommees | {"temoins.json"} or any(pieces[k] != h for k, h in vraies.items()) or vraies[table] != empreinte_table:
+        raise VerdictRefuse("Verdict refusé : les pièces données ne sont pas celles du dossier de l'épreuve.")
+
+
+def _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses) -> dict:
+    """Le calcul que garde le registre (« jugement »), ou VerdictRefuse s'il est incomplet ou se contredit."""
+    if not _sha256_ecrit(empreinte_table):
         raise VerdictRefuse("Verdict refusé : l'empreinte de la liste d'ordres (SHA-256) est absente ou mal écrite.")
     if verdict not in VERDICTS:
         raise VerdictRefuse(f"Verdict refusé : {verdict!r} (attendu : {' ou '.join(VERDICTS)}).")
+    if not isinstance(pieces, dict) or not pieces or not all(isinstance(k, str) and _sha256_ecrit(h) for k, h in pieces.items()):
+        raise VerdictRefuse("Verdict refusé : l'empreinte (SHA-256) de chaque pièce de l'épreuve est exigée avec lui.")
+    if empreinte_table not in pieces.values():
+        raise VerdictRefuse("Verdict refusé : la liste d'ordres jugée n'est pas parmi les pièces données.")
+    if not isinstance(lignes_fausses, (list, tuple)) or not all(isinstance(x, int) and not isinstance(x, bool) and 1 <= x <= LIGNES_DU_VERDICT for x in lignes_fausses) \
+            or len(set(lignes_fausses)) != len(lignes_fausses):
+        raise VerdictRefuse(f"Verdict refusé : la liste des numéros des lignes fausses, de 1 à {LIGNES_DU_VERDICT} et chacun une fois, est exigée avec lui (vide si toutes sont vraies).")
+    if (verdict == VERDICTS[0]) != (not lignes_fausses):
+        raise VerdictRefuse(f"Verdict refusé : {verdict} ne va pas avec les lignes fausses {list(lignes_fausses)}.")
+    return {"pieces": dict(pieces), "lignes_fausses": list(lignes_fausses)}
+
+
+def inscrire_verdict(empreinte_table: str, verdict: str, pieces: dict | None = None, lignes_fausses: list | None = None, dossier=None) -> dict:
+    """Inscrit au registre, dans une seule opération, la liste d'ordres jugée (son SHA-256), le verdict de l'unique épreuve
+    (« verdict »), l'empreinte de toutes ses pièces et les numéros de ses lignes fausses (« jugement ») ; appelée par
+    outils/verdict_final.py. Renvoie l'inscription en place.
+
+    La première inscription est définitive et ne se fait que pendant l'ouverture. La redemander à l'identique la renvoie telle
+    quelle, même après la fermeture. Une autre liste d'ordres, un autre verdict, d'autres pièces ou d'autres lignes fausses
+    lèvent VerdictRefuse, et la tentative est comptée. Sans les pièces, sans les lignes fausses, ou pour une première inscription dont le
+    `dossier` de l'épreuve ne contient pas ces pièces : refusé, rien d'inscrit."""
+    calcul = _calcul_a_inscrire(empreinte_table, verdict, pieces, lignes_fausses)
+    if lire_registre().get("verdict") is None:
+        _pieces_du_dossier(empreinte_table, calcul["pieces"], dossier)
     with _modifier() as reg:
         premier = reg.get("verdict")
         if premier is None and (reg["etat"] != "OUVERT" or len(reg["ouvertures"]) != 1):
             raise VerdictRefuse(f"Verdict refusé : il s'inscrit pendant l'unique ouverture des données scellées (état : {reg['etat']}).")
         if premier is None:
+            reg["jugement"] = calcul
             premier = reg["verdict"] = {"quand": _maintenant(), "empreinte_table": empreinte_table, "verdict": verdict,
                                         "empreinte_bot": reg["ouvertures"][0].get("empreinte_bot"),
                                         "empreinte_juges": empreintes.empreinte_globale()}
-        meme = (premier.get("empreinte_table"), premier.get("verdict")) == (empreinte_table, verdict)
+        meme = (premier.get("empreinte_table"), premier.get("verdict")) == (empreinte_table, verdict) and reg.get("jugement") == calcul
         if not meme:
             reg["nb_refus_verdict"] = reg.get("nb_refus_verdict", 0) + 1
     if not meme:
         raise VerdictRefuse(f"Verdict refusé : l'unique épreuve a déjà jugé la liste {str(premier.get('empreinte_table'))[:16]}… "
-                            f"({premier.get('verdict')}, le {premier.get('quand')}) ; ni autre liste, ni autre verdict.")
+                            f"({premier.get('verdict')}, le {premier.get('quand')}) ; ni autre liste, ni autre verdict, ni autres pièces.")
     return dict(premier)
 
 
