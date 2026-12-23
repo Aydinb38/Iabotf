@@ -250,7 +250,12 @@ laisserait passer un prix vide ; il reste. Qui rejoue le même marché le contr�
 
 **Familles, sur un dépôt jetable** (049970d pour A, E, F, H, J, K ; c233d57 pour les autres, seul un piège, G41, y change) ; durées sans l'attente du verrou :
 
-(tableau en cours : B et D à relancer après un redémarrage de la machine)
+| Famille | A | B | C | D | E | F | G | H | I | J | K |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| attrapés | 49/49 | en cours | 23/23 | 48/48 | 10/11 | 49/49 | 45/45 | 1/1 | 33/33 | 28/28 | 11/11 |
+| secondes | 10 | en cours | 10 | 792 | 17 | 93 | 830 | 2 | 766 | 12 | 91 |
+
+Seul E2 rate, comme prévu (`donnees/scelle` absent de cet espace).
 
 ## Changements d'interface
 
