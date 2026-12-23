@@ -5044,7 +5044,7 @@ def _g_accords(t: Path, h: dict) -> None:
     face = _porte_avec(t, 2, {"donnees/s1/SPN35/2025_05.npz": None, "donnees/s1/SPN35/2025_10.npz": b"mois du piege",
                               **_journal_change({"periode": [courte], "champion_battu": {"indice": "SPN35"}})})
     dit = next(x["detail"] for x in face["lignes"] if x["ligne"].startswith(ligne))
-    vus["un tour sur la courte face à un champion à historique court n'est pas accusé (seul le classement, qui note SPN35 sur la longue, l'est)"] = "tour" not in dit and "SPN35" in dit
+    vus["un tour sur la courte face à un champion à historique court n'est pas accusé (seul le classement, qui note E35, son nom courant, sur la longue, l'est)"] = "tour" not in dit and "E35 a un historique court" in dit
     piege("G41 une fenêtre jugée est fixée d'avance (D108) : champion, tour, classement jugés sur une autre, indice récent jugé sur la longue, ou indice à historique long sur la courte : porte fermée, jamais négociable",
           all(vus.values()), f"refusées : {_bilan(vus)}")
 
