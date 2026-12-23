@@ -28,12 +28,13 @@ configurer. Une fois lancé, il fait tout seul :
 - **Aucun robot ne garantit des gains.** « Un maximum tous les mois » n'existe pas : sur 14 ans de test, ce robot gagne
   **environ 2 mois sur 3**. En profil Équilibré, le pire mois est de -9 %, trois années sur quatorze finissent
   légèrement dans le rouge (2013, 2016 et 2019), et le capital est déjà resté 17 mois sans nouveau sommet.
-- Tous les chiffres viennent du **vrai code du robot**, exécuté minute par minute sur **14 ans de cotations réelles** de
-  l'indice (2013-2026). Ce sont des **backtests**, pas des gains réels : ce robot n'a encore aucun historique en compte
-  réel.
-- Les réglages ont été **figés fin 2023**, puis testés **une seule fois** sur 2024-2026, trois années qui n'ont servi à
-  régler aucun paramètre. C'est le chiffre le plus honnête : **+17 % par an** en profil Équilibré, avec un creux maximal
-  de 16 %.
+- Tous les chiffres viennent de simulations minute par minute sur **14 ans de cotations réelles** de l'indice
+  (2013-2026) : un moteur de recherche en Python, et le **vrai code du robot** exécuté dans un émulateur. Les deux
+  prennent les mêmes trades à plus de 99 %. Ce sont des **backtests**, pas des gains réels : ce robot n'a encore aucun
+  historique en compte réel.
+- Les réglages ont été choisis **sans jamais regarder les années 2024-2026**, puis figés, puis testés **une seule
+  fois** sur ces trois années. C'est le chiffre le plus honnête : **+17 % par an** en profil Équilibré, avec un creux
+  maximal de 16 %.
 - Commencez **sur un compte démo**, pendant plusieurs mois, et comparez la ligne « Coût constaté » du panneau aux
   hypothèses des tests (§7).
 
@@ -63,8 +64,9 @@ Les formateurs les plus suivis, les courtiers (Admirals, WH SelfInvest) et les s
 - **L'objectif** : 2R ou plus, avec passage à break-even à +1R.
 - **Les indices** : Nasdaq 100 et Dow Jones surtout, puis DAX et S&P 500.
 
-Les taux de réussite annoncés dans les titres de vidéos (70 %, 84 %, 91 %) ne s'appuient sur **aucun test
-reproductible** : la recherche n'en a trouvé aucun.
+Les taux de réussite annoncés dans les titres de vidéos (72 %, 84 %, 91 %) ne s'appuient sur **aucun test
+reproductible** : la recherche n'en a trouvé aucun. Dans mes tests, la version la plus enseignée gagne 40 à 44 % du
+temps sur le Nasdaq.
 
 ### Ce que montrent les tests indépendants
 
@@ -144,9 +146,9 @@ le robot la suit.
 5. **Fin de séance.** Tout est fermé à 15h55 New York (21h55 à Paris ; 12h55 New York les jours de demi-séance).
 6. **Taille de la position.** Valeur de la position = capital × (volatilité visée ÷ volatilité journalière de l'indice),
    plafonnée par le profil. En profil Équilibré : 2 % visés, plafond à 4 fois le capital, soit 2,1 fois en moyenne.
-7. **Stop de protection** chez le courtier, à 1 fois la volatilité journalière du prix d'entrée. Il sert de filet de
-   sécurité : il n'est touché que sur 1 % des trades. Un trade stoppé coûte environ la volatilité visée (2 % du capital
-   en profil Équilibré).
+7. **Stop de protection** chez le courtier, à une distance égale à la volatilité journalière de l'indice (environ 1 %
+   du prix). Il sert de filet de sécurité : il n'est touché que sur 1 % des trades. Un trade stoppé coûte environ la
+   volatilité visée (2 % du capital en profil Équilibré).
 
 Ce que cela donne en pratique (2013-2026, profil Équilibré) :
 
@@ -231,8 +233,8 @@ glissement, gains réinvestis. Rapport complet : [`results/opr/US100_rapport.md`
 
 Sur 165 mois : **106 gagnants (64 %)**, médiane +1,7 %, meilleur +14,4 %, pire -9,3 %. La plus longue série de mois
 perdants est de 5 mois (mai à septembre 2025). Le capital est resté jusqu'à **17 mois sans nouveau sommet** (de mai
-2025 à octobre 2026), et 13 mois en 2016-2017. Les mois de mars à mai 2013 manquent : le fournisseur de données n'a
-aucune cotation de fin février à fin mai 2013.
+2025 à octobre 2026), et deux fois 13 mois (2013 et 2016-2017). Les mois de mars à mai 2013 manquent : le fournisseur
+de données n'a aucune cotation de fin février à fin mai 2013.
 
 **Le robot lui-même dans l'émulateur** (le fichier `.mq5`, 10 000 $ au départ, levier 1:20, spread de 0,5 pb) :
 
@@ -299,11 +301,13 @@ Augmenter le risque augmente le gain et la perte dans la même proportion : cela
   proportion du prix, les frais sont donc passés de 2,4 pb en 2015 à 0,4 pb en 2026. Avec les frais de l'époque
   (dernière ligne), la stratégie n'aurait presque rien rapporté avant 2020 : son intérêt actuel tient aussi à cette
   baisse. Les chiffres 2013-2019 du §5 disent ce que la stratégie donnerait avec les frais d'aujourd'hui.
+- **Seuil de rentabilité** : l'avantage disparaît entièrement quand chaque ordre est exécuté 1,5 pb (2013-2019) à
+  2 pb (2024-2026) plus mal que prévu, soit 4 à 5,5 points d'indice. La marge existe, mais elle n'est pas large.
 - Le panneau du robot affiche le **coût constaté** de vos exécutions réelles : comparez-le à 0,5 pb.
 
-**La vitesse d'exécution.** Le robot agit au premier tick de la minute de décision. Avec une minute de retard, le
-Sharpe passe de 1,11 à 0,83 sur 2013-2019 (audit d'exécution), et de 1,17 à 0,81 sur le test final quand toute la
-grille de décision est décalée d'une minute. Un **VPS proche du courtier** est fortement conseillé.
+**La vitesse d'exécution.** Le robot agit au premier tick de la minute de décision. Rejouée une minute plus tard
+(10h01, 10h31...), la stratégie passe d'un Sharpe de 1,06 / 1,86 / 1,17 à 0,77 / 1,78 / 0,81 sur les trois périodes.
+Un **VPS proche du courtier** est fortement conseillé.
 
 **La part de chance dans les minutes rondes.** Rejouée avec des décisions décalées de 1 à 29 minutes (10h01, 10h02...),
 la même stratégie donne un Sharpe moyen de 0,89 / 1,64 / 0,84 sur les trois périodes, contre 1,06 / 1,86 / 1,17 aux
@@ -312,6 +316,12 @@ minutes rondes. Attendez-vous donc plutôt à un **Sharpe entre 0,8 et 1,2** qu'
 **Quelques grosses journées font tout le gain.** 66 journées sur 3 414 (2 %) produisent la totalité du bénéfice. Sans
 le meilleur 1 % des journées, le Sharpe tombe à 0,56. Il faut donc rester branché tous les jours : manquer une grande
 journée de tendance coûte cher, et de longues périodes plates sont normales.
+
+- **L'année 2018** apporte à elle seule 42 % du gain de 2013-2019. Sans elle, le Sharpe de cette période passe de
+  1,06 à 0,74.
+- **La première décision du jour (16h00 à Paris)** donne 28 % des trades, mais 32 à 45 % du gain selon la période.
+  C'est l'heure de certaines annonces économiques américaines : le robot doit être connecté et autorisé à trader à ce
+  moment-là.
 
 **La mode peut passer.** La méthode est publique depuis 2024. Elle a cessé de fonctionner sur le S&P 500, et 2025 a été
 faible sur le Nasdaq (+6 %, 5 mois perdants de suite, puis 17 mois sans nouveau sommet). Rien ne garantit que
@@ -348,7 +358,7 @@ Un panneau en haut à gauche du graphique :
 - le profil, l'exposition du jour, le stop, le nombre de trades du jour ;
 - le **gain du mois en cours et du mois précédent**, le résultat du jour, le drawdown ;
 - le **coût constaté** : écart achat-vente moyen et glissement moyen de vos exécutions, à comparer aux tests ;
-- la position ouverte et le **statut** (« dans la zone, pas de trade », « signal d'ACHAT », « Pause : ... »).
+- la position ouverte et le **statut** (« dans la zone, pas de trade », « position conservée », « Pause : ... »).
 
 Chaque décision importante est aussi écrite dans l'onglet **Experts** du terminal, avec le préfixe `IABot:`.
 
@@ -391,6 +401,8 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
 >   - **Aucune** : serveur à décalage fixe toute l'année.
 > - Vérification : la deuxième ligne du panneau indique « ouverture à 16h30 heure serveur ». La bougie de cette heure
 >   doit être celle où le marché s'anime.
+> - Ce réglage est le plus important de tous : dans l'audit, une horloge fausse d'une heure fait tomber le Sharpe de
+>   1,3 à 0,3.
 
 - **Profils prêts à l'emploi** : copiez les fichiers de [`MQL5/Presets/`](MQL5/Presets) dans le dossier `MQL5/Presets`
   de MetaTrader. Dans la fenêtre des paramètres du robot (ou du testeur), cliquez sur **Charger** et choisissez
@@ -459,6 +471,8 @@ fait mieux de façon régulière.
 - Mise au point sur 2013-2019, validation sur 2020-2023.
 - Configuration **gelée et archivée** (commit `fc11b8c`) avant toute lecture des années suivantes.
 - **Un seul test** sur 2024-2026. Aucune variante n'a été choisie d'après ce test.
+- Nuance : l'étude d'origine couvre des données jusqu'au début de 2024, et des réplications publiques de la méthode sur
+  2024-2026 existaient déjà (§2). Le choix de l'indice et des réglages n'a utilisé que 2013-2023.
 
 **Le robot lui-même.** Un émulateur MQL5 (`tools/mql5emu/`) compile et exécute le fichier `.mq5`, tick par tick, avec
 contrôles stricts. Les **22 scénarios automatiques** sont décrits dans
@@ -475,7 +489,10 @@ contrôles stricts. Les **22 scénarios automatiques** sont décrits dans
 99,2 % sur 2024-2026 (629 trades sur 634), plus de 99 % sur chaque période.
 
 **Audits indépendants du moteur de recherche** (`tools/research/audit/`) :
-- réécriture complète par un autre auteur : mêmes trades ;
+- réécriture complète par un autre auteur, à partir de la seule description des règles : 99,8 % des trades
+  identiques. Les 9 journées d'écart sont toutes expliquées. Le seul vrai défaut trouvé (la clôture de la veille prise
+  sur la mauvaise séance, 7 journées) a été corrigé avant le gel, et la version corrigée a été revérifiée : 2 309
+  trades sur 2 309 identiques ;
 - chasse aux biais d'anticipation : 710 points de coupure de l'historique, aucune décision ne change ; 5 fuites
   volontairement introduites sont toutes détectées ;
 - tests placebo : sens aléatoire, fausses heures d'ouverture, historiques au signe mélangé (§8) ;
@@ -500,7 +517,9 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
 - **Aucun historique en compte réel.** Le backtest est soigné, mais ce n'est qu'un backtest. La recherche n'a trouvé
   aucun robot OPR du commerce gagnant en réel sur la durée : prudence, donc, et compte démo d'abord.
 - **Données.** Les cotations viennent d'un fournisseur (Dukascopy), pas de votre courtier : les prix diffèrent
-  légèrement d'un courtier à l'autre. Les années 2013-2014 sont moins complètes que les suivantes.
+  légèrement d'un courtier à l'autre. Dans l'audit, des prix décalés au hasard de 1 à 2 pb changent 8 à 18 % des
+  trades sans changer le résultat moyen. Vos trades ne seront donc pas tous ceux du backtest : jugez sur plusieurs
+  mois, pas trade par trade. Les années 2013-2014 sont moins complètes que les suivantes.
 - **Écart connu avec la recherche.** Le robot lit l'historique des séances précédentes en bougies M5, le moteur de
   recherche en M1. Quand les premières minutes d'une séance manquent dans les données, l'un garde la séance et l'autre
   l'écarte : moins de 1 % des trades diffèrent.
