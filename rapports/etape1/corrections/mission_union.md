@@ -37,6 +37,26 @@ Ratés : **F71, F73, F74** (tous d'« ultime »). La famille G a été lancée d
 2. F74 retire du journal des essais les lignes de genre « decision » (« sans la décision au compteur : ce que disent le tour et
    ses rapports suffit ») : c'est maintenant un journal abîmé, refusé pour cela.
 
+## Reprise du 29 décembre (à lire d'abord)
+
+Un premier correcteur a tenu ce rôle le 23 décembre. Une limite d'usage l'a coupé après six commits (`2be8678` à `df7459b`) et un
+rapport écrit pour les points 1 à 3 (`rapports/etape1/corrections/union.md`). La machine a redémarré depuis : tout programme lancé
+en arrière-plan est perdu, les fichiers sont intacts. Ce qui est demandé maintenant au correcteur, dans cet ordre :
+
+1. relire ce travail sans le croire et sans le refaire : le rapport, puis `git diff 23b398c df7459b -- outils` ; relancer ses pièges
+   nouveaux (famille F ; G75 et G90 à G95) ; corriger ce qui ne tient pas ;
+2. **renuméroter** ses pièges G90 à G95 en **G100 à G105** : l'équipe « limite » a pris D85 à D88 et G85 à G93 pour D124, et ses
+   pièges arrivent à la réunion. Les pièges nouveaux se numérotent désormais **à partir de 110** dans leur famille ;
+3. faire le **point 5** (nouveau, décision D148), plus bas ;
+4. faire le point 4 (toutes les familles) et finir le rapport.
+
+Fait par le chef de projet depuis : la famille G sur le code d'avant (`1ce61e5`) attrape 50 pièges sur 50
+(`/tmp/claude-0/s/414212951476/scratchpad/tmp/union_G.log`) ; seuls F71, F73 et F74 rataient sur la réunion brute.
+
+Une troisième équipe, « dispersion » (branche `corr/dispersion`, décision D147), corrige `outils/stats.py` (la correction du nombre
+d'essais), ajoute des pièges A60 et suivants et UNE ligne de la porte 1 dans `outils/porte.py` : n'y touche pas. Le chef de projet
+réunira sa branche.
+
 ## Fichiers
 
 À toi : `outils/boucle.py`, `outils/essais.py`, `outils/comparer.py`, `outils/temoin.py`, `outils/stabilite.py`,
@@ -147,6 +167,64 @@ Pièges (famille G, à partir de G90), chacun raté sur le code d'avant :
 3. tous les réglages morts des deux côtés : ligne vraie, et le texte le dit ;
 4. à une porte (2 à 8), la même fiche avec un réglage mort des deux côtés reste refusée (cite le piège existant qui le
    montre, ou ajoute le cas).
+
+## Point 5 — à l'étape 2, le premier du classement devient champion (D148, ajouté le 29 décembre)
+
+**Le constat** (banc de l'étape 2, rapport `/tmp/claude-0/s/414212951476/scratchpad/wt/etape2d/rapports/etape2/porte_partie_B2b.md`, point 1
+« Indice à historique court », et « À voir par le chef de projet », points 2 et 5 ; à lire, sans rien modifier dans cet espace).
+La porte 2 (`outils/porte.py`, `_classement`) exige que le champion joue l'indice premier du classement, une fois tous les scores
+refaits et rangés par la règle D052 (`_ordre_des_indices`). Mais la machine à boucles ne couronne qu'au-delà du bruit
+(`outils/comparer.py`), sur la même période que le champion (`_refus_de_periode`), et chaque indice a sa fenêtre
+(`refus_de_fenetre`). Deux impasses, toutes deux vues sur marché fabriqué :
+
+- **indice à historique court premier par D052** (NETH25 dans la répétition) : trois refus. (a) sa liste « court » : « la période du
+  candidat n'est pas celle du champion […] rejouer d'abord le champion » ; (b) la liste « court » du champion lui-même, donc le
+  conseil donné en (a) : refusée aussi ; (c) `--premier` : « un champion existe déjà pour cette étape » ;
+- **premier qui ne dépasse le champion que dans le bruit** : la comparaison rend « RIEN DE MIEUX », le champion reste sur un autre
+  indice, et la porte reste fermée sur « le champion joue X, le premier du classement est Y ». Aucune commande n'en sort.
+
+La demande du propriétaire (§7, étape 2) : « Classe-les selon ce qui compte : le score du §3. Le premier devient l'indice du bot. »
+Le classement est donc la règle qui choisit l'indice ; la règle du bruit, elle, juge les améliorations d'un bot.
+
+**La règle (D148).** À l'étape 2 **seulement**, la machine sait couronner « par le classement » :
+
+1. c'est un tour comme les autres : ouvert sur l'indice premier (`--indice`), pari écrit avant, essais comptés, fermé par un mot
+   clair, journal et état tenus. À toi de choisir la forme (une option de `juger`, une commande à part…) : la plus simple à vérifier ;
+2. le juge **refait lui-même** tous les scores de `rapports/etape2/classement.json` (comme la porte le fait) et range les indices
+   par D052. **Un seul code** pour la porte et pour la machine : pas de copie de la règle. Si tu déplaces `_refaire_l_indice`,
+   `_ordre_des_indices` et `_peut_etre_premier` dans un module commun, inscris-le parmi les juges (`outils/empreintes.py`) et dis-le
+   dans « Changements d'interface » ;
+3. le couronnement se fait si, et seulement si : le classement est complet et fait avec les juges en place (`empreinte_juges`) ;
+   l'indice du tour est le premier refait ; la liste présentée est exactement celle du classement pour cet indice (`table_long` d'un
+   indice à historique long, `table_court` d'un indice à historique court ; même empreinte) ; elle passe le juge du score et
+   `_peut_etre_premier` ; **la liste du champion en place est celle de son indice dans ce classement**, sur son propre protocole
+   (même empreinte : sinon le classement ne décrit pas le champion en place) ; le champion en place joue un AUTRE indice (s'il joue
+   déjà le premier : rien à couronner, la machine le dit, « RIEN DE MIEUX ») ;
+4. le nouveau champion garde la période de sa liste (« court » pour un indice à historique court). Les règles existantes
+   s'appliquent ensuite (un indice long face à un champion court se juge sur le court, et la porte demande de le rejuger) ;
+5. le couronnement est **marqué** (« par le classement », avec les deux scores et l'empreinte du classement) dans le journal des
+   boucles et dans l'état : la porte et un lecteur doivent le distinguer d'un couronnement au-delà du bruit. Les reculs annoncés
+   (D119) ne s'y appliquent pas : le classement est le score du §3 seul ; écris-le dans le journal du tour ;
+6. **la porte** exige en plus que la liste du champion soit celle du classement pour son indice (même empreinte). Regarde si
+   elle le fait déjà ; sinon ajoute-le : aujourd'hui un champion faible pourrait jouer l'indice premier pendant qu'une AUTRE liste,
+   meilleure, lui gagne ce rang dans le classement ;
+7. rien ne change aux étapes 3 à 8.
+
+**Ce qui doit marcher, de bout en bout, en bac à sable sur marché fabriqué** (les aides de `outils/tests_pieges.py` savent
+fabriquer une étape 2 honnête) : (1) champion sur X, classement premier Y, tous deux à historique long, écart dans le bruit :
+couronné, et la ligne du classement de la porte devient vraie ; (2) premier à historique court : couronné sur le protocole court,
+les lignes « Périodes jugées » et du classement sont vraies ; (3) le champion joue déjà le premier : rien ne change.
+
+**Ce qui doit être refusé** (un piège par cas, chacun raté sur le code d'avant quand il y a un « avant » ; numérotés à partir de
+110) : la liste du deuxième du classement ; un score, un verdict ou un rang modifié à la main dans `classement.json` ; la liste du
+champion remplacée dans le classement par une liste plus faible (empreinte différente de celle du champion) ; la liste du premier
+retouchée après le classement ; un classement fait avec d'autres juges, ou incomplet ; la même demande à l'étape 3 ; un tour ouvert
+sur un autre indice que le premier ; le même couronnement demandé deux fois ; un champion dont la liste n'est pas celle du
+classement présenté à la porte.
+
+**Limite à écrire si tu ne la fermes pas** : la liste « court » de l'indice à historique long qu'un indice court déplace n'est pas
+refaite par le juge (c'est le banc qui l'écrit). Dis ce qui la vérifie aujourd'hui (la ligne de reproductibilité relance-t-elle le
+classement ?) ; si un contrôle peu coûteux existe, ajoute-le avec son piège.
 
 ## Point 4 — relance, par familles
 
