@@ -1,5 +1,5 @@
 # Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
-**28/28 scénarios réussis**
+**34/34 scénarios réussis**
 
 ## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
 _679 trades, solde final 19930 USD, drawdown max 10.1 %_
@@ -155,15 +155,21 @@ _calendrier de référence : exchange_calendars (XNYS)_
 ## ✅ 25. Fermeture de fin de séance empêchée : Algo Trading coupé, puis coupure des cotations
 - OK  Algo Trading coupé à l'heure de la fermeture : alerte après une minute d'échecs
 - OK  position fermée dès que le trading est rétabli (23:10)
-- OK  cotations coupées avant la fermeture : alerte donnée par le minuteur, sans attendre une cotation
+- OK  cotations coupées avant la fermeture : alerte donnée par le minuteur 2 minutes après l'heure de fermeture, sans attendre une cotation
+- OK  même coupure, ordinateur en avance de 15 minutes : alerte à la même heure
+- OK  même coupure, ordinateur en retard de 15 minutes : alerte à la même heure
 - OK  au retour des cotations, la position de la veille est fermée aussitôt
 
 ## ✅ 26. Horloge du serveur (compte simulé) : panne passagère sans effet, heure non confirmée = aucun trade
-- OK  heure d'ouverture écrite dans le journal à l'heure du serveur et à celle de l'ordinateur (contrôle par l'utilisateur)
-- OK  heure du terminal fausse pendant 10 minutes après la connexion : mêmes trades (204)
-- OK  première cotation vieille d'une heure : mêmes trades (204)
-- OK  ordinateur en avance de 15 minutes : mêmes trades (204)
-- OK  ordinateur en retard de 15 minutes : mêmes trades (204)
+- OK  contrôle de l'heure écrit dans le journal : ordinateur à l'heure de Paris, son horloge doit afficher 15h30 à l'ouverture
+- OK  VPS réglé sur l'heure universelle : mêmes trades, le contrôle annonce 14h30 à son horloge (pas de fausse erreur)
+- OK  fuseau horaire de Windows faux (horloge à l'heure de Paris) : le contrôle annonce 23h30, l'utilisateur voit l'erreur
+- OK  semaines où les États-Unis changent d'heure avant l'Europe : le contrôle annonce 14h30 à Paris
+- OK  heure du terminal fausse pendant 10 minutes après la connexion : mêmes trades (204), aucune fausse alerte de fin de séance
+- OK  première cotation vieille d'une heure : mêmes trades (204), aucune fausse alerte de fin de séance
+- OK  ordinateur en avance de 3 minutes : mêmes trades (204), aucune fausse alerte de fin de séance
+- OK  ordinateur en avance de 15 minutes : mêmes trades (204), aucune fausse alerte de fin de séance
+- OK  ordinateur en retard de 15 minutes : mêmes trades (204), aucune fausse alerte de fin de séance
 - OK  heure du terminal fausse d'une heure en permanence : aucun ordre, alerte « heure du serveur non confirmée »
 - OK  ordinateur en avance de 25 minutes : aucun ordre, alerte « heure du serveur non confirmée »
 
@@ -171,7 +177,45 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  prix d'ouverture uniquement : aucun trade, le journal dit quelle modélisation choisir
 - OK  l'horloge utilisée par le testeur est écrite au début du journal
 
-## ✅ 28. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
+## ✅ 28. Redémarrage avec une horloge d'ordinateur fausse : la position en cours reste surveillée
+- OK  décalage GMT confirmé du serveur mémorisé d'un lancement à l'autre (GMT+2 en hiver, règle américaine)
+- OK  redémarrage en pleine position, ordinateur en avance de 25 minutes : position fermée à l'heure normale (06/01 22:55)
+- OK  aucune nouvelle entrée tant que l'heure du serveur n'est pas confirmée, aucune fausse alerte
+- OK  heure du serveur jamais confirmée et position ouverte : alerte « elle n'est PAS surveillée »
+
+## ✅ 29. Règle d'heure d'été du serveur mal réglée : l'alerte revient même si le terminal est relancé chaque week-end
+- OK  terminal éteint les week-ends des 11 et 25 mars, règle américaine laissée par défaut sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars (2)
+- OK  terminal éteint les week-ends des 11 et 25 mars, règle européenne (le bon réglage) : aucune alerte (0)
+
+## ✅ 30. Compte netting : liste des positions en retard, réponse de clôture perdue - jamais de position inverse
+- OK  position clôturée encore listée pendant 3 cotations : mêmes trades (48), aucune position inverse
+- OK  une réponse de clôture sur cinq perdue (ordre exécuté), liste en retard d'une cotation : mêmes trades (48), aucune position inverse
+- OK  même panne, cotation arrivée pendant l'envoi de l'ordre : mêmes trades (48), aucune position inverse
+- OK  une réponse sur deux perdue, liste en retard de 3 cotations : mêmes trades (48), aucune position inverse
+- OK  mêmes pannes sur un serveur netting qui refuse un numéro de position périmé : mêmes trades
+- OK  un ordre de clôture sur deux réellement perdu : renvoyé à la cotation suivante (retard maximal 30 s), aucune position gardée
+
+## ✅ 31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate
+- OK  autre symbole glissé sur le graphique : alerte « il ne les surveille plus »
+- OK  numéro magique modifié dans les paramètres : même alerte
+- OK  symbole d'origine remis 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)
+- OK  aller-retour entre deux symboles : chaque position laissée derrière est signalée
+- OK  unité de temps du graphique changée en cours de position : aucune alerte, mêmes trades
+- OK  autre paramètre modifié en cours de position : aucune alerte, mêmes trades
+- OK  paramètres refusés en cours de position : l'alerte précise que la position n'est plus surveillée
+
+## ✅ 32. Compte identifié après le démarrage du robot (terminal pas encore connecté) : arrêt drawdown conservé
+- OK  arrêt drawdown atteint, puis terminal fermé
+- OK  numéro de compte inconnu pendant le démarrage : les protections sont relues à la première cotation, le robot reste à l'arrêt
+- OK  même démarrage sans arrêt mémorisé : le robot trade normalement (21 entrées)
+
+## ✅ 33. Dépôt fait pendant l'arrêt du robot, visible dans le solde avant l'historique : compté une seule fois
+- OK  premier démarrage, dépôt de 10 000 USD absent de l'historique pendant 1 cotation(s) : aucun arrêt (drawdown affiché 1.38 %)
+- OK  premier démarrage, dépôt de 10 000 USD absent de l'historique pendant 3 cotation(s) : aucun arrêt (drawdown affiché 1.38 %)
+- OK  redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois (drawdown affiché 1.39 %)
+- OK  compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à 17000, la perte en cours reste comptée
+
+## ✅ 34. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
 - OK  san_dyn : aucune erreur mémoire / UB / division par zéro / NaN (2112 trades)
 - OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1115 trades)
 - OK  san_live_requote : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
@@ -179,4 +223,6 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  san_tiny : aucune erreur mémoire / UB / division par zéro / NaN (0 trades)
 - OK  san_faults : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
 - OK  san_clock : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
+- OK  san_netting : aucune erreur mémoire / UB / division par zéro / NaN (48 trades)
+- OK  san_reinit : aucune erreur mémoire / UB / division par zéro / NaN (11 trades)
 

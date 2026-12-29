@@ -443,13 +443,15 @@ cours de position.
 > - **Vérification, à faire une fois.** Au démarrage, le robot écrit dans l'onglet Experts : « Wall Street ouvre
 >   aujourd'hui à 16h30 heure serveur (09h30 à New York, 15h30 à Paris). Contrôle à faire une fois : quand il est
 >   15h30 à Paris, l'horloge de cet ordinateur doit afficher 15h30 ».
->   - Sur un ordinateur réglé à l'heure française, le message annonce donc **15h30** (14h30 à Paris pendant 2 à
->     3 semaines en mars et une semaine fin octobre, quand les changements d'heure diffèrent).
->   - Sur un VPS réglé sur un autre fuseau, il annonce l'heure que l'horloge de ce VPS doit afficher à ce moment-là,
->     par exemple 14h30 pour un VPS à l'heure universelle : c'est normal.
->   - Comparez avec l'horloge de Windows. Si elle n'affiche pas l'heure annoncée, l'heure ou le fuseau horaire de
->     l'ordinateur est faux : corrigez le **fuseau horaire** dans Windows (pas seulement l'heure), puis relancez le
->     robot. C'est le seul point que le robot ne peut pas contrôler seul.
+>   - Sur un ordinateur réglé à l'heure française, les deux dernières heures de la phrase doivent donc être **les
+>     mêmes** : 15h30 et 15h30 (14h30 et 14h30 pendant 2 à 3 semaines en mars et une semaine fin octobre, quand les
+>     changements d'heure diffèrent).
+>   - Sur un VPS réglé sur un autre fuseau, la dernière heure est celle que l'horloge de ce VPS doit afficher à ce
+>     moment-là : par exemple 14h30 en hiver pour un VPS à l'heure universelle. C'est normal.
+>   - Si ce n'est pas le cas (les deux heures diffèrent sur un ordinateur à l'heure française, ou l'horloge de
+>     Windows n'affiche pas l'heure annoncée), le fuseau horaire de l'ordinateur est faux : corrigez le **fuseau
+>     horaire** dans Windows (pas seulement l'heure), puis relancez le robot. C'est le seul point que le robot ne
+>     peut pas contrôler seul.
 > - L'ordinateur doit être à l'heure (synchronisation automatique de Windows). Quelques minutes d'écart sont sans
 >   effet. Au-delà de 20 minutes, le robot n'ouvre plus de position et ouvre une alerte « heure du serveur non
 >   confirmée ».
