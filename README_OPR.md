@@ -423,7 +423,7 @@ cours de position.
 1. Dans MetaTrader 5 : **Fichier → Ouvrir le dossier des données**, puis copiez `IABot_OPR.mq5` dans
    `MQL5/Experts/IABot/`.
 2. Ouvrez **MetaEditor** (touche F4), ouvrez le fichier et cliquez sur **Compiler** (F7). Le résultat doit être
-   « 0 errors ».
+   « 0 errors, 0 warnings » : c'est ce que donne le MetaEditor de MetaTrader 5 (build 6416) sur ce fichier.
 3. Ouvrez un graphique **M5 du Nasdaq 100** (US100, USTEC, NAS100, US Tech 100... selon le courtier) et glissez
    **IABot_OPR** dessus.
 4. Cochez **« Autoriser le trading algorithmique »**, puis activez le bouton **Algo Trading**.
@@ -562,6 +562,11 @@ automatique. Ces corrections portent sur les pannes et les cas limites, pas sur 
 référence (dont 2013-2026 et 2024-2026 dans les 4 profils), le robot prend **exactement les mêmes trades** avant et
 après.
 
+**Compilation réelle.** Le fichier `.mq5` est compilé par le **vrai MetaEditor** de MetaTrader 5 (build 6416, lancé
+sous Wine) : **0 erreur, 0 avertissement**
+([journal](tools/verify/last_metaeditor_compile.txt), script `tools/verify/metaeditor_compile.sh`). Un contrôle
+négatif (une erreur glissée exprès dans le fichier) est bien refusé par le même script.
+
 **Fidélité.** Le robot et le moteur de recherche Python prennent les **mêmes trades, à la minute et au prix près** :
 99,2 % sur 2024-2026 (629 trades sur 634), plus de 99 % sur chaque période.
 
@@ -578,6 +583,7 @@ après.
 ```bash
 tools/data/fetch_indices.sh US100 US500 US30   # télécharge et prépare les données M1 (Dukascopy, 2012 -> aujourd'hui)
 tools/verify/verify_opr.sh                     # compile le robot + tests + 34 scénarios + fidélité
+tools/verify/metaeditor_compile.sh             # compile le robot avec le vrai MetaEditor (Wine + MetaTrader 5 installés)
 python3 tools/research/opr_dyn_report.py --holdout --indices --out results/opr/US100_rapport.md --csv results/opr
 python3 tools/research/opr_classic_report.py --out results/opr/opr_classique.md
 build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to 2026-12-31 --deposit 10000 --leverage 20
@@ -603,10 +609,11 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
 - **Heure de l'ordinateur.** Le robot mesure l'heure du serveur en la comparant à l'heure GMT de l'ordinateur. Un
   fuseau horaire Windows mal réglé (heure affichée juste, mais fuseau faux) le tromperait d'une heure entière sans
   qu'il puisse le détecter : faites la vérification du §11 à l'installation et après tout changement de VPS.
-- **Jamais essayé dans un vrai MetaTrader.** Tout a été vérifié dans l'émulateur, pas dans le terminal lui-même : la
-  compilation dans MetaEditor (étape 2 du §11), le comportement d'un vrai serveur netting et l'ordre d'arrivée des
-  informations du compte à la connexion restent à constater. C'est une raison de plus de commencer par un compte
-  démo, de préférence en mode hedging (le plus courant chez les courtiers de CFD).
+- **Jamais exécuté dans un vrai MetaTrader.** Le fichier est compilé par le vrai MetaEditor (0 erreur,
+  0 avertissement), mais toutes les exécutions ont eu lieu dans l'émulateur, pas dans le terminal lui-même : le
+  comportement d'un vrai serveur netting et l'ordre d'arrivée des informations du compte à la connexion restent à
+  constater. C'est une raison de plus de commencer par un compte démo, de préférence en mode hedging (le plus
+  courant chez les courtiers de CFD).
 - **Fin de séance sans terminal.** Terminal éteint ou déconnecté à 21h55 (Paris), la position reste ouverte la nuit
   avec son seul stop (§10).
 - **Terminal éteint plus de 4 semaines.** MetaTrader efface alors les réglages mémorisés du robot (arrêt du
@@ -632,6 +639,7 @@ tools/research/opr_*.py, test_opr*.py   ← rapports, graphique et tests des mot
 tools/research/audit/                   ← audits indépendants des moteurs
 tools/verify/run_opr_scenarios.py       ← les 34 scénarios du robot
 tools/verify/opr_parity.py              ← fidélité robot / moteur de recherche
+tools/verify/metaeditor_compile.sh      ← compilation par le vrai MetaEditor (sous Wine)
 tools/data/fetch_indices.sh             ← téléchargement et préparation des données des indices
 tools/mql5emu/                          ← émulateur MQL5
 ```

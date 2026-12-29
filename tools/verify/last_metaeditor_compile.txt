@@ -1,0 +1,7 @@
+MetaEditor 5.0.0.6416 (MetaTrader 5), wine-11.0
+fichier : IABot_OPR.mq5  sha256 21bfa6610494cf12a2aa73baed04b4f1747f94ef9a807a7016a71983f579ee2b
+MQL5\Experts\_verif\IABot_OPR.mq5 : information: compiling MQL5\Experts\_verif\IABot_OPR.mq5
+ : information: generating code
+ : information: code generated
+Result: 0 errors, 0 warnings, cpu='X64 Regular'
+IABot_OPR.ex5 produit
