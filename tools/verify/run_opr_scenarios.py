@@ -520,6 +520,25 @@ def s_flows(check):
     _, _, trc = run("flow_wk_ref", ["--data", CSV, "--symbol", SYM, "--deposit", "20000", "--leverage", "20"] + wk)
     check(len(tra) > 30 and sig(tra) == sig(trc) and (tra.volume.values == trc.volume.values).all() and not halted(loga),
           f"dépôt fait le week-end avant le premier démarrage : mêmes trades qu'un compte ouvert avec ce capital ({len(tra)})")
+    # retrait exécuté dans la seconde même d'un nouveau sommet d'equity, juste après lui : les références sont datées à
+    # la seconde, c'est le numéro de l'opération qui départage. Le robot est lancé le matin d'un achat gagnant (sommet =
+    # capital de départ) ; la cotation du plus haut de ce trade est donc un nouveau sommet.
+    first = trb[trb.open_time.dt.normalize().diff() != pd.Timedelta(0)]            # premier trade de chaque jour
+    lng = first[(first.type == "BUY") & (first.profit > 0) & (first.close_time - first.open_time > pd.Timedelta(minutes=60))].iloc[0]
+    d0 = lng.open_time.normalize()
+    bars = pd.read_csv(CSV)
+    e0, e1 = lng.open_time.value // 10 ** 9, lng.close_time.value // 10 ** 9
+    w = bars[(bars["time"] > e0) & (bars["time"] < e1 - 120)]
+    b = w.loc[w["high"].idxmax()]                                                  # première bougie au plus haut du trade
+    top = pd.Timestamp(int(b["time"]) + (15 if abs(b["high"] - b["open"]) < abs(b["open"] - b["low"]) else 30), unit="s")
+    seen = top + timedelta(seconds=15)                                             # cotation suivante : le retrait y apparaît
+    span = BASE + ["--live", "--from", f"{d0:%Y-%m-%d}", "--to", f"{d0 + timedelta(days=30):%Y-%m-%d}"]
+    _, _, trr = run("flow_top_ref", span)
+    _, logt, trt = run("flow_top", span + ["--balance-op", f"{seen:%Y-%m-%d %H:%M:%S}=-3000", "--balance-op-ahead", "-15"])
+    premise = (len(trr) > 0 and trr.iloc[0].open_time == lng.open_time and b["high"] > lng.open
+               and f"{seen:%Y.%m.%d %H:%M:%S}  EMU: balance operation" in logt)
+    check(premise and "dépôt/retrait de -3000" in logt and times(trt) == times(trr) and not halted(logt),
+          f"retrait exécuté dans la seconde même d'un nouveau sommet du capital ({top:%Y.%m.%d %H:%M:%S}) : retranché du sommet, aucun arrêt")
     # une vraie perte arrête toujours le robot : limite journalière le jour d'un dépôt
     lim = ["--set", "InpRiskProfile=3", "--set", "InpMaxDailyLossPct=1.5", "--set", "InpMaxDrawdownPct=0"]
     _, logd, _ = run("flow_day", live + lim)

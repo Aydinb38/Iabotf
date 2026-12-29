@@ -34,9 +34,9 @@ static const SymPreset PRESETS[] = {
 };
 
 static datetime parse_date(const std::string& s) {
-  MqlDateTime d{}; int y = 0, m = 0, dd = 0, hh = 0, mi = 0;
-  if (sscanf(s.c_str(), "%d-%d-%d %d:%d", &y, &m, &dd, &hh, &mi) < 3) { fprintf(stderr, "bad date %s\n", s.c_str()); exit(2); }
-  d.year = y; d.mon = m; d.day = dd; d.hour = hh; d.min = mi; return StructToTime(d);
+  MqlDateTime d{}; int y = 0, m = 0, dd = 0, hh = 0, mi = 0, ss = 0;   // "YYYY-MM-DD", "YYYY-MM-DD HH:MM" or "YYYY-MM-DD HH:MM:SS"
+  if (sscanf(s.c_str(), "%d-%d-%d %d:%d:%d", &y, &m, &dd, &hh, &mi, &ss) < 3) { fprintf(stderr, "bad date %s\n", s.c_str()); exit(2); }
+  d.year = y; d.mon = m; d.day = dd; d.hour = hh; d.min = mi; d.sec = ss; return StructToTime(d);
 }
 
 int main(int argc, char** argv) {
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
       balance_ops.push_back({parse_date(kv.substr(0, p)), std::stod(kv.substr(p + 1))});
     }
     else if (a == "--balance-op-lag") balance_op_lag = std::stol(next());   // ticks before a balance deal shows in the history
-    else if (a == "--balance-op-ahead") balance_op_ahead = std::stol(next());   // deal dated N s after the last quote (weekend deposit)
+    else if (a == "--balance-op-ahead") balance_op_ahead = std::stol(next());   // deal dated N s after the quote (weekend deposit) ; N < 0 : before it (operation seen late)
     else if (a == "--contract") contract_opt = std::stod(next());
     else if (a == "--live-gmt") E.cfg.gmt_offset_live = std::stoi(next());
     else if (a == "--live-rule") { std::string r = next(); E.cfg.live_rule = r == "eu" ? 1 : (r == "none" ? 2 : 0); }
@@ -225,7 +225,7 @@ int main(int argc, char** argv) {
         E.balance += op.second; EmuPos none{}; none.magic = 0; none.identifier = 0; none.sl = 0; none.tp = 0;
         ulong dt = add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, op.second, 0, 0, DEAL_REASON_CLIENT, string("balance"));
         if (balance_op_lag > 0) E.ghost_until[dt] = E.tick_no + balance_op_lag;   // the deal reaches the terminal history later than the balance
-        if (balance_op_ahead > 0) { E.deals.back().time += balance_op_ahead; E.deals.back().time_msc += balance_op_ahead * 1000; }
+        if (balance_op_ahead != 0) { E.deals.back().time += balance_op_ahead; E.deals.back().time_msc += balance_op_ahead * 1000; }
         char line[128]; snprintf(line, sizeof line, "EMU: balance operation %+.2f -> balance %.2f", op.second, E.balance); emu_print_line(line);
         E.peak_equity += op.second; E.peak_balance += op.second; op.first = 0;
       }

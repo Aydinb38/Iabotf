@@ -219,6 +219,9 @@ bool     g_peakReady       = false;
 long     g_dayBalMsc       = 0;       // instant (ms) du relevé du solde de début de journée
 long     g_peakMsc         = 0;       // instant (ms) du sommet d'equity mémorisé
 long     g_lastFlowMsc     = 0;       // dernière opération de solde (dépôt, retrait) vue dans l'historique
+long     g_dayFlowTk       = -1;      // numéro de la dernière opération de solde connue au relevé du solde du jour (-1 = inconnu)
+long     g_peakFlowTk      = -1;      // idem pour le sommet d'equity
+long     g_lastFlowTk      = 0;       // numéro de la dernière opération de solde vue dans l'historique (0 = aucune)
 double   g_flowBalance     = -1.0;    // fonds (solde + crédit) lors de la dernière lecture des dépôts et retraits
 datetime g_balChangeTime   = 0;       // dernière variation des fonds constatée
 bool     g_lossCheckPending = false;  // limite de perte franchie juste après une variation des fonds : contrôle différé
@@ -858,6 +861,19 @@ bool IsBalanceFlow(const ENUM_DEAL_TYPE t)
    return (t == DEAL_TYPE_BALANCE || t == DEAL_TYPE_CREDIT || t == DEAL_TYPE_CORRECTION || t == DEAL_TYPE_BONUS);
   }
 
+// Une opération de solde est-elle postérieure à une référence relevée à l'instant `refMsc` ? Les références sont datées
+// à la seconde près (heure de la dernière cotation) : à l'intérieur de cette seconde, l'heure ne permet pas de trancher.
+// C'est alors le numéro de l'opération qui décide : elle est postérieure si elle est plus récente que la dernière
+// opération connue au moment du relevé (`refTicket` ; -1 = inconnu : rien n'est compté dans cette seconde).
+bool FlowIsAfter(const long msc, const long ticket, const long refMsc, const long refTicket)
+  {
+   long sec = msc / 1000;
+   long refSec = refMsc / 1000;
+   if(sec != refSec)
+      return (sec > refSec);
+   return (refTicket >= 0 && ticket > refTicket);
+  }
+
 void RefreshBalanceFlows(const bool force)
   {
    if(g_isTester)
@@ -896,12 +912,14 @@ void RefreshBalanceFlows(const bool force)
          continue;
       long msc = HistoryDealGetInteger(deal, DEAL_TIME_MSC);
       double amount = HistoryDealGetDouble(deal, DEAL_PROFIT);
-      if(g_dayBalMsc > 0 && msc > g_dayBalMsc)
+      if(g_dayBalMsc > 0 && FlowIsAfter(msc, (long)deal, g_dayBalMsc, g_dayFlowTk))
          dayFlow += amount;
-      if(g_peakMsc > 0 && msc > g_peakMsc)
+      if(g_peakMsc > 0 && FlowIsAfter(msc, (long)deal, g_peakMsc, g_peakFlowTk))
          peakFlow += amount;
       if(msc > g_lastFlowMsc)
          g_lastFlowMsc = msc;
+      if((long)deal > g_lastFlowTk)
+         g_lastFlowTk = (long)deal;
      }
    g_dayFlow = dayFlow;
    g_peakFlow = peakFlow;
@@ -936,17 +954,24 @@ void UpdateDayAnchor(const datetime now)
      {
       g_dayStartBalance = savedBal;
       g_dayBalMsc = (long)GVGet("dayms", 0.0);
+      g_dayFlowTk = (long)GVGet("daytk", -1.0);
       if(g_dayBalMsc <= 0)
+        {
          g_dayBalMsc = FlowNowMsc();
+         g_dayFlowTk = -1;
+        }
      }
    else
      {
       RefreshBalanceFlows(true);       // la dernière opération de solde connue est déjà dans le solde relevé
       g_dayStartBalance = bal;
       g_dayBalMsc = FlowNowMsc();
+      // fonds en train de varier (opération peut-être pas encore visible dans l'historique) : pas de départage par numéro
+      g_dayFlowTk = (!g_isTester && g_balChangeTime > 0 && now - g_balChangeTime < FLOW_SETTLE_SEC) ? -1 : g_lastFlowTk;
       GVSet("day", (double)today);
       GVSet("daybal", g_dayStartBalance);
       GVSet("dayms", (double)g_dayBalMsc);
+      GVSet("daytk", (double)g_dayFlowTk);
      }
    g_dayFlow = 0.0;
    RefreshBalanceFlows(true);
@@ -954,6 +979,7 @@ void UpdateDayAnchor(const datetime now)
    GVGet("halt", 0.0);
    GVGet("peak", 0.0);
    GVGet("peakms", 0.0);
+   GVGet("peaktk", 0.0);
    GVGet("rearm", 0.0);
    GVGet("nostop", 0.0);
    GVGet("fills", 0.0);
@@ -1582,6 +1608,15 @@ void EnsureStops(const datetime now)
 // Sommet d'equity mémorisé, avec sa date : les dépôts et retraits enregistrés depuis sont relus dans l'historique et
 // le décalent d'autant. Un sommet sans date (ancienne version du robot) qui paraît incohérent - le compte a baissé de
 // plus que le drawdown max alors que le robot ne tournait pas - est réinitialisé, sinon le robot s'arrêterait à tort.
+// mémorise le sommet d'equity avec sa date et le numéro de la dernière opération de solde connue
+void SavePeak()
+  {
+   GVSet("peak", g_peakEquity);
+   GVSet("peakms", (double)g_peakMsc);
+   GVSet("peaktk", (double)g_peakFlowTk);
+   g_peakSaved = g_peakEquity;
+  }
+
 void InitPeakEquity()
   {
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -1589,6 +1624,7 @@ void InitPeakEquity()
       return;                         // compte pas encore synchronisé : nouvel essai au prochain tick
    double stored = GVGet("peak", 0.0);
    g_peakMsc = (long)GVGet("peakms", 0.0);
+   g_peakFlowTk = (long)GVGet("peaktk", -1.0);
    bool dated = (stored > 0.0 && g_peakMsc > 0);
    if(dated)
      {
@@ -1599,12 +1635,14 @@ void InitPeakEquity()
          stored = MathMax(stored + g_peakFlow, 0.0);
          if(g_lastFlowMsc > g_peakMsc)
             g_peakMsc = g_lastFlowMsc;  // seules les opérations postérieures restent à compter
+         g_peakFlowTk = g_lastFlowTk;
         }
      }
    else
      {
       g_peakMsc = 0;
-      RefreshBalanceFlows(true);       // date de la dernière opération de solde déjà comprise dans l'equity relevée
+      g_peakFlowTk = -1;
+      RefreshBalanceFlows(true);       // dernière opération de solde déjà comprise dans l'equity relevée
      }
    double maxDD = EffMaxDrawdownPct();
    if(!dated && !g_ddHalt && maxDD > 0.0 && stored > 0.0 && CountMyPositions() == 0 &&
@@ -1621,13 +1659,13 @@ void InitPeakEquity()
      {
       g_peakEquity = MathMax(stored, eq);
       g_peakMsc = FlowNowMsc();
+      g_peakFlowTk = g_lastFlowTk;
      }
    else
       g_peakEquity = stored;
    g_peakSaved = g_peakEquity;
    g_peakFlow = 0.0;
-   GVSet("peak", g_peakEquity);
-   GVSet("peakms", (double)g_peakMsc);
+   SavePeak();
    g_peakReady = true;
   }
 
@@ -1648,10 +1686,9 @@ void UpdateProtections()
       g_peakEquity = MathMax(g_peakEquity + g_peakFlow, 0.0);
       if(g_lastFlowMsc > g_peakMsc)
          g_peakMsc = g_lastFlowMsc;     // seules les opérations postérieures restent à compter
+      g_peakFlowTk = g_lastFlowTk;
       g_peakFlow = 0.0;
-      g_peakSaved = g_peakEquity;
-      GVSet("peak", g_peakEquity);
-      GVSet("peakms", (double)g_peakMsc);
+      SavePeak();
       GVFlush();
      }
 
@@ -1666,12 +1703,9 @@ void UpdateProtections()
      {
       g_peakEquity = eq;
       g_peakMsc = FlowNowMsc();
+      g_peakFlowTk = g_lastFlowTk;
       if(g_peakEquity > g_peakSaved * 1.001)
-        {
-         GVSet("peak", g_peakEquity);
-         GVSet("peakms", (double)g_peakMsc);
-         g_peakSaved = g_peakEquity;
-        }
+         SavePeak();
      }
 
    // coupe-circuit drawdown
@@ -1686,9 +1720,7 @@ void UpdateProtections()
            {
             g_ddHalt = true;
             GVSet("halt", 1.0);
-            GVSet("peak", g_peakEquity);
-            GVSet("peakms", (double)g_peakMsc);
-            g_peakSaved = g_peakEquity;
+            SavePeak();
             GVFlush();
             string m = StringFormat("IABot: DRAWDOWN MAX ATTEINT (%.2f%%) - robot arrêté", dd);
             Print(m);
@@ -2542,6 +2574,9 @@ int OnInit()
    g_dayBalMsc = 0;
    g_peakMsc = 0;
    g_lastFlowMsc = 0;
+   g_dayFlowTk = -1;
+   g_peakFlowTk = -1;
+   g_lastFlowTk = 0;
    g_flowBalance = -1.0;
    g_balChangeTime = 0;
    g_lossCheckPending = false;
@@ -2559,6 +2594,7 @@ int OnInit()
          GVDel("halt");
          GVDel("peak");
          GVDel("peakms");
+         GVDel("peaktk");
          GVSet("rearm", 1.0);
          Print("IABot: protection drawdown réarmée - remettez maintenant 'Réarmer après un arrêt drawdown' sur false");
         }
@@ -2635,10 +2671,7 @@ void OnDeinit(const int reason)
   {
    EventKillTimer();
    if(g_peakEquity > 0.0 && g_peakReady)
-     {
-      GVSet("peak", g_peakEquity);
-      GVSet("peakms", (double)g_peakMsc);
-     }
+      SavePeak();
    GVFlush();
    Comment("");
    PrintFormat("IABot: arrêté (raison %d)", reason);

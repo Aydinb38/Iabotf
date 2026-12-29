@@ -133,6 +133,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  retrait visible dans l'historique avec 30 s de retard : mêmes trades (204), aucune pause ni arrêt
 - OK  retrait pendant que le terminal est éteint (position ouverte) : reprise sans pause ni arrêt
 - OK  dépôt fait le week-end avant le premier démarrage : mêmes trades qu'un compte ouvert avec ce capital (65)
+- OK  retrait exécuté dans la seconde même d'un nouveau sommet du capital (2023.01.06 22:04:30) : retranché du sommet, aucun arrêt
 - OK  limite journalière de 1,5 % déclenchée 39 fois sans dépôt
 - OK  dépôt de 5 000 USD le matin du 2023.01.27 : la limite journalière se déclenche quand même, à la même minute (17:53)
 
