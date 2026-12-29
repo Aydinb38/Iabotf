@@ -146,6 +146,7 @@ bool     g_isTester        = false;
 bool     g_isHedging       = true;
 ENUM_ORDER_TYPE_FILLING g_filling = ORDER_FILLING_FOK;
 string   g_gvPrefix        = "";
+long     g_login           = 0;       // compte pour lequel les valeurs mémorisées ont été relues
 
 // horloge
 int      g_winterOffsetSec = 7200;    // décalage GMT du serveur en hiver (secondes)
@@ -158,8 +159,12 @@ bool     g_clockDoubt      = false;   // décalage GMT du serveur non confirmé 
 int      g_clockBadTicks   = 0;       // cotations successives sans confirmation du décalage GMT
 datetime g_clockBadSince   = 0;       // heure de la première de ces cotations
 int      g_knownWinterSec  = 0;       // dernier décalage d'hiver confirmé
-bool     g_clockLogged     = false;   // testeur : l'horloge utilisée a été écrite dans le journal
+bool     g_clockLogged     = false;   // l'heure d'ouverture utilisée a été écrite dans le journal
+bool     g_clockFirst      = true;    // aucun relevé d'horloge confirmé depuis le démarrage (lignes d'information)
+double   g_winterSaved     = 0.0;     // décalage d'hiver mémorisé, tel qu'écrit dans les variables du terminal (0 = aucun)
+datetime g_blindAlertDay   = 0;       // jour de la dernière alerte « position non surveillée, heure inconnue »
 datetime g_prevTick        = 0;       // heure de la cotation précédente
+datetime g_tickGmt         = 0;       // heure GMT de l'ordinateur à la dernière cotation (mesure du temps écoulé depuis)
 
 // séance du jour (heure de New York)
 datetime g_nyDay           = 0;       // jour en cours (minuit, horloge de New York)
@@ -206,6 +211,11 @@ datetime g_lastCloseAlert  = 0;       // dernière alerte « fermeture impossibl
 datetime g_closeFailSince  = 0;       // début d'une série d'échecs de fermeture (0 = aucun)
 datetime g_openAlertDay    = 0;       // jour pour lequel l'alerte de position encore ouverte après la fermeture est partie
 bool     g_dupWarned       = false;   // plusieurs positions du robot à la fois : avertissement déjà donné
+ulong    g_closedTicket    = 0;       // compte netting : position dont le serveur a confirmé la clôture complète
+ulong    g_closeSentTicket = 0;       // compte netting : position dont un ordre de clôture est parti, résultat incertain
+datetime g_closeSentTime   = 0;
+string   g_prevSymbol      = "";      // symbole et numéro magique de l'initialisation précédente : ils ne sont jamais
+ulong    g_prevMagic       = 0;       // remis à zéro, pour reconnaître un changement fait en cours de position
 
 // compte
 datetime g_dayStart        = 0;       // journée en cours des limites journalières (minuit, horloge de New York)
@@ -463,7 +473,8 @@ int LocalMinusServerSec()
   }
 
 // l'heure de New York est-elle connue ? Toujours dans le testeur ou en réglage manuel ; sur un compte, dès que le
-// décalage GMT du serveur a été confirmé une fois par une cotation
+// décalage GMT du serveur a été confirmé une fois par une cotation (à ce lancement, ou à un lancement précédent :
+// il est alors relu dans les variables du terminal, et reste à reconfirmer avant toute nouvelle entrée)
 bool ClockTrusted()
   {
    return (g_isTester || !InpAutoGMT || g_offsetKnown);
@@ -527,7 +538,8 @@ bool UpdateWinterOffset(const datetime tickTime)
         }
       return false;
      }
-   if(g_offsetKnown && winter != g_knownWinterSec)
+   bool changed = (g_offsetKnown && winter != g_knownWinterSec);
+   if(changed)
      {
       string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
                               winter / 3600, g_knownWinterSec / 3600);
@@ -536,9 +548,9 @@ bool UpdateWinterOffset(const datetime tickTime)
       Print(m);
       Alert(m);
      }
-   if(!g_offsetKnown || winter != g_knownWinterSec)
+   if(g_clockFirst || winter != g_knownWinterSec)
       PrintFormat("IABot: serveur du courtier à GMT%+d h actuellement (GMT%+d h en hiver)", measured / 3600, winter / 3600);
-   if(!g_offsetKnown && winter != InpServerGMTWinter * 3600)
+   if(g_clockFirst && !changed && winter != InpServerGMTWinter * 3600)
      {
       PrintFormat("IABot: info - décalage mesuré (GMT%+d h en hiver) différent du réglage 'Décalage GMT du serveur en hiver' (GMT%+d h)",
                   winter / 3600, InpServerGMTWinter);
@@ -549,6 +561,7 @@ bool UpdateWinterOffset(const datetime tickTime)
    g_offsetKnown = true;
    g_clockDoubt = false;
    g_clockBadTicks = 0;
+   g_clockFirst = false;
    return true;
   }
 
@@ -749,6 +762,44 @@ void GVFlush()
       GlobalVariablesFlush();
   }
 
+// Dernier décalage d'hiver confirmé, mémorisé avec la règle d'heure d'été qui a servi à le calculer : une seule valeur,
+// (règle + 1) millions + décalage en secondes. Relu au démarrage, il permet de gérer tout de suite une position déjà
+// ouverte, et de voir que le serveur a changé d'heure pendant que le robot était arrêté.
+double WinterCode(const int winterSec)
+  {
+   return 1000000.0 * ((int)InpServerDST + 1) + winterSec;
+  }
+
+void SaveWinterOffset()
+  {
+   if(g_isTester || !InpAutoGMT || !g_offsetKnown || g_clockDoubt)
+      return;
+   double code = WinterCode(g_knownWinterSec);
+   if(code == g_winterSaved)
+      return;
+   GVSet("winter", code);
+   GVFlush();
+   g_winterSaved = code;
+  }
+
+// relit le décalage d'hiver mémorisé : il vaut tant que la règle d'heure d'été n'a pas été changée
+void RestoreWinterOffset()
+  {
+   g_winterSaved = 0.0;
+   if(g_isTester || !InpAutoGMT)
+      return;
+   double code = GVGet("winter", 0.0);
+   int rule = (int)MathRound(code / 1000000.0);
+   int winterSec = (int)MathRound(code - 1000000.0 * rule);
+   if(rule != (int)InpServerDST + 1 || winterSec < -46800 || winterSec > 50400 || winterSec % 3600 != 0)
+      return;
+   g_winterSaved = code;
+   g_winterOffsetSec = winterSec;
+   g_knownWinterSec = winterSec;
+   g_offsetKnown = true;
+   g_clockDoubt = true;                // à reconfirmer par une cotation avant toute nouvelle entrée
+  }
+
 //+------------------------------------------------------------------+
 //| Positions du robot                                                |
 //+------------------------------------------------------------------+
@@ -774,6 +825,21 @@ int CountMyPositions()
       if((ulong)PositionGetInteger(POSITION_MAGIC) != InpMagic)
          continue;
       count++;
+     }
+   return count;
+  }
+
+// positions ouvertes sous un symbole et un numéro magique donnés (réglage précédent du robot)
+int CountPositionsOf(const string symbol, const ulong magic)
+  {
+   int count = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0)
+         continue;
+      if(PositionGetString(POSITION_SYMBOL) == symbol && (ulong)PositionGetInteger(POSITION_MAGIC) == magic)
+         count++;
      }
    return count;
   }
@@ -980,6 +1046,7 @@ void UpdateDayAnchor(const datetime now)
    GVGet("peak", 0.0);
    GVGet("peakms", 0.0);
    GVGet("peaktk", 0.0);
+   GVGet("winter", 0.0);
    GVGet("rearm", 0.0);
    GVGet("nostop", 0.0);
    GVGet("fills", 0.0);
@@ -1141,7 +1208,8 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
          if(!g_isTester)
             Sleep(250 * (attempt + 1));
          // réponse perdue (délai dépassé, connexion coupée) : le serveur a peut-être exécuté l'ordre. Une ouverture
-         // n'est jamais renvoyée à l'aveugle (position en double) ; une clôture seulement si la position existe encore.
+         // n'est jamais renvoyée à l'aveugle (position en double) ; une clôture seulement si la position existe encore,
+         // et jamais sur un compte netting.
          if((rc == TRADE_RETCODE_TIMEOUT || rc == TRADE_RETCODE_CONNECTION) && req.action == TRADE_ACTION_DEAL)
            {
             if(req.position == 0)
@@ -1151,6 +1219,13 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
               }
             if(!PositionSelectByTicket(req.position))
                return true;
+            if(!g_isHedging)
+              {
+               // compte netting : si le premier ordre a été exécuté, un second ouvrirait une position inverse. Pas de
+               // renvoi à l'aveugle : le suivi réessaie dans quelques secondes si la position est toujours là
+               PrintFormat("IABot: %s - réponse du serveur perdue (retcode=%u) : ordre non renvoyé (compte netting), nouvel essai dans quelques secondes si la position existe encore", what, rc);
+               return false;
+              }
            }
          continue;
         }
@@ -1183,6 +1258,30 @@ bool ModifyStops(const ulong ticket, const double sl, const double tp, const str
    return ok;
   }
 
+// La position a-t-elle été entièrement clôturée d'après l'historique du compte (volumes sortis >= volumes entrés) ?
+bool ClosedInHistory(const long positionId)
+  {
+   if(positionId <= 0 || !HistorySelectByPosition(positionId))
+      return false;
+   double volIn = 0.0;
+   double volOut = 0.0;
+   for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+     {
+      ulong deal = HistoryDealGetTicket(i);
+      if(deal == 0)
+         continue;
+      ENUM_DEAL_ENTRY entry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(deal, DEAL_ENTRY);
+      if(entry == DEAL_ENTRY_IN)
+         volIn += HistoryDealGetDouble(deal, DEAL_VOLUME);
+      else
+         if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_OUT_BY)
+            volOut += HistoryDealGetDouble(deal, DEAL_VOLUME);
+         else
+            return false;              // position retournée : l'historique ne permet pas de trancher
+     }
+   return (volIn > 0.0 && volOut >= volIn - 1e-9);
+  }
+
 bool ClosePosition(const ulong ticket, const string why)
   {
    if(!PositionSelectByTicket(ticket))
@@ -1195,6 +1294,24 @@ bool ClosePosition(const ulong ticket, const string why)
    double vol = NormalizeVolume(PositionGetDouble(POSITION_VOLUME));
    if(vol <= 0.0)
       return false;
+   // Compte netting : une position y est désignée par son symbole, pas par son numéro. Si elle est déjà clôturée alors
+   // que le terminal la liste encore, un nouvel ordre de sens opposé pourrait ouvrir une position inverse : rien n'est
+   // envoyé tant qu'un ordre de clôture précédent a pu être exécuté.
+   if(!g_isHedging)
+     {
+      if(ticket == g_closedTicket)
+         return true;                  // clôture complète déjà confirmée par le serveur
+      if(ticket == g_closeSentTicket)
+        {
+         if(ClosedInHistory(posId))
+           {
+            g_closedTicket = ticket;   // l'ordre resté sans réponse a bien été exécuté
+            return true;
+           }
+         if(TimeCurrent() - g_closeSentTime < 5)
+            return false;              // résultat pas encore connu du terminal
+        }
+     }
    MqlTradeRequest req;
    MqlTradeResult res;
    ZeroMemory(req);
@@ -1211,6 +1328,16 @@ bool ClosePosition(const ulong ticket, const string why)
    req.type_time = ORDER_TIME_GTC;
    req.comment = InpTradeComment;
    bool ok = SendRequest(req, res, "clôture (" + why + ")");
+   if(!g_isHedging)
+     {
+      if(ok || res.retcode == TRADE_RETCODE_TIMEOUT || res.retcode == TRADE_RETCODE_CONNECTION)
+        {
+         g_closeSentTicket = ticket;   // l'ordre a pu être exécuté
+         g_closeSentTime = TimeCurrent();
+        }
+      if(ok && res.retcode == TRADE_RETCODE_DONE && res.volume >= vol - 1e-9)
+         g_closedTicket = ticket;      // clôture complète confirmée : la position n'est plus touchée
+     }
    if(ok)
      {
       double got = (res.price > 0.0) ? res.price : LastDealPrice(posId, DEAL_ENTRY_OUT);
@@ -1581,6 +1708,8 @@ void EnsureStops(const datetime now)
       ulong ticket = PositionGetTicket(i);
       if(ticket == 0 || !IsMyPosition(ticket))
          continue;
+      if(!g_isHedging && (ticket == g_closedTicket || (ticket == g_closeSentTicket && now - g_closeSentTime < 5)))
+         continue;                     // compte netting, clôture confirmée ou en cours : la position n'est peut-être plus là
       if(PositionGetDouble(POSITION_SL) != 0.0)
          continue;
       if(!tried && now - g_lastStopTry < 5)
@@ -1626,6 +1755,15 @@ void InitPeakEquity()
    g_peakMsc = (long)GVGet("peakms", 0.0);
    g_peakFlowTk = (long)GVGet("peaktk", -1.0);
    bool dated = (stored > 0.0 && g_peakMsc > 0);
+   // Premier relevé du sommet : pas pendant OnInit sur un compte, ni dans les secondes qui suivent la première
+   // cotation. L'heure connue est celle de la dernière cotation, peut-être antérieure à un dépôt que l'historique ne
+   // montre pas encore : il serait compté deux fois. Le relevé attend la fin du délai de contrôle des fonds.
+   if(!dated && !g_isTester && (g_prevTick == 0 || TimeCurrent() - g_balChangeTime < FLOW_SETTLE_SEC))
+     {
+      g_peakEquity = 0.0;              // pas de sommet d'ici là : aucun drawdown calculé sur une valeur périmée
+      g_peakMsc = 0;
+      return;
+     }
    if(dated)
      {
       RefreshBalanceFlows(true);
@@ -1652,10 +1790,11 @@ void InitPeakEquity()
                   FmtMoney(stored), FmtMoney(eq));
       stored = eq;
      }
-   // Sommet relevé maintenant (premier démarrage, ou equity au-dessus du sommet mémorisé) : il est daté de maintenant.
-   // Sommet restauré : il garde sa date, pour qu'un retrait fait pendant l'arrêt du terminal, et que l'historique ne
-   // montre pas encore, soit bien compté quand il apparaît.
-   if(!dated || eq > stored)
+   // Sommet relevé maintenant (premier démarrage) : il est daté de maintenant. Sommet restauré : il garde sa valeur et
+   // sa date, même si l'equity le dépasse, pour qu'un dépôt ou un retrait fait pendant l'arrêt du terminal, et que
+   // l'historique ne montre pas encore, soit bien compté quand il apparaît. Un nouveau sommet est relevé ensuite par
+   // UpdateProtections, après le délai de contrôle des fonds.
+   if(!dated)
      {
       g_peakEquity = MathMax(stored, eq);
       g_peakMsc = FlowNowMsc();
@@ -2364,7 +2503,7 @@ void UpdatePanel(const bool force)
    s += "IABot OPR  |  " + _Symbol + "  |  " + (InpMode == OPR_MODE_DYNAMIC ? "OPR dynamique" : "OPR classique") +
         "  |  compte " + (g_isHedging ? "hedging" : "netting") + "  |  magic " + IntegerToString((long)InpMagic) + "\n";
    if(g_nyDay == 0)
-      s += "En attente de la première cotation du courtier\n";
+      s += (g_prevTick > 0 ? "Heure de New York inconnue : heure du serveur pas encore confirmée\n" : "En attente de la première cotation du courtier\n");
    else
       if(g_closeMin <= 0)
          s += "New York " + FmtMinute(m) + "  |  Wall Street fermé aujourd'hui (week-end ou jour férié)\n";
@@ -2533,17 +2672,36 @@ bool ValidateInputs()
 int OnInit()
   {
    g_isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   // Symbole du graphique ou numéro magique changé pendant que le robot tourne : il est réinitialisé sans être rechargé
+   // (ses variables sont conservées) et ne reconnaît plus les positions ouvertes sous l'ancien réglage. L'utilisateur
+   // est prévenu.
+   int orphans = 0;
+   if(!g_isTester && g_prevSymbol != "" && (g_prevSymbol != _Symbol || g_prevMagic != InpMagic))
+     {
+      orphans = CountPositionsOf(g_prevSymbol, g_prevMagic);
+      if(orphans > 0)
+        {
+         string lost = StringFormat("IABot: ATTENTION - le symbole du graphique ou le numéro magique vient d'être changé alors que le robot a %d position(s) ouverte(s) sur %s : il ne les surveille plus (ni sortie suiveuse, ni fermeture de fin de séance), il ne leur reste que leur stop. Remettez le réglage précédent ou fermez-les à la main",
+                                    orphans, g_prevSymbol);
+         Print(lost);
+         Alert(lost);
+        }
+     }
+   g_prevSymbol = _Symbol;
+   g_prevMagic = InpMagic;
    if(!ValidateInputs())
      {
       if(!g_isTester)
-         Alert("IABot: paramètres invalides - le robot ne démarre pas (détail dans l'onglet Experts)");
+         Alert("IABot: paramètres invalides - le robot ne démarre pas (détail dans l'onglet Experts)" +
+               ((orphans == 0 && CountMyPositions() > 0) ? " - ATTENTION : une position est ouverte, elle n'est plus surveillée" : ""));
       return INIT_PARAMETERS_INCORRECT;
      }
 
    ENUM_ACCOUNT_MARGIN_MODE mm = (ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE);
    g_isHedging = (mm == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
    g_filling = DetectFilling();
-   g_gvPrefix = "IAB_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + IntegerToString((long)InpMagic) + "_";
+   g_login = AccountInfoInteger(ACCOUNT_LOGIN);
+   g_gvPrefix = "IAB_" + IntegerToString(g_login) + "_" + IntegerToString((long)InpMagic) + "_";
    LoadExtraHolidays();
 
    // Les variables du robot gardent leur valeur quand il est réinitialisé sans être rechargé (changement de paramètres,
@@ -2556,7 +2714,10 @@ int OnInit()
    g_clockBadSince = 0;
    g_clockWarnDay = 0;
    g_clockLogged = false;
+   g_clockFirst = true;
+   g_blindAlertDay = 0;
    g_prevTick = 0;
+   g_tickGmt = 0;
    g_clockServerDay = 0;
    g_nyDay = 0;
    g_closeMin = 0;
@@ -2566,6 +2727,9 @@ int OnInit()
    g_notReadyLogDay = 0;
    g_openAlertDay = 0;
    g_dupWarned = false;
+   g_closedTicket = 0;
+   g_closeSentTicket = 0;
+   g_closeSentTime = 0;
    g_lastCloseTry = 0;
    g_lastStopTry = 0;
    g_lastCloseAlert = 0;
@@ -2582,7 +2746,9 @@ int OnInit()
    g_lossCheckPending = false;
    g_dayFlow = 0.0;
    g_peakFlow = 0.0;
-   // horloge : testeur ou réglage manuel ; sur un compte, mesure provisoire, confirmée à la première cotation
+   // horloge : testeur ou réglage manuel ; sur un compte, dernier décalage confirmé (mémorisé) ou mesure provisoire,
+   // à confirmer à la première cotation
+   RestoreWinterOffset();
    UpdateWinterOffset(0);
 
    // protections persistantes
@@ -2624,8 +2790,8 @@ int OnInit()
    if(started > 0)
      {
       RefreshClock(started, false);
-      // sur un compte, la journée n'est ancrée qu'à la première cotation, une fois l'heure du serveur confirmée
-      if(ClockTrusted())
+      // sur un compte, la journée n'est ancrée qu'à la première cotation
+      if(g_isTester || !InpAutoGMT)
          UpdateDayAnchor(started);
      }
    ComputeMonthStats();
@@ -2643,8 +2809,8 @@ int OnInit()
       if((ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic && PositionGetString(POSITION_SYMBOL) != _Symbol)
          other++;
      }
-   if(other > 0)
-      PrintFormat("IABot: ATTENTION - %d position(s) portent le numéro magique du robot sur un autre symbole : donnez un numéro magique différent à chaque exemplaire du robot", other);
+   if(other > 0 && orphans == 0)
+      PrintFormat("IABot: ATTENTION - %d position(s) portent le numéro magique du robot sur un autre symbole : autre exemplaire du robot avec le même numéro (donnez-en un différent à chacun), ou symbole du graphique changé en cours de position", other);
 
    if(_Period != PERIOD_M5)
       Print("IABot: info - le robot calcule sur les bougies M1 et M5 quel que soit le graphique ; M5 est conseillé");
@@ -2676,14 +2842,19 @@ void OnDeinit(const int reason)
    Comment("");
    PrintFormat("IABot: arrêté (raison %d)", reason);
    // Le robot s'arrête pour de bon (retiré du graphique, graphique ou terminal fermé) alors qu'une position est
-   // ouverte : elle n'est plus surveillée. Rien à signaler quand il redémarre aussitôt (paramètres, graphique, recompilation).
+   // ouverte : elle n'est plus surveillée. Quand il redémarre aussitôt (paramètres, graphique, recompilation), c'est
+   // OnInit qui vérifie que la position est toujours la sienne.
    if(!g_isTester && reason != REASON_CHARTCHANGE && reason != REASON_PARAMETERS && reason != REASON_RECOMPILE &&
       PositionsTotal() > 0 && CountMyPositions() > 0)
      {
       string w = "IABot: ATTENTION - le robot s'arrête alors qu'une position est ouverte sur " + _Symbol +
                  " : elle n'est plus surveillée (ni sortie suiveuse, ni fermeture de fin de séance), il ne lui reste que son stop";
+      // changement de compte ou reconnexion : le terminal recharge le robot aussitôt, une ligne de journal suffit
+      if(reason == REASON_ACCOUNT)
+         w = "IABot: info - changement de compte ou reconnexion au courtier alors qu'une position est ouverte sur " + _Symbol +
+             " : le robot redémarre aussitôt. Si le terminal est passé sur un autre compte, cette position n'est plus surveillée";
       Print(w);
-      if(reason != REASON_CLOSE)
+      if(reason != REASON_CLOSE && reason != REASON_ACCOUNT)
          Alert(w);
      }
   }
@@ -2693,9 +2864,13 @@ void OnTimer()
    // la fermeture de fin de séance part sur une cotation du symbole : si le courtier ne cote plus (ou refuse l'ordre),
    // la position reste ouverte avec son seul stop. L'utilisateur est prévenu, une fois par jour.
    if(g_closeMin > 0 && g_openAlertDay != g_nyDay && (g_lastCloseAlert == 0 || TimeCurrent() - g_lastCloseAlert >= 900) &&
-      PositionsTotal() > 0 && CountMyPositions() > 0)
+      g_prevTick > 0 && g_tickGmt > 0 && PositionsTotal() > 0 && CountMyPositions() > 0)
      {
-      if(TimeTradeServer() + g_nyShiftSec >= g_nyDay + (g_flatMin + 2) * 60)
+      // heure du serveur en l'absence de cotation = heure de la dernière cotation + temps écoulé depuis sur l'ordinateur.
+      // (L'heure estimée par le terminal suit l'horloge de l'ordinateur : quelques minutes d'avance suffiraient à
+      // donner l'alerte avant la fermeture normale.)
+      datetime est = g_prevTick + (TimeGMT() - g_tickGmt);
+      if(est + g_nyShiftSec >= g_nyDay + (g_flatMin + 2) * 60)
         {
          g_openAlertDay = g_nyDay;
          string m = "IABot: POSITION ENCORE OUVERTE après l'heure de fermeture de la séance (cotations interrompues ou ordre refusé) - à fermer à la main dès que possible";
@@ -2709,19 +2884,42 @@ void OnTimer()
 
 void OnTick()
   {
+   // Compte identifié seulement après le démarrage (robot chargé avant la connexion du terminal) ou changé sans
+   // rechargement : les valeurs mémorisées relues au démarrage étaient celles d'un autre compte, tout est relu.
+   // (Un numéro de compte nul, terminal momentanément sans compte, ne compte pas.)
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   if(!g_isTester && login != 0 && login != g_login)
+     {
+      PrintFormat("IABot: compte %I64d identifié après le démarrage du robot - protections mémorisées relues pour ce compte", login);
+      if(OnInit() != INIT_SUCCEEDED)
+         return;
+     }
    datetime now = TimeCurrent();
    datetime prevTick = g_prevTick;
    g_prevTick = now;
+   g_tickGmt = TimeGMT();
    if(prevTick == 0)
       g_balChangeTime = now;           // première cotation : les fonds ont pu varier pendant que le robot était arrêté
    RefreshClock(now, true);
+   SaveWinterOffset();
    if(!ClockTrusted())
      {
-      // Heure de New York encore inconnue (décalage du serveur jamais confirmé depuis le démarrage) : rien de ce qui
-      // dépend de l'heure n'est fait. Une position déjà ouverte garde son stop et le coupe-circuit drawdown.
+      // Heure de New York inconnue (décalage du serveur jamais confirmé, ni à ce lancement ni avant) : rien de ce qui
+      // dépend de l'heure n'est fait. Une position déjà ouverte garde son stop et le coupe-circuit drawdown, mais rien
+      // ne la fermera : l'utilisateur est prévenu, une fois par jour.
       UpdateProtections();
       if(PositionsTotal() > 0 && CountMyPositions() > 0)
+        {
          EnsureStops(now);
+         if(g_clockBadTicks >= 3 && now - g_clockBadSince >= 60 && g_blindAlertDay != DayStart(now))
+           {
+            g_blindAlertDay = DayStart(now);
+            string blind = "IABot: ATTENTION - une position est ouverte sur " + _Symbol +
+                           " alors que l'heure du serveur n'a jamais pu être confirmée : elle n'est PAS surveillée (ni sortie suiveuse, ni fermeture de fin de séance), il ne lui reste que son stop. Corrigez l'heure de l'ordinateur ou fermez-la à la main";
+            Print(blind);
+            Alert(blind);
+           }
+        }
       g_status = "Heure du serveur en cours de vérification - aucune décision avant sa confirmation";
       UpdatePanel(false);
       return;
@@ -2738,13 +2936,16 @@ void OnTick()
    bool inSession = (g_closeMin > 0 && m >= NY_OPEN_MIN && m < g_flatMin);
 
    // compte réel ou démo : le robot ne peut pas vérifier seul le fuseau horaire de l'ordinateur. L'heure d'ouverture
-   // qu'il en déduit est écrite une fois dans le journal, pour que l'utilisateur puisse la contrôler d'un coup d'œil.
-   if(!g_isTester && !g_clockLogged && g_closeMin > 0)
+   // qu'il en déduit est écrite une fois dans le journal, avec ce que l'horloge de l'ordinateur doit afficher à ce
+   // moment-là : l'utilisateur la contrôle d'un coup d'œil, que l'ordinateur soit à l'heure de Paris ou non (VPS).
+   if(!g_isTester && !g_clockLogged && g_closeMin > 0 && !g_clockDoubt)
      {
       g_clockLogged = true;
       int openSrv = SecondOfDay(g_openServer);
-      PrintFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur, soit %s à l'heure de cet ordinateur. À contrôler une fois : en France, c'est 15h30 (14h30 pendant les quelques semaines de mars et d'automne où les changements d'heure diffèrent). Sinon l'heure ou le fuseau horaire de l'ordinateur est faux, et le robot se tromperait d'heure.",
-                  FmtMinute(openSrv / 60), FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60));
+      int openParis = NY_OPEN_MIN + 360 - (IsUSDST(g_nyDay) ? 60 : 0) + (IsEUDST(g_nyDay) ? 60 : 0);
+      PrintFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur (%s à New York, %s à Paris). Contrôle à faire une fois : quand il est %s à Paris, l'horloge de cet ordinateur doit afficher %s. Si elle affiche autre chose, l'heure ou le fuseau horaire de l'ordinateur est faux et le robot se tromperait d'heure : corrigez-les dans Windows, puis relancez le robot.",
+                  FmtMinute(openSrv / 60), FmtMinute(NY_OPEN_MIN), FmtMinute(openParis), FmtMinute(openParis),
+                  FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60));
      }
    // testeur : l'heure du serveur n'y est pas mesurable, le réglage utilisé est rappelé une fois dans le journal
    if(g_isTester && !g_clockLogged)

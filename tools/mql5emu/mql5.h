@@ -279,6 +279,7 @@ struct EmuConfig {
   long async_ticks = 1;
   long timeout_filled_every = 0;     // every Nth opening deal is EXECUTED but answered with TRADE_RETCODE_TIMEOUT (lost reply)
   long close_timeout_filled_every = 0;   // same for closing deals
+  long close_timeout_lost_every = 0;     // every Nth closing request is lost on the way: NOT executed, the reply is a timeout
   long conn_loss_after_open_every = 0;   // after every Nth successful opening deal the connection is lost ...
   long conn_loss_ticks = 0;              // ... for this many following ticks (0 = rest of the current tick only)
   datetime algo_off_at = 0, algo_on_at = 0;   // Algo Trading button switched off between these server times
@@ -293,6 +294,8 @@ struct EmuConfig {
   long stale_first = 0;              // the first tick handled is this many seconds old
   long pc_skew = 0;                  // PC clock ahead by this many seconds (time zone right)
   long pc_tz = 0;                    // PC UTC wrong by this many hours (wrong time zone, wall clock set by hand)
+  long pc_zone = 1;                  // time zone of the PC wall clock, hours east of UTC (1 = Paris in winter ; 0 = a VPS set to UTC)
+  bool login_late = false;           // ACCOUNT_LOGIN reads 0 while OnInit runs before the first quote (terminal not yet authorized)
   // --- tester fidelity
   bool open_prices_only = false;     // "Open prices only" on M5: no M1 series, OnTick at M5 bar opens only
   bool timer_in_gaps = false;        // OnTimer also fires while no quote arrives (as in a real terminal)
@@ -306,6 +309,7 @@ struct Emu {
   MqlTick tick{}; datetime prev_tick_time = 0; bool tick_is_bar_open = false;
   bool started = false; bool stopped = false;
   bool connected = true;             // --init-disconnected: false while OnInit runs, true from the first quote handled
+  std::map<ulong, std::string> pos_symbol, deal_symbol;   // --reinit ...|symbol=X : symbol the earlier positions and deals were opened under
   long ontick_no = 0;                // number of the tick being handled by the EA (1 = first)
   datetime clock_now = 0;            // --timer-in-gaps: time of the timer event being handled between two quotes (0 = none)
   double balance = 0;
@@ -320,7 +324,7 @@ struct Emu {
   std::vector<EmuAux> aux;
   long tick_no = 0; std::map<ulong, long> visible_at; long open_count = 0;
   std::vector<EmuPos> ghosts; std::map<ulong, long> ghost_until;
-  long close_count = 0; long conn_lost_until = -1; std::map<ulong, long> ghost_pos_until;
+  long close_count = 0; long close_req_count = 0; long conn_lost_until = -1; std::map<ulong, long> ghost_pos_until;
   EmuAux* find_aux(const std::string& s) { for (auto& a : aux) if (a.sym == s) return &a; return nullptr; }
   datetime last_day = 0;
   // statistics
@@ -504,8 +508,8 @@ inline datetime TimeTradeServer() {
   if (E.cfg.clock_glitch == 2) return emu_now() + 3600 + E.cfg.pc_skew;
   return emu_now() + E.cfg.pc_skew + (E.ontick_no == 1 ? E.cfg.stale_first : 0);
 }
-// PC wall clock: Paris winter time (GMT+1); a wrong Windows time zone (pc_tz) leaves the wall clock right
-inline datetime TimeLocal() { return E.cfg.tester ? emu_now() : TimeGMT() - E.cfg.pc_tz * 3600L + 3600; }
+// PC wall clock: Paris winter time (GMT+1) unless --pc-zone ; a wrong Windows time zone (pc_tz) leaves the wall clock right
+inline datetime TimeLocal() { return E.cfg.tester ? emu_now() : TimeGMT() - E.cfg.pc_tz * 3600L + E.cfg.pc_zone * 3600L; }
 inline uint GetTickCount() { return (uint)((ulong)E.tick.time * 1000UL); }
 inline ulong GetMicrosecondCount() { return (ulong)E.tick.time * 1000000UL; }
 inline void Sleep(int) {}

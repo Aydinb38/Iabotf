@@ -617,10 +617,19 @@ def s_close_blocked(check):
     hole = os.path.join(TMP, "hole.csv")
     h0, h1 = day + timedelta(hours=22, minutes=45), day + timedelta(days=1, hours=16, minutes=40)
     write_hole(hole, h0, h1)
-    _, log, tr = run("blk_hole", ["--data", hole, "--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--live", "--timer-in-gaps",
-                                  "--from", "2023-01-01", "--to", f"{day + timedelta(days=3):%Y-%m-%d}"])
+    gap = ["--data", hole, "--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--live", "--timer-in-gaps",
+           "--from", "2023-01-01", "--to", f"{day + timedelta(days=3):%Y-%m-%d}"]
+    _, log, tr = run("blk_hole", gap)
     x = tr[tr.open_time == t.open_time]
-    check("POSITION ENCORE OUVERTE" in log, "cotations coupées avant la fermeture : alerte donnée par le minuteur, sans attendre une cotation")
+    flat = day + timedelta(hours=22, minutes=55)                        # 15h55 New York
+
+    def on_time(lg):
+        a = re.findall(r"^(\d{4})\.(\d\d)\.(\d\d) (\d\d:\d\d:\d\d)  ALERT: IABot: POSITION ENCORE OUVERTE", lg, re.M)
+        return len(a) == 1 and timedelta(minutes=2) <= pd.Timestamp("-".join(a[0][:3]) + " " + a[0][3]) - flat <= timedelta(minutes=2, seconds=30)
+    check(on_time(log), "cotations coupées avant la fermeture : alerte donnée par le minuteur 2 minutes après l'heure de fermeture, sans attendre une cotation")
+    for skew, what in (("900", "en avance"), ("-900", "en retard")):
+        _, lg, _ = run("blk_hole" + skew, gap + ["--pc-skew", skew])
+        check(on_time(lg), f"même coupure, ordinateur {what} de 15 minutes : alerte à la même heure")
     check(len(x) == 1 and (x.iloc[0].close_time == h1 or x.iloc[0].exit == "SL") and "position d'une séance précédente" in log,
           "au retour des cotations, la position de la veille est fermée aussitôt")
 
@@ -629,15 +638,29 @@ def s_close_blocked(check):
 def s_clock_faults(check):
     live = BASE + P1 + ["--live"]
     _, logb, trb = run("clk_base", live)
-    check("Wall Street ouvre aujourd'hui à 16h30 heure serveur, soit 15h30 à l'heure de cet ordinateur" in logb,
-          "heure d'ouverture écrite dans le journal à l'heure du serveur et à celle de l'ordinateur (contrôle par l'utilisateur)")
+    check("Wall Street ouvre aujourd'hui à 16h30 heure serveur (09h30 à New York, 15h30 à Paris)" in logb
+          and "quand il est 15h30 à Paris, l'horloge de cet ordinateur doit afficher 15h30" in logb,
+          "contrôle de l'heure écrit dans le journal : ordinateur à l'heure de Paris, son horloge doit afficher 15h30 à l'ouverture")
+    _, logz, trz = run("clk_vps", live + ["--pc-zone", "0"])
+    check(sig(trz) == sig(trb) and "quand il est 15h30 à Paris, l'horloge de cet ordinateur doit afficher 14h30" in logz,
+          "VPS réglé sur l'heure universelle : mêmes trades, le contrôle annonce 14h30 à son horloge (pas de fausse erreur)")
+    short = BASE + ["--live", "--from", "2023-01-03", "--to", "2023-01-06"]
+    _, logw, _ = run("clk_zone", short + ["--pc-tz", "-8"])
+    m = re.search(r"quand il est 15h30 à Paris, l'horloge de cet ordinateur doit afficher (\d\dh\d\d)", logw)
+    check(m is not None and m.group(1) != "15h30",
+          f"fuseau horaire de Windows faux (horloge à l'heure de Paris) : le contrôle annonce {m.group(1) if m else '?'}, l'utilisateur voit l'erreur")
+    _, logm, _ = run("clk_march", BASE + ["--live", "--from", "2023-03-14", "--to", "2023-03-17"])
+    check("(09h30 à New York, 14h30 à Paris)" in logm and "quand il est 14h30 à Paris, l'horloge de cet ordinateur doit afficher 14h30" in logm,
+          "semaines où les États-Unis changent d'heure avant l'Europe : le contrôle annonce 14h30 à Paris")
     for name, extra, what in (("clk_glitch", ["--clock-glitch", "1", "--glitch-ticks", "40", "--init-disconnected"],
                                "heure du terminal fausse pendant 10 minutes après la connexion"),
                               ("clk_stale", ["--stale-first", "3600"], "première cotation vieille d'une heure"),
+                              ("clk_fast3", ["--pc-skew", "180", "--timer-in-gaps"], "ordinateur en avance de 3 minutes"),
                               ("clk_fast", ["--pc-skew", "900"], "ordinateur en avance de 15 minutes"),
                               ("clk_slow", ["--pc-skew", "-900"], "ordinateur en retard de 15 minutes")):
         _, log, tr = run(name, live + extra)
-        check(sig(tr) == sig(trb), f"{what} : mêmes trades ({len(tr)})")
+        check(sig(tr) == sig(trb) and "POSITION ENCORE OUVERTE" not in log,
+              f"{what} : mêmes trades ({len(tr)}), aucune fausse alerte de fin de séance")
     for name, extra, what in (("clk_plus1", ["--clock-glitch", "2"], "heure du terminal fausse d'une heure en permanence"),
                               ("clk_skew25", ["--pc-skew", "1500"], "ordinateur en avance de 25 minutes")):
         out, log, tr = run(name, live + extra)
@@ -655,7 +678,147 @@ def s_tester_modes(check):
           "l'horloge utilisée par le testeur est écrite au début du journal")
 
 
-@scenario("28. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
+Q1 = ["--from", "2023-01-01", "--to", "2023-04-01"]
+
+
+@scenario("28. Redémarrage avec une horloge d'ordinateur fausse : la position en cours reste surveillée")
+def s_restart_clock(check):
+    _, _, trb = run("rc_base", BASE + ["--live"] + Q1)
+    t = trb[(ny_min(trb.close_time) == 955) & (ny_min(trb.open_time) <= 840)].iloc[0]       # gardée jusqu'à la fermeture
+    stop = t.open_time + timedelta(minutes=10)
+    state = os.path.join(TMP, "rc_state.txt")
+    run("rc_1", BASE + ["--live", "--from", "2023-01-01", "--stop-at", f"{stop:%Y-%m-%d %H:%M}", "--save-state", state])
+    st = open(state, encoding="utf-8").read()
+    check(re.search(r"^gv \S+_winter 1007200$", st, re.M) is not None,
+          "décalage GMT confirmé du serveur mémorisé d'un lancement à l'autre (GMT+2 en hiver, règle américaine)")
+    again = BASE + ["--live", "--from", f"{stop:%Y-%m-%d %H:%M}", "--to", f"{t.close_time.normalize() + timedelta(days=7):%Y-%m-%d}",
+                    "--pc-skew", "1500", "--timer-in-gaps"]
+    _, log, tr = run("rc_2", again + ["--load-state", state])
+    x = tr[tr.open_time == t.open_time]
+    check(len(x) == 1 and x.iloc[0].close_time == t.close_time and "heure du serveur non confirmée" in log,
+          f"redémarrage en pleine position, ordinateur en avance de 25 minutes : position fermée à l'heure normale ({t.close_time:%d/%m %H:%M})")
+    check((tr.open_time > stop).sum() == 0 and "POSITION ENCORE OUVERTE" not in log,
+          "aucune nouvelle entrée tant que l'heure du serveur n'est pas confirmée, aucune fausse alerte")
+    # même redémarrage sans décalage mémorisé (heure jamais confirmée auparavant) : la position n'est pas suivie, l'utilisateur est prévenu
+    blind = os.path.join(TMP, "rc_blind.txt")
+    with open(blind, "w", encoding="utf-8") as f:
+        f.write("".join(line for line in st.splitlines(True) if "_winter " not in line))
+    _, log, tr = run("rc_3", again + ["--load-state", blind])
+    check("ALERT: IABot: ATTENTION - une position est ouverte sur US100 alors que l'heure du serveur n'a jamais pu être confirmée" in log,
+          "heure du serveur jamais confirmée et position ouverte : alerte « elle n'est PAS surveillée »")
+
+
+@scenario("29. Règle d'heure d'été du serveur mal réglée : l'alerte revient même si le terminal est relancé chaque week-end")
+def s_dst_restart(check):
+    path = os.path.join(TMP, "clock_eu.csv")
+    if not os.path.exists(path):
+        write_clock_variant(path, "eu")
+    acct = ["--data", path, "--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--live", "--live-gmt", "2", "--live-rule", "eu"]
+    for rule, expect, what in (("0", 2, "règle américaine laissée par défaut sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars"),
+                               ("1", 0, "règle européenne (le bon réglage) : aucune alerte")):
+        sets = ["--set", "InpServerDST=" + rule]
+        st1, st2 = os.path.join(TMP, f"dst{rule}_1.txt"), os.path.join(TMP, f"dst{rule}_2.txt")
+        _, l1, _ = run(f"dst{rule}_1", acct + sets + ["--from", "2023-03-01", "--stop-at", "2023-03-11 12:00", "--save-state", st1])
+        _, l2, _ = run(f"dst{rule}_2", acct + sets + ["--from", "2023-03-12 12:00", "--stop-at", "2023-03-25 12:00", "--load-state", st1, "--save-state", st2])
+        _, l3, tr = run(f"dst{rule}_3", acct + sets + ["--from", "2023-03-26 12:00", "--to", "2023-04-22", "--load-state", st2])
+        n = (l1 + l2 + l3).count("ALERT: IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé")
+        check(n == expect and len(tr) > 20, f"terminal éteint les week-ends des 11 et 25 mars, {what} ({n})")
+
+
+@scenario("30. Compte netting : liste des positions en retard, réponse de clôture perdue - jamais de position inverse")
+def s_netting_faults(check):
+    net = BASE + ["--live", "--netting"] + Q1
+    _, _, trb = run("nf_base", net)
+    # serveur netting qui ne tient pas compte du numéro de position : un ordre de clôture de trop ouvre une position inverse
+    for name, extra, what in (("nf_late", ["--async-close", "--async-ticks", "3"], "position clôturée encore listée pendant 3 cotations"),
+                              ("nf_lost", ["--close-timeout-filled-every", "5", "--async-close", "--async-ticks", "1"],
+                               "une réponse de clôture sur cinq perdue (ordre exécuté), liste en retard d'une cotation"),
+                              ("nf_queued", ["--close-timeout-filled-every", "5", "--async-close", "--async-ticks", "1", "--queued-tick"],
+                               "même panne, cotation arrivée pendant l'envoi de l'ordre"),
+                              ("nf_worst", ["--close-timeout-filled-every", "2", "--async-close", "--async-ticks", "3", "--queued-tick"],
+                               "une réponse sur deux perdue, liste en retard de 3 cotations")):
+        out, log, tr = run(name, net + ["--netting-ignore-position"] + extra)
+        check(len(trb) > 40 and sig(tr) == sig(trb) and "stop impossible" not in log and "IMPOSSIBLE DE FERMER" not in log,
+              f"{what} : mêmes trades ({len(tr)}), aucune position inverse")
+    _, log, tr = run("nf_strict", net + ["--close-timeout-filled-every", "2", "--async-close", "--async-ticks", "3", "--queued-tick"])
+    check(sig(tr) == sig(trb), "mêmes pannes sur un serveur netting qui refuse un numéro de position périmé : mêmes trades")
+    # ordre de clôture réellement perdu (non exécuté) : il est renvoyé quelques secondes plus tard, la position ne reste pas ouverte
+    _, log, tr = run("nf_really_lost", net + ["--netting-ignore-position", "--close-timeout-lost-every", "2"])
+    late = (tr.close_time.values - trb.close_time.values) / np.timedelta64(1, "s") if len(tr) == len(trb) else np.array([9e9])
+    check(len(tr) == len(trb) and (tr.open_time.values == trb.open_time.values).all() and late.min() >= 0 and 0 < late.max() <= 30
+          and "ordre non renvoyé (compte netting)" in log and "IMPOSSIBLE DE FERMER" not in log,
+          f"un ordre de clôture sur deux réellement perdu : renvoyé à la cotation suivante (retard maximal {late.max():.0f} s), aucune position gardée")
+
+
+@scenario("31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate")
+def s_chart_change(check):
+    span = BASE + ["--live", "--from", "2023-03-01", "--to", "2023-03-10"]
+    _, logb, trb = run("cc_base", span)
+    t = trb[trb.close_time - trb.open_time >= pd.Timedelta(hours=3)].iloc[0]
+    at, back = t.open_time + timedelta(minutes=70), t.open_time + timedelta(minutes=80)
+    lost = "ALERT: IABot: ATTENTION - le symbole du graphique ou le numéro magique vient d'être changé alors que le robot a 1 position(s) ouverte(s) sur "
+    alerts = lambda lg: lg.count("ALERT:")      # noqa: E731
+    _, log, tr = run("cc_symbol", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|3|symbol=USTEC"])
+    check(lost + "US100" in log and alerts(log) == 1, "autre symbole glissé sur le graphique : alerte « il ne les surveille plus »")
+    _, log, tr = run("cc_magic", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|5|InpMagic=777"])
+    check(lost + "US100" in log and alerts(log) == 1, "numéro magique modifié dans les paramètres : même alerte")
+    _, log, tr = run("cc_round", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|3|symbol=USTEC", "--reinit", f"{back:%Y-%m-%d %H:%M}|3|symbol=US100"])
+    check(lost + "US100" in log and alerts(log) == 1 and sig(tr) == sig(trb),
+          "symbole d'origine remis 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)")
+    late = t.open_time.normalize() + timedelta(days=1, hours=12)
+    _, log, tr = run("cc_round2", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|3|symbol=USTEC", "--reinit", f"{late:%Y-%m-%d %H:%M}|3|symbol=US100"])
+    n2 = len(tr[(tr.open_time > at) & (tr.open_time < late) & (tr.close_time > late)])
+    check(log.count(lost) == 1 + (n2 > 0), "aller-retour entre deux symboles : chaque position laissée derrière est signalée")
+    for name, ev, what in (("cc_period", "3|", "unité de temps du graphique changée"), ("cc_param", "5|InpVerboseLog=true", "autre paramètre modifié")):
+        _, log, tr = run(name, span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|{ev}"])
+        check(alerts(log) == 0 and sig(tr) == sig(trb) and "EMU: chart re-init" in log, f"{what} en cours de position : aucune alerte, mêmes trades")
+    _, log, _ = run("cc_bad", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|5|InpServerGMTWinter=99"])
+    check("paramètres invalides - le robot ne démarre pas (détail dans l'onglet Experts) - ATTENTION : une position est ouverte, elle n'est plus surveillée" in log,
+          "paramètres refusés en cours de position : l'alerte précise que la position n'est plus surveillée")
+
+
+@scenario("32. Compte identifié après le démarrage du robot (terminal pas encore connecté) : arrêt drawdown conservé")
+def s_login_late(check):
+    args = BASE + ["--live", "--set", "InpRiskProfile=3", "--set", "InpMaxDrawdownPct=8", "--set", "InpMaxDailyLossPct=0"]
+    state = os.path.join(TMP, "login_state.txt")
+    nsig = lambda lg: len(re.findall(r"signal (?:d'ACHAT|de VENTE)[^\n]*\n[^\n]*IABot: (?:ACHAT|VENTE) ", lg))     # noqa: E731
+    _, log0, _ = run("login_0", args + ["--from", "2021-01-01", "--stop-at", "2021-03-01 00:00", "--save-state", state])
+    check("DRAWDOWN MAX ATTEINT" in log0, "arrêt drawdown atteint, puis terminal fermé")
+    _, log1, tr1 = run("login_1", args + ["--from", "2021-03-01", "--to", "2021-04-01", "--load-state", state, "--login-late"])
+    check("identifié après le démarrage du robot" in log1 and "le robot est à l'arrêt" in log1 and nsig(log1) == 0
+          and (tr1.open_time >= "2021-03-01").sum() == 0,
+          "numéro de compte inconnu pendant le démarrage : les protections sont relues à la première cotation, le robot reste à l'arrêt")
+    _, log2, _ = run("login_2", args + ["--from", "2021-03-01", "--to", "2021-04-01", "--login-late"])
+    check("identifié après le démarrage du robot" in log2 and nsig(log2) > 3, f"même démarrage sans arrêt mémorisé : le robot trade normalement ({nsig(log2)} entrées)")
+
+
+@scenario("33. Dépôt fait pendant l'arrêt du robot, visible dans le solde avant l'historique : compté une seule fois")
+def s_flow_startup(check):
+    state = os.path.join(TMP, "fs_state.txt")
+    at = "2023-03-10 22:55"                                             # vendredi soir : le dépôt est daté du samedi
+    run("fs_0", BASE + ["--live", "--from", "2023-01-01", "--stop-at", at, "--save-state", state])
+    st = open(state, encoding="utf-8").read()
+    wk = ["--live", "--to", "2023-03-15", "--balance-op-ahead", "43200"]
+    dd = lambda out: float(re.findall(r"Drawdown : ([\d.]+)%", out)[-1])      # noqa: E731
+    for lag in ("1", "3"):
+        out, log, _ = run("fs_first" + lag, BASE + wk + ["--from", "2023-03-10 22:56", "--balance-op", "2023-03-10 22:56=10000", "--balance-op-lag", lag])
+        check("DRAWDOWN MAX" not in log and dd(out) < 5.0,
+              f"premier démarrage, dépôt de 10 000 USD absent de l'historique pendant {lag} cotation(s) : aucun arrêt (drawdown affiché {dd(out):.2f} %)")
+    out, log, _ = run("fs_again", BASE + wk + ["--from", at, "--load-state", state, "--balance-op", at + "=12000", "--balance-op-lag", "2"])
+    check("DRAWDOWN MAX" not in log and dd(out) < 5.0 and log.count("dépôt/retrait de 12000.00") + log.count("le sommet est décalé d'autant") == 1,
+          f"redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois (drawdown affiché {dd(out):.2f} %)")
+    # robot en drawdown (sommet 13 000), renfloué de 4 000 USD terminal éteint : le sommet devient 17 000, le drawdown n'est pas effacé
+    low, saved = os.path.join(TMP, "fs_low.txt"), os.path.join(TMP, "fs_saved.txt")
+    with open(low, "w", encoding="utf-8") as f:
+        f.write(re.sub(r"(_peak) [\d.]+$", r"\1 13000", st, flags=re.M))
+    run("fs_refill", BASE + ["--live", "--from", at, "--stop-at", "2023-03-10 22:58", "--load-state", low, "--save-state", saved,
+                             "--balance-op", at + "=4000", "--balance-op-lag", "2"])
+    m = re.search(r"_peak ([\d.]+)$", open(saved, encoding="utf-8").read(), re.M)
+    check(m is not None and abs(float(m.group(1)) - 17000.0) < 0.01,
+          f"compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à {float(m.group(1)) if m else 0:.0f}, la perte en cours reste comptée")
+
+
+@scenario("34. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
 def s_sanitize(check):
     san = os.path.join(BUILD, "emu_san")
     for name, args in (("san_dyn", BASE + ["--from", "2013-01-01", "--to", END]),
@@ -665,7 +828,12 @@ def s_sanitize(check):
                        ("san_tiny", ["--data", CSV, "--symbol", SYM, "--deposit", "25", "--leverage", "20"] + P1),
                        ("san_faults", BASE + P1 + ["--live", "--async-pos", "--async-close", "--timeout-filled-every", "3",
                                                    "--balance-op", "2023-03-10 20:15=-3000", "--balance-op-lag", "2"]),
-                       ("san_clock", BASE + P1 + ["--live", "--clock-glitch", "1", "--glitch-ticks", "40", "--stale-first", "3600"])):
+                       ("san_clock", BASE + P1 + ["--live", "--clock-glitch", "1", "--glitch-ticks", "40", "--stale-first", "3600"]),
+                       ("san_netting", BASE + Q1 + ["--live", "--netting", "--netting-ignore-position", "--close-timeout-filled-every", "2",
+                                                    "--async-close", "--async-ticks", "3", "--queued-tick", "--timer-in-gaps", "--pc-skew", "900"]),
+                       ("san_reinit", BASE + ["--live", "--from", "2023-03-01", "--to", "2023-03-10", "--login-late", "--pc-zone", "0",
+                                              "--reinit", "2023-03-03 18:10|3|symbol=USTEC", "--reinit", "2023-03-03 18:40|3|symbol=US100",
+                                              "--balance-op", "2023-03-06 20:15=2500", "--balance-op-lag", "3"])):
         out, log, tr = run(name, args, exe=san)
         check("ERROR" not in out and "runtime error" not in out and "warning: invalid floating" not in out,
               f"{name} : aucune erreur mémoire / UB / division par zéro / NaN ({len(tr)} trades)")

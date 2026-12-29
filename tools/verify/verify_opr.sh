@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vérifie IABot_OPR : compilation stricte dans l'émulateur, tests du moteur de recherche, 28 scénarios,
+# Vérifie IABot_OPR : compilation stricte dans l'émulateur, tests du moteur de recherche, 34 scénarios,
 # puis fidélité de l'EA au moteur de recherche sur tout l'historique (mêmes trades, à la minute et au prix près).
 #   usage : tools/verify/verify_opr.sh      (données : tools/data/fetch_indices.sh US100 US500 US30)
 set -euo pipefail

@@ -44,6 +44,9 @@ int main(int argc, char** argv) {
   std::string from_s, to_s, stop_s, save_state, load_state; bool spread_set = false, comm_set = false, swap_set = false;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0, spread_mult = 1; bool has_spread = false, use_data_spread = true;
   std::vector<std::pair<datetime, double>> balance_ops; double contract_opt = 0; long balance_op_lag = 0, balance_op_ahead = 0;
+  // chart re-initialisation without reload (MT5: chart symbol or period changed, inputs changed): OnDeinit(reason) then OnInit, program globals kept
+  struct ReinitEv { datetime at; int reason; std::string symbol; std::vector<std::pair<std::string, std::string>> sets; };
+  std::vector<ReinitEv> reinit_events;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto next = [&]() -> std::string { if (i + 1 >= argc) { fprintf(stderr, "missing value for %s\n", a.c_str()); exit(2); } return argv[++i]; };
@@ -82,6 +85,7 @@ int main(int argc, char** argv) {
     else if (a == "--async-ticks") E.cfg.async_ticks = std::stol(next());
     else if (a == "--slip-points") E.cfg.slip_points = std::stod(next());
     else if (a == "--close-timeout-filled-every") E.cfg.close_timeout_filled_every = std::stol(next());
+    else if (a == "--close-timeout-lost-every") E.cfg.close_timeout_lost_every = std::stol(next());
     else if (a == "--conn-loss-after-open-every") E.cfg.conn_loss_after_open_every = std::stol(next());
     else if (a == "--conn-loss-ticks") E.cfg.conn_loss_ticks = std::stol(next());
     else if (a == "--netting-ignore-position") E.cfg.netting_ignore_position = true;
@@ -104,6 +108,16 @@ int main(int argc, char** argv) {
     else if (a == "--stale-first") E.cfg.stale_first = std::stol(next());
     else if (a == "--pc-skew") E.cfg.pc_skew = std::stol(next());
     else if (a == "--pc-tz") E.cfg.pc_tz = std::stol(next());
+    else if (a == "--pc-zone") E.cfg.pc_zone = std::stol(next());
+    else if (a == "--login-late") E.cfg.login_late = true;
+    else if (a == "--reinit") {   // "time|reason|symbol=NAME" (chart symbol changed), "time|reason|InpX=value" (input changed) or "time|reason|" ; reason 3 = chart, 5 = inputs
+      std::string v = next(); auto p1 = v.find('|'); auto p2 = p1 == std::string::npos ? p1 : v.find('|', p1 + 1);
+      if (p2 == std::string::npos) { fprintf(stderr, "bad --reinit %s\n", v.c_str()); return 2; }
+      ReinitEv ev; ev.at = parse_date(v.substr(0, p1)); ev.reason = std::stoi(v.substr(p1 + 1, p2 - p1 - 1)); std::string rest = v.substr(p2 + 1);
+      if (rest.rfind("symbol=", 0) == 0) ev.symbol = rest.substr(7);
+      else if (!rest.empty()) { auto q = rest.find('='); if (q == std::string::npos) { fprintf(stderr, "bad --reinit %s\n", v.c_str()); return 2; } ev.sets.push_back({rest.substr(0, q), rest.substr(q + 1)}); }
+      reinit_events.push_back(ev);
+    }
     else if (a == "--init-disconnected") E.connected = false;   // OnInit runs before the terminal is connected (terminal start)
     else if (a == "--open-prices-only") E.cfg.open_prices_only = true;
     else if (a == "--timer-in-gaps") E.cfg.timer_in_gaps = true;
@@ -252,6 +266,22 @@ int main(int argc, char** argv) {
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
 #endif
+      for (auto& ev : reinit_events) if (ev.at > 0 && E.tick.time >= ev.at) {
+        ev.at = 0; OnDeinit(ev.reason);
+        if (!ev.symbol.empty()) {   // the positions and deals made so far keep the symbol they were opened under
+          for (auto& ps : E.pos) E.pos_symbol.emplace(ps.ticket, E.cfg.symbol);
+          for (auto& dl : E.deals) E.deal_symbol.emplace(dl.ticket, E.cfg.symbol);
+          E.cfg.symbol = ev.symbol; _Symbol = string(E.cfg.symbol);
+        }
+        for (auto& kv : ev.sets) {
+          auto it = InputReg::table().find(kv.first);
+          if (it == InputReg::table().end()) { fprintf(stderr, "unknown input %s\n", kv.first.c_str()); return 2; }
+          it->second(kv.second);
+        }
+        int rc2 = OnInit(); char rl[200]; snprintf(rl, sizeof rl, "EMU: chart re-init, OnDeinit(%d) then OnInit() -> %d, chart symbol %s", ev.reason, rc2, E.cfg.symbol.c_str()); emu_print_line(rl);
+        if (rc2 != INIT_SUCCEEDED) { E.stopped = true; break; }
+      }
+      if (E.stopped) break;
       { long rq = E.n_requests; OnTick(); if (E.cfg.queued_tick && E.n_requests != rq) { E.log_event("queued_tick"); OnTick(); } }
       n_ticks++;
       double eq = E.equity();

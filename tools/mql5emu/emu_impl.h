@@ -18,7 +18,7 @@ static std::string fmt_time(datetime t, bool secs = true) {
 
 void emu_print_line(const std::string& s) {
   if (E.cfg.quiet) return;
-  std::fprintf(E.log, "%s  %s\n", fmt_time(E.tick.time).c_str(), s.c_str());
+  std::fprintf(E.log, "%s  %s\n", fmt_time(emu_now()).c_str(), s.c_str());   // in a quote gap: time of the timer event
 }
 
 // ------------------------------------------------------------------ format
@@ -219,7 +219,7 @@ double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p) {
 }
 long AccountInfoInteger(ENUM_ACCOUNT_INFO_INTEGER p) {
   switch (p) {
-    case ACCOUNT_LOGIN: return 5012345;
+    case ACCOUNT_LOGIN: return (E.cfg.login_late && E.ontick_no == 0) ? 0 : 5012345;
     case ACCOUNT_LEVERAGE: return (long)E.cfg.leverage;
     case ACCOUNT_TRADE_ALLOWED: return 1;
     case ACCOUNT_TRADE_EXPERT: return 1;
@@ -614,6 +614,11 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
       double cv = std::min(req.volume, p.volume);
       if (req.volume > p.volume + 1e-9 && E.cfg.hedging) return fail(res, TRADE_RETCODE_INVALID_VOLUME, "Close volume exceeds position");
       if (check_only) return true;
+      if (E.cfg.close_timeout_lost_every > 0 && ++E.close_req_count % E.cfg.close_timeout_lost_every == 0) {
+        res = MqlTradeResult(); res.retcode = TRADE_RETCODE_TIMEOUT; res.comment = string("Request canceled by timeout");
+        E.n_rejected++; E.last_error = 4756; E.log_event("close_timeout_lost");
+        return false;
+      }
       double rest = req.volume - cv;
       { EmuPos snap = E.pos[(size_t)idx]; bool full = cv >= snap.volume - 1e-9;
         E.close_volume((size_t)idx, cv, px, DEAL_REASON_EXPERT, req.comment);
@@ -736,7 +741,7 @@ long PositionGetInteger(ENUM_POSITION_PROPERTY_INTEGER p) {
 }
 string PositionGetString(ENUM_POSITION_PROPERTY_STRING p) {
   const EmuPos* x = sel_pos(); if (!x) return string();
-  if (p == POSITION_SYMBOL) return string(E.cfg.symbol);
+  if (p == POSITION_SYMBOL) { auto it = E.pos_symbol.find(x->ticket); return it != E.pos_symbol.end() ? string(it->second) : string(E.cfg.symbol); }
   if (p == POSITION_COMMENT) return x->comment;
   return string();
 }
@@ -785,7 +790,11 @@ long HistoryDealGetInteger(ulong t, ENUM_DEAL_PROPERTY_INTEGER p) {
 }
 string HistoryDealGetString(ulong t, ENUM_DEAL_PROPERTY_STRING p) {
   const EmuDeal* d = deal_by(t); if (!d) return string();
-  if (p == DEAL_SYMBOL) return d->type == DEAL_TYPE_BALANCE ? string() : string(E.cfg.symbol);
+  if (p == DEAL_SYMBOL) {
+    if (d->type == DEAL_TYPE_BALANCE) return string();
+    auto it = E.deal_symbol.find(d->ticket); if (it != E.deal_symbol.end()) return string(it->second);
+    auto ip = E.pos_symbol.find(d->position_id); return ip != E.pos_symbol.end() ? string(ip->second) : string(E.cfg.symbol);
+  }
   if (p == DEAL_COMMENT) return d->comment;
   return string();
 }
