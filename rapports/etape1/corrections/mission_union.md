@@ -65,7 +65,15 @@ train de changer : `LIGNES_DU_BOT`, `limite_atteinte`, la lecture de `rejeu_tick
 un défaut dans ces parties-là ou dans `outils/rejouer_ticks.py`, écris-le dans « À faire ailleurs » avec son essai : ne le
 corrige pas. Rien dans `labo/`, rien dans `docs/`.
 
-Numérote tes pièges nouveaux à partir de **90** dans chaque famille (F90, G90…) : « ultime » a pris 70 à 75, « limite » 85 à 89.
+Numérote tes pièges nouveaux à partir de **110** dans chaque famille (F110, G110…) : « ultime » a pris 70 à 75, « limite » 85 à 93
+(D85 à D88, G85 à G93), le premier correcteur de cette mission F90 et suivants, G75 et G90 à G95 (ces six derniers deviennent
+G100 à G105, voir « Reprise »).
+
+Pour le point 5 seulement : tu peux créer dans `outils/` un module commun pour la règle du classement (D052) et l'inscrire dans
+`outils/empreintes.py` (la liste des juges, rien d'autre dans ce fichier). `outils/stats.py`, les pièges A60 et suivants et la
+ligne nouvelle de la porte 1 sont à l'équipe « dispersion » (D147). L'équipe « limite » corrigera de son côté, dans
+`outils/porte.py`, la façon dont les lignes des pièces d'une étape sont rendues négociables (une pièce absente ne doit pas
+s'excuser) : toi, tu ne changes que le **contenu** du contrôle du classement.
 
 ## Point 1 — les deux règles tiennent ensemble
 
