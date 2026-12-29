@@ -586,6 +586,13 @@ def s_exec_faults(check):
         single = (srt.open_time.values[1:] >= srt.close_time.values[:-1]).all()
         check(sig(tr) == sig(trb) and single and int(s["events"].get("open", 0)) == len(trb),
               f"{what} : mêmes trades ({len(tr)}), aucune position en double")
+    # clôture vue avec retard par le terminal : le journal l'attribue au robot, seul un stop réellement touché est dit
+    # « hors décision » (février 2021 : deux stops de protection touchés, les 23 et 26)
+    _, log, tr = run("exec_async_stop", BASE + FEB21 + ["--async-pos", "--async-close", "--async-ticks", "3", "--queued-tick"])
+    stops = int((tr.exit == "SL").sum())
+    check(stops == 2 and log.count("position clôturée hors décision") == stops and log.count("clôture du robot confirmée") == len(tr) - stops,
+          f"février 2021, positions visibles avec 3 cotations de retard : les {len(tr) - stops} clôtures du robot sont journalisées "
+          f"« clôture du robot confirmée », seuls les {stops} stops touchés sont dits « hors décision »")
     _, log, _ = run("exec_lost_log", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--timeout-filled-every", "3"])
     check("réponse du serveur perdue" in log and "ordre non renvoyé" in log, "ordre jamais renvoyé après une réponse perdue (journal)")
 
@@ -689,6 +696,7 @@ def s_tester_modes(check):
 
 
 Q1 = ["--from", "2023-01-01", "--to", "2023-04-01"]
+FEB21 = ["--from", "2021-02-01", "--to", "2021-03-06"]          # deux stops de protection touchés (23 et 26 février)
 
 
 @scenario("28. Redémarrage avec une horloge d'ordinateur fausse : la position en cours reste surveillée")
@@ -718,7 +726,7 @@ def s_restart_clock(check):
           "heure du serveur jamais confirmée et position ouverte : alerte « elle n'est PAS surveillée »")
 
 
-@scenario("29. Règle d'heure d'été du serveur mal réglée : l'alerte revient même si le terminal est relancé chaque week-end")
+@scenario("29. Règle d'heure d'été du serveur mal réglée : alerte même si le terminal est relancé chaque week-end ; réglage manuel : contrôle redemandé")
 def s_dst_restart(check):
     path = os.path.join(TMP, "clock_eu.csv")
     if not os.path.exists(path):
@@ -733,6 +741,41 @@ def s_dst_restart(check):
         _, l3, tr = run(f"dst{rule}_3", acct + sets + ["--from", "2023-03-26 12:00", "--to", "2023-04-22", "--load-state", st2])
         n = (l1 + l2 + l3).count("ALERT: IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé")
         check(n == expect and len(tr) > 20, f"terminal éteint les week-ends des 11 et 25 mars, {what} ({n})")
+    # robot laissé en marche tout le mois : après chaque alerte, la ligne de contrôle de l'heure est réécrite avec la
+    # nouvelle mesure (l'ancienne ligne validerait l'ancien état), et l'alerte ne dit plus qu'il n'y a « rien à faire »
+    month = ["--from", "2023-03-01", "--to", "2023-04-01"]
+    ctl = "  IABot: Wall Street ouvre aujourd'hui à "
+    days = lambda lg, mark: [ln[:10] for ln in lg.splitlines() if mark in ln]      # noqa: E731
+    _, log, tra = run("dst_auto", acct + month)
+    check(days(log, "ALERT: IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé") == ["2023.03.13", "2023.03.27"]
+          and days(log, ctl) == ["2023.03.01", "2023.03.13", "2023.03.27"] and "il n'y a rien à faire" not in log
+          and log.count("même si vous venez de le corriger, refaites le contrôle de l'heure") == 4,
+          "robot laissé en marche, règle américaine par défaut : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle")
+    # Réglage manuel : rien ne mesure l'heure du serveur, donc pas d'alerte « le décalage a changé ». La ligne de contrôle
+    # est réécrite, avec une alerte, à chaque changement d'heure : une règle fausse s'y voit (16h30 annoncé le 13 mars
+    # quand il est 14h30 à Paris, alors que ce serveur affiche 15h30) ; avec la bonne règle, 15h30 est annoncé.
+    srv = "l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être "
+    _, logr, trr = run("dst_auto_ok", acct + month + ["--set", "InpServerDST=1"])
+    for rule, hour, what in (("0", "16h30", "règle américaine laissée par défaut : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit)"),
+                             ("1", "15h30", "règle européenne (le bon réglage) : la ligne du 13 mars annonce 15h30, mêmes trades qu'en détection automatique")):
+        _, log, tr = run("dst_manual" + rule, acct + month + ["--set", "InpAutoGMT=false", "--set", "InpServerDST=" + rule])
+        again = [ln for ln in log.splitlines() if "ALERT: IABot: Wall Street ouvre aujourd'hui à " in ln]
+        check("le décalage GMT d'hiver du serveur a changé" not in log and days(log, ctl) == ["2023.03.01", "2023.03.13", "2023.03.27"]
+              and [ln[:10] for ln in again] == ["2023.03.13", "2023.03.27"]
+              and "quand il est 14h30 à Paris, " + srv + hour + ". Sinon" in again[0] and "seul ce contrôle révèle un réglage faux" in again[0]
+              and (rule == "0" or (len(trr) > 20 and sig(tr) == sig(trr))),
+              f"réglage manuel, {what} ; contrôle redemandé par une alerte les 13 et 27 mars")
+    # même réglage manuel, terminal éteint le week-end du changement d'heure : l'heure annoncée par la dernière ligne
+    # est mémorisée, l'alerte vient donc au lancement suivant ; à un premier lancement, la ligne est écrite sans alerte
+    st = os.path.join(TMP, "dstm_1.txt")
+    manual = acct + ["--set", "InpAutoGMT=false"]
+    run("dstm_1", manual + ["--from", "2023-03-01", "--stop-at", "2023-03-11 12:00", "--save-state", st])
+    _, log, _ = run("dstm_2", manual + ["--from", "2023-03-12 12:00", "--to", "2023-03-18", "--load-state", st])
+    _, log0, _ = run("dstm_3", manual + ["--from", "2023-03-12 12:00", "--to", "2023-03-18"])
+    check(re.search(r"^gv \S+_clk \d+$", open(st, encoding="utf-8").read(), re.M) is not None
+          and days(log, "ALERT: IABot: Wall Street ouvre aujourd'hui à ") == ["2023.03.13"]
+          and "ALERT: IABot: Wall Street" not in log0 and days(log0, ctl) == ["2023.03.13"],
+          "réglage manuel, terminal éteint le week-end du 11 mars : l'alerte de contrôle vient au lancement suivant (dernière heure annoncée mémorisée) ; premier lancement : ligne écrite sans alerte")
 
 
 @scenario("30. Compte netting : liste des positions en retard, réponse de clôture perdue - jamais de position inverse")
@@ -772,6 +815,13 @@ def s_netting_faults(check):
     check("working_order_filled=" in out and len(tr) == len(trb) and (tr.open_time.values == trb.open_time.values).all()
           and late.min() >= 0 and 30 <= late.max() <= 120 and "IMPOSSIBLE DE FERMER" not in log,
           f"un ordre de clôture sur trois exécuté 3 cotations plus tard (ordre encore actif chez le courtier) : aucun second ordre, aucune position inverse (retard maximal {late.max():.0f} s)")
+    # tous les ordres de clôture acceptés sans transaction puis exécutés 2 cotations plus tard, sur un mois où deux stops
+    # sont touchés : l'exécution de l'ordre du robot est journalisée comme telle, pas comme un stop ou une intervention
+    _, log, tr = run("nf_ack_stop", BASE + ["--live", "--netting", "--netting-ignore-position", "--close-ack-late-every", "1", "--close-ack-late-ticks", "2"] + FEB21)
+    stops, acks = int((tr.exit == "SL").sum()), log.count("exécution à confirmer")
+    check(stops == 2 and acks == len(tr) - stops and log.count("clôture du robot confirmée") == acks and log.count("position clôturée hors décision") == stops,
+          f"février 2021, chaque ordre de clôture exécuté 2 cotations après son acceptation : après « exécution à confirmer » ({acks}), "
+          f"le journal écrit « clôture du robot confirmée » ({acks}) ; seuls les {stops} stops touchés sont dits « hors décision »")
 
 
 @scenario("31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate")
@@ -838,12 +888,13 @@ def s_flow_startup(check):
               and log.startswith("2023.03.10 23:14:45  EMU: balance operation +10000.00") and len(monday) > 0
               and monday[0].startswith("2023.03.13 01:00") and len(trw) > 0 and len(tr) == len(trw)
               and (tr.open_time.values == trw.open_time.values).all(),
-              f"premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant {lag} cotation(s) du lundi : "
+              "premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot"
+              + (" (présent dès la première cotation du lundi) : " if lag == "1" else f" puis pendant {int(lag) - 1} cotations du lundi : ") +
               f"ni arrêt drawdown ni pause « perte journalière », mêmes {len(trw)} trades que sans retard (drawdown affiché {dd(out):.2f} %)")
     out, log, _ = run("fs_again", BASE + wk + ["--from", at, "--load-state", state, "--balance-op", at + "=12000", "--balance-op-lag", "2"])
     check("DRAWDOWN MAX" not in log and "perte journalière" not in log and dd(out) < 5.0
           and log.count("dépôt/retrait de 12000.00") + log.count("le sommet est décalé d'autant") == 1,
-          f"redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois, ni arrêt ni pause (drawdown affiché {dd(out):.2f} %)")
+          f"redémarrage, dépôt de 12 000 USD absent de l'historique au démarrage du robot puis à la cotation suivante : compté une fois, ni arrêt ni pause (drawdown affiché {dd(out):.2f} %)")
     # robot en drawdown (sommet 13 000), renfloué de 4 000 USD terminal éteint : le sommet devient 17 000, le drawdown n'est pas effacé
     low, saved = os.path.join(TMP, "fs_low.txt"), os.path.join(TMP, "fs_saved.txt")
     with open(low, "w", encoding="utf-8") as f:

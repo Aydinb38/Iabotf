@@ -379,7 +379,8 @@ Les situations graves ouvrent en plus une **fenêtre d'alerte** de MetaTrader : 
 impossible à fermer, position encore ouverte après la clôture, heure du serveur non confirmée, décalage du serveur
 différent de la dernière mesure (heure de l'ordinateur modifiée, ou règle d'heure d'été du serveur à corriger : §11),
 robot arrêté alors qu'une position est ouverte, symbole du graphique ou numéro magique changé en cours de position,
-terminal connecté à un autre compte alors qu'une position était ouverte.
+terminal connecté à un autre compte alors qu'une position était ouverte. Quand le décalage du serveur est réglé à la
+main (§11), une alerte redemande aussi le contrôle de l'heure à chaque changement d'heure.
 
 ## 10. Protections du capital
 
@@ -443,18 +444,20 @@ terminal connecté à un autre compte alors qu'une position était ouverte.
 >   - **Européenne** : Wall Street ouvre à 16h30, sauf 2 à 3 semaines en mars et une semaine fin octobre où elle
 >     ouvre à 15h30 (Admirals par exemple).
 >   - **Aucune** : serveur à décalage fixe toute l'année.
->   - Si la règle choisie n'est pas celle du courtier, le robot ouvre une alerte « le décalage GMT d'hiver du serveur
->     a changé » au changement d'heure suivant (mars, fin octobre ou début novembre), même si le terminal était éteint
->     ce week-end-là : corrigez alors ce réglage.
->   - La même alerte s'ouvre une fois quand l'heure ou le fuseau horaire de l'ordinateur a été modifié depuis le
->     dernier lancement. Dans ce cas, ne touchez pas à la règle d'heure d'été : refaites seulement la vérification
->     ci-dessous.
+>   - Si la règle choisie n'est pas celle du courtier, le robot (en détection automatique, le réglage par défaut)
+>     ouvre une alerte « le décalage GMT d'hiver du serveur a changé » au changement d'heure suivant (mars, fin
+>     octobre ou début novembre), même si le terminal était éteint ce week-end-là : corrigez alors ce réglage.
+>   - La même alerte s'ouvre une fois quand l'heure ou le fuseau horaire de l'ordinateur a été modifié depuis la
+>     dernière mesure. Dans ce cas, ne touchez pas à la règle d'heure d'été : refaites la vérification ci-dessous avec
+>     la ligne que le robot réécrit alors dans le journal, même si vous venez de corriger l'heure (une heure réglée à
+>     la main sans le bon fuseau horaire fausse la mesure).
 > - **Vérification, à faire une fois.** À la première cotation d'un jour de séance de Wall Street (en semaine :
 >   quelques secondes après le lancement), le robot écrit dans l'onglet Experts : « Wall Street ouvre aujourd'hui à
 >   16h30 heure serveur (09h30 à New York, 15h30 à Paris). Contrôle à faire une fois : quand il est 15h30 à Paris,
 >   l'horloge de cet ordinateur doit afficher 15h30 ».
 >   - Robot installé un week-end ou un jour férié américain : cette ligne n'est écrite que le jour de séance suivant,
->     vers 6 h du matin à Paris (d'ici là, le panneau indique « Wall Street fermé aujourd'hui »). Revenez la lire ce
+>     vers 6 h du matin à Paris. D'ici là, le panneau indique « En attente de la première cotation du courtier » tant
+>     que le courtier ne cote pas (tout le week-end), puis « Wall Street fermé aujourd'hui ». Revenez la lire ce
 >     jour-là.
 >   - Sur un ordinateur réglé à l'heure française, les deux dernières heures de la phrase doivent donc être **les
 >     mêmes** : 15h30 et 15h30 (14h30 et 14h30 pendant 2 à 3 semaines en mars et une semaine fin octobre, quand les
@@ -465,14 +468,19 @@ terminal connecté à un autre compte alors qu'une position était ouverte.
 >     Windows n'affiche pas l'heure annoncée), le fuseau horaire de l'ordinateur est faux : corrigez le **fuseau
 >     horaire** dans Windows (pas seulement l'heure), puis relancez le robot. C'est le seul point que le robot ne
 >     peut pas contrôler seul. Au lancement suivant, il ouvre une fois l'alerte « le décalage GMT d'hiver du serveur
->     a changé » : c'est la trace de votre correction, il n'y a rien d'autre à faire.
+>     a changé » : c'est la trace de votre correction. Refaites alors une dernière fois la vérification avec la
+>     nouvelle ligne.
 >   - Réglage manuel (paramètre « Détecter le décalage GMT du serveur » sur `false`, que le robot conseille quand il
 >     ne parvient pas à confirmer l'heure du serveur) : saisissez dans « Décalage GMT du serveur en hiver » le
 >     décalage du serveur **en hiver**, même si vous faites le réglage en été (2 pour un serveur à GMT+2 l'hiver et
 >     GMT+3 l'été). Le robot ne se sert alors plus de l'horloge de l'ordinateur pour situer les séances, et le
 >     contrôle change : « quand il est 15h30 à Paris, l'heure du serveur (celle de la fenêtre Observation du marché
 >     de MetaTrader) doit être 16h30 ». Si cette fenêtre indique une autre heure à ce moment-là, corrigez ce
->     décalage ou la règle d'heure d'été, pas Windows.
+>     décalage ou la règle d'heure d'été, pas Windows. En réglage manuel, le robot ne mesure plus l'heure du serveur :
+>     aucune des alertes ci-dessus ne peut signaler un décalage ou une règle d'heure d'été mal choisis. À la place, il
+>     réécrit cette ligne, avec une alerte, à chaque changement d'heure (mars, fin octobre, début novembre), même si
+>     le terminal a été relancé entre-temps : **refaites le contrôle à chaque fois**, c'est le seul moyen de voir un
+>     réglage faux.
 > - L'ordinateur doit être à l'heure (synchronisation automatique de Windows). Quelques minutes d'écart sont sans
 >   effet. Au-delà de 20 minutes, le robot n'ouvre plus de position et ouvre une alerte « heure du serveur non
 >   confirmée ».
@@ -572,19 +580,19 @@ contrôles stricts. Les **35 scénarios automatiques** sont décrits dans
 - fermeture de fin de séance empêchée (Algo Trading coupé, cotations interrompues) ;
 - pannes d'horloge : heure du terminal fausse à la connexion, ordinateur en avance ou en retard, redémarrage en
   pleine position avec une horloge fausse, règle d'heure d'été mal réglée, VPS sur un autre fuseau, décalage GMT
-  réglé à la main ;
+  réglé à la main (contrôle de l'heure redemandé à chaque changement d'heure) ;
 - symbole du graphique ou numéro magique changé en cours de position, compte identifié après le démarrage du robot,
   terminal connecté à un autre compte en cours de position ;
 - AddressSanitizer et UBSan.
 
-**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu trois fois par des
+**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu quatre fois par des
 relecteurs automatiques indépendants : 13 pour la première passe (exécution des ordres, état et redémarrage,
-protections, horloge, testeur), puis deux passes sur les corrections elles-mêmes (4 relecteurs et 4
-contre-vérificateurs, puis 3 et 3). Chaque
-défaut retenu a d'abord été reproduit dans l'émulateur, puis corrigé, puis revérifié, et il a désormais son scénario
-automatique. Ces corrections portent sur les pannes et les cas limites, pas sur la stratégie : sur les 8 séries de
-référence (dont 2013-2026 et 2024-2026 dans les 4 profils), le robot prend **exactement les mêmes trades** avant et
-après.
+protections, horloge, testeur), puis trois passes sur les corrections elles-mêmes (4 relecteurs et 4
+contre-vérificateurs, puis 3 et 3, puis 2 et 2). La dernière passe n'a plus trouvé que des défauts de journal,
+d'alerte et de guide, sans effet sur les ordres. Chaque défaut retenu a d'abord été reproduit dans l'émulateur, puis
+corrigé, puis revérifié, et il a désormais son scénario automatique. Ces corrections portent sur les pannes et les
+cas limites, pas sur la stratégie : sur les 8 séries de référence (dont 2013-2026 et 2024-2026 dans les 4 profils),
+le robot prend **exactement les mêmes trades** avant et après.
 
 **Compilation réelle.** Le fichier `.mq5` est compilé par le **vrai MetaEditor** de MetaTrader 5 (build 6416, lancé
 sous Wine) : **0 erreur, 0 avertissement**

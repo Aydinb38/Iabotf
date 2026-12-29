@@ -150,6 +150,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  positions visibles avec 3 cotations de retard : mêmes trades (204), aucune position en double
 - OK  une réponse de clôture sur deux perdue : mêmes trades (204), aucune position en double
 - OK  prix d'exécution absent de la réponse : mêmes trades (204), aucune position en double
+- OK  février 2021, positions visibles avec 3 cotations de retard : les 22 clôtures du robot sont journalisées « clôture du robot confirmée », seuls les 2 stops touchés sont dits « hors décision »
 - OK  ordre jamais renvoyé après une réponse perdue (journal)
 
 ## ✅ 25. Fermeture de fin de séance empêchée : Algo Trading coupé, puis coupure des cotations
@@ -185,9 +186,13 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  aucune nouvelle entrée tant que l'heure du serveur n'est pas confirmée, aucune fausse alerte
 - OK  heure du serveur jamais confirmée et position ouverte : alerte « elle n'est PAS surveillée »
 
-## ✅ 29. Règle d'heure d'été du serveur mal réglée : l'alerte revient même si le terminal est relancé chaque week-end
+## ✅ 29. Règle d'heure d'été du serveur mal réglée : alerte même si le terminal est relancé chaque week-end ; réglage manuel : contrôle redemandé
 - OK  terminal éteint les week-ends des 11 et 25 mars, règle américaine laissée par défaut sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars (2)
 - OK  terminal éteint les week-ends des 11 et 25 mars, règle européenne (le bon réglage) : aucune alerte (0)
+- OK  robot laissé en marche, règle américaine par défaut : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle
+- OK  réglage manuel, règle américaine laissée par défaut : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit) ; contrôle redemandé par une alerte les 13 et 27 mars
+- OK  réglage manuel, règle européenne (le bon réglage) : la ligne du 13 mars annonce 15h30, mêmes trades qu'en détection automatique ; contrôle redemandé par une alerte les 13 et 27 mars
+- OK  réglage manuel, terminal éteint le week-end du 11 mars : l'alerte de contrôle vient au lancement suivant (dernière heure annoncée mémorisée) ; premier lancement : ligne écrite sans alerte
 
 ## ✅ 30. Compte netting : liste des positions en retard, réponse de clôture perdue - jamais de position inverse
 - OK  position clôturée encore listée pendant 3 cotations : mêmes trades (48), aucune position inverse
@@ -198,6 +203,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  un ordre de clôture sur deux réellement perdu : renvoyé à la cotation suivante (retard maximal 30 s), aucune position gardée
 - OK  un ordre de clôture sur trois accepté (réponse DONE sans transaction) puis jamais exécuté : renvoyé à la cotation suivante (retard maximal 30 s), aucune position gardée
 - OK  un ordre de clôture sur trois exécuté 3 cotations plus tard (ordre encore actif chez le courtier) : aucun second ordre, aucune position inverse (retard maximal 60 s)
+- OK  février 2021, chaque ordre de clôture exécuté 2 cotations après son acceptation : après « exécution à confirmer » (22), le journal écrit « clôture du robot confirmée » (22) ; seuls les 2 stops touchés sont dits « hors décision »
 
 ## ✅ 31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate
 - OK  autre symbole glissé sur le graphique : alerte « il ne les surveille plus »
@@ -214,9 +220,9 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  même démarrage sans arrêt mémorisé : le robot trade normalement (21 entrées)
 
 ## ✅ 33. Dépôt fait pendant l'arrêt du robot, visible dans le solde avant l'historique : compté une seule fois
-- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant 1 cotation(s) du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
-- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant 3 cotation(s) du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
-- OK  redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois, ni arrêt ni pause (drawdown affiché 1.39 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot (présent dès la première cotation du lundi) : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot puis pendant 2 cotations du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
+- OK  redémarrage, dépôt de 12 000 USD absent de l'historique au démarrage du robot puis à la cotation suivante : compté une fois, ni arrêt ni pause (drawdown affiché 1.39 %)
 - OK  compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à 17000, la perte en cours reste comptée
 
 ## ✅ 34. Terminal connecté à un autre compte en cours de position : alerte dès que le robot repart

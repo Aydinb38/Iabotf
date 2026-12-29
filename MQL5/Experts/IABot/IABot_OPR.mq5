@@ -160,6 +160,8 @@ int      g_clockBadTicks   = 0;       // cotations successives sans confirmation
 datetime g_clockBadSince   = 0;       // heure de la première de ces cotations
 int      g_knownWinterSec  = 0;       // dernier décalage d'hiver confirmé
 bool     g_clockLogged     = false;   // l'heure d'ouverture utilisée a été écrite dans le journal
+int      g_clockLogKey     = -1;      // heures d'ouverture (serveur et Paris) annoncées par la dernière de ces lignes
+datetime g_clockLogDay     = 0;       // réglage manuel : dernier jour de New York où cette ligne a été réexaminée
 bool     g_clockFirst      = true;    // aucun relevé d'horloge confirmé depuis le démarrage (lignes d'information)
 double   g_winterSaved     = 0.0;     // décalage d'hiver mémorisé, tel qu'écrit dans les variables du terminal (0 = aucun)
 datetime g_blindAlertDay   = 0;       // jour de la dernière alerte « position non surveillée, heure inconnue »
@@ -214,6 +216,7 @@ bool     g_dupWarned       = false;   // plusieurs positions du robot à la fois
 ulong    g_closedTicket    = 0;       // compte netting : position dont le serveur a confirmé la clôture complète
 ulong    g_closeSentTicket = 0;       // compte netting : position dont un ordre de clôture est parti, résultat incertain
 datetime g_closeSentTime   = 0;
+datetime g_closeAckTime    = 0;       // ordre de clôture du robot accepté alors que la position était encore listée
 string   g_posGvName       = "";      // variable globale du terminal, commune à tous les comptes : compte qui porte une
 bool     g_posMarked       = false;   // position du robot (pour voir que le terminal a changé de compte en cours de position)
 string   g_prevSymbol      = "";      // symbole et numéro magique de l'initialisation précédente : ils ne sont jamais
@@ -545,10 +548,11 @@ bool UpdateWinterOffset(const datetime tickTime)
      {
       string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
                               winter / 3600, g_knownWinterSec / 3600);
-      m += ". Deux causes possibles. 1) L'heure ou le fuseau horaire de cet ordinateur a été modifié depuis la dernière mesure : si vous venez de le corriger, il n'y a rien à faire ; sinon refaites le contrôle de l'heure décrit dans le guide.";
+      m += ". Deux causes possibles. 1) L'heure ou le fuseau horaire de cet ordinateur a été modifié depuis la dernière mesure : même si vous venez de le corriger, refaites le contrôle de l'heure avec la ligne « Wall Street ouvre aujourd'hui » que le robot réécrit dans le journal, au plus tard au prochain jour de séance (une heure réglée à la main sans corriger le fuseau horaire fausse la mesure).";
       m += " 2) Le serveur vient de changer d'heure (mars, fin octobre ou début novembre) à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas : corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage";
       Print(m);
       Alert(m);
+      g_clockLogged = false;           // la ligne de contrôle de l'heure est réécrite avec la nouvelle mesure
      }
    if(g_clockFirst || winter != g_knownWinterSec)
       PrintFormat("IABot: serveur du courtier à GMT%+d h actuellement (GMT%+d h en hiver)", measured / 3600, winter / 3600);
@@ -1085,6 +1089,7 @@ void UpdateDayAnchor(const datetime now)
    GVGet("peakms", 0.0);
    GVGet("peaktk", 0.0);
    GVGet("winter", 0.0);
+   GVGet("clk", 0.0);
    GVGet("rearm", 0.0);
    GVGet("nostop", 0.0);
    GVGet("fills", 0.0);
@@ -1395,6 +1400,9 @@ bool ClosePosition(const ulong ticket, const string why)
      }
    if(ok)
      {
+      // ordre accepté alors que le terminal liste encore la position : sa disparition sera l'exécution de cet ordre
+      if(PositionSelectByTicket(ticket))
+         g_closeAckTime = TimeCurrent();
       double got = (res.price > 0.0) ? res.price : LastDealPrice(posId, DEAL_ENTRY_OUT);
       string cost = RecordFill(req.type == ORDER_TYPE_BUY, req.price, got);
       // sans numéro de transaction ni prix d'exécution, le serveur a seulement accepté l'ordre
@@ -2998,20 +3006,44 @@ void OnTick()
    // compte réel ou démo : le robot ne peut pas vérifier seul le fuseau horaire de l'ordinateur. L'heure d'ouverture
    // qu'il en déduit est écrite une fois dans le journal, avec ce que l'horloge de l'ordinateur doit afficher à ce
    // moment-là : l'utilisateur la contrôle d'un coup d'œil, que l'ordinateur soit à l'heure de Paris ou non (VPS).
-   if(!g_isTester && !g_clockLogged && g_closeMin > 0 && !g_clockDoubt)
+   // Elle est réécrite après l'alerte « le décalage GMT d'hiver du serveur a changé » : nouvelle mesure à contrôler.
+   // Réglage manuel : rien ne mesure l'heure du serveur, donc rien ne signale un décalage ou une règle d'heure d'été
+   // mal choisis. La ligne y est réécrite, avec une alerte, chaque fois que l'heure d'ouverture annoncée change
+   // (changements d'heure de mars, de fin octobre et de début novembre) : c'est là qu'un réglage faux se voit. La
+   // dernière heure annoncée est mémorisée, pour que l'alerte vienne aussi quand le terminal a été relancé entre-temps.
+   if(!g_isTester && g_closeMin > 0 && !g_clockDoubt && (!g_clockLogged || (!InpAutoGMT && g_clockLogDay != g_nyDay)))
      {
-      g_clockLogged = true;
+      g_clockLogDay = g_nyDay;
       int openSrv = SecondOfDay(g_openServer);
       int openParis = NY_OPEN_MIN + 360 - (IsUSDST(g_nyDay) ? 60 : 0) + (IsEUDST(g_nyDay) ? 60 : 0);
-      string head = StringFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur (%s à New York, %s à Paris). Contrôle à faire une fois : quand il est %s à Paris, ",
-                                 FmtMinute(openSrv / 60), FmtMinute(NY_OPEN_MIN), FmtMinute(openParis), FmtMinute(openParis));
-      if(InpAutoGMT)
-         Print(head + "l'horloge de cet ordinateur doit afficher " + FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60) +
-               ". Si elle affiche autre chose, l'heure ou le fuseau horaire de l'ordinateur est faux et le robot se tromperait d'heure : corrigez-les dans Windows, puis relancez le robot.");
-      else
-         // décalage GMT réglé à la main : l'horloge de l'ordinateur ne sert pas à situer les séances, c'est le réglage qui se contrôle
-         Print(head + "l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être " + FmtMinute(openSrv / 60) +
-               ". Sinon, le réglage 'Décalage GMT du serveur en hiver' saisi à la main ou le réglage 'Heure d'été appliquée par le serveur' ne correspond pas à votre courtier et le robot se tromperait d'heure : corrigez ce réglage, puis relancez le robot.");
+      int key = (openSrv / 60) * 1440 + openParis;
+      if(!InpAutoGMT && !g_clockLogged)
+         g_clockLogKey = (int)GVGet("clk", -1.0);       // heure annoncée par la dernière ligne d'un lancement précédent
+      if(!g_clockLogged || key != g_clockLogKey)
+        {
+         bool redo = (!InpAutoGMT && g_clockLogKey >= 0 && key != g_clockLogKey);    // l'heure annoncée a changé
+         g_clockLogged = true;
+         g_clockLogKey = key;
+         if(!InpAutoGMT)
+           {
+            GVSet("clk", (double)key);
+            GVFlush();
+           }
+         string line = StringFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur (%s à New York, %s à Paris). %s : quand il est %s à Paris, ",
+                                    FmtMinute(openSrv / 60), FmtMinute(NY_OPEN_MIN), FmtMinute(openParis),
+                                    (InpAutoGMT ? "Contrôle à faire une fois" : "Contrôle à refaire chaque fois que le robot écrit cette ligne (au lancement, puis aux changements d'heure de mars, de fin octobre et de début novembre)"),
+                                    FmtMinute(openParis));
+         if(InpAutoGMT)
+            line += "l'horloge de cet ordinateur doit afficher " + FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60) +
+                    ". Si elle affiche autre chose, l'heure ou le fuseau horaire de l'ordinateur est faux et le robot se tromperait d'heure : corrigez-les dans Windows, puis relancez le robot.";
+         else
+            // décalage GMT réglé à la main : l'horloge de l'ordinateur ne sert pas à situer les séances, c'est le réglage qui se contrôle
+            line += "l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être " + FmtMinute(openSrv / 60) +
+                    ". Sinon, le réglage 'Décalage GMT du serveur en hiver' saisi à la main ou le réglage 'Heure d'été appliquée par le serveur' ne correspond pas à votre courtier et le robot se tromperait d'heure : corrigez ce réglage, puis relancez le robot. En réglage manuel, le robot ne mesure pas l'heure du serveur : seul ce contrôle révèle un réglage faux.";
+         Print(line);
+         if(redo)
+            Alert(line);
+        }
      }
    // testeur : l'heure du serveur n'y est pas mesurable, le réglage utilisé est rappelé une fois dans le journal
    if(g_isTester && !g_clockLogged)
@@ -3036,8 +3068,14 @@ void OnTick()
       g_exitPending = false;
       ComputeTodayStats();
       ComputeMonthStats();
-      Print("IABot: position clôturée hors décision (stop de protection ou intervention manuelle)");
+      // disparue peu après un ordre de clôture du robot accepté par le serveur : c'est l'exécution de cet ordre
+      if(g_closeAckTime != 0 && now - g_closeAckTime <= 300)
+         Print("IABot: clôture du robot confirmée - la position n'est plus ouverte");
+      else
+         Print("IABot: position clôturée hors décision (stop de protection ou intervention manuelle)");
      }
+   if(npos == 0)
+      g_closeAckTime = 0;
    if(npos > 0)
      {
       if(g_hadPosition && prevTick > 0 && now - prevTick >= 1800)
