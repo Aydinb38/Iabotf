@@ -43,6 +43,7 @@ int main(int argc, char** argv) {
   std::string data, trades_out, equity_out, log_out; std::vector<std::pair<std::string, std::string>> sets;
   std::string from_s, to_s, stop_s, save_state, load_state; bool spread_set = false, comm_set = false, swap_set = false;
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0, spread_mult = 1; bool has_spread = false, use_data_spread = true;
+  std::vector<std::pair<datetime, double>> balance_ops; double contract_opt = 0; long balance_op_lag = 0, balance_op_ahead = 0;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto next = [&]() -> std::string { if (i + 1 >= argc) { fprintf(stderr, "missing value for %s\n", a.c_str()); exit(2); } return argv[++i]; };
@@ -75,6 +76,37 @@ int main(int argc, char** argv) {
     else if (a == "--ignore-sltp-on-open") E.cfg.ignore_sltp_on_open = true;
     else if (a == "--reject-sltp") E.cfg.reject_sltp = true;
     else if (a == "--algo-off") E.cfg.algo_allowed = false;
+    else if (a == "--async-pos") E.cfg.async_pos = true;
+    else if (a == "--async-close") E.cfg.async_close = true;
+    else if (a == "--queued-tick") E.cfg.queued_tick = true;
+    else if (a == "--async-ticks") E.cfg.async_ticks = std::stol(next());
+    else if (a == "--slip-points") E.cfg.slip_points = std::stod(next());
+    else if (a == "--close-timeout-filled-every") E.cfg.close_timeout_filled_every = std::stol(next());
+    else if (a == "--conn-loss-after-open-every") E.cfg.conn_loss_after_open_every = std::stol(next());
+    else if (a == "--conn-loss-ticks") E.cfg.conn_loss_ticks = std::stol(next());
+    else if (a == "--netting-ignore-position") E.cfg.netting_ignore_position = true;
+    else if (a == "--res-price-zero") E.cfg.res_price_zero = true;
+    else if (a == "--timeout-filled-every") E.cfg.timeout_filled_every = std::stol(next());
+    else if (a == "--algo-off-at") E.cfg.algo_off_at = parse_date(next());
+    else if (a == "--algo-on-at") E.cfg.algo_on_at = parse_date(next());
+    else if (a == "--balance-op") {   // "YYYY-MM-DD HH:MM=amount" : deposit (+) or withdrawal (-) at that server time
+      std::string kv = next(); auto p = kv.find('=');
+      if (p == std::string::npos) { fprintf(stderr, "bad --balance-op %s\n", kv.c_str()); return 2; }
+      balance_ops.push_back({parse_date(kv.substr(0, p)), std::stod(kv.substr(p + 1))});
+    }
+    else if (a == "--balance-op-lag") balance_op_lag = std::stol(next());   // ticks before a balance deal shows in the history
+    else if (a == "--balance-op-ahead") balance_op_ahead = std::stol(next());   // deal dated N s after the last quote (weekend deposit)
+    else if (a == "--contract") contract_opt = std::stod(next());
+    else if (a == "--live-gmt") E.cfg.gmt_offset_live = std::stoi(next());
+    else if (a == "--live-rule") { std::string r = next(); E.cfg.live_rule = r == "eu" ? 1 : (r == "none" ? 2 : 0); }
+    else if (a == "--clock-glitch") E.cfg.clock_glitch = std::stoi(next());
+    else if (a == "--glitch-ticks") E.cfg.glitch_ticks = std::stol(next());
+    else if (a == "--stale-first") E.cfg.stale_first = std::stol(next());
+    else if (a == "--pc-skew") E.cfg.pc_skew = std::stol(next());
+    else if (a == "--pc-tz") E.cfg.pc_tz = std::stol(next());
+    else if (a == "--init-disconnected") E.connected = false;   // OnInit runs before the terminal is connected (terminal start)
+    else if (a == "--open-prices-only") E.cfg.open_prices_only = true;
+    else if (a == "--timer-in-gaps") E.cfg.timer_in_gaps = true;
     else if (a == "--live") E.cfg.tester = false;
     else if (a == "--visual") E.cfg.visual = true;
     else if (a == "--news") E.cfg.news_file = next();
@@ -107,6 +139,7 @@ int main(int argc, char** argv) {
   if (comm_set) E.cfg.commission_rt = comm;
   if (swap_set) { E.cfg.swap_long = swl; E.cfg.swap_short = sws; }
   if (quote_usd_opt > 0) E.cfg.quote_usd = quote_usd_opt;
+  if (contract_opt > 0) E.cfg.contract = contract_opt;
   for (auto& kv : sets) {
     auto it = InputReg::table().find(kv.first);
     if (it == InputReg::table().end()) { fprintf(stderr, "unknown input %s\n", kv.first.c_str()); return 2; }
@@ -179,8 +212,24 @@ int main(int argc, char** argv) {
     if (has_spread && use_data_spread) E.cfg.spread_points = std::max(1.0, b.sp * spread_mult) + spread_add;
     for (int k = 0; k < 4; k++) {
       if (k > 0 && p[k] == p[k - 1]) continue;
+#ifdef HAS_ONTIMER
+      if (E.cfg.timer_in_gaps && E.started && E.timer_sec > 0) {   // timer events while no quote arrives
+        while (E.next_timer < b.t + k * 15) { E.clock_now = E.next_timer; E.next_timer += E.timer_sec; OnTimer(); }
+        E.clock_now = 0;
+      }
+#endif
       E.on_tick_price(b.t + k * 15, p[k], k == 0);
       if (b.t < start) continue;
+      // deposit / withdrawal: before OnInit when it is dated before the start of the test (terminal was off)
+      for (auto& op : balance_ops) if (op.first > 0 && E.tick.time >= op.first) {
+        E.balance += op.second; EmuPos none{}; none.magic = 0; none.identifier = 0; none.sl = 0; none.tp = 0;
+        ulong dt = add_deal(DEAL_TYPE_BALANCE, DEAL_ENTRY_IN, none, 0, 0, op.second, 0, 0, DEAL_REASON_CLIENT, string("balance"));
+        if (balance_op_lag > 0) E.ghost_until[dt] = E.tick_no + balance_op_lag;   // the deal reaches the terminal history later than the balance
+        if (balance_op_ahead > 0) { E.deals.back().time += balance_op_ahead; E.deals.back().time_msc += balance_op_ahead * 1000; }
+        char line[128]; snprintf(line, sizeof line, "EMU: balance operation %+.2f -> balance %.2f", op.second, E.balance); emu_print_line(line);
+        E.peak_equity += op.second; E.peak_balance += op.second; op.first = 0;
+      }
+      if (E.cfg.open_prices_only && E.started && !(k == 0 && b.t % 300 == 0)) continue;
       if (!E.started) {
         E.started = true;
         std::feclearexcept(FE_ALL_EXCEPT);
@@ -197,11 +246,13 @@ int main(int argc, char** argv) {
         for (auto& ps : E.pos) ps.swap += (ps.type == 0 ? E.cfg.swap_long : E.cfg.swap_short) * ps.volume * mult;
         E.last_day = day;
       }
+      E.connected = true; E.ontick_no++;
+      if (E.cfg.algo_off_at > 0) E.cfg.algo_allowed = !(E.tick.time >= E.cfg.algo_off_at && (E.cfg.algo_on_at == 0 || E.tick.time < E.cfg.algo_on_at));
       E.check_stops();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
 #endif
-      OnTick();
+      { long rq = E.n_requests; OnTick(); if (E.cfg.queued_tick && E.n_requests != rq) { E.log_event("queued_tick"); OnTick(); } }
       n_ticks++;
       double eq = E.equity();
       if (eq > E.peak_equity) E.peak_equity = eq;

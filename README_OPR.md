@@ -363,15 +363,21 @@ dégrade le réel.
 
 Un panneau en haut à gauche du graphique :
 
-- l'heure de New York, les horaires de la séance et l'heure serveur de l'ouverture, la **prochaine décision** ;
+- l'heure de New York, les horaires de la séance, l'heure de l'ouverture **à l'heure du serveur et à l'heure de
+  l'ordinateur**, la **prochaine décision** ;
 - l'ouverture, la clôture de la veille, la volatilité du jour, le spread ;
 - la **dernière décision** : clôture, zone, prix moyen, et la position du prix (au-dessus, en dessous, dans la zone) ;
 - le profil, l'exposition du jour, le stop, le nombre de trades du jour ;
 - le **gain du mois en cours et du mois précédent**, le résultat du jour, le drawdown ;
 - le **coût constaté** : écart achat-vente moyen et glissement moyen de vos exécutions, à comparer aux tests ;
-- la position ouverte et le **statut** (« dans la zone, pas de trade », « position conservée », « Pause : ... »).
+- la position ouverte et le **statut** (« dans la zone, pas de trade », « position conservée », « Pause : ... ») ;
+- en majuscules, ce qui demande votre attention : `ARRÊT` (coupe-circuit), `PAUSE` (perte du jour, stop refusé),
+  `CONNEXION AU COURTIER PERDUE`, `HEURE DU SERVEUR NON CONFIRMÉE`.
 
 Chaque décision importante est aussi écrite dans l'onglet **Experts** du terminal, avec le préfixe `IABot:`.
+Les situations graves ouvrent en plus une **fenêtre d'alerte** de MetaTrader : coupe-circuit déclenché, position
+impossible à fermer, position encore ouverte après la clôture, heure du serveur non confirmée, robot arrêté alors
+qu'une position est ouverte.
 
 ## 10. Protections du capital
 
@@ -381,13 +387,24 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
 | Perte journalière max (ferme et arrête jusqu'au lendemain) | 3 % | 6 % | 9 % | 12 % |
 | Coupe-circuit drawdown (arrête le robot) | 15 % | 30 % | 45 % | 60 % |
 
-- **Aucune position la nuit ni le week-end** : tout est fermé 5 minutes avant la clôture de Wall Street.
+- **Aucune position la nuit ni le week-end** : tout est fermé 5 minutes avant la clôture de Wall Street. Cette
+  fermeture a besoin du terminal allumé, connecté, et d'un courtier qui cote encore à cette heure-là. Si l'ordre ne peut
+  pas partir, le robot réessaie, ouvre une alerte après une minute, et ferme la position dès que c'est possible (au
+  plus tard à l'ouverture de la séance suivante). Entre-temps, la position garde son stop chez le courtier.
 - **Stop refusé par le courtier** : la position est fermée immédiatement et le robot n'entre plus de la journée.
 - **Spread anormal** (plus de 0,05 % du prix) : l'entrée attend, puis est abandonnée.
+- **Réponse du serveur perdue** (coupure au moment de l'ordre) : le robot ne renvoie jamais un ordre d'entrée à
+  l'aveugle. Il n'y a donc pas de position en double.
 - **Coupure du terminal** : le stop reste chez le courtier. Au redémarrage, le robot retrouve sa position, recalcule
-  ses niveaux et reprend. Attention : terminal éteint, la sortie suiveuse et la fermeture de fin de séance ne sont plus
-  exécutées. C'est une raison de plus d'utiliser un VPS.
-- **Coupe-circuit** : après un arrêt, mettez une fois « Réarmer le robot » sur `true`.
+  ses niveaux et reprend ; les pauses et l'arrêt en cours sont conservés. Attention : terminal éteint, la sortie
+  suiveuse et la fermeture de fin de séance ne sont plus exécutées. C'est une raison de plus d'utiliser un VPS.
+- **Dépôts et retraits** : le robot les reconnaît dans l'historique du compte. Un retrait n'est pas compté comme une
+  perte, un dépôt ne masque pas une perte. Si le robot s'arrêtait quand même juste après un retrait (historique du
+  compte reçu avec plus de 30 secondes de retard), il suffit de le réarmer.
+- **Heure du serveur** : tant qu'elle n'est pas confirmée par les cotations, le robot n'ouvre aucune position (§11).
+- **Coupe-circuit** : après un arrêt, mettez « Réarmer après un arrêt drawdown » sur `true` : le robot repart. Remettez
+  ensuite le paramètre sur `false`. Laissé sur `true`, il ne réarme pas le robot une seconde fois : c'est voulu, sinon
+  le coupe-circuit ne servirait à rien.
 - Les limites sont volontairement larges. Les études lues montrent que les pauses automatiques après une série de
   pertes font perdre plus qu'elles ne protègent.
 
@@ -410,8 +427,15 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
 >   - **Européenne** : Wall Street ouvre à 16h30, sauf 2 à 3 semaines en mars et une semaine fin octobre où elle
 >     ouvre à 15h30 (Admirals par exemple).
 >   - **Aucune** : serveur à décalage fixe toute l'année.
-> - Vérification : la deuxième ligne du panneau indique « ouverture à 16h30 heure serveur ». La bougie de cette heure
->   doit être celle où le marché s'anime.
+> - **Vérification, à faire une fois.** Au démarrage, le robot écrit dans l'onglet Experts : « Wall Street ouvre
+>   aujourd'hui à 16h30 heure serveur, soit 15h30 à l'heure de cet ordinateur ». La même information est sur la
+>   deuxième ligne du panneau. En France, ce doit être **15h30** (14h30 pendant 2 à 3 semaines en mars et une semaine
+>   fin octobre, quand les changements d'heure diffèrent). Si ce n'est pas le cas, l'heure ou le fuseau horaire de
+>   l'ordinateur (ou du VPS) est faux : corrigez-le dans Windows. C'est le seul point que le robot ne peut pas
+>   contrôler seul.
+> - L'ordinateur doit être à l'heure (synchronisation automatique de Windows). Quelques minutes d'écart sont sans
+>   effet. Au-delà de 20 minutes, le robot n'ouvre plus de position et ouvre une alerte « heure du serveur non
+>   confirmée ».
 > - Ce réglage est le plus important de tous : dans l'audit, une horloge fausse d'une heure fait tomber le Sharpe de
 >   1,3 à 0,3.
 
@@ -421,20 +445,23 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
   risque : vos réglages d'horloge sont conservés.
 - **Premier lancement** : le robot a besoin d'environ un mois d'historique M5. Le terminal le télécharge tout seul ;
   en attendant, le panneau affiche « Niveaux du jour : en préparation ».
-- **Testeur MT5** : symbole du Nasdaq, M5, « Chaque tick basé sur des ticks réels ». Dans le testeur, la détection
-  automatique de l'heure n'existe pas : réglez « Décalage GMT du serveur en hiver » (2 chez la plupart des courtiers) et
-  la règle d'heure d'été.
+- **Testeur MT5** : symbole du Nasdaq, M5, « Chaque tick basé sur des ticks réels » (ou « OHLC sur M1 »). Le mode
+  « Prix d'ouverture uniquement » ne convient pas : le robot lit les bougies d'une minute, il l'écrit dans le journal
+  et ne prend aucun trade. Dans le testeur, la détection automatique de l'heure n'existe pas : réglez « Décalage GMT
+  du serveur en hiver » (2 chez la plupart des courtiers) et la règle d'heure d'été. Le journal rappelle au début du
+  test l'horloge utilisée.
 - **Capital conseillé** : il dépend du lot minimum du courtier, parce que le robot arrondit sa taille à la baisse.
 
   | Lot minimum du courtier | Capital conseillé | Test 2024-2026 (profil Équilibré) |
   |---|---:|---|
   | 0,01 | 500 $ ou plus | +54 % avec 500 $, +57 % avec 2 000 $, +59 % avec 10 000 $ |
-  | 0,1 (le plus courant) | 5 000 $ ou plus | +54 % avec 5 000 $, mais +41 % avec 2 000 $ |
+  | 0,1 (le plus courant) | 5 000 $ ou plus | +54 % avec 5 000 $, mais +43 % avec 3 000 $ et +40 % avec 2 000 $ |
   | 1 | 50 000 $ ou plus | +54 % avec 50 000 $, mais +43 % avec 25 000 $ |
 
   Ces montants valent pour un contrat de 1 $ par point d'indice, le plus courant. Règle générale : au moins 2 fois la
-  valeur du lot minimum (lot minimum × cours de l'indice × taille du contrat). Avec moins, le robot prend le lot
-  minimum tant qu'il reste sous le plafond du profil ; au-delà, il ne trade pas et l'écrit dans le journal.
+  valeur du lot minimum (lot minimum × cours de l'indice × taille du contrat). Avec moins, le robot ne prend le lot
+  minimum que s'il ne dépasse ni le plafond du profil, ni 1,5 fois l'exposition visée ce jour-là. Sinon il ne trade
+  pas et écrit dans le journal le capital qu'il faudrait.
 - **Levier** : 1:20 (le maximum européen sur les grands indices) suffit pour les 4 profils.
 - **Compte** : CFD sur indice sans commission, spread de 1,5 point ou moins en séance américaine.
 
@@ -468,10 +495,12 @@ Chaque décision importante est aussi écrite dans l'onglet **Experts** du termi
 | Stop de protection | 1,0 × volatilité journalière | 0 = aucun (déconseillé). |
 | Capital de référence | solde | Solde, fonds propres ou lot fixe. |
 | Perte journalière / drawdown max | selon le profil | Voir §10 ; 0 = désactivé. |
+| Réarmer après un arrêt drawdown | non | À mettre sur `true` une fois après un arrêt, puis à remettre sur `false` (§10). |
 | Spread max à l'entrée | 0,05 % du prix | Garde-fou contre un spread anormal. |
 | Détection du décalage GMT | oui | Compte réel et démo ; réglage manuel dans le testeur. |
 | Heure d'été du serveur | américaine | Voir §11. |
-| Jours fermés supplémentaires | vide | Pour une fermeture exceptionnelle de Wall Street (deuil national par exemple). |
+| Jours fermés supplémentaires | vide | Fermeture exceptionnelle de Wall Street (deuil national par exemple). Dates `AAAA.MM.JJ` séparées par `;`, une vingtaine au plus. Le robot écrit dans le journal celles qu'il a comprises. |
+| Numéro magique | 26111604 | Identifie les positions du robot. Un numéro différent pour chaque exemplaire du robot sur le même compte. |
 
 Ne modifiez pas les réglages de la stratégie pour « améliorer » un backtest : la section 6 du rapport montre qu'aucune
 variante (10 ou 20 séances, zone ×0,8 ou ×1,2, décisions toutes les 15 ou 60 minutes, stop plus serré ou absent) ne
@@ -487,15 +516,25 @@ fait mieux de façon régulière.
   2024-2026 existaient déjà (§2). Le choix de l'indice et des réglages n'a utilisé que 2013-2023.
 
 **Le robot lui-même.** Un émulateur MQL5 (`tools/mql5emu/`) compile et exécute le fichier `.mq5`, tick par tick, avec
-contrôles stricts. Les **22 scénarios automatiques** sont décrits dans
+contrôles stricts. Les **28 scénarios automatiques** sont décrits dans
 [`tools/verify/last_report_opr.md`](tools/verify/last_report_opr.md) :
 - horaires exacts, une position à la fois, stop sur chaque position, rien la nuit ;
 - calendrier de Wall Street 2013-2031 identique à celui du NYSE (jours fériés, demi-séances, heure d'été) ;
 - serveurs GMT+2, GMT+0, GMT+9 et heure d'été européenne : mêmes trades ;
 - requotes, stop ignoré ou refusé par le courtier, stops level élevé, modes FOK / IOC / RETURN ;
-- compte netting, petits capitaux, 4 profils de risque ;
-- perte journalière, coupe-circuit, redémarrage en pleine position, spread anormal ;
+- compte netting, petits capitaux et lot minimum, 4 profils de risque ;
+- perte journalière, coupe-circuit, réarmement à usage unique, redémarrage en pleine position, spread anormal ;
+- pannes d'exécution : réponse du serveur perdue, position visible en retard, clôture perdue ;
+- dépôts et retraits : en pleine position, terminal éteint, pendant le week-end ;
+- fermeture de fin de séance empêchée (Algo Trading coupé, cotations interrompues) ;
+- pannes d'horloge : heure du terminal fausse à la connexion, ordinateur en avance ou en retard ;
 - AddressSanitizer et UBSan.
+
+**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu par 13 relecteurs
+automatiques indépendants (exécution des ordres, état et redémarrage, protections, horloge, testeur). Chaque défaut
+retenu a d'abord été reproduit dans l'émulateur, puis corrigé, puis revérifié. Ces corrections portent sur les pannes
+et les cas limites, pas sur la stratégie : sur les 8 séries de référence (dont 2013-2026 et 2024-2026 dans les
+4 profils), le robot prend **exactement les mêmes trades** avant et après.
 
 **Fidélité.** Le robot et le moteur de recherche Python prennent les **mêmes trades, à la minute et au prix près** :
 99,2 % sur 2024-2026 (629 trades sur 634), plus de 99 % sur chaque période.
@@ -512,7 +551,7 @@ contrôles stricts. Les **22 scénarios automatiques** sont décrits dans
 
 ```bash
 tools/data/fetch_indices.sh US100 US500 US30   # télécharge et prépare les données M1 (Dukascopy, 2012 -> aujourd'hui)
-tools/verify/verify_opr.sh                     # compile le robot + tests + 22 scénarios + fidélité
+tools/verify/verify_opr.sh                     # compile le robot + tests + 28 scénarios + fidélité
 python3 tools/research/opr_dyn_report.py --holdout --indices --out results/opr/US100_rapport.md --csv results/opr
 python3 tools/research/opr_classic_report.py --out results/opr/opr_classique.md
 build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to 2026-12-31 --deposit 10000 --leverage 20
@@ -535,6 +574,15 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
 - **Écart connu avec la recherche.** Le robot lit l'historique des séances précédentes en bougies M5, le moteur de
   recherche en M1. Quand les premières minutes d'une séance manquent dans les données, l'un garde la séance et l'autre
   l'écarte : moins de 1 % des trades diffèrent.
+- **Heure de l'ordinateur.** Le robot mesure l'heure du serveur en la comparant à l'heure GMT de l'ordinateur. Un
+  fuseau horaire Windows mal réglé (heure affichée juste, mais fuseau faux) le tromperait d'une heure entière sans
+  qu'il puisse le détecter : faites la vérification du §11 à l'installation et après tout changement de VPS.
+- **Fin de séance sans terminal.** Terminal éteint ou déconnecté à 21h55 (Paris), la position reste ouverte la nuit
+  avec son seul stop (§10).
+- **Terminal éteint plus de 4 semaines.** MetaTrader efface alors les réglages mémorisés du robot (arrêt du
+  coupe-circuit, sommet du capital) : il repartirait comme à un premier lancement.
+- **Un compte, un coupe-circuit.** Les protections regardent le capital de tout le compte. D'autres robots ou des
+  trades manuels sur le même compte les déclenchent aussi.
 - **Annonces économiques.** Le robot ne les filtre pas : les grosses annonces de 14h30 (Paris) tombent avant
   l'ouverture, et celles de 16h00 font partie des mouvements qu'il exploite. Les jours de décision de la Fed sont plus
   agités que les autres.
@@ -552,7 +600,7 @@ tools/research/oprlib.py                ← moteur de recherche, OPR classique
 tools/research/oprdyn.py                ← moteur de recherche, OPR dynamique
 tools/research/opr_*.py, test_opr*.py   ← rapports, graphique et tests des moteurs
 tools/research/audit/                   ← audits indépendants des moteurs
-tools/verify/run_opr_scenarios.py       ← les 22 scénarios du robot
+tools/verify/run_opr_scenarios.py       ← les 28 scénarios du robot
 tools/verify/opr_parity.py              ← fidélité robot / moteur de recherche
 tools/data/fetch_indices.sh             ← téléchargement et préparation des données des indices
 tools/mql5emu/                          ← émulateur MQL5

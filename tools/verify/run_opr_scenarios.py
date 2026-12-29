@@ -378,6 +378,14 @@ def s_small(check):
     check(len(tr) > 50 and expo.max() <= 4.0 + 1e-9, f"300 USD : {len(tr)} trades, exposition max x{expo.max():.2f} (<= x4)")
     out, log, tr = run("tiny", ["--data", CSV, "--symbol", SYM, "--deposit", "25", "--leverage", "20"] + P1)
     check(len(tr) == 0 and "capital trop faible" in log, "25 USD : le lot minimum dépasserait l'exposition maximale, aucun trade")
+    # lot minimum 0,1 avec 500 USD : le lot minimum n'est pris que s'il reste sous 1,5 fois l'exposition visée ce jour-là
+    out, log, tr = run("minlot", ["--data", CSV, "--symbol", SYM, "--deposit", "500", "--leverage", "20", "--vmin", "0.1", "--vstep", "0.1"] + P1)
+    lines = re.findall(r"lot\(s\) @ [\d.]+  SL=[\d.]+  \(exposition x([\d.]+), volatilité ([\d.]+)%/jour", log)
+    expo = np.array([float(a) for a, _ in lines]); vol = np.array([float(b) for _, b in lines])
+    cap = np.minimum(4.0, 1.5 * np.minimum(4.0, 2.0 / vol))
+    refused = log.count("capital trop faible, il faudrait")
+    check(len(tr) > 20 and (expo <= cap * 1.02 + 0.01).all() and refused > 20,
+          f"500 USD, lot minimum 0,1 : {len(tr)} trades, exposition jamais au-delà de 1,5 fois la cible (max x{expo.max():.2f}), {refused} signaux refusés avec le capital nécessaire indiqué")
 
 
 @scenario("14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés")
@@ -442,9 +450,9 @@ def s_algo_off(check):
 @scenario("18. Paramètres invalides : initialisation refusée")
 def s_invalid(check):
     for k, bad in enumerate(("InpLookbackDays=1", "InpStepMin=7", "InpBandMult=0", "InpVolTargetPct=50", "InpStopVolMult=0.01",
-                             "InpFlatBeforeCloseMin=0", "InpServerGMTWinter=20")):
+                             "InpFlatBeforeCloseMin=0", "InpServerGMTWinter=20", "InpMagic=0")):
         run(f"invalid{k}", BASE + P1 + ["--set", bad], expect_rc=3)
-    check(True, "INIT_PARAMETERS_INCORRECT renvoyé pour 7 réglages incohérents")
+    check(True, "INIT_PARAMETERS_INCORRECT renvoyé pour 8 réglages incohérents")
 
 
 @scenario("19. Redémarrage du terminal en pleine position : reprise exacte (niveaux recalculés, position gérée)")
@@ -484,14 +492,161 @@ def s_other(check):
               f"{sym} : {len(tr)} trades, exposition max x{expo.max():.2f}, aucun échec d'ordre")
 
 
-@scenario("22. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
+@scenario("22. Dépôts et retraits (compte simulé) : ni gain ni perte pour les protections")
+def s_flows(check):
+    live = BASE + P1 + ["--live"]
+    _, logb, trb = run("flow_base", live)
+    times = lambda x: list(zip(x.open_time, x.close_time, x.type))      # noqa: E731
+    halted = lambda lg: "DRAWDOWN MAX" in lg or "perte journalière max" in lg   # noqa: E731
+    pos = trb[(trb.open_time > "2023-03-01") & (trb.close_time - trb.open_time > pd.Timedelta(minutes=120))].iloc[0]
+    mid = pos.open_time + timedelta(minutes=45)                         # en pleine position
+    op = f"{mid:%Y-%m-%d %H:%M}"
+    for name, amount, lag, what in (("flow_out", -3000, 0, "retrait de 3 000 USD en pleine position"),
+                                    ("flow_in", 5000, 0, "dépôt de 5 000 USD en pleine position"),
+                                    ("flow_lag", -3000, 2, "retrait visible dans l'historique avec 30 s de retard")):
+        _, log, tr = run(name, live + ["--balance-op", f"{op}={amount}", "--balance-op-lag", str(lag)])
+        check(times(tr) == times(trb) and not halted(log) and f"dépôt/retrait de {amount}" in log,
+              f"{what} : mêmes trades ({len(tr)}), aucune pause ni arrêt")
+    # retrait pendant que le terminal est éteint, position ouverte
+    state = os.path.join(TMP, "flow_state.txt")
+    stop, back = mid - timedelta(minutes=15), mid + timedelta(minutes=5)
+    run("flow_r1", BASE + ["--live", "--from", "2023-01-01", "--stop-at", f"{stop:%Y-%m-%d %H:%M}", "--save-state", state])
+    _, log, tr = run("flow_r2", BASE + ["--live", "--from", f"{back:%Y-%m-%d %H:%M}", "--to", END, "--load-state", state,
+                                        "--balance-op", f"{op}=-3000", "--balance-op-lag", "2"])
+    check(times(tr) == times(trb) and not halted(log), "retrait pendant que le terminal est éteint (position ouverte) : reprise sans pause ni arrêt")
+    # dépôt du week-end, daté après la dernière cotation, puis premier démarrage du robot
+    wk = ["--live", "--from", "2023-03-13", "--to", "2023-06-30"]
+    _, loga, tra = run("flow_wk", BASE + wk + ["--balance-op", "2023-03-12 12:00=10000", "--balance-op-ahead", "3600"])
+    _, _, trc = run("flow_wk_ref", ["--data", CSV, "--symbol", SYM, "--deposit", "20000", "--leverage", "20"] + wk)
+    check(len(tra) > 30 and sig(tra) == sig(trc) and (tra.volume.values == trc.volume.values).all() and not halted(loga),
+          f"dépôt fait le week-end avant le premier démarrage : mêmes trades qu'un compte ouvert avec ce capital ({len(tra)})")
+    # une vraie perte arrête toujours le robot : limite journalière le jour d'un dépôt
+    lim = ["--set", "InpRiskProfile=3", "--set", "InpMaxDailyLossPct=1.5", "--set", "InpMaxDrawdownPct=0"]
+    _, logd, _ = run("flow_day", live + lim)
+    hits = re.findall(r"^(\d{4}\.\d\d\.\d\d) (\d\d:\d\d):\d\d  IABot: perte journalière max atteinte", logd, re.M)
+    check(len(hits) >= 2, f"limite journalière de 1,5 % déclenchée {len(hits)} fois sans dépôt")
+    if len(hits) >= 2:
+        day, hm = hits[1]
+        d = day.replace(".", "-")
+        _, loge, _ = run("flow_day_in", live + lim + ["--balance-op", f"{d} 12:00=5000"])
+        m = re.search(rf"^{re.escape(day)} (\d\d:\d\d):\d\d  IABot: perte journalière max atteinte \(([\d.]+)%\)", loge, re.M)
+        check(m is not None and m.group(1) == hm and 1.5 <= float(m.group(2)) < 2.5,
+              f"dépôt de 5 000 USD le matin du {day} : la limite journalière se déclenche quand même, à la même minute ({hm})")
+
+
+@scenario("23. Réarmement à usage unique : un paramètre laissé sur true ne réarme pas le robot une seconde fois")
+def s_rearm(check):
+    args = BASE + ["--set", "InpRiskProfile=3", "--set", "InpMaxDrawdownPct=8", "--set", "InpMaxDailyLossPct=0"]
+    st = [os.path.join(TMP, f"rearm{k}.txt") for k in range(4)]
+    on = ["--set", "InpResetProtection=true"]
+    nsig = lambda lg: len(re.findall(r"signal (?:d'ACHAT|de VENTE)", lg))     # noqa: E731
+    _, log0, _ = run("rearm0", args + ["--from", "2021-01-01", "--stop-at", "2023-06-01 00:00", "--save-state", st[0]])
+    check("DRAWDOWN MAX ATTEINT" in log0, "premier arrêt drawdown")
+    _, log1, _ = run("rearm1", args + on + ["--from", "2023-06-01", "--stop-at", "2023-10-10 00:00", "--load-state", st[0], "--save-state", st[1]])
+    check("protection drawdown réarmée" in log1 and nsig(log1) > 5, f"réarmé une fois : le robot reprend ({nsig(log1)} entrées)")
+    check("DRAWDOWN MAX ATTEINT" in log1, "second arrêt drawdown après la reprise")
+    _, log2, _ = run("rearm2", args + on + ["--from", "2023-10-10", "--stop-at", "2023-10-20 00:00", "--load-state", st[1], "--save-state", st[2]])
+    check("est resté sur true" in log2 and "protection drawdown réarmée" not in log2 and nsig(log2) == 0,
+          "paramètre resté sur true au redémarrage : le second arrêt tient (aucune entrée)")
+    _, log3, _ = run("rearm3", args + ["--from", "2023-10-20", "--stop-at", "2023-10-25 00:00", "--load-state", st[2], "--save-state", st[3]])
+    check("à l'arrêt" in log3 and nsig(log3) == 0, "paramètre remis sur false : toujours à l'arrêt")
+    _, log4, _ = run("rearm4", args + on + ["--from", "2023-10-25", "--to", END, "--load-state", st[3]])
+    check("protection drawdown réarmée" in log4 and nsig(log4) > 5, f"puis de nouveau sur true : réarmé ({nsig(log4)} entrées)")
+
+
+@scenario("24. Pannes d'exécution : réponse du serveur perdue, position visible en retard, clôture perdue")
+def s_exec_faults(check):
+    _, _, trb = run("exec_base", BASE + P1)
+    for name, extra, what in (("exec_lost", ["--timeout-filled-every", "3"], "une réponse d'ouverture sur trois perdue (ordre exécuté quand même)"),
+                              ("exec_async", ["--async-pos", "--async-close", "--async-ticks", "3", "--queued-tick"], "positions visibles avec 3 cotations de retard"),
+                              ("exec_close", ["--close-timeout-filled-every", "2"], "une réponse de clôture sur deux perdue"),
+                              ("exec_zero", ["--res-price-zero"], "prix d'exécution absent de la réponse")):
+        out, log, tr = run(name, BASE + P1 + extra)
+        s = summary(out)
+        srt = tr.sort_values("open_time")
+        single = (srt.open_time.values[1:] >= srt.close_time.values[:-1]).all()
+        check(sig(tr) == sig(trb) and single and int(s["events"].get("open", 0)) == len(trb),
+              f"{what} : mêmes trades ({len(tr)}), aucune position en double")
+    _, log, _ = run("exec_lost_log", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--timeout-filled-every", "3"])
+    check("réponse du serveur perdue" in log and "ordre non renvoyé" in log, "ordre jamais renvoyé après une réponse perdue (journal)")
+
+
+def write_hole(path, t0, t1):
+    """Copie du fichier M1 de 2023 sans les cotations de t0 (compris) à t1 (exclu), heures serveur."""
+    df = pd.read_csv(CSV)
+    a, b = pd.Timestamp("2022-11-01").value // 10 ** 9, pd.Timestamp("2024-01-01").value // 10 ** 9
+    df = df[(df["time"] >= a) & (df["time"] < b)]
+    h0, h1 = pd.Timestamp(t0).value // 10 ** 9, pd.Timestamp(t1).value // 10 ** 9
+    df[~((df["time"] >= h0) & (df["time"] < h1))].to_csv(path, index=False, float_format="%.2f")
+
+
+@scenario("25. Fermeture de fin de séance empêchée : Algo Trading coupé, puis coupure des cotations")
+def s_close_blocked(check):
+    _, _, trb = run("blk_base", BASE + P1 + ["--live"])
+    sessions, _, _ = reference_calendar(2023, 2023)
+    cand = trb[(ny_min(trb.close_time) == 955) & (ny_min(trb.open_time) <= 840) & (trb.open_time > "2023-04-01")]
+    cand = cand[[(d + timedelta(days=1)) in sessions for d in ny(cand.close_time).dt.date]]      # lendemain = jour de séance
+    t = cand.iloc[0]
+    day = t.close_time.normalize()
+    off, on = day + timedelta(hours=22, minutes=50), day + timedelta(hours=23, minutes=10)
+    _, log, tr = run("blk_algo", BASE + ["--live", "--from", "2023-01-01", "--to", f"{day + timedelta(days=2):%Y-%m-%d}",
+                                         "--algo-off-at", f"{off:%Y-%m-%d %H:%M}", "--algo-on-at", f"{on:%Y-%m-%d %H:%M}"])
+    x = tr[tr.open_time == t.open_time]
+    check("IMPOSSIBLE DE FERMER" in log, "Algo Trading coupé à l'heure de la fermeture : alerte après une minute d'échecs")
+    check(len(x) == 1 and x.iloc[0].close_time == on, f"position fermée dès que le trading est rétabli ({on:%H:%M})")
+    # coupure des cotations de 15h45 New York au lendemain 09h40 : alerte, puis fermeture au retour des cotations
+    hole = os.path.join(TMP, "hole.csv")
+    h0, h1 = day + timedelta(hours=22, minutes=45), day + timedelta(days=1, hours=16, minutes=40)
+    write_hole(hole, h0, h1)
+    _, log, tr = run("blk_hole", ["--data", hole, "--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--live", "--timer-in-gaps",
+                                  "--from", "2023-01-01", "--to", f"{day + timedelta(days=3):%Y-%m-%d}"])
+    x = tr[tr.open_time == t.open_time]
+    check("POSITION ENCORE OUVERTE" in log, "cotations coupées avant la fermeture : alerte donnée par le minuteur, sans attendre une cotation")
+    check(len(x) == 1 and (x.iloc[0].close_time == h1 or x.iloc[0].exit == "SL") and "position d'une séance précédente" in log,
+          "au retour des cotations, la position de la veille est fermée aussitôt")
+
+
+@scenario("26. Horloge du serveur (compte simulé) : panne passagère sans effet, heure non confirmée = aucun trade")
+def s_clock_faults(check):
+    live = BASE + P1 + ["--live"]
+    _, logb, trb = run("clk_base", live)
+    check("Wall Street ouvre aujourd'hui à 16h30 heure serveur, soit 15h30 à l'heure de cet ordinateur" in logb,
+          "heure d'ouverture écrite dans le journal à l'heure du serveur et à celle de l'ordinateur (contrôle par l'utilisateur)")
+    for name, extra, what in (("clk_glitch", ["--clock-glitch", "1", "--glitch-ticks", "40", "--init-disconnected"],
+                               "heure du terminal fausse pendant 10 minutes après la connexion"),
+                              ("clk_stale", ["--stale-first", "3600"], "première cotation vieille d'une heure"),
+                              ("clk_fast", ["--pc-skew", "900"], "ordinateur en avance de 15 minutes"),
+                              ("clk_slow", ["--pc-skew", "-900"], "ordinateur en retard de 15 minutes")):
+        _, log, tr = run(name, live + extra)
+        check(sig(tr) == sig(trb), f"{what} : mêmes trades ({len(tr)})")
+    for name, extra, what in (("clk_plus1", ["--clock-glitch", "2"], "heure du terminal fausse d'une heure en permanence"),
+                              ("clk_skew25", ["--pc-skew", "1500"], "ordinateur en avance de 25 minutes")):
+        out, log, tr = run(name, live + extra)
+        check(len(tr) == 0 and summary(out)["requests"] == 0 and "heure du serveur non confirmée" in log,
+              f"{what} : aucun ordre, alerte « heure du serveur non confirmée »")
+
+
+@scenario("27. Testeur : modélisation « Prix d'ouverture uniquement » refusée clairement, horloge utilisée journalisée")
+def s_tester_modes(check):
+    out, log, tr = run("open_prices", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--open-prices-only"])
+    check(len(tr) == 0 and "Prix d'ouverture uniquement" in log and "Bougies M1 inaccessibles" in log,
+          "prix d'ouverture uniquement : aucun trade, le journal dit quelle modélisation choisir")
+    _, log, _ = run("tester_clock", BASE + ["--from", "2023-01-01", "--to", "2023-01-31"])
+    check("réglage manuel GMT+2 en hiver, heure d'été américaine" in log and "de 16h30 à 23h00 heure serveur" in log,
+          "l'horloge utilisée par le testeur est écrite au début du journal")
+
+
+@scenario("28. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
 def s_sanitize(check):
     san = os.path.join(BUILD, "emu_san")
     for name, args in (("san_dyn", BASE + ["--from", "2013-01-01", "--to", END]),
                        ("san_classic", BASE + ["--from", "2019-01-01", "--to", END, "--set", "InpMode=1", "--set", "InpFirstDecisionMin=15", "--set", "InpStepMin=5"]),
                        ("san_live_requote", BASE + P1 + ["--live", "--requote-prob", "0.3", "--netting"]),
                        ("san_reject", BASE + P1 + ["--ignore-sltp-on-open", "--reject-sltp"]),
-                       ("san_tiny", ["--data", CSV, "--symbol", SYM, "--deposit", "25", "--leverage", "20"] + P1)):
+                       ("san_tiny", ["--data", CSV, "--symbol", SYM, "--deposit", "25", "--leverage", "20"] + P1),
+                       ("san_faults", BASE + P1 + ["--live", "--async-pos", "--async-close", "--timeout-filled-every", "3",
+                                                   "--balance-op", "2023-03-10 20:15=-3000", "--balance-op-lag", "2"]),
+                       ("san_clock", BASE + P1 + ["--live", "--clock-glitch", "1", "--glitch-ticks", "40", "--stale-first", "3600"])):
         out, log, tr = run(name, args, exe=san)
         check("ERROR" not in out and "runtime error" not in out and "warning: invalid floating" not in out,
               f"{name} : aucune erreur mémoire / UB / division par zéro / NaN ({len(tr)} trades)")

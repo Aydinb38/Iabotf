@@ -110,7 +110,8 @@ enum ENUM_ORDER_TYPE_TIME { ORDER_TIME_GTC = 0, ORDER_TIME_DAY, ORDER_TIME_SPECI
 enum ENUM_TRADE_REQUEST_ACTIONS { TRADE_ACTION_DEAL = 1, TRADE_ACTION_PENDING = 5, TRADE_ACTION_SLTP = 6,
                                   TRADE_ACTION_MODIFY = 7, TRADE_ACTION_REMOVE = 8, TRADE_ACTION_CLOSE_BY = 10 };
 enum ENUM_POSITION_TYPE { POSITION_TYPE_BUY = 0, POSITION_TYPE_SELL = 1 };
-enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE };
+enum ENUM_DEAL_TYPE { DEAL_TYPE_BUY = 0, DEAL_TYPE_SELL, DEAL_TYPE_BALANCE, DEAL_TYPE_CREDIT, DEAL_TYPE_CHARGE, DEAL_TYPE_CORRECTION,
+                      DEAL_TYPE_BONUS };
 enum ENUM_DEAL_ENTRY { DEAL_ENTRY_IN = 0, DEAL_ENTRY_OUT, DEAL_ENTRY_INOUT, DEAL_ENTRY_OUT_BY };
 enum ENUM_DEAL_REASON { DEAL_REASON_CLIENT = 0, DEAL_REASON_MOBILE, DEAL_REASON_WEB, DEAL_REASON_EXPERT, DEAL_REASON_SL,
                         DEAL_REASON_TP, DEAL_REASON_SO };
@@ -139,6 +140,9 @@ enum ENUM_ACCOUNT_INFO_INTEGER { ACCOUNT_LOGIN, ACCOUNT_TRADE_MODE, ACCOUNT_LEVE
                                  ACCOUNT_TRADE_ALLOWED, ACCOUNT_TRADE_EXPERT, ACCOUNT_MARGIN_MODE, ACCOUNT_CURRENCY_DIGITS };
 enum ENUM_ACCOUNT_INFO_STRING { ACCOUNT_NAME, ACCOUNT_SERVER, ACCOUNT_CURRENCY, ACCOUNT_COMPANY };
 enum ENUM_TERMINAL_INFO_INTEGER { TERMINAL_CONNECTED, TERMINAL_TRADE_ALLOWED, TERMINAL_DLLS_ALLOWED, TERMINAL_PING_LAST };
+// reason codes of OnDeinit
+const int REASON_PROGRAM = 0, REASON_REMOVE = 1, REASON_RECOMPILE = 2, REASON_CHARTCHANGE = 3, REASON_CHARTCLOSE = 4,
+          REASON_PARAMETERS = 5, REASON_ACCOUNT = 6, REASON_TEMPLATE = 7, REASON_INITFAILED = 8, REASON_CLOSE = 9;
 enum ENUM_MQL_INFO_INTEGER { MQL_TESTER, MQL_OPTIMIZATION, MQL_VISUAL_MODE, MQL_TRADE_ALLOWED, MQL_DEBUG, MQL_PROFILER };
 enum ENUM_POSITION_PROPERTY_DOUBLE { POSITION_VOLUME, POSITION_PRICE_OPEN, POSITION_SL, POSITION_TP, POSITION_PRICE_CURRENT,
                                      POSITION_SWAP, POSITION_PROFIT };
@@ -269,6 +273,29 @@ struct EmuConfig {
   double requote_prob = 0; bool ignore_sltp_on_open = false; bool reject_sltp = false; bool algo_allowed = true;
   long warmup_days = 30; datetime from = 0, to = 0; bool quiet = false; bool visual = false;
   std::string news_file; double quote_usd = 1.0;
+  // --- fault injection: execution (what a real terminal / server can do and the tester never does)
+  bool async_pos = false;            // a new position becomes visible to the Position* API only `async_ticks` ticks later
+  bool async_close = false;          // a closed position stays visible to the Position* API for `async_ticks` ticks
+  long async_ticks = 1;
+  long timeout_filled_every = 0;     // every Nth opening deal is EXECUTED but answered with TRADE_RETCODE_TIMEOUT (lost reply)
+  long close_timeout_filled_every = 0;   // same for closing deals
+  long conn_loss_after_open_every = 0;   // after every Nth successful opening deal the connection is lost ...
+  long conn_loss_ticks = 0;              // ... for this many following ticks (0 = rest of the current tick only)
+  datetime algo_off_at = 0, algo_on_at = 0;   // Algo Trading button switched off between these server times
+  bool res_price_zero = false;       // server answers DONE with price=0 / deal=0 (execution reported later)
+  bool queued_tick = false;          // a tick that arrived during an OrderSend is processed at once, before the terminal's lists are up to date
+  double slip_points = 0;            // every market deal is filled this many points worse than the quote
+  bool netting_ignore_position = false;  // netting server that ignores req.position (a close of a vanished position opens a reverse one)
+  // --- fault injection: clock of the live mode (TimeTradeServer / TimeGMT are computed by the terminal from the PC clock)
+  int live_rule = 0;                 // daylight saving rule of the simulated broker clock: 0 = US, 1 = EU, 2 = none
+  int clock_glitch = 0;              // 1 = TimeTradeServer() == TimeGMT() until connected (+ `glitch_ticks` ticks), 2 = TimeTradeServer() one hour ahead
+  long glitch_ticks = 0;
+  long stale_first = 0;              // the first tick handled is this many seconds old
+  long pc_skew = 0;                  // PC clock ahead by this many seconds (time zone right)
+  long pc_tz = 0;                    // PC UTC wrong by this many hours (wrong time zone, wall clock set by hand)
+  // --- tester fidelity
+  bool open_prices_only = false;     // "Open prices only" on M5: no M1 series, OnTick at M5 bar opens only
+  bool timer_in_gaps = false;        // OnTimer also fires while no quote arrives (as in a real terminal)
 };
 
 struct Emu {
@@ -278,6 +305,9 @@ struct Emu {
   std::vector<EmuInd> inds;
   MqlTick tick{}; datetime prev_tick_time = 0; bool tick_is_bar_open = false;
   bool started = false; bool stopped = false;
+  bool connected = true;             // --init-disconnected: false while OnInit runs, true from the first quote handled
+  long ontick_no = 0;                // number of the tick being handled by the EA (1 = first)
+  datetime clock_now = 0;            // --timer-in-gaps: time of the timer event being handled between two quotes (0 = none)
   double balance = 0;
   std::vector<EmuPos> pos; std::vector<EmuDeal> deals; std::vector<EmuTradeRec> trades;
   std::vector<size_t> hist_sel; long selected_pos = -1;
@@ -288,6 +318,9 @@ struct Emu {
   std::mt19937 rng{12345};
   std::vector<EmuNews> news;
   std::vector<EmuAux> aux;
+  long tick_no = 0; std::map<ulong, long> visible_at; long open_count = 0;
+  std::vector<EmuPos> ghosts; std::map<ulong, long> ghost_until;
+  long close_count = 0; long conn_lost_until = -1; std::map<ulong, long> ghost_pos_until;
   EmuAux* find_aux(const std::string& s) { for (auto& a : aux) if (a.sym == s) return &a; return nullptr; }
   datetime last_day = 0;
   // statistics
@@ -437,7 +470,6 @@ bool TimeToStruct(datetime t, MqlDateTime& s);
 datetime StructToTime(MqlDateTime& s);
 string TimeToString(datetime t, int mode = TIME_DATE | TIME_MINUTES);
 inline datetime TimeCurrent() { return E.tick.time; }
-inline datetime TimeTradeServer() { return E.tick.time; }
 // US daylight saving time by date (2nd Sunday of March -> 1st Sunday of November), the rule of the data files' clock
 inline bool emu_us_dst(datetime t) {
   MqlDateTime d; TimeToStruct(t, d);
@@ -447,13 +479,33 @@ inline bool emu_us_dst(datetime t) {
   int first_sunday = 1 + (7 - first_dow) % 7;
   return d.mon == 3 ? d.day >= first_sunday + 7 : d.day < first_sunday;
 }
-inline datetime TimeGMT() {
-  if (E.cfg.tester) return E.tick.time;  // like MT5's tester
-  long off = E.cfg.gmt_offset_live * 3600L;
-  if (E.cfg.live_dst && emu_us_dst(E.tick.time)) off += 3600;   // simulated broker clock: GMT+2, GMT+3 during US DST
-  return E.tick.time - off;
+// EU daylight saving time by date (last Sunday of March -> last Sunday of October)
+inline bool emu_eu_dst(datetime t) {
+  MqlDateTime d; TimeToStruct(t, d);
+  if (d.mon < 3 || d.mon > 10) return false;
+  if (d.mon > 3 && d.mon < 10) return true;
+  int dow_31 = ((d.day_of_week + (31 - d.day)) % 7 + 7) % 7;      // weekday of the 31st (March and October have 31 days)
+  int last_sunday = 31 - dow_31;
+  return d.mon == 3 ? d.day >= last_sunday : d.day < last_sunday;
 }
-inline datetime TimeLocal() { return TimeGMT(); }
+// true server time "now": the quote being handled, or the timer event fired between two quotes
+inline datetime emu_now() { return E.clock_now > 0 ? E.clock_now : E.tick.time; }
+inline datetime TimeGMT() {
+  if (E.cfg.tester) return emu_now();    // like MT5's tester
+  long off = E.cfg.gmt_offset_live * 3600L;   // simulated broker clock: GMT+2 by default, +1 h during its daylight saving time
+  if (E.cfg.live_rule == 0 && E.cfg.live_dst && emu_us_dst(emu_now())) off += 3600;
+  if (E.cfg.live_rule == 1 && emu_eu_dst(emu_now())) off += 3600;
+  return emu_now() - off + E.cfg.pc_skew + E.cfg.pc_tz * 3600L + (E.ontick_no == 1 ? E.cfg.stale_first : 0);
+}
+// computed by the terminal from the PC clock: carries the PC clock error, not a PC time-zone error
+inline datetime TimeTradeServer() {
+  if (E.cfg.tester) return emu_now();
+  if (E.cfg.clock_glitch == 1 && (!E.connected || E.ontick_no <= E.cfg.glitch_ticks)) return TimeGMT();
+  if (E.cfg.clock_glitch == 2) return emu_now() + 3600 + E.cfg.pc_skew;
+  return emu_now() + E.cfg.pc_skew + (E.ontick_no == 1 ? E.cfg.stale_first : 0);
+}
+// PC wall clock: Paris winter time (GMT+1); a wrong Windows time zone (pc_tz) leaves the wall clock right
+inline datetime TimeLocal() { return E.cfg.tester ? emu_now() : TimeGMT() - E.cfg.pc_tz * 3600L + 3600; }
 inline uint GetTickCount() { return (uint)((ulong)E.tick.time * 1000UL); }
 inline ulong GetMicrosecondCount() { return (ulong)E.tick.time * 1000000UL; }
 inline void Sleep(int) {}
@@ -538,6 +590,7 @@ datetime GlobalVariableSet(const string& name, double value);
 bool GlobalVariableDel(const string& name);
 int GlobalVariablesTotal();
 string GlobalVariableName(int index);
+void GlobalVariablesFlush();
 
 // ------------------------------------------------------------------ calendar
 bool CalendarValueHistory(MqlArray<MqlCalendarValue>& values, datetime from, datetime to = 0,

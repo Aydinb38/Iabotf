@@ -234,7 +234,7 @@ string AccountInfoString(ENUM_ACCOUNT_INFO_STRING p) {
 }
 int TerminalInfoInteger(ENUM_TERMINAL_INFO_INTEGER p) {
   if (p == TERMINAL_TRADE_ALLOWED) return E.cfg.algo_allowed ? 1 : 0;
-  if (p == TERMINAL_CONNECTED) return 1;
+  if (p == TERMINAL_CONNECTED) return (E.cfg.tester || E.connected) ? 1 : 0;
   return 0;
 }
 int MQLInfoInteger(ENUM_MQL_INFO_INTEGER p) {
@@ -268,6 +268,7 @@ EmuSeries& Emu::ser(int tf) {
   return series.back();
 }
 void Emu::on_tick_price(datetime t, double bid, bool bar_open) {
+  tick_no++;
   prev_tick_time = tick.time;
   tick.time = t; tick.bid = bid; tick.ask = NormalizeDouble(bid + cfg.spread_points * point, cfg.digits);
   tick.last = 0; tick.volume = 1; tick.time_msc = t * 1000; tick_is_bar_open = bar_open;
@@ -279,11 +280,15 @@ void Emu::on_tick_price(datetime t, double bid, bool bar_open) {
   }
 }
 static EmuSeries& S(const string& sym, ENUM_TIMEFRAMES tf) { check_symbol(sym); return E.ser(tf); }
+// "Open prices only" on M5: timeframes below the tested one cannot be read
+static bool emu_tf_denied(ENUM_TIMEFRAMES tf) { return E.cfg.open_prices_only && tf == PERIOD_M1; }
 int Bars(const string& sym, ENUM_TIMEFRAMES tf) {
+  if (emu_tf_denied(tf)) { E.last_error = 4401; return 0; }
   if (EmuAux* a = E.find_aux(sym.s)) return (int)aux_count(*a, tf);
   return (int)S(sym, tf).bars.size();
 }
 static const EmuBar* bar_at(const string& sym, ENUM_TIMEFRAMES tf, int shift) {
+  if (emu_tf_denied(tf)) { E.last_error = 4401; return nullptr; }
   if (EmuAux* a = E.find_aux(sym.s)) return aux_bar(*a, tf, shift);
   auto& s = S(sym, tf); long n = (long)s.bars.size();
   if (shift < 0 || shift >= n) return nullptr;
@@ -295,6 +300,7 @@ double iHigh(const string& sym, ENUM_TIMEFRAMES tf, int shift) { auto b = bar_at
 double iLow(const string& sym, ENUM_TIMEFRAMES tf, int shift) { auto b = bar_at(sym, tf, shift); return b ? b->l : 0; }
 double iClose(const string& sym, ENUM_TIMEFRAMES tf, int shift) { auto b = bar_at(sym, tf, shift); return b ? b->c : 0; }
 int iBarShift(const string& sym, ENUM_TIMEFRAMES tf, datetime time, bool exact) {
+  if (emu_tf_denied(tf)) { E.last_error = 4401; return -1; }
   long n = Bars(sym, tf); if (n <= 0) return -1;
   long lo = 0, hi = n;  // first shift whose bar starts at or before `time` (shift 0 = newest)
   while (lo < hi) { long mid = (lo + hi) / 2; const EmuBar* b = bar_at(sym, tf, (int)mid); if (b && b->t > time) lo = mid + 1; else hi = mid; }
@@ -493,6 +499,7 @@ static ulong add_deal(int type, int entry, const EmuPos& p, double vol, double p
   d.type = type; d.entry = entry; d.magic = p.magic; d.position_id = p.identifier; d.volume = vol; d.price = price;
   d.profit = profit; d.commission = comm; d.swap = swap; d.fee = 0; d.sl = p.sl; d.tp = p.tp; d.reason = reason; d.comment = comment;
   E.deals.push_back(d);
+  if (E.cfg.res_price_zero) E.ghost_until[d.ticket] = E.tick_no + 1;   // deal reaches the terminal history at the next tick
   return d.ticket;
 }
 static std::map<ulong, double> g_realized;  // position -> realized net result so far
@@ -559,12 +566,23 @@ static bool open_new(MqlTradeRequest& req, MqlTradeResult& res, int ptype, doubl
   res.retcode = TRADE_RETCODE_DONE; res.deal = d; res.order = p.ticket; res.volume = vol; res.price = px;
   res.bid = E.tick.bid; res.ask = E.tick.ask; res.comment = string("Request executed");
   E.log_event("open");
+  if (E.cfg.async_pos) E.visible_at[p.ticket] = E.tick_no + E.cfg.async_ticks;
+  if (E.cfg.res_price_zero) { res.price = 0; res.deal = 0; }
+  E.open_count++;
+  if (E.cfg.conn_loss_after_open_every > 0 && E.open_count % E.cfg.conn_loss_after_open_every == 0) { E.conn_lost_until = E.tick_no + E.cfg.conn_loss_ticks; E.log_event("conn_lost_after_open"); }
+  if (E.cfg.timeout_filled_every > 0 && E.open_count % E.cfg.timeout_filled_every == 0) {
+    res = MqlTradeResult(); res.retcode = TRADE_RETCODE_TIMEOUT; res.comment = string("Request canceled by timeout");
+    E.n_rejected++; E.last_error = 4756; E.log_event("timeout_but_filled");
+    return false;
+  }
   return true;
 }
+static bool rest_zero(double a, double b) { return a - b <= 1e-9; }
 static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only) {
   res = MqlTradeResult();
   if (req.symbol.s != E.cfg.symbol) return fail(res, TRADE_RETCODE_INVALID, "Invalid symbol");
   if (!E.cfg.algo_allowed) return fail(res, TRADE_RETCODE_CLIENT_DISABLES_AT, "AutoTrading disabled");
+  if (!check_only && E.conn_lost_until >= E.tick_no) return fail(res, TRADE_RETCODE_CONNECTION, "No connection");
   if (req.action == TRADE_ACTION_DEAL) {
     if (req.type != ORDER_TYPE_BUY && req.type != ORDER_TYPE_SELL) return fail(res, TRADE_RETCODE_INVALID, "Invalid type");
     if (!vol_ok(req.volume)) return fail(res, TRADE_RETCODE_INVALID_VOLUME, "Invalid volume");
@@ -574,12 +592,12 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
       std::uniform_real_distribution<double> u(0, 1);
       if (u(E.rng) < E.cfg.requote_prob) return fail(res, TRADE_RETCODE_REQUOTE, "Requote");
     }
-    double px = req.type == ORDER_TYPE_BUY ? E.tick.ask : E.tick.bid;
+    double px = req.type == ORDER_TYPE_BUY ? E.tick.ask + E.cfg.slip_points * E.point : E.tick.bid - E.cfg.slip_points * E.point;
     int dir = req.type == ORDER_TYPE_BUY ? 0 : 1;
     long idx = -1;
     if (req.position != 0) {
       idx = find_pos(req.position);
-      if (idx < 0) return fail(res, TRADE_RETCODE_POSITION_CLOSED, "Position not found");
+      if (idx < 0 && !(E.cfg.netting_ignore_position && !E.cfg.hedging)) return fail(res, TRADE_RETCODE_POSITION_CLOSED, "Position not found");
     } else if (!E.cfg.hedging) {
       for (size_t i = 0; i < E.pos.size(); i++) idx = (long)i;
     }
@@ -597,8 +615,17 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
       if (req.volume > p.volume + 1e-9 && E.cfg.hedging) return fail(res, TRADE_RETCODE_INVALID_VOLUME, "Close volume exceeds position");
       if (check_only) return true;
       double rest = req.volume - cv;
-      E.close_volume((size_t)idx, cv, px, DEAL_REASON_EXPERT, req.comment);
+      { EmuPos snap = E.pos[(size_t)idx]; bool full = cv >= snap.volume - 1e-9;
+        E.close_volume((size_t)idx, cv, px, DEAL_REASON_EXPERT, req.comment);
+        if (E.cfg.async_close && full) { E.ghosts.push_back(snap); E.ghost_pos_until[snap.ticket] = E.tick_no + E.cfg.async_ticks; } }
+      E.close_count++;
+      if (E.cfg.close_timeout_filled_every > 0 && E.close_count % E.cfg.close_timeout_filled_every == 0 && rest_zero(req.volume, cv)) {
+        res = MqlTradeResult(); res.retcode = TRADE_RETCODE_TIMEOUT; res.comment = string("Request canceled by timeout");
+        E.n_rejected++; E.last_error = 4756; E.log_event("close_timeout_but_filled");
+        return false;
+      }
       res.retcode = TRADE_RETCODE_DONE; res.deal = E.deals.back().ticket; res.order = res.deal; res.volume = cv; res.price = px;
+      if (E.cfg.res_price_zero) { res.price = 0; res.deal = 0; }
       res.bid = E.tick.bid; res.ask = E.tick.ask;
       if (rest > 1e-9) return open_new(req, res, dir, NormalizeDouble(rest, 8), px, false);
       return true;
@@ -647,14 +674,36 @@ bool OrderCalcProfit(ENUM_ORDER_TYPE type, const string& sym, double vol, double
 bool OrderCalcMargin(ENUM_ORDER_TYPE, const string& sym, double vol, double price, double& margin) {
   check_symbol(sym); margin = vol * E.cfg.contract * E.margin_rate(price) / E.cfg.leverage; return true;
 }
-int PositionsTotal() { return (int)E.pos.size(); }
+static bool pos_visible(const EmuPos& p) {
+  if (!E.cfg.async_pos) return true;
+  auto it = E.visible_at.find(p.ticket);
+  return it == E.visible_at.end() || E.tick_no >= it->second;
+}
+static void purge_ghosts() {
+  for (long i = (long)E.ghosts.size() - 1; i >= 0; i--) {
+    auto it = E.ghost_pos_until.find(E.ghosts[(size_t)i].ticket);
+    if (it == E.ghost_pos_until.end() || E.tick_no >= it->second) E.ghosts.erase(E.ghosts.begin() + i);
+  }
+}
+static const EmuPos* nth_visible(int index) {
+  purge_ghosts();
+  int k = 0;
+  for (auto& p : E.pos) if (pos_visible(p)) { if (k == index) return &p; k++; }
+  for (auto& p : E.ghosts) { if (k == index) return &p; k++; }
+  return nullptr;
+}
+int PositionsTotal() { purge_ghosts(); int n = 0; for (auto& p : E.pos) if (pos_visible(p)) n++; return n + (int)E.ghosts.size(); }
 ulong PositionGetTicket(int index) {
-  if (index < 0 || index >= (int)E.pos.size()) { E.selected_pos = -1; return 0; }
-  E.selected_pos = (long)E.pos[(size_t)index].ticket; return E.pos[(size_t)index].ticket;
+  const EmuPos* p = nth_visible(index);
+  if (!p) { E.selected_pos = -1; return 0; }
+  E.selected_pos = (long)p->ticket; return p->ticket;
 }
 bool PositionSelectByTicket(ulong t) {
-  if (find_pos(t) < 0) { E.selected_pos = -1; return false; }
-  E.selected_pos = (long)t; return true;
+  purge_ghosts();
+  long i = find_pos(t);
+  if (i >= 0 && pos_visible(E.pos[(size_t)i])) { E.selected_pos = (long)t; return true; }
+  for (auto& g : E.ghosts) if (g.ticket == t) { E.selected_pos = (long)t; return true; }
+  E.selected_pos = -1; return false;
 }
 bool PositionSelect(const string& sym) {
   for (auto& p : E.pos) if (sym.s == E.cfg.symbol) { E.selected_pos = (long)p.ticket; return true; }
@@ -662,8 +711,10 @@ bool PositionSelect(const string& sym) {
 }
 static const EmuPos* sel_pos() {
   long i = E.selected_pos < 0 ? -1 : find_pos((ulong)E.selected_pos);
-  if (i < 0) { E.last_error = 4753; return nullptr; }
-  return &E.pos[(size_t)i];
+  if (i >= 0) return &E.pos[(size_t)i];
+  purge_ghosts();
+  if (E.selected_pos >= 0) for (auto& g : E.ghosts) if ((long)g.ticket == E.selected_pos) return &g;
+  E.last_error = 4753; return nullptr;
 }
 double PositionGetDouble(ENUM_POSITION_PROPERTY_DOUBLE p) {
   const EmuPos* x = sel_pos(); if (!x) return 0;
@@ -691,12 +742,18 @@ string PositionGetString(ENUM_POSITION_PROPERTY_STRING p) {
 }
 bool HistorySelect(datetime from, datetime to) {
   E.hist_sel.clear();
-  for (size_t i = 0; i < E.deals.size(); i++) if (E.deals[i].time >= from && E.deals[i].time <= to) E.hist_sel.push_back(i);
+  for (size_t i = 0; i < E.deals.size(); i++) if (E.deals[i].time >= from && E.deals[i].time <= to) {
+    auto it = E.ghost_until.find(E.deals[i].ticket); if (it != E.ghost_until.end() && E.tick_no < it->second) continue;
+    E.hist_sel.push_back(i);
+  }
   return true;
 }
 bool HistorySelectByPosition(long position_id) {
   E.hist_sel.clear();
-  for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) E.hist_sel.push_back(i);
+  for (size_t i = 0; i < E.deals.size(); i++) if ((long)E.deals[i].position_id == position_id) {
+    auto it = E.ghost_until.find(E.deals[i].ticket); if (it != E.ghost_until.end() && E.tick_no < it->second) continue;
+    E.hist_sel.push_back(i);
+  }
   return true;
 }
 int HistoryDealsTotal() { return (int)E.hist_sel.size(); }
@@ -728,7 +785,7 @@ long HistoryDealGetInteger(ulong t, ENUM_DEAL_PROPERTY_INTEGER p) {
 }
 string HistoryDealGetString(ulong t, ENUM_DEAL_PROPERTY_STRING p) {
   const EmuDeal* d = deal_by(t); if (!d) return string();
-  if (p == DEAL_SYMBOL) return string(E.cfg.symbol);
+  if (p == DEAL_SYMBOL) return d->type == DEAL_TYPE_BALANCE ? string() : string(E.cfg.symbol);
   if (p == DEAL_COMMENT) return d->comment;
   return string();
 }
@@ -742,6 +799,7 @@ datetime GlobalVariableSet(const string& n, double v) {
 }
 bool GlobalVariableDel(const string& n) { return E.gv.erase(n.s) > 0; }
 int GlobalVariablesTotal() { return (int)E.gv.size(); }
+void GlobalVariablesFlush() { E.log_event("gv_flush"); }
 string GlobalVariableName(int index) {
   if (index < 0 || index >= (int)E.gv.size()) return string();
   auto it = E.gv.begin(); std::advance(it, index); return string(it->first);

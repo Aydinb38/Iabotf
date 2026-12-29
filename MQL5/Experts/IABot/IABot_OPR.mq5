@@ -39,6 +39,8 @@
 #define NY_OPEN_MIN   570      // 09h30 : ouverture (15h30 à Paris)
 #define NY_CLOSE_MIN  960      // 16h00 : clôture
 #define NY_EARLY_MIN  780      // 13h00 : clôture des demi-séances
+#define FLOW_SETTLE_SEC 30     // délai laissé à l'historique du compte pour montrer un dépôt ou un retrait
+#define CLOCK_TOL_SEC 1200     // écart toléré entre une mesure d'horloge et l'heure entière la plus proche
 #define VOL_DAYS      14       // rendements journaliers utilisés pour la volatilité
 
 //+------------------------------------------------------------------+
@@ -99,11 +101,11 @@ input group "=== Stratégie OPR ==="
 input ENUM_OPR_MODE       InpMode               = OPR_MODE_DYNAMIC;    // Méthode
 input int                 InpLookbackDays       = 14;                  // OPR dynamique : nombre de séances apprises
 input double              InpBandMult           = 1.0;                 // OPR dynamique : largeur de la zone (x mouvement moyen)
-input bool                InpUseGap             = true;                // OPR dynamique : zone ancrée sur l'ouverture et la clôture de la veille
+input bool                InpUseGap             = true;                // OPR dynamique : ancrage ouverture + clôture de la veille
 input int                 InpRangeMinutes       = 15;                  // OPR classique : durée du range d'ouverture (minutes)
-input int                 InpFirstDecisionMin   = 30;                  // Première décision : minutes après l'ouverture (30 = 16h00 Paris)
+input int                 InpFirstDecisionMin   = 30;                  // Première décision : min après l'ouverture (30 = 16h00 Paris)
 input int                 InpStepMin            = 30;                  // Minutes entre deux décisions
-input int                 InpNoEntryLastMin     = 0;                   // Pas de nouvelle entrée dans les X dernières minutes (0 = sans limite)
+input int                 InpNoEntryLastMin     = 0;                   // Pas d'entrée dans les X dernières minutes (0 = sans limite)
 input int                 InpFlatBeforeCloseMin = 5;                   // Tout fermer X minutes avant la clôture de Wall Street
 input ENUM_OPR_EXIT       InpExitMode           = OPR_EXIT_BOTH;       // Sortie suiveuse (vérifiée à chaque décision)
 input bool                InpEntryNeedsAvg      = true;                // Entrée : prix du bon côté du prix moyen de séance
@@ -116,16 +118,16 @@ input ENUM_RISK_MODE      InpRiskMode           = RISK_PCT_BALANCE;    // Capita
 input ENUM_RISK_PROFILE   InpRiskProfile        = RISK_PROFILE_BALANCED; // Profil de risque
 input double              InpVolTargetPct       = 0.0;                 // Volatilité journalière visée en % (0 = selon le profil)
 input double              InpMaxLeverage        = 0.0;                 // Exposition max en multiple du capital (0 = selon le profil)
-input double              InpStopVolMult        = 1.0;                 // Stop de protection = x volatilité journalière (0 = aucun, déconseillé)
+input double              InpStopVolMult        = 1.0;                 // Stop = x volatilité journalière (0 = aucun, déconseillé)
 input double              InpFixedLot           = 0.10;                // Lot fixe (mode lot fixe)
 input double              InpMaxLot             = 500.0;               // Lot maximum
 input double              InpMaxDailyLossPct    = -1.0;                // Perte journalière max en % (-1 = selon le profil, 0 = off)
 input bool                InpCloseOnDailyLoss   = true;                // Fermer la position si la perte journalière est atteinte
-input double              InpMaxDrawdownPct     = -1.0;                // Drawdown max depuis le sommet en % (-1 = selon le profil, 0 = off)
+input double              InpMaxDrawdownPct     = -1.0;                // Drawdown max depuis le sommet en % (-1 = profil, 0 = off)
 input bool                InpCloseOnMaxDD       = true;                // Fermer la position si le drawdown max est atteint
-input bool                InpResetProtection    = false;               // Réarmer le robot après un arrêt drawdown
+input bool                InpResetProtection    = false;               // Réarmer après un arrêt drawdown (puis remettre sur false)
 input double              InpMaxSpreadPct       = 0.05;                // Spread max à l'entrée en % du prix (0 = off)
-input double              InpMaxSlippagePct     = 0.03;                // Glissement max accepté en % du prix
+input double              InpMaxSlippagePct     = 0.03;                // Glissement max en % du prix (exécution instantanée seulement)
 
 input group "=== Horaires ==="
 input bool                InpAutoGMT            = true;                // Détecter le décalage GMT du serveur (compte réel ou démo)
@@ -151,6 +153,13 @@ bool     g_offsetKnown     = false;   // décalage mesuré sur le serveur (hors 
 datetime g_clockServerDay  = 0;       // jour serveur pour lequel le décalage New York est calculé
 int      g_nyShiftSec      = -25200;  // heure de New York = heure serveur + ce décalage
 datetime g_extraHolidays[];           // jours fermés ajoutés par l'utilisateur (minuit)
+datetime g_clockWarnDay    = 0;       // jour serveur du dernier avertissement d'horloge (une ligne par jour)
+bool     g_clockDoubt      = false;   // décalage GMT du serveur non confirmé par les cotations : aucune nouvelle entrée
+int      g_clockBadTicks   = 0;       // cotations successives sans confirmation du décalage GMT
+datetime g_clockBadSince   = 0;       // heure de la première de ces cotations
+int      g_knownWinterSec  = 0;       // dernier décalage d'hiver confirmé
+bool     g_clockLogged     = false;   // testeur : l'horloge utilisée a été écrite dans le journal
+datetime g_prevTick        = 0;       // heure de la cotation précédente
 
 // séance du jour (heure de New York)
 datetime g_nyDay           = 0;       // jour en cours (minuit, horloge de New York)
@@ -160,6 +169,7 @@ datetime g_openServer      = 0;       // heure serveur de l'ouverture de Wall St
 bool     g_sessionReady    = false;   // niveaux du jour calculés
 bool     g_sessionInvalid  = false;   // séance inexploitable : aucune décision aujourd'hui
 datetime g_lastPrepareTry  = 0;
+datetime g_notReadyLogDay  = 0;       // jour pour lequel la raison des niveaux indisponibles a été journalisée
 int      g_histCount       = 0;       // séances précédentes trouvées dans l'historique
 double   g_sessOpen        = 0.0;     // cours d'ouverture de la séance
 double   g_prevClose       = 0.0;     // clôture de la séance précédente
@@ -191,16 +201,29 @@ int      g_fillCount       = 0;       // exécutions mesurées (entrées et sort
 double   g_fillSpreadBp    = 0.0;     // somme des écarts achat-vente constatés à l'exécution (points de base)
 double   g_fillSlipBp      = 0.0;     // somme des glissements (prix obtenu moins bon que le prix demandé = positif)
 datetime g_lastCloseTry    = 0;
+datetime g_lastStopTry     = 0;       // dernière tentative de pose d'un stop manquant
+datetime g_lastCloseAlert  = 0;       // dernière alerte « fermeture impossible »
+datetime g_closeFailSince  = 0;       // début d'une série d'échecs de fermeture (0 = aucun)
+datetime g_openAlertDay    = 0;       // jour pour lequel l'alerte de position encore ouverte après la fermeture est partie
+bool     g_dupWarned       = false;   // plusieurs positions du robot à la fois : avertissement déjà donné
 
 // compte
 datetime g_dayStart        = 0;       // journée en cours des limites journalières (minuit, horloge de New York)
 datetime g_dayStartServer  = 0;       // la même, en heure du serveur
-double   g_dayStartBalance = 0.0;
+double   g_dayStartBalance = 0.0;     // fonds (solde + crédit) au début de la journée
 bool     g_dailyHalt       = false;
 bool     g_ddHalt          = false;
 double   g_peakEquity      = 0.0;
 double   g_peakSaved       = 0.0;
 bool     g_peakReady       = false;
+long     g_dayBalMsc       = 0;       // instant (ms) du relevé du solde de début de journée
+long     g_peakMsc         = 0;       // instant (ms) du sommet d'equity mémorisé
+long     g_lastFlowMsc     = 0;       // dernière opération de solde (dépôt, retrait) vue dans l'historique
+double   g_flowBalance     = -1.0;    // fonds (solde + crédit) lors de la dernière lecture des dépôts et retraits
+datetime g_balChangeTime   = 0;       // dernière variation des fonds constatée
+bool     g_lossCheckPending = false;  // limite de perte franchie juste après une variation des fonds : contrôle différé
+double   g_dayFlow         = 0.0;     // dépôts - retraits depuis le relevé du solde de début de journée
+double   g_peakFlow        = 0.0;     // dépôts - retraits depuis le sommet d'equity
 int      g_tradesToday     = 0;
 double   g_closedPLToday   = 0.0;
 double   g_monthPL         = 0.0;
@@ -244,11 +267,14 @@ int VolumeDigits()
    double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    if(step <= 0.0)
       return 2;
-   int d = (int)MathCeil(-MathLog10(step) - 1e-9);
-   if(d < 0)
-      d = 0;
-   if(d > 8)
-      d = 8;
+   // nombre de décimales nécessaires pour écrire le pas exactement (0.25 -> 2, 0.1 -> 1, 1 -> 0)
+   int d = 0;
+   double scaled = step;
+   while(d < 8 && MathAbs(scaled - MathRound(scaled)) > 1e-7)
+     {
+      scaled *= 10.0;
+      d++;
+     }
    return d;
   }
 
@@ -413,39 +439,132 @@ string FmtMinute(const int minuteOfDay)
    return StringFormat("%02dh%02d", minuteOfDay / 60, minuteOfDay % 60);
   }
 
-// mesure le décalage GMT du serveur (compte réel ou démo) ou applique le réglage manuel (testeur)
-void UpdateWinterOffset()
+// arrondit un écart d'horloge (secondes) à l'heure entière la plus proche ; `resid` = ce qui dépasse
+int RoundToHour(const long diff, long &resid)
+  {
+   int h = (int)(MathRound((double)diff / 3600.0) * 3600.0);
+   resid = diff - h;
+   return h;
+  }
+
+// écart (secondes) entre l'heure de l'ordinateur et l'heure du serveur, arrondi au quart d'heure ; 0 dans le testeur
+int LocalMinusServerSec()
+  {
+   if(g_isTester)
+      return 0;
+   datetime loc = TimeLocal();
+   datetime srv = TimeTradeServer();
+   if(loc <= 0 || srv <= 0)
+      return 0;
+   return (int)(MathRound((double)(loc - srv) / 900.0) * 900.0);
+  }
+
+// l'heure de New York est-elle connue ? Toujours dans le testeur ou en réglage manuel ; sur un compte, dès que le
+// décalage GMT du serveur a été confirmé une fois par une cotation
+bool ClockTrusted()
+  {
+   return (g_isTester || !InpAutoGMT || g_offsetKnown);
+  }
+
+// Mesure le décalage GMT du serveur (compte réel ou démo) ou applique le réglage manuel (testeur).
+// tickTime = heure serveur de la cotation en cours de traitement (OnTick) ; 0 = pas de cotation (OnInit) : la mesure
+// est alors provisoire. Renvoie true quand le décalage est confirmé pour ce jour serveur ; false = nouvelle mesure à la
+// cotation suivante, et aucune nouvelle entrée d'ici là.
+// Deux lectures sont comparées : l'heure serveur estimée par le terminal (TimeTradeServer, calculée à partir de
+// l'horloge de l'ordinateur) et l'heure de la cotation, donnée par le serveur lui-même. Elles doivent tomber sur la
+// même heure entière, à 20 minutes près (les serveurs des courtiers sont réglés sur des heures entières) : une horloge
+// d'ordinateur en avance ou en retard de quelques minutes est donc sans effet.
+bool UpdateWinterOffset(const datetime tickTime)
   {
    if(g_isTester || !InpAutoGMT)
      {
       g_winterOffsetSec = InpServerGMTWinter * 3600;
-      return;
+      g_clockDoubt = false;
+      return true;
      }
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED))
+      return false;                    // pas de connexion : l'heure serveur estimée n'est pas fiable
    datetime srv = TimeTradeServer();
    datetime gmt = TimeGMT();
    if(srv <= 0 || gmt <= 0)
-      return;
-   long diff = (long)(srv - gmt);
-   int measured = (int)(MathRound((double)diff / 1800.0) * 1800.0);
-   if(measured < -43200 || measured > 50400)
-      return;                          // horloge incohérente : on garde le réglage précédent
+      return false;
+   long residT = 0;
+   int measured = RoundToHour((long)(srv - gmt), residT);
+   bool cleanT = (residT >= -CLOCK_TOL_SEC && residT <= CLOCK_TOL_SEC && measured >= -43200 && measured <= 50400);
    int winter = measured - (ServerDST(srv) ? 3600 : 0);
-   if(!g_offsetKnown || winter != g_winterOffsetSec)
-      PrintFormat("IABot: serveur du courtier à GMT%+.1f h actuellement (GMT%+.1f h en hiver)",
-                  (double)measured / 3600.0, (double)winter / 3600.0);
+   if(tickTime <= 0)
+     {
+      // OnInit : aucune cotation pour confirmer. Mesure provisoire, qui ne sert qu'à l'affichage
+      if(cleanT && !g_offsetKnown)
+         g_winterOffsetSec = winter;
+      return false;
+     }
+   long residQ = 0;
+   int byTick = RoundToHour((long)(tickTime - gmt), residQ);
+   bool cleanQ = (residQ >= -CLOCK_TOL_SEC && residQ <= CLOCK_TOL_SEC);
+   if(!cleanT || !cleanQ || byTick != measured)
+     {
+      // pas de confirmation : le décalage déjà confirmé reste en vigueur, aucune nouvelle entrée en attendant
+      g_clockDoubt = true;
+      if(g_clockBadTicks == 0)
+         g_clockBadSince = tickTime;
+      g_clockBadTicks++;
+      if(cleanT && !g_offsetKnown)
+         g_winterOffsetSec = winter;
+      // un désaccord passager est banal (dernière cotation connue reçue à la connexion, terminal pas encore synchronisé) :
+      // on ne prévient que s'il dure plus d'une minute, une fois par jour
+      if(g_clockBadTicks >= 3 && tickTime - g_clockBadSince >= 60 && g_clockWarnDay != DayStart(tickTime))
+        {
+         g_clockWarnDay = DayStart(tickTime);
+         string m = StringFormat("IABot: ATTENTION - heure du serveur non confirmée : écart avec l'heure GMT de l'ordinateur de %+d min d'après le terminal, de %+d min d'après les cotations (attendu : le même nombre entier d'heures)",
+                                 (int)((srv - gmt) / 60), (int)((tickTime - gmt) / 60));
+         Print(m);
+         Print("IABot: aucune nouvelle entrée tant que l'heure n'est pas confirmée. Vérifiez l'heure et le fuseau horaire de l'ordinateur ; si l'écart persiste, désactivez 'Détecter le décalage GMT du serveur' et réglez le décalage à la main");
+         Alert(m);
+        }
+      return false;
+     }
+   if(g_offsetKnown && winter != g_knownWinterSec)
+     {
+      string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
+                              winter / 3600, g_knownWinterSec / 3600);
+      m += " : le serveur change d'heure à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas";
+      m += " (corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage), ou l'horloge de l'ordinateur a été modifiée";
+      Print(m);
+      Alert(m);
+     }
+   if(!g_offsetKnown || winter != g_knownWinterSec)
+      PrintFormat("IABot: serveur du courtier à GMT%+d h actuellement (GMT%+d h en hiver)", measured / 3600, winter / 3600);
+   if(!g_offsetKnown && winter != InpServerGMTWinter * 3600)
+     {
+      PrintFormat("IABot: info - décalage mesuré (GMT%+d h en hiver) différent du réglage 'Décalage GMT du serveur en hiver' (GMT%+d h)",
+                  winter / 3600, InpServerGMTWinter);
+      Print("IABot: info - le testeur de stratégie ne peut pas mesurer l'heure : il utilise ce réglage et la règle d'heure d'été. Reportez-y les valeurs de votre courtier avant un backtest");
+     }
    g_winterOffsetSec = winter;
+   g_knownWinterSec = winter;
    g_offsetKnown = true;
+   g_clockDoubt = false;
+   g_clockBadTicks = 0;
+   return true;
   }
 
-// décalage New York - serveur, recalculé une fois par jour serveur
-void RefreshClock(const datetime now)
+// Décalage New York - serveur, recalculé une fois par jour serveur. freshTick = `now` est l'heure de la cotation en
+// cours de traitement (OnTick) : seule occasion de confirmer le décalage GMT du serveur.
+void RefreshClock(const datetime now, const bool freshTick)
   {
    datetime sd = DayStart(now);
    if(sd == g_clockServerDay)
       return;
-   g_clockServerDay = sd;
-   UpdateWinterOffset();
+   int oldShift = g_nyShiftSec;
+   if(UpdateWinterOffset(freshTick ? now : (datetime)0))
+      g_clockServerDay = sd;           // décalage établi pour ce jour serveur ; sinon nouvelle mesure à la cotation suivante
    g_nyShiftSec = (int)(ServerToNY(now) - now);
+   if(g_nyShiftSec != oldShift && g_nyDay != 0)
+     {
+      g_nyDay = 0;                     // l'heure de New York a changé : la séance du jour est recalculée
+      g_dayStart = 0;
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -578,6 +697,16 @@ void LoadExtraHolidays()
       ArrayResize(g_extraHolidays, sz + 1);
       g_extraHolidays[sz] = MakeDate(y, mo, d);
      }
+   // la saisie d'un paramètre texte est limitée par MetaTrader (une vingtaine de dates) : ce que le robot a
+   // réellement lu est écrit dans le journal
+   int nb = ArraySize(g_extraHolidays);
+   if(nb > 0)
+     {
+      string liste = "";
+      for(int k = 0; k < nb; k++)
+         liste += (k > 0 ? " " : "") + TimeToString(g_extraHolidays[k], TIME_DATE);
+      PrintFormat("IABot: %d jour(s) fermé(s) supplémentaire(s) pris en compte : %s", nb, liste);
+     }
   }
 
 //+------------------------------------------------------------------+
@@ -606,6 +735,15 @@ void GVDel(const string key)
    string n = GVName(key);
    if(GlobalVariableCheck(n))
       GlobalVariableDel(n);
+  }
+
+// Écrit tout de suite les variables globales sur le disque. Sans cela le terminal ne les enregistre qu'à sa fermeture
+// normale : après une coupure brutale (panne, redémarrage forcé du VPS), l'arrêt drawdown et le solde de début de
+// journée seraient oubliés.
+void GVFlush()
+  {
+   if(!g_isTester)
+      GlobalVariablesFlush();
   }
 
 //+------------------------------------------------------------------+
@@ -704,6 +842,78 @@ void ComputeTodayStats()
      }
   }
 
+// Dépôts (+) et retraits (-) : ni gain ni perte. Ils sont relus dans l'historique du compte quand les fonds varient,
+// pour être ajoutés au solde de début de journée et au sommet d'equity. Sans cela un retrait serait pris pour une
+// perte (pause ou arrêt drawdown à tort) et un dépôt masquerait les pertes du jour. Chaque référence est datée : seules
+// les opérations postérieures à sa date lui sont ajoutées.
+// fonds propres du compte hors positions ouvertes : solde + crédit accordé par le courtier
+double AccountFunds()
+  {
+   return AccountInfoDouble(ACCOUNT_BALANCE) + AccountInfoDouble(ACCOUNT_CREDIT);
+  }
+
+// opération qui n'est ni un gain ni une perte de trading : dépôt, retrait, crédit, bonus, correction du courtier
+bool IsBalanceFlow(const ENUM_DEAL_TYPE t)
+  {
+   return (t == DEAL_TYPE_BALANCE || t == DEAL_TYPE_CREDIT || t == DEAL_TYPE_CORRECTION || t == DEAL_TYPE_BONUS);
+  }
+
+void RefreshBalanceFlows(const bool force)
+  {
+   if(g_isTester)
+      return;                          // ni dépôt ni retrait pendant un backtest
+   datetime now = TimeCurrent();
+   if(now <= 0)
+      return;
+   double bal = AccountFunds();
+   if(bal != g_flowBalance)
+     {
+      if(g_flowBalance >= 0.0)
+         g_balChangeTime = now;
+      g_flowBalance = bal;
+     }
+   else
+      if(!force && now - g_balChangeTime > 4 * FLOW_SETTLE_SEC)
+         return;                       // fonds inchangés depuis un moment : rien de nouveau à lire
+   long fromMsc = g_dayBalMsc;         // la plus ancienne des deux références connues
+   if(g_peakMsc > 0 && (fromMsc <= 0 || g_peakMsc < fromMsc))
+      fromMsc = g_peakMsc;
+   // Aucune référence encore (premier démarrage) : tout l'historique est relu, pour connaître la dernière opération de
+   // solde déjà comprise dans les fonds. L'heure de la dernière cotation ne suffit pas : après un dépôt fait le week-end,
+   // elle est antérieure à ce dépôt, qui serait alors compté une seconde fois.
+   datetime from = (fromMsc > 0) ? (datetime)(fromMsc / 1000 - 60) : 0;
+   if(!HistorySelect(from, now + 604800))
+      return;
+   double dayFlow = 0.0;
+   double peakFlow = 0.0;
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total; i++)
+     {
+      ulong deal = HistoryDealGetTicket(i);
+      if(deal == 0)
+         continue;
+      if(!IsBalanceFlow((ENUM_DEAL_TYPE)HistoryDealGetInteger(deal, DEAL_TYPE)))
+         continue;
+      long msc = HistoryDealGetInteger(deal, DEAL_TIME_MSC);
+      double amount = HistoryDealGetDouble(deal, DEAL_PROFIT);
+      if(g_dayBalMsc > 0 && msc > g_dayBalMsc)
+         dayFlow += amount;
+      if(g_peakMsc > 0 && msc > g_peakMsc)
+         peakFlow += amount;
+      if(msc > g_lastFlowMsc)
+         g_lastFlowMsc = msc;
+     }
+   g_dayFlow = dayFlow;
+   g_peakFlow = peakFlow;
+  }
+
+// instant présent en millisecondes, jamais antérieur à la dernière opération de solde connue
+long FlowNowMsc()
+  {
+   long nowMsc = (long)TimeCurrent() * 1000 + 999;
+   return (g_lastFlowMsc > nowMsc) ? g_lastFlowMsc : nowMsc;
+  }
+
 // La "journée" des limites (perte max, nombre de trades) est celle de New York : une séance = un jour, quel que soit
 // le fuseau horaire du serveur du courtier.
 void UpdateDayAnchor(const datetime now)
@@ -712,19 +922,44 @@ void UpdateDayAnchor(const datetime now)
    datetime today = DayStart(ny);
    if(today == g_dayStart)
       return;
-   g_dayStart = today;
-   g_dayStartServer = now - (ny - today);
-   g_dailyHalt = false;
    double savedDay = GVGet("day", 0.0);
    double savedBal = GVGet("daybal", 0.0);
-   if((datetime)(long)savedDay == today && savedBal > 0.0)
+   bool sameDay = ((datetime)(long)savedDay == today && savedBal > 0.0);
+   double bal = AccountFunds();
+   if(!sameDay && bal <= 0.0)
+      return;                          // compte pas encore synchronisé : nouvel essai à la prochaine cotation
+   g_dayStart = today;
+   g_dayStartServer = now - (ny - today);
+   // la pause « perte journalière » survit à un redémarrage le jour même
+   g_dailyHalt = (InpMaxDailyLossPct != 0.0 && (datetime)(long)GVGet("dayhalt", 0.0) == today);
+   if(sameDay)
+     {
       g_dayStartBalance = savedBal;
+      g_dayBalMsc = (long)GVGet("dayms", 0.0);
+      if(g_dayBalMsc <= 0)
+         g_dayBalMsc = FlowNowMsc();
+     }
    else
      {
-      g_dayStartBalance = AccountInfoDouble(ACCOUNT_BALANCE);
+      RefreshBalanceFlows(true);       // la dernière opération de solde connue est déjà dans le solde relevé
+      g_dayStartBalance = bal;
+      g_dayBalMsc = FlowNowMsc();
       GVSet("day", (double)today);
       GVSet("daybal", g_dayStartBalance);
+      GVSet("dayms", (double)g_dayBalMsc);
      }
+   g_dayFlow = 0.0;
+   RefreshBalanceFlows(true);
+   // le terminal supprime une variable globale 4 semaines après son dernier accès : relecture une fois par jour
+   GVGet("halt", 0.0);
+   GVGet("peak", 0.0);
+   GVGet("peakms", 0.0);
+   GVGet("rearm", 0.0);
+   GVGet("nostop", 0.0);
+   GVGet("fills", 0.0);
+   GVGet("fillsp", 0.0);
+   GVGet("fillsl", 0.0);
+   GVFlush();
    ComputeTodayStats();
   }
 
@@ -835,7 +1070,7 @@ double LastDealPrice(const long positionId, const ENUM_DEAL_ENTRY entry)
 string RecordFill(const bool isBuy, const double asked, const double got)
   {
    MqlTick tk;
-   if(asked <= 0.0 || !SymbolInfoTick(_Symbol, tk) || tk.bid <= 0.0 || tk.ask < tk.bid)
+   if(asked <= 0.0 || got <= 0.0 || !SymbolInfoTick(_Symbol, tk) || tk.bid <= 0.0 || tk.ask < tk.bid)
       return "";
    double spreadBp = (tk.ask - tk.bid) / tk.bid * 10000.0;
    double slipBp = 0.0;
@@ -879,6 +1114,18 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
         {
          if(!g_isTester)
             Sleep(250 * (attempt + 1));
+         // réponse perdue (délai dépassé, connexion coupée) : le serveur a peut-être exécuté l'ordre. Une ouverture
+         // n'est jamais renvoyée à l'aveugle (position en double) ; une clôture seulement si la position existe encore.
+         if((rc == TRADE_RETCODE_TIMEOUT || rc == TRADE_RETCODE_CONNECTION) && req.action == TRADE_ACTION_DEAL)
+           {
+            if(req.position == 0)
+              {
+               PrintFormat("IABot: %s - réponse du serveur perdue (retcode=%u) : ordre non renvoyé pour ne pas risquer une position en double", what, rc);
+               return false;
+              }
+            if(!PositionSelectByTicket(req.position))
+               return true;
+           }
          continue;
         }
       PrintFormat("IABot: échec %s (envoyé=%s) retcode=%u (%s) erreur=%d",
@@ -959,6 +1206,21 @@ void CloseAllMine(const string why)
          continue;
       ClosePosition(ticket, why);
      }
+  }
+
+// après une fermeture demandée par une sécurité : s'il reste une position, nouvel essai à chaque tick (toutes les
+// 5 secondes) jusqu'à la clôture effective ; sinon le suivi est remis à zéro
+void AfterForcedClose()
+  {
+   if(CountMyPositions() > 0)
+     {
+      g_exitPending = true;
+      return;
+     }
+   g_hadPosition = false;
+   g_exitPending = false;
+   ComputeTodayStats();
+   ComputeMonthStats();
   }
 
 //+------------------------------------------------------------------+
@@ -1072,11 +1334,12 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, double &exposure
      }
 
    double lots = 0.0;
+   double expo = 0.0;                  // exposition visée aujourd'hui (0 en lot fixe)
    if(InpRiskMode == RISK_FIXED_LOT)
-      lots = InpFixedLot;
+      lots = MathMin(InpFixedLot, capital * EffMaxLeverage() / notional);   // jamais au-delà de l'exposition maximale
    else
      {
-      double expo = TargetExposure();
+      expo = TargetExposure();
       if(expo <= 0.0)
         {
          msg = "Volatilité journalière indisponible";
@@ -1090,13 +1353,30 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, double &exposure
 
    if(lots < vmin - 1e-9)
      {
+      // Le lot minimum du courtier dépasse la taille voulue. Il n'est accepté que s'il ne dépasse pas la taille voulue
+      // de plus de moitié (ni l'exposition maximale) : au-delà, pas de trade plutôt qu'un risque supérieur au profil.
       double expoMin = vmin * notional / capital;
-      if(InpRiskMode != RISK_FIXED_LOT && expoMin <= EffMaxLeverage())
+      double expoCap = MathMin(EffMaxLeverage(), 1.5 * expo);
+      if(InpRiskMode == RISK_FIXED_LOT && InpFixedLot < vmin - 1e-9)
+        {
+         msg = StringFormat("Lot fixe %s inférieur au lot minimum %s du courtier", DoubleToString(InpFixedLot, 2),
+                            DoubleToString(vmin, VolumeDigits()));
+         return 0.0;
+        }
+      if(InpMaxLot < vmin - 1e-9)
+        {
+         msg = StringFormat("Lot maximum %s (réglage) inférieur au lot minimum %s du courtier", DoubleToString(InpMaxLot, 2),
+                            DoubleToString(vmin, VolumeDigits()));
+         return 0.0;
+        }
+      if(InpRiskMode != RISK_FIXED_LOT && expoMin <= expoCap)
          lots = vmin;
       else
         {
-         msg = StringFormat("Lot minimum %s = exposition x%.2f (max x%.2f) : capital trop faible",
-                            DoubleToString(vmin, VolumeDigits()), expoMin, EffMaxLeverage());
+         if(InpRiskMode == RISK_FIXED_LOT)
+            expoCap = EffMaxLeverage();
+         msg = StringFormat("Lot minimum %s = exposition x%.2f (x%.2f au plus aujourd'hui) : capital trop faible, il faudrait %s",
+                            DoubleToString(vmin, VolumeDigits()), expoMin, expoCap, FmtMoney(vmin * notional / expoCap));
          return 0.0;
         }
      }
@@ -1144,6 +1424,11 @@ bool OpenPosition(const int dir, string &msg)
    if(slDist > 0.0)
      {
       sl = NormalizePrice((dir > 0) ? price - slDist : price + slDist);
+      if(sl <= 0.0)
+        {
+         msg = "Stop de protection incohérent (volatilité aberrante)";
+         return false;
+        }
       double minDist = StopsMinDistance();
       if((dir > 0 && tk.bid - sl < minDist) || (dir < 0 && sl - tk.ask < minDist))
         {
@@ -1214,7 +1499,12 @@ bool OpenPosition(const int dir, string &msg)
       FindMyPosition(ticket, posDir);
    if(ticket == 0 || !PositionSelectByTicket(ticket))
      {
-      msg = "Position ouverte mais introuvable";
+      // la position n'est pas encore visible dans le terminal : son stop est contrôlé au tick suivant (EnsureStops)
+      string cost0 = RecordFill(dir > 0, req.price, res.price);
+      PrintFormat("IABot: %s %s lot(s) @ %s  SL demandé=%s  (exposition x%.2f) - position pas encore visible dans le terminal, stop contrôlé au prochain tick%s",
+                  (dir > 0 ? "ACHAT" : "VENTE"), DoubleToString((res.volume > 0.0 ? res.volume : lots), VolumeDigits()),
+                  FmtPrice(res.price > 0.0 ? res.price : req.price), FmtPrice(sl), exposure, cost0);
+      msg = "Position ouverte";
       return true;
      }
    double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
@@ -1229,7 +1519,9 @@ bool OpenPosition(const int dir, string &msg)
         {
          Print("IABot: stop impossible à poser -> fermeture immédiate par sécurité, plus d'entrée aujourd'hui");
          ClosePosition(ticket, "stop non posé");
+         AfterForcedClose();
          g_noStopDay = g_nyDay;
+         GVSet("nostop", (double)g_nyDay);
          msg = "Stop impossible à poser";
          return false;
         }
@@ -1248,28 +1540,94 @@ bool OpenPosition(const int dir, string &msg)
    return true;
   }
 
+// Sécurité permanente : toute position du robot doit porter son stop de protection (courtier qui ne reprend pas le
+// stop de l'ordre d'ouverture, position apparue dans le terminal après la réponse du serveur, ordre exécuté malgré
+// une réponse perdue). Stop impossible à poser : fermeture, avec nouvel essai à chaque tick.
+void EnsureStops(const datetime now)
+  {
+   double slDist = StopDistance();
+   if(slDist <= 0.0)
+      return;
+   bool tried = false;
+   bool closing = false;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0 || !IsMyPosition(ticket))
+         continue;
+      if(PositionGetDouble(POSITION_SL) != 0.0)
+         continue;
+      if(!tried && now - g_lastStopTry < 5)
+         return;
+      tried = true;
+      g_lastStopTry = now;
+      bool isBuy = ((ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE) == POSITION_TYPE_BUY);
+      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+      double fixSL = NormalizePrice(isBuy ? openPrice - slDist : openPrice + slDist);
+      if(ModifyStops(ticket, fixSL, 0.0, "pose du stop"))
+         continue;
+      Print("IABot: stop impossible à poser -> fermeture immédiate par sécurité, plus d'entrée aujourd'hui");
+      g_noStopDay = g_nyDay;
+      GVSet("nostop", (double)g_nyDay);
+      ClosePosition(ticket, "stop non posé");
+      closing = true;
+     }
+   if(closing)
+      AfterForcedClose();
+  }
+
 //+------------------------------------------------------------------+
 //| Protections du capital                                            |
 //+------------------------------------------------------------------+
-// sommet d'equity mémorisé. Un sommet incohérent (le compte a baissé de plus que le drawdown max alors que le robot
-// ne tournait pas : dépôt modifié, retrait, compte démo recréé) est réinitialisé, sinon le robot s'arrêterait à tort.
+// Sommet d'equity mémorisé, avec sa date : les dépôts et retraits enregistrés depuis sont relus dans l'historique et
+// le décalent d'autant. Un sommet sans date (ancienne version du robot) qui paraît incohérent - le compte a baissé de
+// plus que le drawdown max alors que le robot ne tournait pas - est réinitialisé, sinon le robot s'arrêterait à tort.
 void InitPeakEquity()
   {
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);
-   if(eq <= 0.0)
+   if(eq <= 0.0 || TimeCurrent() <= 0)
       return;                         // compte pas encore synchronisé : nouvel essai au prochain tick
    double stored = GVGet("peak", 0.0);
+   g_peakMsc = (long)GVGet("peakms", 0.0);
+   bool dated = (stored > 0.0 && g_peakMsc > 0);
+   if(dated)
+     {
+      RefreshBalanceFlows(true);
+      if(g_peakFlow != 0.0)
+        {
+         PrintFormat("IABot: dépôts/retraits depuis le dernier sommet d'equity mémorisé : %s - le sommet est décalé d'autant", FmtMoney(g_peakFlow));
+         stored = MathMax(stored + g_peakFlow, 0.0);
+         if(g_lastFlowMsc > g_peakMsc)
+            g_peakMsc = g_lastFlowMsc;  // seules les opérations postérieures restent à compter
+        }
+     }
+   else
+     {
+      g_peakMsc = 0;
+      RefreshBalanceFlows(true);       // date de la dernière opération de solde déjà comprise dans l'equity relevée
+     }
    double maxDD = EffMaxDrawdownPct();
-   if(!g_ddHalt && maxDD > 0.0 && stored > 0.0 && CountMyPositions() == 0 &&
+   if(!dated && !g_ddHalt && maxDD > 0.0 && stored > 0.0 && CountMyPositions() == 0 &&
       (stored - eq) / stored * 100.0 >= maxDD)
      {
       PrintFormat("IABot: sommet d'equity mémorisé (%s) incohérent avec le compte (%s) - dépôt, retrait ou compte modifié : sommet réinitialisé",
                   FmtMoney(stored), FmtMoney(eq));
       stored = eq;
      }
-   g_peakEquity = MathMax(stored, eq);
+   // Sommet relevé maintenant (premier démarrage, ou equity au-dessus du sommet mémorisé) : il est daté de maintenant.
+   // Sommet restauré : il garde sa date, pour qu'un retrait fait pendant l'arrêt du terminal, et que l'historique ne
+   // montre pas encore, soit bien compté quand il apparaît.
+   if(!dated || eq > stored)
+     {
+      g_peakEquity = MathMax(stored, eq);
+      g_peakMsc = FlowNowMsc();
+     }
+   else
+      g_peakEquity = stored;
    g_peakSaved = g_peakEquity;
+   g_peakFlow = 0.0;
    GVSet("peak", g_peakEquity);
+   GVSet("peakms", (double)g_peakMsc);
    g_peakReady = true;
   }
 
@@ -1281,13 +1639,37 @@ void UpdateProtections()
    if(!g_peakReady)
       InitPeakEquity();
 
+   // dépôt ou retrait depuis le sommet : le sommet est décalé du même montant (ni gain ni perte)
+   RefreshBalanceFlows(false);
+   if(g_peakReady && g_peakFlow != 0.0)
+     {
+      PrintFormat("IABot: dépôt/retrait de %s pris en compte : le sommet d'equity et le solde de référence du jour sont décalés d'autant",
+                  FmtMoney(g_peakFlow));
+      g_peakEquity = MathMax(g_peakEquity + g_peakFlow, 0.0);
+      if(g_lastFlowMsc > g_peakMsc)
+         g_peakMsc = g_lastFlowMsc;     // seules les opérations postérieures restent à compter
+      g_peakFlow = 0.0;
+      g_peakSaved = g_peakEquity;
+      GVSet("peak", g_peakEquity);
+      GVSet("peakms", (double)g_peakMsc);
+      GVFlush();
+     }
+
+   // Les fonds viennent de varier : c'est peut-être un dépôt ou un retrait que l'historique du terminal ne montre pas
+   // encore. Pendant quelques secondes le sommet n'est pas relevé, et une limite franchie est recontrôlée avant d'agir
+   // (aucune entrée entre-temps).
+   bool settling = (!g_isTester && g_balChangeTime > 0 && TimeCurrent() - g_balChangeTime < FLOW_SETTLE_SEC);
+   g_lossCheckPending = false;
+
    // sommet d'equity (persistant)
-   if(eq > g_peakEquity)
+   if(eq > g_peakEquity && !settling)
      {
       g_peakEquity = eq;
+      g_peakMsc = FlowNowMsc();
       if(g_peakEquity > g_peakSaved * 1.001)
         {
          GVSet("peak", g_peakEquity);
+         GVSet("peakms", (double)g_peakMsc);
          g_peakSaved = g_peakEquity;
         }
      }
@@ -1297,31 +1679,50 @@ void UpdateProtections()
    if(maxDD > 0.0 && g_peakEquity > 0.0 && !g_ddHalt)
      {
       double dd = (g_peakEquity - eq) / g_peakEquity * 100.0;
-      if(dd >= maxDD)
-        {
-         g_ddHalt = true;
-         GVSet("halt", 1.0);
-         string m = StringFormat("IABot: DRAWDOWN MAX ATTEINT (%.2f%%) - robot arrêté", dd);
-         Print(m);
-         if(!g_isTester)
-            Alert(m);
-         if(InpCloseOnMaxDD)
-            CloseAllMine("drawdown max");
-        }
+      if(dd >= maxDD && settling)
+         g_lossCheckPending = true;
+      else
+         if(dd >= maxDD)
+           {
+            g_ddHalt = true;
+            GVSet("halt", 1.0);
+            GVSet("peak", g_peakEquity);
+            GVSet("peakms", (double)g_peakMsc);
+            g_peakSaved = g_peakEquity;
+            GVFlush();
+            string m = StringFormat("IABot: DRAWDOWN MAX ATTEINT (%.2f%%) - robot arrêté", dd);
+            Print(m);
+            if(!g_isTester)
+               Alert(m);
+            if(InpCloseOnMaxDD)
+              {
+               CloseAllMine("drawdown max");
+               AfterForcedClose();
+              }
+           }
      }
 
    // perte journalière
    double maxDay = EffDailyLossPct();
-   if(maxDay > 0.0 && g_dayStartBalance > 0.0 && !g_dailyHalt)
+   double dayRef = g_dayStartBalance + g_dayFlow;   // fonds au début de la journée, dépôts et retraits du jour compris
+   if(maxDay > 0.0 && g_dayStartBalance > 0.0 && dayRef > 0.0 && !g_dailyHalt)
      {
-      double loss = (g_dayStartBalance - eq) / g_dayStartBalance * 100.0;
-      if(loss >= maxDay)
-        {
-         g_dailyHalt = true;
-         PrintFormat("IABot: perte journalière max atteinte (%.2f%%) - plus de trade aujourd'hui", loss);
-         if(InpCloseOnDailyLoss)
-            CloseAllMine("perte journalière max");
-        }
+      double loss = (dayRef - eq) / dayRef * 100.0;
+      if(loss >= maxDay && settling)
+         g_lossCheckPending = true;
+      else
+         if(loss >= maxDay)
+           {
+            g_dailyHalt = true;
+            GVSet("dayhalt", (double)g_dayStart);
+            GVFlush();
+            PrintFormat("IABot: perte journalière max atteinte (%.2f%%) - plus de trade aujourd'hui", loss);
+            if(InpCloseOnDailyLoss)
+              {
+               CloseAllMine("perte journalière max");
+               AfterForcedClose();
+              }
+           }
      }
   }
 
@@ -1372,12 +1773,24 @@ bool CanOpenNewTrade(const int dir, string &why, bool &retry)
       return false;
    if(g_ddHalt)
      {
-      why = "ARRÊT : drawdown max atteint (réarmer avec 'Réarmer le robot')";
+      why = "ARRÊT : drawdown max atteint (paramètre 'Réarmer après un arrêt drawdown' pour reprendre)";
       return false;
      }
    if(g_dailyHalt)
      {
       why = "Pause : perte journalière max atteinte";
+      return false;
+     }
+   if(g_lossCheckPending)
+     {
+      why = "Contrôle des pertes en cours (les fonds du compte viennent de varier)";
+      retry = true;
+      return false;
+     }
+   if(g_clockDoubt)
+     {
+      why = "Heure du serveur non confirmée par les cotations (voir le journal)";
+      retry = true;
       return false;
      }
    if(g_noStopDay != 0 && g_noStopDay == g_nyDay)
@@ -1464,19 +1877,34 @@ void RequestHistory()
   }
 
 // calcule les niveaux de la séance du jour. 0 = prêt, 1 = cotation d'ouverture pas encore disponible,
-// 2 = historique insuffisant, 3 = le marché n'a pas coté à l'ouverture (séance ignorée)
+// 2 = historique insuffisant ou incohérent, 3 = le marché n'a pas coté à l'ouverture (séance ignorée tant qu'elle manque),
+// 4 = bougies M1 inaccessibles dans le testeur (modélisation 'Prix d'ouverture uniquement') : aucune décision possible
 int PrepareSession(string &why)
   {
    why = "";
    // 1) ouverture du jour : première bougie M1 de la séance (09h30, à défaut 09h31)
    int sh = iBarShift(_Symbol, PERIOD_M1, g_openServer, true);
    if(sh < 0)
+     {
       sh = iBarShift(_Symbol, PERIOD_M1, g_openServer + 60, true);
+      if(sh >= 0)
+        {
+         // la série M1 répond : la bougie de 09h30 est relue avant d'accepter l'ouverture de 09h31
+         int again = iBarShift(_Symbol, PERIOD_M1, g_openServer, true);
+         if(again >= 0)
+            sh = again;
+        }
+     }
    double o = (sh >= 0) ? iOpen(_Symbol, PERIOD_M1, sh) : 0.0;
    if(o <= 0.0)
      {
       // rien à 09h30 ni à 09h31 : soit le marché n'a pas coté, soit l'historique M1 n'est pas encore chargé
       datetime lastM1 = iTime(_Symbol, PERIOD_M1, 0);
+      if(g_isTester && lastM1 == 0 && TimeCurrent() >= g_openServer + 300)
+        {
+         why = "Bougies M1 inaccessibles dans le testeur";
+         return 4;
+        }
       int before = iBarShift(_Symbol, PERIOD_M1, g_openServer - 60, false);
       datetime beforeTime = (before >= 0) ? iTime(_Symbol, PERIOD_M1, before) : 0;
       if(lastM1 >= g_openServer + 120 && beforeTime >= g_openServer - 5 * 86400 && beforeTime < g_openServer)
@@ -1555,6 +1983,12 @@ int PrepareSession(string &why)
       why = "Volatilité journalière nulle : historique à vérifier";
       return 2;
      }
+   if(var > 0.15 * 0.15)
+     {
+      // un indice ne varie pas de 15 % par jour en moyenne : une cotation fausse dans l'historique fausserait la taille et le stop
+      why = StringFormat("Volatilité journalière aberrante (%.0f %% par jour) : cotation fausse dans l'historique M5", MathSqrt(var) * 100.0);
+      return 2;
+     }
 
    // 4) OPR dynamique : mouvement moyen depuis l'ouverture, à l'heure de chaque repère
    if(InpMode == OPR_MODE_DYNAMIC)
@@ -1599,11 +2033,11 @@ int PrepareSession(string &why)
 // OPR classique : plus haut et plus bas des premières minutes de la séance (bougies M1 clôturées)
 void ComputeClassicRange()
   {
-   g_rangeTried = true;
    datetime tEnd = g_openServer + InpRangeMinutes * 60;
    int sh = iBarShift(_Symbol, PERIOD_M1, tEnd - 60, false);
    if(sh < 0)
-      return;
+      return;                          // historique M1 momentanément indisponible : nouvel essai au tick suivant
+   g_rangeTried = true;
    double hi = 0.0;
    double lo = 0.0;
    int count = 0;
@@ -1706,6 +2140,8 @@ void StartNewDay(const datetime nyDay)
    g_blockLogMark = -1;
    g_lastMark = -1;
    g_exitPending = false;
+   g_dupWarned = false;
+   ComputeMonthStats();                // le « mois en cours » du panneau change avec le calendrier
    int first = NY_OPEN_MIN + InpFirstDecisionMin;
    g_nMarks = (g_flatMin > first) ? (g_flatMin - 1 - first) / InpStepMin + 1 : 0;
    ArrayResize(g_sigma, g_nMarks);
@@ -1732,8 +2168,10 @@ bool ProcessDecision(const int mk, const int j, const bool allowEntry)
    double pc = iClose(_Symbol, PERIOD_M1, sh);
    if(pt < g_openServer || pt >= markServer || pc <= 0.0)
      {
-      g_status = "Pas de cotation depuis l'ouverture : décision de " + FmtMinute(mk) + " ignorée";
-      return true;
+      // la séance est prête, donc sa bougie d'ouverture existe : une lecture vide vient d'un historique M1
+      // momentanément indisponible -> nouvel essai au tick suivant
+      g_status = "Historique M1 du jour indisponible";
+      return false;
      }
    bool haveAvg = AdvanceAverage(pt);
    double avg = haveAvg ? g_avgSum / g_avgCount : 0.0;
@@ -1828,7 +2266,10 @@ bool ProcessDecision(const int mk, const int j, const bool allowEntry)
       signalDir = 0;
    if(signalDir == 0)
      {
-      g_status = text + (closedNow ? " -> position clôturée" : (haveBands ? " -> dans la zone, pas de trade" : " -> zone indisponible"));
+      string none = " -> dans la zone, pas de trade";
+      if(haveBands && (pc > ub || pc < lb))
+         none = " -> hors de la zone, entrée non retenue (prix moyen, sens ou horaire)";
+      g_status = text + (closedNow ? " -> position clôturée" : (haveBands ? none : " -> zone indisponible"));
       if(InpVerboseLog)
          Print("IABot: " + g_status);
       return true;
@@ -1849,7 +2290,7 @@ bool ProcessDecision(const int mk, const int j, const bool allowEntry)
    string msg = "";
    if(OpenPosition(signalDir, msg))
      {
-      g_hadPosition = true;
+      g_hadPosition = (CountMyPositions() > 0);   // position pas encore visible dans le terminal : suivie dès qu'elle apparaît
       ComputeTodayStats();
       ComputeMonthStats();
       g_status = text + " -> " + msg;
@@ -1890,12 +2331,18 @@ void UpdatePanel(const bool force)
    string s = "";
    s += "IABot OPR  |  " + _Symbol + "  |  " + (InpMode == OPR_MODE_DYNAMIC ? "OPR dynamique" : "OPR classique") +
         "  |  compte " + (g_isHedging ? "hedging" : "netting") + "  |  magic " + IntegerToString((long)InpMagic) + "\n";
-   s += "New York " + FmtMinute(m) + "  |  ";
-   if(g_closeMin <= 0)
-      s += "Wall Street fermé aujourd'hui (week-end ou jour férié)\n";
+   if(g_nyDay == 0)
+      s += "En attente de la première cotation du courtier\n";
    else
+      if(g_closeMin <= 0)
+         s += "New York " + FmtMinute(m) + "  |  Wall Street fermé aujourd'hui (week-end ou jour férié)\n";
+   if(g_nyDay != 0 && g_closeMin > 0)
      {
-      s += "séance " + FmtMinute(NY_OPEN_MIN) + " - " + FmtMinute(g_closeMin) + " (ouverture à " + FmtMinute(openSrvMin) + " heure serveur)";
+      s += "New York " + FmtMinute(m) + "  |  ";
+      s += "séance " + FmtMinute(NY_OPEN_MIN) + " - " + FmtMinute(g_closeMin) + " (ouverture à " + FmtMinute(openSrvMin) + " heure serveur";
+      if(!g_isTester)
+         s += ", " + FmtMinute((((openSrvMin * 60 + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60) + " à l'heure de cet ordinateur";
+      s += ")";
       int first = NY_OPEN_MIN + InpFirstDecisionMin;
       int nextMark = -1;
       for(int j = 0; j < g_nMarks; j++)
@@ -1955,6 +2402,18 @@ void UpdatePanel(const bool force)
       s += "Position : " + (dir > 0 ? "ACHAT " : "VENTE ") + DoubleToString(PositionGetDouble(POSITION_VOLUME), VolumeDigits()) +
            " @ " + FmtPrice(PositionGetDouble(POSITION_PRICE_OPEN)) + "  SL " + FmtPrice(PositionGetDouble(POSITION_SL)) +
            "  (" + FmtMoney(PositionGetDouble(POSITION_PROFIT)) + ")\n";
+   if(!g_isTester && !TerminalInfoInteger(TERMINAL_CONNECTED))
+      s += "CONNEXION AU COURTIER PERDUE - heure et cours figés, le robot ne peut rien faire avant son retour\n";
+   if(g_ddHalt)
+      s += "ARRÊT : drawdown max atteint - plus aucun trade tant que le robot n'est pas réarmé (paramètre 'Réarmer après un arrêt drawdown')\n";
+   else
+      if(g_dailyHalt)
+         s += "PAUSE : perte journalière max atteinte - plus de trade aujourd'hui\n";
+      else
+         if(g_noStopDay != 0 && g_noStopDay == g_nyDay)
+            s += "PAUSE : stop de protection refusé par le courtier - plus d'entrée aujourd'hui\n";
+   if(g_clockDoubt && g_clockBadTicks >= 3 && TimeCurrent() - g_clockBadSince >= 60)
+      s += "HEURE DU SERVEUR NON CONFIRMÉE - aucune nouvelle entrée (voir l'onglet Experts)\n";
    s += "Statut : " + g_status;
    if(StringLen(s) > 2000)
       s = StringSubstr(s, 0, 2000);   // limite d'affichage de Comment()
@@ -1967,6 +2426,11 @@ void UpdatePanel(const bool force)
 bool ValidateInputs()
   {
    bool ok = true;
+   if(InpMagic == 0)
+     {
+      Print("IABot: le numéro magique doit être différent de 0 (0 désigne les trades passés à la main)");
+      ok = false;
+     }
    if(InpLookbackDays < 3 || InpLookbackDays > 250)
      {
       Print("IABot: le nombre de séances apprises doit être compris entre 3 et 250");
@@ -2036,31 +2500,76 @@ bool ValidateInputs()
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   if(!ValidateInputs())
-      return INIT_PARAMETERS_INCORRECT;
-
    g_isTester = (MQLInfoInteger(MQL_TESTER) != 0);
+   if(!ValidateInputs())
+     {
+      if(!g_isTester)
+         Alert("IABot: paramètres invalides - le robot ne démarre pas (détail dans l'onglet Experts)");
+      return INIT_PARAMETERS_INCORRECT;
+     }
+
    ENUM_ACCOUNT_MARGIN_MODE mm = (ENUM_ACCOUNT_MARGIN_MODE)AccountInfoInteger(ACCOUNT_MARGIN_MODE);
    g_isHedging = (mm == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING);
    g_filling = DetectFilling();
    g_gvPrefix = "IAB_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + IntegerToString((long)InpMagic) + "_";
    LoadExtraHolidays();
 
-   // horloge : le premier tick recalcule le décalage de New York et la séance du jour
+   // Les variables du robot gardent leur valeur quand il est réinitialisé sans être rechargé (changement de paramètres,
+   // d'unité de temps ou de symbole du graphique) : tout ce qui décrit la séance et le compte est remis à zéro ici.
    g_winterOffsetSec = InpServerGMTWinter * 3600;
    g_offsetKnown = false;
+   g_knownWinterSec = 0;
+   g_clockDoubt = false;
+   g_clockBadTicks = 0;
+   g_clockBadSince = 0;
+   g_clockWarnDay = 0;
+   g_clockLogged = false;
+   g_prevTick = 0;
    g_clockServerDay = 0;
    g_nyDay = 0;
-   UpdateWinterOffset();
+   g_closeMin = 0;
+   g_flatMin = 0;
+   g_sessionReady = false;
+   g_sessionInvalid = false;
+   g_notReadyLogDay = 0;
+   g_openAlertDay = 0;
+   g_dupWarned = false;
+   g_lastCloseTry = 0;
+   g_lastStopTry = 0;
+   g_lastCloseAlert = 0;
+   g_closeFailSince = 0;
+   g_dailyHalt = false;
+   g_dayBalMsc = 0;
+   g_peakMsc = 0;
+   g_lastFlowMsc = 0;
+   g_flowBalance = -1.0;
+   g_balChangeTime = 0;
+   g_lossCheckPending = false;
+   g_dayFlow = 0.0;
+   g_peakFlow = 0.0;
+   // horloge : testeur ou réglage manuel ; sur un compte, mesure provisoire, confirmée à la première cotation
+   UpdateWinterOffset(0);
 
    // protections persistantes
    if(InpResetProtection)
      {
-      GVDel("halt");
-      GVDel("peak");
-      Print("IABot: protection drawdown réarmée");
+      // réarmement à usage unique : un paramètre laissé sur true ne réarme pas le robot à chaque redémarrage
+      if(GVGet("rearm", 0.0) < 0.5)
+        {
+         GVDel("halt");
+         GVDel("peak");
+         GVDel("peakms");
+         GVSet("rearm", 1.0);
+         Print("IABot: protection drawdown réarmée - remettez maintenant 'Réarmer après un arrêt drawdown' sur false");
+        }
+      else
+         Print("IABot: 'Réarmer après un arrêt drawdown' est resté sur true : réarmement déjà fait, sans effet. Remettez-le sur false (puis sur true pour réarmer une autre fois).");
      }
+   else
+      GVDel("rearm");
+   GVFlush();
    g_ddHalt = (GVGet("halt", 0.0) > 0.5);
+   g_noStopDay = (datetime)(long)GVGet("nostop", 0.0);
    g_fillCount = (int)GVGet("fills", 0.0);
    g_fillSpreadBp = GVGet("fillsp", 0.0);
    g_fillSlipBp = GVGet("fillsl", 0.0);
@@ -2078,13 +2587,28 @@ int OnInit()
    datetime started = TimeCurrent();
    if(started > 0)
      {
-      RefreshClock(started);
-      UpdateDayAnchor(started);
+      RefreshClock(started, false);
+      // sur un compte, la journée n'est ancrée qu'à la première cotation, une fois l'heure du serveur confirmée
+      if(ClockTrusted())
+         UpdateDayAnchor(started);
      }
    ComputeMonthStats();
    g_hadPosition = (CountMyPositions() > 0);
    g_exitPending = false;
    RequestHistory();
+
+   // positions portant le numéro magique du robot sur un autre symbole : un deuxième exemplaire avec le même numéro ?
+   int other = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0)
+         continue;
+      if((ulong)PositionGetInteger(POSITION_MAGIC) == InpMagic && PositionGetString(POSITION_SYMBOL) != _Symbol)
+         other++;
+     }
+   if(other > 0)
+      PrintFormat("IABot: ATTENTION - %d position(s) portent le numéro magique du robot sur un autre symbole : donnez un numéro magique différent à chaque exemplaire du robot", other);
 
    if(_Period != PERIOD_M5)
       Print("IABot: info - le robot calcule sur les bougies M1 et M5 quel que soit le graphique ; M5 est conseillé");
@@ -2094,10 +2618,15 @@ int OnInit()
    if(InpStopVolMult <= 0.0)
       Print("IABot: ATTENTION - aucun stop de protection : en cas de coupure du terminal, la position reste sans protection");
    if(g_ddHalt)
-      Print("IABot: ATTENTION - le robot est à l'arrêt (drawdown max atteint précédemment). Réglez 'Réarmer le robot' sur true pour reprendre.");
+     {
+      if(InpResetProtection)
+         Print("IABot: ATTENTION - le robot est à l'arrêt (drawdown max atteint). Pour réarmer : remettez 'Réarmer après un arrêt drawdown' sur false, validez, puis de nouveau sur true.");
+      else
+         Print("IABot: ATTENTION - le robot est à l'arrêt (drawdown max atteint précédemment). Réglez 'Réarmer après un arrêt drawdown' sur true pour reprendre.");
+     }
 
    EventSetTimer(30);
-   g_status = "En attente de l'ouverture de Wall Street";
+   g_status = "Démarré - en attente de la première cotation";
    UpdatePanel(true);
    return INIT_SUCCEEDED;
   }
@@ -2105,21 +2634,65 @@ int OnInit()
 void OnDeinit(const int reason)
   {
    EventKillTimer();
-   if(g_peakEquity > 0.0)
+   if(g_peakEquity > 0.0 && g_peakReady)
+     {
       GVSet("peak", g_peakEquity);
+      GVSet("peakms", (double)g_peakMsc);
+     }
+   GVFlush();
    Comment("");
    PrintFormat("IABot: arrêté (raison %d)", reason);
+   // Le robot s'arrête pour de bon (retiré du graphique, graphique ou terminal fermé) alors qu'une position est
+   // ouverte : elle n'est plus surveillée. Rien à signaler quand il redémarre aussitôt (paramètres, graphique, recompilation).
+   if(!g_isTester && reason != REASON_CHARTCHANGE && reason != REASON_PARAMETERS && reason != REASON_RECOMPILE &&
+      PositionsTotal() > 0 && CountMyPositions() > 0)
+     {
+      string w = "IABot: ATTENTION - le robot s'arrête alors qu'une position est ouverte sur " + _Symbol +
+                 " : elle n'est plus surveillée (ni sortie suiveuse, ni fermeture de fin de séance), il ne lui reste que son stop";
+      Print(w);
+      if(reason != REASON_CLOSE)
+         Alert(w);
+     }
   }
 
 void OnTimer()
   {
+   // la fermeture de fin de séance part sur une cotation du symbole : si le courtier ne cote plus (ou refuse l'ordre),
+   // la position reste ouverte avec son seul stop. L'utilisateur est prévenu, une fois par jour.
+   if(g_closeMin > 0 && g_openAlertDay != g_nyDay && (g_lastCloseAlert == 0 || TimeCurrent() - g_lastCloseAlert >= 900) &&
+      PositionsTotal() > 0 && CountMyPositions() > 0)
+     {
+      if(TimeTradeServer() + g_nyShiftSec >= g_nyDay + (g_flatMin + 2) * 60)
+        {
+         g_openAlertDay = g_nyDay;
+         string m = "IABot: POSITION ENCORE OUVERTE après l'heure de fermeture de la séance (cotations interrompues ou ordre refusé) - à fermer à la main dès que possible";
+         Print(m);
+         if(!g_isTester)
+            Alert(m);
+        }
+     }
    UpdatePanel(true);
   }
 
 void OnTick()
   {
    datetime now = TimeCurrent();
-   RefreshClock(now);
+   datetime prevTick = g_prevTick;
+   g_prevTick = now;
+   if(prevTick == 0)
+      g_balChangeTime = now;           // première cotation : les fonds ont pu varier pendant que le robot était arrêté
+   RefreshClock(now, true);
+   if(!ClockTrusted())
+     {
+      // Heure de New York encore inconnue (décalage du serveur jamais confirmé depuis le démarrage) : rien de ce qui
+      // dépend de l'heure n'est fait. Une position déjà ouverte garde son stop et le coupe-circuit drawdown.
+      UpdateProtections();
+      if(PositionsTotal() > 0 && CountMyPositions() > 0)
+         EnsureStops(now);
+      g_status = "Heure du serveur en cours de vérification - aucune décision avant sa confirmation";
+      UpdatePanel(false);
+      return;
+     }
    UpdateDayAnchor(now);
    UpdateProtections();
 
@@ -2131,8 +2704,32 @@ void OnTick()
    int m = sec / 60;
    bool inSession = (g_closeMin > 0 && m >= NY_OPEN_MIN && m < g_flatMin);
 
+   // compte réel ou démo : le robot ne peut pas vérifier seul le fuseau horaire de l'ordinateur. L'heure d'ouverture
+   // qu'il en déduit est écrite une fois dans le journal, pour que l'utilisateur puisse la contrôler d'un coup d'œil.
+   if(!g_isTester && !g_clockLogged && g_closeMin > 0)
+     {
+      g_clockLogged = true;
+      int openSrv = SecondOfDay(g_openServer);
+      PrintFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur, soit %s à l'heure de cet ordinateur. À contrôler une fois : en France, c'est 15h30 (14h30 pendant les quelques semaines de mars et d'automne où les changements d'heure diffèrent). Sinon l'heure ou le fuseau horaire de l'ordinateur est faux, et le robot se tromperait d'heure.",
+                  FmtMinute(openSrv / 60), FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60));
+     }
+   // testeur : l'heure du serveur n'y est pas mesurable, le réglage utilisé est rappelé une fois dans le journal
+   if(g_isTester && !g_clockLogged)
+     {
+      g_clockLogged = true;
+      PrintFormat("IABot: testeur - l'heure du serveur ne peut pas y être mesurée : réglage manuel GMT%+d en hiver, heure d'été %s, soit Wall Street (09h30-16h00 New York) de %s à %s heure serveur à cette date. À comparer avec le graphique de votre courtier (paramètres 'Horaires').",
+                  InpServerGMTWinter, (InpServerDST == DST_RULE_US ? "américaine" : (InpServerDST == DST_RULE_EU ? "européenne" : "absente")),
+                  FmtMinute((((NY_OPEN_MIN * 60 - g_nyShiftSec) % 86400 + 86400) % 86400) / 60),
+                  FmtMinute((((NY_CLOSE_MIN * 60 - g_nyShiftSec) % 86400 + 86400) % 86400) / 60));
+     }
+
    // suivi de la position : disparition (stop touché), fin de séance, sortie en attente
    int npos = (PositionsTotal() > 0) ? CountMyPositions() : 0;
+   if(npos == 0)
+     {
+      g_exitPending = false;            // plus rien à fermer
+      g_closeFailSince = 0;
+     }
    if(npos == 0 && g_hadPosition)
      {
       g_hadPosition = false;
@@ -2143,11 +2740,39 @@ void OnTick()
      }
    if(npos > 0)
      {
+      if(g_hadPosition && prevTick > 0 && now - prevTick >= 1800)
+         PrintFormat("IABot: ATTENTION - position restée ouverte pendant %d minutes sans cotation (marché fermé ou flux coupé). Si cela se répète à l'heure de la fermeture, l'horloge du serveur est mal réglée : voir les paramètres 'Horaires'.",
+                     (int)((now - prevTick) / 60));
       g_hadPosition = true;
-      if((!inSession || g_exitPending) && now - g_lastCloseTry >= 5)
+      if(npos > 1 && !g_dupWarned)
+        {
+         g_dupWarned = true;
+         string dup = "IABot: " + IntegerToString(npos) + " positions du robot ouvertes sur " + _Symbol + " au lieu d'une seule - le robot tourne-t-il sur deux graphiques avec le même numéro magique ?";
+         Print(dup);
+         if(!g_isTester)
+            Alert(dup);
+        }
+      // position héritée d'une séance précédente (ordinateur en veille, coupure ou redémarrage à l'heure de la fermeture) :
+      // elle n'appartient pas à la séance du jour, elle est fermée
+      bool stale = false;
+      ulong sTicket = 0;
+      int sDir = 0;
+      if(inSession && FindMyPosition(sTicket, sDir) && PositionSelectByTicket(sTicket) &&
+         (datetime)PositionGetInteger(POSITION_TIME) < g_openServer)
+         stale = true;
+      // nouvel essai toutes les 5 secondes ; toutes les 30 secondes quand l'échec dure depuis plus d'une minute
+      int closeWait = (g_closeFailSince != 0 && now - g_closeFailSince >= 60) ? 30 : 5;
+      if((!inSession || g_exitPending || stale) && now - g_lastCloseTry >= closeWait)
         {
          g_lastCloseTry = now;
          string reason = "sortie suiveuse";
+         if(g_ddHalt && InpCloseOnMaxDD)
+            reason = "drawdown max";
+         else
+            if(g_dailyHalt && InpCloseOnDailyLoss)
+               reason = "perte journalière max";
+         if(stale && !g_exitPending)
+            reason = "position d'une séance précédente";
          if(!inSession)
             reason = (g_closeMin > 0 && m >= g_flatMin) ? "fin de séance" : "position hors séance";
          CloseAllMine(reason);
@@ -2155,14 +2780,32 @@ void OnTick()
            {
             g_hadPosition = false;
             g_exitPending = false;
+            g_closeFailSince = 0;
             ComputeTodayStats();
             ComputeMonthStats();
            }
+         else
+           {
+            if(g_closeFailSince == 0)
+               g_closeFailSince = now;
+            if(now - g_closeFailSince >= 60 && now - g_lastCloseAlert >= 900)
+              {
+               g_lastCloseAlert = now;
+               string am = "IABot: IMPOSSIBLE DE FERMER la position sur " + _Symbol + " (" + reason + ") - vérifiez le bouton Algo Trading et fermez-la à la main";
+               Print(am);
+               if(!g_isTester)
+                  Alert(am);
+              }
+           }
         }
+      EnsureStops(now);
      }
 
    if(!inSession)
      {
+      if(npos > 0 && g_closeFailSince != 0 && now - g_closeFailSince >= 60)
+         g_status = "ATTENTION : position encore ouverte hors séance - fermeture en échec, nouvel essai toutes les 30 secondes";
+      else
       if(g_closeMin <= 0)
          g_status = "Wall Street fermé aujourd'hui";
       else
@@ -2174,8 +2817,9 @@ void OnTick()
       return;
      }
 
-   // niveaux du jour : calculés dès l'ouverture (nouvel essai toutes les 10 secondes si l'historique n'est pas prêt)
-   if(!g_sessionReady && !g_sessionInvalid && now - g_lastPrepareTry >= 10)
+   // niveaux du jour : calculés dès l'ouverture, nouvel essai toutes les 10 secondes tant qu'ils ne sont pas prêts
+   // (historique pas encore chargé, ou ouverture absente de l'historique M1 : il peut encore être en cours de rattrapage)
+   if(!g_sessionReady && now - g_lastPrepareTry >= 10)
      {
       g_lastPrepareTry = now;
       string why = "";
@@ -2183,6 +2827,7 @@ void OnTick()
       if(rc == 0)
         {
          g_sessionReady = true;
+         g_sessionInvalid = false;
          MqlDateTime d;
          TimeToStruct(g_nyDay, d);
          PrintFormat("IABot: séance du %04d.%02d.%02d prête - ouverture %s, clôture veille %s, volatilité %.2f%%/jour, exposition x%.2f%s",
@@ -2193,13 +2838,18 @@ void OnTick()
       else
         {
          g_status = why;
-         if(rc == 3)
+         if(rc == 3 && !g_sessionInvalid)
+            Print("IABot: pas de cotation à l'ouverture de Wall Street dans l'historique M1 - aucune décision tant qu'elle manque");
+         g_sessionInvalid = (rc == 3);
+         RequestHistory();
+         if(rc != 3 && m >= NY_OPEN_MIN + 5 && g_notReadyLogDay != g_nyDay)
            {
-            g_sessionInvalid = true;
-            Print("IABot: pas de cotation à l'ouverture de Wall Street - aucune décision aujourd'hui");
+            // la raison n'était visible que sur le panneau : une ligne par jour dans le journal (et une aide, une fois, dans le testeur)
+            if(rc == 4 && g_notReadyLogDay == 0)
+               Print("IABot: testeur - aucun trade possible : le robot lit les bougies M1, que la modélisation 'Prix d'ouverture uniquement' ne fournit pas. Choisir 'OHLC sur M1', 'Chaque tick' ou 'Chaque tick basé sur des ticks réels'.");
+            g_notReadyLogDay = g_nyDay;
+            Print("IABot: niveaux du jour indisponibles - " + why);
            }
-         else
-            RequestHistory();
         }
      }
    if(InpMode == OPR_MODE_CLASSIC && g_sessionReady && !g_rangeTried && m >= NY_OPEN_MIN + InpRangeMinutes)
@@ -2221,7 +2871,11 @@ void OnTick()
                g_markDone = mk;
            }
          else
+           {
             g_markDone = mk;
+            g_status = "New York " + FmtMinute(mk) + " : délai d'exécution dépassé (démarrage ou coupure), pas d'entrée à ce repère";
+            Print("IABot: " + g_status);
+           }
         }
      }
    UpdatePanel(false);
