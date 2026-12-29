@@ -1,5 +1,5 @@
 # Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
-**22/22 scénarios réussis**
+**28/28 scénarios réussis**
 
 ## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
 _679 trades, solde final 19930 USD, drawdown max 10.1 %_
@@ -83,6 +83,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 ## ✅ 13. Petits capitaux : jamais d'exposition au-delà du maximum ; capital insuffisant = aucun trade
 - OK  300 USD : 204 trades, exposition max x3.81 (<= x4)
 - OK  25 USD : le lot minimum dépasserait l'exposition maximale, aucun trade
+- OK  500 USD, lot minimum 0,1 : 163 trades, exposition jamais au-delà de 1,5 fois la cible (max x2.57), 163 signaux refusés avec le capital nécessaire indiqué
 
 ## ✅ 14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés
 - OK  Prudent : exposition médiane x0.94, max x2.00 (plafond x2)
@@ -111,7 +112,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  raison écrite dans le journal
 
 ## ✅ 18. Paramètres invalides : initialisation refusée
-- OK  INIT_PARAMETERS_INCORRECT renvoyé pour 7 réglages incohérents
+- OK  INIT_PARAMETERS_INCORRECT renvoyé pour 8 réglages incohérents
 
 ## ✅ 19. Redémarrage du terminal en pleine position : reprise exacte (niveaux recalculés, position gérée)
 - OK  une position ouverte au moment de l'arrêt
@@ -126,10 +127,55 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  US500 : 220 trades, exposition max x4.00, aucun échec d'ordre
 - OK  US30 : 233 trades, exposition max x4.00, aucun échec d'ordre
 
-## ✅ 22. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
+## ✅ 22. Dépôts et retraits (compte simulé) : ni gain ni perte pour les protections
+- OK  retrait de 3 000 USD en pleine position : mêmes trades (204), aucune pause ni arrêt
+- OK  dépôt de 5 000 USD en pleine position : mêmes trades (204), aucune pause ni arrêt
+- OK  retrait visible dans l'historique avec 30 s de retard : mêmes trades (204), aucune pause ni arrêt
+- OK  retrait pendant que le terminal est éteint (position ouverte) : reprise sans pause ni arrêt
+- OK  dépôt fait le week-end avant le premier démarrage : mêmes trades qu'un compte ouvert avec ce capital (65)
+- OK  limite journalière de 1,5 % déclenchée 39 fois sans dépôt
+- OK  dépôt de 5 000 USD le matin du 2023.01.27 : la limite journalière se déclenche quand même, à la même minute (17:53)
+
+## ✅ 23. Réarmement à usage unique : un paramètre laissé sur true ne réarme pas le robot une seconde fois
+- OK  premier arrêt drawdown
+- OK  réarmé une fois : le robot reprend (68 entrées)
+- OK  second arrêt drawdown après la reprise
+- OK  paramètre resté sur true au redémarrage : le second arrêt tient (aucune entrée)
+- OK  paramètre remis sur false : toujours à l'arrêt
+- OK  puis de nouveau sur true : réarmé (24 entrées)
+
+## ✅ 24. Pannes d'exécution : réponse du serveur perdue, position visible en retard, clôture perdue
+- OK  une réponse d'ouverture sur trois perdue (ordre exécuté quand même) : mêmes trades (204), aucune position en double
+- OK  positions visibles avec 3 cotations de retard : mêmes trades (204), aucune position en double
+- OK  une réponse de clôture sur deux perdue : mêmes trades (204), aucune position en double
+- OK  prix d'exécution absent de la réponse : mêmes trades (204), aucune position en double
+- OK  ordre jamais renvoyé après une réponse perdue (journal)
+
+## ✅ 25. Fermeture de fin de séance empêchée : Algo Trading coupé, puis coupure des cotations
+- OK  Algo Trading coupé à l'heure de la fermeture : alerte après une minute d'échecs
+- OK  position fermée dès que le trading est rétabli (23:10)
+- OK  cotations coupées avant la fermeture : alerte donnée par le minuteur, sans attendre une cotation
+- OK  au retour des cotations, la position de la veille est fermée aussitôt
+
+## ✅ 26. Horloge du serveur (compte simulé) : panne passagère sans effet, heure non confirmée = aucun trade
+- OK  heure d'ouverture écrite dans le journal à l'heure du serveur et à celle de l'ordinateur (contrôle par l'utilisateur)
+- OK  heure du terminal fausse pendant 10 minutes après la connexion : mêmes trades (204)
+- OK  première cotation vieille d'une heure : mêmes trades (204)
+- OK  ordinateur en avance de 15 minutes : mêmes trades (204)
+- OK  ordinateur en retard de 15 minutes : mêmes trades (204)
+- OK  heure du terminal fausse d'une heure en permanence : aucun ordre, alerte « heure du serveur non confirmée »
+- OK  ordinateur en avance de 25 minutes : aucun ordre, alerte « heure du serveur non confirmée »
+
+## ✅ 27. Testeur : modélisation « Prix d'ouverture uniquement » refusée clairement, horloge utilisée journalisée
+- OK  prix d'ouverture uniquement : aucun trade, le journal dit quelle modélisation choisir
+- OK  l'horloge utilisée par le testeur est écrite au début du journal
+
+## ✅ 28. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
 - OK  san_dyn : aucune erreur mémoire / UB / division par zéro / NaN (2112 trades)
 - OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1115 trades)
 - OK  san_live_requote : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
 - OK  san_reject : aucune erreur mémoire / UB / division par zéro / NaN (147 trades)
 - OK  san_tiny : aucune erreur mémoire / UB / division par zéro / NaN (0 trades)
+- OK  san_faults : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
+- OK  san_clock : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
 
