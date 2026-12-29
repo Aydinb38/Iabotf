@@ -1,5 +1,5 @@
 # Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
-**34/34 scénarios réussis**
+**35/35 scénarios réussis**
 
 ## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
 _679 trades, solde final 19930 USD, drawdown max 10.1 %_
@@ -165,6 +165,8 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  VPS réglé sur l'heure universelle : mêmes trades, le contrôle annonce 14h30 à son horloge (pas de fausse erreur)
 - OK  fuseau horaire de Windows faux (horloge à l'heure de Paris) : le contrôle annonce 23h30, l'utilisateur voit l'erreur
 - OK  semaines où les États-Unis changent d'heure avant l'Europe : le contrôle annonce 14h30 à Paris
+- OK  décalage GMT réglé à la main et faux d'une heure : le contrôle annonce 17h30 à l'heure du serveur (qui affichera 16h30) et renvoie au réglage, pas à Windows
+- OK  décalage GMT réglé à la main et juste, fuseau horaire de Windows faux : le contrôle annonce 16h30 à l'heure du serveur (pas de fausse erreur)
 - OK  heure du terminal fausse pendant 10 minutes après la connexion : mêmes trades (204), aucune fausse alerte de fin de séance
 - OK  première cotation vieille d'une heure : mêmes trades (204), aucune fausse alerte de fin de séance
 - OK  ordinateur en avance de 3 minutes : mêmes trades (204), aucune fausse alerte de fin de séance
@@ -194,12 +196,14 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  une réponse sur deux perdue, liste en retard de 3 cotations : mêmes trades (48), aucune position inverse
 - OK  mêmes pannes sur un serveur netting qui refuse un numéro de position périmé : mêmes trades
 - OK  un ordre de clôture sur deux réellement perdu : renvoyé à la cotation suivante (retard maximal 30 s), aucune position gardée
+- OK  un ordre de clôture sur trois accepté (réponse DONE sans transaction) puis jamais exécuté : renvoyé à la cotation suivante (retard maximal 30 s), aucune position gardée
+- OK  un ordre de clôture sur trois exécuté 3 cotations plus tard (ordre encore actif chez le courtier) : aucun second ordre, aucune position inverse (retard maximal 60 s)
 
 ## ✅ 31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate
 - OK  autre symbole glissé sur le graphique : alerte « il ne les surveille plus »
 - OK  numéro magique modifié dans les paramètres : même alerte
 - OK  symbole d'origine remis 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)
-- OK  aller-retour entre deux symboles : chaque position laissée derrière est signalée
+- OK  aller-retour entre deux symboles avec une entrée prise entre-temps (1) : chaque position laissée derrière est signalée
 - OK  unité de temps du graphique changée en cours de position : aucune alerte, mêmes trades
 - OK  autre paramètre modifié en cours de position : aucune alerte, mêmes trades
 - OK  paramètres refusés en cours de position : l'alerte précise que la position n'est plus surveillée
@@ -210,12 +214,19 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  même démarrage sans arrêt mémorisé : le robot trade normalement (21 entrées)
 
 ## ✅ 33. Dépôt fait pendant l'arrêt du robot, visible dans le solde avant l'historique : compté une seule fois
-- OK  premier démarrage, dépôt de 10 000 USD absent de l'historique pendant 1 cotation(s) : aucun arrêt (drawdown affiché 1.38 %)
-- OK  premier démarrage, dépôt de 10 000 USD absent de l'historique pendant 3 cotation(s) : aucun arrêt (drawdown affiché 1.38 %)
-- OK  redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois (drawdown affiché 1.39 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant 1 cotation(s) du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant 3 cotation(s) du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
+- OK  redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois, ni arrêt ni pause (drawdown affiché 1.39 %)
 - OK  compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à 17000, la perte en cours reste comptée
 
-## ✅ 34. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
+## ✅ 34. Terminal connecté à un autre compte en cours de position : alerte dès que le robot repart
+- OK  autre compte ouvert dans le terminal pendant qu'une position est ouverte : alerte « elle n'est plus surveillée »
+- OK  retour sur le premier compte 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)
+- OK  simple reconnexion au même compte en cours de position : aucune alerte, mêmes trades
+- OK  changement de compte sans position ouverte : aucune alerte
+- OK  le compte qui porte la position est mémorisé dans le terminal (variable commune à tous les comptes)
+
+## ✅ 35. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
 - OK  san_dyn : aucune erreur mémoire / UB / division par zéro / NaN (2112 trades)
 - OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1115 trades)
 - OK  san_live_requote : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
@@ -225,4 +236,6 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  san_clock : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
 - OK  san_netting : aucune erreur mémoire / UB / division par zéro / NaN (48 trades)
 - OK  san_reinit : aucune erreur mémoire / UB / division par zéro / NaN (11 trades)
+- OK  san_ack : aucune erreur mémoire / UB / division par zéro / NaN (48 trades)
+- OK  san_account : aucune erreur mémoire / UB / division par zéro / NaN (11 trades)
 
