@@ -580,16 +580,17 @@ contrôles stricts. Les **35 scénarios automatiques** sont décrits dans
 - fermeture de fin de séance empêchée (Algo Trading coupé, cotations interrompues) ;
 - pannes d'horloge : heure du terminal fausse à la connexion, ordinateur en avance ou en retard, redémarrage en
   pleine position avec une horloge fausse, règle d'heure d'été mal réglée, VPS sur un autre fuseau, décalage GMT
-  réglé à la main (contrôle de l'heure redemandé à chaque changement d'heure) ;
+  réglé à la main (contrôle de l'heure redemandé à chaque changement d'heure, même si le terminal était éteint) ;
 - symbole du graphique ou numéro magique changé en cours de position, compte identifié après le démarrage du robot,
   terminal connecté à un autre compte en cours de position ;
 - AddressSanitizer et UBSan.
 
-**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu quatre fois par des
+**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu cinq fois par des
 relecteurs automatiques indépendants : 13 pour la première passe (exécution des ordres, état et redémarrage,
-protections, horloge, testeur), puis trois passes sur les corrections elles-mêmes (4 relecteurs et 4
-contre-vérificateurs, puis 3 et 3, puis 2 et 2). La dernière passe n'a plus trouvé que des défauts de journal,
-d'alerte et de guide, sans effet sur les ordres. Chaque défaut retenu a d'abord été reproduit dans l'émulateur, puis
+protections, horloge, testeur), puis quatre passes sur les corrections elles-mêmes (4 relecteurs et 4
+contre-vérificateurs, puis 3 et 3, puis 2 et 2, puis 2 et 1). Les deux dernières passes n'ont plus trouvé que des
+défauts de journal, d'alerte et de guide, sans effet sur les ordres, et un dernier contrôle des toutes dernières
+lignes modifiées n'a trouvé aucun défaut. Chaque défaut du robot retenu a d'abord été reproduit dans l'émulateur, puis
 corrigé, puis revérifié, et il a désormais son scénario automatique. Ces corrections portent sur les pannes et les
 cas limites, pas sur la stratégie : sur les 8 séries de référence (dont 2013-2026 et 2024-2026 dans les 4 profils),
 le robot prend **exactement les mêmes trades** avant et après.
@@ -646,6 +647,10 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
   comportement d'un vrai serveur netting et l'ordre d'arrivée des informations du compte à la connexion restent à
   constater. C'est une raison de plus de commencer par un compte démo, de préférence en mode hedging (le plus
   courant chez les courtiers de CFD).
+- **Compte netting, cas rare.** Si le courtier accepte un ordre de clôture mais ne l'exécute que quelques secondes
+  plus tard, et que le stop est touché dans l'intervalle, l'ordre tardif peut ouvrir une position inverse. Le robot
+  lui pose aussitôt un stop et la gère comme une position normale (stop, sortie suiveuse, fermeture en fin de
+  séance). Sur un compte hedging, un ordre de clôture vise une position précise : ce cas ne s'y produit pas.
 - **Fin de séance sans terminal.** Terminal éteint ou déconnecté à 21h55 (Paris), la position reste ouverte la nuit
   avec son seul stop (§10).
 - **Terminal éteint plus de 4 semaines.** MetaTrader efface alors les réglages mémorisés du robot (arrêt du
