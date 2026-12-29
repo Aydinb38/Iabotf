@@ -652,6 +652,16 @@ def s_clock_faults(check):
     _, logm, _ = run("clk_march", BASE + ["--live", "--from", "2023-03-14", "--to", "2023-03-17"])
     check("(09h30 à New York, 14h30 à Paris)" in logm and "quand il est 14h30 à Paris, l'horloge de cet ordinateur doit afficher 14h30" in logm,
           "semaines où les États-Unis changent d'heure avant l'Europe : le contrôle annonce 14h30 à Paris")
+    # décalage GMT réglé à la main : l'horloge de l'ordinateur ne sert plus à situer les séances, le contrôle porte sur
+    # l'heure du serveur et renvoie au réglage (ici 3 saisi pour un serveur à GMT+2 : 17h30 annoncé, le serveur affichera 16h30)
+    srv = "quand il est 15h30 à Paris, l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être "
+    _, logh, _ = run("clk_manual", short + ["--set", "InpAutoGMT=false", "--set", "InpServerGMTWinter=3"])
+    check("Wall Street ouvre aujourd'hui à 17h30 heure serveur (09h30 à New York, 15h30 à Paris)" in logh and srv + "17h30. Sinon, le réglage" in logh
+          and "corrigez ce réglage" in logh and "l'horloge de cet ordinateur doit afficher" not in logh and "dans Windows" not in logh,
+          "décalage GMT réglé à la main et faux d'une heure : le contrôle annonce 17h30 à l'heure du serveur (qui affichera 16h30) et renvoie au réglage, pas à Windows")
+    _, logh, _ = run("clk_manual_ok", short + ["--set", "InpAutoGMT=false", "--pc-tz", "-8"])
+    check(srv + "16h30" in logh and "l'horloge de cet ordinateur doit afficher" not in logh,
+          "décalage GMT réglé à la main et juste, fuseau horaire de Windows faux : le contrôle annonce 16h30 à l'heure du serveur (pas de fausse erreur)")
     for name, extra, what in (("clk_glitch", ["--clock-glitch", "1", "--glitch-ticks", "40", "--init-disconnected"],
                                "heure du terminal fausse pendant 10 minutes après la connexion"),
                               ("clk_stale", ["--stale-first", "3600"], "première cotation vieille d'une heure"),
@@ -748,6 +758,20 @@ def s_netting_faults(check):
     check(len(tr) == len(trb) and (tr.open_time.values == trb.open_time.values).all() and late.min() >= 0 and 0 < late.max() <= 30
           and "ordre non renvoyé (compte netting)" in log and "IMPOSSIBLE DE FERMER" not in log,
           f"un ordre de clôture sur deux réellement perdu : renvoyé à la cotation suivante (retard maximal {late.max():.0f} s), aucune position gardée")
+    # ordre de clôture accepté par le serveur (réponse DONE, sans numéro de transaction) puis jamais exécuté : une réponse
+    # DONE ne prouve pas l'exécution, l'ordre doit être renvoyé
+    out, log, tr = run("nf_ack_unfilled", net + ["--netting-ignore-position", "--close-ack-unfilled-every", "3"])
+    late = (tr.close_time.values - trb.close_time.values) / np.timedelta64(1, "s") if len(tr) == len(trb) else np.array([9e9])
+    check("close_ack_unfilled=" in out and len(tr) == len(trb) and (tr.open_time.values == trb.open_time.values).all()
+          and late.min() >= 0 and 0 < late.max() <= 30 and "IMPOSSIBLE DE FERMER" not in log,
+          f"un ordre de clôture sur trois accepté (réponse DONE sans transaction) puis jamais exécuté : renvoyé à la cotation suivante (retard maximal {late.max():.0f} s), aucune position gardée")
+    # même réponse, mais l'ordre attend chez le courtier et n'est exécuté que 3 cotations plus tard : tant qu'il est
+    # actif, aucun second ordre ne part (il ouvrirait une position inverse)
+    out, log, tr = run("nf_ack_late", net + ["--netting-ignore-position", "--close-ack-late-every", "3", "--close-ack-late-ticks", "3"])
+    late = (tr.close_time.values - trb.close_time.values) / np.timedelta64(1, "s") if len(tr) == len(trb) else np.array([9e9])
+    check("working_order_filled=" in out and len(tr) == len(trb) and (tr.open_time.values == trb.open_time.values).all()
+          and late.min() >= 0 and 30 <= late.max() <= 120 and "IMPOSSIBLE DE FERMER" not in log,
+          f"un ordre de clôture sur trois exécuté 3 cotations plus tard (ordre encore actif chez le courtier) : aucun second ordre, aucune position inverse (retard maximal {late.max():.0f} s)")
 
 
 @scenario("31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate")
@@ -765,10 +789,12 @@ def s_chart_change(check):
     _, log, tr = run("cc_round", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|3|symbol=USTEC", "--reinit", f"{back:%Y-%m-%d %H:%M}|3|symbol=US100"])
     check(lost + "US100" in log and alerts(log) == 1 and sig(tr) == sig(trb),
           "symbole d'origine remis 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)")
-    late = t.open_time.normalize() + timedelta(days=1, hours=12)
+    # retour 30 minutes plus tard, après une entrée prise sous le second symbole : cette position aussi est laissée derrière
+    late = at + timedelta(minutes=30)
     _, log, tr = run("cc_round2", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|3|symbol=USTEC", "--reinit", f"{late:%Y-%m-%d %H:%M}|3|symbol=US100"])
     n2 = len(tr[(tr.open_time > at) & (tr.open_time < late) & (tr.close_time > late)])
-    check(log.count(lost) == 1 + (n2 > 0), "aller-retour entre deux symboles : chaque position laissée derrière est signalée")
+    check(n2 > 0 and log.count(lost) == 2 and log.count(lost + "US100") == 1 and log.count(lost + "USTEC") == 1,
+          f"aller-retour entre deux symboles avec une entrée prise entre-temps ({n2}) : chaque position laissée derrière est signalée")
     for name, ev, what in (("cc_period", "3|", "unité de temps du graphique changée"), ("cc_param", "5|InpVerboseLog=true", "autre paramètre modifié")):
         _, log, tr = run(name, span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|{ev}"])
         check(alerts(log) == 0 and sig(tr) == sig(trb) and "EMU: chart re-init" in log, f"{what} en cours de position : aucune alerte, mêmes trades")
@@ -800,13 +826,24 @@ def s_flow_startup(check):
     st = open(state, encoding="utf-8").read()
     wk = ["--live", "--to", "2023-03-15", "--balance-op-ahead", "43200"]
     dd = lambda out: float(re.findall(r"Drawdown : ([\d.]+)%", out)[-1])      # noqa: E731
+    # Robot lancé pour la première fois un week-end : il démarre sur la dernière cotation du vendredi (23:14:45), le dépôt
+    # du samedi est déjà dans le solde mais pas encore dans l'historique, et les cotations suivantes sont celles du lundi
+    # (dans un vrai terminal, aucune cotation ne peut suivre un dépôt en portant une date antérieure à la sienne).
+    last = "2023-03-10 23:14:45"
+    _, _, trw = run("fs_week", BASE + ["--live", "--to", "2023-03-15", "--from", last, "--balance-op", last + "=10000"])
     for lag in ("1", "3"):
-        out, log, _ = run("fs_first" + lag, BASE + wk + ["--from", "2023-03-10 22:56", "--balance-op", "2023-03-10 22:56=10000", "--balance-op-lag", lag])
-        check("DRAWDOWN MAX" not in log and dd(out) < 5.0,
-              f"premier démarrage, dépôt de 10 000 USD absent de l'historique pendant {lag} cotation(s) : aucun arrêt (drawdown affiché {dd(out):.2f} %)")
+        out, log, tr = run("fs_first" + lag, BASE + wk + ["--from", last, "--balance-op", last + "=10000", "--balance-op-lag", lag])
+        monday = [ln for ln in log.splitlines() if "IABot:" in ln and not ln.startswith("2023.03.10")]
+        check("DRAWDOWN MAX" not in log and "perte journalière" not in log and dd(out) < 5.0
+              and log.startswith("2023.03.10 23:14:45  EMU: balance operation +10000.00") and len(monday) > 0
+              and monday[0].startswith("2023.03.13 01:00") and len(trw) > 0 and len(tr) == len(trw)
+              and (tr.open_time.values == trw.open_time.values).all(),
+              f"premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique pendant {lag} cotation(s) du lundi : "
+              f"ni arrêt drawdown ni pause « perte journalière », mêmes {len(trw)} trades que sans retard (drawdown affiché {dd(out):.2f} %)")
     out, log, _ = run("fs_again", BASE + wk + ["--from", at, "--load-state", state, "--balance-op", at + "=12000", "--balance-op-lag", "2"])
-    check("DRAWDOWN MAX" not in log and dd(out) < 5.0 and log.count("dépôt/retrait de 12000.00") + log.count("le sommet est décalé d'autant") == 1,
-          f"redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois (drawdown affiché {dd(out):.2f} %)")
+    check("DRAWDOWN MAX" not in log and "perte journalière" not in log and dd(out) < 5.0
+          and log.count("dépôt/retrait de 12000.00") + log.count("le sommet est décalé d'autant") == 1,
+          f"redémarrage, dépôt de 12 000 USD absent de l'historique pendant 2 cotations : compté une fois, ni arrêt ni pause (drawdown affiché {dd(out):.2f} %)")
     # robot en drawdown (sommet 13 000), renfloué de 4 000 USD terminal éteint : le sommet devient 17 000, le drawdown n'est pas effacé
     low, saved = os.path.join(TMP, "fs_low.txt"), os.path.join(TMP, "fs_saved.txt")
     with open(low, "w", encoding="utf-8") as f:
@@ -818,7 +855,36 @@ def s_flow_startup(check):
           f"compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à {float(m.group(1)) if m else 0:.0f}, la perte en cours reste comptée")
 
 
-@scenario("34. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
+@scenario("34. Terminal connecté à un autre compte en cours de position : alerte dès que le robot repart")
+def s_account_change(check):
+    span = BASE + ["--live", "--from", "2023-03-01", "--to", "2023-03-10"]
+    _, logb, trb = run("ac_base", span)
+    t = trb[trb.close_time - trb.open_time >= pd.Timedelta(hours=3)].iloc[0]
+    at, back = t.open_time + timedelta(minutes=70), t.open_time + timedelta(minutes=80)
+    flat = t.open_time.normalize() + timedelta(hours=9)                     # le matin : aucune position n'est gardée la nuit
+    gone = ("ALERT: IABot: ATTENTION - le terminal est maintenant connecté au compte 777, alors que le robot avait une position "
+            "ouverte sur US100 sur le compte 5012345")
+    alerts = lambda lg: lg.count("ALERT:")      # noqa: E731
+    _, log, tr = run("ac_switch", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|6|login=777"])
+    check(gone in log and alerts(log) == 1, "autre compte ouvert dans le terminal pendant qu'une position est ouverte : alerte « elle n'est plus surveillée »")
+    _, log, tr = run("ac_round", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|6|login=777", "--reinit", f"{back:%Y-%m-%d %H:%M}|6|login=5012345"])
+    check(gone in log and alerts(log) == 1 and sig(tr) == sig(trb),
+          "retour sur le premier compte 10 minutes plus tard : la position est retrouvée et suivie normalement (mêmes trades)")
+    _, log, tr = run("ac_same", span + ["--reinit", f"{at:%Y-%m-%d %H:%M}|6|"])
+    check(alerts(log) == 0 and sig(tr) == sig(trb) and "changement de compte ou reconnexion au courtier" in log,
+          "simple reconnexion au même compte en cours de position : aucune alerte, mêmes trades")
+    _, log, tr = run("ac_flat", span + ["--reinit", f"{flat:%Y-%m-%d %H:%M}|6|login=777"])
+    check(alerts(log) == 0 and "EMU: chart re-init" in log, "changement de compte sans position ouverte : aucune alerte")
+    # terminal fermé en cours de position, puis relancé sur un autre compte (numéro de compte connu seulement à la première cotation)
+    state = os.path.join(TMP, "ac_state.txt")
+    stop = t.open_time + timedelta(minutes=10)
+    run("ac_stop", BASE + ["--live", "--from", "2023-03-01", "--stop-at", f"{stop:%Y-%m-%d %H:%M}", "--save-state", state])
+    st = open(state, encoding="utf-8").read()
+    check(re.search(r"^gv IAB_pos_26111604_US100 5012345$", st, re.M) is not None,
+          "le compte qui porte la position est mémorisé dans le terminal (variable commune à tous les comptes)")
+
+
+@scenario("35. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents")
 def s_sanitize(check):
     san = os.path.join(BUILD, "emu_san")
     for name, args in (("san_dyn", BASE + ["--from", "2013-01-01", "--to", END]),
@@ -833,7 +899,12 @@ def s_sanitize(check):
                                                     "--async-close", "--async-ticks", "3", "--queued-tick", "--timer-in-gaps", "--pc-skew", "900"]),
                        ("san_reinit", BASE + ["--live", "--from", "2023-03-01", "--to", "2023-03-10", "--login-late", "--pc-zone", "0",
                                               "--reinit", "2023-03-03 18:10|3|symbol=USTEC", "--reinit", "2023-03-03 18:40|3|symbol=US100",
-                                              "--balance-op", "2023-03-06 20:15=2500", "--balance-op-lag", "3"])):
+                                              "--balance-op", "2023-03-06 20:15=2500", "--balance-op-lag", "3"]),
+                       ("san_ack", BASE + Q1 + ["--live", "--netting", "--netting-ignore-position", "--close-ack-unfilled-every", "3",
+                                                "--close-ack-late-every", "2", "--close-ack-late-ticks", "3", "--queued-tick"]),
+                       ("san_account", BASE + ["--live", "--from", "2023-03-01", "--to", "2023-03-10",
+                                               "--reinit", "2023-03-03 18:10|6|login=777", "--reinit", "2023-03-03 18:20|6|login=5012345",
+                                               "--reinit", "2023-03-07 18:10|6|login=777"])):
         out, log, tr = run(name, args, exe=san)
         check("ERROR" not in out and "runtime error" not in out and "warning: invalid floating" not in out,
               f"{name} : aucune erreur mémoire / UB / division par zéro / NaN ({len(tr)} trades)")

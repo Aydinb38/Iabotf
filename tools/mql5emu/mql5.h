@@ -253,6 +253,7 @@ struct EmuDeal {
   double volume, price, profit, commission, swap, fee, sl, tp; int reason; string comment;
 };
 struct EmuNews { datetime t; string currency; int importance; string name; };
+struct EmuWork { ulong ticket; MqlTradeRequest req; long due; };   // market order accepted by the server, not executed yet
 // read-only extra symbol (multi-currency analysis): M1 history, served without look-ahead
 struct EmuAux {
   std::string sym; int digits = 5; std::vector<EmuBar> m1;
@@ -280,6 +281,10 @@ struct EmuConfig {
   long timeout_filled_every = 0;     // every Nth opening deal is EXECUTED but answered with TRADE_RETCODE_TIMEOUT (lost reply)
   long close_timeout_filled_every = 0;   // same for closing deals
   long close_timeout_lost_every = 0;     // every Nth closing request is lost on the way: NOT executed, the reply is a timeout
+  long close_ack_unfilled_every = 0;     // every Nth closing request is answered DONE as soon as the order is accepted (deal=0, price=0,
+                                         // volume echoed) and the order is then cancelled: nothing is executed, the position stays open
+  long close_ack_late_every = 0;         // every Nth closing request gets the same answer, waits among the active orders (OrdersTotal) ...
+  long close_ack_late_ticks = 2;         // ... and is executed this many ticks later
   long conn_loss_after_open_every = 0;   // after every Nth successful opening deal the connection is lost ...
   long conn_loss_ticks = 0;              // ... for this many following ticks (0 = rest of the current tick only)
   datetime algo_off_at = 0, algo_on_at = 0;   // Algo Trading button switched off between these server times
@@ -325,6 +330,9 @@ struct Emu {
   long tick_no = 0; std::map<ulong, long> visible_at; long open_count = 0;
   std::vector<EmuPos> ghosts; std::map<ulong, long> ghost_until;
   long close_count = 0; long close_req_count = 0; long conn_lost_until = -1; std::map<ulong, long> ghost_pos_until;
+  long close_ack_count = 0, close_late_count = 0; std::vector<EmuWork> working; long selected_order = -1; bool in_work = false;
+  long login = 5012345;              // account number ; --reinit "time|6|login=N" connects the terminal to another account
+  std::map<ulong, long> pos_owner;   // positions opened on an account the terminal has left (hidden until it comes back ; hedging runs only)
   EmuAux* find_aux(const std::string& s) { for (auto& a : aux) if (a.sym == s) return &a; return nullptr; }
   datetime last_day = 0;
   // statistics
@@ -578,7 +586,12 @@ bool PositionSelect(const string& sym);
 double PositionGetDouble(ENUM_POSITION_PROPERTY_DOUBLE p);
 long PositionGetInteger(ENUM_POSITION_PROPERTY_INTEGER p);
 string PositionGetString(ENUM_POSITION_PROPERTY_STRING p);
-inline int OrdersTotal() { return 0; }
+enum ENUM_ORDER_PROPERTY_INTEGER { ORDER_MAGIC, ORDER_POSITION_ID };
+enum ENUM_ORDER_PROPERTY_STRING { ORDER_SYMBOL };
+int OrdersTotal();                   // active orders: market orders accepted by the server and not executed yet (the emulator has no pending orders)
+ulong OrderGetTicket(int index);
+long OrderGetInteger(ENUM_ORDER_PROPERTY_INTEGER p);
+string OrderGetString(ENUM_ORDER_PROPERTY_STRING p);
 bool HistorySelect(datetime from, datetime to);
 bool HistorySelectByPosition(long position_id);
 int HistoryDealsTotal();

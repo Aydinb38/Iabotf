@@ -376,9 +376,10 @@ Un panneau en haut à gauche du graphique :
 
 Chaque décision importante est aussi écrite dans l'onglet **Experts** du terminal, avec le préfixe `IABot:`.
 Les situations graves ouvrent en plus une **fenêtre d'alerte** de MetaTrader : coupe-circuit déclenché, position
-impossible à fermer, position encore ouverte après la clôture, heure du serveur non confirmée, règle d'heure d'été du
-serveur à corriger, robot arrêté alors qu'une position est ouverte, symbole du graphique ou numéro magique changé en
-cours de position.
+impossible à fermer, position encore ouverte après la clôture, heure du serveur non confirmée, décalage du serveur
+différent de la dernière mesure (heure de l'ordinateur modifiée, ou règle d'heure d'été du serveur à corriger : §11),
+robot arrêté alors qu'une position est ouverte, symbole du graphique ou numéro magique changé en cours de position,
+terminal connecté à un autre compte alors qu'une position était ouverte.
 
 ## 10. Protections du capital
 
@@ -395,9 +396,10 @@ cours de position.
 - **Stop refusé par le courtier** : la position est fermée immédiatement et le robot n'entre plus de la journée.
 - **Spread anormal** (plus de 0,05 % du prix) : l'entrée attend, puis est abandonnée.
 - **Réponse du serveur perdue** (coupure au moment de l'ordre) : le robot ne renvoie jamais un ordre d'entrée à
-  l'aveugle. Il n'y a donc pas de position en double. Sur un compte netting, un ordre de clôture resté sans réponse
-  n'est renvoyé qu'après quelques secondes, et seulement si l'historique du compte ne montre pas que le premier a été
-  exécuté : un ordre de trop y ouvrirait une position inverse.
+  l'aveugle. Il n'y a donc pas de position en double. Sur un compte netting, un ordre de clôture dont l'exécution
+  n'est pas prouvée (réponse perdue, ou ordre seulement « accepté » par le serveur) n'est renvoyé qu'après quelques
+  secondes, et seulement si l'historique du compte ne montre pas qu'il a été exécuté et s'il n'est plus en attente
+  chez le courtier : un ordre de trop y ouvrirait une position inverse.
 - **Coupure du terminal** : le stop reste chez le courtier. Au redémarrage, le robot retrouve sa position, recalcule
   ses niveaux et reprend ; les pauses et l'arrêt en cours sont conservés. Attention : terminal éteint, la sortie
   suiveuse et la fermeture de fin de séance ne sont plus exécutées. C'est une raison de plus d'utiliser un VPS.
@@ -412,6 +414,10 @@ cours de position.
 - **Symbole du graphique et numéro magique** : ne les changez pas pendant qu'une position est ouverte, le robot ne la
   reconnaîtrait plus. S'il le constate, il ouvre une alerte : remettez le réglage précédent (il retrouve alors sa
   position) ou fermez-la à la main.
+- **Changement de compte** : ne connectez pas le terminal à un autre compte (démo puis réel, par exemple) pendant
+  qu'une position est ouverte. Le robot repart aussitôt sur le nouveau compte et la position de l'ancien n'est plus
+  surveillée. Il ouvre alors une alerte : reconnectez le terminal au premier compte (il retrouve sa position) ou
+  fermez-la à la main. Pour suivre deux comptes en même temps, utilisez deux installations de MetaTrader.
 - **Coupe-circuit** : après un arrêt, mettez « Réarmer après un arrêt drawdown » sur `true` : le robot repart. Remettez
   ensuite le paramètre sur `false`. Laissé sur `true`, il ne réarme pas le robot une seconde fois : c'est voulu, sinon
   le coupe-circuit ne servirait à rien.
@@ -438,11 +444,18 @@ cours de position.
 >     ouvre à 15h30 (Admirals par exemple).
 >   - **Aucune** : serveur à décalage fixe toute l'année.
 >   - Si la règle choisie n'est pas celle du courtier, le robot ouvre une alerte « le décalage GMT d'hiver du serveur
->     a changé » au changement d'heure suivant, même si le terminal était éteint ce week-end-là : corrigez alors ce
->     réglage.
-> - **Vérification, à faire une fois.** Au démarrage, le robot écrit dans l'onglet Experts : « Wall Street ouvre
->   aujourd'hui à 16h30 heure serveur (09h30 à New York, 15h30 à Paris). Contrôle à faire une fois : quand il est
->   15h30 à Paris, l'horloge de cet ordinateur doit afficher 15h30 ».
+>     a changé » au changement d'heure suivant (mars, fin octobre ou début novembre), même si le terminal était éteint
+>     ce week-end-là : corrigez alors ce réglage.
+>   - La même alerte s'ouvre une fois quand l'heure ou le fuseau horaire de l'ordinateur a été modifié depuis le
+>     dernier lancement. Dans ce cas, ne touchez pas à la règle d'heure d'été : refaites seulement la vérification
+>     ci-dessous.
+> - **Vérification, à faire une fois.** À la première cotation d'un jour de séance de Wall Street (en semaine :
+>   quelques secondes après le lancement), le robot écrit dans l'onglet Experts : « Wall Street ouvre aujourd'hui à
+>   16h30 heure serveur (09h30 à New York, 15h30 à Paris). Contrôle à faire une fois : quand il est 15h30 à Paris,
+>   l'horloge de cet ordinateur doit afficher 15h30 ».
+>   - Robot installé un week-end ou un jour férié américain : cette ligne n'est écrite que le jour de séance suivant,
+>     vers 6 h du matin à Paris (d'ici là, le panneau indique « Wall Street fermé aujourd'hui »). Revenez la lire ce
+>     jour-là.
 >   - Sur un ordinateur réglé à l'heure française, les deux dernières heures de la phrase doivent donc être **les
 >     mêmes** : 15h30 et 15h30 (14h30 et 14h30 pendant 2 à 3 semaines en mars et une semaine fin octobre, quand les
 >     changements d'heure diffèrent).
@@ -451,7 +464,15 @@ cours de position.
 >   - Si ce n'est pas le cas (les deux heures diffèrent sur un ordinateur à l'heure française, ou l'horloge de
 >     Windows n'affiche pas l'heure annoncée), le fuseau horaire de l'ordinateur est faux : corrigez le **fuseau
 >     horaire** dans Windows (pas seulement l'heure), puis relancez le robot. C'est le seul point que le robot ne
->     peut pas contrôler seul.
+>     peut pas contrôler seul. Au lancement suivant, il ouvre une fois l'alerte « le décalage GMT d'hiver du serveur
+>     a changé » : c'est la trace de votre correction, il n'y a rien d'autre à faire.
+>   - Réglage manuel (paramètre « Détecter le décalage GMT du serveur » sur `false`, que le robot conseille quand il
+>     ne parvient pas à confirmer l'heure du serveur) : saisissez dans « Décalage GMT du serveur en hiver » le
+>     décalage du serveur **en hiver**, même si vous faites le réglage en été (2 pour un serveur à GMT+2 l'hiver et
+>     GMT+3 l'été). Le robot ne se sert alors plus de l'horloge de l'ordinateur pour situer les séances, et le
+>     contrôle change : « quand il est 15h30 à Paris, l'heure du serveur (celle de la fenêtre Observation du marché
+>     de MetaTrader) doit être 16h30 ». Si cette fenêtre indique une autre heure à ce moment-là, corrigez ce
+>     décalage ou la règle d'heure d'été, pas Windows.
 > - L'ordinateur doit être à l'heure (synchronisation automatique de Windows). Quelques minutes d'écart sont sans
 >   effet. Au-delà de 20 minutes, le robot n'ouvre plus de position et ouvre une alerte « heure du serveur non
 >   confirmée ».
@@ -516,7 +537,7 @@ cours de position.
 | Perte journalière / drawdown max | selon le profil | Voir §10 ; 0 = désactivé. |
 | Réarmer après un arrêt drawdown | non | À mettre sur `true` une fois après un arrêt, puis à remettre sur `false` (§10). |
 | Spread max à l'entrée | 0,05 % du prix | Garde-fou contre un spread anormal. |
-| Détection du décalage GMT | oui | Compte réel et démo ; réglage manuel dans le testeur. |
+| Détection du décalage GMT | oui | Compte réel et démo. Réglage manuel dans le testeur, ou sur un compte quand le robot ne parvient pas à confirmer l'heure (§11). |
 | Heure d'été du serveur | américaine | Voir §11. |
 | Jours fermés supplémentaires | vide | Fermeture exceptionnelle de Wall Street (deuil national par exemple). Dates `AAAA.MM.JJ` séparées par `;`, une vingtaine au plus. Le robot écrit dans le journal celles qu'il a comprises. |
 | Numéro magique | 26111604 | Identifie les positions du robot. Un numéro différent pour chaque exemplaire du robot sur le même compte. À ne pas modifier pendant qu'une position est ouverte. |
@@ -535,7 +556,7 @@ fait mieux de façon régulière.
   2024-2026 existaient déjà (§2). Le choix de l'indice et des réglages n'a utilisé que 2013-2023.
 
 **Le robot lui-même.** Un émulateur MQL5 (`tools/mql5emu/`) compile et exécute le fichier `.mq5`, tick par tick, avec
-contrôles stricts. Les **34 scénarios automatiques** sont décrits dans
+contrôles stricts. Les **35 scénarios automatiques** sont décrits dans
 [`tools/verify/last_report_opr.md`](tools/verify/last_report_opr.md) :
 - horaires exacts, une position à la fois, stop sur chaque position, rien la nuit ;
 - calendrier de Wall Street 2013-2031 identique à celui du NYSE (jours fériés, demi-séances, heure d'été) ;
@@ -544,19 +565,22 @@ contrôles stricts. Les **34 scénarios automatiques** sont décrits dans
 - compte netting, petits capitaux et lot minimum, 4 profils de risque ;
 - perte journalière, coupe-circuit, réarmement à usage unique, redémarrage en pleine position, spread anormal ;
 - pannes d'exécution : réponse du serveur perdue, position visible en retard, clôture perdue ;
-- compte netting en panne : position clôturée encore listée, réponse de clôture perdue, sans jamais de position
-  inverse ;
+- compte netting en panne : position clôturée encore listée, réponse de clôture perdue, ordre de clôture accepté
+  puis jamais exécuté ou exécuté en retard, sans jamais de position inverse ni de position gardée ;
 - dépôts et retraits : en pleine position, terminal éteint, pendant le week-end, visibles dans le solde avant
   l'historique ;
 - fermeture de fin de séance empêchée (Algo Trading coupé, cotations interrompues) ;
 - pannes d'horloge : heure du terminal fausse à la connexion, ordinateur en avance ou en retard, redémarrage en
-  pleine position avec une horloge fausse, règle d'heure d'été mal réglée, VPS sur un autre fuseau ;
-- symbole du graphique ou numéro magique changé en cours de position, compte identifié après le démarrage du robot ;
+  pleine position avec une horloge fausse, règle d'heure d'été mal réglée, VPS sur un autre fuseau, décalage GMT
+  réglé à la main ;
+- symbole du graphique ou numéro magique changé en cours de position, compte identifié après le démarrage du robot,
+  terminal connecté à un autre compte en cours de position ;
 - AddressSanitizer et UBSan.
 
-**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu deux fois par des
+**Revue contradictoire du code.** Après le gel de la stratégie, le code du robot a été relu trois fois par des
 relecteurs automatiques indépendants : 13 pour la première passe (exécution des ordres, état et redémarrage,
-protections, horloge, testeur), puis 4 relecteurs et 4 contre-vérificateurs sur les corrections elles-mêmes. Chaque
+protections, horloge, testeur), puis deux passes sur les corrections elles-mêmes (4 relecteurs et 4
+contre-vérificateurs, puis 3 et 3). Chaque
 défaut retenu a d'abord été reproduit dans l'émulateur, puis corrigé, puis revérifié, et il a désormais son scénario
 automatique. Ces corrections portent sur les pannes et les cas limites, pas sur la stratégie : sur les 8 séries de
 référence (dont 2013-2026 et 2024-2026 dans les 4 profils), le robot prend **exactement les mêmes trades** avant et
@@ -582,7 +606,7 @@ négatif (une erreur glissée exprès dans le fichier) est bien refusé par le m
 
 ```bash
 tools/data/fetch_indices.sh US100 US500 US30   # télécharge et prépare les données M1 (Dukascopy, 2012 -> aujourd'hui)
-tools/verify/verify_opr.sh                     # compile le robot + tests + 34 scénarios + fidélité
+tools/verify/verify_opr.sh                     # compile le robot + tests + 35 scénarios + fidélité
 tools/verify/metaeditor_compile.sh             # compile le robot avec le vrai MetaEditor (Wine + MetaTrader 5 installés)
 python3 tools/research/opr_dyn_report.py --holdout --indices --out results/opr/US100_rapport.md --csv results/opr
 python3 tools/research/opr_classic_report.py --out results/opr/opr_classique.md
@@ -637,7 +661,7 @@ tools/research/oprlib.py                ← moteur de recherche, OPR classique
 tools/research/oprdyn.py                ← moteur de recherche, OPR dynamique
 tools/research/opr_*.py, test_opr*.py   ← rapports, graphique et tests des moteurs
 tools/research/audit/                   ← audits indépendants des moteurs
-tools/verify/run_opr_scenarios.py       ← les 34 scénarios du robot
+tools/verify/run_opr_scenarios.py       ← les 35 scénarios du robot
 tools/verify/opr_parity.py              ← fidélité robot / moteur de recherche
 tools/verify/metaeditor_compile.sh      ← compilation par le vrai MetaEditor (sous Wine)
 tools/data/fetch_indices.sh             ← téléchargement et préparation des données des indices

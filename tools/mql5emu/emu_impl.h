@@ -219,7 +219,7 @@ double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p) {
 }
 long AccountInfoInteger(ENUM_ACCOUNT_INFO_INTEGER p) {
   switch (p) {
-    case ACCOUNT_LOGIN: return (E.cfg.login_late && E.ontick_no == 0) ? 0 : 5012345;
+    case ACCOUNT_LOGIN: return (E.cfg.login_late && E.ontick_no == 0) ? 0 : E.login;
     case ACCOUNT_LEVERAGE: return (long)E.cfg.leverage;
     case ACCOUNT_TRADE_ALLOWED: return 1;
     case ACCOUNT_TRADE_EXPERT: return 1;
@@ -614,17 +614,28 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
       double cv = std::min(req.volume, p.volume);
       if (req.volume > p.volume + 1e-9 && E.cfg.hedging) return fail(res, TRADE_RETCODE_INVALID_VOLUME, "Close volume exceeds position");
       if (check_only) return true;
-      if (E.cfg.close_timeout_lost_every > 0 && ++E.close_req_count % E.cfg.close_timeout_lost_every == 0) {
+      if (!E.in_work && E.cfg.close_timeout_lost_every > 0 && ++E.close_req_count % E.cfg.close_timeout_lost_every == 0) {
         res = MqlTradeResult(); res.retcode = TRADE_RETCODE_TIMEOUT; res.comment = string("Request canceled by timeout");
         E.n_rejected++; E.last_error = 4756; E.log_event("close_timeout_lost");
         return false;
+      }
+      // The server answers as soon as the market order is ACCEPTED: retcode DONE, the volume asked for, no deal and no
+      // price yet (MQL5 documentation, OrderSend: a successful result does not mean that the order has been executed).
+      bool ack_unfilled = !E.in_work && E.cfg.close_ack_unfilled_every > 0 && ++E.close_ack_count % E.cfg.close_ack_unfilled_every == 0;
+      bool ack_late = !E.in_work && !ack_unfilled && E.cfg.close_ack_late_every > 0 && ++E.close_late_count % E.cfg.close_ack_late_every == 0;
+      if (ack_unfilled || ack_late) {
+        res.retcode = TRADE_RETCODE_DONE; res.deal = 0; res.order = E.next_ticket++; res.volume = req.volume; res.price = 0;
+        res.bid = E.tick.bid; res.ask = E.tick.ask; res.comment = string("Request executed");
+        if (ack_late) { EmuWork w; w.ticket = res.order; w.req = req; w.due = E.tick_no + E.cfg.close_ack_late_ticks; E.working.push_back(w); }
+        E.log_event(ack_late ? "close_ack_late" : "close_ack_unfilled");   // unfilled: the order is cancelled at once, never listed
+        return true;
       }
       double rest = req.volume - cv;
       { EmuPos snap = E.pos[(size_t)idx]; bool full = cv >= snap.volume - 1e-9;
         E.close_volume((size_t)idx, cv, px, DEAL_REASON_EXPERT, req.comment);
         if (E.cfg.async_close && full) { E.ghosts.push_back(snap); E.ghost_pos_until[snap.ticket] = E.tick_no + E.cfg.async_ticks; } }
       E.close_count++;
-      if (E.cfg.close_timeout_filled_every > 0 && E.close_count % E.cfg.close_timeout_filled_every == 0 && rest_zero(req.volume, cv)) {
+      if (!E.in_work && E.cfg.close_timeout_filled_every > 0 && E.close_count % E.cfg.close_timeout_filled_every == 0 && rest_zero(req.volume, cv)) {
         res = MqlTradeResult(); res.retcode = TRADE_RETCODE_TIMEOUT; res.comment = string("Request canceled by timeout");
         E.n_rejected++; E.last_error = 4756; E.log_event("close_timeout_but_filled");
         return false;
@@ -664,6 +675,33 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
   return fail(res, TRADE_RETCODE_INVALID, "Unsupported action");
 }
 bool OrderSend(MqlTradeRequest& req, MqlTradeResult& res) { E.n_requests++; return do_trade(req, res, false); }
+// executes the market orders that were accepted earlier (--close-ack-late-every) and are now due
+void emu_run_working_orders() {
+  for (size_t i = 0; i < E.working.size();) {
+    if (E.tick_no < E.working[i].due) { i++; continue; }
+    MqlTradeRequest r = E.working[i].req; MqlTradeResult rs;
+    E.working.erase(E.working.begin() + (long)i);
+    if (!E.cfg.hedging) r.position = 0;      // a netting server executes a market order whatever position it names
+    E.in_work = true; bool ok = do_trade(r, rs, false); E.in_work = false;
+    E.log_event(ok ? "working_order_filled" : "working_order_rejected");
+  }
+}
+int OrdersTotal() { return (int)E.working.size(); }
+ulong OrderGetTicket(int index) {
+  if (index < 0 || index >= (int)E.working.size()) { E.selected_order = -1; return 0; }
+  E.selected_order = index; return E.working[(size_t)index].ticket;
+}
+long OrderGetInteger(ENUM_ORDER_PROPERTY_INTEGER p) {
+  if (E.selected_order < 0 || E.selected_order >= (long)E.working.size()) return 0;
+  const EmuWork& w = E.working[(size_t)E.selected_order];
+  switch (p) { case ORDER_MAGIC: return (long)w.req.magic; case ORDER_POSITION_ID: return (long)w.req.position; }
+  return 0;
+}
+string OrderGetString(ENUM_ORDER_PROPERTY_STRING p) {
+  if (E.selected_order < 0 || E.selected_order >= (long)E.working.size()) return string("");
+  switch (p) { case ORDER_SYMBOL: return string(E.cfg.symbol); }
+  return string("");
+}
 bool OrderCheck(MqlTradeRequest& req, MqlTradeCheckResult& chk) {
   MqlTradeResult r; bool ok = do_trade(req, r, true);
   chk = MqlTradeCheckResult(); chk.retcode = ok ? 0 : r.retcode; chk.comment = r.comment;
@@ -680,6 +718,8 @@ bool OrderCalcMargin(ENUM_ORDER_TYPE, const string& sym, double vol, double pric
   check_symbol(sym); margin = vol * E.cfg.contract * E.margin_rate(price) / E.cfg.leverage; return true;
 }
 static bool pos_visible(const EmuPos& p) {
+  auto own = E.pos_owner.find(p.ticket);
+  if (own != E.pos_owner.end() && own->second != E.login) return false;   // position of the account the terminal has left
   if (!E.cfg.async_pos) return true;
   auto it = E.visible_at.find(p.ticket);
   return it == E.visible_at.end() || E.tick_no >= it->second;

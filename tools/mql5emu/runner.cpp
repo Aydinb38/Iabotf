@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
   double spread = 0, comm = 0, swl = 0, sws = 0, quote_usd_opt = 0, spread_add = 0, spread_mult = 1; bool has_spread = false, use_data_spread = true;
   std::vector<std::pair<datetime, double>> balance_ops; double contract_opt = 0; long balance_op_lag = 0, balance_op_ahead = 0;
   // chart re-initialisation without reload (MT5: chart symbol or period changed, inputs changed): OnDeinit(reason) then OnInit, program globals kept
-  struct ReinitEv { datetime at; int reason; std::string symbol; std::vector<std::pair<std::string, std::string>> sets; };
+  struct ReinitEv { datetime at; int reason; std::string symbol; std::vector<std::pair<std::string, std::string>> sets; long login = 0; };
   std::vector<ReinitEv> reinit_events;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
@@ -86,6 +86,9 @@ int main(int argc, char** argv) {
     else if (a == "--slip-points") E.cfg.slip_points = std::stod(next());
     else if (a == "--close-timeout-filled-every") E.cfg.close_timeout_filled_every = std::stol(next());
     else if (a == "--close-timeout-lost-every") E.cfg.close_timeout_lost_every = std::stol(next());
+    else if (a == "--close-ack-unfilled-every") E.cfg.close_ack_unfilled_every = std::stol(next());
+    else if (a == "--close-ack-late-every") E.cfg.close_ack_late_every = std::stol(next());
+    else if (a == "--close-ack-late-ticks") E.cfg.close_ack_late_ticks = std::stol(next());
     else if (a == "--conn-loss-after-open-every") E.cfg.conn_loss_after_open_every = std::stol(next());
     else if (a == "--conn-loss-ticks") E.cfg.conn_loss_ticks = std::stol(next());
     else if (a == "--netting-ignore-position") E.cfg.netting_ignore_position = true;
@@ -110,11 +113,12 @@ int main(int argc, char** argv) {
     else if (a == "--pc-tz") E.cfg.pc_tz = std::stol(next());
     else if (a == "--pc-zone") E.cfg.pc_zone = std::stol(next());
     else if (a == "--login-late") E.cfg.login_late = true;
-    else if (a == "--reinit") {   // "time|reason|symbol=NAME" (chart symbol changed), "time|reason|InpX=value" (input changed) or "time|reason|" ; reason 3 = chart, 5 = inputs
+    else if (a == "--reinit") {   // "time|reason|symbol=NAME" (chart symbol changed), "time|reason|InpX=value" (input changed), "time|6|login=N" (terminal connected to another account) or "time|reason|" ; reason 3 = chart, 5 = inputs, 6 = account
       std::string v = next(); auto p1 = v.find('|'); auto p2 = p1 == std::string::npos ? p1 : v.find('|', p1 + 1);
       if (p2 == std::string::npos) { fprintf(stderr, "bad --reinit %s\n", v.c_str()); return 2; }
       ReinitEv ev; ev.at = parse_date(v.substr(0, p1)); ev.reason = std::stoi(v.substr(p1 + 1, p2 - p1 - 1)); std::string rest = v.substr(p2 + 1);
       if (rest.rfind("symbol=", 0) == 0) ev.symbol = rest.substr(7);
+      else if (rest.rfind("login=", 0) == 0) ev.login = std::stol(rest.substr(6));
       else if (!rest.empty()) { auto q = rest.find('='); if (q == std::string::npos) { fprintf(stderr, "bad --reinit %s\n", v.c_str()); return 2; } ev.sets.push_back({rest.substr(0, q), rest.substr(q + 1)}); }
       reinit_events.push_back(ev);
     }
@@ -233,7 +237,7 @@ int main(int argc, char** argv) {
       }
 #endif
       E.on_tick_price(b.t + k * 15, p[k], k == 0);
-      if (b.t < start) continue;
+      if (b.t + k * 15 < start) continue;   // --from may name a quote inside a minute (:15, :30, :45)
       // deposit / withdrawal: before OnInit when it is dated before the start of the test (terminal was off)
       for (auto& op : balance_ops) if (op.first > 0 && E.tick.time >= op.first) {
         E.balance += op.second; EmuPos none{}; none.magic = 0; none.identifier = 0; none.sl = 0; none.tp = 0;
@@ -263,6 +267,7 @@ int main(int argc, char** argv) {
       E.connected = true; E.ontick_no++;
       if (E.cfg.algo_off_at > 0) E.cfg.algo_allowed = !(E.tick.time >= E.cfg.algo_off_at && (E.cfg.algo_on_at == 0 || E.tick.time < E.cfg.algo_on_at));
       E.check_stops();
+      emu_run_working_orders();
 #ifdef HAS_ONTIMER
       if (E.timer_sec > 0 && E.tick.time >= E.next_timer) { E.next_timer = E.tick.time + E.timer_sec; OnTimer(); }
 #endif
@@ -272,6 +277,10 @@ int main(int argc, char** argv) {
           for (auto& ps : E.pos) E.pos_symbol.emplace(ps.ticket, E.cfg.symbol);
           for (auto& dl : E.deals) E.deal_symbol.emplace(dl.ticket, E.cfg.symbol);
           E.cfg.symbol = ev.symbol; _Symbol = string(E.cfg.symbol);
+        }
+        if (ev.login != 0) {        // another account: the positions opened so far stay on the account they belong to
+          for (auto& ps : E.pos) E.pos_owner.emplace(ps.ticket, E.login);
+          E.login = ev.login;
         }
         for (auto& kv : ev.sets) {
           auto it = InputReg::table().find(kv.first);

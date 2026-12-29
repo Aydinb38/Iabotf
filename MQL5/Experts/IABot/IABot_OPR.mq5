@@ -214,6 +214,8 @@ bool     g_dupWarned       = false;   // plusieurs positions du robot à la fois
 ulong    g_closedTicket    = 0;       // compte netting : position dont le serveur a confirmé la clôture complète
 ulong    g_closeSentTicket = 0;       // compte netting : position dont un ordre de clôture est parti, résultat incertain
 datetime g_closeSentTime   = 0;
+string   g_posGvName       = "";      // variable globale du terminal, commune à tous les comptes : compte qui porte une
+bool     g_posMarked       = false;   // position du robot (pour voir que le terminal a changé de compte en cours de position)
 string   g_prevSymbol      = "";      // symbole et numéro magique de l'initialisation précédente : ils ne sont jamais
 ulong    g_prevMagic       = 0;       // remis à zéro, pour reconnaître un changement fait en cours de position
 
@@ -543,8 +545,8 @@ bool UpdateWinterOffset(const datetime tickTime)
      {
       string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
                               winter / 3600, g_knownWinterSec / 3600);
-      m += " : le serveur change d'heure à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas";
-      m += " (corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage), ou l'horloge de l'ordinateur a été modifiée";
+      m += ". Deux causes possibles. 1) L'heure ou le fuseau horaire de cet ordinateur a été modifié depuis la dernière mesure : si vous venez de le corriger, il n'y a rien à faire ; sinon refaites le contrôle de l'heure décrit dans le guide.";
+      m += " 2) Le serveur vient de changer d'heure (mars, fin octobre ou début novembre) à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas : corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage";
       Print(m);
       Alert(m);
      }
@@ -798,6 +800,42 @@ void RestoreWinterOffset()
    g_knownWinterSec = winterSec;
    g_offsetKnown = true;
    g_clockDoubt = true;                // à reconfirmer par une cotation avant toute nouvelle entrée
+  }
+
+// Le terminal peut être connecté à un autre compte pendant qu'une position du robot est ouverte (compte démo et compte
+// réel dans le même terminal) : le robot repart aussitôt sur le nouveau compte et la position de l'ancien n'est plus
+// surveillée. Pour le voir, le compte qui porte une position du robot est noté dans une variable globale du terminal
+// qui ne dépend pas du compte ; elle est effacée dès que la position est fermée.
+void MarkPositionAccount(const bool hasPosition)
+  {
+   if(g_isTester || g_login == 0 || hasPosition == g_posMarked)
+      return;
+   if(hasPosition)
+      GlobalVariableSet(g_posGvName, (double)g_login);
+   else
+      GlobalVariableDel(g_posGvName);
+   GVFlush();
+   g_posMarked = hasPosition;
+  }
+
+// au démarrage (compte connu) : une position du robot était-elle ouverte sur un autre compte ?
+void CheckAccountChange()
+  {
+   g_posMarked = false;
+   if(g_isTester || g_login == 0 || !GlobalVariableCheck(g_posGvName))
+      return;
+   long was = (long)GlobalVariableGet(g_posGvName);
+   if(was == g_login)
+     {
+      g_posMarked = true;
+      return;
+     }
+   GlobalVariableDel(g_posGvName);     // l'utilisateur est prévenu une fois
+   GVFlush();
+   string m = StringFormat("IABot: ATTENTION - le terminal est maintenant connecté au compte %I64d, alors que le robot avait une position ouverte sur %s sur le compte %I64d. Si elle y est toujours ouverte, elle n'est plus surveillée (ni sortie suiveuse, ni fermeture de fin de séance), il ne lui reste que son stop : reconnectez le terminal au compte %I64d ou fermez-la à la main",
+                           g_login, _Symbol, was, was);
+   Print(m);
+   Alert(m);
   }
 
 //+------------------------------------------------------------------+
@@ -1282,6 +1320,20 @@ bool ClosedInHistory(const long positionId)
    return (volIn > 0.0 && volOut >= volIn - 1e-9);
   }
 
+// Un ordre du robot attend-il encore d'être exécuté chez le courtier ? (Le robot ne place aucun ordre en attente : un
+// ordre actif à son numéro magique est un ordre au marché accepté par le serveur et pas encore servi.)
+bool MyOrderWorking()
+  {
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+     {
+      if(OrderGetTicket(i) == 0)
+         continue;
+      if(OrderGetString(ORDER_SYMBOL) == _Symbol && (ulong)OrderGetInteger(ORDER_MAGIC) == InpMagic)
+         return true;
+     }
+   return false;
+  }
+
 bool ClosePosition(const ulong ticket, const string why)
   {
    if(!PositionSelectByTicket(ticket))
@@ -1300,16 +1352,17 @@ bool ClosePosition(const ulong ticket, const string why)
    if(!g_isHedging)
      {
       if(ticket == g_closedTicket)
-         return true;                  // clôture complète déjà confirmée par le serveur
+         return true;                  // clôture complète déjà prouvée (transaction du serveur ou historique du compte)
       if(ticket == g_closeSentTicket)
         {
          if(ClosedInHistory(posId))
            {
-            g_closedTicket = ticket;   // l'ordre resté sans réponse a bien été exécuté
+            g_closedTicket = ticket;   // l'ordre précédent a bien été exécuté
             return true;
            }
-         if(TimeCurrent() - g_closeSentTime < 5)
-            return false;              // résultat pas encore connu du terminal
+         // résultat pas encore connu du terminal, ou ordre précédent encore en attente d'exécution chez le courtier
+         if(TimeCurrent() - g_closeSentTime < 5 || MyOrderWorking())
+            return false;
         }
      }
    MqlTradeRequest req;
@@ -1335,15 +1388,19 @@ bool ClosePosition(const ulong ticket, const string why)
          g_closeSentTicket = ticket;   // l'ordre a pu être exécuté
          g_closeSentTime = TimeCurrent();
         }
-      if(ok && res.retcode == TRADE_RETCODE_DONE && res.volume >= vol - 1e-9)
-         g_closedTicket = ticket;      // clôture complète confirmée : la position n'est plus touchée
+      // Clôture complète prouvée par un numéro de transaction : la position n'est plus touchée. Une réponse DONE sans
+      // transaction dit seulement que l'ordre est accepté : s'il n'est finalement pas exécuté, le suivi le renvoie.
+      if(ok && res.retcode == TRADE_RETCODE_DONE && res.deal > 0 && res.volume >= vol - 1e-9)
+         g_closedTicket = ticket;
      }
    if(ok)
      {
       double got = (res.price > 0.0) ? res.price : LastDealPrice(posId, DEAL_ENTRY_OUT);
       string cost = RecordFill(req.type == ORDER_TYPE_BUY, req.price, got);
-      PrintFormat("IABot: #%I64u clôturé %s lot(s) @ %s - raison : %s%s", ticket, DoubleToString(vol, VolumeDigits()),
-                  FmtPrice(got > 0.0 ? got : req.price), why, cost);
+      // sans numéro de transaction ni prix d'exécution, le serveur a seulement accepté l'ordre
+      PrintFormat("IABot: #%I64u %s %s lot(s) @ %s - raison : %s%s", ticket,
+                  ((res.deal > 0 || got > 0.0) ? "clôturé" : "ordre de clôture accepté par le serveur, exécution à confirmer :"),
+                  DoubleToString(vol, VolumeDigits()), FmtPrice(got > 0.0 ? got : req.price), why, cost);
      }
    return ok;
   }
@@ -2702,6 +2759,8 @@ int OnInit()
    g_filling = DetectFilling();
    g_login = AccountInfoInteger(ACCOUNT_LOGIN);
    g_gvPrefix = "IAB_" + IntegerToString(g_login) + "_" + IntegerToString((long)InpMagic) + "_";
+   g_posGvName = "IAB_pos_" + IntegerToString((long)InpMagic) + "_" + _Symbol;
+   CheckAccountChange();
    LoadExtraHolidays();
 
    // Les variables du robot gardent leur valeur quand il est réinitialisé sans être rechargé (changement de paramètres,
@@ -2852,7 +2911,7 @@ void OnDeinit(const int reason)
       // changement de compte ou reconnexion : le terminal recharge le robot aussitôt, une ligne de journal suffit
       if(reason == REASON_ACCOUNT)
          w = "IABot: info - changement de compte ou reconnexion au courtier alors qu'une position est ouverte sur " + _Symbol +
-             " : le robot redémarre aussitôt. Si le terminal est passé sur un autre compte, cette position n'est plus surveillée";
+             " : le robot redémarre aussitôt. Si le terminal est passé sur un autre compte, cette position n'est plus surveillée (une alerte le signale au redémarrage)";
       Print(w);
       if(reason != REASON_CLOSE && reason != REASON_ACCOUNT)
          Alert(w);
@@ -2894,6 +2953,7 @@ void OnTick()
       if(OnInit() != INIT_SUCCEEDED)
          return;
      }
+   MarkPositionAccount(PositionsTotal() > 0 && CountMyPositions() > 0);
    datetime now = TimeCurrent();
    datetime prevTick = g_prevTick;
    g_prevTick = now;
@@ -2943,9 +3003,15 @@ void OnTick()
       g_clockLogged = true;
       int openSrv = SecondOfDay(g_openServer);
       int openParis = NY_OPEN_MIN + 360 - (IsUSDST(g_nyDay) ? 60 : 0) + (IsEUDST(g_nyDay) ? 60 : 0);
-      PrintFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur (%s à New York, %s à Paris). Contrôle à faire une fois : quand il est %s à Paris, l'horloge de cet ordinateur doit afficher %s. Si elle affiche autre chose, l'heure ou le fuseau horaire de l'ordinateur est faux et le robot se tromperait d'heure : corrigez-les dans Windows, puis relancez le robot.",
-                  FmtMinute(openSrv / 60), FmtMinute(NY_OPEN_MIN), FmtMinute(openParis), FmtMinute(openParis),
-                  FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60));
+      string head = StringFormat("IABot: Wall Street ouvre aujourd'hui à %s heure serveur (%s à New York, %s à Paris). Contrôle à faire une fois : quand il est %s à Paris, ",
+                                 FmtMinute(openSrv / 60), FmtMinute(NY_OPEN_MIN), FmtMinute(openParis), FmtMinute(openParis));
+      if(InpAutoGMT)
+         Print(head + "l'horloge de cet ordinateur doit afficher " + FmtMinute((((openSrv + LocalMinusServerSec()) % 86400 + 86400) % 86400) / 60) +
+               ". Si elle affiche autre chose, l'heure ou le fuseau horaire de l'ordinateur est faux et le robot se tromperait d'heure : corrigez-les dans Windows, puis relancez le robot.");
+      else
+         // décalage GMT réglé à la main : l'horloge de l'ordinateur ne sert pas à situer les séances, c'est le réglage qui se contrôle
+         Print(head + "l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être " + FmtMinute(openSrv / 60) +
+               ". Sinon, le réglage 'Décalage GMT du serveur en hiver' saisi à la main ou le réglage 'Heure d'été appliquée par le serveur' ne correspond pas à votre courtier et le robot se tromperait d'heure : corrigez ce réglage, puis relancez le robot.");
      }
    // testeur : l'heure du serveur n'y est pas mesurable, le réglage utilisé est rappelé une fois dans le journal
    if(g_isTester && !g_clockLogged)
