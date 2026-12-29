@@ -160,7 +160,7 @@ int      g_clockBadTicks   = 0;       // cotations successives sans confirmation
 datetime g_clockBadSince   = 0;       // heure de la première de ces cotations
 int      g_knownWinterSec  = 0;       // dernier décalage d'hiver confirmé
 bool     g_clockLogged     = false;   // l'heure d'ouverture utilisée a été écrite dans le journal
-int      g_clockLogKey     = -1;      // heures d'ouverture (serveur et Paris) annoncées par la dernière de ces lignes
+int      g_clockLogKey     = -1;      // heures d'ouverture (serveur et Paris) et saison annoncées par la dernière de ces lignes
 datetime g_clockLogDay     = 0;       // réglage manuel : dernier jour de New York où cette ligne a été réexaminée
 bool     g_clockFirst      = true;    // aucun relevé d'horloge confirmé depuis le démarrage (lignes d'information)
 double   g_winterSaved     = 0.0;     // décalage d'hiver mémorisé, tel qu'écrit dans les variables du terminal (0 = aucun)
@@ -216,7 +216,7 @@ bool     g_dupWarned       = false;   // plusieurs positions du robot à la fois
 ulong    g_closedTicket    = 0;       // compte netting : position dont le serveur a confirmé la clôture complète
 ulong    g_closeSentTicket = 0;       // compte netting : position dont un ordre de clôture est parti, résultat incertain
 datetime g_closeSentTime   = 0;
-datetime g_closeAckTime    = 0;       // ordre de clôture du robot accepté alors que la position était encore listée
+datetime g_closeAckTime    = 0;       // ordre de clôture du robot accepté, ou resté sans réponse, la position étant encore listée
 string   g_posGvName       = "";      // variable globale du terminal, commune à tous les comptes : compte qui porte une
 bool     g_posMarked       = false;   // position du robot (pour voir que le terminal a changé de compte en cours de position)
 string   g_prevSymbol      = "";      // symbole et numéro magique de l'initialisation précédente : ils ne sont jamais
@@ -1262,6 +1262,9 @@ bool SendRequest(MqlTradeRequest &req, MqlTradeResult &res, const string what)
               }
             if(!PositionSelectByTicket(req.position))
                return true;
+            // réponse perdue alors que le terminal liste encore la position : si elle disparaît dans les minutes qui
+            // suivent, c'est l'exécution de cet ordre (journal seulement)
+            g_closeAckTime = TimeCurrent();
             if(!g_isHedging)
               {
                // compte netting : si le premier ordre a été exécuté, un second ouvrirait une position inverse. Pas de
@@ -1703,6 +1706,7 @@ bool OpenPosition(const int dir, string &msg)
      }
    g_filling = req.type_filling;
 
+   g_closeAckTime = 0;               // nouvelle position : plus aucune clôture précédente à confirmer (journal seulement)
    if(!SendRequest(req, res, (dir > 0 ? "ACHAT" : "VENTE")))
      {
       msg = StringFormat("Échec de l'ouverture : retcode %u", res.retcode);
@@ -3011,17 +3015,20 @@ void OnTick()
    // mal choisis. La ligne y est réécrite, avec une alerte, chaque fois que l'heure d'ouverture annoncée change
    // (changements d'heure de mars, de fin octobre et de début novembre) : c'est là qu'un réglage faux se voit. La
    // dernière heure annoncée est mémorisée, pour que l'alerte vienne aussi quand le terminal a été relancé entre-temps.
+   // La saison (heure d'été ou d'hiver aux États-Unis et en Europe) est mémorisée avec elle : les heures annoncées sont
+   // les mêmes en plein été et en plein hiver, et un terminal éteint pendant les deux changements d'heure d'un automne
+   // ou d'un printemps ne verrait sinon aucune différence au lancement suivant.
    if(!g_isTester && g_closeMin > 0 && !g_clockDoubt && (!g_clockLogged || (!InpAutoGMT && g_clockLogDay != g_nyDay)))
      {
       g_clockLogDay = g_nyDay;
       int openSrv = SecondOfDay(g_openServer);
       int openParis = NY_OPEN_MIN + 360 - (IsUSDST(g_nyDay) ? 60 : 0) + (IsEUDST(g_nyDay) ? 60 : 0);
-      int key = (openSrv / 60) * 1440 + openParis;
+      int key = ((openSrv / 60) * 1440 + openParis) * 4 + (IsUSDST(g_nyDay) ? 2 : 0) + (IsEUDST(g_nyDay) ? 1 : 0);
       if(!InpAutoGMT && !g_clockLogged)
-         g_clockLogKey = (int)GVGet("clk", -1.0);       // heure annoncée par la dernière ligne d'un lancement précédent
+         g_clockLogKey = (int)GVGet("clk", -1.0);       // heure et saison annoncées par la dernière ligne d'un lancement précédent
       if(!g_clockLogged || key != g_clockLogKey)
         {
-         bool redo = (!InpAutoGMT && g_clockLogKey >= 0 && key != g_clockLogKey);    // l'heure annoncée a changé
+         bool redo = (!InpAutoGMT && g_clockLogKey >= 0 && key != g_clockLogKey);    // l'heure annoncée ou la saison a changé
          g_clockLogged = true;
          g_clockLogKey = key;
          if(!InpAutoGMT)
@@ -3068,7 +3075,8 @@ void OnTick()
       g_exitPending = false;
       ComputeTodayStats();
       ComputeMonthStats();
-      // disparue peu après un ordre de clôture du robot accepté par le serveur : c'est l'exécution de cet ordre
+      // disparue peu après un ordre de clôture du robot accepté par le serveur, ou resté sans réponse : c'est
+      // l'exécution de cet ordre
       if(g_closeAckTime != 0 && now - g_closeAckTime <= 300)
          Print("IABot: clôture du robot confirmée - la position n'est plus ouverte");
       else

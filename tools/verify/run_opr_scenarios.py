@@ -593,6 +593,13 @@ def s_exec_faults(check):
     check(stops == 2 and log.count("position clôturée hors décision") == stops and log.count("clôture du robot confirmée") == len(tr) - stops,
           f"février 2021, positions visibles avec 3 cotations de retard : les {len(tr) - stops} clôtures du robot sont journalisées "
           f"« clôture du robot confirmée », seuls les {stops} stops touchés sont dits « hors décision »")
+    # réponse de clôture perdue (ordre exécuté) alors que le terminal liste encore la position : même attribution
+    _, log, tr = run("exec_close_async_stop", BASE + FEB21 + ["--close-timeout-filled-every", "2", "--async-close", "--async-ticks", "1"])
+    stops = int((tr.exit == "SL").sum())
+    check(stops == 2 and "retcode=10036" in log and log.count("position clôturée hors décision") == stops
+          and log.count("clôture du robot confirmée") == len(tr) - stops,
+          f"février 2021, une réponse de clôture sur deux perdue (ordre exécuté), liste en retard d'une cotation : les {len(tr) - stops} "
+          f"clôtures du robot sont journalisées « clôture du robot confirmée », seuls les {stops} stops touchés sont dits « hors décision »")
     _, log, _ = run("exec_lost_log", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--timeout-filled-every", "3"])
     check("réponse du serveur perdue" in log and "ordre non renvoyé" in log, "ordre jamais renvoyé après une réponse perdue (journal)")
 
@@ -776,12 +783,28 @@ def s_dst_restart(check):
           and days(log, "ALERT: IABot: Wall Street ouvre aujourd'hui à ") == ["2023.03.13"]
           and "ALERT: IABot: Wall Street" not in log0 and days(log0, ctl) == ["2023.03.13"],
           "réglage manuel, terminal éteint le week-end du 11 mars : l'alerte de contrôle vient au lancement suivant (dernière heure annoncée mémorisée) ; premier lancement : ligne écrite sans alerte")
+    # terminal éteint pendant toute la semaine qui sépare les deux changements d'heure de l'automne (Europe le 29 octobre,
+    # États-Unis le 5 novembre) : les heures annoncées sont redevenues celles de l'été, mais la saison a changé, et un
+    # réglage juste en été peut être faux en hiver. L'alerte de contrôle vient quand même au lancement suivant ;
+    # terminal laissé en marche : une alerte par changement d'heure, pas une de plus
+    st = os.path.join(TMP, "dstw_1.txt")
+    alert = "ALERT: IABot: Wall Street ouvre aujourd'hui à "
+    _, l1, _ = run("dstw_1", manual + ["--from", "2023-10-20", "--stop-at", "2023-10-28 12:00", "--save-state", st])
+    _, l2, _ = run("dstw_2", manual + ["--from", "2023-11-05 12:00", "--to", "2023-11-11", "--load-state", st])
+    _, lon, _ = run("dstw_on", manual + ["--from", "2023-10-20", "--to", "2023-11-11"])
+    same = [ln[21:] for ln in (l1 + "\n" + l2).splitlines() if ctl in ln]
+    check(len(same) == 2 and same[0] == same[1] and alert not in l1 and days(l2, alert) == ["2023.11.06"]
+          and days(lon, alert) == ["2023.10.30", "2023.11.06"],
+          "réglage manuel, terminal éteint du 28 octobre au 5 novembre (les deux changements d'heure de l'automne) : la ligne annonce les "
+          "mêmes heures qu'avant l'arrêt, l'alerte de contrôle vient quand même au lancement suivant ; terminal laissé en marche : "
+          "alertes les 30 octobre et 6 novembre seulement")
 
 
 @scenario("30. Compte netting : liste des positions en retard, réponse de clôture perdue - jamais de position inverse")
 def s_netting_faults(check):
     net = BASE + ["--live", "--netting"] + Q1
     _, _, trb = run("nf_base", net)
+    seen = []
     # serveur netting qui ne tient pas compte du numéro de position : un ordre de clôture de trop ouvre une position inverse
     for name, extra, what in (("nf_late", ["--async-close", "--async-ticks", "3"], "position clôturée encore listée pendant 3 cotations"),
                               ("nf_lost", ["--close-timeout-filled-every", "5", "--async-close", "--async-ticks", "1"],
@@ -791,10 +814,19 @@ def s_netting_faults(check):
                               ("nf_worst", ["--close-timeout-filled-every", "2", "--async-close", "--async-ticks", "3", "--queued-tick"],
                                "une réponse sur deux perdue, liste en retard de 3 cotations")):
         out, log, tr = run(name, net + ["--netting-ignore-position"] + extra)
+        seen.append((log, tr))
         check(len(trb) > 40 and sig(tr) == sig(trb) and "stop impossible" not in log and "IMPOSSIBLE DE FERMER" not in log,
               f"{what} : mêmes trades ({len(tr)}), aucune position inverse")
     _, log, tr = run("nf_strict", net + ["--close-timeout-filled-every", "2", "--async-close", "--async-ticks", "3", "--queued-tick"])
+    seen.append((log, tr))
     check(sig(tr) == sig(trb), "mêmes pannes sur un serveur netting qui refuse un numéro de position périmé : mêmes trades")
+    # aucun stop n'est touché sur cette période : dans ces 5 exécutions, chaque position disparaît parce que l'ordre du
+    # robot a été exécuté, y compris quand sa réponse s'est perdue ; le journal ne doit jamais l'attribuer à un stop
+    check(all(int((t.exit == "SL").sum()) == 0 and lg.count("position clôturée hors décision") == 0
+              and lg.count("clôture du robot confirmée") == len(t) for lg, t in seen)
+          and sum(lg.count("réponse du serveur perdue") for lg, t in seen) > 40,
+          f"ces 5 exécutions, aucun stop touché : les {sum(len(t) for lg, t in seen)} clôtures sont journalisées « clôture du robot confirmée », "
+          "aucune « hors décision (stop de protection ou intervention manuelle) », même après une réponse perdue")
     # ordre de clôture réellement perdu (non exécuté) : il est renvoyé quelques secondes plus tard, la position ne reste pas ouverte
     _, log, tr = run("nf_really_lost", net + ["--netting-ignore-position", "--close-timeout-lost-every", "2"])
     late = (tr.close_time.values - trb.close_time.values) / np.timedelta64(1, "s") if len(tr) == len(trb) else np.array([9e9])
@@ -822,6 +854,13 @@ def s_netting_faults(check):
     check(stops == 2 and acks == len(tr) - stops and log.count("clôture du robot confirmée") == acks and log.count("position clôturée hors décision") == stops,
           f"février 2021, chaque ordre de clôture exécuté 2 cotations après son acceptation : après « exécution à confirmer » ({acks}), "
           f"le journal écrit « clôture du robot confirmée » ({acks}) ; seuls les {stops} stops touchés sont dits « hors décision »")
+    # même mois, une réponse de clôture sur deux perdue (ordre exécuté) : les vrais stops restent dits « hors décision »
+    _, log, tr = run("nf_lost_stop", BASE + ["--live", "--netting", "--netting-ignore-position", "--close-timeout-filled-every", "2",
+                                             "--async-close", "--async-ticks", "1"] + FEB21)
+    stops, lost = int((tr.exit == "SL").sum()), log.count("réponse du serveur perdue")
+    check(stops == 2 and lost > 5 and log.count("clôture du robot confirmée") == len(tr) - stops and log.count("position clôturée hors décision") == stops,
+          f"février 2021, une réponse de clôture sur deux perdue ({lost}), ordre exécuté : les {len(tr) - stops} clôtures du robot sont "
+          f"journalisées « clôture du robot confirmée », seuls les {stops} stops touchés sont dits « hors décision »")
 
 
 @scenario("31. Symbole du graphique ou numéro magique changé en cours de position : alerte immédiate")
