@@ -668,13 +668,51 @@ int OpenEvidence(const datetime e, double &t)
    return 0;
   }
 
+// L'heure de départ (décalage GMT d'hiver du réglage, ou décalage mesuré sur un compte) est-elle contredite par les
+// cotations ? Les séances que la règle en vigueur et la règle `r` placent à la même heure ne départagent pas ces
+// règles, mais elles montrent si cette heure est juste. Renvoie true quand, sur les 6 dernières de ces séances, au
+// moins 2 montrent l'ouverture de Wall Street une heure plus tôt, ou au moins 2 une heure plus tard : aucune règle
+// d'heure d'été ne corrige cela. Sur 2013-2023, une horloge juste n'est jamais contredite ainsi (aucune fenêtre sur
+// 2 799), une horloge fausse d'une heure l'est presque toujours (2 fenêtres sur 2 796 y échappent).
+bool BaseClockContradicted(const datetime today, const int r, const int wCur, const int wAlt)
+  {
+   int n = 0;
+   int nLate = 0;
+   int nEarly = 0;
+   datetime day = today;
+   for(int k = 1; k <= DST_SCAN_DAYS && n < DST_TEST_WINDOW; k++)
+     {
+      day -= 86400;
+      if(SessionCloseMinute(day) != NY_CLOSE_MIN)
+         continue;                       // séances complètes seulement
+      datetime gmtOpen = day + NY_OPEN_MIN * 60 + 18000 - (IsUSDST(day) ? 3600 : 0);
+      int offCur = wCur + (RuleDST(g_dstRule, gmtOpen + wCur) ? 3600 : 0);
+      int offAlt = wAlt + (RuleDST(r, gmtOpen + wAlt) ? 3600 : 0);
+      if(offCur != offAlt)
+         continue;
+      double t = 0.0;
+      int at = OpenEvidence(gmtOpen + offCur, t);
+      int before = OpenEvidence(gmtOpen + offCur - 3600, t);
+      if(at == -2 && before == -2)
+         continue;                       // journée illisible
+      n++;
+      if(at == -1)
+         nLate++;
+      if(before == 1)
+         nEarly++;
+     }
+   return (nLate >= 2 || nEarly >= 2);
+  }
+
 // Règle d'heure d'été du serveur, contrôlée dans les cotations. Le testeur ne peut pas mesurer l'heure du serveur, et
 // sur un compte la mesure ne dit rien des séances passées : une règle mal choisie (serveur à l'heure d'été européenne
 // lu avec la règle américaine, par exemple) décale d'une heure les séances de quelques semaines par an. Chaque autre
 // règle est comparée à la règle en vigueur sur les dernières séances lisibles où elles placent Wall Street à une
 // heure d'écart, de la plus récente à la plus ancienne : elle est adoptée quand 3 de ces séances, parmi les 6
 // dernières, montrent l'ouverture à son heure. Une seule séance qui la montre à l'heure de la règle en vigueur arrête
-// l'examen : rien ne change.
+// l'examen : rien ne change. Rien ne change non plus quand les séances que les deux règles placent à la même heure
+// montrent une ouverture décalée d'une heure : c'est alors le décalage GMT lui-même qui est faux (réglage dans le
+// testeur, fuseau horaire de l'ordinateur sur un compte), et CheckClockAgainstQuotes dit à l'utilisateur quoi vérifier.
 // anchored = le décalage GMT du moment est mesuré (compte) : toute règle doit le redonner, seules les séances passées
 // les départagent. Sinon (testeur, réglage manuel) le décalage d'hiver est celui du réglage.
 // Renvoie true quand la règle vient de changer.
@@ -733,6 +771,8 @@ bool CheckDstRule(const datetime now, const bool anchored, const int measuredOff
         }
       if(!clear || nFor < DST_TEST_DAYS)
          continue;
+      if(BaseClockContradicted(today, r, wCur, wAlt))
+         continue;                       // l'heure de départ est fausse : changer de règle n'y changerait rien
       PrintFormat("IABot: heure d'été du serveur - sur %d des %d dernières séances où les règles %s et %s placent Wall Street à une heure d'écart, les cotations montrent l'ouverture à l'heure de la règle %s, et sur aucune à l'heure de l'autre (test d'ouverture %+.2f) : elle est adoptée. Pour ne plus voir cette ligne, réglez 'Heure d'été appliquée par le serveur' sur cette règle.",
                   nFor, n, RuleName(g_dstRule), RuleName(r), RuleName(r), sum / nFor);
       g_dstRule = r;
@@ -786,10 +826,13 @@ void CheckClockAgainstQuotes(const datetime nyToday)
    if(g_clockOddMonth == d.year * 12 + d.mon)
       return;
    g_clockOddMonth = d.year * 12 + d.mon;
-   PrintFormat("IABot: ATTENTION - d'après les cotations des %d dernières séances, Wall Street ouvre %s que l'heure calculée par le robot (%s heure serveur). %s",
+   string m = StringFormat("IABot: ATTENTION - d'après les cotations des %d dernières séances, Wall Street ouvre %s que l'heure calculée par le robot (%s heure serveur). %s",
                n, when, FmtMinute(SecondOfDay(NYToServer(nyToday + NY_OPEN_MIN * 60)) / 60),
                ((g_isTester || !InpAutoGMT) ? "Vérifiez les paramètres 'Horaires' (décalage GMT du serveur en hiver, heure d'été du serveur) en les comparant au graphique de votre courtier : l'ouverture de 09h30 à New York est la bougie où l'activité bondit."
                 : "Vérifiez l'heure et le fuseau horaire de l'ordinateur."));
+   Print(m);
+   if(!g_isTester)
+      Alert(m);
   }
 
 // l'heure de New York est-elle connue ? Toujours dans le testeur ou en réglage manuel ; sur un compte, dès que le
@@ -992,6 +1035,12 @@ void GVFlush()
       GlobalVariablesFlush();
   }
 
+// les deux réglages d'horloge du mode manuel en un nombre : (décalage d'hiver en heures + 20) x 10 + règle réglée + 1
+int ManualClockKey()
+  {
+   return (InpServerGMTWinter + 20) * 10 + (int)InpServerDST + 1;
+  }
+
 // Dernier décalage d'hiver confirmé, mémorisé avec la règle d'heure d'été qui a servi à le calculer et le réglage qui
 // était en place : une seule valeur, (réglage + 1) dizaines de millions + (règle + 1) millions + décalage en secondes.
 // Relu au démarrage, il permet de gérer tout de suite une position déjà ouverte, et de voir que le serveur a changé
@@ -1018,8 +1067,22 @@ void SaveWinterOffset()
 void RestoreWinterOffset()
   {
    g_winterSaved = 0.0;
-   if(g_isTester || !InpAutoGMT)
+   if(g_isTester)
       return;
+   if(!InpAutoGMT)
+     {
+      // réglage manuel : rien n'est mesuré, mais la règle d'heure d'été que les cotations ont fait adopter est
+      // mémorisée. Elle est reprise tant que les deux réglages d'horloge n'ont pas changé : au lancement suivant,
+      // elle ne dépend plus de l'historique que le terminal a déjà chargé
+      int saved = (int)MathRound(GVGet("rule", 0.0));
+      if(InpAutoDST && saved / 10 == ManualClockKey() && saved % 10 >= 1 && saved % 10 <= 3 && saved % 10 - 1 != g_dstRule)
+        {
+         g_dstRule = saved % 10 - 1;
+         PrintFormat("IABot: heure d'été du serveur - règle %s reprise : les cotations l'ont fait adopter lors d'un lancement précédent, à la place de la règle %s du réglage. Pour ne plus voir cette ligne, réglez 'Heure d'été appliquée par le serveur' sur cette règle.",
+                     RuleName(g_dstRule), RuleName((int)InpServerDST));
+        }
+      return;
+     }
    double code = GVGet("winter", 0.0);
    int setting = (int)MathFloor((code + 500000.0) / 10000000.0);     // 0 = valeur écrite par une version antérieure
    double rest = code - 10000000.0 * setting;
@@ -1322,6 +1385,7 @@ void UpdateDayAnchor(const datetime now)
    GVGet("peaktk", 0.0);
    GVGet("winter", 0.0);
    GVGet("clk", 0.0);
+   GVGet("rule", 0.0);
    GVGet("rearm", 0.0);
    GVGet("nostop", 0.0);
    GVGet("fills", 0.0);
@@ -3410,6 +3474,11 @@ void OnTick()
          ruleChanged = true;
       if(ruleChanged)
         {
+         if(!g_isTester)
+           {
+            GVSet("rule", (double)(ManualClockKey() * 10 + g_dstRule + 1));
+            GVFlush();
+           }
          int oldShift = g_nyShiftSec;
          g_nyShiftSec = (int)(ServerToNY(now) - now);
          if(g_nyShiftSec != oldShift && g_nyDay != 0)

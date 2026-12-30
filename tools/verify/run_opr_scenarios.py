@@ -1178,9 +1178,28 @@ def s_auto_dst(check):
     _, log, tr = run("dst_live_manual", ["--data", path] + acct + P1 + ["--live", "--live-gmt", "2", "--live-rule", "eu", "--set", "InpAutoGMT=false"])
     check(sig(tr) == sig(trg) and "à l'heure de la règle européenne" in log,
           f"même compte en réglage manuel : règle corrigée d'après les cotations, {len(tr)} trades identiques au bon réglage")
+    # Réglage manuel, terminal relancé plus tard : la règle adoptée est mémorisée. Au second lancement, l'historique
+    # chargé ne contient plus aucune semaine d'écart (il commence en avril 2023) : sans cette mémoire, les trois
+    # premières séances de la semaine d'écart d'octobre seraient placées une heure trop tard.
+    late = os.path.join(TMP, "dst_eu_late.csv")
+    write_dst_variant(late, "eu", start="2023-04-03")
+    man = acct + ["--live", "--live-gmt", "2", "--live-rule", "eu", "--set", "InpAutoGMT=false"]
+    st = os.path.join(TMP, "dst_manual_rule.txt")
+    fall = ["--from", "2023-10-23", "--to", "2023-11-10", "--load-state", st]
+    recent = lambda t: [x for x in sig(t) if x[0] >= pd.Timestamp("2023-10-23")] if len(t) else []      # noqa: E731
+    _, l1, _ = run("dst_manual_a", ["--data", path] + man + ["--from", "2023-03-01", "--stop-at", "2023-03-25 12:00", "--save-state", st])
+    _, l2, tr = run("dst_manual_b", ["--data", late] + man + fall)
+    _, _, trg = run("dst_manual_good", ["--data", late] + man + fall + ["--set", "InpServerDST=1"])
+    check(switch in l1 and switch not in l2 and "règle européenne reprise" in l2 and recent(tr) == recent(trg) and len(recent(tr)) > 10,
+          f"réglage manuel, terminal relancé sans les semaines d'écart dans l'historique : règle européenne reprise au démarrage, {len(recent(tr))} trades de la semaine d'écart d'octobre identiques au bon réglage")
+    # la règle mémorisée ne vaut que pour les réglages qui l'ont fait adopter : contrôle désactivé, c'est le réglage qui compte
+    _, l3, _ = run("dst_manual_off", ["--data", late] + man + ["--from", "2023-10-30", "--to", "2023-11-03", "--load-state", st] + NO_AUTO_DST)
+    check("reprise" not in l3 and switch not in l3 and "2023.10.30 07:00:00  IABot: Wall Street ouvre aujourd'hui à 16h30 heure serveur" in l3
+          and "2023.10.30 06:00:00  IABot: Wall Street ouvre aujourd'hui à 15h30 heure serveur" in l2,
+          "même relance avec le contrôle désactivé : la règle mémorisée n'est pas reprise, le réglage s'applique tel quel (16h30 annoncé le 30 octobre, 15h30 avec la règle reprise)")
 
 
-@scenario("38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture")
+@scenario("38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture, décalage GMT faux")
 def s_dst_evidence(check):
     acct = ["--symbol", SYM, "--deposit", "10000", "--leverage", "20"]
     warn = "d'après les cotations des"
@@ -1211,12 +1230,25 @@ def s_dst_evidence(check):
     # Mauvais décalage GMT (GMT+3 réglé pour un serveur à GMT+2) : aucune règle ne l'explique, l'utilisateur est prévenu.
     _, logw, _ = run("ev_gmt3", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--set", "InpServerGMTWinter=3"])
     wl = ([l for l in logw.split("\n") if warn in l] + [""])[0]
-    check("Wall Street ouvre une heure plus tôt" in wl and wl.startswith("2023.01.0"),
-          "décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours")
+    check("Wall Street ouvre une heure plus tôt" in wl and wl.startswith("2023.01.0") and ADOPTED not in logw,
+          "décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours, aucune règle d'heure d'été adoptée à la place")
     _, logw, _ = run("ev_gmt1", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--set", "InpServerGMTWinter=1"])
     wl = ([l for l in logw.split("\n") if warn in l] + [""])[0]
-    check("plus tard que l'heure calculée" in wl and wl.startswith("2023.01.0"),
-          "décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours")
+    check("plus tard que l'heure calculée" in wl and wl.startswith("2023.01.0") and ADOPTED not in logw,
+          "décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours, aucune règle d'heure d'été adoptée à la place")
+    # Compte dont l'ordinateur est réglé sur un fuseau horaire faux d'une heure : le décalage GMT mesuré est faux toute
+    # l'année, changements d'heure compris. Aucune règle d'heure d'été ne doit être adoptée pour « l'expliquer » (elle
+    # ferait croire, au changement d'heure suivant, que le serveur a changé de décalage) : seule reste l'alerte mensuelle
+    # qui dit quoi vérifier.
+    live = BASE + ["--from", "2022-01-03", "--to", "2022-12-31", "--live", "--live-gmt", "2", "--live-rule", "us"]
+    for tz, what in (("-1", "plus tôt"), ("1", "plus tard")):
+        _, logt, trt = run(f"ev_pctz{tz}", live + ["--pc-tz", tz])
+        _, _, tro = run(f"ev_pctz{tz}_off", live + ["--pc-tz", tz] + NO_AUTO_DST)
+        al = [l for l in logt.split("\n") if "ALERT: IABot: ATTENTION - " + warn in l]
+        check(ADOPTED not in logt and "le décalage GMT d'hiver du serveur a changé" not in logt and len(al) == 12
+              and all(f"Wall Street ouvre une heure {what}" in l and "Vérifiez l'heure et le fuseau horaire de l'ordinateur." in l for l in al)
+              and sig(trt) == sig(tro) and len(trt) > 150,
+              f"compte, fuseau horaire de l'ordinateur faux d'une heure ({tz}) sur toute l'année 2022 : aucune règle adoptée, aucune alerte « le décalage a changé », alerte « Wall Street ouvre une heure {what} » chaque mois ({len(al)}), {len(trt)} trades identiques avec et sans le contrôle")
 
 
 if __name__ == "__main__":

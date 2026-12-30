@@ -271,11 +271,15 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  historique trop court pour trancher au départ : règle corrigée le 18 mars 2021, 4e séance de la période d'écart (1 trades décalés sur 219)
 - OK  compte sur un serveur à heure d'été européenne, réglage par défaut : règle corrigée, 204 trades identiques, pas de fausse alerte au changement d'heure
 - OK  même compte en réglage manuel : règle corrigée d'après les cotations, 204 trades identiques au bon réglage
+- OK  réglage manuel, terminal relancé sans les semaines d'écart dans l'historique : règle européenne reprise au démarrage, 14 trades de la semaine d'écart d'octobre identiques au bon réglage
+- OK  même relance avec le contrôle désactivé : la règle mémorisée n'est pas reprise, le réglage s'applique tel quel (16h30 annoncé le 30 octobre, 15h30 avec la règle reprise)
 
-## ✅ 38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture
+## ✅ 38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture, décalage GMT faux
 - OK  serveur sans heure d'été bien réglé, cotations incomplètes d'octobre 2013 : la règle n'est jamais changée (75 trades identiques avec et sans le contrôle)
 - OK  bon réglage, cotations arrêtées à 15h00 New York quatre jours de suite (novembre 2015) : ni changement de règle ni avertissement d'horloge
 - OK  serveur à heure d'été européenne, flux coté jusqu'à 17h00 New York (mars 2015) : règle corrigée dès la première cotation, 54 trades identiques au bon réglage
-- OK  décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours
-- OK  décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours
+- OK  décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours, aucune règle d'heure d'été adoptée à la place
+- OK  décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours, aucune règle d'heure d'été adoptée à la place
+- OK  compte, fuseau horaire de l'ordinateur faux d'une heure (-1) sur toute l'année 2022 : aucune règle adoptée, aucune alerte « le décalage a changé », alerte « Wall Street ouvre une heure plus tôt » chaque mois (12), 221 trades identiques avec et sans le contrôle
+- OK  compte, fuseau horaire de l'ordinateur faux d'une heure (1) sur toute l'année 2022 : aucune règle adoptée, aucune alerte « le décalage a changé », alerte « Wall Street ouvre une heure plus tard » chaque mois (12), 249 trades identiques avec et sans le contrôle
 
