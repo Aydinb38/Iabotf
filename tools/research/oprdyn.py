@@ -38,6 +38,7 @@ DPARAMS = [
     ("entry_avg", 1),      # 1 = an entry also needs the close to be on the right side of the anchored average
     ("xfirst", 0),         # first exit-check minute (0 = same as `first`)
     ("min_hold", 0),       # minutes a position is kept before the trailing exit may act
+    ("trail_short", 0),    # exit rule of the short positions (same codes as `trail`); 0 = same rule as the longs
 ]
 DIDX = {k: i for i, (k, _) in enumerate(DPARAMS)}
 
@@ -56,6 +57,7 @@ def _sim_dyn(i0, i1, mod, o, h, l, c, so, sh, sl, sc, w, ub, lb, flatcap, sd, P)
     sp_mult = P[10]; sp_add = P[11]; use_vol = P[12] > 0; entry_avg = P[13] > 0
     xfirst = int(P[14]) if P[14] > 0 else first
     min_hold = int(P[15])
+    trail_s = int(P[16]) if P[16] > 0 else trail
     nd = len(i0)
     cap = 16
     for d in range(nd):
@@ -99,11 +101,11 @@ def _sim_dyn(i0, i1, mod, o, h, l, c, so, sh, sl, sc, w, ub, lb, flatcap, sd, P)
                         else:
                             out = pc < pl
                     else:
-                        if trail == 1:
+                        if trail_s == 1:
                             out = pc > pl
-                        elif trail == 2:
+                        elif trail_s == 2:
                             out = pc > avg
-                        elif trail == 3:
+                        elif trail_s == 3:
                             out = pc > pl or pc > avg
                         else:
                             out = pc > pu
@@ -225,11 +227,13 @@ class Session:
         """Sessions with a clean open and a known daily volatility (the Expert Advisor trades only those)."""
         return self.ok & ~np.isnan(self.daily_vol(vol_n))
 
-    def sigma(self, lookback=14):
-        """Average absolute move from the open at each minute over the previous `lookback` valid sessions (all of them
-        are required, and they must be recent)."""
+    def sigma(self, lookback=14, anchor="open"):
+        """Average absolute move at each minute over the previous `lookback` valid sessions (all of them are required,
+        and they must be recent). anchor="open": move from the session open; anchor="prev": move from the previous
+        cash close, overnight gap included."""
         idx = np.flatnonzero(self.ok)
-        mv = pd.DataFrame(np.abs(self.C[idx] / self.O[idx, None] - 1.0))
+        ref = self.O if anchor == "open" else self.prev_close
+        mv = pd.DataFrame(np.abs(self.C[idx] / ref[idx, None] - 1.0))
         s = mv.rolling(lookback, min_periods=lookback).mean().shift(1).to_numpy(copy=True)
         dn = self.dnum[idx]
         oldest = np.full(len(idx), -10 ** 9, dtype=np.int64)
@@ -239,10 +243,16 @@ class Session:
         out[idx] = s
         return out
 
-    def noise_bands(self, lookback=14, vm=1.0, gap=True):
-        sg = self.sigma(lookback)
-        hi = np.fmax(self.O, self.prev_close) if gap else self.O
-        lo = np.fmin(self.O, self.prev_close) if gap else self.O
+    def noise_bands(self, lookback=14, vm=1.0, gap=True, anchor="open"):
+        """anchor="open" (version 1): zone around the open, widened to the previous close when gap is True, noise
+        measured from the open. anchor="prev": zone centred on the previous cash close, noise measured from it too
+        (the overnight gap is part of the day's move)."""
+        sg = self.sigma(lookback, anchor)
+        if anchor == "prev":
+            hi = lo = self.prev_close
+        else:
+            hi = np.fmax(self.O, self.prev_close) if gap else self.O
+            lo = np.fmin(self.O, self.prev_close) if gap else self.O
         UB = hi[:, None] * (1.0 + vm * sg)
         LB = lo[:, None] * (1.0 - vm * sg)
         return UB[self.day_of, self.k], LB[self.day_of, self.k]

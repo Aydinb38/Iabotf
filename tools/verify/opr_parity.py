@@ -4,7 +4,8 @@ the MQL5 emulator: both read the SAME M1 file (bid OHLC + recorded spread, serve
 the same trades, minute for minute and price for price.
 
 usage: opr_parity.py --emu build/opr/emu --data data/m1/US100_DUKA.csv [--symbol US100] [--from 2013-01-01]
-                     [--to 2023-12-31] [--mode dynamic|classic] [--stop-k 1.0] [--tol 0.02] [--out trades.csv]
+                     [--to 2023-12-31] [--mode dynamic|classic] [--anchor open|prev] [--stop-k 1.0] [--tol 0.02]
+                     [--out trades.csv]
 Exit code 0 when at least 99 % of the trades match on both sides, 1 otherwise.
 """
 import argparse
@@ -47,7 +48,7 @@ def to_server(data, ts):
 def python_trades(data, a, mode, stop_k, date_from, date_to):
     sess = D.Session(data)
     if mode == "dynamic":
-        ub, lb = sess.noise_bands(a.lookback, a.vm, True)
+        ub, lb = sess.noise_bands(a.lookback, a.vm, True, anchor=a.anchor or "open")
     else:
         ub, lb = sess.range_bands(a.range_minutes, 0.0)
     sd = stop_k * sess.daily_vol(14) * sess.O if stop_k > 0 else None
@@ -66,6 +67,8 @@ def emulator_trades(a, mode, stop_k, date_from, date_to, out_csv):
            "--set", "InpMaxDrawdownPct=0", "--set", f"InpStopVolMult={stop_k}", "--set", f"InpMode={0 if mode == 'dynamic' else 1}",
            "--set", f"InpLookbackDays={a.lookback}", "--set", f"InpBandMult={a.vm}", "--set", f"InpRangeMinutes={a.range_minutes}",
            "--set", f"InpFirstDecisionMin={a.first}", "--set", f"InpStepMin={a.step}", "--set", f"InpFlatBeforeCloseMin={a.flat_before}"]
+    if a.anchor is not None:
+        cmd += ["--set", f"InpAnchor={1 if a.anchor == 'prev' else 0}"]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"emulator failed ({r.returncode}): {r.stderr[-2000:]}")
@@ -101,6 +104,8 @@ def main():
     ap.add_argument("--stop-k", type=float, default=1.0)
     ap.add_argument("--lookback", type=int, default=14)
     ap.add_argument("--vm", type=float, default=1.0)
+    ap.add_argument("--anchor", default=None, choices=["open", "prev"],
+                    help="zone anchor; without it the EA's own default is used and the research side assumes 'open'")
     ap.add_argument("--range-minutes", type=int, default=15)
     ap.add_argument("--first", type=int, default=30)
     ap.add_argument("--step", type=int, default=30)
@@ -118,7 +123,7 @@ def main():
     only_py = m[m["_merge"] == "left_only"]
     only_em = m[m["_merge"] == "right_only"]
     n_ok = len(both) - len(bad)
-    print(f"mode {a.mode}, stop {a.stop_k} x vol, {a.date_from} -> {a.date_to}")
+    print(f"mode {a.mode}, anchor {a.anchor or 'open'}, {a.lookback} sessions x {a.vm}, stop {a.stop_k} x vol, {a.date_from} -> {a.date_to}")
     print(f"research engine : {len(py)} trades | emulator (EA) : {len(em)} trades")
     print(f"identical       : {n_ok}  ({100.0 * n_ok / max(1, len(py)):.2f} % of the research trades, {100.0 * n_ok / max(1, len(em)):.2f} % of the EA trades)")
     print(f"same entry, different fill or exit : {len(bad)} | only in research : {len(only_py)} | only in EA : {len(only_em)}")
