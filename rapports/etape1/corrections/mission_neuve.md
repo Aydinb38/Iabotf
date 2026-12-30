@@ -116,3 +116,35 @@ l'inscription, et durée ignorée à la lecture pour une ligne déjà là), prou
 `rapports/etape1/corrections/neuve.md` : le défaut refait ; la mesure (cas, taux, choix) ; la règle dans le juge ; les
 cas joués ; la phrase ; V4 et les restes ; pièges ; familles ; changements d'interface ; à faire ailleurs ; décisions à
 noter ; limites et ce qui n'est pas prouvé ; durées.
+
+## Complément du 30 décembre (fin de « dispersion », décision D155) — à lire avant de commencer
+
+1. **La règle générale est R5c**, retenue à la quatrième manche de « dispersion » et confirmée par D155
+   (`REGLE_VARIANCE_DU_HASARD = "R5c"`, `ERREURS_DEPENDANCE = 5`, `BLOCS_DEPENDANCE = 4`, `LIEN_MAX` retirée,
+   `stats.variance_du_hasard(x, jours_des_essais, forme)`). Partout où cette mission dit « la règle retenue par
+   « dispersion » », lis R5c. **L'enveloppe des familles est close** : les 22 familles de la quatrième manche, ni plus ni
+   moins, servent à ton choix ; aucune n'est écartée à la main ; un cas qu'aucune règle candidate ne tient va dans les
+   limites de la pièce, avec ses chiffres.
+2. **La pièce contient déjà des cas « fenêtre neuve »** (`fenetre_neuve` : 22 familles, 140 journées, règle mixte
+   seulement) et des cas à un, deux ou trois essais (`hors_du_choix`). Ils montrent les défauts V2 et V3 ; ta mesure les
+   remplace ou les complète (1, 2, 3 et 5 regards ; 100 à 250 journées).
+3. **Les graines des cas généraux ne bougent pas.** Chaque lot a sa propre graine : celle de la manche (20270101), le rang
+   de la famille dans `FAMILLES`, le rang de la fenêtre dans `FENETRES`, le nombre d'essais, le numéro du lot. Donc :
+   n'insère rien au milieu de `FAMILLES` ni de `FENETRES` (ajoute à la fin), ne change ni `GRAINE` ni les tirages des cas
+   généraux ; tes cas nouveaux prennent une graine nouvelle, à toi. Pour les 217 cas généraux, la pièce refaite doit
+   rendre exactement les mêmes comptes que la pièce d'aujourd'hui : compare-les cas par cas et écris le résultat ;
+   `regle_retenue` reste R5c.
+4. **La mesure peut tourner sur deux processus à la fois.** Puisque chaque lot a sa graine, l'ordre des lots ne change
+   aucun chiffre. Lance deux groupes de familles disjoints (`--famille`), l'un derrière `lourd3.lock`, l'autre derrière
+   `lourd4.lock`, par lots reprenables ; jamais plus de deux. Prouve sur un cas que le résultat est le même qu'avec un
+   seul processus.
+5. **Le contrôle final tourne en même temps que toi** : onze contrôleurs, en lecture seule, sur la même base, chacun
+   dans sa copie. Ils se servent de `lourd.lock` et de `lourd2.lock` pour leurs pièges : tes familles lourdes (B, C, D, G,
+   I) attendent leur tour derrière `lourd.lock` (`flock -w 12000`). Les sorties de toutes les familles sur la base sont
+   dans `/tmp/claude-0/s/414212951476/scratchpad/tmp/reunion/` (un fichier par famille) : lis-les au lieu de relancer
+   une famille que tu n'as pas touchée ; à la fin seulement, toutes les familles, une par une, sur ton code final.
+6. **À un seul regard, la barre du hasard vaut zéro** : tout repose alors sur l'erreur du Sharpe (point B). Le projet a
+   déjà un test qui tient compte des liens entre journées, `stats.p_student_par_blocs` (c'est lui qui sert à l'estimation
+   prudente du score, exigée par une autre ligne du verdict). Tu peux le déclarer candidat (par exemple N4 : la règle des
+   regards avec l'erreur par blocs). Dans tous les cas, mesure-le sur les mêmes tirages et dis dans le rapport, à 140
+   journées et un regard, laquelle des deux lignes du verdict est la plus sévère : la ligne 3 ou l'estimation prudente.
