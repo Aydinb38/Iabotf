@@ -76,7 +76,7 @@ tour 1 les codifient et les mesurent.
    - P2 : Sharpe d'au moins 0,25 sur D et sur V aux coûts de stress ;
    - P3 : Sharpe positif dans 97,5 % de 2 000 tirages au sort des journées (blocs de 10 jours) ;
    - P4 : au moins 250 trades et 60 % d'années gagnantes ;
-   - P5 : ajouté au robot à risque égal, le Sharpe monte d'au moins 0,10 sur D et sur V.
+   - P5 : ajouté au robot, le Sharpe de l'ensemble monte sur D et sur V (mesure précisée en section 4).
 7. **Registre** : chaque essai y laisse une ligne, échecs compris
    ([`boucle2_registre.csv`](boucle2_registre.csv)).
 8. **Relecture** : tout candidat défendu est refait par un sceptique avec un code indépendant. Il vérifie le plateau
@@ -98,3 +98,43 @@ tour 1 les codifient et les mesurent.
 | C2 | Première demi-heure américaine | De 9h30 à 10h00 à New York, avant la première décision du robot. |
 | D1 | Risque | Quel réglage de risque fait croître le compte le plus vite, et à quel prix ? Probabilité de réussir un défi de société de financement. |
 | E1 | Enquête publique | Ce que disent les sources vérifiables : résultats du formateur, sociétés de financement, coûts de la nuit, règles de levier. |
+
+
+## 4. Précision sur P5 et règle du regard final
+
+Écrit le 30 décembre 2026 à 19h30 UTC, les explorateurs lancés depuis quelques minutes, le registre encore vide :
+aucun résultat n'avait été vu.
+
+### La porte P5
+
+Le banc calcule P5 « à risque égal » : le candidat pèse autant que le robot. C'est trop sévère. Sur 2020-2023 le
+robot a un Sharpe de 1,86 ; un module sans lien avec lui, de Sharpe 0,6, ferait baisser l'ensemble à poids égal
+alors qu'il l'améliore à petite dose. La colonne `portes` du registre garde ce calcul à risque égal, à titre
+d'information. La décision utilise la mesure suivante :
+
+- le candidat est ajouté pour **un quart du risque du robot** (écarts-types mesurés sur D et V réunis) ;
+- P5 est passée si le Sharpe de l'ensemble dépasse celui du robot seul d'au moins 0,05 sur D **et** sur V.
+
+Pour un module sans lien avec le robot, cela revient à un Sharpe d'environ 0,5 : c'est le seuil de P1. Un module
+qui gagne les mêmes jours que le robot échoue, ce qui est le but.
+
+### Le regard final sur 2024-2026
+
+Un candidat confirmé par son sceptique est rejoué **une seule fois** du 1er janvier 2024 à la dernière séance
+disponible. Il entre dans le robot si les trois conditions sont réunies :
+
+1. seul, aux coûts de référence : Sharpe net d'au moins 0,5 ;
+2. seul, aux coûts de stress : résultat net positif ;
+3. ajouté pour un quart du risque du robot (mêmes écarts-types que ci-dessus, donc sans rien lire de 2024-2026) :
+   le Sharpe de l'ensemble sur 2024-2026 dépasse celui du robot seul.
+
+Autres règles :
+
+- trois candidats au plus ; si plusieurs variantes d'une même idée sont confirmées, une seule est rejouée, désignée
+  avant le regard ;
+- un candidat qui échoue n'est ni retouché ni rejoué ;
+- trois ans sont une période courte : un module réellement bon (Sharpe 0,8) échoue à la condition 1 environ une fois
+  sur trois, et un module sans valeur la passe environ une fois sur cinq. Le regard final est le dernier de trois
+  filtres, pas une preuve ;
+- le réglage du risque (famille D1) n'a pas de regard final : il se choisit sur 2013-2023, et le tableau 2024-2026
+  est donné pour information.
