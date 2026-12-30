@@ -204,6 +204,22 @@ string SymbolInfoString(const string& sym, ENUM_SYMBOL_INFO_STRING p) {
   }
 }
 bool SymbolInfoTick(const string& sym, MqlTick& t) { check_symbol(sym); t = E.tick; return E.tick.time > 0; }
+// broker sessions: published only when the run declares them (--trade-sessions / --quote-sessions without --sessions-hidden)
+static bool emu_session(const std::vector<std::pair<long, long>>* tab, bool has, int dow, uint idx, datetime& from, datetime& to) {
+  if (!has || E.cfg.sess_hidden || dow < 0 || dow > 6 || idx >= tab[dow].size()) return false;
+  from = (datetime)tab[dow][idx].first; to = (datetime)tab[dow][idx].second; return true;
+}
+bool SymbolInfoSessionTrade(const string& sym, ENUM_DAY_OF_WEEK dow, uint idx, datetime& from, datetime& to) {
+  check_symbol(sym); return emu_session(E.cfg.trade_sess, E.cfg.has_trade_sess, (int)dow, idx, from, to);
+}
+bool SymbolInfoSessionQuote(const string& sym, ENUM_DAY_OF_WEEK dow, uint idx, datetime& from, datetime& to) {
+  check_symbol(sym); return emu_session(E.cfg.quote_sess, E.cfg.has_quote_sess, (int)dow, idx, from, to);
+}
+bool emu_in_session(const std::vector<std::pair<long, long>>* tab, datetime t) {
+  long day = (long)t / 86400, sec = (long)t % 86400; int dow = (int)((day + 4) % 7);   // 1970-01-01 was a Thursday
+  for (auto& s : tab[dow]) if (sec >= s.first && sec < s.second) return true;
+  return false;
+}
 double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p) {
   switch (p) {
     case ACCOUNT_BALANCE: return E.balance;
@@ -583,6 +599,7 @@ static bool do_trade(MqlTradeRequest& req, MqlTradeResult& res, bool check_only)
   if (req.symbol.s != E.cfg.symbol) return fail(res, TRADE_RETCODE_INVALID, "Invalid symbol");
   if (!E.cfg.algo_allowed) return fail(res, TRADE_RETCODE_CLIENT_DISABLES_AT, "AutoTrading disabled");
   if (!check_only && E.conn_lost_until >= E.tick_no) return fail(res, TRADE_RETCODE_CONNECTION, "No connection");
+  if (E.cfg.has_trade_sess && !emu_in_session(E.cfg.trade_sess, E.tick.time)) return fail(res, TRADE_RETCODE_MARKET_CLOSED, "Market closed");
   if (req.action == TRADE_ACTION_DEAL) {
     if (req.type != ORDER_TYPE_BUY && req.type != ORDER_TYPE_SELL) return fail(res, TRADE_RETCODE_INVALID, "Invalid type");
     if (!vol_ok(req.volume)) return fail(res, TRADE_RETCODE_INVALID_VOLUME, "Invalid volume");

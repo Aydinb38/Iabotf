@@ -125,6 +125,21 @@ int main(int argc, char** argv) {
     else if (a == "--init-disconnected") E.connected = false;   // OnInit runs before the terminal is connected (terminal start)
     else if (a == "--open-prices-only") E.cfg.open_prices_only = true;
     else if (a == "--timer-in-gaps") E.cfg.timer_in_gaps = true;
+    else if (a == "--trade-sessions" || a == "--quote-sessions") {   // "1-4=01:00-24:00;5=01:00-22:55" : days (0 = Sunday) = from-to[,from-to], server time
+      bool trade = a == "--trade-sessions"; auto* tab = trade ? E.cfg.trade_sess : E.cfg.quote_sess;
+      (trade ? E.cfg.has_trade_sess : E.cfg.has_quote_sess) = true;
+      std::stringstream ss(next()); std::string part;
+      while (std::getline(ss, part, ';')) {
+        auto eq = part.find('='); if (eq == std::string::npos) { fprintf(stderr, "bad sessions %s\n", part.c_str()); return 2; }
+        std::string dd = part.substr(0, eq); int d0 = dd[0] - '0', d1 = dd.size() >= 3 ? dd[2] - '0' : d0;
+        std::stringstream ws(part.substr(eq + 1)); std::string w;
+        while (std::getline(ws, w, ',')) {
+          int h1, m1_, h2, m2; if (sscanf(w.c_str(), "%d:%d-%d:%d", &h1, &m1_, &h2, &m2) != 4 || d0 < 0 || d1 > 6 || d0 > d1) { fprintf(stderr, "bad sessions %s\n", part.c_str()); return 2; }
+          for (int d = d0; d <= d1; d++) tab[d].push_back({h1 * 3600L + m1_ * 60L, h2 * 3600L + m2 * 60L});
+        }
+      }
+    }
+    else if (a == "--sessions-hidden") E.cfg.sess_hidden = true;
     else if (a == "--live") E.cfg.tester = false;
     else if (a == "--visual") E.cfg.visual = true;
     else if (a == "--news") E.cfg.news_file = next();
@@ -212,6 +227,10 @@ int main(int argc, char** argv) {
       if (k >= 5) { b.t = t; m1.push_back(b); }
     }
     fclose(f); }
+  if (E.cfg.has_quote_sess) {   // the broker does not quote outside its sessions: these minutes are not in its history either
+    size_t w = 0; for (size_t r = 0; r < m1.size(); r++) if (emu_in_session(E.cfg.quote_sess, m1[r].t)) m1[w++] = m1[r];
+    m1.resize(w);
+  }
   if (m1.empty()) { fprintf(stderr, "no data\n"); return 2; }
   datetime start = from_s.empty() ? m1.front().t + E.cfg.warmup_days * 86400 : parse_date(from_s);
   datetime end = to_s.empty() ? m1.back().t + 60 : parse_date(to_s);

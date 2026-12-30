@@ -116,6 +116,7 @@ enum ENUM_DEAL_ENTRY { DEAL_ENTRY_IN = 0, DEAL_ENTRY_OUT, DEAL_ENTRY_INOUT, DEAL
 enum ENUM_DEAL_REASON { DEAL_REASON_CLIENT = 0, DEAL_REASON_MOBILE, DEAL_REASON_WEB, DEAL_REASON_EXPERT, DEAL_REASON_SL,
                         DEAL_REASON_TP, DEAL_REASON_SO };
 enum ENUM_ACCOUNT_MARGIN_MODE { ACCOUNT_MARGIN_MODE_RETAIL_NETTING = 0, ACCOUNT_MARGIN_MODE_EXCHANGE, ACCOUNT_MARGIN_MODE_RETAIL_HEDGING };
+enum ENUM_DAY_OF_WEEK { SUNDAY = 0, MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY };
 enum ENUM_SYMBOL_TRADE_MODE { SYMBOL_TRADE_MODE_DISABLED = 0, SYMBOL_TRADE_MODE_LONGONLY, SYMBOL_TRADE_MODE_SHORTONLY,
                               SYMBOL_TRADE_MODE_CLOSEONLY, SYMBOL_TRADE_MODE_FULL };
 enum ENUM_SYMBOL_TRADE_EXECUTION { SYMBOL_TRADE_EXECUTION_REQUEST = 0, SYMBOL_TRADE_EXECUTION_INSTANT,
@@ -304,6 +305,11 @@ struct EmuConfig {
   // --- tester fidelity
   bool open_prices_only = false;     // "Open prices only" on M5: no M1 series, OnTick at M5 bar opens only
   bool timer_in_gaps = false;        // OnTimer also fires while no quote arrives (as in a real terminal)
+  // --- broker sessions (server time, seconds of the day, per day of week 0 = Sunday) ; empty = always open
+  std::vector<std::pair<long, long>> trade_sess[7];   // orders outside them are refused (market closed)
+  std::vector<std::pair<long, long>> quote_sess[7];   // no quote and no bar outside them
+  bool has_trade_sess = false, has_quote_sess = false;
+  bool sess_hidden = false;          // sessions enforced but not published: SymbolInfoSessionTrade/Quote return false
 };
 
 struct Emu {
@@ -550,6 +556,8 @@ double SymbolInfoDouble(const string& sym, ENUM_SYMBOL_INFO_DOUBLE p);
 long SymbolInfoInteger(const string& sym, ENUM_SYMBOL_INFO_INTEGER p);
 string SymbolInfoString(const string& sym, ENUM_SYMBOL_INFO_STRING p);
 bool SymbolInfoTick(const string& sym, MqlTick& t);
+bool SymbolInfoSessionTrade(const string& sym, ENUM_DAY_OF_WEEK dow, uint idx, datetime& from, datetime& to);
+bool SymbolInfoSessionQuote(const string& sym, ENUM_DAY_OF_WEEK dow, uint idx, datetime& from, datetime& to);
 double AccountInfoDouble(ENUM_ACCOUNT_INFO_DOUBLE p);
 long AccountInfoInteger(ENUM_ACCOUNT_INFO_INTEGER p);
 string AccountInfoString(ENUM_ACCOUNT_INFO_STRING p);

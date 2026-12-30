@@ -42,6 +42,10 @@
 #define FLOW_SETTLE_SEC 30     // délai laissé à l'historique du compte pour montrer un dépôt ou un retrait
 #define CLOCK_TOL_SEC 1200     // écart toléré entre une mesure d'horloge et l'heure entière la plus proche
 #define VOL_DAYS      14       // rendements journaliers utilisés pour la volatilité
+#define DST_TEST_DAYS 3        // séances concordantes exigées pour corriger la règle d'heure d'été du serveur
+#define DST_SCAN_DAYS 250      // jours parcourus en arrière pour trouver ces séances (les règles américaine et européenne ne diffèrent que 3 à 4 semaines par an)
+#define DST_TEST_HI   0.9      // test d'ouverture : au-dessus, Wall Street a ouvert à l'heure testée
+#define DST_TEST_LO   0.0      // au-dessous, une heure plus tard
 
 //+------------------------------------------------------------------+
 //| Enumerations                                                      |
@@ -133,6 +137,7 @@ input group "=== Horaires ==="
 input bool                InpAutoGMT            = true;                // Détecter le décalage GMT du serveur (compte réel ou démo)
 input int                 InpServerGMTWinter    = 2;                   // Décalage GMT du serveur en hiver (testeur ou réglage manuel)
 input ENUM_DST_RULE       InpServerDST          = DST_RULE_US;         // Heure d'été appliquée par le serveur du courtier
+input bool                InpAutoDST            = true;                // Corriger cette règle d'après les cotations (indices US)
 input string              InpExtraHolidays      = "";                  // Jours fermés supplémentaires (AAAA.MM.JJ séparés par ;)
 
 input group "=== Affichage ==="
@@ -150,6 +155,9 @@ long     g_login           = 0;       // compte pour lequel les valeurs mémoris
 
 // horloge
 int      g_winterOffsetSec = 7200;    // décalage GMT du serveur en hiver (secondes)
+int      g_dstRule         = 0;       // règle d'heure d'été du serveur en vigueur : 0 États-Unis, 1 Europe, 2 aucune (le réglage, corrigé d'après les cotations)
+datetime g_dstCheckDay     = 0;       // jour de New York du dernier contrôle de cette règle (testeur, réglage manuel)
+int      g_clockOddMonth   = 0;       // mois (année x 12 + mois) du dernier avertissement « l'heure ne correspond pas aux cotations »
 bool     g_offsetKnown     = false;   // décalage mesuré sur le serveur (hors testeur)
 datetime g_clockServerDay  = 0;       // jour serveur pour lequel le décalage New York est calculé
 int      g_nyShiftSec      = -25200;  // heure de New York = heure serveur + ce décalage
@@ -172,6 +180,7 @@ datetime g_tickGmt         = 0;       // heure GMT de l'ordinateur à la derniè
 datetime g_nyDay           = 0;       // jour en cours (minuit, horloge de New York)
 int      g_closeMin        = 0;       // minute de clôture de la séance (0 = marché fermé)
 int      g_flatMin         = 0;       // minute à partir de laquelle tout est fermé
+int      g_flatCutMin      = 0;       // minutes dont la fermeture du jour est avancée : le courtier s'arrête avant Wall Street
 datetime g_openServer      = 0;       // heure serveur de l'ouverture de Wall Street
 bool     g_sessionReady    = false;   // niveaux du jour calculés
 bool     g_sessionInvalid  = false;   // séance inexploitable : aucune décision aujourd'hui
@@ -419,14 +428,29 @@ bool IsEUDST(const datetime t)
    return dt.day < LastWeekdayDay(dt.year, 10, 0);
   }
 
-// heure d'été du serveur du courtier, selon la règle choisie
-bool ServerDST(const datetime serverTime)
+// heure d'été d'un serveur à une date donnée, selon une règle : 0 États-Unis, 1 Europe, 2 aucune
+bool RuleDST(const int rule, const datetime serverTime)
   {
-   if(InpServerDST == DST_RULE_US)
+   if(rule == 0)
       return IsUSDST(serverTime);
-   if(InpServerDST == DST_RULE_EU)
+   if(rule == 1)
       return IsEUDST(serverTime);
    return false;
+  }
+
+string RuleName(const int rule)
+  {
+   if(rule == 0)
+      return "américaine";
+   if(rule == 1)
+      return "européenne";
+   return "aucune";
+  }
+
+// heure d'été du serveur du courtier, selon la règle en vigueur
+bool ServerDST(const datetime serverTime)
+  {
+   return RuleDST(g_dstRule, serverTime);
   }
 
 // décalage (secondes) entre l'heure du serveur et GMT à une date donnée
@@ -475,118 +499,6 @@ int LocalMinusServerSec()
    if(loc <= 0 || srv <= 0)
       return 0;
    return (int)(MathRound((double)(loc - srv) / 900.0) * 900.0);
-  }
-
-// l'heure de New York est-elle connue ? Toujours dans le testeur ou en réglage manuel ; sur un compte, dès que le
-// décalage GMT du serveur a été confirmé une fois par une cotation (à ce lancement, ou à un lancement précédent :
-// il est alors relu dans les variables du terminal, et reste à reconfirmer avant toute nouvelle entrée)
-bool ClockTrusted()
-  {
-   return (g_isTester || !InpAutoGMT || g_offsetKnown);
-  }
-
-// Mesure le décalage GMT du serveur (compte réel ou démo) ou applique le réglage manuel (testeur).
-// tickTime = heure serveur de la cotation en cours de traitement (OnTick) ; 0 = pas de cotation (OnInit) : la mesure
-// est alors provisoire. Renvoie true quand le décalage est confirmé pour ce jour serveur ; false = nouvelle mesure à la
-// cotation suivante, et aucune nouvelle entrée d'ici là.
-// Deux lectures sont comparées : l'heure serveur estimée par le terminal (TimeTradeServer, calculée à partir de
-// l'horloge de l'ordinateur) et l'heure de la cotation, donnée par le serveur lui-même. Elles doivent tomber sur la
-// même heure entière, à 20 minutes près (les serveurs des courtiers sont réglés sur des heures entières) : une horloge
-// d'ordinateur en avance ou en retard de quelques minutes est donc sans effet.
-bool UpdateWinterOffset(const datetime tickTime)
-  {
-   if(g_isTester || !InpAutoGMT)
-     {
-      g_winterOffsetSec = InpServerGMTWinter * 3600;
-      g_clockDoubt = false;
-      return true;
-     }
-   if(!TerminalInfoInteger(TERMINAL_CONNECTED))
-      return false;                    // pas de connexion : l'heure serveur estimée n'est pas fiable
-   datetime srv = TimeTradeServer();
-   datetime gmt = TimeGMT();
-   if(srv <= 0 || gmt <= 0)
-      return false;
-   long residT = 0;
-   int measured = RoundToHour((long)(srv - gmt), residT);
-   bool cleanT = (residT >= -CLOCK_TOL_SEC && residT <= CLOCK_TOL_SEC && measured >= -43200 && measured <= 50400);
-   int winter = measured - (ServerDST(srv) ? 3600 : 0);
-   if(tickTime <= 0)
-     {
-      // OnInit : aucune cotation pour confirmer. Mesure provisoire, qui ne sert qu'à l'affichage
-      if(cleanT && !g_offsetKnown)
-         g_winterOffsetSec = winter;
-      return false;
-     }
-   long residQ = 0;
-   int byTick = RoundToHour((long)(tickTime - gmt), residQ);
-   bool cleanQ = (residQ >= -CLOCK_TOL_SEC && residQ <= CLOCK_TOL_SEC);
-   if(!cleanT || !cleanQ || byTick != measured)
-     {
-      // pas de confirmation : le décalage déjà confirmé reste en vigueur, aucune nouvelle entrée en attendant
-      g_clockDoubt = true;
-      if(g_clockBadTicks == 0)
-         g_clockBadSince = tickTime;
-      g_clockBadTicks++;
-      if(cleanT && !g_offsetKnown)
-         g_winterOffsetSec = winter;
-      // un désaccord passager est banal (dernière cotation connue reçue à la connexion, terminal pas encore synchronisé) :
-      // on ne prévient que s'il dure plus d'une minute, une fois par jour
-      if(g_clockBadTicks >= 3 && tickTime - g_clockBadSince >= 60 && g_clockWarnDay != DayStart(tickTime))
-        {
-         g_clockWarnDay = DayStart(tickTime);
-         string m = StringFormat("IABot: ATTENTION - heure du serveur non confirmée : écart avec l'heure GMT de l'ordinateur de %+d min d'après le terminal, de %+d min d'après les cotations (attendu : le même nombre entier d'heures)",
-                                 (int)((srv - gmt) / 60), (int)((tickTime - gmt) / 60));
-         Print(m);
-         Print("IABot: aucune nouvelle entrée tant que l'heure n'est pas confirmée. Vérifiez l'heure et le fuseau horaire de l'ordinateur ; si l'écart persiste, désactivez 'Détecter le décalage GMT du serveur' et réglez le décalage à la main");
-         Alert(m);
-        }
-      return false;
-     }
-   bool changed = (g_offsetKnown && winter != g_knownWinterSec);
-   if(changed)
-     {
-      string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
-                              winter / 3600, g_knownWinterSec / 3600);
-      m += ". Deux causes possibles. 1) L'heure ou le fuseau horaire de cet ordinateur a été modifié depuis la dernière mesure : même si vous venez de le corriger, refaites le contrôle de l'heure avec la ligne « Wall Street ouvre aujourd'hui » que le robot réécrit dans le journal, au plus tard au prochain jour de séance (une heure réglée à la main sans corriger le fuseau horaire fausse la mesure).";
-      m += " 2) Le serveur vient de changer d'heure (mars, fin octobre ou début novembre) à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas : corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage";
-      Print(m);
-      Alert(m);
-      g_clockLogged = false;           // la ligne de contrôle de l'heure est réécrite avec la nouvelle mesure
-     }
-   if(g_clockFirst || winter != g_knownWinterSec)
-      PrintFormat("IABot: serveur du courtier à GMT%+d h actuellement (GMT%+d h en hiver)", measured / 3600, winter / 3600);
-   if(g_clockFirst && !changed && winter != InpServerGMTWinter * 3600)
-     {
-      PrintFormat("IABot: info - décalage mesuré (GMT%+d h en hiver) différent du réglage 'Décalage GMT du serveur en hiver' (GMT%+d h)",
-                  winter / 3600, InpServerGMTWinter);
-      Print("IABot: info - le testeur de stratégie ne peut pas mesurer l'heure : il utilise ce réglage et la règle d'heure d'été. Reportez-y les valeurs de votre courtier avant un backtest");
-     }
-   g_winterOffsetSec = winter;
-   g_knownWinterSec = winter;
-   g_offsetKnown = true;
-   g_clockDoubt = false;
-   g_clockBadTicks = 0;
-   g_clockFirst = false;
-   return true;
-  }
-
-// Décalage New York - serveur, recalculé une fois par jour serveur. freshTick = `now` est l'heure de la cotation en
-// cours de traitement (OnTick) : seule occasion de confirmer le décalage GMT du serveur.
-void RefreshClock(const datetime now, const bool freshTick)
-  {
-   datetime sd = DayStart(now);
-   if(sd == g_clockServerDay)
-      return;
-   int oldShift = g_nyShiftSec;
-   if(UpdateWinterOffset(freshTick ? now : (datetime)0))
-      g_clockServerDay = sd;           // décalage établi pour ce jour serveur ; sinon nouvelle mesure à la cotation suivante
-   g_nyShiftSec = (int)(ServerToNY(now) - now);
-   if(g_nyShiftSec != oldShift && g_nyDay != 0)
-     {
-      g_nyDay = 0;                     // l'heure de New York a changé : la séance du jour est recalculée
-      g_dayStart = 0;
-     }
   }
 
 //+------------------------------------------------------------------+
@@ -688,6 +600,294 @@ int SessionCloseMinute(const datetime nyDay)
    return NY_CLOSE_MIN;
   }
 
+// activité d'une heure de cotations : somme des amplitudes (haut - bas) des bougies M5 commencées dans [from, from + 1 h)
+double HourActivity(const datetime from)
+  {
+   int sh = iBarShift(_Symbol, PERIOD_M5, from + 3300, false);
+   if(sh < 0)
+      return 0.0;
+   double sum = 0.0;
+   for(int k = sh; k < sh + 13; k++)
+     {
+      datetime bt = iTime(_Symbol, PERIOD_M5, k);
+      if(bt == 0 || bt < from)
+         break;
+      if(bt >= from + 3600)
+         continue;
+      double h = iHigh(_Symbol, PERIOD_M5, k);
+      double l = iLow(_Symbol, PERIOD_M5, k);
+      if(h > 0.0 && l > 0.0 && h >= l)
+         sum += h - l;
+     }
+   return sum;
+  }
+
+// Test d'ouverture : Wall Street a-t-il ouvert à l'instant `e` (heure serveur), ou une heure plus tard ? Deux rapports
+// d'activité : l'heure qui suit `e` contre l'heure suivante, et l'heure qui suit la clôture supposée (e + 6 h 30)
+// contre celle qui la précède. Ouverture à `e` : la 1re heure de séance est la plus active et le marché se calme
+// après la clôture, résultat nettement positif (médiane +1,9 sur 2013-2023). Ouverture une heure plus tard : l'heure
+// qui suit `e` est encore l'avant-séance et l'heure qui suit « la clôture » est la dernière heure de séance, résultat
+// négatif (médiane -1,0). ok = false : cotations insuffisantes ce jour-là.
+double OpenTest(const datetime e, bool &ok)
+  {
+   ok = false;
+   double b = HourActivity(e);
+   double b2 = HourActivity(e + 3600);
+   double cp = HourActivity(e + 330 * 60);
+   double c = HourActivity(e + 390 * 60);
+   if(b2 <= 0.0 || cp <= 0.0)
+      return 0.0;
+   double fl = 0.02 * (b + b2 + cp);     // une heure sans cotation compte pour une activité très faible, pas nulle
+   ok = true;
+   return MathLog((b + fl) / (b2 + fl)) - MathLog((c + fl) / (cp + fl));
+  }
+
+// Règle d'heure d'été du serveur, contrôlée dans les cotations. Le testeur ne peut pas mesurer l'heure du serveur, et
+// sur un compte la mesure ne dit rien des séances passées : une règle mal choisie (serveur à l'heure d'été européenne
+// lu avec la règle américaine, par exemple) décale d'une heure les séances de quelques semaines par an. Chaque autre
+// règle est comparée à la règle en vigueur sur les dernières séances complètes où elles placent Wall Street à une
+// heure d'écart : si, sur 3 séances, les cotations montrent l'ouverture à l'heure de l'autre règle (en moyenne, et
+// sans qu'aucune des trois ne dise nettement le contraire), elle est adoptée.
+// anchored = le décalage GMT du moment est mesuré (compte) : toute règle doit le redonner, seules les séances passées
+// les départagent. Sinon (testeur, réglage manuel) le décalage d'hiver est celui du réglage.
+// Renvoie true quand la règle vient de changer.
+bool CheckDstRule(const datetime now, const bool anchored, const int measuredOff)
+  {
+   int offNow = anchored ? measuredOff : ServerGMTOffsetSec(now);
+   int wCur = anchored ? offNow - (RuleDST(g_dstRule, now) ? 3600 : 0) : g_winterOffsetSec;
+   datetime est = now - offNow - 18000;
+   datetime today = DayStart(est + (IsUSDST(est) ? 3600 : 0));
+   for(int r = 0; r < 3; r++)
+     {
+      if(r == g_dstRule)
+         continue;
+      int wAlt = anchored ? offNow - (RuleDST(r, now) ? 3600 : 0) : g_winterOffsetSec;
+      double sum = 0.0;
+      int n = 0;
+      int altEarly = -1;                 // 1 = l'autre règle place l'ouverture une heure plus tôt, 0 = une heure plus tard
+      bool clear = true;
+      datetime day = today;
+      for(int k = 1; k <= DST_SCAN_DAYS && n < DST_TEST_DAYS && clear; k++)
+        {
+         day -= 86400;
+         if(SessionCloseMinute(day) != NY_CLOSE_MIN)
+            continue;                    // séances complètes seulement
+         datetime gmtOpen = day + NY_OPEN_MIN * 60 + 18000 - (IsUSDST(day) ? 3600 : 0);
+         int offCur = wCur + (RuleDST(g_dstRule, gmtOpen + wCur) ? 3600 : 0);
+         int offAlt = wAlt + (RuleDST(r, gmtOpen + wAlt) ? 3600 : 0);
+         if(offCur == offAlt)
+            continue;                    // les deux règles placent cette séance à la même heure : elle ne départage rien
+         if(MathAbs(offCur - offAlt) != 3600)
+           {
+            clear = false;
+            break;
+           }
+         bool ok = false;
+         double t = OpenTest(gmtOpen + MathMin(offCur, offAlt), ok);
+         if(!ok)
+            continue;
+         int ae = (offAlt < offCur) ? 1 : 0;
+         if(altEarly < 0)
+            altEarly = ae;
+         // aucune séance ne doit, seule, donner nettement raison à la règle en vigueur
+         if(altEarly != ae || (ae == 1 && t <= DST_TEST_LO) || (ae == 0 && t >= DST_TEST_HI))
+           {
+            clear = false;
+            break;
+           }
+         sum += t;
+         n++;
+        }
+      if(!clear || n < DST_TEST_DAYS)
+         continue;
+      double mean = sum / n;
+      if((altEarly == 1 && mean > DST_TEST_HI) || (altEarly == 0 && mean < DST_TEST_LO))
+        {
+         PrintFormat("IABot: heure d'été du serveur - sur les %d dernières séances où les règles %s et %s placent Wall Street à une heure d'écart, les cotations montrent l'ouverture à l'heure de la règle %s (test d'ouverture %+.2f) : elle est adoptée. Pour ne plus voir cette ligne, réglez 'Heure d'été appliquée par le serveur' sur cette règle.",
+                     n, RuleName(g_dstRule), RuleName(r), RuleName(r), mean);
+         g_dstRule = r;
+         if(!anchored)
+            g_winterOffsetSec = wAlt;
+         g_clockLogged = false;          // la ligne de contrôle de l'heure est réécrite avec la nouvelle règle
+         return true;
+        }
+     }
+   return false;
+  }
+
+// Contrôle de cohérence : sur les 3 dernières séances complètes, les cotations doivent montrer l'ouverture de Wall
+// Street à l'heure où le robot la place. Sinon aucune règle d'heure d'été ne l'explique (décalage GMT du serveur mal
+// réglé dans le testeur ou en réglage manuel, fuseau horaire de l'ordinateur faux sur un compte) : l'utilisateur est
+// prévenu, une fois par mois.
+void CheckClockAgainstQuotes(const datetime nyToday)
+  {
+   double sumAt = 0.0;
+   double sumBefore = 0.0;
+   int n = 0;
+   int nLate = 0;
+   int nEarly = 0;
+   datetime day = nyToday;
+   for(int k = 1; k <= 12 && n < DST_TEST_DAYS; k++)
+     {
+      day -= 86400;
+      if(SessionCloseMinute(day) != NY_CLOSE_MIN)
+         continue;
+      datetime e = NYToServer(day + NY_OPEN_MIN * 60);
+      bool ok1 = false;
+      bool ok2 = false;
+      double a = OpenTest(e, ok1);
+      double b = OpenTest(e - 3600, ok2);
+      if(!ok1 || !ok2)
+         continue;
+      sumAt += a;
+      sumBefore += b;
+      n++;
+      if(a < DST_TEST_HI)
+         nLate++;
+      if(b > DST_TEST_LO)
+         nEarly++;
+     }
+   if(n < DST_TEST_DAYS)
+      return;
+   string when = "";
+   if(nEarly == n && sumBefore / n > DST_TEST_HI)
+      when = "une heure plus tôt";
+   else
+      if(nLate == n && sumAt / n < DST_TEST_LO)
+         when = "plus tard";
+   if(when == "")
+      return;
+   MqlDateTime d;
+   TimeToStruct(nyToday, d);
+   if(g_clockOddMonth == d.year * 12 + d.mon)
+      return;
+   g_clockOddMonth = d.year * 12 + d.mon;
+   PrintFormat("IABot: ATTENTION - d'après les cotations des %d dernières séances, Wall Street ouvre %s que l'heure calculée par le robot (%s heure serveur). %s",
+               n, when, FmtMinute(SecondOfDay(NYToServer(nyToday + NY_OPEN_MIN * 60)) / 60),
+               ((g_isTester || !InpAutoGMT) ? "Vérifiez les paramètres 'Horaires' (décalage GMT du serveur en hiver, heure d'été du serveur) en les comparant au graphique de votre courtier : l'ouverture de 09h30 à New York est la bougie où l'activité bondit."
+                : "Vérifiez l'heure et le fuseau horaire de l'ordinateur."));
+  }
+
+// l'heure de New York est-elle connue ? Toujours dans le testeur ou en réglage manuel ; sur un compte, dès que le
+// décalage GMT du serveur a été confirmé une fois par une cotation (à ce lancement, ou à un lancement précédent :
+// il est alors relu dans les variables du terminal, et reste à reconfirmer avant toute nouvelle entrée)
+bool ClockTrusted()
+  {
+   return (g_isTester || !InpAutoGMT || g_offsetKnown);
+  }
+
+// Mesure le décalage GMT du serveur (compte réel ou démo) ou applique le réglage manuel (testeur).
+// tickTime = heure serveur de la cotation en cours de traitement (OnTick) ; 0 = pas de cotation (OnInit) : la mesure
+// est alors provisoire. Renvoie true quand le décalage est confirmé pour ce jour serveur ; false = nouvelle mesure à la
+// cotation suivante, et aucune nouvelle entrée d'ici là.
+// Deux lectures sont comparées : l'heure serveur estimée par le terminal (TimeTradeServer, calculée à partir de
+// l'horloge de l'ordinateur) et l'heure de la cotation, donnée par le serveur lui-même. Elles doivent tomber sur la
+// même heure entière, à 20 minutes près (les serveurs des courtiers sont réglés sur des heures entières) : une horloge
+// d'ordinateur en avance ou en retard de quelques minutes est donc sans effet.
+bool UpdateWinterOffset(const datetime tickTime)
+  {
+   if(g_isTester || !InpAutoGMT)
+     {
+      g_winterOffsetSec = InpServerGMTWinter * 3600;
+      g_clockDoubt = false;
+      return true;
+     }
+   if(!TerminalInfoInteger(TERMINAL_CONNECTED))
+      return false;                    // pas de connexion : l'heure serveur estimée n'est pas fiable
+   datetime srv = TimeTradeServer();
+   datetime gmt = TimeGMT();
+   if(srv <= 0 || gmt <= 0)
+      return false;
+   long residT = 0;
+   int measured = RoundToHour((long)(srv - gmt), residT);
+   bool cleanT = (residT >= -CLOCK_TOL_SEC && residT <= CLOCK_TOL_SEC && measured >= -43200 && measured <= 50400);
+   int winter = measured - (ServerDST(srv) ? 3600 : 0);
+   if(tickTime <= 0)
+     {
+      // OnInit : aucune cotation pour confirmer. Mesure provisoire, qui ne sert qu'à l'affichage
+      if(cleanT && !g_offsetKnown)
+         g_winterOffsetSec = winter;
+      return false;
+     }
+   long residQ = 0;
+   int byTick = RoundToHour((long)(tickTime - gmt), residQ);
+   bool cleanQ = (residQ >= -CLOCK_TOL_SEC && residQ <= CLOCK_TOL_SEC);
+   if(!cleanT || !cleanQ || byTick != measured)
+     {
+      // pas de confirmation : le décalage déjà confirmé reste en vigueur, aucune nouvelle entrée en attendant
+      g_clockDoubt = true;
+      if(g_clockBadTicks == 0)
+         g_clockBadSince = tickTime;
+      g_clockBadTicks++;
+      if(cleanT && !g_offsetKnown)
+         g_winterOffsetSec = winter;
+      // un désaccord passager est banal (dernière cotation connue reçue à la connexion, terminal pas encore synchronisé) :
+      // on ne prévient que s'il dure plus d'une minute, une fois par jour
+      if(g_clockBadTicks >= 3 && tickTime - g_clockBadSince >= 60 && g_clockWarnDay != DayStart(tickTime))
+        {
+         g_clockWarnDay = DayStart(tickTime);
+         string m = StringFormat("IABot: ATTENTION - heure du serveur non confirmée : écart avec l'heure GMT de l'ordinateur de %+d min d'après le terminal, de %+d min d'après les cotations (attendu : le même nombre entier d'heures)",
+                                 (int)((srv - gmt) / 60), (int)((tickTime - gmt) / 60));
+         Print(m);
+         Print("IABot: aucune nouvelle entrée tant que l'heure n'est pas confirmée. Vérifiez l'heure et le fuseau horaire de l'ordinateur ; si l'écart persiste, désactivez 'Détecter le décalage GMT du serveur' et réglez le décalage à la main");
+         Alert(m);
+        }
+      return false;
+     }
+   // règle d'heure d'été contrôlée dans les cotations, la mesure servant de point fixe : un serveur qui change d'heure à
+   // d'autres dates que la règle choisie n'est plus pris pour un changement de son décalage d'hiver
+   if(InpAutoDST)
+     {
+      for(int pass = 0; pass < 3 && CheckDstRule(tickTime, true, measured); pass++)
+         winter = measured - (ServerDST(srv) ? 3600 : 0);
+     }
+   bool changed = (g_offsetKnown && winter != g_knownWinterSec);
+   if(changed)
+     {
+      string m = StringFormat("IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé (GMT%+d h, GMT%+d h auparavant)",
+                              winter / 3600, g_knownWinterSec / 3600);
+      m += ". Deux causes possibles. 1) L'heure ou le fuseau horaire de cet ordinateur a été modifié depuis la dernière mesure : même si vous venez de le corriger, refaites le contrôle de l'heure avec la ligne « Wall Street ouvre aujourd'hui » que le robot réécrit dans le journal, au plus tard au prochain jour de séance (une heure réglée à la main sans corriger le fuseau horaire fausse la mesure).";
+      m += " 2) Le serveur vient de changer d'heure (mars, fin octobre ou début novembre) à une date que le réglage 'Heure d'été appliquée par le serveur' ne prévoit pas : corrigez ce réglage, sinon les séances précédentes sont lues avec une heure de décalage";
+      Print(m);
+      Alert(m);
+      g_clockLogged = false;           // la ligne de contrôle de l'heure est réécrite avec la nouvelle mesure
+     }
+   if(g_clockFirst || winter != g_knownWinterSec)
+      PrintFormat("IABot: serveur du courtier à GMT%+d h actuellement (GMT%+d h en hiver)", measured / 3600, winter / 3600);
+   if(g_clockFirst && !changed && winter != InpServerGMTWinter * 3600)
+     {
+      PrintFormat("IABot: info - décalage mesuré (GMT%+d h en hiver) différent du réglage 'Décalage GMT du serveur en hiver' (GMT%+d h)",
+                  winter / 3600, InpServerGMTWinter);
+      Print("IABot: info - le testeur de stratégie ne peut pas mesurer l'heure : il utilise ce réglage et la règle d'heure d'été. Reportez-y les valeurs de votre courtier avant un backtest");
+     }
+   g_winterOffsetSec = winter;
+   g_knownWinterSec = winter;
+   g_offsetKnown = true;
+   g_clockDoubt = false;
+   g_clockBadTicks = 0;
+   g_clockFirst = false;
+   return true;
+  }
+
+// Décalage New York - serveur, recalculé une fois par jour serveur. freshTick = `now` est l'heure de la cotation en
+// cours de traitement (OnTick) : seule occasion de confirmer le décalage GMT du serveur.
+void RefreshClock(const datetime now, const bool freshTick)
+  {
+   datetime sd = DayStart(now);
+   if(sd == g_clockServerDay)
+      return;
+   int oldShift = g_nyShiftSec;
+   if(UpdateWinterOffset(freshTick ? now : (datetime)0))
+      g_clockServerDay = sd;           // décalage établi pour ce jour serveur ; sinon nouvelle mesure à la cotation suivante
+   g_nyShiftSec = (int)(ServerToNY(now) - now);
+   if(g_nyShiftSec != oldShift && g_nyDay != 0)
+     {
+      g_nyDay = 0;                     // l'heure de New York a changé : la séance du jour est recalculée
+      g_dayStart = 0;
+     }
+  }
+
+
 // lit la liste des jours fermés supplémentaires saisie par l'utilisateur
 void LoadExtraHolidays()
   {
@@ -768,12 +968,13 @@ void GVFlush()
       GlobalVariablesFlush();
   }
 
-// Dernier décalage d'hiver confirmé, mémorisé avec la règle d'heure d'été qui a servi à le calculer : une seule valeur,
-// (règle + 1) millions + décalage en secondes. Relu au démarrage, il permet de gérer tout de suite une position déjà
-// ouverte, et de voir que le serveur a changé d'heure pendant que le robot était arrêté.
+// Dernier décalage d'hiver confirmé, mémorisé avec la règle d'heure d'été qui a servi à le calculer et le réglage qui
+// était en place : une seule valeur, (réglage + 1) dizaines de millions + (règle + 1) millions + décalage en secondes.
+// Relu au démarrage, il permet de gérer tout de suite une position déjà ouverte, et de voir que le serveur a changé
+// d'heure pendant que le robot était arrêté.
 double WinterCode(const int winterSec)
   {
-   return 1000000.0 * ((int)InpServerDST + 1) + winterSec;
+   return 10000000.0 * ((int)InpServerDST + 1) + 1000000.0 * (g_dstRule + 1) + winterSec;
   }
 
 void SaveWinterOffset()
@@ -788,17 +989,24 @@ void SaveWinterOffset()
    g_winterSaved = code;
   }
 
-// relit le décalage d'hiver mémorisé : il vaut tant que la règle d'heure d'été n'a pas été changée
+// relit le décalage d'hiver mémorisé : il vaut tant que le réglage de l'heure d'été n'a pas été changé. La règle
+// mémorisée avec lui est reprise aussi : c'est celle du réglage, ou celle que les cotations ont fait adopter.
 void RestoreWinterOffset()
   {
    g_winterSaved = 0.0;
    if(g_isTester || !InpAutoGMT)
       return;
    double code = GVGet("winter", 0.0);
-   int rule = (int)MathRound(code / 1000000.0);
-   int winterSec = (int)MathRound(code - 1000000.0 * rule);
-   if(rule != (int)InpServerDST + 1 || winterSec < -46800 || winterSec > 50400 || winterSec % 3600 != 0)
+   int setting = (int)MathFloor((code + 500000.0) / 10000000.0);     // 0 = valeur écrite par une version antérieure
+   double rest = code - 10000000.0 * setting;
+   int rule = (int)MathRound(rest / 1000000.0);
+   int winterSec = (int)MathRound(rest - 1000000.0 * rule);
+   bool ruleOk = (rule == (int)InpServerDST + 1);
+   if(InpAutoDST && setting == (int)InpServerDST + 1)
+      ruleOk = (rule >= 1 && rule <= 3);
+   if(!ruleOk || (setting != 0 && setting != (int)InpServerDST + 1) || winterSec < -46800 || winterSec > 50400 || winterSec % 3600 != 0)
       return;
+   g_dstRule = rule - 1;
    g_winterSaved = code;
    g_winterOffsetSec = winterSec;
    g_knownWinterSec = winterSec;
@@ -1570,7 +1778,18 @@ double CalcLots(const ENUM_ORDER_TYPE type, const double price, double &exposure
      }
    lots = MathMin(lots, InpMaxLot);
    lots = MathMin(lots, vmax);
+   double wanted = lots;
    lots = MathFloor(lots / step + 1e-7) * step;
+   // Volatilité visée : la taille est arrondie au pas de volume le plus proche, et non toujours vers le bas. Sur un
+   // petit compte le pas du courtier pèse lourd (0,1 lot d'indice pour 2 000 EUR = 0,7 fois le capital) : arrondie vers
+   // le bas, l'exposition restait en moyenne un demi-pas sous celle du profil. Jamais au-delà de l'exposition maximale
+   // du profil ni du lot maximum ; l'arrondi vers le haut ajoute au plus un tiers à la taille voulue.
+   if(InpRiskMode != RISK_FIXED_LOT && lots >= vmin - 1e-9 && wanted - lots >= 0.5 * step - 1e-9)
+     {
+      double up = lots + step;
+      if(up <= MathMin(InpMaxLot, vmax) + 1e-9 && up * notional / capital <= EffMaxLeverage() + 1e-9)
+         lots = up;
+     }
 
    if(lots < vmin - 1e-9)
      {
@@ -2361,6 +2580,151 @@ bool BandsAtMark(const int j, double &ub, double &lb)
    return true;
   }
 
+// Fin (heure serveur) de la séance annoncée par le courtier pour le symbole qui est en cours à l'instant `t`, ou de la
+// dernière commencée avant lui ce jour-là ; 0 = horaires non renseignés. trade = séances de négociation, sinon séances
+// de cotation.
+datetime DeclaredSessionEnd(const datetime t, const bool trade)
+  {
+   int sec = SecondOfDay(t);
+   int dow = DowOf(t);
+   long bestFrom = -1;
+   long bestTo = 0;
+   for(int i = 0; i < 16; i++)
+     {
+      datetime from = 0;
+      datetime to = 0;
+      bool ok = trade ? SymbolInfoSessionTrade(_Symbol, (ENUM_DAY_OF_WEEK)dow, (uint)i, from, to)
+                : SymbolInfoSessionQuote(_Symbol, (ENUM_DAY_OF_WEEK)dow, (uint)i, from, to);
+      if(!ok)
+         break;
+      long f = (long)from % 86400;       // secondes depuis minuit ; la date renvoyée est à ignorer
+      long e = (long)to % 86400;
+      if(e <= f)
+         e = 86400;                      // séance qui va jusqu'à minuit
+      if(f > sec || f <= bestFrom)
+         continue;
+      bestFrom = f;
+      bestTo = e;
+     }
+   if(bestFrom < 0)
+      return 0;
+   return DayStart(t) + (datetime)bestTo;
+  }
+
+// D'après les cotations des dernières semaines : nombre de secondes avant la clôture de Wall Street où ce courtier cesse
+// de coter ce jour de la semaine (0 = il cote jusqu'à la clôture, -1 = inconnu). Les 4 dernières journées cotées sont
+// regardées de deux façons, à la même heure du serveur et à la même heure de New York (un courtier règle ses horaires
+// sur l'une ou sur l'autre, et elles diffèrent d'une heure quelques semaines par an). Dans chaque cas, la deuxième
+// journée la plus tardive fait foi : ni une demi-séance ou une coupure isolée, ni une journée exceptionnellement
+// longue ne comptent.
+int QuotesStopBeforeClose(const datetime closeServer)
+  {
+   int sessLen = (g_closeMin - NY_OPEN_MIN) * 60;
+   int bestSrv = -1;                   // plus petit écart, puis le deuxième
+   int nextSrv = -1;
+   int bestNY = -1;
+   int nextNY = -1;
+   int nSrv = 0;
+   int nNY = 0;
+   for(int w = 1; w <= 8 && (nSrv < 4 || nNY < 4); w++)
+     {
+      for(int pass = 0; pass < 2; pass++)
+        {
+         if((pass == 0 && nSrv >= 4) || (pass == 1 && nNY >= 4))
+            continue;
+         datetime ref = (pass == 0) ? closeServer - w * 7 * 86400 : NYToServer(g_nyDay - w * 7 * 86400 + g_closeMin * 60);
+         int sh = iBarShift(_Symbol, PERIOD_M5, ref - 300, false);
+         if(sh < 0)
+            continue;
+         datetime bt = iTime(_Symbol, PERIOD_M5, sh);
+         if(bt <= 0 || bt >= ref || bt < ref - sessLen)
+            continue;                    // aucune cotation aux heures de séance : jour sans marché
+         int gap = (int)(ref - bt) - 300;
+         if(gap < 0)
+            gap = 0;
+         if(pass == 0)
+           {
+            nSrv++;
+            if(bestSrv < 0 || gap < bestSrv)
+              {
+               nextSrv = bestSrv;
+               bestSrv = gap;
+              }
+            else
+               if(nextSrv < 0 || gap < nextSrv)
+                  nextSrv = gap;
+           }
+         else
+           {
+            nNY++;
+            if(bestNY < 0 || gap < bestNY)
+              {
+               nextNY = bestNY;
+               bestNY = gap;
+              }
+            else
+               if(nextNY < 0 || gap < nextNY)
+                  nextNY = gap;
+           }
+        }
+     }
+   if(nSrv < 3 || nNY < 3)
+      return -1;
+   return MathMax(nextSrv, nextNY);
+  }
+
+// Certains courtiers cessent de coter ou de traiter l'indice avant la clôture de Wall Street (souvent le vendredi) :
+// la fermeture de fin de séance partirait trop tard, et la position passerait la nuit ou le week-end. L'heure de
+// fermeture du jour est donc avancée quand le courtier s'arrête avant : d'après les horaires qu'il annonce pour le
+// symbole, et d'après ses cotations des dernières semaines (pour les serveurs qui n'annoncent rien d'exact).
+// Appelée au début de la journée, puis quand les niveaux du jour sont prêts (l'historique a pu se compléter) :
+// la fermeture ne peut qu'être avancée davantage.
+void ApplyBrokerClose()
+  {
+   if(g_closeMin <= 0 || g_openServer <= 0)
+      return;
+   int baseFlat = g_closeMin - InpFlatBeforeCloseMin;
+   datetime closeServer = g_openServer + (g_closeMin - NY_OPEN_MIN) * 60;
+   datetime flatServer = g_openServer + (baseFlat - NY_OPEN_MIN) * 60;
+   datetime limit = flatServer;
+   string what = "";
+   for(int pass = 0; pass < 2; pass++)
+     {
+      datetime e = DeclaredSessionEnd(flatServer - 60, pass == 0);
+      if(e > 0 && e < closeServer && e - InpFlatBeforeCloseMin * 60 < limit)
+        {
+         limit = e - InpFlatBeforeCloseMin * 60;
+         what = ((pass == 0) ? "ferme la négociation" : "arrête les cotations") + " de " + _Symbol + " à " +
+                FmtMinute(SecondOfDay(e) / 60) + " heure serveur ce jour de la semaine (horaires du symbole)";
+        }
+     }
+   int gap = QuotesStopBeforeClose(closeServer);
+   if(gap > 0)
+     {
+      datetime e = closeServer - gap;
+      int margin = MathMax(InpFlatBeforeCloseMin, 5) * 60;
+      if(e - margin < limit)
+        {
+         limit = e - margin;
+         what = "n'a plus coté " + _Symbol + " après " + FmtMinute(SecondOfDay(e) / 60) +
+                " heure serveur ce jour de la semaine, ces dernières semaines";
+        }
+     }
+   if(limit >= flatServer)
+      return;
+   int cut = (int)((flatServer - limit + 59) / 60);
+   if(cut <= g_flatCutMin)
+      return;
+   g_flatCutMin = cut;
+   g_flatMin = baseFlat - cut;
+   int first = NY_OPEN_MIN + InpFirstDecisionMin;
+   int marks = (g_flatMin > first) ? (g_flatMin - 1 - first) / InpStepMin + 1 : 0;
+   if(marks < g_nMarks)
+      g_nMarks = marks;
+   PrintFormat("IABot: ce courtier %s, avant la clôture de Wall Street : aujourd'hui tout est fermé à %s heure de New York (%s heure serveur) au lieu de %s, pour ne garder aucune position la nuit ou le week-end",
+               what, FmtMinute(MathMax(g_flatMin, 0)), FmtMinute(SecondOfDay(flatServer - cut * 60) / 60), FmtMinute(baseFlat));
+  }
+
 // nouveau jour de New York : calendrier et remise à zéro de la séance
 void StartNewDay(const datetime nyDay)
   {
@@ -2368,6 +2732,8 @@ void StartNewDay(const datetime nyDay)
    g_closeMin = SessionCloseMinute(nyDay);
    g_flatMin = (g_closeMin > 0) ? g_closeMin - InpFlatBeforeCloseMin : 0;
    g_openServer = nyDay + NY_OPEN_MIN * 60 - g_nyShiftSec;
+   g_flatCutMin = 0;
+   ApplyBrokerClose();
    g_sessionReady = false;
    g_sessionInvalid = false;
    g_lastPrepareTry = 0;
@@ -2778,6 +3144,8 @@ int OnInit()
    // Les variables du robot gardent leur valeur quand il est réinitialisé sans être rechargé (changement de paramètres,
    // d'unité de temps ou de symbole du graphique) : tout ce qui décrit la séance et le compte est remis à zéro ici.
    g_winterOffsetSec = InpServerGMTWinter * 3600;
+   g_dstRule = (int)InpServerDST;
+   g_dstCheckDay = 0;
    g_offsetKnown = false;
    g_knownWinterSec = 0;
    g_clockDoubt = false;
@@ -2793,6 +3161,7 @@ int OnInit()
    g_nyDay = 0;
    g_closeMin = 0;
    g_flatMin = 0;
+   g_flatCutMin = 0;
    g_sessionReady = false;
    g_sessionInvalid = false;
    g_notReadyLogDay = 0;
@@ -2996,13 +3365,36 @@ void OnTick()
       UpdatePanel(false);
       return;
      }
+   // testeur, réglage manuel : la règle d'heure d'été du serveur est contrôlée dans les cotations une fois par jour de
+   // New York (sur un compte, elle l'est à chaque mesure du décalage GMT)
+   if(InpAutoDST && (g_isTester || !InpAutoGMT) && g_dstCheckDay != DayStart(now + g_nyShiftSec))
+     {
+      bool ruleChanged = false;
+      for(int pass = 0; pass < 3 && CheckDstRule(now, false, 0); pass++)
+         ruleChanged = true;
+      if(ruleChanged)
+        {
+         int oldShift = g_nyShiftSec;
+         g_nyShiftSec = (int)(ServerToNY(now) - now);
+         if(g_nyShiftSec != oldShift && g_nyDay != 0)
+           {
+            g_nyDay = 0;                 // l'heure de New York a changé : la séance du jour est recalculée
+            g_dayStart = 0;
+           }
+        }
+      g_dstCheckDay = DayStart(now + g_nyShiftSec);
+     }
    UpdateDayAnchor(now);
    UpdateProtections();
 
    datetime ny = now + g_nyShiftSec;
    datetime nyDay = DayStart(ny);
    if(nyDay != g_nyDay)
+     {
+      if(InpAutoDST)
+         CheckClockAgainstQuotes(nyDay);
       StartNewDay(nyDay);
+     }
    int sec = SecondOfDay(ny);
    int m = sec / 60;
    bool inSession = (g_closeMin > 0 && m >= NY_OPEN_MIN && m < g_flatMin);
@@ -3057,7 +3449,7 @@ void OnTick()
      {
       g_clockLogged = true;
       PrintFormat("IABot: testeur - l'heure du serveur ne peut pas y être mesurée : réglage manuel GMT%+d en hiver, heure d'été %s, soit Wall Street (09h30-16h00 New York) de %s à %s heure serveur à cette date. À comparer avec le graphique de votre courtier (paramètres 'Horaires').",
-                  InpServerGMTWinter, (InpServerDST == DST_RULE_US ? "américaine" : (InpServerDST == DST_RULE_EU ? "européenne" : "absente")),
+                  InpServerGMTWinter, (g_dstRule == 0 ? "américaine" : (g_dstRule == 1 ? "européenne" : "absente")),
                   FmtMinute((((NY_OPEN_MIN * 60 - g_nyShiftSec) % 86400 + 86400) % 86400) / 60),
                   FmtMinute((((NY_CLOSE_MIN * 60 - g_nyShiftSec) % 86400 + 86400) % 86400) / 60));
      }
@@ -3172,6 +3564,7 @@ void OnTick()
       int rc = PrepareSession(why);
       if(rc == 0)
         {
+         ApplyBrokerClose();
          g_sessionReady = true;
          g_sessionInvalid = false;
          MqlDateTime d;

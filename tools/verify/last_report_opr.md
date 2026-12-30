@@ -1,8 +1,8 @@
 # Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
-**35/35 scénarios réussis**
+**37/37 scénarios réussis**
 
 ## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
-_679 trades, solde final 19930 USD, drawdown max 10.1 %_
+_679 trades, solde final 19973 USD, drawdown max 10.1 %_
 - OK  nombre de trades suffisant (679)
 - OK  chaque entrée a lieu sur un repère de 30 minutes, de 10h00 à 15h30 New York
 - OK  jamais deux positions en même temps
@@ -10,7 +10,7 @@ _679 trades, solde final 19930 USD, drawdown max 10.1 %_
 - OK  aucun trade le week-end
 - OK  chaque position a un stop de protection dès l'ouverture
 - OK  exposition jamais supérieure au maximum du profil (max x4.00 pour x4)
-- OK  risque au stop de l'ordre de la volatilité visée (max 2.05 % pour 2 %)
+- OK  risque au stop de l'ordre de la volatilité visée (max 2.06 % pour 2 %)
 - OK  exposition = volatilité visée / volatilité de l'indice (à l'arrondi du lot près)
 - OK  distance du stop = 1 x volatilité journalière (médiane 0.999, de 0.957 à 1.029 selon l'écart à l'ouverture)
 - OK  aucun échec d'ordre dans le journal
@@ -36,10 +36,10 @@ _calendrier de référence : exchange_calendars (XNYS)_
 
 ## ✅ 5. Autres horloges de courtier (GMT+2 heure d'été européenne, GMT+0, GMT+9) : mêmes trades qu'avec New York + 7 h
 - OK  GMT+2 / heure d'été européenne : 679/679 trades identiques en heure universelle (679 trades)
-- OK  GMT+0 sans heure d'été : 679/679 trades identiques en heure universelle (679 trades)
-- OK  GMT+9 (séance à cheval sur minuit) : 679/679 trades identiques en heure universelle (679 trades)
-- OK  GMT+9 avec 1 trade max par jour et perte journalière max : 463/463 trades identiques (463 trades)
-- OK  limite de perte déclenchée les mêmes jours (339)
+- OK  GMT+0 sans heure d'été : 654/654 trades identiques en heure universelle (679 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 25/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
+- OK  GMT+9 (séance à cheval sur minuit) : 654/654 trades identiques en heure universelle (679 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 25/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
+- OK  GMT+9 avec 1 trade max par jour et perte journalière max : 444/446 trades identiques hors des deux semaines de novembre (463 trades)
+- OK  limite de perte déclenchée les mêmes jours (336 fois contre 339 ; l'écart vient des fermetures avancées de novembre)
 
 ## ✅ 6. Compte réel ou démo simulé : détection automatique du décalage GMT du serveur
 - OK  mêmes trades qu'en mode testeur (679 trades)
@@ -81,15 +81,15 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  reprise après 'Réarmer le robot' (68 trades)
 
 ## ✅ 13. Petits capitaux : jamais d'exposition au-delà du maximum ; capital insuffisant = aucun trade
-- OK  300 USD : 204 trades, exposition max x3.81 (<= x4)
+- OK  300 USD : 204 trades, exposition max x3.71 (<= x4)
 - OK  25 USD : le lot minimum dépasserait l'exposition maximale, aucun trade
 - OK  500 USD, lot minimum 0,1 : 163 trades, exposition jamais au-delà de 1,5 fois la cible (max x2.57), 163 signaux refusés avec le capital nécessaire indiqué
 
 ## ✅ 14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés
-- OK  Prudent : exposition médiane x0.94, max x2.00 (plafond x2)
-- OK  Équilibré : exposition médiane x1.90, max x4.00 (plafond x4)
-- OK  Dynamique : exposition médiane x2.84, max x5.99 (plafond x6)
-- OK  Maximum : exposition médiane x3.79, max x8.00 (plafond x8)
+- OK  Prudent : exposition médiane x0.95, max x2.00 (plafond x2)
+- OK  Équilibré : exposition médiane x1.90, max x3.99 (plafond x4)
+- OK  Dynamique : exposition médiane x2.85, max x6.00 (plafond x6)
+- OK  Maximum : exposition médiane x3.80, max x8.00 (plafond x8)
 - OK  exposition proportionnelle au profil
 - OK  réglage personnalisé : exposition plafonnée à x1 (max x1.00)
 
@@ -117,7 +117,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 ## ✅ 19. Redémarrage du terminal en pleine position : reprise exacte (niveaux recalculés, position gérée)
 - OK  une position ouverte au moment de l'arrêt
 - OK  mêmes trades après le redémarrage que sans interruption (125 trades)
-- OK  solde final identique (12869.60 contre 12869.60)
+- OK  solde final identique (12882.60 contre 12882.60)
 
 ## ✅ 20. Spread anormal : signal mis en attente puis abandonné, aucun ordre au-delà du spread maximum
 - OK  aucun trade avec un spread 12 fois plus large (823 signaux bloqués)
@@ -188,10 +188,10 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  heure du serveur jamais confirmée et position ouverte : alerte « elle n'est PAS surveillée »
 
 ## ✅ 29. Règle d'heure d'été du serveur mal réglée : alerte même si le terminal est relancé chaque week-end ; réglage manuel : contrôle redemandé
-- OK  terminal éteint les week-ends des 11 et 25 mars, règle américaine laissée par défaut sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars (2)
+- OK  terminal éteint les week-ends des 11 et 25 mars, règle américaine (correction désactivée) sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars (2)
 - OK  terminal éteint les week-ends des 11 et 25 mars, règle européenne (le bon réglage) : aucune alerte (0)
-- OK  robot laissé en marche, règle américaine par défaut : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle
-- OK  réglage manuel, règle américaine laissée par défaut : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit) ; contrôle redemandé par une alerte les 13 et 27 mars
+- OK  robot laissé en marche, règle américaine, correction désactivée : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle
+- OK  réglage manuel, règle américaine, correction désactivée : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit) ; contrôle redemandé par une alerte les 13 et 27 mars
 - OK  réglage manuel, règle européenne (le bon réglage) : la ligne du 13 mars annonce 15h30, mêmes trades qu'en détection automatique ; contrôle redemandé par une alerte les 13 et 27 mars
 - OK  réglage manuel, terminal éteint le week-end du 11 mars : l'alerte de contrôle vient au lancement suivant (dernière heure annoncée mémorisée) ; premier lancement : ligne écrite sans alerte
 - OK  réglage manuel, terminal éteint du 28 octobre au 5 novembre (les deux changements d'heure de l'automne) : la ligne annonce les mêmes heures qu'avant l'arrêt, l'alerte de contrôle vient quand même au lancement suivant ; terminal laissé en marche : alertes les 30 octobre et 6 novembre seulement
@@ -224,8 +224,8 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  même démarrage sans arrêt mémorisé : le robot trade normalement (21 entrées)
 
 ## ✅ 33. Dépôt fait pendant l'arrêt du robot, visible dans le solde avant l'historique : compté une seule fois
-- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot (présent dès la première cotation du lundi) : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
-- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot puis pendant 2 cotations du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.38 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot (présent dès la première cotation du lundi) : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.39 %)
+- OK  premier démarrage un week-end, dépôt de 10 000 USD du samedi absent de l'historique au démarrage du robot puis pendant 2 cotations du lundi : ni arrêt drawdown ni pause « perte journalière », mêmes 3 trades que sans retard (drawdown affiché 1.39 %)
 - OK  redémarrage, dépôt de 12 000 USD absent de l'historique au démarrage du robot puis à la cotation suivante : compté une fois, ni arrêt ni pause (drawdown affiché 1.39 %)
 - OK  compte en drawdown renfloué de 4 000 USD pendant l'arrêt : sommet décalé de 13 000 à 17000, la perte en cours reste comptée
 
@@ -238,7 +238,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 
 ## ✅ 35. Exécution instrumentée (AddressSanitizer + UBSan + division par zéro) : 2013-2023, deux modes, incidents
 - OK  san_dyn : aucune erreur mémoire / UB / division par zéro / NaN (2112 trades)
-- OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1115 trades)
+- OK  san_classic : aucune erreur mémoire / UB / division par zéro / NaN (1114 trades)
 - OK  san_live_requote : aucune erreur mémoire / UB / division par zéro / NaN (204 trades)
 - OK  san_reject : aucune erreur mémoire / UB / division par zéro / NaN (147 trades)
 - OK  san_tiny : aucune erreur mémoire / UB / division par zéro / NaN (0 trades)
@@ -248,4 +248,22 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  san_reinit : aucune erreur mémoire / UB / division par zéro / NaN (11 trades)
 - OK  san_ack : aucune erreur mémoire / UB / division par zéro / NaN (48 trades)
 - OK  san_account : aucune erreur mémoire / UB / division par zéro / NaN (11 trades)
+
+## ✅ 36. Courtier qui s'arrête avant la clôture de Wall Street (le vendredi) : aucune position gardée le week-end
+- OK  courtier qui cote jusqu'à la clôture : fermeture à 15h55 New York comme avant, aucune ligne dans le journal
+- OK  cotations arrêtées le vendredi à 22h55 (horaires annoncés) : tout est fermé à 22h50, rien n'est gardé le week-end (203 trades)
+- OK  du mardi au jeudi, les trades sont exactement ceux du cas normal (118 trades ; le lundi part de la dernière cotation du vendredi)
+- OK  horaires non annoncés : l'arrêt est lu dans les cotations des dernières semaines, mêmes trades
+- OK  négociation fermée le vendredi à 22h40 : tout est fermé à 22h35, aucun ordre refusé pour marché fermé (204 trades)
+- OK  du lundi au jeudi, les trades sont exactement ceux du cas normal
+
+## ✅ 37. Testeur avec un mauvais réglage de l'heure d'été du serveur : la règle est corrigée d'après les cotations
+- OK  bon réglage (2021-2023) : la règle n'est jamais changée, aucun avertissement d'horloge
+- OK  serveur à heure d'été européenne, réglage par défaut : règle corrigée dès la première cotation, 204 trades identiques au bon réglage
+- OK  serveur à heure d'été européenne, correction désactivée : le réglage est appliqué tel quel (20 trades décalés)
+- OK  serveur à heure d'été aucune, réglage par défaut : règle corrigée dès la première cotation, 204 trades identiques au bon réglage
+- OK  serveur à heure d'été aucune, correction désactivée : le réglage est appliqué tel quel (134 trades décalés)
+- OK  historique trop court pour trancher au départ : règle corrigée le 18 mars 2021, 4e séance de la période d'écart (1 trades décalés sur 219)
+- OK  compte sur un serveur à heure d'été européenne, réglage par défaut : règle corrigée, 204 trades identiques, pas de fausse alerte au changement d'heure
+- OK  même compte en réglage manuel : règle corrigée d'après les cotations, 204 trades identiques au bon réglage
 

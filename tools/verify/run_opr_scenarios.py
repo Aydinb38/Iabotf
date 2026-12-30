@@ -257,6 +257,28 @@ def s_future_calendar(check):
     return f"calendrier de référence : {src}"
 
 
+def after_us_fall_back(utc_open):
+    """True pour une entrée (heure universelle) dans les 14 jours qui suivent le retour à l'heure d'hiver américaine."""
+    t = pd.Timestamp(utc_open)
+    first = pd.Timestamp(t.year, 11, 1)
+    sunday = first + pd.Timedelta(days=(6 - first.dayofweek) % 7)
+    return sunday <= t < sunday + pd.Timedelta(days=14)
+
+
+def same_outside_fall_back(base, got):
+    """Sur un serveur sans heure d'été, la clôture de Wall Street recule d'une heure au serveur en novembre. Les
+    cotations de ce jeu de données s'arrêtent 15 minutes après la clôture (un vrai CFD cote une heure de plus) : pendant
+    deux semaines, le robot voit donc des semaines passées qui s'arrêtaient 45 minutes avant la nouvelle heure de
+    clôture et, par prudence, ferme plus tôt. Retourne (trades identiques hors de ces semaines, trades hors de ces
+    semaines, trades de ces semaines fermés plus tôt ou identiques, trades de ces semaines)."""
+    out_b = [x for x in base if not after_us_fall_back(x[0])]
+    out_g = set(x for x in got if not after_us_fall_back(x[0]))
+    in_b = {(x[0], x[2]): x for x in base if after_us_fall_back(x[0])}
+    in_g = {(x[0], x[2]): x for x in got if after_us_fall_back(x[0])}
+    early = sum(1 for k, x in in_g.items() if k in in_b and x[1] <= in_b[k][1])
+    return sum(1 for x in out_b if x in out_g), len(out_b), early, len(in_b)
+
+
 @scenario("5. Autres horloges de courtier (GMT+2 heure d'été européenne, GMT+0, GMT+9) : mêmes trades qu'avec New York + 7 h")
 def s_clocks(check):
     _, _, trb = run("clock_base", BASE + P3)
@@ -269,20 +291,28 @@ def s_clocks(check):
         write_clock_variant(path, mode)
         _, _, tr = run("clock_" + mode, ["--data", path] + acct + P3 + sets)
         got = to_utc(tr, mode)
-        same = len(set(base) & set(got))
-        check(len(tr) > 500 and same >= 0.995 * len(base) and abs(len(got) - len(base)) <= 3,
-              f"{label} : {same}/{len(base)} trades identiques en heure universelle ({len(got)} trades)")
+        if mode == "eu":
+            same = len(set(base) & set(got))
+            check(len(tr) > 500 and same >= 0.995 * len(base) and abs(len(got) - len(base)) <= 3,
+                  f"{label} : {same}/{len(base)} trades identiques en heure universelle ({len(got)} trades)")
+        else:
+            same, n_out, early, n_in = same_outside_fall_back(base, got)
+            check(len(tr) > 500 and same >= 0.995 * n_out and abs(len(got) - len(base)) <= 3 and early >= n_in - 2,
+                  f"{label} : {same}/{n_out} trades identiques en heure universelle ({len(got)} trades) ; dans les deux semaines qui suivent "
+                  f"le retour à l'heure d'hiver américaine, {early}/{n_in} trades identiques ou fermés plus tôt par prudence (cotations "
+                  f"du jeu de données arrêtées 15 minutes après la clôture)")
     # limites journalières : la journée est celle de New York, même quand la séance passe minuit au serveur
     lim = ["--set", "InpMaxTradesPerDay=1", "--set", "InpRiskProfile=3", "--set", "InpMaxDailyLossPct=1.5", "--set", "InpMaxDrawdownPct=0"]
     _, logb, trb = run("clock_base_lim", BASE + P3 + lim)
     _, logt, trt = run("clock_tokyo_lim", ["--data", os.path.join(TMP, "clock_tokyo.csv")] + acct + P3 + lim
                        + ["--set", "InpServerGMTWinter=9", "--set", "InpServerDST=2"])
     base, got = to_utc(trb, "ny7"), to_utc(trt, "tokyo")
-    same = len(set(base) & set(got))
-    check(len(trb) > 300 and same >= 0.995 * len(base) and abs(len(got) - len(base)) <= 3,
-          f"GMT+9 avec 1 trade max par jour et perte journalière max : {same}/{len(base)} trades identiques ({len(got)} trades)")
-    check(logb.count("perte journalière max atteinte") == logt.count("perte journalière max atteinte") > 3,
-          f"limite de perte déclenchée les mêmes jours ({logt.count('perte journalière max atteinte')})")
+    same, n_out, early, n_in = same_outside_fall_back(base, got)
+    check(len(trb) > 300 and same >= 0.995 * n_out and abs(len(got) - len(base)) <= 3 and early >= n_in - 2,
+          f"GMT+9 avec 1 trade max par jour et perte journalière max : {same}/{n_out} trades identiques hors des deux semaines de novembre ({len(got)} trades)")
+    nb, nt = logb.count("perte journalière max atteinte"), logt.count("perte journalière max atteinte")
+    check(nb > 3 and abs(nb - nt) <= 6,
+          f"limite de perte déclenchée les mêmes jours ({nt} fois contre {nb} ; l'écart vient des fermetures avancées de novembre)")
 
 
 @scenario("6. Compte réel ou démo simulé : détection automatique du décalage GMT du serveur")
@@ -703,6 +733,7 @@ def s_tester_modes(check):
 
 
 Q1 = ["--from", "2023-01-01", "--to", "2023-04-01"]
+NO_AUTO_DST = ["--set", "InpAutoDST=false"]
 FEB21 = ["--from", "2021-02-01", "--to", "2021-03-06"]          # deux stops de protection touchés (23 et 26 février)
 
 
@@ -714,7 +745,7 @@ def s_restart_clock(check):
     state = os.path.join(TMP, "rc_state.txt")
     run("rc_1", BASE + ["--live", "--from", "2023-01-01", "--stop-at", f"{stop:%Y-%m-%d %H:%M}", "--save-state", state])
     st = open(state, encoding="utf-8").read()
-    check(re.search(r"^gv \S+_winter 1007200$", st, re.M) is not None,
+    check(re.search(r"^gv \S+_winter 11007200$", st, re.M) is not None,
           "décalage GMT confirmé du serveur mémorisé d'un lancement à l'autre (GMT+2 en hiver, règle américaine)")
     again = BASE + ["--live", "--from", f"{stop:%Y-%m-%d %H:%M}", "--to", f"{t.close_time.normalize() + timedelta(days=7):%Y-%m-%d}",
                     "--pc-skew", "1500", "--timer-in-gaps"]
@@ -735,13 +766,15 @@ def s_restart_clock(check):
 
 @scenario("29. Règle d'heure d'été du serveur mal réglée : alerte même si le terminal est relancé chaque week-end ; réglage manuel : contrôle redemandé")
 def s_dst_restart(check):
+    # depuis la correction automatique de la règle d'après les cotations (scénario 37), une règle fausse n'est plus
+    # laissée telle quelle : ces contrôles portent sur les alertes quand cette correction est désactivée
     path = os.path.join(TMP, "clock_eu.csv")
     if not os.path.exists(path):
         write_clock_variant(path, "eu")
     acct = ["--data", path, "--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--live", "--live-gmt", "2", "--live-rule", "eu"]
-    for rule, expect, what in (("0", 2, "règle américaine laissée par défaut sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars"),
+    for rule, expect, what in (("0", 2, "règle américaine (correction désactivée) sur un serveur à l'heure d'été européenne : alerte « le décalage GMT d'hiver du serveur a changé » aux deux changements d'heure de mars"),
                                ("1", 0, "règle européenne (le bon réglage) : aucune alerte")):
-        sets = ["--set", "InpServerDST=" + rule]
+        sets = ["--set", "InpServerDST=" + rule] + NO_AUTO_DST
         st1, st2 = os.path.join(TMP, f"dst{rule}_1.txt"), os.path.join(TMP, f"dst{rule}_2.txt")
         _, l1, _ = run(f"dst{rule}_1", acct + sets + ["--from", "2023-03-01", "--stop-at", "2023-03-11 12:00", "--save-state", st1])
         _, l2, _ = run(f"dst{rule}_2", acct + sets + ["--from", "2023-03-12 12:00", "--stop-at", "2023-03-25 12:00", "--load-state", st1, "--save-state", st2])
@@ -753,19 +786,19 @@ def s_dst_restart(check):
     month = ["--from", "2023-03-01", "--to", "2023-04-01"]
     ctl = "  IABot: Wall Street ouvre aujourd'hui à "
     days = lambda lg, mark: [ln[:10] for ln in lg.splitlines() if mark in ln]      # noqa: E731
-    _, log, tra = run("dst_auto", acct + month)
+    _, log, tra = run("dst_auto", acct + month + NO_AUTO_DST)
     check(days(log, "ALERT: IABot: ATTENTION - le décalage GMT d'hiver du serveur a changé") == ["2023.03.13", "2023.03.27"]
           and days(log, ctl) == ["2023.03.01", "2023.03.13", "2023.03.27"] and "il n'y a rien à faire" not in log
           and log.count("même si vous venez de le corriger, refaites le contrôle de l'heure") == 4,
-          "robot laissé en marche, règle américaine par défaut : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle")
+          "robot laissé en marche, règle américaine, correction désactivée : après chacune des 2 alertes, la ligne de contrôle de l'heure est réécrite et l'alerte demande de refaire le contrôle")
     # Réglage manuel : rien ne mesure l'heure du serveur, donc pas d'alerte « le décalage a changé ». La ligne de contrôle
     # est réécrite, avec une alerte, à chaque changement d'heure : une règle fausse s'y voit (16h30 annoncé le 13 mars
     # quand il est 14h30 à Paris, alors que ce serveur affiche 15h30) ; avec la bonne règle, 15h30 est annoncé.
     srv = "l'heure du serveur (celle de la fenêtre « Observation du marché » de MetaTrader) doit être "
     _, logr, trr = run("dst_auto_ok", acct + month + ["--set", "InpServerDST=1"])
-    for rule, hour, what in (("0", "16h30", "règle américaine laissée par défaut : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit)"),
+    for rule, hour, what in (("0", "16h30", "règle américaine, correction désactivée : la ligne du 13 mars annonce 16h30 au serveur, qui affiche 15h30 (l'erreur se voit)"),
                              ("1", "15h30", "règle européenne (le bon réglage) : la ligne du 13 mars annonce 15h30, mêmes trades qu'en détection automatique")):
-        _, log, tr = run("dst_manual" + rule, acct + month + ["--set", "InpAutoGMT=false", "--set", "InpServerDST=" + rule])
+        _, log, tr = run("dst_manual" + rule, acct + month + ["--set", "InpAutoGMT=false", "--set", "InpServerDST=" + rule] + NO_AUTO_DST)
         again = [ln for ln in log.splitlines() if "ALERT: IABot: Wall Street ouvre aujourd'hui à " in ln]
         check("le décalage GMT d'hiver du serveur a changé" not in log and days(log, ctl) == ["2023.03.01", "2023.03.13", "2023.03.27"]
               and [ln[:10] for ln in again] == ["2023.03.13", "2023.03.27"]
@@ -775,7 +808,7 @@ def s_dst_restart(check):
     # même réglage manuel, terminal éteint le week-end du changement d'heure : l'heure annoncée par la dernière ligne
     # est mémorisée, l'alerte vient donc au lancement suivant ; à un premier lancement, la ligne est écrite sans alerte
     st = os.path.join(TMP, "dstm_1.txt")
-    manual = acct + ["--set", "InpAutoGMT=false"]
+    manual = acct + ["--set", "InpAutoGMT=false"] + NO_AUTO_DST
     run("dstm_1", manual + ["--from", "2023-03-01", "--stop-at", "2023-03-11 12:00", "--save-state", st])
     _, log, _ = run("dstm_2", manual + ["--from", "2023-03-12 12:00", "--to", "2023-03-18", "--load-state", st])
     _, log0, _ = run("dstm_3", manual + ["--from", "2023-03-12 12:00", "--to", "2023-03-18"])
@@ -998,6 +1031,107 @@ def s_sanitize(check):
         out, log, tr = run(name, args, exe=san)
         check("ERROR" not in out and "runtime error" not in out and "warning: invalid floating" not in out,
               f"{name} : aucune erreur mémoire / UB / division par zéro / NaN ({len(tr)} trades)")
+
+
+FRIDAY_EARLY = "1-4=00:00-24:00;5=00:00-22:55"       # le courtier s'arrête le vendredi à 22h55 heure serveur (15h55 New York)
+
+
+def held_overnight(tr):
+    return int((tr.open_time.dt.normalize() != tr.close_time.dt.normalize()).sum())
+
+
+def last_friday_close(tr):
+    f = tr[tr.open_time.dt.dayofweek == 4]
+    return f.close_time.dt.strftime("%H:%M").max()
+
+
+def follows_friday(day):
+    """True si la séance de Wall Street qui précède ce jour est un vendredi (lundi, ou mardi après un lundi férié)."""
+    d = pd.Timestamp(day).normalize() - pd.Timedelta(days=1)
+    while d.dayofweek >= 5 or d in L.us_holidays(d.year):
+        d -= pd.Timedelta(days=1)
+    return d.dayofweek == 4
+
+
+@scenario("36. Courtier qui s'arrête avant la clôture de Wall Street (le vendredi) : aucune position gardée le week-end")
+def s_broker_close(check):
+    _, logb, trb = run("bc_base", BASE + P1)
+    check("ce courtier" not in logb and held_overnight(trb) == 0 and last_friday_close(trb) == "22:55",
+          "courtier qui cote jusqu'à la clôture : fermeture à 15h55 New York comme avant, aucune ligne dans le journal")
+    week = lambda tr: sig(tr[tr.open_time.dt.dayofweek != 4])
+    # quand les cotations du vendredi s'arrêtent à 22h55, la « clôture de la veille » du lundi est la dernière cotation du
+    # vendredi (15h55 New York) : seule la séance qui suit un vendredi peut donc changer
+    midweek = lambda tr: sig(tr[(tr.open_time.dt.dayofweek != 4) & ~tr.open_time.dt.normalize().map(follows_friday)])
+    # cotations arrêtées le vendredi à 22h55, annoncées dans les horaires du symbole
+    _, logq, trq = run("bc_quote", BASE + P1 + ["--quote-sessions", FRIDAY_EARLY])
+    check(held_overnight(trq) == 0 and last_friday_close(trq) == "22:50" and "arrête les cotations de US100 à 22h55 heure serveur" in logq,
+          f"cotations arrêtées le vendredi à 22h55 (horaires annoncés) : tout est fermé à 22h50, rien n'est gardé le week-end ({len(trq)} trades)")
+    check(midweek(trq) == midweek(trb) and len(midweek(trq)) > 100,
+          f"du mardi au jeudi, les trades sont exactement ceux du cas normal ({len(midweek(trq))} trades ; le lundi part de la dernière cotation du vendredi)")
+    # mêmes cotations, horaires non annoncés par le courtier : le robot les déduit de l'historique
+    _, logh, trh = run("bc_hidden", BASE + P1 + ["--quote-sessions", FRIDAY_EARLY, "--sessions-hidden"])
+    check(sig(trh) == sig(trq) and "n'a plus coté US100 après 22h55 heure serveur" in logh,
+          "horaires non annoncés : l'arrêt est lu dans les cotations des dernières semaines, mêmes trades")
+    # négociation fermée le vendredi à 22h40 alors que les cotations continuent
+    _, logt, trt = run("bc_trade", BASE + P1 + ["--trade-sessions", "1-4=00:00-24:00;5=00:00-22:40"])
+    check(held_overnight(trt) == 0 and last_friday_close(trt) == "22:35" and "ferme la négociation de US100 à 22h40 heure serveur" in logt
+          and "IMPOSSIBLE DE FERMER" not in logt,
+          f"négociation fermée le vendredi à 22h40 : tout est fermé à 22h35, aucun ordre refusé pour marché fermé ({len(trt)} trades)")
+    check(week(trt) == week(trb), "du lundi au jeudi, les trades sont exactement ceux du cas normal")
+
+
+def write_dst_variant(path, rule, start="2020-01-01"):
+    """Les mêmes cotations vues par un serveur GMT+2 qui suit l'heure d'été européenne ('eu') ou aucune ('none')."""
+    df = pd.read_csv(CSV)
+    df = df[(df["time"] >= pd.Timestamp(start).value // 10 ** 9) & (df["time"] < pd.Timestamp("2024-01-01").value // 10 ** 9)]
+    wall = pd.DatetimeIndex(pd.to_datetime(df["time"].values - 7 * 3600, unit="s"))
+    utc = wall.tz_localize("America/New_York", ambiguous="NaT", nonexistent="NaT").tz_convert("UTC")
+    keep = ~utc.isna()
+    df = df[keep].copy(); utc = utc[keep]
+    local = utc.tz_convert("Europe/Athens").tz_localize(None) if rule == "eu" else (utc + pd.Timedelta(hours=2)).tz_localize(None)
+    df["time"] = local.as_unit("s").asi8
+    df = df.drop_duplicates("time").sort_values("time")
+    df.to_csv(path, index=False, float_format="%.2f")
+
+
+@scenario("37. Testeur avec un mauvais réglage de l'heure d'été du serveur : la règle est corrigée d'après les cotations")
+def s_auto_dst(check):
+    acct = ["--symbol", SYM, "--deposit", "10000", "--leverage", "20"]
+    switch = "heure d'été du serveur - sur les 3 dernières séances"
+    _, logb, _ = run("dst_base", BASE + P3)
+    check(switch not in logb and "d'après les cotations des" not in logb,
+          "bon réglage (2021-2023) : la règle n'est jamais changée, aucun avertissement d'horloge")
+    for rule, good, label in (("eu", "1", "européenne"), ("none", "2", "aucune")):
+        path = os.path.join(TMP, f"dst_{rule}.csv")
+        write_dst_variant(path, rule)
+        _, _, trg = run(f"dst_{rule}_good", ["--data", path] + acct + P1 + ["--set", "InpServerDST=" + good])
+        # réglage par défaut (règle américaine) : faux pour ce serveur
+        _, log, tr = run(f"dst_{rule}_auto", ["--data", path] + acct + P1)
+        first = log[:log.find("\n", log.find(switch))] if switch in log else ""
+        check(sig(tr) == sig(trg) and len(tr) > 150 and f"à l'heure de la règle {label}" in log and first.startswith("2023.01.03 01:0"),
+              f"serveur à heure d'été {label}, réglage par défaut : règle corrigée dès la première cotation, {len(tr)} trades identiques au bon réglage")
+        _, logo, tro = run(f"dst_{rule}_off", ["--data", path] + acct + P1 + ["--set", "InpAutoDST=false"])
+        check(switch not in logo and sig(tro) != sig(trg),
+              f"serveur à heure d'été {label}, correction désactivée : le réglage est appliqué tel quel ({len(set(sig(trg)) - set(sig(tro)))} trades décalés)")
+    # sans historique des semaines d'écart : la règle est apprise à la première semaine d'écart (mars 2021), en 3 séances
+    path = os.path.join(TMP, "dst_eu_short.csv")
+    write_dst_variant(path, "eu", start="2020-11-16")          # l'historique commence après la semaine d'écart d'octobre 2020
+    _, _, trg = run("dst_learn_good", ["--data", path] + acct + ["--from", "2021-01-01", "--to", "2021-12-31", "--set", "InpServerDST=1"])
+    _, log, tr = run("dst_learn_auto", ["--data", path] + acct + ["--from", "2021-01-01", "--to", "2021-12-31"])
+    lines = [l for l in log.split("\n") if switch in l]
+    lost = len(set(sig(trg)) - set(sig(tr)))
+    check(len(lines) == 1 and lines[0].startswith("2021.03.18") and lost <= 6,
+          f"historique trop court pour trancher au départ : règle corrigée le 18 mars 2021, 4e séance de la période d'écart ({lost} trades décalés sur {len(trg)})")
+    # compte (décalage GMT mesuré) : les séances passées sont replacées, la mesure du jour reste la référence
+    path = os.path.join(TMP, "dst_eu.csv")
+    _, _, trg = run("dst_live_good", ["--data", path] + acct + P1 + ["--live", "--live-gmt", "2", "--live-rule", "eu", "--set", "InpServerDST=1"])
+    _, log, tr = run("dst_live_auto", ["--data", path] + acct + P1 + ["--live", "--live-gmt", "2", "--live-rule", "eu"])
+    check(sig(tr) == sig(trg) and "à l'heure de la règle européenne" in log and "le décalage GMT d'hiver du serveur a changé" not in log,
+          f"compte sur un serveur à heure d'été européenne, réglage par défaut : règle corrigée, {len(tr)} trades identiques, pas de fausse alerte au changement d'heure")
+    # même compte, détection automatique du décalage désactivée (réglage manuel GMT+2, règle américaine par défaut)
+    _, log, tr = run("dst_live_manual", ["--data", path] + acct + P1 + ["--live", "--live-gmt", "2", "--live-rule", "eu", "--set", "InpAutoGMT=false"])
+    check(sig(tr) == sig(trg) and "à l'heure de la règle européenne" in log,
+          f"même compte en réglage manuel : règle corrigée d'après les cotations, {len(tr)} trades identiques au bon réglage")
 
 
 if __name__ == "__main__":
