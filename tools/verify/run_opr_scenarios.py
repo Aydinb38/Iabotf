@@ -1111,6 +1111,20 @@ def s_broker_close(check):
     check("ce courtier" not in loge and same == len(trs) == len(tre) and len(trs) > 50,
           f"serveur à heure d'été européenne, printemps 2020 (trois semaines d'écart entre les changements d'heure) : la fermeture n'est "
           f"jamais avancée, {same}/{len(trs)} trades identiques à ceux du serveur de référence en heure universelle")
+    # Même serveur, arrêt NOUVEAU : à partir du vendredi 18 mars 2022, en pleine période d'écart, le courtier cesse de
+    # coter le vendredi à 15h55 New York sans l'annoncer. Une fois la période d'écart passée, les semaines qui ont le
+    # même écart avec New York qu'aujourd'hui sont celles d'avant l'arrêt : elles ne doivent pas le faire ignorer.
+    # Trois vendredis suffisent pour l'apprendre (18 mars, 25 mars, 1er avril) : fermeture avancée dès le 8 avril.
+    path = os.path.join(TMP, "bc_eu_new.csv")
+    write_dst_variant(path, "eu", start="2021-06-01", end="2022-09-01", friday_stop="2022-03-18")
+    _, logw, trw = run("bc_new_stop", ["--data", path, "--symbol", SYM, "--deposit", "10000", "--leverage", "20",
+                                       "--from", "2022-01-03", "--to", "2022-06-30", "--set", "InpServerDST=1"])
+    days = sorted(set(l[:10] for l in logw.split("\n") if "ce courtier n'a plus coté" in l))
+    fridays = [d.strftime("%Y.%m.%d") for d in pd.date_range("2022-04-08", "2022-06-24", freq="W-FRI") if d.strftime("%m-%d") != "04-15"]
+    after = trw[trw.open_time >= pd.Timestamp("2022-04-02")]
+    check(days == fridays and held_overnight(after) == 0 and len(after) > 40,
+          f"même serveur, arrêt nouveau du vendredi à 15h55 New York apparu pendant la période d'écart de mars 2022 : appris en trois "
+          f"vendredis, fermeture avancée chaque vendredi du 8 avril à fin juin ({len(days)} séances), plus aucune position gardée le week-end")
     # Serveur sans heure d'été. Au retour à l'heure d'hiver américaine, la clôture de Wall Street passe de 22h00 à 23h00 au
     # serveur et aucune des semaines précédentes n'est comparable : rien ne distingue alors un courtier qui suit New York
     # d'un courtier qui s'arrête à heure fixe du serveur (ici les cotations cessent 15 minutes après la clôture). Par
@@ -1130,11 +1144,16 @@ def s_broker_close(check):
 ADOPTED = " : elle est adoptée."        # fin de la ligne du journal qui annonce une autre règle d'heure d'été
 
 
-def write_dst_variant(path, rule, start="2020-01-01", end="2024-01-01"):
-    """Les mêmes cotations vues par un serveur GMT+2 qui suit l'heure d'été européenne ('eu') ou aucune ('none')."""
+def write_dst_variant(path, rule, start="2020-01-01", end="2024-01-01", friday_stop=None):
+    """Les mêmes cotations vues par un serveur GMT+2 qui suit l'heure d'été européenne ('eu') ou aucune ('none').
+    friday_stop : jour à partir duquel le courtier cesse de coter le vendredi à 15h55 New York."""
     df = pd.read_csv(CSV)
     df = df[(df["time"] >= pd.Timestamp(start).value // 10 ** 9) & (df["time"] < pd.Timestamp(end).value // 10 ** 9)]
     wall = pd.DatetimeIndex(pd.to_datetime(df["time"].values - 7 * 3600, unit="s"))
+    if friday_stop:
+        cut = (wall.dayofweek == 4) & (wall.hour * 60 + wall.minute >= 15 * 60 + 55) & (wall >= pd.Timestamp(friday_stop))
+        df = df[~cut]
+        wall = wall[~cut]
     utc = wall.tz_localize("America/New_York", ambiguous="NaT", nonexistent="NaT").tz_convert("UTC")
     keep = ~utc.isna()
     df = df[keep].copy(); utc = utc[keep]
@@ -1217,6 +1236,15 @@ def s_dst_evidence(check):
     _, _, tro = run("ev_none_off", ["--data", path] + acct + per + ["--set", "InpAutoDST=false"])
     check(ADOPTED not in logn and sig(trn) == sig(tro) and len(trn) > 50,
           f"serveur sans heure d'été bien réglé, cotations incomplètes d'octobre 2013 : la règle n'est jamais changée ({len(trn)} trades identiques avec et sans le contrôle)")
+    # Même serveur, réglage par défaut (règle américaine, fausse), test lancé le 11 novembre 2013. Le 17 octobre, les
+    # cotations ne commencent qu'à 10h30 New York : cette séance sans première heure ne doit pas passer pour une
+    # ouverture une heure plus tard, ce qui laisserait le robot sur la règle européenne jusqu'au 3 avril 2014.
+    per = ["--from", "2013-11-11", "--to", "2014-04-30"]
+    _, _, trg = run("ev_none_good", ["--data", path] + acct + per + ["--set", "InpServerDST=2"])
+    _, logh, trh = run("ev_none_hole", ["--data", path] + acct + per)
+    last = ([l for l in logh.split("\n") if ADOPTED in l] or [""])[-1]
+    check(sig(trh) == sig(trg) and len(trh) > 50 and "à l'heure de la règle aucune" in last and last.startswith("2013.11.11"),
+          f"même serveur, réglage par défaut, une séance récente sans cotations dans sa première heure (17 octobre 2013) : règle corrigée dès la première cotation, {len(trh)} trades identiques au bon réglage")
     # Horloge juste, flux arrêté à 15h00 New York du 2 au 5 novembre 2015 : l'heure qui suit est vide, ce qui ressemble à
     # une clôture une heure plus tôt. Ni changement de règle ni avertissement.
     _, logs, trs = run("ev_stop15", BASE + ["--from", "2015-10-01", "--to", "2015-12-15"])

@@ -756,6 +756,16 @@ bool CheckDstRule(const datetime now, const bool anchored, const int measuredOff
          if(altEarly < 0)
             altEarly = ae;
          int want = (ae == 1) ? 1 : -1;  // ce que la séance doit montrer pour donner raison à l'autre règle
+         if(ev == -1 && want == 1)
+           {
+            // « ouvert une heure plus tard » donnerait raison à la règle en vigueur, mais ne vaut que si l'heure
+            // testée a été cotée : sans elle, rien ne distingue une avant-séance d'un trou dans les cotations, et
+            // la séance ne compte pas
+            int firstBars = 0;
+            HourActivity(gmtOpen + MathMin(offCur, offAlt), firstBars);
+            if(firstBars < DST_HOUR_BARS)
+               continue;
+           }
          // une séance qui donne raison à la règle en vigueur : rien ne change
          if(altEarly != ae || ev == -want)
            {
@@ -2729,12 +2739,16 @@ int LastQuoteGap(const datetime ref, const int sessLen)
 
 // D'après les cotations des 8 dernières semaines : nombre de secondes avant la clôture de Wall Street où ce courtier
 // cesse de coter ce jour de la semaine (0 = il cote jusqu'à la clôture, -1 = inconnu). Les journées où le serveur avait
-// la même heure d'écart avec New York qu'aujourd'hui font foi : la comparaison y est sans ambiguïté. Quand il y en a
-// moins de 3 (premières semaines après un changement d'heure que le serveur et New York ne font pas le même jour),
-// les 4 dernières journées cotées sont regardées de deux façons, à la même heure du serveur et à la même heure de
-// New York (un courtier règle ses horaires sur l'une ou sur l'autre), et la plus prudente est retenue. Dans chaque
-// série, la deuxième journée la plus tardive fait foi : ni une demi-séance ou une coupure isolée, ni une journée
-// exceptionnellement longue ne comptent. comparable = false quand c'est cette lecture prudente qui a servi.
+// la même heure d'écart avec New York qu'aujourd'hui font foi : la comparaison y est sans ambiguïté. Mais juste après
+// un changement d'heure, elles peuvent être antérieures à un arrêt apparu depuis : les 4 dernières journées cotées,
+// lues à l'heure de New York, sont donc regardées aussi, et le résultat le plus prudent est retenu (cette lecture ne
+// dépend pas de l'heure du serveur : un courtier qui cote jusqu'à la clôture y donne toujours 0). Quand moins de 3
+// journées ont l'écart d'aujourd'hui (premières semaines après un changement d'heure que le serveur et New York ne
+// font pas le même jour), les 4 dernières journées cotées sont regardées de deux façons, à la même heure du serveur
+// et à la même heure de New York (un courtier règle ses horaires sur l'une ou sur l'autre), et la plus prudente est
+// retenue. Dans chaque série, la deuxième journée la plus tardive fait foi : ni une demi-séance ou une coupure
+// isolée, ni une journée exceptionnellement longue ne comptent. comparable = false quand moins de 3 journées avaient
+// l'écart d'aujourd'hui.
 int QuotesStopBeforeClose(const datetime closeServer, bool &comparable)
   {
    comparable = true;
@@ -2762,7 +2776,7 @@ int QuotesStopBeforeClose(const datetime closeServer, bool &comparable)
          KeepTwoSmallest(gn, bestNY, nextNY, nNY);
      }
    if(nSame >= 3)
-      return nextSame;
+      return MathMax(nextSame, nextNY);
    comparable = false;                 // lecture prudente : moins de 3 semaines ont l'écart d'aujourd'hui avec New York
    if(nSrv < 3 || nNY < 3)
       return -1;

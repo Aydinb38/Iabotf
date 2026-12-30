@@ -10,7 +10,8 @@ tout ce qui a été essayé, et une règle d'arrêt écrite d'avance.
   vérifiés (§2). Un quatrième, dans mon premier correctif, a été trouvé en rejouant 14 ans et corrigé lui aussi.
 - Ces correctifs ont ensuite été confiés à huit agents chargés de les prendre en défaut. Ils ont trouvé **neuf défauts,
   tous dans mes corrections**, aucun dans la stratégie. Huit sont corrigés et ont leur test automatique ; le neuvième
-  (un indice non américain) relève du guide (§2).
+  (un indice non américain) relève du guide (§2). Une dernière passe de quatre agents, sur ces corrections-là, en a
+  trouvé deux de plus, mineurs : corrigés et testés eux aussi.
 - **618 essais** ont été notés ([`boucle_registre.csv`](boucle_registre.csv)). Une seule amélioration de la stratégie
   en sort : mesurer la zone de bruit **depuis la clôture de la veille** au lieu de l'ouverture. Sur 2013-2023, au
   profil Équilibré : 19,2 % par an → 26,8 % par an, creux maximal 17,5 % → 12,0 % (§6).
@@ -109,7 +110,7 @@ correctifs**, un sérieux et huit mineurs, plus des phrases du guide devenues fa
 | Défaut trouvé | Ce qui pouvait arriver | Ce qui a été fait | Contrôle |
 |---|---|---|---|
 | **Sérieux.** Une règle d'heure d'été juste remplacée par une fausse | Serveur sans heure d'été, bien réglé. Une seule séance aux cotations incomplètes (17 octobre 2013) suffisait : règle américaine adoptée le 29 octobre, puis l'européenne, et retour à la bonne le 2 avril 2014. Cinq séances traitées une heure trop tard. | La preuve se fait séance par séance : 3 séances lisibles sur les 6 dernières doivent montrer l'ouverture à l'heure de l'autre règle, et une seule qui montre l'inverse arrête tout. Une séance aux cotations trouées ne compte pas. | Scénario 38 (octobre 2013) : il échoue sur l'ancien code, passe sur le nouveau. Les cas des relecteurs, rejoués : plus aucune règle adoptée à tort, mêmes trades que sans le contrôle. |
-| Seuil du contrôle calé sur des cotations tronquées | Mes données s'arrêtent 15 minutes après la clôture, un vrai CFD cote une heure de plus. Sur les 369 séances de mes données qui cotent jusqu'à 17h00 (New York), la correction ratait une fois sur six, au lieu d'une sur 75. | Seuil remesuré sur ces 369 séances. Une seconde mesure, qui ne dépend pas de ce que le courtier cote après la clôture, doit confirmer. | Scénario 38 (mars 2015) : règle corrigée dès la première cotation, mêmes trades que le bon réglage. Il échoue sur l'ancien code. |
+| Seuil du contrôle calé sur des cotations tronquées | Mes données s'arrêtent 15 minutes après la clôture, un vrai CFD cote une heure de plus. Sur les quelque 370 séances de mes données qui cotent jusqu'à 17h00 (New York), la correction ratait une fois sur six, au lieu d'une sur 75. | Seuil remesuré sur ces séances. Une seconde mesure, qui ne dépend pas de ce que le courtier cote après la clôture, doit confirmer. | Scénario 38 (mars 2015) : règle corrigée dès la première cotation, mêmes trades que le bon réglage. Il échoue sur l'ancien code. |
 | Faux avertissement « Wall Street ouvre une heure plus tôt » | Quand le flux s'arrête une heure avant la clôture (2 au 5 novembre 2015), le robot conseillait de changer un réglage juste. | Le calme d'une heure sans cotation ne passe plus pour une ouverture : le début de séance doit le confirmer. | Scénario 38 (novembre 2015) : il échoue sur l'ancien code, passe sur le nouveau. |
 | Avertissement mensuel jamais réarmé | Après un changement de paramètres dans le mois, l'avertissement ne revenait pas : on pouvait croire le réglage enfin juste. | Remis à zéro à chaque initialisation : l'avertissement est redonné aussitôt. | Scénario 38 : sans la correction il échoue, avec elle il passe. |
 | Fuseau horaire de l'ordinateur faux d'une heure | Sur un compte, le robot « expliquait » cette erreur par l'heure d'été : 9 changements de règle en 18 mois, chacun avec le conseil de modifier un réglage juste. | Aucune règle n'est adoptée quand les séances où les règles sont d'accord montrent elles aussi une heure d'écart. Une alerte dit de vérifier le fuseau de l'ordinateur. | Scénario 38 : sur un an, dans les deux sens, 0 changement de règle et 12 alertes mensuelles. Il échoue sur l'ancien code. |
@@ -118,14 +119,49 @@ correctifs**, un sérieux et huit mineurs, plus des phrases du guide devenues fa
 | Fermeture avancée à tort après un changement d'heure | C'est le quatrième défaut décrit plus haut. Deux relecteurs l'ont retrouvé de leur côté. | Le correctif décrit plus haut. | Scénario 36 (printemps 2020). Les 10 rejeux de protection du vérificateur, refaits sur le robot final : mêmes trades que son propre correctif dans les 5 cas d'horloge européenne, aucune position gardée au-delà de sa journée dans les 10. |
 | Entrée prise juste avant une fermeture avancée | Les jours où le courtier s'arrête tôt, la dernière décision pouvait tomber 1 à 5 minutes avant la fermeture : le spread payé pour rien, quelques fois par an. | Plus d'entrée à moins de 15 minutes de la fermeture. Le réglage « pas d'entrée dans les X dernières minutes » se compte depuis la fermeture avancée. | Scénario 36 : il échoue sur l'ancien code, passe sur le nouveau. |
 
+**Dernière passe : quatre agents sur ces corrections-là.** Deux des vérificateurs (horloge, régressions) ont d'abord
+rejoué leurs propres cas sur le code corrigé : ils n'y retrouvent aucun des défauts qu'ils avaient confirmés. Puis
+deux nouveaux relecteurs et deux vérificateurs ont relu les corrections elles-mêmes, sans rien lire après 2023.
+
+- **Ce qui tient.** Sur 2013-2023, un robot bien réglé prend exactement les mêmes trades qu'avant ces corrections
+  (2 112 trades, fichiers identiques, aux profils Équilibré et Maximum). Sur un serveur à heure d'été européenne
+  laissé sur le réglage par défaut (votre cas), 456 départs de test répartis sur dix ans : la règle est corrigée à
+  la première cotation les 456 fois.
+- **Défaut mineur 1 : une séance trouée bloquait la correction de la règle.** Une séance passée dont la première
+  heure n'est pas cotée était lue comme « Wall Street a ouvert une heure plus tard » : à elle seule, elle donnait
+  raison à la règle en vigueur. Mesuré sur un serveur sans heure d'été laissé sur le réglage par défaut : pour un test
+  lancé entre le 21 octobre 2013 et le 2 avril 2014, trois séances traitées une heure trop tard. Une seule séance de
+  ce genre en dix ans et demi de cotations (le 17 octobre 2013), aucune dans votre configuration. Corrigé : cette
+  séance ne compte plus. Scénario 38 : il échoue sur l'ancien code, passe sur le nouveau.
+- **Défaut mineur 2 : un arrêt nouveau ignoré après un changement d'heure.** C'est une régression de mon correctif
+  de la fermeture avancée. Sur un serveur à heure d'été européenne, un arrêt des cotations apparu autour d'un
+  changement d'heure était ignoré jusqu'à trois vendredis de plus, position gardée le week-end. Un arrêt permanent
+  n'était pas touché : sur onze ans, plus de 500 vendredis fermés en avance, aucune position gardée à cause de lui.
+  Corrigé : les quatre dernières semaines, lues à l'heure de New York, comptent aussi. Scénario 36 : il échoue sur
+  l'ancien code, passe sur le nouveau. Un vérificateur avait proposé cette ligne à la passe précédente et je l'avais
+  jugée superflue : j'avais tort.
+- **Une phrase du guide était trop optimiste** (« 45 minutes trop tôt » : c'est jusqu'à une heure, selon le
+  courtier). Corrigée ci-dessous et dans le guide.
+
+Chacune des deux corrections a été écrite et rejouée séparément par le relecteur et par son vérificateur, puis
+intégrée avec son test. Avec elles, le robot prend les mêmes trades qu'avant dans tous les rejeux de ce journal et
+dans les dix rejeux de protection cités plus haut. Je m'arrête là : chaque passe trouve moins, et dans des cas plus
+étroits.
+
 **Ce qui reste, et pourquoi je l'ai laissé.**
 
-- **Dix séances par an fermées 45 minutes trop tôt, sur un seul type de serveur** : celui qui n'a pas d'heure d'été
-  et dont les cotations s'arrêtent moins d'une heure après la clôture, pendant les deux semaines qui suivent le retour
-  à l'heure d'hiver américaine. Le vérificateur propose de se fier à une seule journée comparable pour diviser ce
+- **Une dizaine de séances par an fermées jusqu'à une heure trop tôt, sur un seul type de serveur** : celui qui n'a
+  pas d'heure d'été et dont les cotations s'arrêtent moins d'une heure après la clôture, pendant les deux semaines qui
+  suivent le retour à l'heure d'hiver américaine (45 minutes trop tôt quand le courtier cote encore un quart d'heure
+  après la clôture). Le vérificateur propose de se fier à une seule journée comparable pour diviser ce
   délai par deux. Je garde le choix prudent : fermer trop tôt coûte peu, garder une position la nuit est le défaut
   qu'on corrige. Ces jours-là, le journal du robot dit désormais que c'est une précaution et qu'elle cessera
   d'elle-même ; un test fige ce comportement.
+- **Un arrêt nouveau réglé sur l'heure du serveur, apparu juste avant un changement d'heure.** Si le courtier se met
+  à arrêter l'indice plus d'une heure avant la clôture, à heure fixe du serveur, dans les deux semaines qui précèdent
+  une période d'écart entre les changements d'heure américain et européen, le premier vendredi qui suit cette période
+  est encore manqué (fermeture une heure trop tard). Le couvrir demanderait de relire les semaines d'écart à l'heure
+  du serveur, la lecture même qui fermait à tort : je le signale dans le guide (§14) plutôt que de la réintroduire.
 - **La première correction de la règle a besoin de séances où les règles diffèrent.** Dans le testeur, MetaTrader
   fournit l'historique depuis le début de l'année précédente : la règle est trouvée dès le premier jour. Sur un compte
   en réglage manuel dont le terminal n'aurait que quelques semaines d'historique, elle attend la troisième séance du
@@ -137,7 +173,7 @@ correctifs**, un sérieux et huit mineurs, plus des phrases du guide devenues fa
   la relecture. Au profil Maximum : +125,3 % avant, +130,2 % après. Les tableaux de ce journal sont ceux du robot
   final.
 
-Vérification du robot final : 27 tests unitaires, 38 scénarios sur 38 (204 contrôles), mêmes trades que le moteur de
+Vérification du robot final : 27 tests unitaires, 38 scénarios sur 38 (206 contrôles), mêmes trades que le moteur de
 recherche sur 2013-2026 (2 926 trades identiques, 99,29 %), compilation par le vrai MetaEditor sans erreur ni
 avertissement ([rapport](../../tools/verify/last_report_opr.md)).
 

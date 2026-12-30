@@ -450,9 +450,9 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 - **Aucune position la nuit ni le week-end** : tout est fermé 5 minutes avant la clôture de Wall Street. Si le
   courtier arrête l'indice plus tôt certains jours (souvent le vendredi), le robot le lit dans les horaires du symbole
   et dans ses cotations des dernières semaines, ferme 5 minutes avant lui et l'écrit dans le journal ce jour-là. Ce
-  jour-là, il n'ouvre plus de position à moins d'un quart d'heure de cette fermeture, et le réglage « Pas d'entrée
-  dans les X dernières minutes » se compte depuis l'arrêt du courtier. Cette
-  fermeture a besoin du terminal allumé et connecté. Si l'ordre ne peut
+  jour-là, il n'ouvre plus de position à moins d'un quart d'heure de cette fermeture (la moitié de l'intervalle
+  entre deux décisions), et le réglage « Pas d'entrée dans les X dernières minutes » se compte depuis l'arrêt du
+  courtier. Cette fermeture a besoin du terminal allumé et connecté. Si l'ordre ne peut
   pas partir, le robot réessaie, ouvre une alerte après une minute, et ferme la position dès que c'est possible (au
   plus tard à l'ouverture de la séance suivante). Entre-temps, la position garde son stop chez le courtier.
 - **Stop refusé par le courtier** : la position est fermée immédiatement et le robot n'entre plus de la journée.
@@ -710,7 +710,17 @@ contre-vérificateurs, qui ont rejoué chaque constat pour tenter de le réfuter
 le calcul de la taille ; neuf dans mes corrections, dont un sérieux : sur des cotations incomplètes, le contrôle de
 l'heure d'été pouvait remplacer une règle juste par une fausse. Huit sont corrigés et couverts par les scénarios 36 à
 38, qui échouent sur l'ancien code et passent sur le nouveau ; le neuvième ne concerne qu'un indice non américain
-(§14). Le détail, défaut par défaut, est dans le [journal de la boucle](results/opr/boucle_amelioration.md) (§2).
+(§14). Deux des vérificateurs ont ensuite rejoué leurs propres cas sur le code corrigé : ils n'y retrouvent plus
+aucun de ces défauts.
+
+Une dernière passe (deux relecteurs, deux contre-vérificateurs) a relu ces corrections-là. Sur onze ans de cotations,
+un robot bien réglé prend exactement les mêmes trades qu'avant elles. Restaient deux défauts mineurs, dans des cas
+étroits : une séance passée sans cotations dans sa première heure pouvait empêcher la correction de la règle d'heure
+d'été, et sur un serveur à heure d'été européenne, un arrêt du courtier apparu au moment d'un changement d'heure
+pouvait être ignoré jusqu'à trois vendredis de plus. Les deux sont corrigés, avec leur contrôle dans les scénarios 36
+et 38 (rouge avant, vert après). Chacune de ces deux corrections a été écrite et rejouée séparément par le relecteur
+et par son contre-vérificateur avant que je l'intègre. Le détail, défaut par défaut, est dans le
+[journal de la boucle](results/opr/boucle_amelioration.md) (§2).
 
 **Compilation réelle.** Le fichier `.mq5` est compilé par le **vrai MetaEditor** de MetaTrader 5 (build 6416, lancé
 sous Wine) : **0 erreur, 0 avertissement**
@@ -774,10 +784,12 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
   de préférence en mode hedging (le plus courant chez les courtiers de CFD).
 - **Arrêt du courtier avant la clôture : deux angles morts.** Le robot apprend l'heure d'arrêt dans les horaires du
   symbole et dans les cotations des 8 dernières semaines. Un arrêt nouveau, qui n'est écrit nulle part, n'est donc
-  reconnu qu'après s'être produit trois semaines, le même jour de la semaine. Et sur un serveur sans heure d'été
-  dont les cotations s'arrêtent moins d'une heure après la clôture, le robot ferme 45 minutes trop tôt pendant les
-  deux semaines qui suivent le retour à l'heure d'hiver américaine (novembre) : c'est le choix prudent, et le journal
-  l'annonce ces jours-là par une ligne « précaution ».
+  reconnu qu'après s'être produit trois semaines, le même jour de la semaine (une fois de plus dans un cas étroit :
+  arrêt réglé sur l'heure du serveur, apparu juste avant un changement d'heure que le serveur et New York ne font
+  pas le même jour). Et sur un serveur sans heure d'été dont les cotations s'arrêtent moins d'une heure après la
+  clôture, le robot ferme jusqu'à une heure trop tôt (45 minutes quand le courtier cote encore un quart d'heure
+  après la clôture) pendant les deux semaines qui suivent le retour à l'heure d'hiver américaine (novembre) : c'est
+  le choix prudent, et le journal l'annonce ces jours-là par une ligne « précaution ».
 - **Compte netting, cas rare.** Si le courtier accepte un ordre de clôture mais ne l'exécute que quelques secondes
   plus tard, et que le stop est touché dans l'intervalle, l'ordre tardif peut ouvrir une position inverse. Le robot
   lui pose aussitôt un stop et la gère comme une position normale (stop, sortie suiveuse, fermeture en fin de

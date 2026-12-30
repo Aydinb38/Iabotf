@@ -260,6 +260,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  négociation fermée le vendredi à 22h36 : aucune entrée au repère de 22h30, qui serait refermée une minute plus tard (138 trades du vendredi sur 3 ans)
 - OK  négociation fermée le vendredi à 22h00 et « pas d'entrée dans les 60 dernières minutes » : dernière entrée du vendredi à 13h30 New York, une heure avant les autres jours
 - OK  serveur à heure d'été européenne, printemps 2020 (trois semaines d'écart entre les changements d'heure) : la fermeture n'est jamais avancée, 78/78 trades identiques à ceux du serveur de référence en heure universelle
+- OK  même serveur, arrêt nouveau du vendredi à 15h55 New York apparu pendant la période d'écart de mars 2022 : appris en trois vendredis, fermeture avancée chaque vendredi du 8 avril à fin juin (11 séances), plus aucune position gardée le week-end
 - OK  serveur sans heure d'été, novembre 2022 : fermeture avancée par prudence pendant les deux semaines qui suivent le changement d'heure américain (10 séances), jamais avant ni après, annoncée chaque fois comme une précaution, aucune position gardée la nuit
 
 ## ✅ 37. Testeur avec un mauvais réglage de l'heure d'été du serveur : la règle est corrigée d'après les cotations
@@ -276,6 +277,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 
 ## ✅ 38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture, décalage GMT faux
 - OK  serveur sans heure d'été bien réglé, cotations incomplètes d'octobre 2013 : la règle n'est jamais changée (75 trades identiques avec et sans le contrôle)
+- OK  même serveur, réglage par défaut, une séance récente sans cotations dans sa première heure (17 octobre 2013) : règle corrigée dès la première cotation, 63 trades identiques au bon réglage
 - OK  bon réglage, cotations arrêtées à 15h00 New York quatre jours de suite (novembre 2015) : ni changement de règle ni avertissement d'horloge
 - OK  serveur à heure d'été européenne, flux coté jusqu'à 17h00 New York (mars 2015) : règle corrigée dès la première cotation, 54 trades identiques au bon réglage
 - OK  décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours, aucune règle d'heure d'été adoptée à la place
