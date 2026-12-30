@@ -28,7 +28,7 @@
 //|  fériés, demi-séances, heure d'été).                             |
 //+------------------------------------------------------------------+
 #property copyright   "IABot"
-#property version     "1.00"
+#property version     "1.10"
 #property description "Robot autonome OPR dynamique sur indice US (Nasdaq 100) : cassure du range d'ouverture de Wall Street,"
 #property description "zone de bruit apprise sur les dernières séances, décisions toutes les 30 minutes sur bougie clôturée,"
 #property description "sortie suiveuse, taille selon la volatilité, stop de protection, aucune position gardée la nuit."
@@ -42,10 +42,13 @@
 #define FLOW_SETTLE_SEC 30     // délai laissé à l'historique du compte pour montrer un dépôt ou un retrait
 #define CLOCK_TOL_SEC 1200     // écart toléré entre une mesure d'horloge et l'heure entière la plus proche
 #define VOL_DAYS      14       // rendements journaliers utilisés pour la volatilité
-#define DST_TEST_DAYS 3        // séances concordantes exigées pour corriger la règle d'heure d'été du serveur
+#define DST_TEST_DAYS 3        // séances concordantes exigées pour corriger la règle d'heure d'été du serveur...
+#define DST_TEST_WINDOW 6      // ...parmi les dernières séances lisibles où deux règles diffèrent, sans qu'aucune ne montre l'inverse
 #define DST_SCAN_DAYS 250      // jours parcourus en arrière pour trouver ces séances (les règles américaine et européenne ne diffèrent que 3 à 4 semaines par an)
-#define DST_TEST_HI   0.9      // test d'ouverture : au-dessus, Wall Street a ouvert à l'heure testée
+#define DST_TEST_HI   0.4      // test d'ouverture : au-dessus, Wall Street a ouvert à l'heure testée
 #define DST_TEST_LO   0.0      // au-dessous, une heure plus tard
+#define DST_OPEN_CUT  -0.3     // côté ouverture seul (heure testée contre heure suivante) : au-dessus, la séance a commencé à l'heure testée
+#define DST_HOUR_BARS 9        // bougies M5 (sur 12) qu'une heure de séance doit compter pour être lue
 
 //+------------------------------------------------------------------+
 //| Enumerations                                                      |
@@ -600,9 +603,11 @@ int SessionCloseMinute(const datetime nyDay)
    return NY_CLOSE_MIN;
   }
 
-// activité d'une heure de cotations : somme des amplitudes (haut - bas) des bougies M5 commencées dans [from, from + 1 h)
-double HourActivity(const datetime from)
+// activité d'une heure de cotations : somme des amplitudes (haut - bas) des bougies M5 commencées dans [from, from + 1 h) ;
+// bars = nombre de ces bougies (12 pour une heure cotée sans interruption)
+double HourActivity(const datetime from, int &bars)
   {
+   bars = 0;
    int sh = iBarShift(_Symbol, PERIOD_M5, from + 3300, false);
    if(sh < 0)
       return 0.0;
@@ -617,37 +622,59 @@ double HourActivity(const datetime from)
       double h = iHigh(_Symbol, PERIOD_M5, k);
       double l = iLow(_Symbol, PERIOD_M5, k);
       if(h > 0.0 && l > 0.0 && h >= l)
+        {
          sum += h - l;
+         bars++;
+        }
      }
    return sum;
   }
 
-// Test d'ouverture : Wall Street a-t-il ouvert à l'instant `e` (heure serveur), ou une heure plus tard ? Deux rapports
-// d'activité : l'heure qui suit `e` contre l'heure suivante, et l'heure qui suit la clôture supposée (e + 6 h 30)
-// contre celle qui la précède. Ouverture à `e` : la 1re heure de séance est la plus active et le marché se calme
-// après la clôture, résultat nettement positif (médiane +1,9 sur 2013-2023). Ouverture une heure plus tard : l'heure
-// qui suit `e` est encore l'avant-séance et l'heure qui suit « la clôture » est la dernière heure de séance, résultat
-// négatif (médiane -1,0). ok = false : cotations insuffisantes ce jour-là.
-double OpenTest(const datetime e, bool &ok)
+// Ce que montrent les cotations d'une journée passée sur l'ouverture de Wall Street, supposée à l'instant `e` (heure
+// serveur) : 1 = ouvert à `e`, -1 = ouvert une heure plus tard, 0 = rien de net, -2 = journée illisible.
+// Quatre heures sont lues : celle qui suit `e`, la suivante, celle qui précède la clôture supposée (e + 6 h 30) et
+// celle qui la suit. Deux mesures doivent s'accorder.
+// - Le test d'ouverture `t` : log(1re heure / 2e heure) + log(heure avant la clôture / heure après). Ouverture à `e` :
+//   la 1re heure de séance est la plus active et le marché se calme après la clôture, résultat nettement positif
+//   (médiane +2,0 sur 2013-2023 ; +1,2 les jours où le flux cote jusqu'à 17h00 New York, 1 % des séances sous +0,2).
+//   Ouverture une heure plus tard : l'heure qui suit `e` est encore l'avant-séance et l'heure qui suit « la clôture »
+//   est la dernière heure de séance, résultat négatif (médiane -1,0 ; 1 % des séances au-dessus de +0,1).
+// - Le côté ouverture seul (1er terme) : +0,3 en médiane quand la séance commence à `e` (1 % des séances sous -0,2),
+//   -0,9 quand l'heure testée est encore l'avant-séance. Il ne dépend pas de ce que le courtier cote après la clôture :
+//   un flux coupé avant la clôture, qui gonfle le 2e terme, ne passe pas pour une ouverture plus tôt.
+// Une heure de séance trouée (moins de 9 bougies M5 sur 12) ne prouve rien : les heures qui sont en séance dans
+// l'hypothèse retenue doivent toutes être lisibles.
+int OpenEvidence(const datetime e, double &t)
   {
-   ok = false;
-   double b = HourActivity(e);
-   double b2 = HourActivity(e + 3600);
-   double cp = HourActivity(e + 330 * 60);
-   double c = HourActivity(e + 390 * 60);
-   if(b2 <= 0.0 || cp <= 0.0)
-      return 0.0;
+   t = 0.0;
+   int nb = 0;
+   int nb2 = 0;
+   int ncp = 0;
+   int nc = 0;
+   double b = HourActivity(e, nb);
+   double b2 = HourActivity(e + 3600, nb2);
+   double cp = HourActivity(e + 330 * 60, ncp);
+   double c = HourActivity(e + 390 * 60, nc);
+   // ces deux heures sont en séance dans les deux hypothèses : sans elles la journée ne dit rien
+   if(nb2 < DST_HOUR_BARS || ncp < DST_HOUR_BARS || b2 <= 0.0 || cp <= 0.0)
+      return -2;
    double fl = 0.02 * (b + b2 + cp);     // une heure sans cotation compte pour une activité très faible, pas nulle
-   ok = true;
-   return MathLog((b + fl) / (b2 + fl)) - MathLog((c + fl) / (cp + fl));
+   double a = MathLog((b + fl) / (b2 + fl));
+   t = a - MathLog((c + fl) / (cp + fl));
+   if(t > DST_TEST_HI && a > DST_OPEN_CUT && nb >= DST_HOUR_BARS)
+      return 1;                          // l'heure qui suit `e` est la 1re heure de séance
+   if(t < DST_TEST_LO && a < DST_OPEN_CUT && nc >= DST_HOUR_BARS)
+      return -1;                         // l'heure qui suit « la clôture » est la dernière heure de séance
+   return 0;
   }
 
 // Règle d'heure d'été du serveur, contrôlée dans les cotations. Le testeur ne peut pas mesurer l'heure du serveur, et
 // sur un compte la mesure ne dit rien des séances passées : une règle mal choisie (serveur à l'heure d'été européenne
 // lu avec la règle américaine, par exemple) décale d'une heure les séances de quelques semaines par an. Chaque autre
-// règle est comparée à la règle en vigueur sur les dernières séances complètes où elles placent Wall Street à une
-// heure d'écart : si, sur 3 séances, les cotations montrent l'ouverture à l'heure de l'autre règle (en moyenne, et
-// sans qu'aucune des trois ne dise nettement le contraire), elle est adoptée.
+// règle est comparée à la règle en vigueur sur les dernières séances lisibles où elles placent Wall Street à une
+// heure d'écart, de la plus récente à la plus ancienne : elle est adoptée quand 3 de ces séances, parmi les 6
+// dernières, montrent l'ouverture à son heure. Une seule séance qui la montre à l'heure de la règle en vigueur arrête
+// l'examen : rien ne change.
 // anchored = le décalage GMT du moment est mesuré (compte) : toute règle doit le redonner, seules les séances passées
 // les départagent. Sinon (testeur, réglage manuel) le décalage d'hiver est celui du réglage.
 // Renvoie true quand la règle vient de changer.
@@ -663,11 +690,12 @@ bool CheckDstRule(const datetime now, const bool anchored, const int measuredOff
          continue;
       int wAlt = anchored ? offNow - (RuleDST(r, now) ? 3600 : 0) : g_winterOffsetSec;
       double sum = 0.0;
-      int n = 0;
+      int n = 0;                         // séances lisibles examinées
+      int nFor = 0;                      // séances qui montrent l'ouverture à l'heure de l'autre règle
       int altEarly = -1;                 // 1 = l'autre règle place l'ouverture une heure plus tôt, 0 = une heure plus tard
       bool clear = true;
       datetime day = today;
-      for(int k = 1; k <= DST_SCAN_DAYS && n < DST_TEST_DAYS && clear; k++)
+      for(int k = 1; k <= DST_SCAN_DAYS && n < DST_TEST_WINDOW && nFor < DST_TEST_DAYS && clear; k++)
         {
          day -= 86400;
          if(SessionCloseMinute(day) != NY_CLOSE_MIN)
@@ -682,47 +710,46 @@ bool CheckDstRule(const datetime now, const bool anchored, const int measuredOff
             clear = false;
             break;
            }
-         bool ok = false;
-         double t = OpenTest(gmtOpen + MathMin(offCur, offAlt), ok);
-         if(!ok)
-            continue;
+         double t = 0.0;
+         int ev = OpenEvidence(gmtOpen + MathMin(offCur, offAlt), t);
+         if(ev == -2)
+            continue;                    // cotations incomplètes : la séance ne compte pas
          int ae = (offAlt < offCur) ? 1 : 0;
          if(altEarly < 0)
             altEarly = ae;
-         // aucune séance ne doit, seule, donner nettement raison à la règle en vigueur
-         if(altEarly != ae || (ae == 1 && t <= DST_TEST_LO) || (ae == 0 && t >= DST_TEST_HI))
+         int want = (ae == 1) ? 1 : -1;  // ce que la séance doit montrer pour donner raison à l'autre règle
+         // une séance qui donne raison à la règle en vigueur : rien ne change
+         if(altEarly != ae || ev == -want)
            {
             clear = false;
             break;
            }
-         sum += t;
          n++;
+         if(ev == want)
+           {
+            sum += t;
+            nFor++;
+           }
         }
-      if(!clear || n < DST_TEST_DAYS)
+      if(!clear || nFor < DST_TEST_DAYS)
          continue;
-      double mean = sum / n;
-      if((altEarly == 1 && mean > DST_TEST_HI) || (altEarly == 0 && mean < DST_TEST_LO))
-        {
-         PrintFormat("IABot: heure d'été du serveur - sur les %d dernières séances où les règles %s et %s placent Wall Street à une heure d'écart, les cotations montrent l'ouverture à l'heure de la règle %s (test d'ouverture %+.2f) : elle est adoptée. Pour ne plus voir cette ligne, réglez 'Heure d'été appliquée par le serveur' sur cette règle.",
-                     n, RuleName(g_dstRule), RuleName(r), RuleName(r), mean);
-         g_dstRule = r;
-         if(!anchored)
-            g_winterOffsetSec = wAlt;
-         g_clockLogged = false;          // la ligne de contrôle de l'heure est réécrite avec la nouvelle règle
-         return true;
-        }
+      PrintFormat("IABot: heure d'été du serveur - sur %d des %d dernières séances où les règles %s et %s placent Wall Street à une heure d'écart, les cotations montrent l'ouverture à l'heure de la règle %s, et sur aucune à l'heure de l'autre (test d'ouverture %+.2f) : elle est adoptée. Pour ne plus voir cette ligne, réglez 'Heure d'été appliquée par le serveur' sur cette règle.",
+                  nFor, n, RuleName(g_dstRule), RuleName(r), RuleName(r), sum / nFor);
+      g_dstRule = r;
+      if(!anchored)
+         g_winterOffsetSec = wAlt;
+      g_clockLogged = false;             // la ligne de contrôle de l'heure est réécrite avec la nouvelle règle
+      return true;
      }
    return false;
   }
 
-// Contrôle de cohérence : sur les 3 dernières séances complètes, les cotations doivent montrer l'ouverture de Wall
-// Street à l'heure où le robot la place. Sinon aucune règle d'heure d'été ne l'explique (décalage GMT du serveur mal
-// réglé dans le testeur ou en réglage manuel, fuseau horaire de l'ordinateur faux sur un compte) : l'utilisateur est
-// prévenu, une fois par mois.
+// Contrôle de cohérence : sur les 3 dernières séances lisibles, les cotations doivent montrer l'ouverture de Wall
+// Street à l'heure où le robot la place. Si toutes la montrent une heure plus tôt, ou toutes une heure plus tard,
+// aucune règle d'heure d'été ne l'explique (décalage GMT du serveur mal réglé dans le testeur ou en réglage manuel,
+// fuseau horaire de l'ordinateur faux sur un compte) : l'utilisateur est prévenu, une fois par mois.
 void CheckClockAgainstQuotes(const datetime nyToday)
   {
-   double sumAt = 0.0;
-   double sumBefore = 0.0;
    int n = 0;
    int nLate = 0;
    int nEarly = 0;
@@ -733,28 +760,25 @@ void CheckClockAgainstQuotes(const datetime nyToday)
       if(SessionCloseMinute(day) != NY_CLOSE_MIN)
          continue;
       datetime e = NYToServer(day + NY_OPEN_MIN * 60);
-      bool ok1 = false;
-      bool ok2 = false;
-      double a = OpenTest(e, ok1);
-      double b = OpenTest(e - 3600, ok2);
-      if(!ok1 || !ok2)
-         continue;
-      sumAt += a;
-      sumBefore += b;
+      double t = 0.0;
+      int at = OpenEvidence(e, t);
+      int before = OpenEvidence(e - 3600, t);
+      if(at == -2 && before == -2)
+         continue;                       // journée illisible
       n++;
-      if(a < DST_TEST_HI)
+      if(at == -1)
          nLate++;
-      if(b > DST_TEST_LO)
+      if(before == 1)
          nEarly++;
      }
    if(n < DST_TEST_DAYS)
       return;
    string when = "";
-   if(nEarly == n && sumBefore / n > DST_TEST_HI)
+   if(nEarly == n)
       when = "une heure plus tôt";
    else
-      if(nLate == n && sumAt / n < DST_TEST_LO)
-         when = "plus tard";
+      if(nLate == n)
+         when = "une heure plus tard";
    if(when == "")
       return;
    MqlDateTime d;
@@ -2611,63 +2635,69 @@ datetime DeclaredSessionEnd(const datetime t, const bool trade)
    return DayStart(t) + (datetime)bestTo;
   }
 
-// D'après les cotations des dernières semaines : nombre de secondes avant la clôture de Wall Street où ce courtier cesse
-// de coter ce jour de la semaine (0 = il cote jusqu'à la clôture, -1 = inconnu). Les 4 dernières journées cotées sont
-// regardées de deux façons, à la même heure du serveur et à la même heure de New York (un courtier règle ses horaires
-// sur l'une ou sur l'autre, et elles diffèrent d'une heure quelques semaines par an). Dans chaque cas, la deuxième
-// journée la plus tardive fait foi : ni une demi-séance ou une coupure isolée, ni une journée exceptionnellement
-// longue ne comptent.
+// garde les deux plus petits écarts d'une série
+void KeepTwoSmallest(const int gap, int &best, int &next, int &n)
+  {
+   n++;
+   if(best < 0 || gap < best)
+     {
+      next = best;
+      best = gap;
+     }
+   else
+      if(next < 0 || gap < next)
+         next = gap;
+  }
+
+// Secondes entre la dernière cotation d'une journée passée et l'instant `ref` (sa clôture de Wall Street) ;
+// -1 = aucune cotation aux heures de séance ce jour-là (jour sans marché).
+int LastQuoteGap(const datetime ref, const int sessLen)
+  {
+   int sh = iBarShift(_Symbol, PERIOD_M5, ref - 300, false);
+   if(sh < 0)
+      return -1;
+   datetime bt = iTime(_Symbol, PERIOD_M5, sh);
+   if(bt <= 0 || bt >= ref || bt < ref - sessLen)
+      return -1;
+   int gap = (int)(ref - bt) - 300;
+   return (gap < 0) ? 0 : gap;
+  }
+
+// D'après les cotations des 8 dernières semaines : nombre de secondes avant la clôture de Wall Street où ce courtier
+// cesse de coter ce jour de la semaine (0 = il cote jusqu'à la clôture, -1 = inconnu). Les journées où le serveur avait
+// la même heure d'écart avec New York qu'aujourd'hui font foi : la comparaison y est sans ambiguïté. Quand il y en a
+// moins de 3 (premières semaines après un changement d'heure que le serveur et New York ne font pas le même jour),
+// les 4 dernières journées cotées sont regardées de deux façons, à la même heure du serveur et à la même heure de
+// New York (un courtier règle ses horaires sur l'une ou sur l'autre), et la plus prudente est retenue. Dans chaque
+// série, la deuxième journée la plus tardive fait foi : ni une demi-séance ou une coupure isolée, ni une journée
+// exceptionnellement longue ne comptent.
 int QuotesStopBeforeClose(const datetime closeServer)
   {
    int sessLen = (g_closeMin - NY_OPEN_MIN) * 60;
-   int bestSrv = -1;                   // plus petit écart, puis le deuxième
+   int bestSame = -1;                  // plus petit écart, puis le deuxième
+   int nextSame = -1;
+   int bestSrv = -1;
    int nextSrv = -1;
    int bestNY = -1;
    int nextNY = -1;
+   int nSame = 0;
    int nSrv = 0;
    int nNY = 0;
-   for(int w = 1; w <= 8 && (nSrv < 4 || nNY < 4); w++)
+   for(int w = 1; w <= 8; w++)
      {
-      for(int pass = 0; pass < 2; pass++)
-        {
-         if((pass == 0 && nSrv >= 4) || (pass == 1 && nNY >= 4))
-            continue;
-         datetime ref = (pass == 0) ? closeServer - w * 7 * 86400 : NYToServer(g_nyDay - w * 7 * 86400 + g_closeMin * 60);
-         int sh = iBarShift(_Symbol, PERIOD_M5, ref - 300, false);
-         if(sh < 0)
-            continue;
-         datetime bt = iTime(_Symbol, PERIOD_M5, sh);
-         if(bt <= 0 || bt >= ref || bt < ref - sessLen)
-            continue;                    // aucune cotation aux heures de séance : jour sans marché
-         int gap = (int)(ref - bt) - 300;
-         if(gap < 0)
-            gap = 0;
-         if(pass == 0)
-           {
-            nSrv++;
-            if(bestSrv < 0 || gap < bestSrv)
-              {
-               nextSrv = bestSrv;
-               bestSrv = gap;
-              }
-            else
-               if(nextSrv < 0 || gap < nextSrv)
-                  nextSrv = gap;
-           }
-         else
-           {
-            nNY++;
-            if(bestNY < 0 || gap < bestNY)
-              {
-               nextNY = bestNY;
-               bestNY = gap;
-              }
-            else
-               if(nextNY < 0 || gap < nextNY)
-                  nextNY = gap;
-           }
-        }
+      datetime refSrv = closeServer - w * 7 * 86400;
+      datetime refNY = NYToServer(g_nyDay - w * 7 * 86400 + g_closeMin * 60);
+      int gs = LastQuoteGap(refSrv, sessLen);
+      int gn = (refNY == refSrv) ? gs : LastQuoteGap(refNY, sessLen);
+      if(refNY == refSrv && gs >= 0 && nSame < 4)
+         KeepTwoSmallest(gs, bestSame, nextSame, nSame);
+      if(gs >= 0 && nSrv < 4)
+         KeepTwoSmallest(gs, bestSrv, nextSrv, nSrv);
+      if(gn >= 0 && nNY < 4)
+         KeepTwoSmallest(gn, bestNY, nextNY, nNY);
      }
+   if(nSame >= 3)
+      return nextSame;
    if(nSrv < 3 || nNY < 3)
       return -1;
    return MathMax(nextSrv, nextNY);
@@ -2868,7 +2898,12 @@ bool ProcessDecision(const int mk, const int j, const bool allowEntry)
       signalDir = 0;
    if(signalDir < 0 && InpDirection == OPR_DIR_LONG)
       signalDir = 0;
-   if(InpNoEntryLastMin > 0 && mk >= g_closeMin - InpNoEntryLastMin)
+   // les X dernières minutes se comptent depuis la fin de la journée : la clôture de Wall Street, ou l'arrêt du courtier
+   // quand il la devance (fermeture avancée)
+   if(InpNoEntryLastMin > 0 && mk >= g_closeMin - g_flatCutMin - InpNoEntryLastMin)
+      signalDir = 0;
+   // fermeture avancée : pas d'entrée qui serait refermée presque aussitôt (moins d'un demi-intervalle de décision)
+   if(g_flatCutMin > 0 && g_flatMin - mk < InpStepMin / 2)
       signalDir = 0;
    if(signalDir == 0)
      {
@@ -3152,6 +3187,7 @@ int OnInit()
    g_clockBadTicks = 0;
    g_clockBadSince = 0;
    g_clockWarnDay = 0;
+   g_clockOddMonth = 0;
    g_clockLogged = false;
    g_clockFirst = true;
    g_blindAlertDay = 0;

@@ -1,5 +1,5 @@
 # Vérification automatique de IABot_OPR (OPR dynamique sur indice US)
-**37/37 scénarios réussis**
+**38/38 scénarios réussis**
 
 ## ✅ 1. Référence US100 2021-2023 : horaires, une position à la fois, stop de protection, taille, rien la nuit
 _679 trades, solde final 19973 USD, drawdown max 10.1 %_
@@ -36,10 +36,10 @@ _calendrier de référence : exchange_calendars (XNYS)_
 
 ## ✅ 5. Autres horloges de courtier (GMT+2 heure d'été européenne, GMT+0, GMT+9) : mêmes trades qu'avec New York + 7 h
 - OK  GMT+2 / heure d'été européenne : 679/679 trades identiques en heure universelle (679 trades)
-- OK  GMT+0 sans heure d'été : 654/654 trades identiques en heure universelle (679 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 25/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
-- OK  GMT+9 (séance à cheval sur minuit) : 654/654 trades identiques en heure universelle (679 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 25/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
-- OK  GMT+9 avec 1 trade max par jour et perte journalière max : 444/446 trades identiques hors des deux semaines de novembre (463 trades)
-- OK  limite de perte déclenchée les mêmes jours (336 fois contre 339 ; l'écart vient des fermetures avancées de novembre)
+- OK  GMT+0 sans heure d'été : 654/654 trades identiques en heure universelle (677 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 23/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
+- OK  GMT+9 (séance à cheval sur minuit) : 654/654 trades identiques en heure universelle (677 trades) ; dans les deux semaines qui suivent le retour à l'heure d'hiver américaine, 23/25 trades identiques ou fermés plus tôt par prudence (cotations du jeu de données arrêtées 15 minutes après la clôture)
+- OK  GMT+9 avec 1 trade max par jour et perte journalière max : 444/446 trades identiques hors des deux semaines de novembre (462 trades)
+- OK  limite de perte déclenchée les mêmes jours (335 fois contre 339 ; l'écart vient des fermetures avancées de novembre)
 
 ## ✅ 6. Compte réel ou démo simulé : détection automatique du décalage GMT du serveur
 - OK  mêmes trades qu'en mode testeur (679 trades)
@@ -84,6 +84,7 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  300 USD : 204 trades, exposition max x3.71 (<= x4)
 - OK  25 USD : le lot minimum dépasserait l'exposition maximale, aucun trade
 - OK  500 USD, lot minimum 0,1 : 163 trades, exposition jamais au-delà de 1,5 fois la cible (max x2.57), 163 signaux refusés avec le capital nécessaire indiqué
+- OK  2 000 USD, lot minimum 0,1 : exposition prise égale à 1.02 fois la cible du jour en moyenne (entre 0.80 et 1.20), aucun signal refusé
 
 ## ✅ 14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés
 - OK  Prudent : exposition médiane x0.95, max x2.00 (plafond x2)
@@ -256,14 +257,25 @@ _calendrier de référence : exchange_calendars (XNYS)_
 - OK  horaires non annoncés : l'arrêt est lu dans les cotations des dernières semaines, mêmes trades
 - OK  négociation fermée le vendredi à 22h40 : tout est fermé à 22h35, aucun ordre refusé pour marché fermé (204 trades)
 - OK  du lundi au jeudi, les trades sont exactement ceux du cas normal
+- OK  négociation fermée le vendredi à 22h36 : aucune entrée au repère de 22h30, qui serait refermée une minute plus tard (138 trades du vendredi sur 3 ans)
+- OK  négociation fermée le vendredi à 22h00 et « pas d'entrée dans les 60 dernières minutes » : dernière entrée du vendredi à 13h30 New York, une heure avant les autres jours
+- OK  serveur à heure d'été européenne, printemps 2020 (trois semaines d'écart entre les changements d'heure) : la fermeture n'est jamais avancée, 78/78 trades identiques à ceux du serveur de référence en heure universelle
+- OK  serveur sans heure d'été, novembre 2022 : fermeture avancée par prudence pendant les deux semaines qui suivent le changement d'heure américain (10 séances), jamais avant ni après, aucune position gardée la nuit
 
 ## ✅ 37. Testeur avec un mauvais réglage de l'heure d'été du serveur : la règle est corrigée d'après les cotations
 - OK  bon réglage (2021-2023) : la règle n'est jamais changée, aucun avertissement d'horloge
 - OK  serveur à heure d'été européenne, réglage par défaut : règle corrigée dès la première cotation, 204 trades identiques au bon réglage
 - OK  serveur à heure d'été européenne, correction désactivée : le réglage est appliqué tel quel (20 trades décalés)
-- OK  serveur à heure d'été aucune, réglage par défaut : règle corrigée dès la première cotation, 204 trades identiques au bon réglage
+- OK  serveur à heure d'été aucune, réglage par défaut : règle corrigée dès la première cotation, 203 trades identiques au bon réglage
 - OK  serveur à heure d'été aucune, correction désactivée : le réglage est appliqué tel quel (134 trades décalés)
 - OK  historique trop court pour trancher au départ : règle corrigée le 18 mars 2021, 4e séance de la période d'écart (1 trades décalés sur 219)
 - OK  compte sur un serveur à heure d'été européenne, réglage par défaut : règle corrigée, 204 trades identiques, pas de fausse alerte au changement d'heure
 - OK  même compte en réglage manuel : règle corrigée d'après les cotations, 204 trades identiques au bon réglage
+
+## ✅ 38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture
+- OK  serveur sans heure d'été bien réglé, cotations incomplètes d'octobre 2013 : la règle n'est jamais changée (75 trades identiques avec et sans le contrôle)
+- OK  bon réglage, cotations arrêtées à 15h00 New York quatre jours de suite (novembre 2015) : ni changement de règle ni avertissement d'horloge
+- OK  serveur à heure d'été européenne, flux coté jusqu'à 17h00 New York (mars 2015) : règle corrigée dès la première cotation, 54 trades identiques au bon réglage
+- OK  décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours
+- OK  décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours
 

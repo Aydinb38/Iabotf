@@ -416,6 +416,13 @@ def s_small(check):
     refused = log.count("capital trop faible, il faudrait")
     check(len(tr) > 20 and (expo <= cap * 1.02 + 0.01).all() and refused > 20,
           f"500 USD, lot minimum 0,1 : {len(tr)} trades, exposition jamais au-delà de 1,5 fois la cible (max x{expo.max():.2f}), {refused} signaux refusés avec le capital nécessaire indiqué")
+    # 2 000 USD, lot minimum 0,1 : la taille est arrondie au lot le plus proche, l'exposition prise suit donc la cible du
+    # jour en moyenne (arrondie au lot inférieur, elle restait 17 % en dessous)
+    out, log, tr = run("lot01", ["--data", CSV, "--symbol", SYM, "--deposit", "2000", "--leverage", "20", "--vmin", "0.1", "--vstep", "0.1"] + P1)
+    lines = re.findall(r"lot\(s\) @ [\d.]+  SL=[\d.]+  \(exposition x([\d.]+), volatilité ([\d.]+)%/jour", log)
+    ratio = np.array([float(a) for a, _ in lines]) / np.minimum(4.0, 2.0 / np.array([float(b) for _, b in lines]))
+    check(len(tr) > 150 and abs(ratio.mean() - 1.0) < 0.05 and ratio.max() < 1.36 and "capital trop faible" not in log,
+          f"2 000 USD, lot minimum 0,1 : exposition prise égale à {ratio.mean():.2f} fois la cible du jour en moyenne (entre {ratio.min():.2f} et {ratio.max():.2f}), aucun signal refusé")
 
 
 @scenario("14. Profils de risque : exposition proportionnelle (1 % / 2 % / 3 % / 4 % par jour), plafonds respectés")
@@ -1078,12 +1085,50 @@ def s_broker_close(check):
           and "IMPOSSIBLE DE FERMER" not in logt,
           f"négociation fermée le vendredi à 22h40 : tout est fermé à 22h35, aucun ordre refusé pour marché fermé ({len(trt)} trades)")
     check(week(trt) == week(trb), "du lundi au jeudi, les trades sont exactement ceux du cas normal")
+    # négociation fermée le vendredi à 22h36 : une entrée prise au repère de 22h30 serait refermée une minute plus tard
+    _, _, trs = run("bc_short", BASE + P3 + ["--trade-sessions", "1-4=00:00-24:00;5=00:00-22:36"])
+    fri = trs[trs.open_time.dt.dayofweek == 4]
+    check(len(fri) > 100 and held_overnight(trs) == 0 and fri.open_time.dt.strftime("%H:%M").max() == "22:00",
+          f"négociation fermée le vendredi à 22h36 : aucune entrée au repère de 22h30, qui serait refermée une minute plus tard ({len(fri)} trades du vendredi sur 3 ans)")
+    # « pas d'entrée dans les X dernières minutes » se compte depuis la fermeture avancée, pas depuis la clôture de Wall Street
+    _, _, trn = run("bc_noentry", BASE + P3 + ["--trade-sessions", "1-4=00:00-24:00;5=00:00-22:00", "--set", "InpNoEntryLastMin=60"])
+    last = lambda tr: tr.open_time.dt.strftime("%H:%M").max()
+    fri = trn[trn.open_time.dt.dayofweek == 4]
+    check(len(fri) > 100 and last(fri) == "20:30" and last(trn[trn.open_time.dt.dayofweek != 4]) == "21:30",
+          "négociation fermée le vendredi à 22h00 et « pas d'entrée dans les 60 dernières minutes » : dernière entrée du vendredi à 13h30 New York, une heure avant les autres jours")
+    # Serveur à heure d'été européenne, courtier qui cote jusqu'à la clôture. Au printemps 2020, les changements d'heure
+    # américain et européen sont séparés de trois semaines, pendant lesquelles Wall Street ferme une heure plus tôt au
+    # serveur. Dans les deux semaines suivantes, ces journées ne doivent pas être prises pour un arrêt des cotations.
+    path = os.path.join(TMP, "bc_eu.csv")
+    write_dst_variant(path, "eu", start="2019-11-01", end="2020-07-01")
+    acct = ["--symbol", SYM, "--deposit", "10000", "--leverage", "20", "--from", "2020-02-01", "--to", "2020-05-31"]
+    _, _, trs = run("bc_spring_base", ["--data", CSV] + acct)
+    _, loge, tre = run("bc_spring_eu", ["--data", path] + acct + ["--set", "InpServerDST=1"])
+    same = len(set(to_utc(trs, "ny7")) & set(to_utc(tre, "eu")))
+    check("ce courtier" not in loge and same == len(trs) == len(tre) and len(trs) > 50,
+          f"serveur à heure d'été européenne, printemps 2020 (trois semaines d'écart entre les changements d'heure) : la fermeture n'est "
+          f"jamais avancée, {same}/{len(trs)} trades identiques à ceux du serveur de référence en heure universelle")
+    # Serveur sans heure d'été. Au retour à l'heure d'hiver américaine, la clôture de Wall Street passe de 22h00 à 23h00 au
+    # serveur et aucune des semaines précédentes n'est comparable : rien ne distingue alors un courtier qui suit New York
+    # d'un courtier qui s'arrête à heure fixe du serveur (ici les cotations cessent 15 minutes après la clôture). Par
+    # prudence la fermeture est avancée, le temps que deux journées comparables existent : deux semaines.
+    path = os.path.join(TMP, "bc_none.csv")
+    write_dst_variant(path, "none", start="2022-07-01", end="2023-01-01")
+    _, logn, trn = run("bc_nov_none", ["--data", path, "--symbol", SYM, "--deposit", "10000", "--leverage", "20",
+                                       "--from", "2022-09-01", "--to", "2022-12-31", "--set", "InpServerDST=2"])
+    days = sorted(set(l[:10] for l in logn.split("\n") if "ce courtier n'a plus coté" in l))
+    check(len(days) == 10 and days[0] == "2022.11.07" and days[-1] == "2022.11.18" and held_overnight(trn) == 0 and len(trn) > 40,
+          f"serveur sans heure d'été, novembre 2022 : fermeture avancée par prudence pendant les deux semaines qui suivent le changement d'heure "
+          f"américain ({len(days)} séances), jamais avant ni après, aucune position gardée la nuit")
 
 
-def write_dst_variant(path, rule, start="2020-01-01"):
+ADOPTED = " : elle est adoptée."        # fin de la ligne du journal qui annonce une autre règle d'heure d'été
+
+
+def write_dst_variant(path, rule, start="2020-01-01", end="2024-01-01"):
     """Les mêmes cotations vues par un serveur GMT+2 qui suit l'heure d'été européenne ('eu') ou aucune ('none')."""
     df = pd.read_csv(CSV)
-    df = df[(df["time"] >= pd.Timestamp(start).value // 10 ** 9) & (df["time"] < pd.Timestamp("2024-01-01").value // 10 ** 9)]
+    df = df[(df["time"] >= pd.Timestamp(start).value // 10 ** 9) & (df["time"] < pd.Timestamp(end).value // 10 ** 9)]
     wall = pd.DatetimeIndex(pd.to_datetime(df["time"].values - 7 * 3600, unit="s"))
     utc = wall.tz_localize("America/New_York", ambiguous="NaT", nonexistent="NaT").tz_convert("UTC")
     keep = ~utc.isna()
@@ -1097,7 +1142,7 @@ def write_dst_variant(path, rule, start="2020-01-01"):
 @scenario("37. Testeur avec un mauvais réglage de l'heure d'été du serveur : la règle est corrigée d'après les cotations")
 def s_auto_dst(check):
     acct = ["--symbol", SYM, "--deposit", "10000", "--leverage", "20"]
-    switch = "heure d'été du serveur - sur les 3 dernières séances"
+    switch = ADOPTED
     _, logb, _ = run("dst_base", BASE + P3)
     check(switch not in logb and "d'après les cotations des" not in logb,
           "bon réglage (2021-2023) : la règle n'est jamais changée, aucun avertissement d'horloge")
@@ -1107,8 +1152,9 @@ def s_auto_dst(check):
         _, _, trg = run(f"dst_{rule}_good", ["--data", path] + acct + P1 + ["--set", "InpServerDST=" + good])
         # réglage par défaut (règle américaine) : faux pour ce serveur
         _, log, tr = run(f"dst_{rule}_auto", ["--data", path] + acct + P1)
-        first = log[:log.find("\n", log.find(switch))] if switch in log else ""
-        check(sig(tr) == sig(trg) and len(tr) > 150 and f"à l'heure de la règle {label}" in log and first.startswith("2023.01.03 01:0"),
+        lines = [l for l in log.split("\n") if switch in l] or [""]      # deux lignes pour « aucune » : américaine -> européenne -> aucune
+        check(sig(tr) == sig(trg) and len(tr) > 150 and f"à l'heure de la règle {label}" in lines[-1] and lines[0].startswith("2023.01.03 01:0")
+              and lines[-1].startswith("2023.01.03 01:0"),
               f"serveur à heure d'été {label}, réglage par défaut : règle corrigée dès la première cotation, {len(tr)} trades identiques au bon réglage")
         _, logo, tro = run(f"dst_{rule}_off", ["--data", path] + acct + P1 + ["--set", "InpAutoDST=false"])
         check(switch not in logo and sig(tro) != sig(trg),
@@ -1132,6 +1178,45 @@ def s_auto_dst(check):
     _, log, tr = run("dst_live_manual", ["--data", path] + acct + P1 + ["--live", "--live-gmt", "2", "--live-rule", "eu", "--set", "InpAutoGMT=false"])
     check(sig(tr) == sig(trg) and "à l'heure de la règle européenne" in log,
           f"même compte en réglage manuel : règle corrigée d'après les cotations, {len(tr)} trades identiques au bon réglage")
+
+
+@scenario("38. Contrôle de l'heure d'été d'après les cotations : cotations incomplètes, flux arrêté tôt, courtier qui cote après la clôture")
+def s_dst_evidence(check):
+    acct = ["--symbol", SYM, "--deposit", "10000", "--leverage", "20"]
+    warn = "d'après les cotations des"
+    # Serveur sans heure d'été, bien réglé. En octobre 2013 les cotations de plusieurs séances commencent en retard ou
+    # manquent : elles ne doivent pas faire abandonner la bonne règle.
+    path = os.path.join(TMP, "ev_none.csv")
+    write_dst_variant(path, "none", start="2012-06-01", end="2014-06-01")
+    per = ["--from", "2013-06-01", "--to", "2014-04-30", "--set", "InpServerDST=2"]
+    _, logn, trn = run("ev_none_auto", ["--data", path] + acct + per)
+    _, _, tro = run("ev_none_off", ["--data", path] + acct + per + ["--set", "InpAutoDST=false"])
+    check(ADOPTED not in logn and sig(trn) == sig(tro) and len(trn) > 50,
+          f"serveur sans heure d'été bien réglé, cotations incomplètes d'octobre 2013 : la règle n'est jamais changée ({len(trn)} trades identiques avec et sans le contrôle)")
+    # Horloge juste, flux arrêté à 15h00 New York du 2 au 5 novembre 2015 : l'heure qui suit est vide, ce qui ressemble à
+    # une clôture une heure plus tôt. Ni changement de règle ni avertissement.
+    _, logs, trs = run("ev_stop15", BASE + ["--from", "2015-10-01", "--to", "2015-12-15"])
+    check(ADOPTED not in logs and warn not in logs and len(trs) > 20,
+          "bon réglage, cotations arrêtées à 15h00 New York quatre jours de suite (novembre 2015) : ni changement de règle ni avertissement d'horloge")
+    # Serveur à heure d'été européenne lu avec la règle américaine, sur des semaines où le flux cote jusqu'à 17h00 New
+    # York (mars 2015) : l'activité retombe moins après la clôture, la règle doit quand même être corrigée tout de suite.
+    path = os.path.join(TMP, "ev_eu.csv")
+    write_dst_variant(path, "eu", start="2014-06-01", end="2015-08-01")
+    per = ["--from", "2015-03-25", "--to", "2015-06-30"]
+    _, _, trg = run("ev_eu_good", ["--data", path] + acct + per + ["--set", "InpServerDST=1"])
+    _, log, tr = run("ev_eu_auto", ["--data", path] + acct + per)
+    first = ([l for l in log.split("\n") if ADOPTED in l] + [""])[0]
+    check(sig(tr) == sig(trg) and len(tr) > 40 and "à l'heure de la règle européenne" in first and first.startswith("2015.03.25 0"),
+          f"serveur à heure d'été européenne, flux coté jusqu'à 17h00 New York (mars 2015) : règle corrigée dès la première cotation, {len(tr)} trades identiques au bon réglage")
+    # Mauvais décalage GMT (GMT+3 réglé pour un serveur à GMT+2) : aucune règle ne l'explique, l'utilisateur est prévenu.
+    _, logw, _ = run("ev_gmt3", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--set", "InpServerGMTWinter=3"])
+    wl = ([l for l in logw.split("\n") if warn in l] + [""])[0]
+    check("Wall Street ouvre une heure plus tôt" in wl and wl.startswith("2023.01.0"),
+          "décalage GMT du serveur réglé une heure trop à l'est : avertissement « Wall Street ouvre une heure plus tôt » dès les premiers jours")
+    _, logw, _ = run("ev_gmt1", BASE + ["--from", "2023-01-01", "--to", "2023-02-28", "--set", "InpServerGMTWinter=1"])
+    wl = ([l for l in logw.split("\n") if warn in l] + [""])[0]
+    check("plus tard que l'heure calculée" in wl and wl.startswith("2023.01.0"),
+          "décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours")
 
 
 if __name__ == "__main__":
