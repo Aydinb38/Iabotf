@@ -11,8 +11,11 @@ tout ce qui a été essayé, et une règle d'arrêt écrite d'avance.
 - **618 essais** ont été notés ([`boucle_registre.csv`](boucle_registre.csv)). Une seule amélioration de la stratégie
   en sort : mesurer la zone de bruit **depuis la clôture de la veille** au lieu de l'ouverture. Sur 2013-2023, au
   profil Équilibré : 19,2 % par an → 26,8 % par an, creux maximal 17,5 % → 12,0 % (§6).
-- Cette amélioration n'entre dans le robot que si la période gardée de côté (2024-2026) la confirme. Le test est
-  déclaré au §7, **avant** d'être lancé ; son résultat est au §8.
+- Cette amélioration ne devait entrer dans le robot que si la période gardée de côté (2024-2026) la confirmait. Le
+  test a été déclaré au §7 **avant** d'être lancé. **Résultat (§8) : refusée.** Sur 2024-2026 la nouvelle zone fait
+  moins bien que la version 1 (12,9 % par an contre 17,0 %). Le robot garde donc sa stratégie actuelle.
+- Ce que la boucle apporte au robot : les trois correctifs, dont une taille de position enfin égale à celle du profil
+  choisi. Ce qu'elle n'a pas trouvé : un moyen honnête de gagner plus sans risquer plus.
 
 ## 1. Les règles de la boucle
 
@@ -236,12 +239,53 @@ deuxième et dernier usage.
 
 ## 8. Résultat du second regard
 
-À venir : cette section est remplie après le lancement, dans un commit distinct.
+Lancé une seule fois, après le commit de la déclaration. Sortie complète : [`second_regard.md`](second_regard.md).
+
+| 2024-2026, profil Équilibré | Version 1 | Nouvelle zone (14 séances, x1,1) |
+|---|---:|---:|
+| Sharpe | 1,17 | 0,86 |
+| Rendement annuel | 17,0 % | 12,9 % |
+| Creux maximal | 16,4 % | 15,2 % |
+| Sharpe avec spread triplé | 0,88 | 0,56 |
+| Trades par an | 214 | 241 |
+| Gain moyen par trade | 4,6 points de base | 2,9 points de base |
+
+| Année | Version 1 | Nouvelle zone |
+|---|---:|---:|
+| 2024 | +32,1 % | +33,2 % |
+| 2025 | +6,3 % | -0,7 % |
+| 2026 | +13,4 % | +8,4 % |
+
+Écart de Sharpe : -0,31 (-0,32 avec un spread triplé) ; la nouvelle zone ne fait mieux que dans 17 % des tirages.
+
+**Verdict, selon la règle écrite d'avance : REFUSÉE. Le robot garde la zone de la version 1.**
+
+Ce que cela veut dire :
+
+- Le sceptique avait vu juste. Le gain mesuré sur 2013-2023 venait de 2013-2021 ; depuis 2022, la nouvelle zone prend
+  plus de trades, et de moins bons.
+- La boucle a fait son travail : sans ce garde-fou, le robot aurait été « amélioré » de +7 points par an sur le papier
+  et aurait perdu 4 points par an sur les trois dernières années.
+- Je n'essaie pas un autre réglage sur 2024-2026. Choisir un réglage en regardant cette période lui ôterait sa seule
+  valeur : celle de n'avoir servi à rien choisir.
+- La nouvelle zone n'est pas ajoutée au robot, même en option. Le code de recherche et ce journal permettent de la
+  refaire.
+
+Contrôle d'intégrité fait après coup, sans changer la configuration : aucune zone invalide, nombre de trades normal
+dans les deux cas.
+
+### Relectures rendues après la déclaration
+
+Deux sceptiques (taille des positions, sorties) n'avaient pas rendu leur avis quand le second regard a été déclaré.
+Leurs idées n'étaient pas dans la configuration déclarée. Leur avis sera ajouté ici à réception.
 
 ## 9. Limites
 
 - **Beaucoup d'essais.** Sur 618 fiches, il est normal que certaines passent les portes par hasard. C'est pour cela
-  que le candidat est le réglage du milieu et non le meilleur, et qu'il doit encore passer le second regard.
+  que le candidat était le réglage du milieu et non le meilleur, et qu'il devait encore passer le second regard. Il ne
+  l'a pas passé.
+- **2024-2026 a servi deux fois.** Une idée nouvelle ne pourrait plus y être confirmée proprement. La seule preuve
+  honnête qui reste est le temps : un compte de démonstration tenu plusieurs mois.
 - **La preuve est surtout ancienne.** Le gain est net sur 2013-2021. Sur 2022-2023 il n'y en a pas : Sharpe 1,87 contre
   2,00 pour la version 1.
 - **La grille de 10h00 a été chanceuse.** En moyenne sur dix grilles décalées, le Sharpe de la version 1 est de 0,95
