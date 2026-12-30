@@ -1,15 +1,15 @@
 # Tableau de bord ScalpIA (pour le propriétaire)
 
-*Mis à jour : 2026-12-30, vers 03:35 UTC.*
+*Mis à jour : 2026-12-30, vers 09:59 UTC.*
 
 | Question | Réponse aujourd'hui |
 |---|---|
-| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Le travail a repris le 29 décembre après six jours d'arrêt (limite d'usage hebdomadaire de l'outil) ; rien n'a été perdu. La répétition générale de l'étape 2 avait montré des défauts dans les outils de mesure, avant qu'ils soient figés. **Deux des trois équipes de correction ont fini le 30 décembre** : leurs contrôleurs indépendants ont trouvé quatorze défauts de plus, tous repris, et 394 pièges volontaires sur 395 sont attrapés (le dernier demande les données scellées, absentes exprès de leur espace). La troisième équipe (la correction « à force d'essayer on trouve un faux gagnant ») mesure encore. Une quatrième, petite, vient d'être lancée : elle règle la façon de comparer deux indices qui n'ont pas la même longueur d'historique, et l'épreuve du deuxième indice à l'étape 8. Aucun chiffre officiel n'existe encore. |
+| Où en est-on ? | **Fin de l'étape 1 sur 11** (le laboratoire de test). Le travail a repris le 29 décembre après six jours d'arrêt (limite d'usage hebdomadaire de l'outil) ; rien n'a été perdu. La répétition générale de l'étape 2 avait montré des défauts dans les outils de mesure, avant qu'ils soient figés. **Trois des quatre équipes de correction ont fini le 30 décembre** : leurs contrôleurs indépendants ont trouvé dix-neuf défauts de plus, tous repris, et 410 pièges volontaires sur 411 sont attrapés (le dernier demande les données scellées, absentes exprès de leur espace). La dernière équipe (la correction « à force d'essayer on trouve un faux gagnant ») refait sa mesure après les remarques de son contrôleur. Aucun chiffre officiel n'existe encore. |
 | Indice choisi | Pas encore officiel. Répétition avec les outils corrigés : le **NAS100** a de loin le coût le plus faible par rapport à son mouvement (0,28), devant GER40 (0,39), US30 (0,45) et US500 (0,53). L'E35 est le plus cher (2,33). |
 | Meilleur score (gain prudent par jour) | Pas encore de score officiel : les outils de mesure doivent d'abord être figés. |
 | Trades par jour / win rate | Pas encore mesurés officiellement. |
 | Verdict | Aucun. Le bot n'existe pas encore. |
-| Prochaine étape | Finir les deux corrections en cours et réunir le tout ; contrôle final par huit contrôleurs ; puis, sur les outils définitifs, refaire le réglage du simulateur et relancer tous les pièges ; figer les outils de mesure ; ensuite, classement officiel des 13 indices. |
+| Prochaine étape | Finir la dernière correction et réunir le tout ; contrôle final par huit contrôleurs ; puis, sur les outils définitifs, refaire le réglage du simulateur et relancer tous les pièges ; figer les outils de mesure ; ensuite, classement officiel des 13 indices. |
 
 ## Ce qui est acquis
 - **13 indices sur 14** ont de vrais ticks (10 sur plus de 6 ans, 3 depuis mars 2024). Le CA60 n'a aucune source publique de ticks : il ne peut pas être testé honnêtement.
@@ -32,7 +32,7 @@
 
 ## Ce qu'il faut savoir
 - Je travaille dans le cloud, pas sur votre PC : votre MT5 IC Markets et `IABot_EURUSD` ne sont pas touchés.
-- Chaque choix est noté dans `docs/DECISIONS.md` (152 décisions à ce jour).
+- Chaque choix est noté dans `docs/DECISIONS.md` (153 décisions à ce jour).
 - Le travail s'est arrêté du 19 au 22 décembre : la limite d'usage hebdomadaire du compte était atteinte. Il a repris tout seul à votre message « continue ».
 - Règle appliquée à chaque fin d'étape : si, après des essais nombreux et variés, aucun bot ne bat le hasard ou ne gagne après frais, je l'écris (« limite atteinte », avec les preuves), je garde la meilleure version et je continue, comme vous l'avez demandé. Le verdict final le dira en tête, et un bot qui perd ne sera jamais déclaré « VALIDÉ ». En revanche, un chiffre faux (lecture du futur, résultat qui ne se refait pas, ordres qui ne se retrouvent pas quand on les rejoue tick par tick) bloque toujours. J'ai précisé ce point aujourd'hui (décision D124) : sans cela, le projet serait resté bloqué à l'étape 2 tant qu'aucune idée simple ne gagne, alors que votre cahier des charges prévoit que c'est l'IA de l'étape 4 qui doit faire la différence.
 - Ce que le dernier contrôle a fait décider (décisions D108 à D112) : les périodes de test sont les mêmes pour toutes les étapes, sans fenêtre choisie ; deux idées qui se ressemblent ne comptent pas pour deux « approches différentes » ; chaque essai doit être déclaré, sinon l'étape ne se ferme pas ; l'épreuve finale recalcule elle-même le résultat avec des frais plus lourds au lieu de croire un fichier ; les deux simulateurs refusent les mêmes ordres mal formés.
