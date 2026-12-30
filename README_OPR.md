@@ -55,7 +55,9 @@ dépendent du courtier. Ils sont corrigés.
 Ces trois corrections ont ensuite été relues par des relecteurs indépendants chargés de les prendre en défaut (§13).
 Ils y ont trouvé neuf défauts, tous dans mes corrections et aucun dans la stratégie. Le plus sérieux : sur des
 cotations incomplètes, le contrôle de l'heure d'été pouvait remplacer une règle juste par une fausse. Huit sont
-corrigés et ont leur test automatique ; le neuvième ne concerne qu'un indice non américain (§14).
+corrigés et ont leur test automatique ; le neuvième ne concerne qu'un indice non américain (§14). Une dernière passe,
+sur ces corrections-là, a trouvé deux défauts mineurs de plus : corrigés et testés eux aussi (§13), à un cas étroit
+près (§14).
 
 **Avant et après, sur la période de votre test et dans les conditions de votre courtier** (émulateur, 2 000 €, lot
 minimum 0,1) :
@@ -711,16 +713,23 @@ le calcul de la taille ; neuf dans mes corrections, dont un sérieux : sur des c
 l'heure d'été pouvait remplacer une règle juste par une fausse. Huit sont corrigés et couverts par les scénarios 36 à
 38, qui échouent sur l'ancien code et passent sur le nouveau ; le neuvième ne concerne qu'un indice non américain
 (§14). Deux des vérificateurs ont ensuite rejoué leurs propres cas sur le code corrigé : ils n'y retrouvent plus
-aucun de ces défauts.
+aucun des défauts qu'ils avaient confirmés.
 
 Une dernière passe (deux relecteurs, deux contre-vérificateurs) a relu ces corrections-là. Sur onze ans de cotations,
-un robot bien réglé prend exactement les mêmes trades qu'avant elles. Restaient deux défauts mineurs, dans des cas
-étroits : une séance passée sans cotations dans sa première heure pouvait empêcher la correction de la règle d'heure
-d'été, et sur un serveur à heure d'été européenne, un arrêt du courtier apparu au moment d'un changement d'heure
-pouvait être ignoré jusqu'à trois vendredis de plus. Les deux sont corrigés, avec leur contrôle dans les scénarios 36
-et 38 (rouge avant, vert après). Chacune de ces deux corrections a été écrite et rejouée séparément par le relecteur
-et par son contre-vérificateur avant que je l'intègre. Le détail, défaut par défaut, est dans le
-[journal de la boucle](results/opr/boucle_amelioration.md) (§2).
+quand le serveur suit la règle américaine et cote jusqu'à la clôture, le robot prend exactement les mêmes trades
+qu'avant elles. Sur un serveur à heure d'été européenne, les entrées sont les mêmes et trois trades se ferment
+45 minutes plus tard : ceux que l'ancien code fermait trop tôt. Restaient deux défauts mineurs, dans des cas étroits :
+une séance passée sans cotations dans sa première heure pouvait empêcher la correction de la règle d'heure d'été, et
+sur un serveur à heure d'été européenne, un arrêt du courtier apparu au moment d'un changement d'heure pouvait être
+ignoré jusqu'à trois vendredis de plus. Les deux sont corrigés, le second pour un arrêt réglé sur l'heure de New York
+(pour un arrêt réglé sur l'heure du serveur, voir §14), avec leur contrôle dans les scénarios 36 et 38 (ils échouent
+sur l'ancien code et passent sur le nouveau). Chacune de ces deux corrections a été écrite et rejouée séparément par
+le relecteur et par son contre-vérificateur avant que je l'intègre.
+
+Un dernier contrôle, limité à cette intégration (les lignes de code, leurs tests, les phrases de ce guide et du
+journal), n'a rien trouvé à reprendre dans le code ni dans les tests. Il a relevé sept défauts de rédaction, tous
+corrigés : le plus important est la taille du cas qui reste (§14), que j'avais sous-estimée. Le détail, défaut par
+défaut, est dans le [journal de la boucle](results/opr/boucle_amelioration.md) (§2).
 
 **Compilation réelle.** Le fichier `.mq5` est compilé par le **vrai MetaEditor** de MetaTrader 5 (build 6416, lancé
 sous Wine) : **0 erreur, 0 avertissement**
@@ -784,12 +793,15 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
   de préférence en mode hedging (le plus courant chez les courtiers de CFD).
 - **Arrêt du courtier avant la clôture : deux angles morts.** Le robot apprend l'heure d'arrêt dans les horaires du
   symbole et dans les cotations des 8 dernières semaines. Un arrêt nouveau, qui n'est écrit nulle part, n'est donc
-  reconnu qu'après s'être produit trois semaines, le même jour de la semaine (une fois de plus dans un cas étroit :
-  arrêt réglé sur l'heure du serveur, apparu juste avant un changement d'heure que le serveur et New York ne font
-  pas le même jour). Et sur un serveur sans heure d'été dont les cotations s'arrêtent moins d'une heure après la
-  clôture, le robot ferme jusqu'à une heure trop tôt (45 minutes quand le courtier cote encore un quart d'heure
-  après la clôture) pendant les deux semaines qui suivent le retour à l'heure d'hiver américaine (novembre) : c'est
-  le choix prudent, et le journal l'annonce ces jours-là par une ligne « précaution ».
+  reconnu qu'après s'être produit trois semaines, le même jour de la semaine ; d'ici là, une position encore ouverte
+  à l'heure de l'arrêt reste la nuit ou le week-end avec son seul stop. Il en faut jusqu'à trois de plus (six au lieu
+  de trois) dans un cas étroit, sur un serveur à heure d'été européenne : un arrêt réglé sur l'heure du serveur, plus
+  d'une heure avant la clôture, apparu pendant les semaines où un seul des deux, l'Amérique ou l'Europe, a changé
+  d'heure (2 à 3 en mars, une à l'automne), ou dans les deux semaines qui les précèdent. Et sur un serveur sans heure
+  d'été dont les cotations s'arrêtent moins d'une heure après la clôture, le robot ferme jusqu'à une heure trop tôt
+  (45 minutes quand le courtier cote encore un quart d'heure après la clôture) pendant les deux semaines qui suivent
+  le retour à l'heure d'hiver américaine (novembre) : c'est le choix prudent, et le journal l'annonce ces jours-là
+  par une ligne « précaution ».
 - **Compte netting, cas rare.** Si le courtier accepte un ordre de clôture mais ne l'exécute que quelques secondes
   plus tard, et que le stop est touché dans l'intervalle, l'ordre tardif peut ouvrir une position inverse. Le robot
   lui pose aussitôt un stop et la gère comme une position normale (stop, sortie suiveuse, fermeture en fin de

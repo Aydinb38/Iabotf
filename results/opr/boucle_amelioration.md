@@ -11,7 +11,7 @@ tout ce qui a été essayé, et une règle d'arrêt écrite d'avance.
 - Ces correctifs ont ensuite été confiés à huit agents chargés de les prendre en défaut. Ils ont trouvé **neuf défauts,
   tous dans mes corrections**, aucun dans la stratégie. Huit sont corrigés et ont leur test automatique ; le neuvième
   (un indice non américain) relève du guide (§2). Une dernière passe de quatre agents, sur ces corrections-là, en a
-  trouvé deux de plus, mineurs : corrigés et testés eux aussi.
+  trouvé deux de plus, mineurs : corrigés et testés eux aussi, à un cas étroit près (§2).
 - **618 essais** ont été notés ([`boucle_registre.csv`](boucle_registre.csv)). Une seule amélioration de la stratégie
   en sort : mesurer la zone de bruit **depuis la clôture de la veille** au lieu de l'ouverture. Sur 2013-2023, au
   profil Équilibré : 19,2 % par an → 26,8 % par an, creux maximal 17,5 % → 12,0 % (§6).
@@ -123,30 +123,50 @@ correctifs**, un sérieux et huit mineurs, plus des phrases du guide devenues fa
 rejoué leurs propres cas sur le code corrigé : ils n'y retrouvent aucun des défauts qu'ils avaient confirmés. Puis
 deux nouveaux relecteurs et deux vérificateurs ont relu les corrections elles-mêmes, sans rien lire après 2023.
 
-- **Ce qui tient.** Sur 2013-2023, un robot bien réglé prend exactement les mêmes trades qu'avant ces corrections
-  (2 112 trades, fichiers identiques, aux profils Équilibré et Maximum). Sur un serveur à heure d'été européenne
-  laissé sur le réglage par défaut (votre cas), 456 départs de test répartis sur dix ans : la règle est corrigée à
-  la première cotation les 456 fois.
-- **Défaut mineur 1 : une séance trouée bloquait la correction de la règle.** Une séance passée dont la première
-  heure n'est pas cotée était lue comme « Wall Street a ouvert une heure plus tard » : à elle seule, elle donnait
-  raison à la règle en vigueur. Mesuré sur un serveur sans heure d'été laissé sur le réglage par défaut : pour un test
-  lancé entre le 21 octobre 2013 et le 2 avril 2014, trois séances traitées une heure trop tard. Une seule séance de
-  ce genre en dix ans et demi de cotations (le 17 octobre 2013), aucune dans votre configuration. Corrigé : cette
-  séance ne compte plus. Scénario 38 : il échoue sur l'ancien code, passe sur le nouveau.
-- **Défaut mineur 2 : un arrêt nouveau ignoré après un changement d'heure.** C'est une régression de mon correctif
-  de la fermeture avancée. Sur un serveur à heure d'été européenne, un arrêt des cotations apparu autour d'un
-  changement d'heure était ignoré jusqu'à trois vendredis de plus, position gardée le week-end. Un arrêt permanent
-  n'était pas touché : sur onze ans, plus de 500 vendredis fermés en avance, aucune position gardée à cause de lui.
-  Corrigé : les quatre dernières semaines, lues à l'heure de New York, comptent aussi. Scénario 36 : il échoue sur
-  l'ancien code, passe sur le nouveau. Un vérificateur avait proposé cette ligne à la passe précédente et je l'avais
-  jugée superflue : j'avais tort.
+- **Ce qui tient.** Sur 2013-2023, quand le serveur suit la règle américaine et cote jusqu'à la clôture, le robot
+  prend exactement les mêmes trades qu'avant ces corrections (2 112 trades, fichiers identiques, aux profils Équilibré
+  et Maximum). Sur un serveur à heure d'été européenne, les entrées sont les mêmes et trois trades se ferment
+  45 minutes plus tard : ceux que l'ancien code fermait trop tôt (avril 2019, mars et avril 2020). Sur ce même serveur
+  laissé sur le réglage par défaut (votre cas), 456 départs de test répartis sur dix ans : la règle est corrigée à la
+  première cotation les 456 fois.
+- **Défaut mineur 1 : une séance trouée bloquait la correction de la règle.** Une séance passée dont la première heure
+  n'est pas cotée était lue comme « Wall Street a ouvert une heure plus tard » : à elle seule, elle donnait raison à
+  la règle en vigueur. Mesuré sur un serveur sans heure d'été laissé sur le réglage par défaut : pour un test lancé
+  entre le 21 octobre 2013 et le 2 avril 2014, le plus souvent trois séances traitées une heure trop tard (quatre ou
+  cinq pour un départ du 21 au 28 octobre 2013). Une seule séance de ce genre en dix ans et demi de cotations (le
+  17 octobre 2013), aucune dans votre configuration. Corrigé : cette séance ne compte plus. Scénario 38 : il échoue
+  sur l'ancien code, passe sur le nouveau.
+- **Défaut mineur 2 : un arrêt nouveau ignoré après un changement d'heure.** Ce défaut venait de mon correctif de la
+  fermeture avancée. Sur un serveur à heure d'été européenne, un arrêt des cotations apparu autour d'un changement
+  d'heure était ignoré jusqu'à trois vendredis de plus, position gardée le week-end. Un arrêt permanent n'était pas
+  touché : sur onze ans, plus de 500 vendredis fermés en avance, aucune position gardée à cause de lui. Corrigé pour
+  un arrêt réglé sur l'heure de New York, le cas rejoué par les relecteurs : les quatre dernières semaines, lues à
+  l'heure de New York, comptent aussi. Scénario 36 : il échoue sur l'ancien code, passe sur le nouveau. Un
+  vérificateur avait proposé cette correction à la passe précédente et je l'avais jugée superflue : j'avais tort. Un
+  arrêt réglé sur l'heure du serveur, plus d'une heure avant la clôture, n'est pas couvert : voir « Ce qui reste ».
 - **Une phrase du guide était trop optimiste** (« 45 minutes trop tôt » : c'est jusqu'à une heure, selon le
   courtier). Corrigée ci-dessous et dans le guide.
 
 Chacune des deux corrections a été écrite et rejouée séparément par le relecteur et par son vérificateur, puis
 intégrée avec son test. Avec elles, le robot prend les mêmes trades qu'avant dans tous les rejeux de ce journal et
-dans les dix rejeux de protection cités plus haut. Je m'arrête là : chaque passe trouve moins, et dans des cas plus
-étroits.
+dans les dix rejeux de protection cités plus haut.
+
+**Contrôle de l'intégration (trois agents).** Un contrôleur pour le code et ses tests, un autre pour le guide et ce
+journal, puis un vérificateur pour les constats du second, toujours sans rien rejouer après 2023.
+
+- **Code et tests : rien à reprendre.** Les deux corrections telles que les vérificateurs les avaient testées,
+  appliquées au code précédent, donnent le même programme que le code intégré, octet pour octet : seuls des
+  commentaires diffèrent. Chaque nouveau contrôle échoue sans sa correction et passe avec elle ; l'autre correction
+  n'y change rien. Dans un cas construit pour mettre en jeu les deux corrections à la fois, le robot prend les mêmes
+  121 trades que le bon réglage et apprend l'arrêt le même vendredi ; avec une seule des deux, la règle ou l'arrêt
+  est trouvé en retard.
+- **Guide et journal : sept défauts de rédaction, tous confirmés et corrigés.** Le plus important, dans le guide
+  comme dans ce journal : j'avais sous-estimé le cas qui reste (j'écrivais un vendredi de plus, c'est jusqu'à trois :
+  voir ci-dessous). Deux phrases promettaient trop : « mêmes trades qu'avant » ne vaut tel quel que sur un serveur à
+  règle américaine, et la correction du défaut mineur 2 ne couvre qu'un arrêt réglé sur l'heure de New York. Le
+  reste : un chiffre tiré d'un seul rejeu, et deux phrases du guide à préciser.
+
+Je m'arrête là : chaque passe trouve moins, et dans des cas plus étroits.
 
 **Ce qui reste, et pourquoi je l'ai laissé.**
 
@@ -157,11 +177,16 @@ dans les dix rejeux de protection cités plus haut. Je m'arrête là : chaque pa
   délai par deux. Je garde le choix prudent : fermer trop tôt coûte peu, garder une position la nuit est le défaut
   qu'on corrige. Ces jours-là, le journal du robot dit désormais que c'est une précaution et qu'elle cessera
   d'elle-même ; un test fige ce comportement.
-- **Un arrêt nouveau réglé sur l'heure du serveur, apparu juste avant un changement d'heure.** Si le courtier se met
-  à arrêter l'indice plus d'une heure avant la clôture, à heure fixe du serveur, dans les deux semaines qui précèdent
-  une période d'écart entre les changements d'heure américain et européen, le premier vendredi qui suit cette période
-  est encore manqué (fermeture une heure trop tard). Le couvrir demanderait de relire les semaines d'écart à l'heure
-  du serveur, la lecture même qui fermait à tort : je le signale dans le guide (§14) plutôt que de la réintroduire.
+- **Un arrêt nouveau réglé sur l'heure du serveur, apparu autour d'un changement d'heure.** Si le courtier se met à
+  arrêter l'indice plus d'une heure avant la clôture, à heure fixe du serveur, pendant une période d'écart entre les
+  changements d'heure américain et européen ou dans les deux semaines qui la précèdent, la correction du défaut
+  mineur 2 ne change rien : après la période, le robot ferme encore environ une heure trop tard. L'arrêt est manqué
+  jusqu'à trois vendredis de plus que les trois habituels, position gardée le week-end quand il y en a une. Rejoué
+  avec un arrêt à 21h55 (heure du serveur) : au pire trois vendredis de plus en mars 2019 (écart de trois semaines),
+  deux en mars 2022 (deux semaines), un à l'automne 2022 (une semaine). C'est le prix du correctif du quatrième
+  défaut (plus haut) : avant lui, le robot ne manquait ici que les trois vendredis habituels, mais il fermait à tort
+  48 journées en 14 ans. Le couvrir demanderait de relire les semaines d'écart à l'heure du serveur, la lecture même
+  qui fermait à tort : je le signale dans le guide (§14) plutôt que de la réintroduire.
 - **La première correction de la règle a besoin de séances où les règles diffèrent.** Dans le testeur, MetaTrader
   fournit l'historique depuis le début de l'année précédente : la règle est trouvée dès le premier jour. Sur un compte
   en réglage manuel dont le terminal n'aurait que quelques semaines d'historique, elle attend la troisième séance du
