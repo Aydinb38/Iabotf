@@ -1060,6 +1060,9 @@ def follows_friday(day):
     return d.dayofweek == 4
 
 
+PRECAUTION = "IABot: précaution - Wall Street vient de changer d'heure à l'horloge du serveur"
+
+
 @scenario("36. Courtier qui s'arrête avant la clôture de Wall Street (le vendredi) : aucune position gardée le week-end")
 def s_broker_close(check):
     _, logb, trb = run("bc_base", BASE + P1)
@@ -1077,7 +1080,7 @@ def s_broker_close(check):
           f"du mardi au jeudi, les trades sont exactement ceux du cas normal ({len(midweek(trq))} trades ; le lundi part de la dernière cotation du vendredi)")
     # mêmes cotations, horaires non annoncés par le courtier : le robot les déduit de l'historique
     _, logh, trh = run("bc_hidden", BASE + P1 + ["--quote-sessions", FRIDAY_EARLY, "--sessions-hidden"])
-    check(sig(trh) == sig(trq) and "n'a plus coté US100 après 22h55 heure serveur" in logh,
+    check(sig(trh) == sig(trq) and "n'a plus coté US100 après 22h55 heure serveur" in logh and PRECAUTION not in logh,
           "horaires non annoncés : l'arrêt est lu dans les cotations des dernières semaines, mêmes trades")
     # négociation fermée le vendredi à 22h40 alors que les cotations continuent
     _, logt, trt = run("bc_trade", BASE + P1 + ["--trade-sessions", "1-4=00:00-24:00;5=00:00-22:40"])
@@ -1117,9 +1120,11 @@ def s_broker_close(check):
     _, logn, trn = run("bc_nov_none", ["--data", path, "--symbol", SYM, "--deposit", "10000", "--leverage", "20",
                                        "--from", "2022-09-01", "--to", "2022-12-31", "--set", "InpServerDST=2"])
     days = sorted(set(l[:10] for l in logn.split("\n") if "ce courtier n'a plus coté" in l))
-    check(len(days) == 10 and days[0] == "2022.11.07" and days[-1] == "2022.11.18" and held_overnight(trn) == 0 and len(trn) > 40,
+    said = sorted(set(l[:10] for l in logn.split("\n") if PRECAUTION in l))
+    check(len(days) == 10 and days[0] == "2022.11.07" and days[-1] == "2022.11.18" and held_overnight(trn) == 0 and len(trn) > 40
+          and said == days,
           f"serveur sans heure d'été, novembre 2022 : fermeture avancée par prudence pendant les deux semaines qui suivent le changement d'heure "
-          f"américain ({len(days)} séances), jamais avant ni après, aucune position gardée la nuit")
+          f"américain ({len(days)} séances), jamais avant ni après, annoncée chaque fois comme une précaution, aucune position gardée la nuit")
 
 
 ADOPTED = " : elle est adoptée."        # fin de la ligne du journal qui annonce une autre règle d'heure d'été
@@ -1236,6 +1241,13 @@ def s_dst_evidence(check):
     wl = ([l for l in logw.split("\n") if warn in l] + [""])[0]
     check("plus tard que l'heure calculée" in wl and wl.startswith("2023.01.0") and ADOPTED not in logw,
           "décalage GMT du serveur réglé une heure trop à l'ouest : avertissement « Wall Street ouvre une heure plus tard » dès les premiers jours, aucune règle d'heure d'été adoptée à la place")
+    # L'avertissement n'est donné qu'une fois par mois. Si l'utilisateur modifie alors ses paramètres sans corriger le
+    # décalage, il doit revenir tout de suite : son silence ferait croire que le réglage est devenu juste.
+    _, logr, _ = run("ev_gmt3_again", BASE + ["--from", "2023-01-01", "--to", "2023-01-31", "--set", "InpServerGMTWinter=3",
+                                              "--reinit", "2023-01-17 12:00|5|InpVerboseLog=true"])
+    wr = [l for l in logr.split("\n") if warn in l]
+    check(len(wr) == 2 and wr[0].startswith("2023.01.0") and wr[1].startswith("2023.01.17 12:00") and "EMU: chart re-init" in logr,
+          "paramètres modifiés en cours de mois sans corriger le décalage : l'avertissement d'horloge est redonné aussitôt")
     # Compte dont l'ordinateur est réglé sur un fuseau horaire faux d'une heure : le décalage GMT mesuré est faux toute
     # l'année, changements d'heure compris. Aucune règle d'heure d'été ne doit être adoptée pour « l'expliquer » (elle
     # ferait croire, au changement d'heure suivant, que le serveur a changé de décalage) : seule reste l'alerte mensuelle

@@ -7,7 +7,10 @@ tout ce qui a été essayé, et une règle d'arrêt écrite d'avance.
 **En bref**
 
 - Le backtest MetaTrader a révélé **trois défauts réels**, sans rapport avec la stratégie. Ils sont corrigés et
-  vérifiés (§2).
+  vérifiés (§2). Un quatrième, dans mon premier correctif, a été trouvé en rejouant 14 ans et corrigé lui aussi.
+- Ces correctifs ont ensuite été confiés à huit agents chargés de les prendre en défaut. Ils ont trouvé **neuf défauts,
+  tous dans mes corrections**, aucun dans la stratégie. Huit sont corrigés et ont leur test automatique ; le neuvième
+  (un indice non américain) relève du guide (§2).
 - **618 essais** ont été notés ([`boucle_registre.csv`](boucle_registre.csv)). Une seule amélioration de la stratégie
   en sort : mesurer la zone de bruit **depuis la clôture de la veille** au lieu de l'ouverture. Sur 2013-2023, au
   profil Équilibré : 19,2 % par an → 26,8 % par an, creux maximal 17,5 % → 12,0 % (§6).
@@ -44,30 +47,99 @@ croyait faire et ce que ce courtier fait.
 | La règle d'heure d'été du serveur n'était pas celle du réglage par défaut | Le serveur suit la règle européenne, le réglage par défaut était la règle américaine, et le testeur ne donne pas le décalage horaire du serveur. Environ quatre semaines par an (mars, fin octobre), le robot faisait tout une heure trop tard. | Le robot vérifie la règle d'après les cotations (le sursaut d'activité de l'ouverture de Wall Street) et se corrige seul (`InpAutoDST`). | Scénario 37 : exactement les trades du bon réglage, en test comme en réel. |
 | La taille des positions était arrondie vers le bas | Sur un petit compte (2 000 EUR, pas de 0,1 lot), l'exposition réelle restait sous celle du profil choisi. | Arrondi au lot le plus proche, jamais au-dessus du levier maximal du profil. | Mêmes entrées et sorties ; exposition réelle / visée contrôlée sur trois profils. |
 
-Effet de l'arrondi sur la période du test, rejouée dans l'émulateur (2 000 EUR, mêmes entrées et sorties) :
+**Un quatrième défaut, dans mon premier correctif.** En rejouant 14 ans avec l'horloge de ce courtier, j'ai vu le
+robot corrigé tout fermer à 15h10 (New York) au lieu de 15h55 pendant 48 journées : les deux semaines qui suivent le
+changement d'heure européen, les années où il arrive trois semaines après l'américain (2019, 2020, 2024, 2025, 2026).
 
-| Profil | Avant (arrondi vers le bas) | Après (lot le plus proche) | Creux avant → après |
-|---|---:|---:|---:|
-| Prudent | +16,9 % | +24,5 % | 2,8 % → 3,8 % |
-| Équilibré | +47,0 % | +57,0 % | 6,8 % → 7,2 % |
-| Dynamique | +84,1 % | +89,5 % | 10,6 % → 10,7 % |
-| Maximum | +128,4 % | +134,3 % | 13,7 % → 14,2 % |
+- Cause : pendant ces trois semaines, Wall Street ferme une heure plus tôt à l'horloge du serveur. Le robot comparait
+  ensuite « à la même heure du serveur » et prenait ces journées pour un arrêt des cotations 45 minutes avant la
+  clôture.
+- Correction : les journées où le serveur avait le même écart avec New York qu'aujourd'hui font foi.
+- Contrôle ajouté au scénario 36 (printemps 2020) : l'ancien code échoue (76 trades sur 78), le nouveau passe (78 sur
+  78). Aucun scénario ne couvrait une année à trois semaines d'écart.
 
-Le gain et le creux montent ensemble : c'est l'exposition que le profil demandait et n'obtenait pas, pas un gain gratuit.
+**Avant et après, sur la période du test et dans les conditions de ce courtier** (émulateur : horloge européenne,
+cotations arrêtées le vendredi à 22h55, 2 000 de départ, lot minimum 0,1) :
 
-**L'horloge corrigée ne fait pas monter ce backtest-là, et je préfère le dire.** Rejoué dans l'émulateur sur la même
-période avec l'horloge de ce courtier, l'ancien robot (une heure de retard quatre semaines par an) fait +155 %, le
-robot à la bonne heure +128 %. Ces semaines décalées ont été chanceuses sur ces deux ans. Sur 2013-2026 c'est
-l'inverse : +791 % avec l'heure fausse, +1 013 % avec la bonne (10 000 de départ, profil Équilibré). Je corrige parce
-qu'un robot qui se trompe d'heure tient des positions à des heures que personne n'a testées, pas pour embellir un test.
+| Profil | Ancien robot | Ancien robot, mis à la bonne heure | Robot corrigé | Creux avant → après | Positions gardées au-delà de leur journée |
+|---|---:|---:|---:|---:|---:|
+| Prudent | +19,0 % | +16,4 % | +24,4 % | 2,8 % → 3,8 % | 39 → 0 |
+| Équilibré | +50,0 % | +46,8 % | +52,6 % | 6,8 % → 7,3 % | 40 → 0 |
+| Dynamique | +87,4 % | +78,7 % | +89,0 % | 11,2 % → 10,8 % | 40 → 0 |
+| Maximum | +135,0 % | +114,9 % | +130,2 % | 14,2 % → 14,2 % | 40 → 0 |
 
-Écart entre l'émulateur et le vrai testeur, dans les mêmes conditions et avec l'ancien robot : +149,9 % et 420 trades
-(émulateur, à partir du 06/07/2022) contre +131,7 % et 402 trades (MetaTrader, à partir du 27/07/2022), même facteur de
-profit (1,48). Les cours et les spreads de MetaQuotes-Demo ne sont pas ceux de mes données.
+L'émulateur retrouve le vrai testeur avec l'ancien robot : +135,0 %, 409 trades, facteur de profit 1,46, creux 14,2 %,
+34 positions du vendredi gardées le week-end, contre +131,7 %, 402 trades, 1,48, 13,8 % et 34 positions dans
+MetaTrader. Les cours et les spreads de MetaQuotes-Demo ne sont pas ceux de mes données.
 
-Vérification du robot corrigé : 27 tests unitaires, 37 scénarios sur 37, mêmes trades que le moteur de recherche sur
-2013-2026 (2 926 trades identiques, 99,29 %), compilation par le vrai MetaEditor sans erreur ni avertissement
-([rapport](../../tools/verify/last_report_opr.md)).
+**Ces corrections ne font pas bondir ce backtest-là, et je préfère le dire.**
+
+- **L'horloge fausse a eu de la chance sur ces deux ans** (deuxième colonne : l'ancien robot avec la bonne règle
+  d'heure d'été saisie à la main). La corriger coûte 3 à 20 points ici. Sur 2013-2026 c'est l'inverse : 10 000
+  deviennent 89 088 avec l'heure fausse et 111 481 avec la bonne (profil Équilibré, même horloge de courtier,
+  cotations jusqu'à la clôture). Je corrige parce qu'un robot qui se trompe d'heure tient des positions à des heures
+  que personne n'a testées, pas pour embellir un test.
+- **L'arrondi et le vendredi rapportent 6 à 15 points** (de la deuxième à la troisième colonne) : c'est l'exposition
+  que le profil demandait et n'obtenait pas. Le gain et le creux montent ensemble, ce n'est pas un gain gratuit.
+- Contrôle croisé au profil Maximum : le robot corrigé avec la correction de l'horloge désactivée fait +144,7 %,
+  contre +135,0 % pour l'ancien dans les mêmes conditions.
+
+**Les positions gardées le week-end étaient un pari que personne n'avait choisi.** Sur 14 ans dans les conditions de
+ce courtier, l'ancien robot affiche plus que le robot corrigé (10 000 → 117 628 contre 107 324). L'écart vient des 249
+positions qu'il gardait au-delà de leur journée, dont 204 du vendredi au lundi :
+
+- 138 gagnantes sur 249 (55 %). Effet moyen : +0,08 % de la valeur de la position (achats -0,02 %, ventes +0,18 %),
+  avant les frais de financement de trois nuits, que l'émulateur ne compte pas.
+- **Un seul week-end fait 42 % de leur gain total** : du 4 au 7 avril 2025, une vente gardée pendant le krach.
+- La pire (un achat gardé le 13 mars 2020) coûte 2,5 % de la valeur de la position. Le stop ne protège pas d'une
+  ouverture en écart le lundi.
+- Dans le vrai test, les 34 positions du week-end ont coûté 88 EUR au total. Dans l'émulateur, les 40 positions
+  gardées sur la même période coûtent 58.
+
+Sur un courtier dont le serveur suit la règle américaine et cote jusqu'à la clôture (le cas de tous les tests du
+guide), rien ne change : 2 948 trades identiques sur 2013-2026, seule la taille diffère (10 000 → 111 343 avant,
+111 481 après). Sur un serveur à heure d'été européenne, le robot corrigé trouve la règle seul et prend exactement ces
+2 948 trades.
+
+**Les correctifs ont été relus par huit agents chargés de les prendre en défaut.** Quatre relecteurs (taille des
+positions, arrêt du courtier, horloge, régressions), puis quatre vérificateurs qui ont rejoué chaque constat pour
+essayer de le réfuter. Aucun défaut dans la stratégie ni dans le calcul de la taille. **Neuf défauts dans mes
+correctifs**, un sérieux et huit mineurs, plus des phrases du guide devenues fausses.
+
+| Défaut trouvé | Ce qui pouvait arriver | Ce qui a été fait | Contrôle |
+|---|---|---|---|
+| **Sérieux.** Une règle d'heure d'été juste remplacée par une fausse | Serveur sans heure d'été, bien réglé. Une seule séance aux cotations incomplètes (17 octobre 2013) suffisait : règle américaine adoptée le 29 octobre, puis l'européenne, et retour à la bonne le 2 avril 2014. Cinq séances traitées une heure trop tard. | La preuve se fait séance par séance : 3 séances lisibles sur les 6 dernières doivent montrer l'ouverture à l'heure de l'autre règle, et une seule qui montre l'inverse arrête tout. Une séance aux cotations trouées ne compte pas. | Scénario 38 (octobre 2013) : il échoue sur l'ancien code, passe sur le nouveau. Les cas des relecteurs, rejoués : plus aucune règle adoptée à tort, mêmes trades que sans le contrôle. |
+| Seuil du contrôle calé sur des cotations tronquées | Mes données s'arrêtent 15 minutes après la clôture, un vrai CFD cote une heure de plus. Sur les 369 séances de mes données qui cotent jusqu'à 17h00 (New York), la correction ratait une fois sur six, au lieu d'une sur 75. | Seuil remesuré sur ces 369 séances. Une seconde mesure, qui ne dépend pas de ce que le courtier cote après la clôture, doit confirmer. | Scénario 38 (mars 2015) : règle corrigée dès la première cotation, mêmes trades que le bon réglage. Il échoue sur l'ancien code. |
+| Faux avertissement « Wall Street ouvre une heure plus tôt » | Quand le flux s'arrête une heure avant la clôture (2 au 5 novembre 2015), le robot conseillait de changer un réglage juste. | Le calme d'une heure sans cotation ne passe plus pour une ouverture : le début de séance doit le confirmer. | Scénario 38 (novembre 2015) : il échoue sur l'ancien code, passe sur le nouveau. |
+| Avertissement mensuel jamais réarmé | Après un changement de paramètres dans le mois, l'avertissement ne revenait pas : on pouvait croire le réglage enfin juste. | Remis à zéro à chaque initialisation : l'avertissement est redonné aussitôt. | Scénario 38 : sans la correction il échoue, avec elle il passe. |
+| Fuseau horaire de l'ordinateur faux d'une heure | Sur un compte, le robot « expliquait » cette erreur par l'heure d'été : 9 changements de règle en 18 mois, chacun avec le conseil de modifier un réglage juste. | Aucune règle n'est adoptée quand les séances où les règles sont d'accord montrent elles aussi une heure d'écart. Une alerte dit de vérifier le fuseau de l'ordinateur. | Scénario 38 : sur un an, dans les deux sens, 0 changement de règle et 12 alertes mensuelles. Il échoue sur l'ancien code. |
+| Règle apprise puis oubliée (réglage manuel) | À chaque relance du terminal, la règle devait être retrouvée dans l'historique. S'il est trop court : 3 séances une heure trop tard à chaque changement d'heure. | La règle adoptée est mémorisée par le terminal et reprise au lancement. | Scénario 37 : après un redémarrage, mêmes trades que le bon réglage. Il échoue sur l'ancien code. |
+| Indice non américain | Sur le DAX, le contrôle adoptait une règle fausse dès la première cotation. | Le cas rejoué ne se produit plus. Le guide demande de désactiver le contrôle sur un indice non américain, que le robot n'est pas fait pour trader. | Rejeu du cas : aucune règle adoptée, mêmes trades que sans le contrôle. |
+| Fermeture avancée à tort après un changement d'heure | C'est le quatrième défaut décrit plus haut. Deux relecteurs l'ont retrouvé de leur côté. | Le correctif décrit plus haut. | Scénario 36 (printemps 2020). Les 10 rejeux de protection du vérificateur, refaits sur le robot final : mêmes trades que son propre correctif dans les 5 cas d'horloge européenne, aucune position gardée au-delà de sa journée dans les 10. |
+| Entrée prise juste avant une fermeture avancée | Les jours où le courtier s'arrête tôt, la dernière décision pouvait tomber 1 à 5 minutes avant la fermeture : le spread payé pour rien, quelques fois par an. | Plus d'entrée à moins de 15 minutes de la fermeture. Le réglage « pas d'entrée dans les X dernières minutes » se compte depuis la fermeture avancée. | Scénario 36 : il échoue sur l'ancien code, passe sur le nouveau. |
+
+**Ce qui reste, et pourquoi je l'ai laissé.**
+
+- **Dix séances par an fermées 45 minutes trop tôt, sur un seul type de serveur** : celui qui n'a pas d'heure d'été
+  et dont les cotations s'arrêtent moins d'une heure après la clôture, pendant les deux semaines qui suivent le retour
+  à l'heure d'hiver américaine. Le vérificateur propose de se fier à une seule journée comparable pour diviser ce
+  délai par deux. Je garde le choix prudent : fermer trop tôt coûte peu, garder une position la nuit est le défaut
+  qu'on corrige. Ces jours-là, le journal du robot dit désormais que c'est une précaution et qu'elle cessera
+  d'elle-même ; un test fige ce comportement.
+- **La première correction de la règle a besoin de séances où les règles diffèrent.** Dans le testeur, MetaTrader
+  fournit l'historique depuis le début de l'année précédente : la règle est trouvée dès le premier jour. Sur un compte
+  en réglage manuel dont le terminal n'aurait que quelques semaines d'historique, elle attend la troisième séance du
+  changement d'heure suivant, puis elle est mémorisée. Forcer le terminal à télécharger huit mois d'historique peut
+  le bloquer jusqu'à 45 secondes par appel, et l'émulateur ne peut pas le vérifier : je l'écris dans le guide plutôt
+  que d'ajouter du code non testé.
+- **Sur la période de votre test, un seul de ces défauts jouait** : la fermeture avancée à tort, sur deux trades
+  d'avril 2024 fermés à 22h10 au lieu de 22h55 (heure du serveur). Les 417 autres trades sont les mêmes avant et après
+  la relecture. Au profil Maximum : +125,3 % avant, +130,2 % après. Les tableaux de ce journal sont ceux du robot
+  final.
+
+Vérification du robot final : 27 tests unitaires, 38 scénarios sur 38 (204 contrôles), mêmes trades que le moteur de
+recherche sur 2013-2026 (2 926 trades identiques, 99,29 %), compilation par le vrai MetaEditor sans erreur ni
+avertissement ([rapport](../../tools/verify/last_report_opr.md)).
 
 ## 3. Tour 1 : neuf familles d'idées, 525 fiches
 

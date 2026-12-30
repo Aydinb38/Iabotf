@@ -1,4 +1,4 @@
-# IABot OPR v1.0 : robot de trading autonome sur le Nasdaq 100 (MetaTrader 5)
+# IABot OPR v1.1 : robot de trading autonome sur le Nasdaq 100 (MetaTrader 5)
 
 Expert Advisor **entièrement automatique** qui trade l'**OPR** (« Opening Range » : le range d'ouverture de Wall Street,
 15h30 à Paris) sur le **Nasdaq 100** (US100, USTEC ou NAS100 selon le courtier). Un seul graphique, rien d'autre à
@@ -13,8 +13,10 @@ configurer. Une fois lancé, il fait tout seul :
 - il **laisse courir les gains** et sort quand le prix revient dans la zone ou repasse son prix moyen de séance ;
 - il **ajuste la taille à la volatilité du moment** : position plus petite quand le marché est nerveux ;
 - il pose **un stop de protection chez le courtier** sur chaque position ;
-- il **ferme tout avant la clôture** : aucune position gardée la nuit, donc aucun frais de financement ;
-- il connaît le **calendrier de Wall Street** (jours fériés, demi-séances, heure d'été) et l'heure de votre courtier ;
+- il **ferme tout avant la clôture** : aucune position gardée la nuit ni le week-end, donc aucun frais de financement,
+  même chez un courtier qui arrête l'indice plus tôt le vendredi ;
+- il connaît le **calendrier de Wall Street** (jours fériés, demi-séances, heure d'été) et retrouve seul l'heure de
+  votre courtier, règle d'heure d'été comprise ;
 - il affiche le **gain du mois en cours et du mois précédent**, et le **coût réel de ses exécutions** ;
 - il protège le capital : perte journalière max, coupe-circuit, filtre de spread.
 
@@ -37,6 +39,59 @@ configurer. Une fois lancé, il fait tout seul :
   maximal de 16 %.
 - Commencez **sur un compte démo**, pendant plusieurs mois, et comparez la ligne « Coût constaté » du panneau aux
   hypothèses des tests (§7).
+
+## Version 1.1 : ce que votre backtest MetaTrader a changé
+
+Votre test dans le vrai MetaTrader (USTEC, MetaQuotes-Demo, du 27/07/2022 au 28/06/2024, 2 000 €, profil Maximum :
++131,7 %, 402 trades, creux 13,8 %) a révélé trois défauts que mes simulations ne pouvaient pas voir, parce qu'ils
+dépendent du courtier. Ils sont corrigés.
+
+| Défaut | Ce qui se passait | Correction |
+|---|---|---|
+| Le vendredi, ce courtier arrête l'indice avant l'heure où le robot ferme tout | 34 positions sont restées ouvertes tout le week-end, avec leur seul stop. | Le robot lit les horaires du courtier et ses cotations des dernières semaines, et ferme 5 minutes avant lui. |
+| Heure d'été du serveur | Ce serveur suit la règle européenne, le réglage par défaut était la règle américaine. Environ 4 semaines par an, tout était décalé d'une heure. | Le robot contrôle la règle dans les cotations et la corrige seul (§11). |
+| Taille arrondie à la baisse | Sur un petit compte, le robot prenait moins de risque que le profil choisi. | Arrondi au lot le plus proche, sans jamais dépasser le plafond du profil. |
+
+Ces trois corrections ont ensuite été relues par des relecteurs indépendants chargés de les prendre en défaut (§13).
+Ils y ont trouvé neuf défauts, tous dans mes corrections et aucun dans la stratégie. Le plus sérieux : sur des
+cotations incomplètes, le contrôle de l'heure d'été pouvait remplacer une règle juste par une fausse. Huit sont
+corrigés et ont leur test automatique ; le neuvième ne concerne qu'un indice non américain (§14).
+
+**Avant et après, sur la période de votre test et dans les conditions de votre courtier** (émulateur, 2 000 €, lot
+minimum 0,1) :
+
+| Profil | Ancien robot | Ancien robot, mis à la bonne heure | Robot corrigé | Creux max avant → après | Positions gardées la nuit ou le week-end |
+|---|---:|---:|---:|---:|---:|
+| Prudent | +19,0 % | +16,4 % | **+24,4 %** | 2,8 % → 3,8 % | 39 → 0 |
+| Équilibré | +50,0 % | +46,8 % | **+52,6 %** | 6,8 % → 7,3 % | 40 → 0 |
+| Dynamique | +87,4 % | +78,7 % | **+89,0 %** | 11,2 % → 10,8 % | 40 → 0 |
+| Maximum | +135,0 % | +114,9 % | **+130,2 %** | 14,2 % → 14,2 % | 40 → 0 |
+
+L'émulateur retrouve votre test avec l'ancien robot : +135,0 % et 409 trades, contre +131,7 % et 402 trades dans
+MetaTrader, avec 34 positions du vendredi gardées le week-end dans les deux cas.
+
+**Ces corrections ne font pas bondir ce backtest-là.** Je préfère le dire plutôt que de l'embellir :
+
+- **L'horloge fausse a eu de la chance sur ces deux ans** (deuxième colonne) : à la bonne heure, l'ancien robot y
+  aurait fait moins. Sur 14 ans c'est l'inverse : 10 000 $ deviennent 89 088 $ avec l'heure fausse et 111 481 $
+  avec la bonne.
+- **La taille juste rapporte 6 à 15 points selon le profil** (de la deuxième à la troisième colonne). Le gain et le
+  creux montent ensemble : c'est le risque que vous aviez choisi, enfin pris en entier.
+- **Les positions du week-end étaient un pari que personne n'avait choisi.** Sur votre test, elles ont coûté 88 €. Sur
+  14 ans de simulation, 55 % sont gagnantes, mais un seul week-end (le krach du 4 au 7 avril 2025) fait 42 % de leur
+  gain, et la pire coûte 2,5 % de la valeur de la position sans que le stop puisse rien y faire.
+
+**La stratégie ne change pas.** J'ai cherché à l'améliorer avec une boucle de 618 essais, chacun jugé par les mêmes
+contrôles automatiques puis attaqué par un relecteur indépendant
+([journal](results/opr/boucle_amelioration.md)). Une seule idée a tout passé sur 2013-2023. Testée une seule fois sur
+2024-2026, comme annoncé d'avance, elle y fait moins bien que la version actuelle (+12,9 % par an contre +17,0 %) :
+elle est refusée. Je n'ai pas trouvé de moyen honnête de gagner plus sans risquer plus.
+
+**Ce qui fait vraiment gagner plus**, par ordre d'effet :
+
+1. le **profil de risque** (§6) : le gain et la perte montent dans la même proportion ;
+2. les **frais du courtier** (§7) : un spread de 1 pb au lieu de 0,5 coûte 2 à 3 points de rendement par an ;
+3. la **vitesse d'exécution** (§7) : une minute de retard coûte un tiers du résultat du test final.
 
 ## 1. La réponse en bref
 
@@ -143,12 +198,14 @@ le robot la suit.
 4. **Sortie suiveuse**, vérifiée aux mêmes moments : la position est fermée quand le prix revient dans la zone ou
    repasse du mauvais côté de son prix moyen de séance. Le robot peut reprendre position plus tard dans la journée, dans
    un sens ou dans l'autre.
-5. **Fin de séance.** Tout est fermé à 15h55 New York (21h55 à Paris ; 12h55 New York les jours de demi-séance).
+5. **Fin de séance.** Tout est fermé à 15h55 New York (21h55 à Paris ; 12h55 New York les jours de demi-séance), ou
+   5 minutes avant l'arrêt du courtier les jours où il s'arrête plus tôt (§10).
 6. **Taille de la position.** Valeur de la position = capital × (volatilité visée ÷ volatilité journalière de l'indice),
    plafonnée par le profil. En profil Équilibré : 2 % visés, plafond à 4 fois le capital, soit 2,1 fois en moyenne.
 7. **Stop de protection** chez le courtier, à une distance égale à la volatilité journalière de l'indice (environ 1 %
    du prix). Il sert de filet de sécurité : il n'est touché que sur 1 % des trades. Un trade stoppé coûte environ la
-   volatilité visée (2 % du capital en profil Équilibré).
+   volatilité visée (2 % du capital en profil Équilibré), et jusqu'à un tiers de plus sur un petit compte, où la
+   taille est arrondie au lot le plus proche (§11).
 
 Ce que cela donne en pratique (2013-2026, profil Équilibré) :
 
@@ -243,10 +300,10 @@ de données n'a aucune cotation de fin février à fin mai 2013.
 
 | Test (profil Équilibré) | Trades | Profit factor | Résultat | Creux max |
 |---|---:|---:|---:|---:|
-| **2024-2026, frais d'aujourd'hui** | **634** | **1,27** | **+58,5 %** | **17,2 %** |
-| 2024-2026, spreads réellement enregistrés | 634 | 1,26 | +56,6 % | 17,4 % |
-| 2013-2026, frais d'aujourd'hui | 2 948 | 1,31 | 10 000 $ → 111 343 $ | 18,8 % |
-| 2013-2026, spreads réellement enregistrés | 2 746 | 1,27 | 10 000 $ → 69 022 $ | 21,6 % |
+| **2024-2026, frais d'aujourd'hui** | **634** | **1,26** | **+58,8 %** | **17,2 %** |
+| 2024-2026, spreads réellement enregistrés | 634 | 1,26 | +57,1 % | 17,5 % |
+| 2013-2026, frais d'aujourd'hui | 2 948 | 1,31 | 10 000 $ → 111 481 $ | 18,8 % |
+| 2013-2026, spreads réellement enregistrés | 2 746 | 1,27 | 10 000 $ → 69 205 $ | 21,6 % |
 
 La dernière ligne est la plus sévère : elle applique à chaque année les frais de l'époque, bien plus lourds
 qu'aujourd'hui avant 2020 (§7), et le filtre de spread du robot y écarte une partie des trades de 2013-2014.
@@ -390,8 +447,12 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 | Perte journalière max (ferme et arrête jusqu'au lendemain) | 3 % | 6 % | 9 % | 12 % |
 | Coupe-circuit drawdown (arrête le robot) | 15 % | 30 % | 45 % | 60 % |
 
-- **Aucune position la nuit ni le week-end** : tout est fermé 5 minutes avant la clôture de Wall Street. Cette
-  fermeture a besoin du terminal allumé, connecté, et d'un courtier qui cote encore à cette heure-là. Si l'ordre ne peut
+- **Aucune position la nuit ni le week-end** : tout est fermé 5 minutes avant la clôture de Wall Street. Si le
+  courtier arrête l'indice plus tôt certains jours (souvent le vendredi), le robot le lit dans les horaires du symbole
+  et dans ses cotations des dernières semaines, ferme 5 minutes avant lui et l'écrit dans le journal ce jour-là. Ce
+  jour-là, il n'ouvre plus de position à moins d'un quart d'heure de cette fermeture, et le réglage « Pas d'entrée
+  dans les X dernières minutes » se compte depuis l'arrêt du courtier. Cette
+  fermeture a besoin du terminal allumé et connecté. Si l'ordre ne peut
   pas partir, le robot réessaie, ouvre une alerte après une minute, et ferme la position dès que c'est possible (au
   plus tard à l'ouverture de la séance suivante). Entre-temps, la position garde son stop chez le courtier.
 - **Stop refusé par le courtier** : la position est fermée immédiatement et le robot n'entre plus de la journée.
@@ -438,15 +499,34 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 
 > **Heure du serveur.** Le robot travaille à l'heure de New York et convertit tout seul.
 > - En compte réel ou démo, il mesure le décalage du serveur automatiquement.
-> - Il faut seulement lui indiquer la règle d'**heure d'été du serveur** (paramètre du même nom) :
->   - **Américaine** (défaut) : Wall Street ouvre à 16h30, heure du serveur, toute l'année. C'est le cas le plus
->     courant (IC Markets, Pepperstone, FTMO...).
+> - La règle d'**heure d'été du serveur** (paramètre du même nom) n'a plus besoin d'être juste : le robot la contrôle
+>   dans les cotations et la corrige seul, sur un compte comme dans le testeur (paramètre « Corriger cette règle
+>   d'après les cotations », actif par défaut).
+>   - **Américaine** (réglage de départ) : Wall Street ouvre à 16h30, heure du serveur, toute l'année (IC Markets,
+>     Pepperstone, FTMO...).
 >   - **Européenne** : Wall Street ouvre à 16h30, sauf 2 à 3 semaines en mars et une semaine fin octobre où elle
->     ouvre à 15h30 (Admirals par exemple).
+>     ouvre à 15h30 (MetaQuotes-Demo, Admirals...).
 >   - **Aucune** : serveur à décalage fixe toute l'année.
->   - Si la règle choisie n'est pas celle du courtier, le robot (en détection automatique, le réglage par défaut)
->     ouvre une alerte « le décalage GMT d'hiver du serveur a changé » au changement d'heure suivant (mars, fin
->     octobre ou début novembre), même si le terminal était éteint ce week-end-là : corrigez alors ce réglage.
+>   - Comment il fait : l'ouverture de Wall Street est l'heure où l'activité bondit. Le robot remonte les dernières
+>     séances où deux règles placent cette ouverture à une heure d'écart. Il change de règle quand 3 de ces séances,
+>     parmi les 6 dernières lisibles, montrent l'ouverture à l'heure de l'autre règle. Une seule séance qui la montre
+>     à l'heure de la règle en vigueur suffit à ne rien changer, et une séance aux cotations incomplètes ne compte
+>     pas.
+>   - Il ne change pas de règle quand c'est le décalage lui-même qui est faux. Si les séances que les deux règles
+>     placent à la même heure montrent elles aussi l'ouverture une heure plus tôt ou plus tard, aucune règle d'heure
+>     d'été ne l'explique : c'est le décalage GMT qui est mal réglé (testeur, réglage manuel) ou le fuseau horaire
+>     de l'ordinateur qui est faux (compte). Le robot garde sa règle et vous prévient (« ATTENTION - d'après les
+>     cotations [...] », voir plus bas).
+>   - Limite : il lui faut des séances où les règles diffèrent (2 à 3 semaines en mars, une fin octobre ou début
+>     novembre). Si l'historique M5 du terminal ne remonte pas jusqu'à la dernière de ces périodes, la correction
+>     attend la troisième séance de la période suivante. Sur un compte, la règle adoptée est ensuite mémorisée par
+>     le terminal et reprise à chaque lancement. En réglage manuel, le journal le rappelle : « règle [...] reprise ».
+>   - Quand il change de règle, il l'écrit dans le journal : « heure d'été du serveur - [...] les cotations montrent
+>     l'ouverture à l'heure de la règle européenne [...] : elle est adoptée ». Reportez alors cette règle dans le
+>     paramètre, la ligne ne reviendra plus.
+>   - Si vous désactivez cette correction, une règle mal choisie ne se voit plus qu'à l'alerte « le décalage GMT
+>     d'hiver du serveur a changé », au changement d'heure suivant (mars, fin octobre ou début novembre), même si le
+>     terminal était éteint ce week-end-là : corrigez alors ce réglage.
 >   - La même alerte s'ouvre une fois quand l'heure ou le fuseau horaire de l'ordinateur a été modifié depuis la
 >     dernière mesure. Dans ce cas, ne touchez pas à la règle d'heure d'été : refaites la vérification ci-dessous avec
 >     la ligne que le robot réécrit alors dans le journal, même si vous venez de corriger l'heure (une heure réglée à
@@ -467,20 +547,27 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 >   - Si ce n'est pas le cas (les deux heures diffèrent sur un ordinateur à l'heure française, ou l'horloge de
 >     Windows n'affiche pas l'heure annoncée), le fuseau horaire de l'ordinateur est faux : corrigez le **fuseau
 >     horaire** dans Windows (pas seulement l'heure), puis relancez le robot. C'est le seul point que le robot ne
->     peut pas contrôler seul. Au lancement suivant, il ouvre une fois l'alerte « le décalage GMT d'hiver du serveur
+>     peut pas corriger seul. Au lancement suivant, il ouvre une fois l'alerte « le décalage GMT d'hiver du serveur
 >     a changé » : c'est la trace de votre correction. Refaites alors une dernière fois la vérification avec la
 >     nouvelle ligne.
+>   - Si vous oubliez ce contrôle, le robot finit par voir l'erreur dans les cotations : au bout de trois séances,
+>     puis une fois par mois, il ouvre l'alerte « ATTENTION - d'après les cotations des 3 dernières séances, Wall
+>     Street ouvre une heure plus tôt [ou plus tard] que l'heure calculée par le robot [...] Vérifiez l'heure et le
+>     fuseau horaire de l'ordinateur ». Tant que le fuseau n'est pas corrigé, il continue de trader à l'heure qu'il
+>     calcule, fausse d'une heure : ne laissez pas cette alerte sans suite.
 >   - Réglage manuel (paramètre « Détecter le décalage GMT du serveur » sur `false`, que le robot conseille quand il
 >     ne parvient pas à confirmer l'heure du serveur) : saisissez dans « Décalage GMT du serveur en hiver » le
 >     décalage du serveur **en hiver**, même si vous faites le réglage en été (2 pour un serveur à GMT+2 l'hiver et
 >     GMT+3 l'été). Le robot ne se sert alors plus de l'horloge de l'ordinateur pour situer les séances, et le
 >     contrôle change : « quand il est 15h30 à Paris, l'heure du serveur (celle de la fenêtre Observation du marché
 >     de MetaTrader) doit être 16h30 ». Si cette fenêtre indique une autre heure à ce moment-là, corrigez ce
->     décalage ou la règle d'heure d'été, pas Windows. En réglage manuel, le robot ne mesure plus l'heure du serveur :
->     aucune des alertes ci-dessus ne peut signaler un décalage ou une règle d'heure d'été mal choisis. À la place, il
->     réécrit cette ligne, avec une alerte, à chaque changement d'heure (mars, fin octobre, début novembre), même si
->     le terminal a été relancé entre-temps : **refaites le contrôle à chaque fois**, c'est le seul moyen de voir un
->     réglage faux.
+>     décalage, pas Windows. En réglage manuel, le robot ne mesure plus l'heure du serveur : aucune des alertes
+>     ci-dessus ne peut signaler un décalage mal choisi. Il lui reste les cotations : la règle d'heure d'été est
+>     corrigée comme ci-dessus, et si les 3 dernières séances lisibles montrent l'ouverture une heure avant ou après
+>     celle qu'il calcule, il ouvre une alerte (« ATTENTION - d'après les cotations [...] »), une fois par mois. Il
+>     réécrit aussi la ligne de contrôle, avec une alerte, à chaque changement d'heure (mars, fin octobre, début
+>     novembre), même si le terminal a été relancé entre-temps : **refaites le contrôle à chaque fois**, c'est le
+>     moyen le plus sûr de voir un réglage faux.
 > - L'ordinateur doit être à l'heure (synchronisation automatique de Windows). Quelques minutes d'écart sont sans
 >   effet. Au-delà de 20 minutes, le robot n'ouvre plus de position et ouvre une alerte « heure du serveur non
 >   confirmée ».
@@ -495,21 +582,31 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
   en attendant, le panneau affiche « Niveaux du jour : en préparation ».
 - **Testeur MT5** : symbole du Nasdaq, M5, « Chaque tick basé sur des ticks réels » (ou « OHLC sur M1 »). Le mode
   « Prix d'ouverture uniquement » ne convient pas : le robot lit les bougies d'une minute, il l'écrit dans le journal
-  et ne prend aucun trade. Dans le testeur, la détection automatique de l'heure n'existe pas : réglez « Décalage GMT
-  du serveur en hiver » (2 chez la plupart des courtiers) et la règle d'heure d'été. Le journal rappelle au début du
-  test l'horloge utilisée.
-- **Capital conseillé** : il dépend du lot minimum du courtier, parce que le robot arrondit sa taille à la baisse.
+  et ne prend aucun trade. Dans le testeur, le décalage du serveur ne peut pas être mesuré : réglez « Décalage GMT
+  du serveur en hiver » (2 chez la plupart des courtiers, dont MetaQuotes-Demo). La règle d'heure d'été, elle, est
+  corrigée d'après les cotations dès le premier jour du test. Le journal rappelle au début du test l'horloge
+  utilisée, et signale (« ATTENTION - d'après les cotations [...] ») un décalage qui placerait Wall Street une heure
+  trop tôt ou trop tard : corrigez alors ce décalage, le robot ne touche pas à la règle d'heure d'été dans ce cas.
+- **Capital conseillé** : il dépend du lot minimum du courtier et du profil. Le robot arrondit sa taille au lot le
+  plus proche, sans jamais dépasser le plafond du profil. Sur un petit compte, un trade peut donc se trouver au-dessus
+  de l'exposition visée ce jour-là comme en dessous, d'un tiers au plus avec les capitaux conseillés : un stop touché
+  coûte alors jusqu'à 2,7 % du capital en profil Équilibré, au lieu de 2 %. En moyenne, l'exposition est celle du
+  profil. Le journal donne l'exposition réelle et le risque au stop de chaque trade.
 
-  | Lot minimum du courtier | Capital conseillé | Test 2024-2026 (profil Équilibré) |
-  |---|---:|---|
-  | 0,01 | 500 $ ou plus | +54 % avec 500 $, +57 % avec 2 000 $, +59 % avec 10 000 $ |
-  | 0,1 (le plus courant) | 5 000 $ ou plus | +54 % avec 5 000 $, mais +43 % avec 3 000 $ et +40 % avec 2 000 $ |
-  | 1 | 50 000 $ ou plus | +54 % avec 50 000 $, mais +43 % avec 25 000 $ |
+  | Lot minimum du courtier | Capital conseillé | En profil Prudent | Test 2024-2026 (profil Équilibré) |
+  |---|---:|---:|---|
+  | 0,01 | 200 $ ou plus | 500 $ ou plus | +57 % avec 200 $, +55 % avec 500 $, +59 % avec 2 000 $ et 10 000 $ |
+  | 0,1 (le plus courant) | 2 000 $ ou plus | 5 000 $ ou plus | +57 % avec 2 000 $, +60 % avec 3 000 $, +55 % avec 5 000 $ |
+  | 1 | 20 000 $ ou plus | 50 000 $ ou plus | +57 % avec 20 000 $, +68 % avec 25 000 $, +55 % avec 50 000 $ |
 
-  Ces montants valent pour un contrat de 1 $ par point d'indice, le plus courant. Règle générale : au moins 2 fois la
-  valeur du lot minimum (lot minimum × cours de l'indice × taille du contrat). Avec moins, le robot ne prend le lot
-  minimum que s'il ne dépasse ni le plafond du profil, ni 1,5 fois l'exposition visée ce jour-là. Sinon il ne trade
-  pas et écrit dans le journal le capital qu'il faudrait.
+  - Ces montants valent pour un contrat de 1 $ par point d'indice, le plus courant.
+  - Les écarts d'un capital à l'autre viennent de l'arrondi, pas d'un avantage : ils peuvent tomber dans l'autre
+    sens.
+  - Avec la version 1.0, qui arrondissait à la baisse, 2 000 $ et un lot minimum de 0,1 donnaient +40 % sur ce test.
+  - Avec moins que ces montants, le robot refuse des signaux. Il ne prend le lot minimum que s'il ne dépasse ni le
+    plafond du profil, ni 1,5 fois l'exposition visée ce jour-là. Sinon il ne trade pas et écrit dans le journal le
+    capital qu'il faudrait. Avec un lot minimum de 0,1 : 65 signaux refusés en 3 ans avec 1 500 $ en profil
+    Équilibré, 425 avec 2 000 $ en profil Prudent.
 - **Levier** : 1:20 (le maximum européen sur les grands indices) suffit pour les 4 profils.
 - **Compte** : CFD sur indice sans commission, spread de 1,5 point ou moins en séance américaine.
 
@@ -536,7 +633,7 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 | Nombre de séances apprises | 14 | Mémoire de la zone de bruit. |
 | Largeur de la zone | 1,0 | Multiple du mouvement moyen. |
 | Première décision / minutes entre deux décisions | 30 / 30 | 30 minutes après l'ouverture, puis toutes les 30 minutes. |
-| Tout fermer X minutes avant la clôture | 5 | Fermeture à 15h55 New York. |
+| Tout fermer X minutes avant la clôture | 5 | Fermeture à 15h55 New York, ou 5 minutes avant l'arrêt du courtier s'il s'arrête plus tôt ce jour-là (§10). |
 | Sortie suiveuse | la plus serrée des deux | Retour dans la zone ou derrière le prix moyen. |
 | Sens des trades | achats et ventes | Les deux sens gagnent sur les trois périodes. |
 | Trades max par jour | 0 (illimité) | |
@@ -546,7 +643,8 @@ main (§11), une alerte redemande aussi le contrôle de l'heure à chaque change
 | Réarmer après un arrêt drawdown | non | À mettre sur `true` une fois après un arrêt, puis à remettre sur `false` (§10). |
 | Spread max à l'entrée | 0,05 % du prix | Garde-fou contre un spread anormal. |
 | Détection du décalage GMT | oui | Compte réel et démo. Réglage manuel dans le testeur, ou sur un compte quand le robot ne parvient pas à confirmer l'heure (§11). |
-| Heure d'été du serveur | américaine | Voir §11. |
+| Heure d'été du serveur | américaine | Réglage de départ : le robot le corrige d'après les cotations (§11). |
+| Corriger cette règle d'après les cotations | oui | À laisser sur `true` sur un indice américain (le contrôle cherche l'ouverture de Wall Street dans les cotations). Sur `false`, le robot applique la règle ci-dessus sans la contrôler. |
 | Jours fermés supplémentaires | vide | Fermeture exceptionnelle de Wall Street (deuil national par exemple). Dates `AAAA.MM.JJ` séparées par `;`, une vingtaine au plus. Le robot écrit dans le journal celles qu'il a comprises. |
 | Numéro magique | 26111604 | Identifie les positions du robot. Un numéro différent pour chaque exemplaire du robot sur le même compte. À ne pas modifier pendant qu'une position est ouverte. |
 
@@ -564,11 +662,12 @@ fait mieux de façon régulière.
   2024-2026 existaient déjà (§2). Le choix de l'indice et des réglages n'a utilisé que 2013-2023.
 
 **Le robot lui-même.** Un émulateur MQL5 (`tools/mql5emu/`) compile et exécute le fichier `.mq5`, tick par tick, avec
-contrôles stricts. Les **35 scénarios automatiques** sont décrits dans
+contrôles stricts. Les **38 scénarios automatiques** sont décrits dans
 [`tools/verify/last_report_opr.md`](tools/verify/last_report_opr.md) :
 - horaires exacts, une position à la fois, stop sur chaque position, rien la nuit ;
 - calendrier de Wall Street 2013-2031 identique à celui du NYSE (jours fériés, demi-séances, heure d'été) ;
-- serveurs GMT+2, GMT+0, GMT+9 et heure d'été européenne : mêmes trades ;
+- serveur GMT+2 à heure d'été européenne, serveurs GMT+0 et GMT+9 sans heure d'été : mêmes trades, à la fermeture
+  avancée par prudence près sur les serveurs sans heure d'été (deux semaines en novembre, §14) ;
 - requotes, stop ignoré ou refusé par le courtier, stops level élevé, modes FOK / IOC / RETURN ;
 - compte netting, petits capitaux et lot minimum, 4 profils de risque ;
 - perte journalière, coupe-circuit, réarmement à usage unique, redémarrage en pleine position, spread anormal ;
@@ -578,6 +677,16 @@ contrôles stricts. Les **35 scénarios automatiques** sont décrits dans
 - dépôts et retraits : en pleine position, terminal éteint, pendant le week-end, visibles dans le solde avant
   l'historique ;
 - fermeture de fin de séance empêchée (Algo Trading coupé, cotations interrompues) ;
+- courtier qui arrête l'indice avant la clôture de Wall Street, que ce soit écrit dans ses horaires ou seulement
+  visible dans ses cotations : aucune position gardée la nuit ou le week-end, et aucune fermeture avancée à tort
+  après un changement d'heure ;
+- règle d'heure d'été du serveur fausse au départ : corrigée d'après les cotations, exactement les trades du bon
+  réglage, dans le testeur comme sur un compte, et reprise après un redémarrage en réglage manuel ;
+- règle d'heure d'été juste au départ : jamais remplacée, même sur des cotations incomplètes, un flux arrêté avant la
+  clôture ou un courtier qui cote après la clôture ;
+- décalage GMT faux d'une heure (réglage du testeur, fuseau horaire de l'ordinateur sur un compte) : aucune règle
+  d'heure d'été adoptée à sa place, alerte chaque mois ;
+- entrées trop proches d'une fermeture avancée, taille arrondie au lot le plus proche sur un petit compte ;
 - pannes d'horloge : heure du terminal fausse à la connexion, ordinateur en avance ou en retard, redémarrage en
   pleine position avec une horloge fausse, règle d'heure d'été mal réglée, VPS sur un autre fuseau, décalage GMT
   réglé à la main (contrôle de l'heure redemandé à chaque changement d'heure, même si le terminal était éteint) ;
@@ -594,6 +703,14 @@ lignes modifiées n'a trouvé aucun défaut. Chaque défaut du robot retenu a d'
 corrigé, puis revérifié, et il a désormais son scénario automatique. Ces corrections portent sur les pannes et les
 cas limites, pas sur la stratégie : sur les 8 séries de référence (dont 2013-2026 et 2024-2026 dans les 4 profils),
 le robot prend **exactement les mêmes trades** avant et après.
+
+**Relecture des corrections de la version 1.1.** Les trois corrections issues de votre backtest ont été relues à leur
+tour par quatre relecteurs (taille des positions, arrêt du courtier, horloge, régressions) et quatre
+contre-vérificateurs, qui ont rejoué chaque constat pour tenter de le réfuter. Aucun défaut dans la stratégie ni dans
+le calcul de la taille ; neuf dans mes corrections, dont un sérieux : sur des cotations incomplètes, le contrôle de
+l'heure d'été pouvait remplacer une règle juste par une fausse. Huit sont corrigés et couverts par les scénarios 36 à
+38, qui échouent sur l'ancien code et passent sur le nouveau ; le neuvième ne concerne qu'un indice non américain
+(§14). Le détail, défaut par défaut, est dans le [journal de la boucle](results/opr/boucle_amelioration.md) (§2).
 
 **Compilation réelle.** Le fichier `.mq5` est compilé par le **vrai MetaEditor** de MetaTrader 5 (build 6416, lancé
 sous Wine) : **0 erreur, 0 avertissement**
@@ -615,10 +732,11 @@ négatif (une erreur glissée exprès dans le fichier) est bien refusé par le m
 
 ```bash
 tools/data/fetch_indices.sh US100 US500 US30   # télécharge et prépare les données M1 (Dukascopy, 2012 -> aujourd'hui)
-tools/verify/verify_opr.sh                     # compile le robot + tests + 35 scénarios + fidélité
+tools/verify/verify_opr.sh                     # compile le robot + tests + 38 scénarios + fidélité
 tools/verify/metaeditor_compile.sh             # compile le robot avec le vrai MetaEditor (Wine + MetaTrader 5 installés)
 python3 tools/research/opr_dyn_report.py --holdout --indices --out results/opr/US100_rapport.md --csv results/opr
 python3 tools/research/opr_classic_report.py --out results/opr/opr_classique.md
+python3 tools/research/oprloop.py              # banc d'essai de la boucle d'amélioration (2013-2023 seulement)
 build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to 2026-12-31 --deposit 10000 --leverage 20
 ```
 
@@ -640,13 +758,26 @@ build/opr/emu --data data/m1/US100_NOW.csv --symbol US100 --from 2024-01-01 --to
   recherche en M1. Quand les premières minutes d'une séance manquent dans les données, l'un garde la séance et l'autre
   l'écarte : moins de 1 % des trades diffèrent.
 - **Heure de l'ordinateur.** Le robot mesure l'heure du serveur en la comparant à l'heure GMT de l'ordinateur. Un
-  fuseau horaire Windows mal réglé (heure affichée juste, mais fuseau faux) le tromperait d'une heure entière sans
-  qu'il puisse le détecter : faites la vérification du §11 à l'installation et après tout changement de VPS.
-- **Jamais exécuté dans un vrai MetaTrader.** Le fichier est compilé par le vrai MetaEditor (0 erreur,
-  0 avertissement), mais toutes les exécutions ont eu lieu dans l'émulateur, pas dans le terminal lui-même : le
-  comportement d'un vrai serveur netting et l'ordre d'arrivée des informations du compte à la connexion restent à
-  constater. C'est une raison de plus de commencer par un compte démo, de préférence en mode hedging (le plus
-  courant chez les courtiers de CFD).
+  fuseau horaire Windows mal réglé (heure affichée juste, mais fuseau faux) le trompe d'une heure entière. Il le voit
+  dans les cotations au bout de trois séances et ouvre une alerte, mais il ne se corrige pas seul et trade entre-temps
+  à la mauvaise heure : faites la vérification du §11 à l'installation et après tout changement de VPS.
+- **Heure d'été du serveur.** La correction automatique a besoin de séances où les règles diffèrent : sans historique
+  de ces semaines-là, elle attend la troisième séance de la période d'écart suivante (§11). Elle cherche l'ouverture
+  de Wall Street dans les cotations : sur un indice non américain, que le robot n'est pas fait pour trader,
+  désactivez-la.
+- **Un seul test dans un vrai MetaTrader, sur la version 1.0.** Votre backtest a montré que l'émulateur prend les
+  mêmes décisions que le vrai testeur, aux prix du courtier près, et il a révélé les trois défauts corrigés depuis.
+  La version 1.1 est compilée par le vrai MetaEditor (0 erreur, 0 avertissement) mais n'a tourné que dans
+  l'émulateur : relancez le même test. Le journal doit annoncer dès le premier jour la règle d'heure d'été adoptée,
+  et plus aucune position ne doit rester ouverte le week-end. Sur un compte, le comportement d'un vrai serveur
+  netting et l'ordre d'arrivée des informations à la connexion restent à constater : commencez par un compte démo,
+  de préférence en mode hedging (le plus courant chez les courtiers de CFD).
+- **Arrêt du courtier avant la clôture : deux angles morts.** Le robot apprend l'heure d'arrêt dans les horaires du
+  symbole et dans les cotations des 8 dernières semaines. Un arrêt nouveau, qui n'est écrit nulle part, n'est donc
+  reconnu qu'après s'être produit trois semaines, le même jour de la semaine. Et sur un serveur sans heure d'été
+  dont les cotations s'arrêtent moins d'une heure après la clôture, le robot ferme 45 minutes trop tôt pendant les
+  deux semaines qui suivent le retour à l'heure d'hiver américaine (novembre) : c'est le choix prudent, et le journal
+  l'annonce ces jours-là par une ligne « précaution ».
 - **Compte netting, cas rare.** Si le courtier accepte un ordre de clôture mais ne l'exécute que quelques secondes
   plus tard, et que le stop est touché dans l'intervalle, l'ordre tardif peut ouvrir une position inverse. Le robot
   lui pose aussitôt un stop et la gère comme une position normale (stop, sortie suiveuse, fermeture en fin de
@@ -670,11 +801,15 @@ results/opr/US100_rapport.md            ← tous les résultats de l'OPR dynamiq
 results/opr/US100_capital.png           ← courbe de capital et rendements mensuels
 results/opr/US100_trades.csv, _jours.csv← liste des trades et rendement de chaque jour
 results/opr/opr_classique.md, a_map.csv ← résultats de l'OPR classique
+results/opr/boucle_amelioration.md      ← journal de la boucle d'amélioration (618 essais, décision)
+results/opr/boucle_registre.csv         ← registre de tous les essais
+results/opr/second_regard.md            ← le test unique du candidat sur 2024-2026
 tools/research/oprlib.py                ← moteur de recherche, OPR classique
 tools/research/oprdyn.py                ← moteur de recherche, OPR dynamique
 tools/research/opr_*.py, test_opr*.py   ← rapports, graphique et tests des moteurs
+tools/research/oprloop.py               ← banc d'essai de la boucle (portes automatiques)
 tools/research/audit/                   ← audits indépendants des moteurs
-tools/verify/run_opr_scenarios.py       ← les 35 scénarios du robot
+tools/verify/run_opr_scenarios.py       ← les 38 scénarios du robot
 tools/verify/opr_parity.py              ← fidélité robot / moteur de recherche
 tools/verify/metaeditor_compile.sh      ← compilation par le vrai MetaEditor (sous Wine)
 tools/data/fetch_indices.sh             ← téléchargement et préparation des données des indices

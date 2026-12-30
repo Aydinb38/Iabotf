@@ -2734,9 +2734,10 @@ int LastQuoteGap(const datetime ref, const int sessLen)
 // les 4 dernières journées cotées sont regardées de deux façons, à la même heure du serveur et à la même heure de
 // New York (un courtier règle ses horaires sur l'une ou sur l'autre), et la plus prudente est retenue. Dans chaque
 // série, la deuxième journée la plus tardive fait foi : ni une demi-séance ou une coupure isolée, ni une journée
-// exceptionnellement longue ne comptent.
-int QuotesStopBeforeClose(const datetime closeServer)
+// exceptionnellement longue ne comptent. comparable = false quand c'est cette lecture prudente qui a servi.
+int QuotesStopBeforeClose(const datetime closeServer, bool &comparable)
   {
+   comparable = true;
    int sessLen = (g_closeMin - NY_OPEN_MIN) * 60;
    int bestSame = -1;                  // plus petit écart, puis le deuxième
    int nextSame = -1;
@@ -2762,6 +2763,7 @@ int QuotesStopBeforeClose(const datetime closeServer)
      }
    if(nSame >= 3)
       return nextSame;
+   comparable = false;                 // lecture prudente : moins de 3 semaines ont l'écart d'aujourd'hui avec New York
    if(nSrv < 3 || nNY < 3)
       return -1;
    return MathMax(nextSrv, nextNY);
@@ -2792,7 +2794,9 @@ void ApplyBrokerClose()
                 FmtMinute(SecondOfDay(e) / 60) + " heure serveur ce jour de la semaine (horaires du symbole)";
         }
      }
-   int gap = QuotesStopBeforeClose(closeServer);
+   bool comparable = true;
+   bool precaution = false;
+   int gap = QuotesStopBeforeClose(closeServer, comparable);
    if(gap > 0)
      {
       datetime e = closeServer - gap;
@@ -2800,6 +2804,7 @@ void ApplyBrokerClose()
       if(e - margin < limit)
         {
          limit = e - margin;
+         precaution = !comparable;
          what = "n'a plus coté " + _Symbol + " après " + FmtMinute(SecondOfDay(e) / 60) +
                 " heure serveur ce jour de la semaine, ces dernières semaines";
         }
@@ -2817,6 +2822,8 @@ void ApplyBrokerClose()
       g_nMarks = marks;
    PrintFormat("IABot: ce courtier %s, avant la clôture de Wall Street : aujourd'hui tout est fermé à %s heure de New York (%s heure serveur) au lieu de %s, pour ne garder aucune position la nuit ou le week-end",
                what, FmtMinute(MathMax(g_flatMin, 0)), FmtMinute(SecondOfDay(flatServer - cut * 60) / 60), FmtMinute(baseFlat));
+   if(precaution)
+      Print("IABot: précaution - Wall Street vient de changer d'heure à l'horloge du serveur et les semaines précédentes ne sont pas comparables. Si ce courtier cote en réalité jusqu'à la clôture, cette fermeture avancée cessera d'elle-même d'ici deux semaines.");
   }
 
 // nouveau jour de New York : calendrier et remise à zéro de la séance
