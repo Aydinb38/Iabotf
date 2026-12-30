@@ -78,8 +78,8 @@ idées : une même idée y figure avec ses réglages voisins et sur plusieurs in
 | Famille | Fiches | Passent les portes | Ce qui en sort | Avis du sceptique |
 |---|---:|---:|---|---|
 | Zone de bruit | 88 | 25 | Mesurer la zone depuis la clôture de la veille (14 séances, largeur x1,2 : +0,55 / +0,32). Tout le reste de la famille : rien de fiable. | Faible, « à la limite haute ». Détail au §6. |
-| Taille des positions | 41 | 14 | Ventes à 0,65 de la taille (+0,07 / +0,22) ; volatilité par moyenne exponentielle (+0,12 / +0,13). | Relecture non rendue à la date de la déclaration (voir §8). |
-| Sorties | 111 | 14 | Sortie des achats sur le prix moyen seul. La sortie « prix moyen seul, toutes les 15 minutes », que j'avais avancée avant la boucle, passe les portes mais l'explorateur la démonte : elle ne tient plus quand la grille des entrées est décalée de 10 ou 20 minutes. | Relecture non rendue à la date de la déclaration (voir §8). |
+| Taille des positions | 41 | 14 | Ventes à 0,65 de la taille (+0,07 / +0,22) ; volatilité par moyenne exponentielle (+0,12 / +0,13) ; taille selon la volatilité déjà vue dans la séance (+0,06 / +0,28). | Rendu après la déclaration (§8). Ventes réduites : faible. Volatilité de séance : faible. Moyenne exponentielle : **confirmée**, mais « attendre +0,03 à +0,06, pas +0,12 ». |
+| Sorties | 111 | 14 | Sortie des achats sur le prix moyen seul (+0,12 / +0,25 avec des contrôles toutes les 15 minutes). La sortie « prix moyen seul, toutes les 15 minutes », que j'avais avancée avant la boucle, passe les portes mais l'explorateur la démonte : elle ne tient plus quand la grille des entrées est décalée de 10 ou 20 minutes. | Rendu après la déclaration (§8). Faible : sur les 30 décalages possibles des heures de décision, le gain moyen tombe à +0,10 / +0,11, et 3e sur 96 combinaisons voisines essayées. |
 | Contexte du jour | 73 | 30 | Ne pas vendre le lendemain d'une séance finie en baisse hors de la zone (+0,08 / +0,59). | Faible : gain dans le bruit sur 2013-2019, tout vient de la période où la règle a été trouvée, et elle renonce aux ventes dans les baisses en cascade. « Ne pas l'intégrer telle quelle. » |
 | Volume et événements | 38 | 14 | Miser plus quand les 30 minutes d'avant l'entrée sont calmes (+0,07 / +0,42). Le volume lui-même n'apporte rien (filtre de volume : -0,38 / -0,41). | Faible : la moitié du gain vient de la seule année 2021 ; c'est un déplacement d'exposition, pas un avantage nouveau. |
 | Idées publiées | 35 | 9 | Ventes à demi-taille (+0,09 / +0,31). Les trois pistes tirées des articles ne donnent rien de fiable. | Faible : rien d'établi sur 2013-2019 ; surtout un penchant acheteur dans un indice qui montait ; perd quand les ventes portent l'année (2018 : -0,49). |
@@ -277,7 +277,27 @@ dans les deux cas.
 ### Relectures rendues après la déclaration
 
 Deux sceptiques (taille des positions, sorties) n'avaient pas rendu leur avis quand le second regard a été déclaré.
-Leurs idées n'étaient pas dans la configuration déclarée. Leur avis sera ajouté ici à réception.
+Leurs idées n'étaient pas dans la configuration déclarée.
+
+| Idée (contre la version 1) | Gain mesuré | Avis | Raison principale |
+|---|---:|---|---|
+| Volatilité du jour par moyenne exponentielle (demi-vie 8 séances) au lieu de l'écart-type sur 14 jours | +0,12 / +0,13 | **Confirmée** | Significative sur chaque période prise seule, résiste à la correction pour les 41 essais de sa famille, même exposition moyenne. Réserves : effet nul sur les trois autres indices ; « attendre +0,03 à +0,06, pas +0,12 ». |
+| Ventes à 0,65 de la taille | +0,07 / +0,22 | Faible | Non significative une fois comptés les essais ; rien sur 2013-2019 seul ; coûte quand les ventes paient (2018 : 36,0 % au lieu de 52,7 %). |
+| Taille selon la volatilité déjà vue dans la séance | +0,06 / +0,28 | Faible | Rien sur 2013-2019 ; le gain de 2020-2023 tient à 2021 ; en partie une réduction déguisée des ventes. |
+| Les trois ensemble | +0,19 / +0,63 | Confirmée à mise inchangée, pas comme moyen de gagner plus | L'ensemble réduit l'exposition d'un quart : il rapporte moins sur 2013-2019 (13,3 % contre 14,8 % par an) pour un creux plus faible. |
+| Sortie des achats sur le prix moyen seul, contrôles toutes les 15 minutes | +0,12 / +0,25 | Faible | Voir §3. |
+| La même, contrôles toutes les 30 minutes | +0,04 / +0,18 | Faible | Sur les 30 décalages horaires : +0,01 / +0,06. |
+
+**La moyenne exponentielle est donc la seule idée des 618 fiches qu'un sceptique confirme. Je ne l'ajoute pas au robot :**
+
+- son avis est arrivé après le second regard, et je me suis engagé au §7 à ne pas rouvrir 2024-2026. La nouvelle zone
+  vient de montrer ce que vaut un gain qui n'a pas passé cette épreuve ;
+- le gain attendu est petit : +0,03 à +0,06 de Sharpe, soit 3 à 5 % de rendement en plus à risque égal (17 % par an
+  deviendraient 17,5 à 18 %) ;
+- elle n'aide que sur le Nasdaq 100. Une meilleure mesure de la volatilité devrait aider partout.
+
+C'est la première idée à essayer sur un compte de démonstration, à côté du robot actuel. Je peux l'ajouter en option
+si vous voulez faire cet essai.
 
 ## 9. Limites
 
