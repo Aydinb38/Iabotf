@@ -1,0 +1,619 @@
+tour,famille,nom,base,indice,gain_D,gain_V,gain_D_spread_x3,gain_V_spread_x3,tirages_gagnants_pct,portes,verdict_banc
+1,indice et marchés,E01_conf500_bande,version 1,US100,-0.19,-0.04,-0.13,0.02,15.7,,REJETÉ
+1,indice et marchés,E02_conf500_moyenne,version 1,US100,-0.05,-0.13,-0.04,-0.14,5.7,,REJETÉ
+1,indice et marchés,E03_conf500_bande_et_moyenne,version 1,US100,-0.17,-0.06,-0.1,-0.0,16.7,,REJETÉ
+1,indice et marchés,E04_poids_1.5_0.5,version 1,US100,-0.31,0.1,-0.27,0.13,6.8,,REJETÉ
+1,indice et marchés,E05_largeur_2sur3,version 1,US100,-0.2,-0.03,-0.14,0.03,13.5,,REJETÉ
+1,indice et marchés,E06_largeur_3sur3,version 1,US100,-0.05,-0.59,0.05,-0.49,8.8,,REJETÉ
+1,indice et marchés,E07_meneur,version 1,US100,-0.14,-0.33,-0.07,-0.27,7.6,,REJETÉ
+1,indice et marchés,E08_suiveur,version 1,US100,-0.44,-0.62,-0.34,-0.54,1.8,,REJETÉ
+1,indice et marchés,E09a_sortie_OU_500_strict,version 1,US100,-0.14,-0.1,-0.4,-0.29,0.0,,REJETÉ
+1,indice et marchés,E09b_sortie_OU_500_revient,version 1,US100,-0.03,-0.02,-0.08,-0.05,0.0,,REJETÉ
+1,indice et marchés,E10_sortie_ET_500,version 1,US100,-0.01,0.14,0.01,0.16,74.6,P4,REJETÉ
+1,indice et marchés,E11_sortie_sur_500_seul,version 1,US100,-0.15,0.04,-0.4,-0.13,9.2,,REJETÉ
+1,indice et marchés,E12_veto_divergence,version 1,US100,-0.05,-0.13,-0.04,-0.14,5.7,,REJETÉ
+1,indice et marchés,E13_composite_3_indices,version 1,US100,-0.23,0.29,-0.24,0.32,42.6,P4,REJETÉ
+1,indice et marchés,E14_sortie_OU_500_strict_coherente,version 1,US100,-0.13,0.06,-0.09,0.1,31.9,P4,REJETÉ
+1,indice et marchés,E15_sortie_OU_500_revient_coherente,version 1,US100,0.11,-0.15,0.1,-0.16,59.4,,REJETÉ
+1,indice et marchés,E16_sortie_sur_500_seul_coherente,version 1,US100,-0.07,0.13,-0.02,0.19,49.2,P4,REJETÉ
+1,indice et marchés,E17_poids_meneur_1.5_0.5,version 1,US100,0.03,-0.23,0.07,-0.2,31.4,,REJETÉ
+1,indice et marchés,E18_poids_divergence_1.5,version 1,US100,0.01,0.01,0.02,0.03,85.0,P1P4,REJETÉ
+1,indice et marchés,E19_signal_500_traite_sur_100,version 1,US100,-0.27,0.11,-0.31,0.12,32.5,,REJETÉ
+1,indice et marchés,E20_sortie_ET_500_bande_seule,version 1,US100,0.02,0.06,0.06,0.09,67.5,P1P4,REJETÉ
+1,indice et marchés,E21_sortie_ET_500_demi_bande,version 1,US100,-0.01,0.05,0.02,0.09,56.7,P4,REJETÉ
+1,indice et marchés,E22_sortie_ET_500_moyenne_seule,version 1,US100,0.02,-0.0,0.08,0.05,56.0,P4,REJETÉ
+1,indice et marchés,E23_rotation_meneur_3_indices,version 1,US100,-0.65,-0.5,-0.89,-0.65,0.2,,REJETÉ
+1,indice et marchés,E24_conf_Dow_bande,version 1,US100,0.01,-0.57,0.11,-0.48,13.0,,REJETÉ
+1,indice et marchés,E25_conf500_demi_bande,version 1,US100,-0.27,0.04,-0.24,0.07,5.9,,REJETÉ
+1,indice et marchés,E26_poids_flux_30min_500,version 1,US100,-0.03,0.02,-0.02,0.03,60.7,P4,REJETÉ
+1,indice et marchés,E01_conf500_bande,version 1,US500,0.22,-0.09,0.42,0.01,73.9,P4,REJETÉ
+1,indice et marchés,E01_conf500_bande,version 1,US30,0.35,0.71,0.45,0.83,100.0,P1P2P3P4,CANDIDAT
+1,indice et marchés,E10_sortie_ET_500,version 1,US500,-0.07,-0.0,-0.0,0.02,26.2,P4,REJETÉ
+1,indice et marchés,E10_sortie_ET_500,version 1,US30,0.09,-0.04,0.14,-0.01,76.7,P4,REJETÉ
+1,indice et marchés,E18_poids_divergence_1.5,version 1,US500,-0.0,-0.08,0.0,-0.07,16.9,,REJETÉ
+1,indice et marchés,E18_poids_divergence_1.5,version 1,US30,-0.01,0.01,-0.0,0.01,50.9,P4,REJETÉ
+1,indice et marchés,E24_conf_Dow_bande,version 1,US500,0.22,-0.56,0.36,-0.43,25.0,,REJETÉ
+1,indice et marchés,E24_conf_Dow_bande,version 1,US30,0.56,0.68,0.71,0.85,99.9,P1P2P3P4,CANDIDAT
+1,indice et marchés,E27_portefeuille_US100_plus_US30_confirme,version 1,US100,-0.07,-0.21,-0.11,-0.21,14.6,,REJETÉ
+1,indice et marchés,E28_portefeuille_US100_plus_US500_confirme,version 1,US100,-0.19,-0.01,-0.33,-0.11,11.4,,REJETÉ
+1,entrées,entrée sans la condition du prix moyen,version 1,US100,-0.15,-0.03,-0.22,-0.04,4.9,,REJETÉ
+1,entrées,un seul trade par jour,version 1,US100,0.0,-0.65,0.08,-0.58,6.3,,REJETÉ
+1,entrées,deux trades par jour au plus,version 1,US100,-0.04,-0.25,-0.02,-0.23,5.4,,REJETÉ
+1,entrées,trois trades par jour au plus,version 1,US100,-0.0,-0.01,-0.0,-0.01,33.6,,REJETÉ
+1,entrées,dernière entrée à 15:00,version 1,US100,0.03,-0.19,0.05,-0.18,15.4,,REJETÉ
+1,entrées,dernière entrée à 14:30,version 1,US100,0.08,-0.42,0.11,-0.39,11.3,,REJETÉ
+1,entrées,dernière entrée à 14:00,version 1,US100,0.05,-0.42,0.1,-0.38,12.6,,REJETÉ
+1,entrées,dernière entrée à 13:30,version 1,US100,0.05,-0.63,0.11,-0.58,4.6,,REJETÉ
+1,entrées,achats seulement,version 1,US100,-0.08,0.27,-0.04,0.3,60.1,P4,REJETÉ
+1,entrées,"bande d'entrée 1,1 sigma",version 1,US100,0.2,-0.09,0.24,-0.06,91.1,P3P4,REJETÉ
+1,entrées,"bande d'entrée 1,2 sigma",version 1,US100,0.14,-0.13,0.21,-0.08,68.3,P4,REJETÉ
+1,entrées,"bande d'entrée 1,3 sigma",version 1,US100,0.05,-0.02,0.14,0.05,56.4,P4,REJETÉ
+1,entrées,"bande d'entrée 1,5 sigma",version 1,US100,-0.11,-0.15,0.02,-0.08,19.8,,REJETÉ
+1,entrées,confirmation par 2 clôtures M1,version 1,US100,0.15,0.02,0.17,0.03,98.2,P1P3P4,REJETÉ
+1,entrées,confirmation par 3 clôtures M1,version 1,US100,0.1,0.04,0.12,0.05,87.5,P1P4,REJETÉ
+1,entrées,confirmation par 5 clôtures M1,version 1,US100,-0.02,0.01,0.01,0.03,43.0,P4,REJETÉ
+1,entrées,confirmation par 10 clôtures M1,version 1,US100,0.03,0.15,0.08,0.18,70.7,P1P4,REJETÉ
+1,entrées,"distance au prix moyen >= 0,1 vol",version 1,US100,-0.02,-0.07,-0.01,-0.08,17.2,,REJETÉ
+1,entrées,"distance au prix moyen >= 0,2 vol",version 1,US100,-0.09,-0.29,-0.05,-0.28,4.0,,REJETÉ
+1,entrées,"distance au prix moyen >= 0,3 vol",version 1,US100,-0.08,-0.5,0.02,-0.45,4.1,,REJETÉ
+1,entrées,"pas de poursuite au-delà de 1,0 vol",version 1,US100,-0.26,-0.13,-0.23,-0.1,5.2,,REJETÉ
+1,entrées,"pas de poursuite au-delà de 1,5 vol",version 1,US100,-0.03,-0.08,-0.03,-0.08,24.7,,REJETÉ
+1,entrées,après une perte : plus d'entrée dans le même sens,version 1,US100,-0.07,-0.49,0.05,-0.46,4.5,,REJETÉ
+1,entrées,après une perte : même sens après 60 min,version 1,US100,0.01,0.04,0.04,0.05,63.2,P1P4,REJETÉ
+1,entrées,après une perte : même sens après 120 min,version 1,US100,-0.05,-0.04,0.02,-0.05,30.2,,REJETÉ
+1,entrées,premier sens de la journée seulement,version 1,US100,-0.02,-0.04,-0.01,-0.04,32.5,,REJETÉ
+1,entrées,après une perte : plus de trade du jour,version 1,US100,-0.07,-0.5,0.05,-0.47,5.7,,REJETÉ
+1,entrées,"bande d'entrée 0,9 sigma",version 1,US100,-0.2,-0.06,-0.27,-0.12,4.0,,REJETÉ
+1,entrées,confirmation par 2 clôtures M1,version 1,US500,0.07,-0.14,0.12,-0.13,38.3,,REJETÉ
+1,entrées,confirmation par 2 clôtures M1,version 1,US30,0.06,0.0,0.08,0.01,73.2,P4,REJETÉ
+1,entrées,confirmation par 3 clôtures M1,version 1,US500,0.15,-0.19,0.21,-0.16,58.2,P4,REJETÉ
+1,entrées,confirmation par 3 clôtures M1,version 1,US30,0.13,0.01,0.16,0.04,86.0,P1P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 2 clôtures M1,version 1,US100,0.24,0.38,0.26,0.4,99.6,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + confirmation par 2 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,0.11,0.12,0.12,0.12,97.7,P1P2P3P4,CANDIDAT
+1,entrées,"sortie candidate + bande d'entrée 1,1 sigma",version 1,US100,0.28,0.19,0.32,0.22,98.4,P1P2P3P4,CANDIDAT
+1,entrées,"sortie candidate + bande d'entrée 1,1 sigma : apport propre","sortie candidate : prix moyen seul, toutes les 15 min",US100,0.16,-0.07,0.18,-0.06,82.7,P4,REJETÉ
+1,entrées,"sortie candidate + distance au prix moyen >= 0,1 vol",version 1,US100,0.14,0.25,0.18,0.27,92.9,P1P2P3P4,CANDIDAT
+1,entrées,"sortie candidate + distance au prix moyen >= 0,1 vol : apport propre","sortie candidate : prix moyen seul, toutes les 15 min",US100,0.01,-0.01,0.04,-0.01,46.7,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 3 clôtures M1,version 1,US100,0.24,0.4,0.27,0.43,99.2,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + confirmation par 3 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,0.12,0.15,0.13,0.15,96.1,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + confirmation par 5 clôtures M1,version 1,US100,0.11,0.31,0.15,0.34,91.4,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + confirmation par 5 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,-0.01,0.05,0.01,0.06,52.1,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 10 clôtures M1,version 1,US100,0.18,0.32,0.23,0.37,93.6,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + confirmation par 10 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,0.06,0.06,0.09,0.09,65.4,P1P4,REJETÉ
+1,entrées,sortie prix moyen seul / 30 min + confirmation par 2 clôtures M1,version 1,US100,0.18,0.29,0.24,0.34,98.3,P1P2P3P4,CANDIDAT
+1,entrées,sortie prix moyen seul / 30 min + confirmation par 2 clôtures M1 : apport propre,"sortie prix moyen seul, toutes les 30 min",US100,0.14,0.14,0.14,0.14,99.0,P1P2P3P4,CANDIDAT
+1,entrées,sortie du champion / 15 min + confirmation par 2 clôtures M1,version 1,US100,0.23,-0.02,0.19,-0.06,94.4,P2P3P4,REJETÉ
+1,entrées,sortie du champion / 15 min + confirmation par 2 clôtures M1 : apport propre,"sortie du champion, toutes les 15 min",US100,0.17,-0.05,0.2,-0.04,97.4,P3P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 2 clôtures M1,version 1,US500,0.04,-0.06,0.13,-0.04,49.0,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 2 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US500,0.01,-0.18,0.03,-0.18,10.4,,REJETÉ
+1,entrées,sortie candidate + confirmation par 2 clôtures M1,version 1,US30,0.1,-0.01,0.15,0.01,67.4,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 2 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US30,0.03,-0.11,0.04,-0.11,31.0,,REJETÉ
+1,entrées,sortie candidate + confirmation par 3 clôtures M1,version 1,US500,0.11,-0.11,0.22,-0.08,58.6,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 3 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US500,0.09,-0.23,0.12,-0.21,29.9,,REJETÉ
+1,entrées,sortie candidate + confirmation par 3 clôtures M1,version 1,US30,0.08,-0.06,0.14,-0.02,56.9,P4,REJETÉ
+1,entrées,sortie candidate + confirmation par 3 clôtures M1 : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US30,0.0,-0.16,0.02,-0.14,19.4,,REJETÉ
+1,entrées,tenue minimale 45 min,version 1,US100,0.01,0.1,0.04,0.13,68.3,P1P4,REJETÉ
+1,entrées,tenue minimale 75 min,version 1,US100,-0.19,-0.13,-0.14,-0.09,5.3,,REJETÉ
+1,entrées,sortie candidate + tenue minimale 30 min,version 1,US100,0.13,0.17,0.17,0.2,93.9,P1P2P3P4,CANDIDAT
+1,entrées,sortie candidate + tenue minimale 30 min : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,0.01,-0.09,0.03,-0.08,26.7,,REJETÉ
+1,entrées,sortie candidate + tenue minimale 60 min,version 1,US100,0.02,0.07,0.07,0.12,62.5,P1P4,REJETÉ
+1,entrées,sortie candidate + tenue minimale 60 min : apport propre,"sortie candidate : prix moyen seul, toutes les 15 min",US100,-0.11,-0.19,-0.07,-0.16,3.8,,REJETÉ
+1,sorties,"V00 prix moyen seul, 30 min",version 1,US100,0.05,0.15,0.1,0.2,80.8,P1P2P4,REJETÉ
+1,sorties,"V01 prix moyen seul, 15 min (candidat du chef de file)",version 1,US100,0.12,0.26,0.14,0.28,95.4,P1P2P3P4,CANDIDAT
+1,sorties,"V01 prix moyen seul, 15 min (candidat du chef de file) : apport propre","réglages {""trail"": 2}",US100,0.08,0.11,,,92.1,,information
+1,sorties,V02 champion contrôlé toutes les 15 min,version 1,US100,0.06,0.03,-0.01,-0.02,71.9,P1,REJETÉ
+1,sorties,"V03 prix moyen seul, 10 min",version 1,US100,-0.01,0.16,-0.01,0.17,69.0,P4,REJETÉ
+1,sorties,"V03 prix moyen seul, 10 min : apport propre","réglages {""trail"": 2}",US100,-0.05,0.01,,,39.1,,information
+1,sorties,"V04 prix moyen seul, 20 min",version 1,US100,0.04,0.16,0.07,0.18,77.7,P1P2P4,REJETÉ
+1,sorties,"V04 prix moyen seul, 20 min : apport propre","réglages {""trail"": 2}",US100,-0.0,0.01,,,51.7,,information
+1,sorties,V05 champion contrôlé toutes les 10 min,version 1,US100,-0.21,0.19,-0.31,0.11,23.6,,REJETÉ
+1,sorties,V06 champion contrôlé toutes les 20 min,version 1,US100,-0.05,-0.06,-0.1,-0.11,27.0,,REJETÉ
+1,sorties,"V07 prix moyen seul, 5 min",version 1,US100,0.09,0.27,0.06,0.25,88.6,P1P2P4,REJETÉ
+1,sorties,"V07 prix moyen seul, 5 min : apport propre","réglages {""trail"": 2}",US100,0.04,0.12,,,72.6,,information
+1,sorties,"V08 prix moyen seul, 60 min",version 1,US100,-0.03,0.04,0.06,0.11,47.8,P4,REJETÉ
+1,sorties,"V08 prix moyen seul, 60 min : apport propre","réglages {""trail"": 2}",US100,-0.08,-0.11,,,13.7,,information
+1,sorties,"V09 prix moyen seul, 15 min décalé de 5 (:05/:20/:35/:50)",version 1,US100,0.14,-0.0,0.15,0.0,78.3,P4,REJETÉ
+1,sorties,"V09 prix moyen seul, 15 min décalé de 5 (:05/:20/:35/:50) : apport propre","réglages {""trail"": 2}",US100,0.09,-0.15,,,51.3,,information
+1,sorties,"V10 prix moyen seul, 15 min décalé de 10 (:10/:25/:40/:55)",version 1,US100,0.07,0.2,0.08,0.21,83.8,P1P2P4,REJETÉ
+1,sorties,"V10 prix moyen seul, 15 min décalé de 10 (:10/:25/:40/:55) : apport propre","réglages {""trail"": 2}",US100,0.02,0.05,,,64.5,,information
+1,sorties,"V11 prix moyen seul, 30 min décalé de 5",version 1,US100,0.18,0.15,0.23,0.18,92.9,P1P2P3P4,CANDIDAT
+1,sorties,"V11 prix moyen seul, 30 min décalé de 5 : apport propre","réglages {""trail"": 2}",US100,0.13,0.01,,,84.3,,information
+1,sorties,"V12 prix moyen seul, 30 min décalé de 10",version 1,US100,0.08,0.18,0.13,0.21,85.1,P1P2P4,REJETÉ
+1,sorties,"V12 prix moyen seul, 30 min décalé de 10 : apport propre","réglages {""trail"": 2}",US100,0.04,0.04,,,67.2,,information
+1,sorties,"V13 prix moyen seul, 30 min décalé de 15",version 1,US100,0.01,0.07,0.05,0.11,63.2,P1P4,REJETÉ
+1,sorties,"V13 prix moyen seul, 30 min décalé de 15 : apport propre","réglages {""trail"": 2}",US100,-0.03,-0.08,,,33.0,,information
+1,sorties,"V14 prix moyen seul, 30 min décalé de 20",version 1,US100,-0.11,-0.07,-0.07,-0.04,20.3,,REJETÉ
+1,sorties,"V14 prix moyen seul, 30 min décalé de 20 : apport propre","réglages {""trail"": 2}",US100,-0.15,-0.22,,,2.1,,information
+1,sorties,"V15 prix moyen seul, 30 min décalé de 25",version 1,US100,-0.07,0.08,-0.03,0.11,44.8,P4,REJETÉ
+1,sorties,"V15 prix moyen seul, 30 min décalé de 25 : apport propre","réglages {""trail"": 2}",US100,-0.11,-0.07,,,8.7,,information
+1,sorties,"H b=0.1 : prix moyen seul 15 min, marge 0.1 sigma",version 1,US100,0.16,0.17,0.21,0.21,94.8,P1P2P3P4,CANDIDAT
+1,sorties,"H b=0.1 : prix moyen seul 15 min, marge 0.1 sigma : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,0.04,-0.09,,,43.9,,information
+1,sorties,"H b=0.25 : prix moyen seul 15 min, marge 0.25 sigma",version 1,US100,-0.19,0.03,-0.11,0.1,16.1,,REJETÉ
+1,sorties,"H b=0.25 : prix moyen seul 15 min, marge 0.25 sigma : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.32,-0.22,,,0.1,,information
+1,sorties,"H b=0.5 : prix moyen seul 15 min, marge 0.5 sigma",version 1,US100,-0.33,0.02,-0.24,0.11,6.9,,REJETÉ
+1,sorties,"H b=0.5 : prix moyen seul 15 min, marge 0.5 sigma : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.46,-0.24,,,0.0,,information
+1,sorties,"T1 prix moyen seul 15 min, 2 contrôles consécutifs",version 1,US100,-0.06,-0.05,0.01,0.02,30.9,P4,REJETÉ
+1,sorties,"T1 prix moyen seul 15 min, 2 contrôles consécutifs : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.19,-0.31,,,0.2,,information
+1,sorties,"T2 prix moyen seul 5 min, 2 contrôles consécutifs",version 1,US100,0.15,0.19,0.18,0.22,94.6,P1P2P3P4,CANDIDAT
+1,sorties,"T2 prix moyen seul 5 min, 2 contrôles consécutifs : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,0.03,-0.06,,,48.0,,information
+1,sorties,"M1 bande si perdant / prix moyen si gagnant, 30 min",version 1,US100,0.02,0.1,0.02,0.1,92.9,P1P3P4,REJETÉ
+1,sorties,"M1 bande si perdant / prix moyen si gagnant, 30 min : apport propre","réglages {""trail"": 2}",US100,-0.02,-0.05,,,35.0,,information
+1,sorties,"M2 bande si perdant / prix moyen si gagnant, 15 min",version 1,US100,0.12,0.14,0.05,0.07,93.7,P1P2P3P4,CANDIDAT
+1,sorties,"M2 bande si perdant / prix moyen si gagnant, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,0.0,-0.12,,,33.3,,information
+1,sorties,"M3 contrôle inverse : prix moyen si perdant / bande si gagnant, 15 min",version 1,US100,0.11,0.15,0.14,0.12,91.0,P1P2P3P4,CANDIDAT
+1,sorties,"M3 contrôle inverse : prix moyen si perdant / bande si gagnant, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.01,-0.1,,,16.0,,information
+1,sorties,BE k=0.25 : champion + stop au prix d'entrée après +0.25 vol,version 1,US100,0.05,-0.09,-0.01,-0.12,50.5,,REJETÉ
+1,sorties,BE k=0.5 : champion + stop au prix d'entrée après +0.5 vol,version 1,US100,0.03,-0.07,0.01,-0.07,44.3,,REJETÉ
+1,sorties,BE k=1.0 : champion + stop au prix d'entrée après +1.0 vol,version 1,US100,-0.0,-0.01,-0.0,-0.0,33.2,P4,REJETÉ
+1,sorties,BE k=0.5 sur prix moyen seul 15 min,version 1,US100,0.13,0.22,0.14,0.22,93.9,P1P2P3P4,CANDIDAT
+1,sorties,BE k=0.5 sur prix moyen seul 15 min : apport propre,"réglages {""trail"": 2, ""xstep"": 15}",US100,0.01,-0.04,,,39.4,,information
+1,sorties,"LS1 achats prix moyen seul / ventes règle du champion, 15 min",version 1,US100,0.12,0.25,0.1,0.23,96.3,P1P2P3P4,CANDIDAT
+1,sorties,"LS1 achats prix moyen seul / ventes règle du champion, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.01,-0.01,,,45.1,,information
+1,sorties,"LS2 achats règle du champion / ventes prix moyen seul, 15 min",version 1,US100,0.07,0.04,0.04,0.03,72.7,P1P4,REJETÉ
+1,sorties,"LS2 achats règle du champion / ventes prix moyen seul, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US100,-0.06,-0.21,,,4.3,,information
+1,sorties,F1 prix moyen seul 15 min + contrôles 5 min les 30 premières minutes,version 1,US100,0.14,0.25,0.14,0.26,94.4,P1P2P3P4,CANDIDAT
+1,sorties,F1 prix moyen seul 15 min + contrôles 5 min les 30 premières minutes : apport propre,"réglages {""trail"": 2, ""xstep"": 15}",US100,0.02,-0.0,,,52.9,,information
+1,sorties,F2 champion + contrôles 5 min les 30 premières minutes,version 1,US100,-0.15,0.24,-0.23,0.15,37.5,,REJETÉ
+1,sorties,F3 prix moyen seul 30 min + contrôles 5 min les 30 premières minutes,version 1,US100,0.05,0.18,0.07,0.2,80.4,P1P2P4,REJETÉ
+1,sorties,F3 prix moyen seul 30 min + contrôles 5 min les 30 premières minutes : apport propre,"réglages {""trail"": 2}",US100,0.01,0.03,,,59.1,,information
+1,sorties,"XB 0.5 : sortie bande 0,5 sigma ou prix moyen, 30 min",version 1,US100,0.08,0.27,0.12,0.31,94.3,P1P2P3P4,CANDIDAT
+1,sorties,"XB 0.5 : sortie bande 0,5 sigma ou prix moyen, 30 min : apport propre","réglages {""trail"": 2}",US100,0.03,0.12,,,92.6,,information
+1,sorties,"XB 0.0 : sortie niveau de référence ou prix moyen, 30 min",version 1,US100,0.08,0.17,0.13,0.22,88.2,P1P2P4,REJETÉ
+1,sorties,"XB 0.0 : sortie niveau de référence ou prix moyen, 30 min : apport propre","réglages {""trail"": 2}",US100,0.03,0.03,,,100.0,,information
+1,sorties,X C prix moyen seul 15 min,version 1,US500,0.03,0.12,0.1,0.13,72.6,P1P4,REJETÉ
+1,sorties,X C prix moyen seul 15 min : apport propre,"réglages {""trail"": 2}",US500,0.08,0.16,,,92.9,,information
+1,sorties,X B prix moyen seul 30 min,version 1,US500,-0.05,-0.05,0.1,0.0,31.9,P4,REJETÉ
+1,sorties,X A15 champion 15 min,version 1,US500,-0.17,0.15,-0.31,0.08,30.6,,REJETÉ
+1,sorties,X C prix moyen seul 15 min,version 1,US30,0.07,0.1,0.11,0.12,77.6,P1P4,REJETÉ
+1,sorties,X C prix moyen seul 15 min : apport propre,"réglages {""trail"": 2}",US30,0.17,0.13,,,98.1,,information
+1,sorties,X B prix moyen seul 30 min,version 1,US30,-0.1,-0.03,-0.01,0.0,24.1,,REJETÉ
+1,sorties,X A15 champion 15 min,version 1,US30,0.06,0.25,-0.04,0.2,92.9,P1P2P3P4,CANDIDAT
+1,sorties,X C prix moyen seul 15 min,version 1,GER40,-0.09,0.02,-0.05,0.04,34.3,,REJETÉ
+1,sorties,X C prix moyen seul 15 min : apport propre,"réglages {""trail"": 2}",GER40,0.08,-0.05,,,61.8,,information
+1,sorties,X B prix moyen seul 30 min,version 1,GER40,-0.17,0.07,-0.09,0.14,25.5,P4,REJETÉ
+1,sorties,X A15 champion 15 min,version 1,GER40,0.1,0.09,0.01,0.01,88.6,P1P4,REJETÉ
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min",version 1,US500,0.01,0.28,-0.03,0.27,88.0,P1P2P4,REJETÉ
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US500,-0.02,0.16,,,72.2,,information
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min",version 1,US500,-0.15,-0.01,-0.17,-0.06,16.9,,REJETÉ
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US500,-0.17,-0.13,,,0.6,,information
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min",version 1,US30,0.11,0.14,0.07,0.14,90.4,P1P2P3P4,CANDIDAT
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US30,0.04,0.04,,,69.8,,information
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min",version 1,US30,0.02,0.21,-0.0,0.18,84.7,P1P2P4,REJETÉ
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",US30,-0.05,0.11,,,57.5,,information
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min",version 1,GER40,-0.03,0.18,-0.05,0.16,71.8,P4,REJETÉ
+1,sorties,"X LS1 achats prix moyen seul / ventes règle du champion, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",GER40,0.06,0.17,,,92.8,,information
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min",version 1,GER40,0.04,-0.08,0.01,-0.11,43.1,,REJETÉ
+1,sorties,"X LS2 achats règle du champion / ventes prix moyen seul, 15 min : apport propre","réglages {""trail"": 2, ""xstep"": 15}",GER40,0.13,-0.1,,,64.4,,information
+1,sorties,R40 C sur grille d'entrée décalée (10:10),version 1,US100,-0.16,-0.29,-0.15,-0.27,15.9,,REJETÉ
+1,sorties,R40 C sur grille d'entrée décalée (10:10) : apport propre,"réglages {""first"": 40}",US100,-0.03,-0.0,,,42.6,,information
+1,sorties,R40 LS1 sur grille d'entrée décalée (10:10),version 1,US100,0.02,-0.05,-0.01,-0.07,50.0,,REJETÉ
+1,sorties,R40 LS1 sur grille d'entrée décalée (10:10) : apport propre,"réglages {""first"": 40}",US100,0.15,0.23,,,97.7,,information
+1,sorties,R50 C sur grille d'entrée décalée (10:20),version 1,US100,-0.22,-0.38,-0.2,-0.37,7.4,,REJETÉ
+1,sorties,R50 C sur grille d'entrée décalée (10:20) : apport propre,"réglages {""first"": 50}",US100,0.0,0.18,,,74.9,,information
+1,sorties,R50 LS1 sur grille d'entrée décalée (10:20),version 1,US100,-0.11,-0.34,-0.13,-0.37,16.0,,REJETÉ
+1,sorties,R50 LS1 sur grille d'entrée décalée (10:20) : apport propre,"réglages {""first"": 50}",US100,0.12,0.22,,,97.4,,information
+1,sorties,LS1 à 30 min : achats prix moyen seul / ventes règle du champion,version 1,US100,0.04,0.18,0.08,0.2,92.4,P1P2P3P4,CANDIDAT
+1,sorties,LS1 à 30 min : achats prix moyen seul / ventes règle du champion : apport propre,"réglages {""trail"": 2, ""xstep"": 15}",US100,-0.08,-0.08,,,17.1,,information
+1,sorties,LS1 à 10 min : achats prix moyen seul / ventes règle du champion,version 1,US100,-0.09,0.27,-0.14,0.23,60.3,P4,REJETÉ
+1,sorties,LS1 à 10 min : achats prix moyen seul / ventes règle du champion : apport propre,"réglages {""trail"": 2, ""xstep"": 15}",US100,-0.22,0.01,,,10.4,,information
+1,sorties,LS1 à 20 min : achats prix moyen seul / ventes règle du champion,version 1,US100,-0.0,0.18,-0.0,0.16,70.1,P4,REJETÉ
+1,sorties,LS1 à 20 min : achats prix moyen seul / ventes règle du champion : apport propre,"réglages {""trail"": 2, ""xstep"": 15}",US100,-0.13,-0.08,,,14.1,,information
+1,sorties,R40 LS1 à 30 min sur grille d'entrée décalée (10:10),version 1,US100,-0.1,-0.21,-0.08,-0.19,23.8,,REJETÉ
+1,sorties,R40 LS1 à 30 min sur grille d'entrée décalée (10:10) : apport propre,"réglages {""first"": 40}",US100,0.03,0.08,,,76.7,,information
+1,sorties,R50 LS1 à 30 min sur grille d'entrée décalée (10:20),version 1,US100,-0.18,-0.41,-0.16,-0.4,8.8,,REJETÉ
+1,sorties,R50 LS1 à 30 min sur grille d'entrée décalée (10:20) : apport propre,"réglages {""first"": 50}",US100,0.05,0.15,,,91.4,,information
+1,sorties,X LS1 à 30 min : achats prix moyen seul / ventes règle du champion,version 1,US500,0.07,0.17,0.14,0.2,93.8,P1P2P3P4,CANDIDAT
+1,sorties,X LS1 à 30 min : achats prix moyen seul / ventes règle du champion,version 1,US30,0.06,-0.02,0.1,0.01,68.1,P4,REJETÉ
+1,sorties,X LS1 à 30 min : achats prix moyen seul / ventes règle du champion,version 1,GER40,-0.13,0.18,-0.09,0.22,52.3,P4,REJETÉ
+1,sorties,R40 champion contrôlé toutes les 15 min sur grille d'entrée décalée (10:10),version 1,US100,-0.07,-0.14,-0.15,-0.2,30.2,,REJETÉ
+1,sorties,R40 champion contrôlé toutes les 15 min sur grille d'entrée décalée (10:10) : apport propre,"réglages {""first"": 40}",US100,0.07,0.15,,,85.9,,information
+1,sorties,R50 champion contrôlé toutes les 15 min sur grille d'entrée décalée (10:20),version 1,US100,-0.16,-0.52,-0.24,-0.59,5.7,,REJETÉ
+1,sorties,R50 champion contrôlé toutes les 15 min sur grille d'entrée décalée (10:20) : apport propre,"réglages {""first"": 50}",US100,0.07,0.04,,,78.0,,information
+1,zone de bruit,A1 ancrage sur l'ouverture seule,version 1,US100,-0.22,-0.0,-0.29,-0.04,22.6,,REJETÉ
+1,zone de bruit,"B1 médiane 14 x1,23",version 1,US100,0.03,-0.1,0.0,-0.11,42.3,,REJETÉ
+1,zone de bruit,"B2 moyenne tronquée 14 (2+2) x1,14",version 1,US100,-0.04,-0.14,-0.05,-0.14,15.7,,REJETÉ
+1,zone de bruit,"B3 moyenne quadratique 14 x0,78",version 1,US100,-0.12,-0.24,-0.12,-0.25,0.4,,REJETÉ
+1,zone de bruit,"C1 moyenne exponentielle, portée 14",version 1,US100,0.03,-0.06,0.03,-0.05,52.5,,REJETÉ
+1,zone de bruit,"C2 moyenne exponentielle, portée 10",version 1,US100,-0.04,0.1,-0.04,0.1,54.8,P4,REJETÉ
+1,zone de bruit,"C3 moyenne exponentielle, portée 20",version 1,US100,0.1,-0.03,0.11,-0.02,75.1,P4,REJETÉ
+1,zone de bruit,C4 moyenne des profondeurs 10-14-20-30,version 1,US100,0.16,0.03,0.16,0.04,94.9,P1P3P4,REJETÉ
+1,zone de bruit,D1 lissage sur 11 minutes voisines,version 1,US100,-0.07,-0.1,-0.07,-0.1,2.9,,REJETÉ
+1,zone de bruit,D2 lissage sur 31 minutes voisines,version 1,US100,0.0,-0.16,0.0,-0.16,12.7,,REJETÉ
+1,zone de bruit,E1 régime : x vol. réalisée 3 j / 14 j,version 1,US100,-0.2,-0.29,-0.21,-0.28,2.1,,REJETÉ
+1,zone de bruit,E2 régime : x prévision HAR / 14 j,version 1,US100,-0.06,0.01,-0.07,0.01,33.8,,REJETÉ
+1,zone de bruit,E3 forme 60 j x niveau HAR,version 1,US100,-0.03,-0.32,-0.03,-0.32,11.0,,REJETÉ
+1,zone de bruit,"F1 bruit du jour, exposant 0,5",version 1,US100,0.11,0.13,0.09,0.12,87.5,P1P2P4,REJETÉ
+1,zone de bruit,"F2 bruit du jour, exposant 1",version 1,US100,0.09,0.12,0.05,0.1,73.0,P1P2P4,REJETÉ
+1,zone de bruit,"G1 plancher 0,5 x vol. jour x racine(temps)",version 1,US100,0.0,0.02,0.01,0.02,67.8,P4,REJETÉ
+1,zone de bruit,"G2 plancher 0,6 x vol. jour x racine(temps)",version 1,US100,0.06,-0.03,0.07,-0.03,78.1,P4,REJETÉ
+1,zone de bruit,H1 bruit haussier / baissier séparés (demi-moyennes),version 1,US100,-0.05,-0.33,-0.06,-0.33,15.4,,REJETÉ
+1,zone de bruit,H2 bruit haussier / baissier séparés (demi-écarts quadratiques),version 1,US100,-0.1,-0.25,-0.11,-0.26,10.0,,REJETÉ
+1,zone de bruit,"F3 bruit du jour, exposant 0,25",version 1,US100,-0.04,-0.02,-0.05,-0.03,30.8,,REJETÉ
+1,zone de bruit,"F4 bruit du jour, exposant 0,75",version 1,US100,0.13,0.21,0.11,0.19,88.0,P1P2P4,REJETÉ
+1,zone de bruit,"F5 bruit du jour 0,5, rendements 1 min",version 1,US100,0.03,0.15,0.01,0.14,73.3,P1P4,REJETÉ
+1,zone de bruit,"F6 bruit du jour 0,5, rendements 15 min",version 1,US100,-0.06,-0.15,-0.07,-0.16,18.5,,REJETÉ
+1,zone de bruit,"F7 bruit du jour 0,5, bougies M5 complètes",version 1,US100,0.11,0.05,0.08,0.03,79.1,P1P4,REJETÉ
+1,zone de bruit,"F8 bruit du jour, exposant -0,5 (contre-épreuve)",version 1,US100,-0.08,-0.32,-0.07,-0.31,2.6,,REJETÉ
+1,zone de bruit,F9 F1 à l'entrée seulement,version 1,US100,0.08,0.11,0.02,0.07,84.2,P1P4,REJETÉ
+1,zone de bruit,F10 F1 à la sortie seulement,version 1,US100,-0.04,0.06,-0.06,0.05,44.8,,REJETÉ
+1,zone de bruit,C5 moyenne des profondeurs 7-14-21-28,version 1,US100,0.16,-0.16,0.17,-0.15,75.6,P4,REJETÉ
+1,zone de bruit,C6 moyenne des profondeurs 10-20-40,version 1,US100,0.09,0.11,0.09,0.12,88.2,P1P2P4,REJETÉ
+1,zone de bruit,C7 moyenne simple sur 30 séances,version 1,US100,0.18,-0.11,0.19,-0.1,78.7,P4,REJETÉ
+1,zone de bruit,E4 forme 60 j x niveau moyen 14 j,version 1,US100,-0.06,-0.17,-0.06,-0.15,17.1,,REJETÉ
+1,zone de bruit,"E5 régime inversé : x (vol. 3 j / 14 j) ^ -0,5",version 1,US100,0.01,-0.11,0.01,-0.1,32.8,,REJETÉ
+1,zone de bruit,"F1 bruit du jour, exposant 0,5",version 1,US500,-0.01,0.31,-0.03,0.29,85.1,P2P4,REJETÉ
+1,zone de bruit,"F4 bruit du jour, exposant 0,75",version 1,US500,0.09,0.29,0.04,0.25,85.3,P1P2P4,REJETÉ
+1,zone de bruit,"F7 bruit du jour 0,5, bougies M5 complètes",version 1,US500,0.1,0.34,0.06,0.33,94.9,P1P2P3P4,CANDIDAT
+1,zone de bruit,C4 moyenne des profondeurs 10-14-20-30,version 1,US500,0.05,-0.12,0.07,-0.1,40.6,,REJETÉ
+1,zone de bruit,C6 moyenne des profondeurs 10-20-40,version 1,US500,0.1,-0.07,0.12,-0.06,65.5,P4,REJETÉ
+1,zone de bruit,"F1 bruit du jour, exposant 0,5",version 1,US30,-0.12,0.27,-0.12,0.26,59.4,P4,REJETÉ
+1,zone de bruit,"F4 bruit du jour, exposant 0,75",version 1,US30,-0.25,0.24,-0.28,0.22,36.1,,REJETÉ
+1,zone de bruit,"F7 bruit du jour 0,5, bougies M5 complètes",version 1,US30,-0.04,0.32,-0.05,0.31,77.2,P2P4,REJETÉ
+1,zone de bruit,C4 moyenne des profondeurs 10-14-20-30,version 1,US30,0.04,-0.18,0.04,-0.18,21.4,,REJETÉ
+1,zone de bruit,C6 moyenne des profondeurs 10-20-40,version 1,US30,0.14,-0.15,0.15,-0.15,59.5,P4,REJETÉ
+1,zone de bruit,"F1 bruit du jour, exposant 0,5",version 1,GER40,-0.07,-0.01,-0.09,-0.03,30.2,,REJETÉ
+1,zone de bruit,"F4 bruit du jour, exposant 0,75",version 1,GER40,-0.26,-0.05,-0.3,-0.09,7.5,,REJETÉ
+1,zone de bruit,"F7 bruit du jour 0,5, bougies M5 complètes",version 1,GER40,-0.24,0.02,-0.26,-0.0,9.6,,REJETÉ
+1,zone de bruit,C4 moyenne des profondeurs 10-14-20-30,version 1,GER40,0.16,0.03,0.17,0.04,92.4,P1P3P4,REJETÉ
+1,zone de bruit,C6 moyenne des profondeurs 10-20-40,version 1,GER40,0.1,-0.03,0.1,-0.03,67.7,P4,REJETÉ
+1,zone de bruit,A2 bande centrée sur la clôture de la veille,version 1,US100,0.27,0.18,0.25,0.15,89.9,P1P2P4,REJETÉ
+1,zone de bruit,"X1 C4 x F1 (bande lissée x bruit du jour 0,5)",version 1,US100,0.17,0.28,0.16,0.27,96.5,P1P2P3P4,CANDIDAT
+1,zone de bruit,S1 F1 par-dessus la sortie « prix moyen seul / 15 min »,version 1,US100,0.26,0.35,0.25,0.36,99.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,S2 C4 par-dessus la sortie « prix moyen seul / 15 min »,version 1,US100,0.17,0.23,0.19,0.26,96.6,P1P2P3P4,CANDIDAT
+1,zone de bruit,A2 bande centrée sur la clôture de la veille,version 1,US500,0.66,-0.06,0.63,-0.1,96.5,P2P3P4,REJETÉ
+1,zone de bruit,"X1 C4 x F1 (bande lissée x bruit du jour 0,5)",version 1,US500,0.24,0.27,0.24,0.26,99.0,P1P2P3P4,CANDIDAT
+1,zone de bruit,A2 bande centrée sur la clôture de la veille,version 1,US30,0.56,0.41,0.53,0.38,99.0,P1P2P3P4,CANDIDAT
+1,zone de bruit,"X1 C4 x F1 (bande lissée x bruit du jour 0,5)",version 1,US30,0.03,0.08,0.04,0.07,61.7,P1P4,REJETÉ
+1,zone de bruit,A2 bande centrée sur la clôture de la veille,version 1,GER40,0.5,0.27,0.43,0.23,97.6,P1P2P3P4,CANDIDAT
+1,zone de bruit,"X1 C4 x F1 (bande lissée x bruit du jour 0,5)",version 1,GER40,-0.07,0.08,-0.08,0.06,48.3,,REJETÉ
+1,zone de bruit,"A3 clôture de la veille, profondeur 10",version 1,US100,0.22,0.34,0.17,0.3,92.0,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A4 clôture de la veille, profondeur 20",version 1,US100,0.43,0.22,0.42,0.19,96.1,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A5 clôture de la veille, largeur x0,8",version 1,US100,0.18,0.3,0.1,0.25,88.9,P1P2P4,REJETÉ
+1,zone de bruit,"A6 clôture de la veille, largeur x1,2",version 1,US100,0.55,0.32,0.55,0.32,99.3,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A7 centre clôture de la veille, sigma mesuré depuis l'ouverture",version 1,US100,-0.04,0.13,-0.15,0.07,59.1,,REJETÉ
+1,zone de bruit,A8 A2 par-dessus la sortie « prix moyen seul / 15 min »,version 1,US100,0.27,0.53,0.22,0.5,97.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A3 clôture de la veille, profondeur 10",version 1,US500,0.54,-0.17,0.49,-0.2,88.1,P2P4,REJETÉ
+1,zone de bruit,"A4 clôture de la veille, profondeur 20",version 1,US500,0.67,0.09,0.67,0.08,98.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A5 clôture de la veille, largeur x0,8",version 1,US500,0.3,-0.43,0.2,-0.52,51.5,,REJETÉ
+1,zone de bruit,"A6 clôture de la veille, largeur x1,2",version 1,US500,0.88,-0.14,0.93,-0.13,99.0,P2P3P4,REJETÉ
+1,zone de bruit,A8 A2 par-dessus la sortie « prix moyen seul / 15 min »,version 1,US500,0.49,0.03,0.42,-0.02,93.3,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A3 clôture de la veille, profondeur 10",version 1,US30,0.51,0.36,0.46,0.32,98.5,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A4 clôture de la veille, profondeur 20",version 1,US30,0.55,0.19,0.54,0.17,97.7,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A5 clôture de la veille, largeur x0,8",version 1,US30,0.21,0.3,0.14,0.25,89.4,P1P2P4,REJETÉ
+1,zone de bruit,"A6 clôture de la veille, largeur x1,2",version 1,US30,0.48,0.3,0.5,0.3,97.2,P1P2P3P4,CANDIDAT
+1,zone de bruit,A8 A2 par-dessus la sortie « prix moyen seul / 15 min »,version 1,US30,0.42,0.32,0.37,0.29,96.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A3 clôture de la veille, profondeur 10",version 1,GER40,0.31,0.24,0.25,0.2,92.3,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A4 clôture de la veille, profondeur 20",version 1,GER40,0.56,0.2,0.51,0.18,97.7,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A5 clôture de la veille, largeur x0,8",version 1,GER40,-0.07,0.22,-0.2,0.14,60.6,,REJETÉ
+1,zone de bruit,"A6 clôture de la veille, largeur x1,2",version 1,GER40,0.43,0.16,0.42,0.17,94.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,A8 A2 par-dessus la sortie « prix moyen seul / 15 min »,version 1,GER40,0.38,0.18,0.3,0.12,90.9,P1P2P3P4,CANDIDAT
+1,zone de bruit,A9 bande centrée sur la clôture d'avant-hier (épreuve du mécanisme),version 1,US100,-0.52,-1.03,-0.57,-1.08,0.7,,REJETÉ
+1,zone de bruit,A9 bande centrée sur la clôture d'avant-hier (épreuve du mécanisme),version 1,US500,-0.24,-1.73,-0.27,-1.79,0.4,,REJETÉ
+1,zone de bruit,A9 bande centrée sur la clôture d'avant-hier (épreuve du mécanisme),version 1,US30,-0.62,-0.15,-0.64,-0.18,9.6,,REJETÉ
+1,zone de bruit,A9 bande centrée sur la clôture d'avant-hier (épreuve du mécanisme),version 1,GER40,-0.27,0.15,-0.32,0.15,39.3,,REJETÉ
+1,zone de bruit,"A10 clôture de la veille, largeur x1,4 (autres indices seulement)",version 1,US500,0.97,-0.24,1.08,-0.19,98.0,P2P3P4,REJETÉ
+1,zone de bruit,"A10 clôture de la veille, largeur x1,4 (autres indices seulement)",version 1,US30,0.52,0.41,0.58,0.43,99.0,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A10 clôture de la veille, largeur x1,4 (autres indices seulement)",version 1,GER40,0.71,0.31,0.74,0.34,99.4,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A11 clôture de la veille, profondeur 30 (autres indices seulement)",version 1,US500,0.67,-0.19,0.7,-0.21,93.7,P2P3P4,REJETÉ
+1,zone de bruit,"A11 clôture de la veille, profondeur 30 (autres indices seulement)",version 1,US30,0.7,0.13,0.71,0.11,98.7,P1P2P3P4,CANDIDAT
+1,zone de bruit,"A11 clôture de la veille, profondeur 30 (autres indices seulement)",version 1,GER40,0.46,0.12,0.43,0.1,92.6,P1P2P3P4,CANDIDAT
+1,taille des positions,A1 vol c-c 7 jours,version 1,US100,-0.01,0.08,0.0,0.08,59.7,P4,REJETÉ
+1,taille des positions,A2 vol c-c 10 jours,version 1,US100,-0.01,-0.01,-0.01,-0.0,41.3,,REJETÉ
+1,taille des positions,A3 vol c-c 20 jours,version 1,US100,0.08,0.07,0.08,0.06,95.2,P1P3P4,REJETÉ
+1,taille des positions,A4 vol c-c 30 jours,version 1,US100,0.12,0.06,0.13,0.05,96.3,P1P3P4,REJETÉ
+1,taille des positions,B1 EWMA c-c demi-vie 11 j,version 1,US100,0.14,0.09,0.15,0.09,99.7,P1P2P3P4,CANDIDAT
+1,taille des positions,B2 EWMA c-c demi-vie 5 j,version 1,US100,0.08,0.17,0.08,0.16,100.0,P1P2P3P4,CANDIDAT
+1,taille des positions,C1 vol ouverture-clôture 14 j,version 1,US100,-0.02,0.01,-0.02,0.01,36.7,,REJETÉ
+1,taille des positions,C2 vol Garman-Klass 14 j,version 1,US100,-0.06,-0.11,-0.06,-0.12,3.4,,REJETÉ
+1,taille des positions,"D1 vol réalisée 5 min, 14 j",version 1,US100,-0.06,-0.1,-0.06,-0.11,3.0,,REJETÉ
+1,taille des positions,"D2 vol réalisée 5 min, 5 j",version 1,US100,-0.11,-0.06,-0.11,-0.07,3.5,,REJETÉ
+1,taille des positions,D3 HAR 1-5-22 j (poids égaux),version 1,US100,-0.06,0.0,-0.06,-0.01,20.3,,REJETÉ
+1,taille des positions,D4 mélange vol c-c 14 j x HAR,version 1,US100,-0.02,0.01,-0.03,0.0,20.3,,REJETÉ
+1,taille des positions,E1 plafond x2,version 1,US100,-0.0,0.05,0.01,0.05,80.3,P4,REJETÉ
+1,taille des positions,E2 plafond x3,version 1,US100,0.03,0.01,0.03,0.01,93.9,P1P3P4,REJETÉ
+1,taille des positions,E3 plafond x6,version 1,US100,0.0,0.0,0.0,0.0,0.0,P4,REJETÉ
+1,taille des positions,E4 sans plafond,version 1,US100,0.01,-0.04,0.01,-0.04,17.2,,REJETÉ
+1,taille des positions,F1 exposition constante,version 1,US100,0.0,-0.39,0.05,-0.36,29.6,,REJETÉ
+1,taille des positions,F2 exposition en 1/racine(vol),version 1,US100,0.04,-0.08,0.05,-0.08,65.0,,REJETÉ
+1,taille des positions,E3bis plafond x6 (corrigé),version 1,US100,0.0,-0.04,0.01,-0.04,15.9,,REJETÉ
+1,taille des positions,B3 EWMA c-c demi-vie 3 j,version 1,US100,0.03,0.21,0.04,0.2,95.0,P1P2P3P4,CANDIDAT
+1,taille des positions,B4 EWMA c-c demi-vie 8 j,version 1,US100,0.12,0.13,0.12,0.12,100.0,P1P2P3P4,CANDIDAT
+1,taille des positions,B5 EWMA c-c demi-vie 20 j,version 1,US100,0.17,0.01,0.19,0.01,96.1,P1P3P4,REJETÉ
+1,taille des positions,"D5 EWMA variance réalisée 5 min, demi-vie 11 j",version 1,US100,0.03,-0.03,0.04,-0.04,47.2,P4,REJETÉ
+1,taille des positions,"W1 risque égal par trade (variance restante), plafond x2",version 1,US100,-0.08,0.27,-0.08,0.26,83.1,P4,REJETÉ
+1,taille des positions,W2 taille proportionnelle à la vol restante,version 1,US100,0.1,-0.33,0.14,-0.3,23.0,,REJETÉ
+1,taille des positions,W3 demi-taille pour les entrées à partir de 12:30,version 1,US100,0.14,-0.35,0.18,-0.32,32.0,,REJETÉ
+1,taille des positions,W4 aucune entrée à partir de 12:30,version 1,US100,0.23,-0.86,0.33,-0.79,15.5,,REJETÉ
+1,taille des positions,"W5 ventes à 0,65 (risque égal par sens)",version 1,US100,0.07,0.22,0.05,0.21,99.2,P1P2P3P4,CANDIDAT
+1,taille des positions,"W6 demi-taille contre un écart d'ouverture net (> 0,25 vol)",version 1,US100,-0.08,0.0,-0.08,0.01,24.7,,REJETÉ
+1,taille des positions,W7 demi-taille contre l'écart d'ouverture (tout écart),version 1,US100,0.17,0.04,0.17,0.06,97.2,P1P2P3P4,CANDIDAT
+1,taille des positions,W8 taille corrigée par la vol réalisée du jour avant l'entrée,version 1,US100,0.06,0.28,0.03,0.25,97.1,P1P2P3P4,CANDIDAT
+1,taille des positions,"W5a ventes à 0,5",version 1,US100,0.09,0.31,0.06,0.3,97.1,P1P2P3P4,CANDIDAT
+1,taille des positions,"W5b ventes à 0,8",version 1,US100,0.04,0.13,0.03,0.12,99.8,P1P3P4,REJETÉ
+1,taille des positions,"W8a vol du jour, demi-correction",version 1,US100,0.05,0.17,0.03,0.15,98.5,P1P2P3P4,CANDIDAT
+1,taille des positions,"W8b vol du jour, bornes 0,33-3",version 1,US100,0.07,0.28,0.04,0.25,97.3,P1P2P3P4,CANDIDAT
+1,taille des positions,X1 EWMA 8 j + vol du jour (B4 + W8),version 1,US100,0.15,0.41,0.13,0.37,99.8,P1P2P3P4,CANDIDAT
+1,taille des positions,"X2 vol du jour + ventes à 0,65 (W8 + W5)",version 1,US100,0.09,0.49,0.05,0.45,99.1,P1P2P3P4,CANDIDAT
+1,taille des positions,"X3 EWMA 8 j + vol du jour + ventes à 0,65 (B4 + W8 + W5)",version 1,US100,0.19,0.63,0.15,0.59,100.0,P1P2P3P4,CANDIDAT
+1,taille des positions,"X4 vol du jour, réduction seulement (poids <= 1)",version 1,US100,-0.01,0.18,-0.03,0.16,87.0,P4,REJETÉ
+1,taille des positions,"W8n vol du jour, neutre en sens",version 1,US100,0.03,0.1,0.02,0.07,77.2,P1P4,REJETÉ
+1,taille des positions,X3r combinaison X3 au risque du champion (cible x1.592),version 1,US100,0.09,0.62,0.06,0.59,99.7,P1P2P3P4,CANDIDAT
+1,contexte du jour,ouverture hors de l'étendue de la veille seulement,version 1,US100,-0.01,-1.01,0.13,-0.91,7.9,,REJETÉ
+1,contexte du jour,ouverture dans l'étendue de la veille seulement,version 1,US100,-0.51,-0.19,-0.44,-0.14,0.9,,REJETÉ
+1,contexte du jour,"sans les nuits calmes (étendue de nuit < 0,72 x norme)",version 1,US100,0.34,-0.77,0.4,-0.72,35.0,,REJETÉ
+1,contexte du jour,"sans les nuits agitées (étendue de nuit > 1,11 x norme)",version 1,US100,-0.57,-0.08,-0.51,-0.07,1.5,,REJETÉ
+1,contexte du jour,"sans les lendemains de journée calme (|rdt veille| < 0,38 sigma)",version 1,US100,-0.2,-0.17,-0.14,-0.11,15.8,,REJETÉ
+1,contexte du jour,"sans les lendemains de grosse journée (|rdt veille| > 0,93 sigma)",version 1,US100,-0.15,0.21,-0.08,0.23,33.7,P4,REJETÉ
+1,contexte du jour,sans les lendemains de journée tenue jusqu'à la clôture,version 1,US100,-0.01,0.6,0.05,0.65,88.8,P2P4,REJETÉ
+1,contexte du jour,lendemains de journée tenue seulement,version 1,US100,-0.75,-2.13,-0.58,-2.01,0.0,,REJETÉ
+1,contexte du jour,sans les jours précédés de 3 séances sans journée tenue,version 1,US100,-0.12,-0.82,-0.05,-0.76,1.8,,REJETÉ
+1,contexte du jour,seulement après 3 séances sans journée tenue,version 1,US100,-0.53,-0.02,-0.38,0.09,3.4,,REJETÉ
+1,contexte du jour,"sans le régime haché (tendance 5 séances < 0,41)",version 1,US100,-0.46,-0.53,-0.39,-0.51,0.7,,REJETÉ
+1,contexte du jour,"sans le régime tendanciel (tendance 5 séances > 0,51)",version 1,US100,-0.05,-0.14,0.02,-0.06,22.6,,REJETÉ
+1,contexte du jour,sans le 3e vendredi (échéance mensuelle des options),version 1,US100,-0.02,-0.02,-0.01,-0.01,32.0,,REJETÉ
+1,contexte du jour,sans le premier jour de bourse du mois,version 1,US100,-0.04,0.08,-0.03,0.1,52.1,P4,REJETÉ
+1,contexte du jour,sans le dernier jour de bourse du mois,version 1,US100,0.13,-0.05,0.15,-0.04,87.0,P4,REJETÉ
+1,contexte du jour,sans les veilles de jour férié,version 1,US100,-0.02,0.03,-0.02,0.04,44.0,P4,REJETÉ
+1,contexte du jour,lendemain de journée tenue : pas de trade dans le même sens,version 1,US100,0.17,0.51,0.2,0.54,99.7,P1P2P3P4,CANDIDAT
+1,contexte du jour,lendemain de journée tenue : demi-taille dans le même sens,version 1,US100,0.1,0.28,0.11,0.29,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,lendemain de journée tenue ET gagnante : pas de trade dans le même sens,version 1,US100,0.14,0.42,0.17,0.44,99.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,2 séances de mémoire : pas de trade dans le sens du dernier trade tenu,version 1,US100,-0.05,0.43,0.01,0.49,80.9,P2P4,REJETÉ
+1,contexte du jour,"veille directionnelle (ER >= 0,6) : pas de trade dans le sens de la veille",version 1,US100,0.27,0.08,0.31,0.11,95.5,P1P2P3P4,CANDIDAT
+1,contexte du jour,contre-épreuve : retirer les trades de sens OPPOSÉ au trade tenu la veille,version 1,US100,-0.18,0.01,-0.16,0.03,14.0,,REJETÉ
+1,contexte du jour,demi-taille le lendemain d'une journée tenue (tous sens),version 1,US100,0.03,0.37,0.05,0.38,97.5,P1P2P3P4,CANDIDAT
+1,contexte du jour,lendemain de journée tenue : pas de trade dans le même sens,version 1,US500,0.22,0.27,0.27,0.33,99.1,P1P2P3P4,CANDIDAT
+1,contexte du jour,lendemain de journée tenue : demi-taille dans le même sens,version 1,US500,0.11,0.16,0.13,0.18,99.7,P1P2P3P4,CANDIDAT
+1,contexte du jour,"veille directionnelle (ER >= 0,6) : pas de trade dans le sens de la veille",version 1,US500,0.29,-0.01,0.36,0.04,91.4,P2P3P4,REJETÉ
+1,contexte du jour,contre-épreuve : retirer les trades de sens OPPOSÉ,version 1,US500,0.06,-0.24,0.12,-0.25,29.4,,REJETÉ
+1,contexte du jour,demi-taille le lendemain d'une journée tenue (tous sens),version 1,US500,0.16,0.15,0.18,0.14,96.4,P1P2P3P4,CANDIDAT
+1,contexte du jour,lendemain de journée tenue : pas de trade dans le même sens,version 1,US30,0.02,0.12,0.05,0.19,69.3,P1P4,REJETÉ
+1,contexte du jour,lendemain de journée tenue : demi-taille dans le même sens,version 1,US30,0.01,0.06,0.02,0.09,71.6,P1P4,REJETÉ
+1,contexte du jour,"veille directionnelle (ER >= 0,6) : pas de trade dans le sens de la veille",version 1,US30,0.27,0.32,0.32,0.4,99.3,P1P2P3P4,CANDIDAT
+1,contexte du jour,contre-épreuve : retirer les trades de sens OPPOSÉ,version 1,US30,-0.12,-0.09,-0.09,-0.09,22.6,,REJETÉ
+1,contexte du jour,demi-taille le lendemain d'une journée tenue (tous sens),version 1,US30,-0.05,0.04,-0.04,0.05,44.9,P4,REJETÉ
+1,contexte du jour,"veille directionnelle (ER >= 0,5) : pas de trade dans le sens de la veille",version 1,US100,0.11,0.17,0.16,0.21,84.2,P1P2P4,REJETÉ
+1,contexte du jour,"veille directionnelle (ER >= 0,7) : pas de trade dans le sens de la veille",version 1,US100,0.11,0.03,0.14,0.05,81.8,P1P4,REJETÉ
+1,contexte du jour,état de la veille à 15:30 (hors bande et du bon côté du prix moyen) : pas de trade dans ce sens,version 1,US100,0.12,0.51,0.16,0.54,99.2,P1P2P3P4,CANDIDAT
+1,contexte du jour,pas de trade dans le sens du rendement clôture-clôture de la veille (tous les jours),version 1,US100,-0.22,-0.04,-0.11,0.06,25.8,,REJETÉ
+1,contexte du jour,"journée tenue ET veille directionnelle (ER >= 0,6) : pas de trade dans le même sens",version 1,US100,0.23,0.36,0.26,0.38,99.9,P1P2P3P4,CANDIDAT
+1,contexte du jour,seulement les ventes après une journée tenue à la vente,version 1,US100,0.11,0.59,0.12,0.6,99.9,P1P2P3P4,CANDIDAT
+1,contexte du jour,seulement les achats après une journée tenue à l'achat,version 1,US100,0.05,-0.1,0.08,-0.08,46.9,P4,REJETÉ
+1,contexte du jour,grosse journée directionnelle la veille (>= 1 sigma) : pas de trade dans le même sens,version 1,US100,0.06,0.25,0.08,0.28,88.3,P1P2P4,REJETÉ
+1,contexte du jour,"G1 sur la variante du responsable (trail=2, xstep=15), contre cette variante seule","sortie candidate : prix moyen seul, toutes les 15 min",US100,0.18,0.51,0.22,0.54,99.5,P1P2P3P4,CANDIDAT
+1,contexte du jour,état de la veille à 15:30 : pas de trade dans ce sens,version 1,US500,0.22,0.27,0.28,0.33,99.1,P1P2P3P4,CANDIDAT
+1,contexte du jour,journée tenue ET veille directionnelle : pas de trade dans le même sens,version 1,US500,0.24,0.16,0.27,0.2,98.2,P1P2P3P4,CANDIDAT
+1,contexte du jour,seulement les ventes après une journée tenue à la vente,version 1,US500,0.16,0.46,0.17,0.49,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,seulement les achats après une journée tenue à l'achat,version 1,US500,0.05,-0.2,0.1,-0.17,15.4,,REJETÉ
+1,contexte du jour,état de la veille à 15:30 : pas de trade dans ce sens,version 1,US30,0.0,0.14,0.04,0.21,68.8,P4,REJETÉ
+1,contexte du jour,journée tenue ET veille directionnelle : pas de trade dans le même sens,version 1,US30,0.08,0.3,0.1,0.36,96.6,P1P2P3P4,CANDIDAT
+1,contexte du jour,seulement les ventes après une journée tenue à la vente,version 1,US30,-0.01,0.26,-0.0,0.3,85.9,P2P4,REJETÉ
+1,contexte du jour,seulement les achats après une journée tenue à l'achat,version 1,US30,0.03,-0.14,0.05,-0.11,25.2,,REJETÉ
+1,contexte du jour,lendemain de journée tenue : pas de trade dans le même sens,version 1,GER40,0.18,-0.24,0.22,-0.21,48.8,P4,REJETÉ
+1,contexte du jour,seulement les ventes après une journée tenue à la vente,version 1,GER40,0.18,-0.12,0.21,-0.11,70.5,P4,REJETÉ
+1,contexte du jour,"G1 seulement après une grosse tendance (gain du trade tenu >= 0,5 sigma)",version 1,US100,0.15,0.28,0.17,0.29,99.9,P1P2P3P4,CANDIDAT
+1,contexte du jour,"G1 seulement après une petite tendance (gain du trade tenu < 0,5 sigma)",version 1,US100,0.01,0.2,0.03,0.22,83.5,P1P2P4,REJETÉ
+1,contexte du jour,"demi-taille en régime tendanciel (tendance 5 séances > 0,51)",version 1,US100,0.01,0.06,0.03,0.08,56.2,P1P4,REJETÉ
+1,contexte du jour,"G1 sur le champion avec bandes 20 séances, contre cette variante seule",version 1,US100,0.19,0.5,0.23,0.53,99.8,P1P2P3P4,CANDIDAT
+1,contexte du jour,"G1 seulement après une grosse tendance (gain >= 0,5 sigma)",version 1,US500,0.13,0.27,0.11,0.29,99.1,P1P2P3P4,CANDIDAT
+1,contexte du jour,"G1 seulement après une petite tendance (gain < 0,5 sigma)",version 1,US500,0.09,-0.02,0.15,0.02,70.5,P4,REJETÉ
+1,contexte du jour,"G1 seulement après une grosse tendance (gain >= 0,5 sigma)",version 1,US30,0.09,0.04,0.06,0.07,82.7,P1P4,REJETÉ
+1,contexte du jour,"G1 seulement après une petite tendance (gain < 0,5 sigma)",version 1,US30,-0.07,0.07,-0.01,0.11,45.1,P4,REJETÉ
+1,contexte du jour,G1 d'après les trades réellement tenus par la stratégie filtrée,version 1,US100,0.17,0.55,0.2,0.57,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,G1 d'après les trades réellement tenus par la stratégie filtrée,version 1,US500,0.1,0.22,0.14,0.27,91.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,G1 d'après les trades réellement tenus par la stratégie filtrée,version 1,US30,0.02,0.0,0.05,0.06,54.1,P4,REJETÉ
+1,contexte du jour,état de la veille à 15:30 = baisse : pas de vente,version 1,US100,0.08,0.59,0.08,0.6,99.9,P1P2P3P4,CANDIDAT
+1,contexte du jour,"veille directionnelle à la baisse (ER >= 0,6) : pas de vente",version 1,US100,0.21,0.43,0.22,0.44,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,grosse journée de baisse la veille (<= -1 sigma) : pas de vente,version 1,US100,0.05,0.42,0.05,0.43,98.1,P1P2P3P4,CANDIDAT
+1,contexte du jour,état de la veille à 15:30 = baisse : pas de vente,version 1,US500,0.16,0.46,0.17,0.49,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,"veille directionnelle à la baisse (ER >= 0,6) : pas de vente",version 1,US500,0.25,0.25,0.27,0.27,99.8,P1P2P3P4,CANDIDAT
+1,contexte du jour,grosse journée de baisse la veille (<= -1 sigma) : pas de vente,version 1,US500,0.28,0.4,0.29,0.42,100.0,P1P2P3P4,CANDIDAT
+1,contexte du jour,état de la veille à 15:30 = baisse : pas de vente,version 1,US30,-0.01,0.26,0.0,0.3,86.0,P2P4,REJETÉ
+1,contexte du jour,"veille directionnelle à la baisse (ER >= 0,6) : pas de vente",version 1,US30,0.16,0.2,0.16,0.24,95.7,P1P2P3P4,CANDIDAT
+1,contexte du jour,grosse journée de baisse la veille (<= -1 sigma) : pas de vente,version 1,US30,0.06,0.17,0.06,0.21,85.5,P1P2P4,REJETÉ
+1,contexte du jour,"G13a sur la variante du responsable (trail=2, xstep=15), contre cette variante seule","sortie candidate : prix moyen seul, toutes les 15 min",US100,0.11,0.6,0.12,0.61,99.9,P1P2P3P4,CANDIDAT
+1,volume et événements,A1 VWAP volume du flux,version 1,US100,-0.01,-0.0,-0.01,-0.0,39.7,,REJETÉ
+1,volume et événements,A2 VWAP profil fixe en U,version 1,US100,-0.03,-0.01,-0.02,-0.01,27.3,,REJETÉ
+1,volume et événements,A3 VWAP flux + sortie moyenne seule 15 min,version 1,US100,0.13,0.31,0.16,0.34,97.5,P1P2P3P4,CANDIDAT
+1,volume et événements,A4 VWAP profil fixe en U + sortie moyenne seule 15 min,version 1,US100,0.05,0.26,0.1,0.29,88.1,P1P2P4,REJETÉ
+1,volume et événements,B1 confirmation RVOL >= 1,version 1,US100,-0.38,-0.41,-0.31,-0.34,0.2,,REJETÉ
+1,volume et événements,"B2 taille x clip(RVOL ; 0,5 ; 1,5)",version 1,US100,-0.08,-0.14,-0.06,-0.12,6.0,,REJETÉ
+1,volume et événements,B3 miroir : RVOL < 1,version 1,US100,0.09,-0.26,0.16,-0.26,34.2,,REJETÉ
+1,volume et événements,"B4 miroir : taille x clip(1/RVOL ; 0,5 ; 1,5)",version 1,US100,0.05,0.13,0.05,0.12,90.6,P1P3P4,REJETÉ
+1,volume et événements,"B5 taille x clip(1/amplitude relative ; 0,5 ; 1,5) (prix seuls)",version 1,US100,0.07,0.42,0.04,0.39,99.5,P1P2P3P4,CANDIDAT
+1,volume et événements,"B4 sur US500 : taille x clip(1/RVOL ; 0,5 ; 1,5)",version 1,US500,0.14,0.14,0.16,0.08,90.0,P1P2P3P4,CANDIDAT
+1,volume et événements,"B4 sur US30 : taille x clip(1/RVOL ; 0,5 ; 1,5)",version 1,US30,0.02,-0.18,0.03,-0.18,24.4,,REJETÉ
+1,volume et événements,"B5 sur US500 : taille x clip(1/amplitude relative ; 0,5 ; 1,5)",version 1,US500,0.1,0.21,0.05,0.13,96.8,P1P2P3P4,CANDIDAT
+1,volume et événements,"B5 sur US30 : taille x clip(1/amplitude relative ; 0,5 ; 1,5)",version 1,US30,-0.05,0.09,-0.08,0.05,53.2,,REJETÉ
+1,volume et événements,"B5-N1 bornes 0,5-2,0",version 1,US100,0.08,0.44,0.04,0.42,99.9,P1P2P3P4,CANDIDAT
+1,volume et événements,"B5-N2 bornes 0,67-1,33",version 1,US100,0.03,0.34,0.0,0.31,99.2,P1P2P3P4,CANDIDAT
+1,volume et événements,"B5-N3 bornes 0,33-3,0 (presque sans borne)",version 1,US100,0.1,0.47,0.07,0.45,100.0,P1P2P3P4,CANDIDAT
+1,volume et événements,B5-N4 fenêtre 60 min,version 1,US100,0.08,0.42,0.05,0.4,99.8,P1P2P3P4,CANDIDAT
+1,volume et événements,B5-N5 fenêtre 15 min,version 1,US100,0.09,0.38,0.06,0.35,99.5,P1P2P3P4,CANDIDAT
+1,volume et événements,B5-N6 référence 20 séances,version 1,US100,0.02,0.37,-0.01,0.34,96.0,P1P2P3P4,CANDIDAT
+1,volume et événements,B5-K1 contrôle : volatilité de taille sur 5 séances,version 1,US100,0.02,0.16,0.02,0.16,84.8,P1P4,REJETÉ
+1,volume et événements,B5-K2 contrôle : poids de la première demi-heure pour tous les trades du jour,version 1,US100,-0.05,0.34,-0.06,0.32,92.7,P2P3P4,REJETÉ
+1,volume et événements,B5-K3 contrôle : amplitude relative de la veille,version 1,US100,-0.1,0.09,-0.1,0.08,28.3,,REJETÉ
+1,volume et événements,B5-K4 B5 + sortie moyenne seule 15 min (candidat du chef de file),version 1,US100,0.24,0.57,0.22,0.57,99.8,P1P2P3P4,CANDIDAT
+1,volume et événements,C1 Fed : aucune position entre 13h30 et 14h05,version 1,US100,0.06,-0.01,0.06,-0.01,88.1,P4,REJETÉ
+1,volume et événements,C2 Fed : pas de trade avant l'annonce (première décision 14h30),version 1,US100,0.1,0.02,0.1,0.02,99.7,P1P3P4,REJETÉ
+1,volume et événements,C3 Fed : jour de décision entièrement sauté,version 1,US100,0.17,-0.01,0.17,-0.0,96.7,P3P4,REJETÉ
+1,volume et événements,C5 Fed : veille et matin de la décision sautés,version 1,US100,0.17,0.02,0.18,0.03,99.5,P1P3P4,REJETÉ
+1,volume et événements,D1 sauter le 3e vendredi (échéance mensuelle des options),version 1,US100,-0.02,-0.02,-0.01,-0.01,32.0,,REJETÉ
+1,volume et événements,D2 sauter les demi-journées,version 1,US100,0.0,-0.03,0.01,-0.03,38.9,,REJETÉ
+1,volume et événements,D3 sauter le 1er jour de bourse du mois,version 1,US100,-0.04,0.08,-0.03,0.1,52.1,P4,REJETÉ
+1,volume et événements,E1 taille x2 le 1er vendredi du mois (emploi),version 1,US100,0.11,0.05,0.12,0.06,99.4,P1P3P4,REJETÉ
+1,volume et événements,"E2 taille x1,5 le 1er vendredi du mois",version 1,US100,0.06,0.03,0.07,0.03,99.0,P1P3P4,REJETÉ
+1,volume et événements,E3 taille x2 le jour exact du rapport sur l'emploi (table de dates),version 1,US100,0.12,0.05,0.13,0.06,99.5,P1P3P4,REJETÉ
+1,volume et événements,"E4 sauter les jours d'inflation (IPC, 8h30)",version 1,US100,0.06,0.07,0.08,0.07,86.4,P1P4,REJETÉ
+1,volume et événements,B5-N7 autre mesure : amplitude haut-bas de la fenêtre de 30 min,version 1,US100,0.04,0.29,0.0,0.26,95.2,P1P2P3P4,CANDIDAT
+1,volume et événements,X1 B5 + C2 (pas d'entrée avant l'annonce de la Fed),version 1,US100,0.19,0.44,0.15,0.42,100.0,P1P2P3P4,CANDIDAT
+1,volume et événements,C2 sur US500 : pas de trade avant l'annonce de la Fed,version 1,US500,0.09,-0.03,0.11,-0.02,84.0,P4,REJETÉ
+1,volume et événements,C2 sur US30 : pas de trade avant l'annonce de la Fed,version 1,US30,0.13,0.11,0.1,0.11,100.0,P1P2P3P4,CANDIDAT
+1,idées publiées,"A1 taille x (100 - RSI5)/50 (RSI 5 j de la veille, k=1)",version 1,US100,0.04,-0.59,0.12,-0.55,7.3,,REJETÉ
+1,idées publiées,"A2 taille RSI5, pente adoucie k=0,5",version 1,US100,0.06,-0.24,0.09,-0.23,20.5,,REJETÉ
+1,idées publiées,"A3 taille RSI10, k=1",version 1,US100,0.17,-0.39,0.22,-0.37,38.0,,REJETÉ
+1,idées publiées,"A4 taille RSI5 de Wilder, k=1",version 1,US100,0.11,-0.5,0.17,-0.48,14.9,,REJETÉ
+1,idées publiées,"A5 taille RSI3, k=1",version 1,US100,-0.05,-0.86,0.04,-0.82,1.3,,REJETÉ
+1,idées publiées,B1 pas de contrôle de sortie à 15h30 (xlast=900),version 1,US100,0.0,0.04,0.0,0.04,67.0,P4,REJETÉ
+1,idées publiées,B2 sortie ignorée à 15h30 si position dans le sens du jour (eod_from=930),version 1,US100,0.01,0.04,0.01,0.04,69.7,P1P4,REJETÉ
+1,idées publiées,B3 sortie ignorée dès 15h00 si position dans le sens du jour (eod_from=900),version 1,US100,0.01,0.22,0.02,0.22,94.9,P1P2P3P4,CANDIDAT
+1,idées publiées,B4 dernier contrôle de sortie à 14h30 (xlast=870),version 1,US100,0.01,0.22,0.02,0.22,94.6,P1P2P3P4,CANDIDAT
+1,idées publiées,"C1 taille x1,5 le lendemain d'un NR4",version 1,US100,0.03,0.11,0.04,0.11,94.6,P1P3P4,REJETÉ
+1,idées publiées,C2 pas de trade le lendemain d'un jour de tendance,version 1,US100,-0.08,0.31,-0.06,0.33,76.4,P2P4,REJETÉ
+1,idées publiées,"C3 paquet tableau 5 : NR4 x1,5, inside/outside x0,5, tendance x0",version 1,US100,-0.1,0.37,-0.07,0.4,78.6,P2P4,REJETÉ
+1,idées publiées,"C4 taille x1,5 le lendemain d'un Triangle",version 1,US100,0.05,0.0,0.06,0.0,80.2,P4,REJETÉ
+1,idées publiées,B5 dernier contrôle de sortie à 14h00 (xlast=840),version 1,US100,-0.03,0.19,-0.0,0.21,79.4,P4,REJETÉ
+1,idées publiées,B6 dernier contrôle de sortie à 13h30 (xlast=810),version 1,US100,-0.02,0.24,-0.0,0.27,80.9,P2P4,REJETÉ
+1,idées publiées,B4 dernier contrôle de sortie à 14h30 (xlast=870),version 1,US500,-0.11,0.17,-0.08,0.17,50.7,P4,REJETÉ
+1,idées publiées,B4 dernier contrôle de sortie à 14h30 (xlast=870),version 1,US30,-0.09,-0.03,-0.07,-0.05,9.2,,REJETÉ
+1,idées publiées,C5 taille x2 le lendemain d'un NR4,version 1,US100,0.02,0.21,0.03,0.21,93.8,P1P2P3P4,CANDIDAT
+1,idées publiées,"C1 taille x1,5 le lendemain d'un NR4",version 1,US500,0.01,0.14,0.02,0.14,95.7,P1P3P4,REJETÉ
+1,idées publiées,"C1 taille x1,5 le lendemain d'un NR4",version 1,US30,-0.04,0.08,-0.03,0.09,63.8,P4,REJETÉ
+1,idées publiées,C5 taille x2 le lendemain d'un NR4,version 1,US500,0.0,0.2,0.04,0.2,92.1,P2P3P4,REJETÉ
+1,idées publiées,C5 taille x2 le lendemain d'un NR4,version 1,US30,-0.03,0.2,-0.02,0.21,82.2,P4,REJETÉ
+1,idées publiées,C6 taille x2 le lendemain d'un NR3,version 1,US100,-0.02,0.14,-0.0,0.15,78.5,P4,REJETÉ
+1,idées publiées,C7 taille x2 le lendemain d'un NR5,version 1,US100,-0.08,0.2,-0.08,0.2,75.8,P4,REJETÉ
+1,idées publiées,"B7 candidat du pilote + dernier contrôle de sortie 14h30 (trail=2, xstep=15, xlast=870)",version 1,US100,0.11,0.37,0.13,0.4,96.6,P1P2P3P4,CANDIDAT
+1,idées publiées,"D1 pas d'entrée de 12h00 à 13h30 (ne_from=720, ne_to=840)",version 1,US100,0.05,-0.02,0.07,0.0,59.5,P4,REJETÉ
+1,idées publiées,E1 ventes à demi-taille,version 1,US100,0.09,0.31,0.06,0.3,97.1,P1P2P3P4,CANDIDAT
+1,idées publiées,E2 achats seulement (ventes x0),version 1,US100,-0.08,0.27,-0.04,0.3,60.1,P4,REJETÉ
+1,idées publiées,"E3 ventes à 0,75",version 1,US100,0.05,0.16,0.04,0.15,99.7,P1P2P3P4,CANDIDAT
+1,idées publiées,E1 ventes à demi-taille,version 1,US500,0.11,0.17,0.07,0.15,95.7,P1P2P3P4,CANDIDAT
+1,idées publiées,E1 ventes à demi-taille,version 1,US30,0.17,0.03,0.16,0.05,89.4,P1P2P4,REJETÉ
+1,idées publiées,"E4 contre-épreuve : achats à demi-taille, ventes entières",version 1,US100,-0.17,-0.44,-0.11,-0.4,0.0,,REJETÉ
+1,idées publiées,"E5 achats x4/3, ventes x2/3 (même exposition moyenne)",version 1,US100,0.1,0.3,0.08,0.28,98.6,P1P2P3P4,CANDIDAT
+1,idées publiées,"E6 candidat du pilote + ventes à demi-taille (trail=2, xstep=15, ventes x0,5)",version 1,US100,0.23,0.6,0.23,0.61,99.8,P1P2P3P4,CANDIDAT
+1,idées publiées,E1 ventes à demi-taille,version 1,GER40,0.01,0.06,0.01,0.04,60.3,P1P4,REJETÉ
+1,apprentissage automatique,A-logit-w,version 1,US100,0.06,0.11,0.06,0.14,95.3,P1P3P4,REJETÉ
+1,apprentissage automatique,A-logit-s,version 1,US100,-0.0,0.29,0.06,0.33,83.0,P2P4,REJETÉ
+1,apprentissage automatique,A-gbc-w,version 1,US100,0.18,0.08,0.19,0.09,99.5,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,A-gbc-s,version 1,US100,0.32,-0.18,0.36,-0.14,87.5,P4,REJETÉ
+1,apprentissage automatique,A-ridge-w,version 1,US100,0.14,-0.2,0.15,-0.16,73.7,,REJETÉ
+1,apprentissage automatique,A-ridge-s,version 1,US100,0.08,-0.6,0.12,-0.55,15.6,,REJETÉ
+1,apprentissage automatique,A-gbr-w,version 1,US100,0.24,0.0,0.25,0.02,99.3,P2P3P4,REJETÉ
+1,apprentissage automatique,A-gbr-s,version 1,US100,0.42,-0.41,0.47,-0.38,79.6,P4,REJETÉ
+1,apprentissage automatique,B-logit-w,version 1,US100,-0.03,0.17,-0.03,0.2,90.0,P3P4,REJETÉ
+1,apprentissage automatique,B-logit-s,version 1,US100,-0.08,0.37,-0.07,0.41,73.5,P2P4,REJETÉ
+1,apprentissage automatique,B-gbc-w,version 1,US100,0.08,0.13,0.09,0.15,99.1,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,B-gbc-s,version 1,US100,0.11,0.17,0.13,0.2,87.4,P1P2P4,REJETÉ
+1,apprentissage automatique,B-ridge-w,version 1,US100,0.03,-0.17,0.03,-0.13,36.9,,REJETÉ
+1,apprentissage automatique,B-ridge-s,version 1,US100,0.04,-0.41,0.08,-0.35,11.9,,REJETÉ
+1,apprentissage automatique,B-gbr-w,version 1,US100,0.17,-0.0,0.18,0.01,97.0,P3P4,REJETÉ
+1,apprentissage automatique,B-gbr-s,version 1,US100,0.33,-0.44,0.36,-0.41,65.3,,REJETÉ
+1,apprentissage automatique,A-gap1-w,version 1,US100,0.27,-0.11,0.29,-0.08,98.5,P3P4,REJETÉ
+1,apprentissage automatique,A-gap1-s,version 1,US100,0.27,-0.16,0.32,-0.13,77.6,P4,REJETÉ
+1,apprentissage automatique,B-gap1-w,version 1,US100,0.12,-0.11,0.13,-0.08,82.3,P4,REJETÉ
+1,apprentissage automatique,B-gap1-s,version 1,US100,0.21,-0.12,0.24,-0.09,77.5,P4,REJETÉ
+1,apprentissage automatique,B-gbc-w-petit,version 1,US100,0.08,0.12,0.08,0.14,98.0,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,B-gbc-w-grand,version 1,US100,0.04,0.14,0.04,0.15,96.6,P1P3P4,REJETÉ
+1,apprentissage automatique,A-gbc-w-petit,version 1,US100,0.18,0.11,0.19,0.13,99.7,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,A-gbc-w-grand,version 1,US100,0.14,0.09,0.13,0.1,98.2,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,B-gbc-w@US500,version 1,US500,-0.08,0.12,-0.07,0.13,63.1,P4,REJETÉ
+1,apprentissage automatique,A-gbc-w@US500,version 1,US500,0.1,0.15,0.13,0.17,98.4,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,B-gbc-w@US30,version 1,US30,0.06,0.05,0.07,0.07,79.2,P1P4,REJETÉ
+1,apprentissage automatique,A-gbc-w@US30,version 1,US30,0.02,0.01,0.04,0.03,59.1,P1P4,REJETÉ
+1,apprentissage automatique,ventes-x0.5,version 1,US100,0.09,0.31,0.06,0.3,97.1,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,ventes-x0.75,version 1,US100,0.05,0.16,0.04,0.15,99.7,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,ventes-x0.25,version 1,US100,0.06,0.38,0.05,0.38,88.4,P1P2P4,REJETÉ
+1,apprentissage automatique,ventes-x0,version 1,US100,-0.08,0.27,-0.04,0.3,60.1,P4,REJETÉ
+1,apprentissage automatique,ventes-x0.5@US500,version 1,US500,0.11,0.17,0.07,0.15,95.7,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,ventes-x0.5@US30,version 1,US30,0.17,0.03,0.16,0.05,89.4,P1P2P4,REJETÉ
+1,apprentissage automatique,A-gbc-w-vol,version 1,US100,0.15,0.08,0.15,0.1,98.6,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,B-gbc-w-vol,version 1,US100,0.1,0.11,0.1,0.13,98.9,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,ventes-x-variance-glissant,version 1,US100,0.03,0.35,0.02,0.34,83.1,P1P2P4,REJETÉ
+1,apprentissage automatique,ventes-x0.5+trail2-x15,version 1,US100,0.23,0.6,0.23,0.61,99.8,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,achats-x1.25/ventes-x0.625,version 1,US100,0.09,0.31,0.07,0.29,97.9,P1P2P3P4,CANDIDAT
+1,apprentissage automatique,ventes-x0.5@GER40,version 1,GER40,0.01,0.06,0.01,0.04,60.3,P1P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1",version 1,US100,0.27,0.18,0.25,0.15,92.2,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 20 séances, largeur x1",version 1,US100,0.43,0.22,0.42,0.19,96.2,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.2",version 1,US100,0.55,0.32,0.55,0.32,98.9,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 10 séances, largeur x1",version 1,US100,0.21,0.34,0.16,0.3,92.6,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 30 séances, largeur x1",version 1,US100,0.64,-0.19,0.62,-0.21,95.2,P2P3P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 20 séances, largeur x1.2",version 1,US100,0.65,0.01,0.67,0.02,97.3,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.4",version 1,US100,0.57,-0.04,0.6,-0.01,93.6,P2P3P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 20 séances, largeur x1.1",version 1,US100,0.59,0.09,0.59,0.08,97.6,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1",version 1,US500,0.66,-0.06,0.63,-0.1,95.8,P2P3P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1",version 1,US30,0.56,0.41,0.53,0.38,99.3,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes à taille x0,65",version 1,US100,0.07,0.22,0.05,0.21,99.0,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes à taille x0,5",version 1,US100,0.09,0.31,0.06,0.3,97.0,P1P2P3P4,CANDIDAT
+2,taille des positions,volatilité EWMA demi-vie 8 séances,version 1,US100,0.12,0.13,0.12,0.12,100.0,P1P2P3P4,CANDIDAT
+2,taille des positions,taille selon la volatilité du jour avant la décision,version 1,US100,0.06,0.28,0.03,0.25,96.1,P1P2P3P4,CANDIDAT
+2,taille des positions,taille selon le calme des 30 minutes avant l'entrée,version 1,US100,0.07,0.39,0.03,0.36,98.7,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes x0,65 + EWMA 8 + volatilité du jour",version 1,US100,0.19,0.63,0.15,0.59,99.9,P1P2P3P4,CANDIDAT
+2,sorties,achats : sortie sur le prix moyen seul,version 1,US100,0.04,0.18,0.08,0.2,93.1,P1P2P3P4,CANDIDAT
+2,sorties,"achats : sortie sur le prix moyen seul, contrôles toutes les 15 min",version 1,US100,0.12,0.25,0.1,0.23,96.5,P1P2P3P4,CANDIDAT
+2,contexte du jour,pas de vente le lendemain d'une séance finie en baisse hors de la zone,version 1,US100,0.08,0.59,0.08,0.6,99.9,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes à taille x0,65",nouvelle zone,US100,0.14,0.12,0.12,0.1,99.9,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes à taille x0,5",nouvelle zone,US100,0.19,0.14,0.17,0.13,98.8,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes à taille x0,8",nouvelle zone,US100,0.08,0.07,0.07,0.06,100.0,P1P3P4,REJETÉ
+2,taille des positions,volatilité EWMA demi-vie 8 séances,nouvelle zone,US100,0.14,0.03,0.14,0.02,99.8,P1P3P4,REJETÉ
+2,taille des positions,volatilité EWMA demi-vie 5 séances,nouvelle zone,US100,0.09,0.1,0.09,0.08,99.7,P1P3P4,REJETÉ
+2,taille des positions,volatilité EWMA demi-vie 11 séances,nouvelle zone,US100,0.17,-0.0,0.18,-0.02,99.3,P3P4,REJETÉ
+2,taille des positions,taille selon la volatilité du jour avant la décision,nouvelle zone,US100,0.05,0.16,0.02,0.14,88.8,P1P2P4,REJETÉ
+2,taille des positions,taille selon le calme des 30 minutes avant l'entrée,nouvelle zone,US100,0.02,0.17,-0.01,0.15,85.8,P1P4,REJETÉ
+2,taille des positions,"ventes x0,65 + EWMA 8",nouvelle zone,US100,0.28,0.16,0.26,0.14,100.0,P1P2P3P4,CANDIDAT
+2,taille des positions,EWMA 8 + volatilité du jour,nouvelle zone,US100,0.17,0.17,0.15,0.14,97.5,P1P2P3P4,CANDIDAT
+2,taille des positions,"ventes x0,65 + EWMA 8 + volatilité du jour",nouvelle zone,US100,0.25,0.28,0.22,0.25,99.1,P1P2P3P4,CANDIDAT
+2,sorties,achats : sortie sur le prix moyen seul,nouvelle zone,US100,-0.09,0.18,-0.07,0.19,57.2,P4,REJETÉ
+2,sorties,"achats : sortie sur le prix moyen seul, contrôles toutes les 15 min",nouvelle zone,US100,-0.02,0.33,-0.07,0.31,89.2,P2P4,REJETÉ
+2,sorties,sortie sur le prix moyen seul (deux sens),nouvelle zone,US100,-0.08,0.17,-0.06,0.2,55.2,P4,REJETÉ
+2,sorties,sortie sur la bande seule (deux sens),nouvelle zone,US100,-0.29,-0.17,-0.2,-0.1,0.7,,REJETÉ
+2,sorties,contrôles de sortie toutes les 15 min,nouvelle zone,US100,0.09,0.27,0.02,0.23,97.6,P1P2P3P4,CANDIDAT
+2,sorties,ventes : sortie sur le prix moyen seul,nouvelle zone,US100,0.01,-0.0,0.01,0.01,52.3,P4,REJETÉ
+2,contexte du jour,pas de vente le lendemain d'une séance finie en baisse hors de la zone,nouvelle zone,US100,0.11,0.46,0.11,0.47,99.3,P1P2P3P4,CANDIDAT
+2,contexte du jour,ventes à demi-taille le lendemain d'une séance finie en baisse hors de la zone,nouvelle zone,US100,0.08,0.25,0.07,0.25,100.0,P1P2P3P4,CANDIDAT
+2,contexte du jour,pas de vente le lendemain d'une séance finie en baisse hors de la zone,nouvelle zone,US500,0.23,0.56,0.23,0.57,100.0,P1P2P3P4,CANDIDAT
+2,contexte du jour,pas de vente le lendemain d'une séance finie en baisse hors de la zone,nouvelle zone,US30,-0.03,0.22,-0.02,0.27,78.9,P4,REJETÉ
+2,réglages un par un,"stop à 0,5 x la volatilité",nouvelle zone,US100,0.01,0.18,-0.03,0.16,91.7,P1P3P4,REJETÉ
+2,réglages un par un,"stop à 0,75 x la volatilité",nouvelle zone,US100,0.02,-0.03,0.03,-0.02,54.2,P4,REJETÉ
+2,réglages un par un,"stop à 1,5 x la volatilité",nouvelle zone,US100,-0.01,0.02,-0.02,0.03,51.4,P4,REJETÉ
+2,réglages un par un,stop à 2 x la volatilité,nouvelle zone,US100,-0.02,0.02,-0.02,0.03,44.1,P4,REJETÉ
+2,réglages un par un,sans stop,nouvelle zone,US100,-0.02,0.02,-0.03,0.03,42.3,P4,REJETÉ
+2,réglages un par un,première décision à 09:45,nouvelle zone,US100,-0.03,-0.41,-0.06,-0.41,17.9,,REJETÉ
+2,réglages un par un,première décision à 10:30,nouvelle zone,US100,-0.28,0.1,-0.27,0.09,8.3,,REJETÉ
+2,réglages un par un,décisions toutes les 15 min,nouvelle zone,US100,0.09,0.2,-0.05,0.11,86.5,P1P2P4,REJETÉ
+2,réglages un par un,décisions toutes les 60 min,nouvelle zone,US100,-0.09,-0.29,0.02,-0.21,8.2,,REJETÉ
+2,réglages un par un,pas d'entrée après 15:00,nouvelle zone,US100,0.2,-0.39,0.23,-0.36,42.3,,REJETÉ
+2,réglages un par un,pas d'entrée après 14:00,nouvelle zone,US100,0.11,-0.72,0.18,-0.67,2.9,,REJETÉ
+2,réglages un par un,entrée sans le filtre du prix moyen,nouvelle zone,US100,-0.62,-0.43,-0.81,-0.53,0.0,,REJETÉ
+2,réglages un par un,2 trades par jour au plus,nouvelle zone,US100,0.1,-0.2,0.13,-0.18,45.6,,REJETÉ
+2,réglages un par un,1 trade par jour,nouvelle zone,US100,0.19,-0.68,0.3,-0.59,18.1,,REJETÉ
+2,réglages un par un,tout fermer à 15:50,nouvelle zone,US100,-0.02,-0.13,-0.02,-0.14,9.5,,REJETÉ
+2,réglages un par un,tout fermer à 15:59,nouvelle zone,US100,0.08,-0.26,0.09,-0.27,9.9,,REJETÉ
+2,réglages un par un,aucune sortie avant la clôture,nouvelle zone,US100,-0.58,-0.32,-0.42,-0.17,0.3,,REJETÉ
+2,réglages un par un,sortie sur la bande opposée,nouvelle zone,US100,-0.58,-0.32,-0.42,-0.17,0.3,,REJETÉ
+2,réglages un par un,volatilité sur 10 séances,nouvelle zone,US100,-0.01,-0.01,-0.02,-0.01,24.9,,REJETÉ
+2,réglages un par un,volatilité sur 20 séances,nouvelle zone,US100,0.0,0.01,-0.01,0.01,69.8,P4,REJETÉ
+2,ensembles,nouvelle zone + EWMA 8,version 1,US100,0.41,0.22,0.39,0.18,97.1,P1P2P3P4,CANDIDAT
+2,ensembles,"nouvelle zone + ventes x0,65 + EWMA 8",version 1,US100,0.55,0.35,0.51,0.29,98.9,P1P2P3P4,CANDIDAT
+2,ensembles,"nouvelle zone + ventes x0,65 + EWMA 8 + volatilité du jour",version 1,US100,0.52,0.46,0.47,0.41,98.9,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1 (2000 tirages)",version 1,US100,0.27,0.18,0.25,0.15,89.9,P1P2P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.1 (2000 tirages)",version 1,US100,0.4,0.24,0.39,0.23,96.0,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.2 (2000 tirages)",version 1,US100,0.55,0.32,0.55,0.32,99.3,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.3 (2000 tirages)",version 1,US100,0.55,0.24,0.57,0.25,98.2,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 12 séances, largeur x1.1 (2000 tirages)",version 1,US100,0.3,0.35,0.27,0.33,95.4,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 12 séances, largeur x1.2 (2000 tirages)",version 1,US100,0.42,0.32,0.42,0.31,97.6,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 17 séances, largeur x1.1 (2000 tirages)",version 1,US100,0.4,0.15,0.4,0.13,94.3,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 17 séances, largeur x1.2 (2000 tirages)",version 1,US100,0.65,0.18,0.66,0.18,99.2,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.1 (2000 tirages)",version 1,US500,0.8,0.0,0.81,-0.01,99.1,P2P3P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.2 (2000 tirages)",version 1,US500,0.88,-0.14,0.93,-0.13,99.0,P2P3P4,REJETÉ
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.1 (2000 tirages)",version 1,US30,0.57,0.24,0.55,0.22,98.2,P1P2P3P4,CANDIDAT
+2,zone de bruit,"zone depuis la clôture de la veille, 14 séances, largeur x1.2 (2000 tirages)",version 1,US30,0.48,0.3,0.5,0.3,97.2,P1P2P3P4,CANDIDAT
+3,grilles de décision,"deux grilles décalées de 15 min (10:00 et 10:15), demi-taille chacune",nouvelle zone,US100,-0.07,-0.02,-0.1,-0.02,29.5,,REJETÉ
+3,grilles de décision,"deux grilles décalées de 15 min (09:45 et 10:00), demi-taille chacune",nouvelle zone,US100,0.05,-0.11,0.02,-0.13,46.0,,REJETÉ
+3,grilles de décision,"trois grilles décalées de 10 min (10:00, 10:10, 10:20), un tiers chacune",nouvelle zone,US100,-0.08,0.01,-0.1,-0.01,31.6,,REJETÉ
+3,grilles de décision,moitié zone version 1 + moitié nouvelle zone,nouvelle zone,US100,-0.08,0.04,-0.08,0.04,29.6,,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de plus de 0.25 demi-largeur,nouvelle zone,US100,-0.14,-0.39,-0.16,-0.41,0.1,,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de moins de 0.25 demi-largeur,nouvelle zone,US100,0.01,0.13,0.05,0.17,82.8,P1P4,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de plus de 0.5 demi-largeur,nouvelle zone,US100,-0.15,-0.23,-0.16,-0.24,0.8,,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de moins de 0.5 demi-largeur,nouvelle zone,US100,0.01,-0.0,0.06,0.04,52.6,P4,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de plus de 1 demi-largeur,nouvelle zone,US100,-0.22,-0.14,-0.22,-0.15,0.2,,REJETÉ
+3,taille des positions,demi-taille quand la cassure dépasse la bande de moins de 1 demi-largeur,nouvelle zone,US100,0.14,-0.06,0.18,-0.01,81.8,P4,REJETÉ
+3,contexte du jour,pas de trade contre l'écart de la nuit,nouvelle zone,US100,0.08,-0.01,0.11,0.03,66.5,P4,REJETÉ
+3,contexte du jour,demi-taille contre l'écart de la nuit,nouvelle zone,US100,0.09,0.02,0.08,0.04,87.9,P1P4,REJETÉ
+3,contexte du jour,"pas de trade contre un écart net (> 0,25 x volatilité)",nouvelle zone,US100,-0.16,-0.05,-0.16,-0.03,14.0,,REJETÉ
+3,contexte du jour,"taille x1,5 contre l'écart de la nuit (contre-épreuve)",nouvelle zone,US100,-0.08,-0.02,-0.06,-0.02,7.6,,REJETÉ
+3,indice et marchés,moitié US100 + moitié US30 (nouvelle zone sur les deux),nouvelle zone,US100,-0.16,-0.48,-0.31,-0.58,3.4,,REJETÉ
+3,indice et marchés,70 % US100 + 30 % US30 (nouvelle zone sur les deux),nouvelle zone,US100,-0.06,-0.2,-0.15,-0.28,9.0,,REJETÉ
+3,indice et marchés,moitié US100 + moitié US500 (nouvelle zone sur les deux),nouvelle zone,US100,-0.08,-0.06,-0.35,-0.23,30.9,,REJETÉ
+3,indice et marchés,70 % US100 + 30 % US500 (nouvelle zone sur les deux),nouvelle zone,US100,-0.02,0.01,-0.18,-0.1,48.0,,REJETÉ
