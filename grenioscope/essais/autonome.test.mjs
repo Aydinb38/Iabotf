@@ -1,0 +1,56 @@
+// La version autonome, de bout en bout : vrai navigateur, vrai serveur, seul Claude est joué.
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { creerServeur } from "../serveur.mjs";
+import { annonces, bouton, objet, ouvrir, ouvrirNavigateur, reconnu, texte, ventes, voir } from "./banc.mjs";
+
+const demandes = [];
+let reponses = [];
+const client = {
+  models: { list: async function* liste() { yield { id: "claude-opus-essai" }; } },
+  beta: { messages: { stream(demande) {
+    demandes.push(demande);
+    const { text, sources = [] } = reponses.shift();
+    const ecouteurs = [];
+    return {
+      on: (_, f) => ecouteurs.push(f),
+      async finalMessage() {
+        for (const morceau of text.match(/[\s\S]{1,80}/g)) { for (const f of ecouteurs) f(morceau); await new Promise((ok) => setTimeout(ok, 2)); }
+        return { stop_reason: "end_turn", content: [{ type: "web_search_tool_result", content: sources }, { type: "text", text }] };
+      },
+    };
+  } } },
+};
+
+const serveur = creerServeur({ client, journal: () => {} });
+await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+const url = `http://127.0.0.1:${serveur.address().port}/`;
+const navigateur = await ouvrirNavigateur();
+after(async () => { await navigateur.close(); serveur.closeAllConnections(); serveur.close(); });
+
+test("photo, premier prix, recherche, achat, puis tout est retrouvé après un rechargement", async () => {
+  reponses = [reconnu(objet()), annonces, ventes];
+  const p = await ouvrir(navigateur, url, null, { largeur: 1280 });
+  p.setDefaultTimeout(6000);
+  const image = { name: "photo.jpg", mimeType: "image/jpeg", buffer: await p.locator(".etal").screenshot({ type: "jpeg" }) };
+  await p.setInputFiles("#photo-objet", image);
+  await voir(p, "Tous les contrôles passent, je m'arrête là.");
+  assert.equal(await p.locator(".controles .rate").count(), 0, "les pages consultées sont bien transmises");
+  assert.equal(demandes[0].messages[0].content[0].source.media_type, "image/jpeg");
+  assert.deepEqual(demandes.map((d) => Boolean(d.tools)), [false, true, true]);
+  await bouton(p, "Je l'achète");
+  await p.fill("#prix-paye", "12");
+  await bouton(p, "Ajouter au stock");
+  await voir(p, "Dans ton carnet : en stock");
+  await p.reload();
+  await voir(p, "Dans ton carnet : en stock");
+  assert.match(await texte(p, ".affiche h1"), /Le Creuset/);
+  await p.goto(`${url}#carnet`);
+  const vignette = p.locator(".carnet img");
+  await vignette.waitFor();
+  assert.ok(await vignette.evaluate((i) => i.decode().then(() => i.naturalWidth > 0)), "la photo est gardée sur l'appareil");
+  const telechargement = p.waitForEvent("download");
+  await bouton(p, "Exporter pour un tableur");
+  assert.match((await telechargement).suggestedFilename(), /^carnet-.*\.csv$/);
+  assert.deepEqual(p.erreurs, []); // la politique de sécurité du serveur ne bloque rien d'utile
+});

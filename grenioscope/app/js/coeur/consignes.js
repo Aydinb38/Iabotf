@@ -87,7 +87,7 @@ MISSION
 ${MISSIONS[strategie]({ prix })}
 
 OÙ CHERCHER
-Ventes conclues : eBay (objets vendus), Catawiki, Interencheres, Drouot. Cotes : PriceCharting (jeux vidéo), Discogs (disques), Cardmarket (cartes), BDGest (BD), Delcampe (cartes postales, papiers), argus et guides spécialisés. Annonces : Leboncoin, Vinted, eBay, Rakuten, Selency, Etsy.
+Ventes conclues : eBay (objets vendus), Catawiki, Interencheres, Drouot. Cotes : PriceCharting (jeux vidéo), Discogs (disques), Cardmarket (cartes), BDGest (BD), Delcampe (cartes postales, papiers), argus et guides spécialisés. Annonces : Leboncoin, Vinted, eBay, Selency, Etsy.
 
 RÈGLES
 - Chaque prix vient d'une page trouvée pendant CETTE recherche, avec son adresse exacte. N'invente ni prix ni adresse. Trois prix sûrs valent mieux que dix douteux. Si tu ne trouves rien, rends une liste vide.

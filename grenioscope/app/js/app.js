@@ -50,10 +50,11 @@ export function creerApp(memo, annoncer) {
   const vus = () => [...app.enquetes.values()].filter((e) => !e.deLaCote).sort((a, b) => b.creeLe - a.creeLe).slice(0, VUS_MAX);
   const copies = () => vus().map((e) => e.instantane()).filter(Boolean);
   let minuteur;
-  function sauverVus() {
-    clearTimeout(minuteur);
-    minuteur = setTimeout(() => ecrireLocal(copies()), 250);
-  }
+  const sauver = () => { clearTimeout(minuteur); minuteur = undefined; ecrireLocal(copies()); };
+  function sauverVus() { minuteur ??= setTimeout(sauver, 250); }
+  // Un téléphone peut fermer la page dès qu'il ouvre l'appareil photo : on n'attend pas pour garder les analyses.
+  addEventListener("pagehide", () => { if (minuteur) sauver(); });
+  document.addEventListener("visibilitychange", () => { if (minuteur && document.hidden) sauver(); });
 
   const donneesPretes = Promise.all([lireDonnees("cote"), lireDonnees("plateformes")]).then(([fiches, p]) => {
     Object.assign(app, { index: creerIndex(fiches), plateformes: p.plateformes, loi: p.loi, methode: p.methode, verifieLe: p.verifie_le, donnees: "pretes" });

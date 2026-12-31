@@ -1,0 +1,152 @@
+// Le serveur autonome, avec le vrai kit Anthropic branché sur une fausse API locale.
+import { after, before, beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { createServer, request } from "node:http";
+import Anthropic from "@anthropic-ai/sdk";
+import { choisirModele, creerServeur, origineSure } from "../serveur.mjs";
+
+const ecouter = (s) => new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s.address().port)));
+let recues; // demandes reçues par la fausse API
+let reponses; // ce qu'elle répond, dans l'ordre
+let modeles;
+let coupee;
+
+const evenements = ({ blocs, arret = "end_turn", conteneur }) => {
+  const base = { id: "msg_1", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
+  const suite = [["message_start", { message: base }]];
+  blocs.forEach((b, index) => {
+    if (b.type === "text") {
+      suite.push(["content_block_start", { index, content_block: { type: "text", text: "", citations: null } }]);
+      for (const m of b.text.match(/[\s\S]{1,12}/g) ?? []) suite.push(["content_block_delta", { index, delta: { type: "text_delta", text: m } }]);
+      for (const citation of b.citations ?? []) suite.push(["content_block_delta", { index, delta: { type: "citations_delta", citation } }]);
+    } else suite.push(["content_block_start", { index, content_block: b }]);
+    suite.push(["content_block_stop", { index }]);
+  });
+  suite.push(["message_delta", { delta: { stop_reason: arret, stop_sequence: null, ...(conteneur ? { container: { id: conteneur, expires_at: "2099-01-01T00:00:00Z" } } : {}) }, usage: { output_tokens: 5 } }], ["message_stop", {}]);
+  return suite.map(([type, d]) => `event: ${type}\ndata: ${JSON.stringify({ type, ...d })}\n\n`).join("");
+};
+
+const api = createServer(async (req, res) => {
+  let corps = "";
+  for await (const m of req) corps += m;
+  const url = new URL(req.url, "http://x");
+  if (url.pathname.startsWith("/v1/models")) {
+    if (!modeles) return res.writeHead(401, { "content-type": "application/json" }).end('{"type":"error","error":{"type":"authentication_error","message":"non"}}');
+    const [, , , id] = url.pathname.split("/");
+    if (id) return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id, type: "model" }));
+    return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ data: modeles.map((m) => ({ id: m, type: "model" })), has_more: false, first_id: null, last_id: null }));
+  }
+  recues.push({ beta: req.headers["anthropic-beta"], ...JSON.parse(corps) });
+  const r = reponses.shift();
+  if (r.attendre) { req.socket.on("close", () => { coupee = true; }); return undefined; }
+  if (r.statut) return res.writeHead(r.statut, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: r.genre, message: "non" } }));
+  return res.writeHead(200, { "content-type": "text/event-stream" }).end(evenements(r));
+});
+
+let serveur;
+let adresse;
+before(async () => {
+  const portApi = await ecouter(api);
+  serveur = creerServeur({ client: new Anthropic({ apiKey: "essai", baseURL: `http://127.0.0.1:${portApi}`, maxRetries: 0 }), journal: () => {} });
+  adresse = `http://127.0.0.1:${await ecouter(serveur)}`;
+});
+after(() => { for (const s of [api, serveur]) { s.closeAllConnections(); s.close(); } });
+beforeEach(() => { recues = []; reponses = []; modeles = ["claude-sonnet-9", "claude-opus-9", "claude-opus-8"]; coupee = false; });
+
+const demander = (corps, entetes = {}, signal = undefined) => fetch(`${adresse}/api/claude`, { method: "POST", headers: { "content-type": "application/json", ...entetes }, body: JSON.stringify(corps), signal });
+const lignes = async (r) => (await r.text()).trim().split("\n").map((l) => JSON.parse(l));
+
+test("sans accès à l'API, l'appli est prévenue ; dès qu'il revient, elle repart", async () => {
+  modeles = null;
+  assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: false, web: true });
+  modeles = ["claude-opus-9"];
+  assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: true, web: true });
+});
+
+test("une photo part à Claude avec le modèle le plus récent, le texte revient au fil de l'eau", async () => {
+  reponses = [{ blocs: [{ type: "text", text: '{"objets": [{"nom": "Vase"}]}' }] }];
+  const recu = await lignes(await demander({ consigne: "Regarde", images: [{ type: "image/jpeg", donnees: "aGk=" }] }));
+  assert.ok(recu.length > 2, "plusieurs morceaux");
+  assert.equal(recu.slice(0, -1).map((l) => l.texte).join(""), recu.at(-1).fin);
+  const [d] = recues;
+  assert.equal(d.model, "claude-opus-9");
+  assert.deepEqual(d.messages[0].content.map((c) => c.type), ["image", "text"]);
+  assert.equal(d.tools, undefined);
+  assert.equal(d.fallbacks, "default");
+  assert.match(d.beta, /server-side-fallback-2026-07-01/);
+});
+
+test("une recherche en pause reprend, garde son conteneur et réunit les pages consultées", async () => {
+  const page = (n) => ({ type: "web_search_result", url: `https://exemple.fr/${n}`, title: `Page ${n}`, encrypted_content: "x", page_age: null });
+  reponses = [
+    { blocs: [{ type: "server_tool_use", id: "s1", name: "web_search", input: {} }, { type: "web_search_tool_result", tool_use_id: "s1", content: [page(1), page(2)] }], arret: "pause_turn", conteneur: "c1" },
+    { blocs: [{ type: "text", text: '{"comparables": [', citations: [{ type: "web_search_result_location", url: "https://exemple.fr/3", title: "Page 3", cited_text: "", encrypted_index: "" }] }, { type: "text", text: "]}" }] },
+  ];
+  const fin = (await lignes(await demander({ consigne: "Cherche", web: true }))).at(-1);
+  assert.equal(fin.fin, '{"comparables": []}', "une réponse coupée par des citations est recollée");
+  assert.deepEqual(fin.sources.map((s) => s.url), ["https://exemple.fr/1", "https://exemple.fr/2", "https://exemple.fr/3"]);
+  assert.equal(recues[0].tools[0].type, "web_search_20260318");
+  assert.equal(recues[0].tools[0].user_location.country, "FR");
+  assert.deepEqual(recues[1].messages.map((m) => m.role), ["user", "assistant"]);
+  assert.equal(recues[1].container, "c1");
+});
+
+test("après un changement de modèle en cours de route, seul le second texte compte", async () => {
+  reponses = [{ blocs: [{ type: "text", text: "début abandonné" }, { type: "fallback", from: { model: "a" }, to: { model: "b" } }, { type: "text", text: '{"objets": []}' }] }];
+  assert.equal((await lignes(await demander({ consigne: "Regarde" }))).at(-1).fin, '{"objets": []}');
+});
+
+test("chaque panne de l'API devient un code que l'appli sait expliquer", async () => {
+  await fetch(`${adresse}/api/etat`);
+  for (const [reponse, code] of [
+    [{ statut: 429, genre: "rate_limit_error" }, "rate_limited"], [{ statut: 401, genre: "authentication_error" }, "cle_absente"], [{ statut: 404, genre: "not_found_error" }, "modele_indisponible"],
+    [{ statut: 529, genre: "overloaded_error" }, "upstream_error"], [{ blocs: [], arret: "refusal" }, "refused"], [{ blocs: [] }, "empty_completion"],
+  ]) {
+    reponses = [reponse];
+    assert.equal((await lignes(await demander({ consigne: "Regarde" }))).at(-1).erreur?.code, code);
+  }
+});
+
+test("fermer la page arrête l'analyse, donc la dépense", async () => {
+  reponses = [{ attendre: true }];
+  const arret = new AbortController();
+  await demander({ consigne: "Regarde" }, {}, arret.signal);
+  const attendre = async (vrai) => { for (let i = 0; i < 80 && !vrai(); i++) await new Promise((ok) => setTimeout(ok, 25)); };
+  await attendre(() => recues.length);
+  assert.equal(coupee, false);
+  arret.abort();
+  await attendre(() => coupee);
+  assert.ok(coupee, "la demande à l'API est coupée");
+});
+
+test("les demandes mal faites ou trop grosses sont refusées sans rien dépenser", async () => {
+  for (const corps of [{}, { consigne: "" }, { consigne: "x".repeat(262145) }, { consigne: "ok", images: [{ type: "image/svg+xml", donnees: "x" }] }, { consigne: "ok", images: Array(4).fill({ type: "image/png", donnees: "x" }) }]) assert.equal((await demander(corps)).status, 400);
+  assert.equal((await fetch(`${adresse}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: "{" })).status, 400);
+  assert.equal((await fetch(`${adresse}/api/claude`, { method: "DELETE" })).status, 405);
+  assert.equal(recues.length, 0);
+});
+
+test("un autre site ne peut pas utiliser l'accès, même en visant l'adresse locale", async () => {
+  for (const entetes of [{ origin: "https://pirate.example" }, { "content-type": "text/plain" }]) assert.equal((await demander({ consigne: "Regarde" }, entetes)).status, 403);
+  assert.equal(origineSure({ host: "pirate.example:3000", origin: "http://pirate.example:3000" }), false, "nom de domaine détourné vers l'adresse locale");
+  for (const host of ["localhost:3000", "127.0.0.1:3000", "192.168.1.20:3000", "[::1]:3000", "mon-pc.local:3000"]) assert.equal(origineSure({ host, origin: `http://${host}` }), true, host);
+  assert.equal(recues.length, 0);
+});
+
+test("les fichiers de l'appli sont servis, et rien d'autre", async () => {
+  const accueil = await fetch(`${adresse}/`);
+  assert.match(await accueil.text(), /Grenioscope/);
+  assert.match(accueil.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal((await fetch(`${adresse}/js/main.js`)).headers.get("content-type"), "text/javascript; charset=utf-8");
+  // fetch simplifie les « .. » : on parle au serveur directement.
+  const brut = (path) => new Promise((ok) => request(`${adresse}`, { path }, (r) => { r.resume(); ok(r.statusCode); }).end());
+  for (const chemin of ["/../package.json", "/..%2fpackage.json", "/%2e%2e/serveur.mjs", "/js", "/absent.html"]) assert.equal(await brut(chemin), 404, chemin);
+  assert.equal(await brut("/%E0%A4%A"), 400);
+});
+
+test("le modèle voulu est respecté ; sinon l'Opus le plus récent, sinon le premier", async () => {
+  const client = (ids) => ({ models: { list: async function* liste() { for (const id of ids) yield { id }; }, retrieve: async (id) => ({ id }) } });
+  assert.equal(await choisirModele(client([]), "mon-modele"), "mon-modele");
+  assert.equal(await choisirModele(client(["claude-haiku-9", "claude-opus-9", "claude-opus-8"])), "claude-opus-9");
+  assert.equal(await choisirModele(client(["claude-sonnet-9"])), "claude-sonnet-9");
+});

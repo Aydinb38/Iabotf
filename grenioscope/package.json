@@ -4,12 +4,17 @@
   "private": true,
   "description": "Analyse les objets de vide-grenier et donne leur prix de revente",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node serveur.mjs",
     "cote": "node outils/assembler-cote.mjs",
     "verifier": "node outils/verifier-cote.mjs donnees",
-    "test": "node --test \"tests/*.test.mjs\"",
-    "parcours": "node --test \"essais/*.test.mjs\""
+    "test": "node --test --test-timeout=15000 \"tests/*.test.mjs\"",
+    "parcours": "node --test --test-timeout=60000 \"essais/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

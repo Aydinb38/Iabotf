@@ -1,0 +1,164 @@
+// Version autonome : sert l'appli et relaie ses demandes à l'API Claude.
+// L'accès à l'API reste ici ; le navigateur n'en voit rien.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { isIP } from "node:net";
+import { networkInterfaces } from "node:os";
+import { extname, join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import Anthropic from "@anthropic-ai/sdk";
+
+const APP = fileURLToPath(new URL("app", import.meta.url));
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const ENTETES = {
+  "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cache-control": "no-cache",
+};
+const CORPS_MAX = 12e6; // trois photos, large
+const CONSIGNE_MAX = 262144;
+const PHOTOS_MAX = 3;
+const REPRISES_MAX = 5;
+const RECHERCHE = { type: "web_search_20260318", name: "web_search", max_uses: 8, user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" } };
+
+const erreur = (code, message = code) => Object.assign(new Error(message), { code });
+
+/** Pose une question à Claude et rend { texte, sources }. Le texte arrive aussi au fil de l'eau par surTexte. */
+export async function interroger(client, { modele, consigne, images = [], web = false, signal, surTexte = () => {} }) {
+  const messages = [{ role: "user", content: [...images.map(({ type, donnees }) => ({ type: "image", source: { type: "base64", media_type: type, data: donnees } })), { type: "text", text: consigne }] }];
+  const sources = new Map();
+  const textes = [];
+  let conteneur;
+  for (let reprise = 0; ; reprise++) {
+    const flux = client.beta.messages.stream({
+      model: modele,
+      max_tokens: 32000,
+      output_config: { effort: "medium" },
+      // Si le modèle décline à tort une photo banale, l'API réessaie seule avec un autre modèle.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      messages,
+      ...(web ? { tools: [RECHERCHE] } : {}),
+      ...(conteneur ? { container: conteneur } : {}),
+    }, { signal });
+    flux.on("text", surTexte);
+    const { content, stop_reason: arret, container } = await flux.finalMessage();
+    conteneur = container?.id ?? conteneur;
+    for (const bloc of content) {
+      if (bloc.type === "fallback") textes.length = 0; // ce qui précède vient du modèle qui a décliné
+      if (bloc.type === "text") {
+        textes.push(bloc.text);
+        for (const c of bloc.citations ?? []) if (c.url) sources.set(c.url, { url: c.url, title: c.title ?? "" });
+      }
+      if (bloc.type === "web_search_tool_result" && Array.isArray(bloc.content)) for (const r of bloc.content) sources.set(r.url, { url: r.url, title: r.title });
+    }
+    if (arret === "refusal") throw erreur("refused");
+    // Une longue recherche peut se mettre en pause : on renvoie la réponse telle quelle pour qu'elle continue.
+    if (arret === "pause_turn" && reprise < REPRISES_MAX) { messages.push({ role: "assistant", content }); continue; }
+    const texte = textes.join("");
+    if (!texte.trim()) throw erreur("empty_completion");
+    return { texte, sources: [...sources.values()] };
+  }
+}
+
+function traduire(e) {
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "cle_absente";
+  if (e instanceof Anthropic.NotFoundError) return "modele_indisponible";
+  if (e instanceof Anthropic.RateLimitError) return "rate_limited";
+  return e instanceof Anthropic.APIError ? "upstream_error" : e?.code ?? "upstream_error";
+}
+
+/** Modèle demandé, ou à défaut l'Opus le plus récent (l'API liste les plus récents d'abord). Vérifie l'accès au passage. */
+export async function choisirModele(client, voulu) {
+  if (voulu) return (await client.models.retrieve(voulu)).id;
+  let premier;
+  for await (const { id } of client.models.list()) {
+    if (id.startsWith("claude-opus-")) return id;
+    premier ??= id;
+  }
+  return premier;
+}
+
+/** Une page d'un autre site ne doit pas pouvoir faire dépenser cet accès, même en visant l'adresse locale. */
+export function origineSure({ host = "", origin }) {
+  const nom = host.replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  const local = nom === "localhost" || nom.endsWith(".local") || isIP(nom) > 0;
+  return local && (origin === undefined || origin === `http://${host}`);
+}
+
+async function lireCorps(req) {
+  const morceaux = [];
+  let taille = 0;
+  for await (const m of req) {
+    taille += m.length;
+    if (taille > CORPS_MAX) throw erreur("trop_gros");
+    morceaux.push(m);
+  }
+  return JSON.parse(Buffer.concat(morceaux).toString("utf8"));
+}
+
+function lireDemande({ consigne, web, images = [] }) {
+  const photosValides = Array.isArray(images) && images.length <= PHOTOS_MAX && images.every((i) => /^image\/(jpeg|png|webp|gif)$/.test(i?.type) && typeof i.donnees === "string");
+  if (typeof consigne !== "string" || !consigne.trim() || consigne.length > CONSIGNE_MAX || !photosValides) throw erreur("demande_invalide");
+  return { consigne, web: web === true, images };
+}
+
+export function creerServeur({ client, voulu, journal = console.error }) {
+  let modele = null;
+  const trouverModele = () => (modele ??= choisirModele(client, voulu).catch((e) => { modele = null; throw e; }));
+
+  async function relayer(req, res) {
+    const demande = lireDemande(await lireCorps(req));
+    const arret = new AbortController();
+    res.on("close", () => arret.abort());
+    res.writeHead(200, { ...ENTETES, "content-type": "application/x-ndjson; charset=utf-8" }).flushHeaders();
+    const ecrire = (ligne) => { if (!res.destroyed) res.write(`${JSON.stringify(ligne)}\n`); };
+    try {
+      const { texte, sources } = await interroger(client, { ...demande, modele: await trouverModele(), signal: arret.signal, surTexte: (t) => ecrire({ texte: t }) });
+      ecrire({ fin: texte, sources });
+    } catch (e) {
+      if (!arret.signal.aborted) {
+        journal(`Analyse interrompue : ${e?.status ?? ""} ${e?.message ?? e}`);
+        ecrire({ erreur: { code: traduire(e), message: "analyse interrompue" } });
+      }
+    }
+    res.end();
+  }
+
+  async function servir(chemin, res) {
+    const fichier = join(APP, decodeURIComponent(chemin === "/" ? "/index.html" : chemin));
+    if (!fichier.startsWith(APP + sep)) throw erreur("introuvable");
+    const contenu = await readFile(fichier);
+    res.writeHead(200, { ...ENTETES, "content-type": TYPES[extname(fichier)] ?? "application/octet-stream" }).end(contenu);
+  }
+
+  const repondre = (res, statut, corps) => { if (!res.headersSent) res.writeHead(statut, { ...ENTETES, "content-type": TYPES[".json"] }); res.end(JSON.stringify(corps)); };
+
+  return createServer(async (req, res) => {
+    const chemin = req.url.split("?")[0];
+    try {
+      if (chemin === "/api/etat" && req.method === "GET") {
+        const pret = await trouverModele().then(Boolean, (e) => { journal(`Claude injoignable : ${e?.message ?? e}`); return false; });
+        repondre(res, 200, { pret, web: true });
+      } else if (chemin === "/api/claude" && req.method === "POST") {
+        if (!origineSure(req.headers) || !/^application\/json\b/.test(req.headers["content-type"] ?? "")) repondre(res, 403, { code: "refuse", message: "Demande venue d'ailleurs." });
+        else await relayer(req, res);
+      } else if (req.method === "GET" || req.method === "HEAD") await servir(chemin, res);
+      else repondre(res, 405, { code: "methode", message: "Méthode non permise." });
+    } catch (e) {
+      const statut = { trop_gros: 413, demande_invalide: 400, introuvable: 404, ENOENT: 404, EISDIR: 404 }[e?.code] ?? (e instanceof SyntaxError || e instanceof URIError ? 400 : 500);
+      repondre(res, statut, { code: statut === 500 ? "upstream_error" : String(e.code ?? "demande_invalide"), message: statut === 404 ? "Introuvable." : "Demande refusée." });
+    }
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT ?? 3000);
+  const hote = process.env.HOTE ?? "127.0.0.1";
+  const serveur = creerServeur({ client: new Anthropic(), voulu: process.env.GRENIOSCOPE_MODELE });
+  serveur.listen(port, hote, () => {
+    console.log(`Grenioscope est ouvert sur http://localhost:${port}`);
+    if (hote === "0.0.0.0") for (const { address } of Object.values(networkInterfaces()).flat().filter((r) => r.family === "IPv4" && !r.internal)) console.log(`Sur ton téléphone, même Wi-Fi : http://${address}:${port}`);
+  });
+}
