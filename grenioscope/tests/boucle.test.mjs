@@ -86,6 +86,7 @@ test("deuxième avis : des prix du neuf, une seule vente ou des ventes à moiti�
   assert.equal(await confirme(c(305), c(300), c(60), c(62)), false);
   assert.equal(await confirme(c(305), c(300), c(60)), true);
   assert.equal(await confirme(c(520, "annonce"), c(530, "annonce")), true, "un prix demandé se compare une fois baissé");
+  assert.equal(await confirme(c(305), c(300), c(400, "neuf"), c(410, "neuf")), true, "les prix du neuf n'entrent pas dans le compte");
 });
 
 test("objet mal reconnu : on ne gaspille pas de recherches, seule une photo peut aider", async () => {
@@ -120,6 +121,18 @@ test("un prix redonné avec sa vraie page remplace l'ancien : il ne compte pas d
   assert.equal(r.tours[1].strategie, "sourcer");
   assert.match(s.appels[1].consigne, /58 €, vendu, ressemblance 0,95, page non retrouvée/);
   assert.deepEqual(r.comparables.map((x) => [x.prix, x.recoupe]), [[62, false], [58, true], [60, true], [61, false]]);
+});
+
+test("un prix redonné toujours sans sa page ne compte pas deux fois", async () => {
+  const sansPage = { ...reponse(c(58)), sources: [{ url: "https://autre.fr/1" }] };
+  const r = await analyserMarche({ objet, demander: scenario(sansPage, sansPage).demander });
+  assert.deepEqual([r.comparables.length, r.tours[1].nouveaux, r.arret], [1, 0, "rien_de_nouveau"]);
+});
+
+test("ce qu'un tour a appris reste, même si le suivant n'en dit rien", async () => {
+  const s = scenario(avec({ precision: "Version de 1995" }, c(58)), avec({ demande: "", precision: "", remarque: "Copies fréquentes" }, c(60), c(62), c(61)));
+  const { demande, precision, remarque } = await analyserMarche({ objet, demander: s.demander });
+  assert.deepEqual([demande, precision, remarque], ["forte", "Version de 1995", "Copies fréquentes"]);
 });
 
 test("jamais plus de trois tours, quoi qu'il arrive", async () => {
@@ -167,11 +180,12 @@ test("recherche en panne au deuxième tour : les prix du premier restent", async
 });
 
 test("le tour suivant reçoit les prix relevés et les recherches déjà faites", async () => {
-  const premier = c(58, "vendu", { titre: "Cocotte rouge" });
-  const s = scenario(avec({ requetes: ["cocotte creuset 24 vendu"] }, premier), avec({ requetes: ["le creuset dutch oven sold"] }, c(60)), reponse(c(61), c(62)));
+  const premier = c(78, "annonce", { titre: "Cocotte rouge" });
+  const s = scenario(avec({ requetes: ["cocotte creuset 24 prix"] }, premier), avec({ requetes: ["le creuset dutch oven sold"] }, c(75, "annonce"), c(80, "annonce")), reponse(c(61), c(62)));
   await analyserMarche({ objet, demander: s.demander });
-  assert.match(s.appels[1].consigne, /1\. Cocotte rouge, 58 €, vendu/);
-  assert.match(s.appels[1].consigne, /cocotte creuset 24 vendu/);
+  assert.match(s.appels[1].consigne, /1\. Cocotte rouge, 78 €, en annonce/);
+  assert.match(s.appels[1].consigne, /cocotte creuset 24 prix/);
+  assert.match(s.appels[2].consigne, /cocotte creuset 24 prix ; le creuset dutch oven sold/, "le troisième tour sait tout ce que les deux premiers ont cherché");
 });
 
 test("un prix reconnu comme étranger à l'objet est mis de côté, pas compté", async () => {
@@ -273,10 +287,17 @@ test("des prix trop peu ressemblants ne suffisent pas", () => {
 });
 
 test("une contradiction avec notre repère fait baisser la confiance", () => {
-  const ventes = [300, 305, 310].map((p) => ({ prix: p, statut: "vendu", ressemblance: 1, recoupe: true }));
-  const prix = calculerPrix({ comparables: ventes, estimation: objet.estimation });
-  const note = (confirme) => calculerConfiance({ identification: 90, prix, controles: controler({ identification: 90, prix, confirme }) });
-  assert.ok(note(false) < note(true));
+  const note = (ventes, confirme) => {
+    const prix = calculerPrix({ comparables: ventes.map((p) => ({ prix: p, statut: "vendu", ressemblance: 1, recoupe: true })), estimation: objet.estimation });
+    return calculerConfiance({ identification: 90, prix, controles: controler({ identification: 90, prix, confirme }) });
+  };
+  assert.ok(note([300, 305, 310], false) < note([300, 305, 310], true));
+  assert.ok(note([300], false) < note([300], true), "même quand il n'y a qu'une vente");
+});
+
+test("une cote de site spécialisé vaut une vente conclue", () => {
+  const prix = calculerPrix({ comparables: [58, 60, 62].map((p) => ({ prix: p, statut: "cote", ressemblance: 1, recoupe: true })) });
+  assert.equal(controler({ identification: 90, prix }).find((x) => x.id === "ventes").ok, true);
 });
 
 test("un contrôle raté empêche un prix d'être dit « solide » ; sans page retrouvée, il reste « fragile »", () => {

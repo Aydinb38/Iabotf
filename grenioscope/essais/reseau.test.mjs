@@ -1,13 +1,12 @@
 // Le réseau d'un vide-grenier : lent, coupé, ou de retour plus tard. Rien de ce qui est noté ne doit se perdre.
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, appels, bouton, carnet, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, appels, bouton, carnet, objet, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
 
 const lignes = (p) => p.evaluate(() => [...window.__temoin.magasin.values()]);
-const pannes = (p, valeurs) => p.evaluate((v) => { Object.assign(window.__temoin.pannes, v); }, valeurs);
 async function analyser(p) {
   await p.setInputFiles("#photo-objet", image);
   await p.locator(".prix.geant").waitFor();
@@ -55,23 +54,25 @@ describe("réseau faible", { concurrency: 3 }, () => {
     assert.deepEqual(await p.locator(".vus b").allInnerTexts(), ["Cocotte Le Creuset ronde 24 cm", "Vase"]);
   }, { horloge: true });
 
-  parcours("« Arrêter » pendant la connexion : aucun appel ne part ; « Réessayer » reprend, même avant la réponse", { claudeDelai: 900, web: false, reponses: [reconnu(objet())] }, async (p) => {
+  parcours("« Arrêter » pendant la connexion : aucun appel ne part ; « Réessayer » reprend, même avant la réponse", { claudeMuet: true, web: false, reponses: [reconnu(objet())] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "Connexion à Claude…");
     await bouton(p, "Arrêter");
     await voir(p, "Analyse arrêtée");
-    await p.waitForTimeout(1000);
+    await pannes(p, { claudeMuet: false });
+    await p.waitForTimeout(200);
     assert.equal((await appels(p)).length, 0);
     await p.reload();
     await p.setInputFiles("#photo-objet", image);
     await bouton(p, "Arrêter");
     await bouton(p, "Réessayer");
     await voir(p, "Connexion à Claude…");
+    await pannes(p, { claudeMuet: false });
     await p.locator(".prix.geant").waitFor();
     assert.equal((await appels(p)).length, 1);
   });
 
-  parcours("oublier une analyse en cours l'arrête, et « Annuler » la fait revenir", { reponses: [reconnu(objet()), { ...ventes, delai: 1200 }, ventes] }, async (p) => {
+  parcours("oublier une analyse en cours l'arrête, et « Annuler » la fait revenir", { reponses: [reconnu(objet()), { ...ventes, retenue: true }, ventes] }, async (p) => {
     await analyser(p);
     await aller(p, "analyser");
     await bouton(p, /^Oublier/);
@@ -81,8 +82,7 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.locator(".vus li a").click();
     await voir(p, "Recherche arrêtée.");
     await p.locator(".prix.geant").waitFor();
-    await p.waitForTimeout(1300);
-    assert.equal((await appels(p)).length, 2, "aucune recherche ne continue en cachette");
+    assert.deepEqual((await appels(p)).map((a) => a.arrete), [false, true], "aucune recherche ne continue en cachette");
   });
 
   parcours("deux appuis sur « Garder », puis un achat pendant que ça s'écrit : une seule ligne, avec le prix payé et la photo", { web: false, ecritureDelai: 900, reponses: [reconnu(objet())] }, async (p) => {
@@ -137,11 +137,12 @@ describe("réseau faible", { concurrency: 3 }, () => {
     assert.deepEqual([statut, paye, vendu, etat], ["vendu", 12, 90, "bon"], "une vente passée ne bouge plus");
   });
 
-  parcours("vieille copie du carnet : une simple note n'efface pas une vente faite ailleurs", { copie: { a2: carnet.a2 }, carnet: { a2: { ...carnet.a2, statut: "vendu", vendu: 210 } }, carnetDelai: 2500 }, async (p) => {
+  parcours("vieille copie du carnet : une simple note n'efface pas une vente faite ailleurs", { copie: { a2: carnet.a2 }, carnet: { a2: { ...carnet.a2, statut: "vendu", vendu: 210 } }, muet: true }, async (p) => {
     await aller(p, "carnet");
     await p.locator(".fiche-carnet", { hasText: "Jieldé" }).click();
     await p.fill("#notes", "Ampoule à changer");
     await bouton(p, "Enregistrer");
+    await pannes(p, { muet: false });
     await p.waitForFunction(() => window.__temoin.magasin.get("a2").notes);
     const [{ statut, vendu, notes }] = await lignes(p);
     assert.deepEqual([statut, vendu, notes], ["vendu", 210, "Ampoule à changer"]);

@@ -68,7 +68,7 @@ test("un prix du neuf douteux n'écrase pas les vraies annonces : il est seuleme
 });
 
 test("de vraies ventes ou un objet ancien passent au-dessus du prix neuf", () => {
-  const neuf = { prix: 110, statut: "neuf", ressemblance: 1, recoupe: true };
+  const neuf = { prix: 140, statut: "neuf", ressemblance: 1, recoupe: true };
   // Un Levi's des années 60 vaut plus qu'un jean neuf : le marché a raison.
   assert.ok(calculerPrix({ comparables: [vendu(300), vendu(320), vendu(310), neuf] }).juste >= 300);
   assert.ok(calculerPrix({ comparables: [annonce(400), annonce(420), neuf], ancien: true }).juste >= 300);
@@ -187,6 +187,17 @@ test("un prix mis de côté ne compte pas, mais reste visible", () => {
   assert.equal(seul.juste, 60);
   assert.equal(seul.origine, "estimation");
   assert.deepEqual(seul.ecartes.map((c) => c.prix), [20]);
+});
+
+test("un prix illisible est ignoré au lieu de fausser tout le reste", () => {
+  assert.equal(calculerPrix({ comparables: [null, vendu(NaN), vendu(-3), vendu("12")] }), null);
+  assert.equal(calculerPrix({ comparables: [vendu(50), null, vendu(undefined), vendu(50)] }).juste, 50);
+});
+
+test("la médiane du marché se lit sans nos propres repères : c'est elle qu'un deuxième avis cherche à contredire", () => {
+  const r = calculerPrix({ comparables: [vendu(100)], estimation: { bas: 45, juste: 60, haut: 90 } });
+  assert.equal(r.mediane, 100);
+  assert.ok(r.juste < 100, `${r.juste}`);
 });
 
 test("un prix non recoupé par une source pèse moins", () => {

@@ -6,13 +6,16 @@ import { ouvrirStockage } from "../app/js/services/stockage.js";
 let ecritures; // { action, chemin, donnees, finir, rater } dans l'ordre où la base les reçoit
 let ecoutes; // { ok, ko } de chaque écoute ouverte
 let local; // ce que garde le navigateur, d'une visite à l'autre
+const vraiDelai = globalThis.setTimeout;
+globalThis.setTimeout = (...a) => vraiDelai(...a).unref(); // une alarme laissée derrière soi ne retient pas la fin des tests
 const laisserFaire = async () => { for (let i = 0; i < 3; i++) await new Promise((ok) => setImmediate(ok)); };
 
-function installerCompte({ id = "moi", db = true } = {}) {
+const SANS_REGLAGES = { exists: false, metadata: { fromCache: false }, data: () => undefined };
+function installerCompte({ id = "moi", db = true, reglages = SANS_REGLAGES } = {}) {
   ecritures = [];
   ecoutes = [];
   const ecrire = (action, chemin, donnees) => new Promise((finir, rater) => { ecritures.push({ action, chemin, donnees, finir, rater }); });
-  const doc = (chemin) => ({ set: (d) => ecrire("set", chemin, d), update: (d) => ecrire("update", chemin, d), delete: () => ecrire("delete", chemin), get: async () => ({ data: () => undefined }) });
+  const doc = (chemin) => ({ set: (d) => ecrire("set", chemin, d), update: (d) => ecrire("update", chemin, d), delete: () => ecrire("delete", chemin), get: async () => reglages });
   const base = { doc, collection: (c) => ({ doc: (n) => doc(`${c}/${n}`), onSnapshot: (ok, ko) => { ecoutes.push({ ok, ko }); return () => {}; } }) };
   const capacites = { db: db ? base : null, user: { id: async () => id } };
   globalThis.window = { claude: { use: async (nom) => capacites[nom] ?? null } };
@@ -22,8 +25,8 @@ const instantane = (docs, fromCache = false) => ({ metadata: { fromCache }, docs
 /** Ouvre le carnet et suit ce qu'il annonce. */
 async function visite() {
   const s = await ouvrirStockage();
-  const vu = { liste: null, infos: null, erreurs: [] };
-  s.ecouter((liste, infos) => { vu.liste = liste; vu.infos = infos; }, (e) => vu.erreurs.push(e.code));
+  const vu = { liste: null, infos: null, erreurs: [], fois: 0 };
+  s.ecouter((liste, infos) => { Object.assign(vu, { liste, infos, fois: vu.fois + 1 }); }, (e) => vu.erreurs.push(e.code));
   await laisserFaire();
   return { s, vu };
 }
@@ -31,10 +34,10 @@ const gestes = () => ecritures.map((e) => [e.action, e.chemin.split("/").at(-1),
 
 beforeEach(() => {
   local = new Map();
-  // Comme un vrai localStorage : les clés gardées sont aussi ses propriétés.
+  // Comme un vrai localStorage : les clés gardées sont aussi ses propriétés, et leur ordre n'est pas celui des écritures.
   globalThis.localStorage = new Proxy({}, {
     get: (_, nom) => ({ getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)), removeItem: (k) => local.delete(k) })[nom],
-    ownKeys: () => [...local.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+    ownKeys: () => [...local.keys()].sort(), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
   });
   installerCompte();
 });
@@ -80,6 +83,14 @@ test("réseau muet : on répond au bout de 5 s que c'est noté ici, et l'envoi c
   ecritures[0].finir();
   await laisserFaire();
   assert.deepEqual([vu.infos.attente, local.size, ecritures.length], [[], 0, 1]);
+  s.completer("a", { notes: "x" });
+  await laisserFaire();
+  ecritures[1].finir();
+  await laisserFaire();
+  const { fois } = vu;
+  mock.timers.tick(5000);
+  await laisserFaire();
+  assert.deepEqual([vu.fois, vu.infos.attente], [fois, []], "envoyé à temps : rien à redire 5 s plus tard");
 });
 
 test("un objet qu'on vient de retirer ne revient pas par une correction en retard", async () => {
@@ -179,11 +190,73 @@ test("compte injoignable : on le dit, on note quand même, et tout rejoint le co
   assert.deepEqual(vu.erreurs, ["injoignable"]);
   assert.deepEqual(await s.enregistrer({ id: "a", nom: "Game Boy", paye: 15 }), { envoye: false, durable: true, code: "injoignable" });
   assert.deepEqual(vu.liste, [{ nom: "Game Boy", paye: 15, id: "a" }]);
+  installerCompte({ id: "" });
+  assert.deepEqual([(await visite()).vu.erreurs, ecoutes.length], [["injoignable"], 0], "une base, mais personne à qui rattacher le carnet");
   installerCompte();
   await visite();
   ecoutes[0].ok(instantane({}));
   await laisserFaire();
   assert.deepEqual(gestes(), [["set", "a", { nom: "Game Boy", paye: 15 }]]);
+});
+
+test("ce qu'on note avant que le compte s'ouvre l'emporte sur ce qui restait d'une visite précédente", async () => {
+  const { s } = await visite();
+  s.enregistrer({ id: "a", nom: "Vase", statut: "vu" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "revoked" });
+  await laisserFaire();
+  installerCompte();
+  const { use } = globalThis.window.claude;
+  let ouvrir;
+  const porte = new Promise((ok) => { ouvrir = ok; });
+  globalThis.window.claude.use = async (nom) => { await porte; return use(nom); };
+  const retour = await visite();
+  retour.s.enregistrer({ id: "a", nom: "Vase", statut: "achete", paye: 8 });
+  ouvrir();
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["set", "a", { nom: "Vase", statut: "achete", paye: 8 }]]);
+  ecritures[0].finir();
+  await laisserFaire();
+  assert.equal(local.size, 0, "rien ne reste qui partirait plus tard dans le compte d'une autre personne");
+});
+
+test("le réseau revient : ce qui attendait repart, mais pas plus d'une fois toutes les 30 s", async () => {
+  mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1e12 });
+  let enLigne;
+  globalThis.addEventListener = (nom, f) => { if (nom === "online") enLigne = f; };
+  const { s } = await visite();
+  delete globalThis.addEventListener;
+  s.enregistrer({ id: "a", nom: "Cocotte" });
+  await laisserFaire();
+  const essais = async (attente) => {
+    ecritures.at(-1).rater({ code: "revoked" });
+    await laisserFaire();
+    mock.timers.tick(attente);
+    enLigne();
+    await laisserFaire();
+    return ecritures.length;
+  };
+  assert.deepEqual([await essais(0), await essais(29_000)], [2, 2], "un réseau qui clignote ne fait pas tout renvoyer sans cesse");
+  assert.equal(await essais(2000), 3);
+});
+
+test("deux réglages changés coup sur coup s'écrivent dans l'ordre", async () => {
+  const { s } = await visite();
+  const suites = [s.ecrireReglages({ coef: 3 }), s.ecrireReglages({ coef: 4 })];
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["set", "reglages", { coef: 3 }]]);
+  ecritures[0].finir();
+  await laisserFaire();
+  assert.deepEqual(gestes()[1], ["set", "reglages", { coef: 4 }]);
+  ecritures[1].finir();
+  await Promise.all(suites);
+});
+
+test("des réglages absents de la seule copie locale ne passent pas pour absents du compte", async () => {
+  const lire = async (reglages) => { installerCompte({ reglages }); return (await visite()).s.lireReglages(); };
+  await assert.rejects(lire({ ...SANS_REGLAGES, metadata: { fromCache: true } }), { code: "unavailable" });
+  assert.equal(await lire(SANS_REGLAGES), null);
+  assert.deepEqual(await lire({ exists: true, metadata: { fromCache: true }, data: () => ({ coef: 3 }) }), { coef: 3 });
 });
 
 test("ce qu'une personne n'a pas pu envoyer ne part pas dans le compte d'une autre", async () => {
@@ -216,6 +289,18 @@ test("deux onglets : celui qui ouvre ne renvoie pas un geste que l'autre a déj�
   ecoutes[0].ok(instantane({ a: { statut: "achete" } }));
   await laisserFaire();
   assert.deepEqual(gestes(), []);
+});
+
+test("deux onglets : celui qui renvoie prend la dernière version notée, pas la sienne", async () => {
+  const { s } = await visite();
+  s.enregistrer({ id: "a", statut: "vu" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "revoked" });
+  await laisserFaire();
+  local.set([...local.keys()][0], JSON.stringify({ tout: true, valeurs: { statut: "achete", paye: 12 }, echec: true })); // acheté depuis l'autre onglet
+  s.reessayer();
+  await laisserFaire();
+  assert.deepEqual(gestes()[1], ["set", "a", { statut: "achete", paye: 12 }]);
 });
 
 test("navigateur qui refuse de garder : on le sait, pour le dire", async () => {
@@ -272,6 +357,16 @@ test("l'écoute tombée en panne repart toute seule ; retirée, elle s'arrête",
   ecoutes[1].ko({ code: "revoked" });
   mock.timers.tick(120_000);
   assert.deepEqual([ecoutes.length, vu.erreurs], [2, ["lent", "revoked"]]);
+});
+
+test("l'écoute qui retombe attend plus longtemps à chaque fois", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  await visite();
+  const retomber = (attente) => { mock.timers.tick(attente); return ecoutes.length; };
+  ecoutes[0].ko({ code: "unavailable" });
+  assert.equal(retomber(8000), 2);
+  ecoutes[1].ko({ code: "unavailable" });
+  assert.deepEqual([retomber(7990), retomber(8010)], [2, 3]);
 });
 
 test("hors de Claude et sans base du navigateur, le carnet marche le temps de la visite", async () => {

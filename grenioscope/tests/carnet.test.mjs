@@ -33,12 +33,14 @@ test("un carnet vide donne des zéros, pas des NaN", () => {
 
 test("versCsv protège guillemets, séparateurs et formules de tableur", () => {
   const csv = versCsv([...objets, { id: "e", nom: "=HYPERLINK(\"x\")", statut: "vu" }]);
+  assert.ok(csv.startsWith("\ufeffObjet;"), "sans cette marque, Excel abîme les accents");
   const lignes = csv.replace(/^\ufeff/, "").trim().split("\r\n");
   assert.equal(lignes.length, 6);
   assert.ok(lignes[0].startsWith("Objet;"));
   assert.ok(csv.includes('"Vase; ""grand"""'));
   assert.ok(csv.includes("'=HYPERLINK"));
   assert.ok(lignes[1].includes("60") && lignes[1].includes("48"));
+  assert.match(versCsv([{ nom: "Vase", statut: "vendu", paye: 12.5, vendu: 10 }]), /;12,5;;10;-2,5;/, "les nombres restent des nombres, avec une virgule");
 });
 
 test("avancer fait passer un objet de vu à acheté puis vendu, avec ses dates", () => {
@@ -48,4 +50,5 @@ test("avancer fait passer un objet de vu à acheté puis vendu, avec ses dates",
   assert.deepEqual([vendu.statut, vendu.vendu, vendu.venduLe, vendu.canal, vendu.paye], ["vendu", 25, "2026-06-20", "vinted", 8]);
   const retour = avancer(vendu, { vers: "achete" });
   assert.deepEqual([retour.statut, retour.vendu, retour.paye], ["achete", undefined, 8]);
+  assert.deepEqual(avancer({ ...vendu, notes: "Rayé" }, { vers: "vu" }), { id: "x", statut: "vu", notes: "Rayé" });
 });

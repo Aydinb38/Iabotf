@@ -20,10 +20,11 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     await bouton(p, "Ajouter au stock");
     await voir(p, "Ajouté à ton stock.");
     assert.equal(await texte(p, "#message"), "Ajouté à ton stock.");
+    await p.evaluate(() => { document.getElementById("message").textContent = ""; });
     await bouton(p, "Je l'achète");
     await p.fill("#prix-paye", "2");
     await bouton(p, "Ajouter au stock");
-    await p.waitForTimeout(100);
+    await voir(p, "Ajouté à ton stock.");
     await p.reload();
     await aller(p, "carnet");
     await voir(p, "2 objets en stock"); // le même modèle acheté deux fois fait deux lignes

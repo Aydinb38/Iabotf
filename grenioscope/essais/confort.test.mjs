@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, annonces, bouton, carnet, debordement, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, annonces, bouton, carnet, debordement, immobile, objet, ouvrirEcran, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -33,9 +33,7 @@ describe("confort", { concurrency: 3 }, () => {
   for (const largeur of [320, 390, 768, 1280]) {
     parcours(`${largeur} px : rien ne déborde, tout se touche du doigt`, { carnet }, async (p) => {
       for (const ecran of ECRANS) {
-        await aller(p, ecran);
-        await p.locator("#ecran h1").waitFor();
-        await p.waitForTimeout(120);
+        await ouvrirEcran(p, ecran);
         assert.ok((await debordement(p)) <= 0, `${ecran} déborde`);
         const petits = await p.evaluate(() => [...document.querySelectorAll("#ecran button, #ecran .bouton, #ecran select, #ecran input:not([type=file], [type=checkbox]), #ecran summary, .barre a")]
           .filter((e) => e.checkVisibility()).map((e) => [e.id || e.className || e.textContent, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 43));
@@ -49,7 +47,7 @@ describe("confort", { concurrency: 3 }, () => {
     parcours(`${largeur} × ${hauteur} : le prix, le verdict et le prix demandé se lisent sans faire défiler`, { reponses: [reconnu(objet()), annonces, ventes] }, async (p) => {
       await p.setInputFiles("#photo-objet", image);
       await voir(p, "Tous les contrôles passent, je m'arrête là.");
-      await p.waitForTimeout(100);
+      await immobile(p);
       const m = await p.evaluate(() => {
         const barre = document.querySelector(".barre");
         const bas = (s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom);
@@ -142,9 +140,7 @@ describe("confort", { concurrency: 3 }, () => {
   for (const [nom, options] of Object.entries({ clair: {}, sombre: { sombre: true }, "sombre forcé": { theme: "dark" }, "clair forcé": { sombre: true, theme: "light" } })) {
     parcours(`contrastes, thème ${nom}`, { carnet, reponses: [reconnu(objet({ alerte: { niveau: "regle", texte: "Test." } })), annonces, ventes] }, async (p) => {
       for (const ecran of ECRANS) {
-        await aller(p, ecran);
-        await p.locator("#ecran h1").waitFor();
-        await p.waitForTimeout(120);
+        await ouvrirEcran(p, ecran);
         assert.deepEqual(await p.evaluate(contrastes), [], ecran);
       }
       await aller(p, "analyser");
@@ -152,7 +148,7 @@ describe("confort", { concurrency: 3 }, () => {
       await voir(p, "Tous les contrôles passent, je m'arrête là.");
       for (const montant of ["10", "30", "45", "500"]) {
         await p.fill("#prix-demande", montant);
-        await p.waitForTimeout(350);
+        await immobile(p);
         assert.deepEqual(await p.evaluate(contrastes), [], `résultat à ${montant} €`);
       }
     }, options);

@@ -68,12 +68,17 @@ test("sans accès à l'API, l'appli est prévenue ; dès qu'il revient, elle rep
   assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: true, web: true });
 });
 
-test("une panne passagère de l'API ne retire pas l'analyse par photo", async () => {
+test("une panne passagère de l'API ne retire pas l'analyse par photo, qui repart dès que l'API répond", async () => {
   for (const panne of ["surcharge", "lent"]) {
     const s = creerServeur({ client: new Anthropic({ apiKey: "essai", baseURL: `http://127.0.0.1:${api.address().port}`, maxRetries: 0 }), journal: () => {}, patience: 60 });
     modeles = panne;
-    const r = await fetch(`http://127.0.0.1:${await ecouter(s)}/api/etat`);
-    assert.deepEqual(await r.json(), { pret: true, web: true }, panne);
+    const base = `http://127.0.0.1:${await ecouter(s)}`;
+    assert.deepEqual(await (await fetch(`${base}/api/etat`)).json(), { pret: true, web: true }, panne);
+    if (panne === "surcharge") {
+      modeles = ["claude-opus-9"];
+      reponses = [{ blocs: [{ type: "text", text: "{}" }] }];
+      assert.equal((await lignes(await fetch(`${base}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"consigne":"Regarde"}' }))).at(-1).fin, "{}");
+    }
     s.closeAllConnections();
     s.close();
   }

@@ -1,16 +1,17 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, annonces, appels, bouton, debordement, fiche, marche, nomFiche, objet, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, annonces, appels, bouton, debordement, fiche, marche, nomFiche, objet, pannes, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
 
 describe("analyser", { concurrency: 3 }, () => {
-  parcours("une photo donne un premier prix, puis la boucle le vérifie et s'arrête", { reponses: [reconnu(objet()), { ...annonces, delai: 600 }, { ...ventes, delai: 600 }] }, async (p) => {
+  parcours("une photo donne un premier prix, puis la boucle le vérifie et s'arrête", { reponses: [reconnu(objet()), { ...annonces, retenue: true }, ventes] }, async (p) => {
     await p.fill("#description", "couvercle ébréché");
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".prix.geant").waitFor();
     assert.match(await texte(p, ".recherche"), /Je vérifie le prix sur le web/, "le premier prix s'affiche avant la fin des recherches");
+    await pannes(p, { livrer: true });
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
     assert.equal(await p.locator(".journal li").count(), 2);
     assert.match(await texte(p, ".journal"), /Modèle précis.*4 nouveaux prix[\s\S]*Recherche de ventes conclues.*3 nouveaux prix/);
@@ -258,7 +259,7 @@ describe("analyser", { concurrency: 3 }, () => {
   });
 
   parcours("pas de recherche automatique : on ne dit pas que c'est un petit prix quand ce n'en est pas un", { reglages: { coef: 2, beneficeMin: 5, rechercheAuto: false }, reponses: [reconnu(objet())] }, async (p) => {
-    await p.waitForTimeout(100);
+    await p.waitForFunction(() => window.__temoin.reglagesLus);
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "Je n'ai pas encore cherché de prix sur le web.");
     assert.equal(await recherchesWeb(p), 0);

@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, bouton, carnet, marche, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, bouton, carnet, marche, objet, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -58,7 +58,7 @@ describe("carnet", { concurrency: 3 }, () => {
     assert.ok(await p.locator(".carnet img").evaluate((i) => i.decode().then(() => i.naturalWidth > 60)), "la photo se voit dans le carnet");
   });
 
-  parcours("gardé pendant la recherche : le carnet reçoit le prix final, sans toucher à ce qu'on y a écrit", { reponses: [reconnu(objet()), { ...marche([[150, "vendu"], [160, "vendu"], [155, "vendu"], [158, "vendu"], [152, "vendu"]]), delai: 2000 }] }, async (p) => {
+  parcours("gardé pendant la recherche : le carnet reçoit le prix final, sans toucher à ce qu'on y a écrit", { reponses: [reconnu(objet()), { ...marche([[150, "vendu"], [160, "vendu"], [155, "vendu"], [158, "vendu"], [152, "vendu"]]), retenue: true }] }, async (p) => {
     const rangee = () => p.evaluate(() => [...window.__temoin.magasin.values()][0]);
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".prix.geant").waitFor();
@@ -70,6 +70,7 @@ describe("carnet", { concurrency: 3 }, () => {
     await p.locator(".fiche-carnet").first().click();
     await p.fill("#nom", "Cocotte de mamie");
     await bouton(p, "Enregistrer");
+    await pannes(p, { livrer: true });
     await p.waitForFunction((avant) => { const [o] = window.__temoin.magasin.values(); return o.juste > avant && o.nom === "Cocotte de mamie"; }, provisoire.juste);
     await p.goBack();
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
@@ -160,9 +161,10 @@ describe("carnet", { concurrency: 3 }, () => {
     assert.equal(await p.evaluate(() => window.__temoin.reglages.coef), 4);
   });
 
-  parcours("mes règles gardées s'affichent, et un changement fait avant leur arrivée n'est pas perdu", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: false }, reglagesDelai: 700 }, async (p) => {
+  parcours("mes règles gardées s'affichent, et un changement fait avant leur arrivée n'est pas perdu", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: false }, reglagesMuets: true }, async (p) => {
     assert.equal(await p.inputValue("#benefice"), "5");
     await p.selectOption("#coef", "4");
+    await pannes(p, { reglagesMuets: false });
     await p.waitForFunction(() => document.getElementById("benefice").value === "12");
     assert.deepEqual([await p.inputValue("#coef"), await p.isChecked("#auto")], ["4", false]);
     await p.waitForFunction(() => window.__temoin.reglages);

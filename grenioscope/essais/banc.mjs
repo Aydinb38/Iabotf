@@ -30,9 +30,10 @@ export function servir() {
 }
 
 /** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste.
- *  Pannes à la demande : muet (la base ne répond jamais), copie (ce que montre la copie locale avant la vraie réponse),
- *  carnetDelai, ecritureDelai, reglagesDelai, claudeDelai en ms ; refuserEcriture, refuserReglages : code de l'erreur.
- *  Elles se changent en cours de route dans window.__temoin.pannes. */
+ *  Pannes à la demande : muet, reglagesMuets, claudeMuet (la base, les réglages, la connexion ne répondent pas),
+ *  copie (ce que montre la copie locale avant la vraie réponse), carnetDelai, ecritureDelai en ms ;
+ *  refuserEcriture, refuserReglages : code de l'erreur. Une réponse « retenue » n'arrive qu'une fois « livrer » posé.
+ *  Elles se changent en cours de route avec pannes(). */
 function installer(c) {
   // Le compte et les réponses déjà données survivent à un rechargement de la page, comme en vrai.
   const garde = JSON.parse(sessionStorage.getItem("banc") ?? "null") ?? { carnet: c.carnet, reponses: 0 };
@@ -43,19 +44,24 @@ function installer(c) {
     const t = setTimeout(ok, ms);
     signal?.addEventListener("abort", () => { clearTimeout(t); ko({ code: "cancelled", message: "" }); });
   });
+  const tantQue = async (retenu, signal) => { while (retenu()) await attendre(20, signal); };
   const suite = c.reponses.slice(garde.reponses);
   const pannes = c;
   const temoin = { appels: [], magasin, telecharge: null, reglages: null, pannes };
   window.__temoin = temoin;
 
   const sample = async (consigne, o = {}) => {
-    temoin.appels.push({ consigne, images: o.images?.length ?? 0, octets: o.images?.map((b) => b.size), web: Boolean(o.webSearch), cache: o.cache });
+    const appel = { consigne, images: o.images?.length ?? 0, octets: o.images?.map((b) => b.size), web: Boolean(o.webSearch), cache: o.cache, arrete: false };
+    o.signal?.addEventListener("abort", () => { appel.arrete = !appel.fini; });
+    temoin.appels.push(appel);
     const r = suite.shift() ?? { text: "{}" };
     garde.reponses++;
     garder();
     await attendre(r.delai ?? 30, o.signal);
+    await tantQue(() => r.retenue && !pannes.livrer, o.signal);
     if (r.code) throw { ...r };
     if (o.onText) for (let i = 1; i <= 4; i++) { o.onText({ text: r.text.slice(0, (r.text.length * i) / 4), delta: "" }); await attendre(r.delai ? r.delai / 4 : 5, o.signal); }
+    appel.fini = true;
     return { text: r.text, truncated: false, ...(o.webSearch ? { sources: r.sources ?? [] } : {}) };
   };
   sample.limits = async () => ({
@@ -69,7 +75,7 @@ function installer(c) {
   const annoncer = () => { if (ouvert && !pannes.muet) montrer(Object.fromEntries(magasin), false); };
   const ecrire = async (f) => {
     await attendre(pannes.ecritureDelai ?? 5);
-    while (pannes.muet) await attendre(20); // la vraie base garde l'envoi, et ne répond qu'au retour du réseau
+    await tantQue(() => pannes.muet); // la vraie base garde l'envoi, et ne répond qu'au retour du réseau
     if (pannes.refuserEcriture) throw { code: pannes.refuserEcriture };
     f();
     garder();
@@ -90,7 +96,7 @@ function installer(c) {
       }),
     }),
     doc: () => ({
-      get: async () => { await attendre(c.reglagesDelai ?? 0); if (c.refuserReglages) throw { code: c.refuserReglages }; return { exists: Boolean(c.reglages), data: () => c.reglages, metadata: { fromCache: false } }; },
+      get: async () => { await tantQue(() => pannes.reglagesMuets); temoin.reglagesLus = true; if (c.refuserReglages) throw { code: c.refuserReglages }; return { exists: Boolean(c.reglages), data: () => c.reglages, metadata: { fromCache: false } }; },
       set: async (r) => { temoin.reglages = r; },
     }),
   };
@@ -103,7 +109,7 @@ function installer(c) {
     downloads: { save: async (f) => { temoin.telecharge = f; return { status: "saved" }; } },
   };
   window.claude = {
-    use: async (nom) => { if (nom === "sample") await attendre(c.claudeDelai ?? 0); return capacites[nom] ?? null; },
+    use: async (nom) => { if (nom === "sample") await tantQue(() => pannes.claudeMuet); return capacites[nom] ?? null; },
     ...(c.chaud ? { hot: { data: c.chaud, snapshot: (f) => { temoin.copier = f; }, ready: (f) => f(c.chaud) } } : {}),
   };
 }
@@ -178,7 +184,26 @@ export const voir = (page, t) => page.getByText(t).first().waitFor();
 export const bouton = (page, nom) => page.getByRole("button", { name: nom }).first().click();
 export const appels = (page) => page.evaluate(() => window.__temoin.appels);
 export const recherchesWeb = async (page) => (await appels(page)).filter((a) => a.web).length;
-export const aller = (page, ancre) => page.evaluate((a) => { location.hash = a; }, ancre);
+/** Change les pannes en cours de route. */
+export const pannes = (page, valeurs) => page.evaluate((v) => { Object.assign(window.__temoin.pannes, v); }, valeurs);
+/** Change d'écran, et ne rend la main qu'une fois le nouveau dessiné. */
+export const aller = (page, ancre) => page.evaluate((a) => new Promise((ok) => {
+  if (location.hash === `#${a}`) { ok(); return; }
+  addEventListener("hashchange", () => ok(), { once: true });
+  location.hash = a;
+}), ancre);
+/** Attend la fin des changements de couleur et des mouvements. */
+export const immobile = (page) => page.evaluate(async () => {
+  const image = () => new Promise(requestAnimationFrame);
+  do { await image(); await image(); } while (document.getAnimations().some((a) => a.playState === "running" && a.effect.getComputedTiming().iterations !== Infinity));
+});
+const SIGNE = { analyser: ".accueil", cotes: ".fiches a", carnet: ".chiffres", reperes: ".frais li", fiche: ".prix.geant" };
+/** Ouvre un écran et attend qu'il soit là, avec ses données, sans rien qui bouge encore. */
+export async function ouvrirEcran(page, ecran) {
+  await aller(page, ecran);
+  await page.locator(SIGNE[ecran.split("-")[0]]).first().waitFor();
+  await immobile(page);
+}
 
 export const ventes = marche([[62, "vendu"], [70, "vendu"], [58, "vendu"]]);
 export const annonces = marche([[90, "annonce"], [110, "annonce"], [95, "annonce"], [85, "annonce"]]);

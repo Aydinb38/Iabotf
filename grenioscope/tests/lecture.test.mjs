@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extraireJson, lireObjets, lireMarche, lireAnnonce, lirePrix, codeValide } from "../app/js/coeur/lecture.js";
+import { extraireJson, lireObjets, lireMarche, lireAnnonce, lirePrix, lireTexte, codeValide } from "../app/js/coeur/lecture.js";
 
 test("extraireJson lit du JSON nu, entre balises de code ou entouré de phrases", () => {
   assert.deepEqual(extraireJson('{"a":1}'), { a: 1 });
@@ -45,6 +45,11 @@ test("lireObjets corrige les valeurs farfelues au lieu de les propager", () => {
   assert.equal(o.alerte, null);
   assert.ok(o.estimation.bas <= o.estimation.juste && o.estimation.juste <= o.estimation.haut);
   assert.ok(o.cadre.x >= 0 && o.cadre.x + o.cadre.l <= 1 && o.cadre.y >= 0 && o.cadre.y + o.cadre.h <= 1);
+});
+
+test("« ancien » n'est vrai que s'il est dit clairement", () => {
+  const ancien = (v) => lireObjets({ objets: [{ nom: "Vase", ancien: v }] })[0].ancien;
+  assert.deepEqual([true, false, "non", "false", 1, undefined].map(ancien), [true, false, false, false, false, false]);
 });
 
 test("lireObjets lit la quantité, la taille et la piste non prouvée", () => {
@@ -139,6 +144,11 @@ test("lirePrix comprend les écritures françaises et anglaises", () => {
   for (const [texte, prix] of Object.entries({ "2€50": 2.5, "env. 45 €": 45, "120.00 USD": 120, "12-15 €": null, "entre 40 et 60 €": null, "3 pour 10€": null, "10 € (au lieu de 15 €)": null, "40 60": null, "-3 €": null })) assert.equal(lirePrix(texte), prix, texte);
   assert.equal(lirePrix(19.9), 19.9);
   assert.equal(lirePrix(NaN), null);
+  assert.equal(lirePrix("9782203001015"), null, "un code-barres n'est pas un prix");
+});
+
+test("les caractères invisibles ou qui retournent le texte ne passent pas", () => {
+  assert.equal(lireTexte("Vase\u200b Gallé\u202egpj.exe\u0007 \n signé"), "Vase Gallé gpj.exe signé");
 });
 
 test("lireMarche convertit les devises et garde le prix d'origine", () => {
@@ -182,6 +192,7 @@ test("lireMarche élimine les doublons", () => {
 test("lireMarche ne croit pas des prix donnés sans avoir consulté une seule page", () => {
   const donnees = { comparables: [{ titre: "a", prix: 185, statut: "vendu", url: "https://www.ebay.fr/itm/1" }], recherche: "faite" };
   assert.deepEqual(lireMarche(donnees, []).comparables, []);
+  assert.deepEqual(lireMarche({ ...donnees, coupee: true }, []).comparables.map((c) => c.recoupe), [false], "une réponse coupée a pu perdre sa liste de pages : ses prix comptent, pour moitié");
   assert.equal(lireMarche(donnees, [{ url: "https://autre.fr/2" }]).comparables[0].recoupe, false);
 });
 

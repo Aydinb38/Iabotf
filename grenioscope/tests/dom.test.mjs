@@ -12,7 +12,7 @@ test("les montants et la ponctuation française ne se coupent pas en fin de lign
 
 test("un montant tapé à la main est compris, le reste est refusé", () => {
   for (const [texte, montant] of [["5", 5], ["2,50", 2.5], ["1 250 €", 1250], ["0", 0], ["2€50", 2.5], ["2 € 50", 2.5], ["12 euros", 12], ["1.250", 1250], ["1.250,50 €", 1250.5], ["2.50", 2.5]]) assert.equal(lireMontant(texte), montant);
-  for (const texte of ["", " ", "cinq", "-3", "5 ou 6", "2€5000", "1.2.3"]) assert.equal(lireMontant(texte), undefined, texte);
+  for (const texte of ["", " ", "€", ",", "cinq", "-3", "5 ou 6", "2€5000", "1.2.3", "1 000 000"]) assert.equal(lireMontant(texte), undefined, texte);
   assert.deepEqual([undefined, 12, 12.5].map(saisieEuros), ["", "12", "12,50"]);
 });
 
