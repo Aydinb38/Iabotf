@@ -6,10 +6,12 @@ Elle marche pour tout : vaisselle, jouets, outils, disques, vêtements, meubles,
 
 ## Ce qu'elle fait
 
-- **Une photo, un prix.** Elle reconnaît l'objet et affiche tout de suite un premier prix.
+- **Une photo, un prix.** Elle reconnaît l'objet et affiche tout de suite un premier prix, tiré de deux avis indépendants : la cote et Claude.
 - **Une table entière.** Une seule photo du stand : chaque objet repéré reçoit un numéro et un prix, du plus cher au moins cher.
-- **Une décision.** Tape le prix demandé : « Fonce », « Négocie » (avec le prix à proposer) ou « Laisse ».
+- **Une décision.** Tape le prix demandé, ou laisse l'appli lire l'étiquette : « Fonce », « Négocie » (avec le prix à proposer) ou « Laisse ».
 - **Des preuves.** Les prix trouvés sont listés avec leur lien, et les ventes conclues sont séparées des simples annonces.
+- **Où revendre.** Le site qui te laisse le plus d'argent, en écartant ceux qui refusent l'objet.
+- **Des alertes** : vente interdite, marque souvent copiée, règle à respecter, danger.
 - **Une cote de référence** de plusieurs centaines d'objets, avec les pièges et ce qu'il faut vérifier. Elle se consulte sans Claude.
 - **Un carnet** : ce que tu as vu, acheté, revendu, ton vrai bénéfice, et l'export vers un tableur.
 
@@ -20,7 +22,7 @@ L'appli suit la méthode du *loop engineering* : agir, vérifier, corriger, reco
 1. **Agir** : elle cherche des ventes et des annonces sur le web.
 2. **Vérifier** : du code, pas l'IA, contrôle le résultat. Assez de prix ? De vraies ventes ? Des prix qui se tiennent ? Un prix cohérent avec la cote ? Des pages réellement consultées ?
 3. **Corriger** : si un contrôle échoue, la recherche suivante vise ce point précis.
-4. **S'arrêter** : tous les contrôles passent, ou trois tours sont faits, ou plus rien de nouveau n'arrive.
+4. **S'arrêter** : tous les contrôles passent, ou trois tours sont faits, ou plus rien de nouveau n'arrive, ou la recherche web est en panne.
 
 Tu vois chaque tour en direct, et tu peux arrêter quand tu veux. L'appli elle-même a été construite de cette façon : le journal est dans [LOOP.md](LOOP.md).
 

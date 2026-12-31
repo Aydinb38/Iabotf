@@ -32,6 +32,39 @@ test("une faute de frappe n'est supposée que pour un mot inconnu de la cote", (
   assert.deepEqual(ids(chercher(deux, "pyrax")), ["pyrex"]);
 });
 
+test("le mot exact passe avant les mots qui commencent pareil, même plus rares", () => {
+  const cave = creerIndex([
+    fiche("vinyles", "Lot de 20 vinyles 33 tours", "musique", ["vinyle", "disque"]),
+    fiche("vinaigrier", "Vinaigrier en grès", "cuisine", ["pot", "grès"]),
+    fiche("carafe", "Carafe en cristal", "vaisselle", ["cristal", "vin"]),
+    fiche("caisse", "Caisse en bois de grand cru", "deco", ["vin", "bordeaux"]),
+    fiche("tire-bouchon", "Tire-bouchon ancien", "cuisine", ["vin", "bistrot"]),
+  ]);
+  assert.deepEqual(new Set(ids(chercher(cave, "vin")).slice(0, 3)), new Set(["carafe", "caisse", "tire-bouchon"]));
+  assert.equal(chercher(cave, "vin").length, 5, "les autres restent proposés, plus bas");
+  assert.equal(ids(chercher(cave, "viny"))[0], "vinyles");
+});
+
+test("un objet dont le nom commence par le mot cherché passe devant ses accessoires", () => {
+  const velos = creerIndex([
+    fiche("siege-velo", "Siège vélo pour enfant", "enfant", ["vélo", "siège"]),
+    fiche("remorque", "Remorque vélo pour enfant", "enfant", ["vélo", "remorque"]),
+    fiche("velo-enfant", "Vélo enfant courant", "enfant", ["vélo", "bicyclette"]),
+  ]);
+  assert.equal(ids(chercher(velos, "velo"))[0], "velo-enfant");
+  assert.equal(ids(chercher(velos, "velo enfant"))[0], "velo-enfant");
+  assert.equal(ids(chercher(velos, "siege velo"))[0], "siege-velo");
+});
+
+test("avec plusieurs mots, seules restent les fiches qui en contiennent le plus, le mot rare d'abord", () => {
+  assert.deepEqual(ids(chercher(index, "cocotte creuset")), ["cocotte-le-creuset"]);
+  const lampes = creerIndex([
+    ...["de bureau", "de chevet", "à pétrole", "champignon"].map((n, i) => fiche(`lampe-${i}`, `Lampe ${n}`, "deco", ["lampe"])),
+    fiche("applique", "Applique Jieldé", "deco", ["jieldé"]),
+  ]);
+  assert.equal(ids(chercher(lampes, "lampe jieldé"))[0], "applique", "aucune fiche n'a les deux mots : le mot rare en dit plus");
+});
+
 test("chercher filtre par famille et rend tout quand la recherche est vide", () => {
   assert.deepEqual(new Set(ids(chercher(index, "", { cat: "cuisine" }))), new Set(["cocotte-le-creuset", "cocotte-minute-seb"]));
   assert.equal(chercher(index, "").length, 6);

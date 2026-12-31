@@ -4,7 +4,7 @@ export const CATEGORIES = {
   vaisselle: "Vaisselle et verres",
   cuisine: "Cuisine",
   deco: "Déco et luminaires",
-  mobilier: "Petits meubles",
+  mobilier: "Meubles",
   jouets: "Jouets",
   enfant: "Enfant et bébé",
   "jeux-video": "Jeux vidéo",
