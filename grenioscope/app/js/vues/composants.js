@@ -8,6 +8,7 @@ export function zone(el, lire, dessiner) {
   let avant;
   const touches = () => [...el.querySelectorAll("a[href], button, input, select, textarea, summary")];
   const filtres = () => el.querySelector(".puces-choix");
+  const volets = () => [...el.querySelectorAll("details")].map((d) => ({ d, titre: d.querySelector("summary").textContent.replace(/\d+/g, "") }));
   return {
     el,
     maj() {
@@ -18,8 +19,10 @@ export function zone(el, lire, dessiner) {
       const contenu = v === null || v === undefined ? [] : [dessiner(v)].flat(Infinity).filter(Boolean);
       const rang = touches().indexOf(document.activeElement);
       const defile = filtres()?.scrollLeft;
+      const ouverts = volets().filter(({ d }) => d.open).map(({ titre }) => titre);
       el.hidden = !contenu.length;
       el.replaceChildren(...contenu);
+      for (const { d, titre } of ouverts.length ? volets() : []) d.open ||= ouverts.includes(titre); // ce qu'on lisait reste ouvert
       if (defile) filtres()?.scrollTo(defile, 0);
       if (rang >= 0) touches()[rang]?.focus({ preventScroll: true });
     },
@@ -46,33 +49,47 @@ export const etiquette = (prix, classe = "") => h("span", { class: `prix ${class
 /** Ce qu'on écrit sur l'étiquette d'un objet : jamais de prix pour ce qu'on n'a pas le droit de vendre. */
 export const prixAffiche = ({ bilan, decision }) => (decision?.raison === "interdit" ? "Interdit" : bilan?.prix?.juste);
 
-/** Un lot se paie en une fois : on dit que le montant est celui du tout. */
-export const pourTout = (texte, quantite) => (quantite > 1 ? `${texte} pour les ${quantite}` : texte);
+/** Ce que couvre un montant : « les 12 » d'un lot, qui se paie en une fois, ou le poids auquel une fiche de la cote donne son prix. */
+export function portee({ objet, reference, deLaCote }) {
+  if (deLaCote && reference?.auPoids) return poidsDe(reference);
+  return objet.quantite > 1 ? `les ${objet.quantite}` : "";
+}
+export const poidsDe = (fiche) => (/100 g/.test(fiche.nom) ? "100 g" : "un kilo");
+export const pour = (texte, quoi) => (quoi ? `${texte} pour ${quoi}` : texte);
 
-const ORIGINES = { cote: "d'après la cote", deux_avis: "cote et première estimation", estimation: "première estimation" };
+const ORIGINES = { cote: "d'après la cote", deux_avis: "cote et mon avis", estimation: "première estimation" };
 const NOMS_CONFIANCE = { solide: "Prix solide", correcte: "Prix à peu près sûr", fragile: "Prix fragile" };
 
-function phraseVerdict({ decision, net }, { demande, reference }) {
+/** Le prix est bon, mais quelque chose reste à lever d'abord. */
+function phrasePrudence({ prudence, gain, demande, reference, neuf }) {
+  if (prudence === "copie") return `S'il est vrai, il te restera ${gain}. ${demande >= reference?.achat[0] ? "Cet objet est souvent copié." : "À ce prix, c'est souvent une copie."}`;
+  if (prudence === "doute") return `Je ne suis pas sûr de l'objet. Si c'est bien ça, il te restera ${gain}.`;
+  if (prudence === "neuf") return `On le trouve neuf à ${euros(neuf.prix)}. Si c'est bien le même, laisse-le. Sinon, il te restera ${gain}.`;
+  return `Si tout est bon, il te restera ${gain}. Commence par « À vérifier avant de payer ».`;
+}
+
+function phraseVerdict({ decision, net }, { demande, reference, quoi, neuf }) {
   const { verdict, raison, achatMax, benefice, prudence } = decision;
   const reste = (n) => (n >= 1 ? `environ ${euros(Math.round(n))}` : "presque rien");
-  const si = { copie: ", et seulement s'il est vrai", controle: ", et seulement après vérification" }[prudence] ?? "";
+  const si = { copie: ", et seulement s'il est vrai", controle: ", et seulement après vérification", doute: ", et seulement si c'est bien lui", neuf: ", et seulement après vérification" }[prudence] ?? "";
   if (raison === "interdit") return ["Laisse", "La vente de cet objet est interdite."];
   if (raison === "mauvais_achat") return ["Laisse", reference?.avis === "gratuit" ? "Ça ne vaut le coup que si c'est donné : lis les pièges." : "D'habitude un mauvais achat, même donné : lis les pièges."];
   if (raison === "sans_valeur") return ["Laisse", "Il se revend trop peu pour que ça vaille le coup."];
   if (raison === "incertain") return ["Laisse", "Son prix est trop incertain pour payer. Prends-le seulement s'il est donné."];
-  if (verdict === "verifie") return ["Vérifie d'abord", prudence === "copie" ? `S'il est vrai, il te restera ${reste(benefice)}. À ce prix, c'est souvent une copie.` : `Si tout est bon, il te restera ${reste(benefice)}. Commence par « À vérifier avant de payer ».`];
+  if (verdict === "verifie") return ["Vérifie d'abord", phrasePrudence({ prudence, gain: reste(benefice), demande, reference, neuf })];
   if (raison === "gratuit") return ["Prends-le", `C'est gratuit et ça se revend : ${reste(benefice)} pour toi.`];
-  if (verdict === "plafond") return [`${euros(achatMax)} maximum`, `C'est ton prix d'achat à ne pas dépasser${si}. Il te restera ${reste(net - achatMax)} après la revente.`];
-  if (verdict === "fonce") return ["Fonce", `À ${euros(demande)}, il te restera ${reste(benefice)} après la revente.`];
-  if (verdict === "negocie") return ["Négocie", `Propose moins, et ne dépasse pas ${euros(achatMax)}${si}. À ce prix, il te restera ${reste(net - achatMax)} après la revente.`];
-  return ["Laisse", `Trop cher : il faudrait descendre à ${euros(achatMax)}${si}.`];
+  if (verdict === "plafond") return [`${euros(achatMax)} maximum`, `${pour("C'est ton prix d'achat à ne pas dépasser", quoi)}${si}. Il te restera ${reste(net - achatMax)} après la revente.`];
+  if (verdict === "fonce") return ["Fonce", `À ${pour(euros(demande), quoi)}, il te restera ${reste(benefice)} après la revente.`];
+  if (verdict === "negocie") return ["Négocie", `Propose moins, et ne dépasse pas ${pour(euros(achatMax), quoi)}${si}. À ce prix, il te restera ${reste(net - achatMax)} après la revente.`];
+  return ["Laisse", `Trop cher : il faudrait descendre à ${pour(euros(achatMax), quoi)}${si}.`];
 }
 
 const COULEURS = { fonce: "vert", verifie: "orange", negocie: "orange", laisse: "rose", plafond: "jaune" };
 export const couleurDe = (decision) => COULEURS[decision?.verdict] ?? "blanc";
 
-/** Les prix trouvés, sur une échelle où doubler compte toujours autant (5 → 10 comme 50 → 100). */
-function bande(prix) {
+/** Les prix trouvés, sur une échelle où doubler compte toujours autant (5 → 10 comme 50 → 100).
+ *  @param attente ce qu'on écrit à la place de la légende tant qu'il n'y a aucun prix à montrer : l'écran ne saute pas quand ils arrivent */
+function bande(prix, attente) {
   const points = prix.retenus.map((c) => ({ v: c.valeur, conclu: c.statut === "vendu" || c.statut === "cote", titre: `${c.titre} : ${euros(c.prix)}` }));
   const toutes = [prix.bas, prix.haut, ...points.map((p) => p.v)];
   const min = Math.min(...toutes) / 1.15;
@@ -84,11 +101,12 @@ function bande(prix) {
       h("i", { class: "plage", style: { left: x(prix.bas), right: `calc(100% - ${x(prix.haut)})` } }),
       h("i", { class: "juste", style: { left: x(prix.juste) } }),
       points.map((p) => h("i", { class: p.conclu ? "point plein" : "point", style: { left: x(p.v) }, title: p.titre }))),
-    conclus > 0 && conclus < points.length && h("p", { class: "legende" }, h("i", { class: "point plein" }), "vendu ou coté", h("i", { class: "point" }), "en annonce"),
+    points.length ? h("p", { class: "legende" }, conclus > 0 && [h("i", { class: "point plein" }), "vendu ou coté"], conclus < points.length && [h("i", { class: "point" }), "en annonce"])
+      : attente && h("p", { class: "legende" }, attente),
   ];
 }
 
-const phraseNeuf = ({ prix, plafonne }) => (plafonne ? `On le trouve neuf à ${euros(prix)} : j'ai limité son prix d'occasion.` : `On le trouve neuf à ${euros(prix)}, bien moins que les annonces d'occasion. Vérifie que c'est le même.`);
+const phraseNeuf = ({ neuf, retenus }) => (neuf.plafonne ? `On le trouve neuf à ${euros(neuf.prix)} : j'ai limité son prix d'occasion.` : `On le trouve neuf à ${euros(neuf.prix)}, bien moins que ${retenus.length ? "les annonces d'occasion" : "mon estimation"}. Vérifie que c'est le même.`);
 
 /** L'affichette fluo : le prix, puis la décision, puis le détail. Sa couleur dit le verdict. */
 export function affiche(e, app) {
@@ -103,16 +121,16 @@ export function affiche(e, app) {
     h("p", null, h("label", { for: "etat-objet" }, "État"), etat));
   const interdit = () => app.conseil(e).decision?.raison === "interdit";
 
-  const haut = zone(h("div"), () => ({ bilan: e.bilan, objet: e.objet, interdit: interdit() }), ({ bilan: { prix, confiance }, objet, interdit: vain }) => {
+  const haut = zone(h("div"), () => ({ bilan: e.bilan, objet: e.objet, interdit: interdit(), occupe: e.enCours || e.etape === "attente" }), ({ bilan: { prix, confiance }, objet, interdit: vain, occupe }) => {
     const traits = [objet.marque, objet.modele, objet.taille, objet.epoque, objet.matiere].filter((t) => t && !objet.nom.toLowerCase().includes(t.toLowerCase()));
     const niveau = niveauConfiance(confiance);
-    const origine = !prix ? "" : prix.origine === "marche" ? `${prix.retenus.length} prix trouvé${prix.retenus.length > 1 ? "s" : ""}` : ORIGINES[prix.origine];
+    const origine = !prix ? "" : occupe ? "je vérifie encore…" : prix.origine === "marche" ? `${prix.retenus.length} prix trouvé${prix.retenus.length > 1 ? "s" : ""}` : ORIGINES[prix.origine];
     return [
       h("h1", null, objet.nom),
       traits.length > 0 && h("p", { class: "traits" }, traits.join(", ")),
       objet.piste && h("p", { class: "traits" }, h("b", null, `Peut-être ${objet.piste}`), ", à confirmer sur l'objet"),
       !vain && (prix ? h("div", { class: "montant" },
-        h("p", null, h("span", { class: "legende-prix" }, "Se revend environ "), etiquette(prix.juste, "geant")),
+        h("p", null, h("span", { class: "legende-prix" }, `Se revend environ${e.deLaCote && e.reference.auPoids ? `, pour ${portee(e)}` : ""} `), etiquette(prix.juste, "geant")),
         h("p", { class: `confiance ${niveau}` }, h("b", null, NOMS_CONFIANCE[niveau]), h("span", null, origine), h("meter", { min: 0, max: 100, value: confiance, "aria-label": "Confiance" }), h("span", null, `${confiance} sur 100`)))
         : h("p", { class: "sans-prix" }, "Pas assez d'indices pour donner un prix. Ajoute une photo, ou précise ce que c'est.")),
     ];
@@ -121,14 +139,14 @@ export function affiche(e, app) {
     const conseil = app.conseil(e);
     el.dataset.couleur = couleurDe(conseil.decision);
     if (!conseil.decision) return e.prixDemande ? h("p", null, `Je ne peux pas encore dire si ${euros(e.prixDemande)} est un bon prix.`) : null;
-    const [mot, phrase] = phraseVerdict(conseil, { demande: e.prixDemande, reference: e.reference });
+    const [mot, phrase] = phraseVerdict(conseil, { demande: e.prixDemande, reference: e.reference, quoi: portee(e), neuf: e.bilan.prix?.neuf });
     return [h("strong", null, mot), h("p", null, phrase)];
   });
-  const detail = zone(h("div", { class: "detail" }), () => (e.bilan.prix && !interdit() ? { prix: e.bilan.prix, quantite: e.objet.quantite } : null), ({ prix, quantite }) => [
-    bande(prix),
+  const detail = zone(h("div", { class: "detail" }), () => (e.bilan.prix && !interdit() ? { prix: e.bilan.prix, quantite: e.objet.quantite, attente: e.etape === "recherche" ? "Les prix trouvés se poseront ici." : e.journal.length > 0 && "Aucun prix comparable trouvé." } : null), ({ prix, quantite, attente }) => [
+    bande(prix, attente),
     h("dl", { class: "fourchette" }, [["Vente rapide", prix.bas], ["Prix juste", prix.juste], ["En patientant", prix.haut]].map(([nom, v]) => h("div", null, h("dt", null, nom), h("dd", null, euros(v))))),
     quantite > 1 && h("p", null, `Prix pour les ${quantite} pièces ensemble.`),
-    prix.neuf && h("p", null, phraseNeuf(prix.neuf)),
+    prix.neuf && h("p", null, phraseNeuf(prix)),
   ]);
 
   el.append(haut.el, h("div", { class: "decision" }, verdict.el, champs), detail.el);
@@ -137,7 +155,7 @@ export function affiche(e, app) {
     maj() {
       for (const z of [haut, verdict, detail, lu]) z.maj();
       champs.hidden = interdit();
-      nomDuChamp.textContent = pourTout("Prix demandé", e.objet.quantite);
+      nomDuChamp.textContent = pour("Prix demandé", portee(e));
       if (etat.value !== e.objet.etat) etat.value = e.objet.etat;
       if (lireMontant(champ.value) !== e.prixDemande) champ.value = saisieEuros(e.prixDemande); // une nouvelle photo a pu montrer l'étiquette
     },

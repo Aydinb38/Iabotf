@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, annonces, bouton, carnet, debordement, immobile, objet, ouvrirEcran, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, annonces, bouton, carnet, debordement, immobile, marche, objet, ouvrirEcran, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -57,6 +57,63 @@ describe("confort", { concurrency: 3 }, () => {
       assert.match(await texte(p, ".affiche"), /Se revend environ\s+\d/, "on sait de quel prix il s'agit");
     }, { largeur, hauteur });
   }
+
+  for (const [nom, fin] of Object.entries({ "ventes et annonces": [marche([[62, "vendu"], [70, "vendu"], [58, "vendu"], [90, "annonce"]])], "rien trouvé": [marche([]), marche([]), marche([])] })) {
+    parcours(`fin de la recherche (${nom}) : rien ne bouge sous le doigt`, { reponses: [reconnu(objet()), { ...fin[0], retenue: true }, ...fin.slice(1)] }, async (p) => {
+      const places = () => p.evaluate(() => ["#prix-demande", ".actions .bouton", ".verifier h2"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)));
+      await p.setInputFiles("#photo-objet", image);
+      await voir(p, "Je vérifie le prix sur le web…");
+      await immobile(p);
+      const avant = await places();
+      await pannes(p, { livrer: true });
+      await voir(p, /je m'arrête là|Plus rien de nouveau|Plus de piste/);
+      await immobile(p);
+      assert.deepEqual(await places(), avant);
+    }, { largeur: 360, hauteur: 700 });
+  }
+
+  for (const [largeur, hauteur, agrandi] of [[640, 360, 1], [360, 640, 1.3]]) {
+    parcours(`« Modifier » au clavier, ${largeur} × ${hauteur}, texte à ${100 * agrandi} % : le champ où l'on écrit se voit`, { carnet }, async (p) => {
+      await aller(p, "carnet");
+      await p.locator(".fiche-carnet", { hasText: "Game Boy" }).click();
+      const vus = new Set();
+      for (let i = 0; i < 16; i++) { // une date compte pour quatre arrêts
+        await p.keyboard.press("Tab");
+        const [nom, part] = await p.evaluate(() => {
+          const e = document.activeElement;
+          const boutons = document.querySelector("dialog form > .rangee");
+          if (boutons.contains(e)) return ["", 1];
+          const [a, b, d] = [e, boutons, e.closest("dialog")].map((x) => x.getBoundingClientRect());
+          return [e.id, (Math.min(a.bottom, b.top) - Math.max(a.top, d.top)) / a.height];
+        });
+        vus.add(nom);
+        assert.ok(part > 0.9, `${nom} : visible à ${Math.round(100 * part)} %`);
+      }
+      for (const champ of ["paye", "acheteLe", "frais", "canal"]) assert.ok(vus.has(champ), `${champ} : jamais atteint`);
+    }, { largeur, hauteur, agrandi });
+  }
+
+  parcours("texte à 200 % : boutons, message, numéros de la table et cote restent lisibles", { carnet, reponses: [reconnu(...Array.from({ length: 11 }, (_, i) => objet({ nom: `Objet ${i + 1}`, cadre: [80 * i, 10, 80 * i + 70, 300] })))] }, async (p) => {
+    const debordent = (selecteur) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => {
+      const g = document.createRange();
+      g.selectNodeContents(e);
+      const [t, b] = [g.getBoundingClientRect(), e.getBoundingClientRect()];
+      return t.width > b.width + 1 || t.height > b.height + 1 || b.left < -1 || b.right > innerWidth + 1;
+    }).map((e) => e.textContent), selecteur);
+    await aller(p, "carnet");
+    await p.locator(".fiche-carnet", { hasText: "Game Boy" }).click();
+    assert.deepEqual(await debordent("dialog .bouton"), []);
+    await bouton(p, "Retirer");
+    await voir(p, "Objet retiré du carnet.");
+    assert.deepEqual(await debordent("#message button"), []);
+    await aller(p, "cotes");
+    await p.locator(".fiches a").first().waitFor();
+    assert.ok((await debordement(p)) <= 0, "la cote déborde");
+    await aller(p, "analyser");
+    await p.setInputFiles("#photo-table", image);
+    await voir(p, "11 objets repérés");
+    assert.deepEqual(await debordent(".numero, .reperage > b"), []);
+  }, { largeur: 360, hauteur: 640, agrandi: 2 });
 
   const gros = { a: { nom: "Commode", cat: "mobilier", statut: "vendu", vuLe: "2026-01-02", paye: 0, vendu: 1500.5, canal: "Main propre", venduLe: "2026-02-02" }, b: { nom: "Montre", cat: "bijoux-montres", statut: "achete", vuLe: "2026-01-02", paye: 1500.5, juste: 3001 } };
   for (const agrandi of [1, 1.3, 2]) {

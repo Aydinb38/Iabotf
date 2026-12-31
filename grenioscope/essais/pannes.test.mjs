@@ -18,6 +18,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
       await p.setInputFiles("#photo-objet", image);
       await voir(p, message);
       assert.equal(await p.getByRole("button", { name: "Réessayer" }).count(), reessayer ? 1 : 0);
+      assert.equal(await p.getByRole("link", { name: "Ouvrir la cote" }).count(), reessayer ? 0 : 1, "quand réessayer ne sert à rien, la cote reste utile");
       if (!reessayer) return;
       await bouton(p, "Réessayer");
       await p.locator(".prix.geant").waitFor();
@@ -42,8 +43,35 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await p.locator(".attente-photo .note", { hasText: /minute\.\s\d+\ss$/ }).waitFor(); // le temps passé s'affiche
     await bouton(p, "Arrêter");
     await voir(p, "Analyse arrêtée");
+    // Oubliée puis reprise : elle revient dans la liste, prête à repartir.
+    await aller(p, "analyser");
+    await bouton(p, /^Oublier/);
+    await voir(p, "Analyse oubliée.");
+    assert.equal(await p.locator(".vus").isVisible(), false);
+    await bouton(p, "Annuler");
+    assert.equal(await texte(p, ".vus small"), "À réessayer");
+    await p.locator(".vus li a").click();
     await bouton(p, "Réessayer");
     await p.locator(".prix.geant").waitFor();
+  });
+
+  parcours("photo ou précision ajoutée, puis panne : on le dit tout de suite, et « Réessayer » la renvoie", { web: false, reponses: [reconnu(objet({ confiance: 50 })), { code: "rate_limited" }, { text: '{"objets": []}' }, reconnu(objet({ nom: "Cocotte signée" })), { ...reconnu(objet()), retenue: true }] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await p.locator(".prix.geant").waitFor();
+    await p.setInputFiles("#photo-plus", image);
+    await voir(p, "Trop de demandes d'un coup.");
+    await p.locator("#message").getByRole("button", { name: "Réessayer" }).click();
+    await voir(p, "Je n'en ai rien tiré de plus.");
+    await p.locator("#message").getByRole("button", { name: "Réessayer" }).click();
+    await voir(p, "Cocotte signée");
+    assert.deepEqual((await appels(p)).map((a) => a.images), [1, 2, 2, 2]);
+    await bouton(p, "Écrire");
+    await p.fill("#precision", "marquée 24");
+    await bouton(p, "Refaire l'analyse");
+    await voir(p, "Je regarde de plus près. Le prix peut bouger.");
+    await bouton(p, "Arrêter");
+    await p.locator(".doute").waitFor();
+    assert.doesNotMatch(await texte(p, "#message"), /rien tiré/, "arrêtée exprès : rien à redire");
   });
 
   parcours("arrêter pendant la recherche garde le premier prix", { reponses: [reconnu(objet()), { ...ventes, delai: 20000 }, ventes] }, async (p) => {
@@ -90,6 +118,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await aller(p, "cotes");
     await voir(p, "La cote n'a pas pu se charger");
     await aller(p, "analyser");
+    await voir(p, "La cote n'a pas pu se charger, mais l'analyse marche quand même.");
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".prix.geant").waitFor();
   }, { bloquer: "**/data/cote.json" });

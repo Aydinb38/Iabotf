@@ -104,7 +104,12 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await voir(p, ICI);
     await aller(p, "carnet");
     await p.locator(".carnet li", { hasText: "pas encore dans ton compte" }).waitFor();
+    await voir(p, "Un objet n'est pas encore dans ton compte.");
     assert.equal((await lignes(p)).length, 0);
+    await bouton(p, "Réessayer");
+    await voir(p, "J'essaie…");
+    await p.clock.fastForward(5000);
+    await voir(p, "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu.");
     await pannes(p, { muet: false });
     await p.waitForFunction(() => window.__temoin.magasin.size === 1);
     await p.locator(".carnet li", { hasText: "pas encore dans ton compte" }).waitFor({ state: "detached" });

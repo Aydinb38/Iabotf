@@ -11,14 +11,18 @@ describe("carnet", { concurrency: 3 }, () => {
     await bouton(p, "Je l'ai acheté");
     await bouton(p, "Enregistrer");
     await voir(p, "Écris un montant, par exemple 5 ou 2,50.");
+    assert.match(await texte(p, "dialog"), /Tu l'as payé combien\s\?\s+Cocotte Le Creuset ronde 24 cm/, "dans une longue liste, on sait de quel objet il s'agit");
     await p.fill("#paye", "20,50");
     await bouton(p, "Enregistrer");
     await voir(p, "2 objets en stock");
+    assert.match(await texte(p, "#message"), /^Noté\s: payé 20,50\s€\.$/);
     await p.locator(".carnet li", { hasText: "Jieldé" }).getByRole("button", { name: "Je l'ai vendu" }).click();
+    assert.match(await texte(p, "dialog"), /Bravo\s! Vendu combien\s\?\s+Lampe d'atelier Jieldé/);
     assert.equal(await p.inputValue("#canal"), "Leboncoin");
     await p.fill("#vendu", "210,50");
     await bouton(p, "Enregistrer");
     await voir(p, "+193,50 €");
+    assert.match(await texte(p, "#message"), /^Noté\s: vendu 210,50\s€\.$/);
     await p.locator(".fiche-carnet", { hasText: "Jieldé" }).click();
     await p.fill("#frais", "3");
     await bouton(p, "Enregistrer");
@@ -56,6 +60,38 @@ describe("carnet", { concurrency: 3 }, () => {
     assert.deepEqual([(await rangee()).photo, await p.evaluate(() => window.__temoin.magasin.size)], [range.photo, 1]);
     await aller(p, "carnet");
     assert.ok(await p.locator(".carnet img").evaluate((i) => i.decode().then(() => i.naturalWidth > 60)), "la photo se voit dans le carnet");
+    await p.locator(".fiche-carnet").click();
+    await p.getByRole("link", { name: "Revoir l'analyse" }).click();
+    assert.equal(await texte(p, ".retour"), "Mon carnet");
+    await p.locator(".retour").click();
+    await p.locator(".fiche-carnet").waitFor();
+  });
+
+  parcours("gardé depuis une fiche de la cote, puis acheté : une seule ligne, qui suit la fiche ; le suivant en fait une autre", { reponses: [marche([[25, "vendu"], [26, "vendu"], [24, "vendu"], [25, "vendu"], [27, "vendu"]])] }, async (p) => {
+    const rangees = () => p.evaluate(() => [...window.__temoin.magasin.values()]);
+    const quand = (condition) => p.waitForFunction((c) => { const l = [...window.__temoin.magasin.values()]; return c === "suivi" ? l.length === 1 && l[0].juste < 40 : c === "achete" ? l[0]?.paye === 6 : l.length === 2; }, condition);
+    await aller(p, "fiche-cocotte-le-creuset");
+    await bouton(p, "Garder");
+    await voir(p, "Dans ton carnet : à voir");
+    await bouton(p, "Chercher les prix");
+    await quand("suivi");
+    await p.selectOption("#etat-objet", "moyen");
+    await bouton(p, "Je l'achète");
+    await p.fill("#prix-paye", "6");
+    await bouton(p, "Ajouter au stock");
+    await quand("achete");
+    const [achat] = await rangees();
+    assert.deepEqual([(await rangees()).length, achat.statut, achat.etat], [1, "achete", "moyen"]);
+    await voir(p, "Ajouté à ton stock.");
+    await p.selectOption("#etat-objet", "bon"); // la fiche sert déjà à l'exemplaire suivant
+    await bouton(p, "Garder");
+    await quand("deux");
+    assert.deepEqual((await rangees()).find((o) => o.statut === "achete"), achat, "ce qui est acheté ne bouge plus avec la fiche");
+    // Rouvrir la fiche, c'est regarder encore un autre exemplaire.
+    await aller(p, "cotes");
+    await p.fill("#recherche", "cocotte le creuset");
+    await p.locator('.fiches a[href="#fiche-cocotte-le-creuset"]').click();
+    await p.getByRole("button", { name: "Garder" }).waitFor();
   });
 
   parcours("gardé pendant la recherche : le carnet reçoit le prix final, sans toucher à ce qu'on y a écrit", { reponses: [reconnu(objet()), { ...marche([[150, "vendu"], [160, "vendu"], [155, "vendu"], [158, "vendu"], [152, "vendu"]]), retenue: true }] }, async (p) => {
@@ -144,6 +180,31 @@ describe("carnet", { concurrency: 3 }, () => {
     await bouton(p, "Enregistrer");
     await voir(p, "Ton carnet est plein.");
     assert.equal(await p.locator(".carnet li").count(), 3);
+    await p.locator(".avis", { hasText: "Supprime des objets, puis réessaie." }).waitFor();
+    assert.doesNotMatch(await texte(p, ".avis"), /réseau/, "ce n'est pas le réseau");
+    await bouton(p, "Réessayer");
+    await voir(p, "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu.");
+    await pannes(p, { refuserEcriture: null });
+    await bouton(p, "Réessayer");
+    await voir(p, "C'est dans ton compte.");
+    assert.equal(await p.locator(".avis").isVisible(), false);
+  });
+
+  parcours("fichier refusé : on dit quoi faire ; annulé exprès, on ne dit rien", { carnet, refuserFichier: "host_unavailable" }, async (p) => {
+    await aller(p, "carnet");
+    const exporter = async () => {
+      await p.evaluate(() => document.getElementById("message").replaceChildren()); // sur un petit écran, le message passe devant le bouton
+      await bouton(p, "Exporter pour un tableur");
+    };
+    await exporter();
+    await voir(p, "Impossible d'enregistrer un fichier ici. Ouvre la page dans un navigateur ou sur un ordinateur.");
+    await pannes(p, { refuserFichier: "unavailable" });
+    await exporter();
+    await voir(p, "Le fichier n'a pas pu être enregistré.");
+    await pannes(p, { refuserFichier: "declined" });
+    await exporter();
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator("#message").textContent(), "");
   });
 
   parcours("carnet vide : on explique à quoi il sert", {}, async (p) => { await aller(p, "carnet"); await voir(p, "Ton carnet est vide"); });
@@ -159,6 +220,18 @@ describe("carnet", { concurrency: 3 }, () => {
     await p.locator(".verdict strong").waitFor();
     assert.ok(parseFloat(await texte(p, ".verdict strong")) < avant);
     assert.equal(await p.evaluate(() => window.__temoin.reglages.coef), 4);
+  });
+
+  parcours("le maximum d'une ancienne ligne suit la règle choisie aujourd'hui", { carnet: { n: { nom: "Lampe", cat: "deco", statut: "vu", vuLe: "2026-10-02", bas: 80, juste: 100, haut: 130, confiance: 80, achatMax: 50, net: 100 }, v: { nom: "Vase", cat: "deco", statut: "vu", vuLe: "2026-10-01", juste: 60, achatMax: 28 }, d: { nom: "Piano", cat: "musique", statut: "vu", vuLe: "2026-09-01", bas: 100, juste: 200, haut: 300, confiance: 80, achatMax: 0, net: 200 } } }, async (p) => {
+    const details = () => p.locator(".fiche-carnet .nom small:first-of-type").allInnerTexts();
+    await aller(p, "carnet");
+    await voir(p, "Lampe");
+    assert.deepEqual((await details()).map((t) => t.replace(/^.*?20\d\d/, "")), [", max 50\u00a0€", ", max 28\u00a0€", ""]);
+    await aller(p, "reperes");
+    await p.selectOption("#coef", "4");
+    await aller(p, "carnet");
+    await voir(p, "Lampe");
+    assert.deepEqual((await details()).map((t) => t.replace(/^.*?20\d\d/, "")), [", max 25\u00a0€", ", max 28\u00a0€", ""], "notée avant que l'appli sache le refaire : le vieux maximum reste");
   });
 
   parcours("mes règles gardées s'affichent, et un changement fait avant leur arrivée n'est pas perdu", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: false }, reglagesMuets: true }, async (p) => {

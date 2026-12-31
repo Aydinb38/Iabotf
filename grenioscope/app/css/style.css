@@ -175,9 +175,9 @@ details > :not(summary) { margin-bottom: 10px; }
 .affiche::after { right: 16px; rotate: 4deg; }
 .affiche h1 { color: inherit; font-size: clamp(25px, 6.8vw, 36px); overflow-wrap: anywhere; }
 .traits { margin-top: 4px; }
-.montant { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 18px; margin-top: 8px; }
+.montant { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
 .legende-prix { display: block; font-weight: 650; }
-.confiance { display: grid; font-size: 14.5px; line-height: 1.3; }
+.confiance { display: grid; width: 140px; font-size: 14.5px; line-height: 1.3; } /* toujours la même largeur : l'écran ne bouge pas sous le doigt quand le texte change */
 .confiance b { font-size: 16px; }
 meter { appearance: none; width: 130px; height: 8px; margin-block: 3px 1px; border: 0; background: rgb(0 0 0 / .18); }
 meter::-webkit-meter-inner-element { display: block; }
@@ -202,7 +202,7 @@ meter::-moz-meter-bar { background: var(--noir); }
 .decision, .detail { display: grid; gap: 12px; margin-top: 12px; padding-top: 14px; border-top: 2px dashed rgb(0 0 0 / .45); }
 .verdict strong { display: block; font-size: clamp(32px, 9vw, 44px); font-weight: 900; font-stretch: 70%; line-height: 1; }
 .verdict p { margin-top: 3px; line-height: 1.35; }
-.champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.champs { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 12px; }
 .champs input, .champs select { background: #fff; color: var(--noir); border-color: var(--noir); color-scheme: light; }
 .champs input::placeholder { color: #59616c; }
 .champs small { font-size: 14px; }
@@ -222,6 +222,7 @@ meter::-moz-meter-bar { background: var(--noir); }
 .canaux > li, .frais > li, .preuves .liste > li { padding-block: 10px; align-items: flex-start; }
 .preuves .prix { min-width: 74px; text-align: center; }
 .pepite { padding: 12px; background: var(--jaune); color: var(--noir); }
+.annonce > div { display: grid; gap: 14px; }
 .copiable { display: grid; gap: 6px; justify-items: start; }
 .copiable .texte { width: 100%; padding: 12px; background: var(--carton-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -233,7 +234,7 @@ meter::-moz-meter-bar { background: var(--noir); }
 .reperage { position: absolute; display: flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; translate: -14px -50%; cursor: pointer; font: inherit; }
 .reperage.a-gauche { flex-direction: row-reverse; translate: calc(14px - 100%) -50%; }
 .reperage.a-gauche .prix { margin: 0 -4px 0 0; }
-.reperage > b, .numero { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--noir); color: #fff; font-weight: 800; box-shadow: 0 0 0 2px #fff; }
+.reperage > b, .numero { flex: none; display: grid; place-items: center; width: max(28px, 1.7em); height: max(28px, 1.7em); border-radius: 50%; background: var(--noir); color: #fff; font-weight: 800; box-shadow: 0 0 0 2px #fff; }
 .reperage .prix { margin-left: -4px; box-shadow: 0 2px 3px rgb(0 0 0 / .4); }
 @media (max-width: 899px) { .reperage .prix { display: none; } } /* sur une petite photo, les prix se cacheraient l'un l'autre : la couleur du numéro dit le conseil */
 .reperes-table { padding: 4px 16px; border-radius: 4px; background: var(--carton); align-self: start; --anneau: light-dark(#1557c0, #a9c8ff); }
@@ -248,7 +249,7 @@ meter::-moz-meter-bar { background: var(--noir); }
 .puces-choix button { flex: none; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 4px; background: var(--ourlet); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .puces-choix [aria-pressed="true"] { background: var(--jaune); color: var(--noir); }
 .entete-liste { margin: 14px 0 8px; color: #fff; }
-.entete-liste select { width: auto; margin: 0; }
+.entete-liste select { width: auto; max-width: 100%; margin: 0; }
 .fiches, .carnet { padding: 4px 16px; border-radius: 4px; background: var(--carton); --anneau: light-dark(#1557c0, #a9c8ff); }
 .cotes > div > .bouton, .suite { margin-top: 16px; }
 .suite { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -280,15 +281,15 @@ meter::-moz-meter-bar { background: var(--noir); }
 .etapes li::before { content: counter(e); position: absolute; left: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pastille); color: #fff; font-weight: 800; }
 
 /* Dialogue et message */
-dialog { width: min(460px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; padding: 20px; border: 0; border-radius: 4px; background: var(--carton); color: var(--encre); --anneau: light-dark(#1557c0, #a9c8ff); }
+dialog { width: min(460px, calc(100vw - 24px)); max-height: 88dvh; overflow: auto; scroll-padding-bottom: 7em; padding: 20px; border: 0; border-radius: 4px; background: var(--carton); color: var(--encre); --anneau: light-dark(#1557c0, #a9c8ff); }
 dialog::backdrop { background: rgb(5 18 46 / .66); }
 dialog form, dialog form > div:not(.rangee) { display: grid; gap: 14px; }
-dialog .rangee .bouton { flex: 1; }
+dialog .rangee .bouton { flex: 1 0 auto; }
 dialog form > .rangee { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 12px 20px 20px; background: var(--carton); box-shadow: 0 -12px 10px -4px var(--carton); }
 .paire { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #message { position: fixed; z-index: 20; inset: auto 0 calc(80px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 0; padding-inline: 16px; pointer-events: none; }
 #message > * { pointer-events: auto; padding: 12px 16px; background: var(--noir); color: #fff; font: inherit; }
-#message button { border: 0; color: #ffe500; font-weight: 700; cursor: pointer; min-height: 44px; }
+#message button { flex: none; border: 0; color: #ffe500; font-weight: 700; cursor: pointer; min-height: 44px; }
 
 @media (min-width: 640px) {
   .photos { grid-template-columns: 1fr 1fr; }

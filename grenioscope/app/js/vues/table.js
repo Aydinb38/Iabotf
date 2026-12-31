@@ -1,7 +1,7 @@
 // Toute une table sur une photo : chaque objet repéré porte un numéro et son prix.
 import { alertesDe, estInterdit } from "../coeur/analyse.js";
 import { euros, h, icone } from "../dom.js";
-import { couleurDe, etiquette, pourTout, prixAffiche, zone } from "./composants.js";
+import { couleurDe, etiquette, portee, pour, prixAffiche, zone } from "./composants.js";
 import { attenteReconnaissance } from "./resultat.js";
 
 const OBJETS_MAX = 12; // la consigne n'en demande pas plus par photo
@@ -9,14 +9,15 @@ const OBJETS_MAX = 12; // la consigne n'en demande pas plus par photo
 /** Le conseil en quelques mots. Rien si l'objet n'a pas de prix, ou s'il est interdit : l'alerte le dit déjà. */
 function conseilCourt({ objet, demande, decision, avis }) {
   const { verdict, raison, achatMax, prudence } = decision ?? {};
-  const max = () => `${pourTout(`${euros(achatMax)} au plus`, objet.quantite)}${{ copie: ", et seulement s'il est vrai", controle: ", après vérification" }[prudence] ?? ""}`;
+  const max = () => `${pour(`${euros(achatMax)} au plus`, portee({ objet }))}${{ copie: ", et seulement s'il est vrai", doute: ", si c'est bien lui", controle: ", après vérification", neuf: ", après vérification" }[prudence] ?? ""}`;
+  const aVerifier = prudence === "copie" ? "seulement s'il est vrai" : "vérifie d'abord";
   if (!decision || raison === "interdit") return "";
-  if (raison === "gratuit") return "Donné : prends-le";
+  if (raison === "gratuit") return `Donné : ${verdict === "verifie" ? aVerifier : "prends-le"}`;
   if (raison === "sans_valeur") return "À laisser : il se revend trop peu";
   if (raison === "incertain") return "À laisser : prix trop incertain";
   if (raison === "mauvais_achat") return avis === "gratuit" ? "À prendre seulement s'il est donné" : "À laisser : mauvais achat";
   if (verdict === "plafond") return `Paie ${max()}`;
-  return `Demandé ${euros(demande)} : ${{ fonce: "fonce", verifie: prudence === "copie" ? "seulement s'il est vrai" : "vérifie d'abord", negocie: max(), laisse: "laisse" }[verdict]}`;
+  return `${pour(`Demandé ${euros(demande)}`, portee({ objet }))} : ${{ fonce: "fonce", verifie: aVerifier, negocie: max(), laisse: "laisse" }[verdict]}`;
 }
 
 export function vueTable(e, app) {

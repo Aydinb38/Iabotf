@@ -49,6 +49,7 @@ function demarrer(memo) {
     if (cle === cleActuelle) { vue.maj?.(); return; }
     if (cleActuelle) defilements.set(cleActuelle, window.scrollY);
     vue?.fermer?.();
+    app.precedente = cleActuelle; // « Retour » ramène d'où l'on vient
     cleActuelle = cle;
     vue = construire();
     ecran.replaceChildren(vue.el);

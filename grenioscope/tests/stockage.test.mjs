@@ -129,7 +129,7 @@ test("sans réseau, l'achat est gardé dans le navigateur et part à la visite s
 
   installerCompte();
   const retour = await visite();
-  assert.deepEqual([retour.vu.liste.map((o) => o.nom), retour.vu.infos], [["Cocotte"], { provisoire: true, attente: ["a"] }], "visible avant que le compte réponde");
+  assert.deepEqual([retour.vu.liste.map((o) => o.nom), retour.vu.infos], [["Cocotte"], { provisoire: true, attente: ["a"], plein: false }], "visible avant que le compte réponde");
   assert.equal(ecritures.length, 0);
   ecoutes[0].ok(instantane({ b: { nom: "Lampe" } }));
   await laisserFaire();
@@ -155,6 +155,29 @@ test("un échec ne tourne pas en boucle : on ne réessaie qu'au retour du résea
   ecritures[1].finir();
   await suite;
   assert.deepEqual(vu.infos.attente, []);
+});
+
+test("la raison d'un échec se retient : carnet plein, ce n'est pas le réseau, et elle change avec l'essai suivant", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({}));
+  s.enregistrer({ id: "a", nom: "Cocotte" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "quota_exceeded" });
+  await laisserFaire();
+  mock.timers.tick(5000);
+  await laisserFaire();
+  assert.deepEqual([vu.infos.attente, vu.infos.plein], [["a"], true], "« trop lent » n'efface pas la vraie raison");
+  s.reessayer();
+  await laisserFaire();
+  ecritures[1].rater({ code: "internal" });
+  await laisserFaire();
+  assert.deepEqual([vu.infos.attente, vu.infos.plein], [["a"], false]);
+  s.reessayer();
+  await laisserFaire();
+  ecritures[2].finir();
+  await laisserFaire();
+  assert.deepEqual([vu.infos.attente, vu.infos.plein], [[], false]);
 });
 
 test("objet retiré sur un autre appareil : le modifier ici ne le fait pas revenir", async () => {
@@ -319,7 +342,7 @@ test("réseau muet : on prévient au bout de 10 s, et la liste s'affiche quand e
   mock.timers.tick(1);
   assert.deepEqual(vu.erreurs, ["lent"]);
   ecoutes[0].ok(instantane({ a: { nom: "Vase" } }));
-  assert.deepEqual([vu.liste, vu.infos], [[{ nom: "Vase", id: "a" }], { provisoire: false, attente: [] }]);
+  assert.deepEqual([vu.liste, vu.infos], [[{ nom: "Vase", id: "a" }], { provisoire: false, attente: [], plein: false }]);
 });
 
 test("le compte lui-même tarde à s'ouvrir : on prévient aussi", async () => {

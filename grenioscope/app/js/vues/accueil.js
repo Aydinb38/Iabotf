@@ -38,13 +38,13 @@ export function vueAccueil(app) {
   const aide = zone(h("p", { class: "aide" }), () => app.donnees === "erreur", (absente) => (absente ? "La cote n'a pas pu se charger, mais l'analyse marche quand même." : "Prix de revente tirés de la cote. Touche un objet pour voir sa fiche."));
 
   const vus = zone(h("section", { class: "vus" }), () => {
-    const liste = app.recentes().filter((e) => e.etape !== "vide" && e.etape !== "arretee").slice(0, 15);
+    const liste = app.recentes().filter((e) => e.etape !== "vide").slice(0, 15);
     return liste.length ? liste.map((e) => {
       const { decision } = e.bilan ? app.conseil(e) : {};
       return {
         id: e.id, image: e.miniature, prix: prixAffiche({ bilan: e.bilan, decision }), couleur: couleurDe(decision), creeLe: e.creeLe,
         nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objets` : "Table") : e.description || "Objet"),
-        note: ETAPES[e.etape] ?? (e.etape === "erreur" ? "À réessayer" : ""),
+        note: ETAPES[e.etape] ?? (["erreur", "arretee"].includes(e.etape) ? "À réessayer" : ""),
       };
     }) : null;
   }, (liste) => [

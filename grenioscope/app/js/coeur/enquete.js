@@ -66,12 +66,13 @@ export class Enquete {
     this.description = depart.description ?? "";
     this.prixDemande = depart.prixDemande;
     this.etatChoisi = depart.etatChoisi ?? null; // corrigé à la main : une nouvelle photo n'y touche plus
-    this.range = depart.range ?? null; // { nomLu } une fois au carnet : le nom qu'on lui a donné ce jour-là
+    this.range = depart.range ?? null; // { nomLu, cle } une fois au carnet : sa ligne, et le nom qu'on lui a donné ce jour-là
     this.etape = "attente";
     this.enVue = [];
     this.objets = [];
     this.incomplet = depart.incomplet ?? false; // table : la réponse a été coupée, il manque peut-être des objets
     this.erreur = null;
+    this.rienVu = false; // Claude a répondu, mais n'a reconnu aucun objet
     this.annonce = null;
     this.#oublierMarche();
     this.objet = depart.objet ?? null;
@@ -219,6 +220,7 @@ export class Enquete {
     this.journal = this.journal.filter((t) => !t.enCours);
     this.#arret = new AbortController();
     this.erreur = null;
+    this.rienVu = false;
     this.#essais++;
     return this.#arret.signal;
   }
@@ -256,6 +258,7 @@ export class Enquete {
       const trouves = lireObjets(reponse, { largeur, hauteur, ligne: index.parNom });
       if (this.mode === "table") return this.#poserSurLaTable(trouves, Boolean(reponse.coupee));
       if (!trouves.length) {
+        this.rienVu = true;
         this.#passer(connu ? "fini" : "vide");
         return false;
       }

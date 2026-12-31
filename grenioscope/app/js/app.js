@@ -2,7 +2,7 @@
 import { creerIndex } from "./coeur/cote.js";
 import { Enquete, objetDepuisFiche } from "./coeur/enquete.js";
 import { conseiller } from "./coeur/analyse.js";
-import { ouvrirClaude } from "./services/claude.js";
+import { estDefinitif, expliquer, ouvrirClaude } from "./services/claude.js";
 import { ouvrirStockage } from "./services/stockage.js";
 import { miniature, preparerPhoto } from "./services/photo.js";
 import { aujourdhui, lireMontant, prevenir } from "./dom.js";
@@ -42,8 +42,9 @@ export function creerApp(memo, annoncer) {
     stockage: null,
     reglages: { ...REGLAGES },
     enquetes: new Map(),
-    // etat : "chargement", puis "pret" quand la liste est sûre ; sinon "lent", "injoignable" ou "erreur". attente : notés ici, pas encore dans le compte
-    carnet: { objets: [], attente: [], etat: "chargement" },
+    // etat : "chargement", puis "pret" quand la liste est sûre ; sinon "lent", "injoignable" ou "erreur".
+    // attente : notés ici, pas encore dans le compte ; plein : parce que le carnet du compte n'a plus de place
+    carnet: { objets: [], attente: [], plein: false, etat: "chargement" },
     brouillon: { description: "", prix: "", ...lire("sessionStorage", CLE_BROUILLON), ...memo.brouillon },
   };
 
@@ -94,9 +95,9 @@ export function creerApp(memo, annoncer) {
   const ligneDe = (id) => app.carnet.objets.find((o) => o.id === id);
   const stockagePret = ouvrirStockage().then((s) => {
     app.stockage = s;
-    s.ecouter((objets, { provisoire, attente }) => {
+    s.ecouter((objets, { provisoire, attente, plein = false }) => {
       const { etat } = app.carnet;
-      app.carnet = { objets, attente, etat: !provisoire ? "pret" : etat === "pret" ? "lent" : etat };
+      app.carnet = { objets, attente, plein, etat: !provisoire ? "pret" : etat === "pret" ? "lent" : etat };
       toutSuivre();
       annoncer();
     }, (e) => {
@@ -132,11 +133,11 @@ export function creerApp(memo, annoncer) {
   /** Ce que le carnet retient d'une analyse. */
   function resumer(e) {
     const { objet, bilan } = e;
-    const { decision, canaux } = app.conseil(e);
+    const { decision, canaux, net } = app.conseil(e);
     const prix = decision?.raison === "interdit" ? null : bilan.prix;
     return {
       cat: objet.cat, fiche: objet.fiche, etat: objet.etat, photo: e.miniature,
-      bas: prix?.bas, juste: prix?.juste, haut: prix?.haut, confiance: bilan.confiance, achatMax: decision?.achatMax, conseil: canaux[0]?.id,
+      bas: prix?.bas, juste: prix?.juste, haut: prix?.haut, confiance: bilan.confiance, achatMax: decision?.achatMax, net, conseil: canaux[0]?.id,
     };
   }
 
@@ -144,14 +145,14 @@ export function creerApp(memo, annoncer) {
   const demandes = new WeakMap();
   /** Le carnet suit l'analyse (prix, conseil, nom) tant que l'objet n'est pas revendu. Un nom corrigé à la main reste. */
   function suivre(e) {
-    const ligne = e.range && !e.enCours && ligneDe(e.id);
+    const ligne = e.range && !e.enCours && ligneDe(e.range.cle ?? e.id);
     if (!ligne || ligne.statut === "vendu" || app.donnees !== "pretes" || !reglagesSurs) return;
     const suite = ecarts(ligne, { ...resumer(e), nom: ligne.nom === e.range.nomLu ? e.objet.nom : ligne.nom });
     const cle = JSON.stringify(suite);
     if (cle === "{}" || cle === demandes.get(e)) return;
     demandes.set(e, cle);
-    if (suite.nom) e.range = { nomLu: suite.nom };
-    app.stockage.completer(e.id, suite).catch(() => {});
+    if (suite.nom) e.range = { ...e.range, nomLu: suite.nom };
+    app.stockage.completer(ligne.id, suite).catch(() => {});
   }
   function toutSuivre() { for (const e of app.enquetes.values()) suivre(e); }
 
@@ -172,6 +173,15 @@ export function creerApp(memo, annoncer) {
     if (e.etape !== "attente" || !app.enquetes.has(e.id)) return false;
     await e.demarrer();
     return true;
+  }
+
+  /** Refait une analyse. Quand l'objet est déjà connu, l'écran garde son prix : c'est ici qu'on dit ce qui se passe. */
+  async function refaire(e, travailler) {
+    const connu = e.objet;
+    if (connu) prevenir("Je regarde de plus près. Le prix peut bouger.");
+    await travailler();
+    if (!connu || e.objet !== connu || !(e.erreur || e.rienVu)) return;
+    prevenir(e.erreur ? expliquer(e.erreur) : "Je n'en ai rien tiré de plus.", estDefinitif(e.erreur) ? undefined : { texte: "Réessayer", faire: () => app.reprendre(e) });
   }
 
   async function ouvrirPhoto(fichier, cadre) {
@@ -210,10 +220,13 @@ export function creerApp(memo, annoncer) {
     },
 
     /** Reprend une analyse arrêtée ou ratée. */
-    reprendre(e) {
+    reprendre: (e) => refaire(e, () => {
       e.etape = "attente";
       return lancer(e);
-    },
+    }),
+
+    /** Regarde un objet de plus près, avec une photo ou une précision de plus. */
+    completer: (e, ajout) => refaire(e, () => e.completer(ajout)),
 
     /** Regarde de près un objet repéré sur la photo d'une table : on zoome dans l'original. */
     async analyserDeLaTable(entree, table) {
@@ -235,7 +248,7 @@ export function creerApp(memo, annoncer) {
       const lue = await ouvrirPhoto(fichier);
       if (!lue) return;
       enquete.miniature ??= lue.miniature;
-      await enquete.completer({ photo: lue.photos[0] });
+      await app.completer(enquete, { photo: lue.photos[0] });
     },
 
     /** Fiche de la cote ouverte comme un objet : même écran, sans photo. */
@@ -254,7 +267,7 @@ export function creerApp(memo, annoncer) {
     nouvelExemplaire(id) {
       const e = app.enquetes.get(`cote-${id}`);
       if (!e) return;
-      Object.assign(e, { prixDemande: undefined, annonce: null });
+      Object.assign(e, { prixDemande: undefined, annonce: null, range: null });
       e.changerEtat("bon");
     },
 
@@ -266,27 +279,35 @@ export function creerApp(memo, annoncer) {
     /** Range l'objet dans le carnet, ou complète sa ligne s'il y est déjà. Un achat ou une vente déjà notés ne bougent pas. */
     async ranger(e, statut, prix) {
       const { stockage } = app;
-      const cle = e.deLaCote ? (e.cleEnCours ??= `f${Date.now().toString(36)}`) : e.id; // une fiche sert autant de fois qu'on veut
+      if (e.deLaCote) e.range ??= { cle: `f${Date.now().toString(36)}` }; // une fiche sert autant de fois qu'on veut : chaque exemplaire a sa ligne
+      const cle = e.range?.cle ?? e.id;
       const ligne = ligneDe(cle);
       if (ligne && ligne.statut !== "vu") { prevenir("Cet objet est déjà dans ton carnet."); return; }
       const date = aujourdhui();
       const nouveau = { ...resumer(e), ...(statut === "achete" ? { statut, paye: prix, acheteLe: date } : null) };
       const entier = { id: cle, nom: e.objet.nom, statut: "vu", vuLe: date, notes: "", ...nouveau };
-      if (!e.deLaCote && !ligne) e.range = { nomLu: e.objet.nom };
+      if (!ligne) e.range = { nomLu: e.objet.nom, cle };
       sauverVus();
       const ecriture = !ligne ? stockage.enregistrer(entier) : stockage.completer(cle, ecarts(ligne, nouveau)).catch((erreur) => {
         if (erreur?.code !== "invalid_argument") throw erreur;
         return stockage.enregistrer({ ...entier, ...ligne, ...nouveau }); // retiré sur un autre appareil : l'acheter ici le remet
       });
+      if (e.deLaCote && statut === "achete") { e.range = null; annoncer(); } // cet exemplaire est acheté : la fiche attend le suivant
       const note = await ecrire(ecriture, e.deLaCote && (statut === "achete" ? "Ajouté à ton stock." : "Ajouté à ton carnet."));
-      e.cleEnCours = null;
       if (!note && !ligneDe(cle)) e.range = null;
     },
 
     /** Écrit seulement ce qui a changé entre deux versions d'une ligne : le reste a pu bouger sur un autre appareil. */
-    async corriger(avant, apres) {
+    async corriger(avant, apres, reussi) {
       const suite = ecarts(avant, { ...Object.fromEntries(Object.keys(avant).map((k) => [k, null])), ...apres });
-      return !Object.keys(suite).length || ecrire(app.stockage.completer(avant.id, suite));
+      return !Object.keys(suite).length || ecrire(app.stockage.completer(avant.id, suite), reussi);
+    },
+
+    /** Renvoie ce qui attend sur cet appareil, et dit toujours où ça en est. */
+    async renvoyer() {
+      prevenir("J'essaie…");
+      await Promise.race([app.stockage.reessayer(), pause(5000)]);
+      prevenir(app.carnet.attente.length ? "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu." : "C'est dans ton compte.");
     },
 
     retirer(objet) {
@@ -316,7 +337,9 @@ export function creerApp(memo, annoncer) {
       if (window.claude?.use) {
         const d = await window.claude.use("downloads");
         if (!d) return prevenir("Le téléchargement n'est pas possible ici.");
-        try { await d.save({ filename: nom, data: texte }); } catch (e) { if (e?.code !== "declined") prevenir("Le fichier n'a pas pu être enregistré."); }
+        try { await d.save({ filename: nom, data: texte }); } catch (e) {
+          if (e?.code !== "declined") prevenir(e?.code === "host_unavailable" ? "Impossible d'enregistrer un fichier ici. Ouvre la page dans un navigateur ou sur un ordinateur." : "Le fichier n'a pas pu être enregistré.");
+        }
         return undefined;
       }
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([texte], { type: "text/csv" })), download: nom });

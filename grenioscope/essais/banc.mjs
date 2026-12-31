@@ -32,7 +32,7 @@ export function servir() {
 /** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste.
  *  Pannes à la demande : muet, reglagesMuets, claudeMuet (la base, les réglages, la connexion ne répondent pas),
  *  copie (ce que montre la copie locale avant la vraie réponse, ou à tout moment avec __temoin.copie), carnetDelai, ecritureDelai en ms ;
- *  refuserEcriture, refuserReglages : code de l'erreur. Une réponse « retenue » n'arrive qu'une fois « livrer » posé.
+ *  refuserEcriture, refuserReglages, refuserFichier : code de l'erreur. Une réponse « retenue » n'arrive qu'une fois « livrer » posé.
  *  Elles se changent en cours de route avec pannes(). */
 function installer(c) {
   // Le compte et les réponses déjà données survivent à un rechargement de la page, comme en vrai.
@@ -107,7 +107,7 @@ function installer(c) {
     sample: c.claude ? sample : null,
     db: c.compte ? db : null,
     user: c.compte ? { id: async () => "moi" } : null,
-    downloads: { save: async (f) => { temoin.telecharge = f; return { status: "saved" }; } },
+    downloads: { save: async (f) => { if (pannes.refuserFichier) throw { code: pannes.refuserFichier }; temoin.telecharge = f; return { status: "saved" }; } },
   };
   window.claude = {
     use: async (nom) => { if (nom === "sample") await tantQue(() => pannes.claudeMuet); return capacites[nom] ?? null; },

@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, bouton, carnet, objet, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, bouton, carnet, objet, pannes, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -43,11 +43,29 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     assert.equal(await p.locator("#photo-plus").count(), 0);
   });
 
-  parcours("sans recherche web : premier prix seulement, sans bouton inutile", { web: false, reponses: [reconnu(objet())] }, async (p) => {
+  parcours("sans recherche web : premier prix, et des liens pour comparer soi-même", { web: false, reponses: [reconnu(objet({ recherche: ["cocotte le creuset 24 cm, rouge"] }))] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".prix.geant").waitFor();
     assert.equal(await recherchesWeb(p), 0);
-    assert.equal(await p.locator(".recherche").isVisible(), false);
+    assert.match(await texte(p, ".recherche"), /^Compare les prix toi-même\s+La recherche automatique n'est pas disponible ici/);
+    assert.equal(await p.getByRole("button", { name: "Chercher les prix" }).count(), 0);
+    assert.deepEqual(await p.locator(".recherche a").evaluateAll((l) => l.map((a) => [a.href, a.target, a.rel])), ["https://www.ebay.fr/sch/i.html?_nkw=QUOI&LH_Sold=1&LH_Complete=1", "https://www.leboncoin.fr/recherche?text=QUOI", "https://www.vinted.fr/catalog?search_text=QUOI"].map((u) => [u.replace("QUOI", "cocotte%20le%20creuset%2024%20cm"), "_blank", "noopener noreferrer"]));
+  });
+
+  parcours("avec la recherche web aussi, on peut aller voir soi-même", { reponses: [reconnu(objet()), ventes] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    assert.deepEqual(await p.locator(".recherche a").allInnerTexts(), ["eBay (ventes réussies)", "Leboncoin", "Vinted"]);
+  });
+
+  parcours("Claude finalement absent : l'analyse déjà demandée renvoie vers la cote", { claude: false, claudeMuet: true }, async (p) => {
+    await p.fill("#description", "Game Boy grise");
+    await bouton(p, "Estimer");
+    await voir(p, "Connexion à Claude…");
+    await pannes(p, { claudeMuet: false });
+    await voir(p, "Claude n'est pas disponible ici");
+    await p.getByRole("link", { name: "Ouvrir la cote" }).click();
+    await p.locator(".fiches a").first().waitFor();
   });
 
   parcours("rechargement à chaud : le brouillon et les analyses suivent", { chaud: { brouillon: { description: "Vase Vallauris", prix: "8" } } }, async (p) => {

@@ -1,5 +1,6 @@
 // Le carnet : ce que tu as repéré, acheté et revendu, et ce que ça rapporte.
 import { STATUTS_CARNET, avancer, beneficeDe, bilan, versCsv } from "../coeur/carnet.js";
+import { prixMaximum } from "../coeur/decision.js";
 import { aujourdhui, dateCourte, dialogue, euros, h, icone, lireMontant } from "../dom.js";
 import { champEuros, etiquette, zone } from "./composants.js";
 
@@ -16,16 +17,17 @@ const recharger = () => location.reload();
 export function vueCarnet(app) {
   /** Ce qui ne va pas entre ce qu'on voit ici et ce que garde le compte. */
   const avis = zone(h("div", { class: "avis" }), () => {
-    const { etat, objets, attente } = app.carnet;
+    const { etat, objets, attente, plein } = app.carnet;
     const lent = etat === "lent" && objets.length > 0;
     const memoire = app.stockage?.support === "memoire";
-    return ["injoignable", "erreur"].includes(etat) || lent || attente.length || memoire ? { etat, lent, memoire, attente: attente.length } : null;
-  }, ({ etat, lent, memoire, attente }) => {
+    return ["injoignable", "erreur"].includes(etat) || lent || attente.length || memoire ? { etat, lent, memoire, plein, attente: attente.length } : null;
+  }, ({ etat, lent, memoire, plein, attente }) => {
     const carte = (titre, texte, reessayer) => h("section", { class: "carte" }, h("h2", null, titre), h("p", null, texte), h("p", null, h("button", { type: "button", class: "bouton discret", onclick: reessayer }, "Réessayer")));
     return [
       etat === "injoignable" ? carte("Le carnet de ton compte est injoignable.", "Ce que tu notes en attendant reste dans ce navigateur. Il partira dans ton compte dès qu'il répondra.", recharger)
         : etat === "erreur" ? carte("Ton carnet ne répond pas.", "Rien n'est perdu.", recharger)
-          : attente > 0 && carte(attente > 1 ? `${attente} objets ne sont pas encore dans ton compte.` : "Un objet n'est pas encore dans ton compte.", "C'est noté sur cet appareil, et ça partira au retour du réseau.", () => app.stockage.reessayer()),
+          : plein ? carte("Ton carnet est plein.", "Ce que tu viens de noter attend sur cet appareil. Supprime des objets, puis réessaie.", app.renvoyer)
+            : attente > 0 && carte(attente > 1 ? `${attente} objets ne sont pas encore dans ton compte.` : "Un objet n'est pas encore dans ton compte.", "C'est noté sur cet appareil, et ça partira au retour du réseau.", app.renvoyer),
       lent && h("p", { class: "note claire" }, "Connexion difficile : ce que tu vois peut dater un peu."),
       memoire && h("p", { class: "note claire" }, "Ce navigateur refuse de garder ton carnet : il disparaîtra à la fermeture. Exporte-le avant de partir."),
     ];
@@ -53,7 +55,7 @@ export function vueCarnet(app) {
     ];
   });
 
-  const liste = zone(h("section"), () => ({ ...filtre, objets: lignes(), etat: app.carnet.etat, attente: app.carnet.attente }), ({ onglet, nombre, etat, attente }) => {
+  const liste = zone(h("section"), () => ({ ...filtre, objets: lignes(), etat: app.carnet.etat, attente: app.carnet.attente, reglages: app.reglages }), ({ onglet, nombre, etat, attente }) => {
     const { objets } = app.carnet;
     if (!objets.length) {
       if (etat === "chargement") return h("p", { class: "attente" }, "J'ouvre ton carnet…");
@@ -78,10 +80,14 @@ export function vueCarnet(app) {
     return /^data:image\//.test(photo ?? "") ? h("img", { src: photo, alt: "", width: 60, height: 60, onerror: (e) => e.target.replaceWith(sans()) }) : sans();
   }
 
+  /** Le maximum suit la règle choisie aujourd'hui, même pour un objet noté il y a longtemps. */
+  const maximum = ({ achatMax, net, confiance, ...prix }) => (achatMax && net ? prixMaximum({ prix, confiance, net, reglages: app.reglages }) : achatMax);
+
   function ligne(o, enAttente) {
     const gain = beneficeDe(o);
+    const max = maximum(o);
     const paye = typeof o.paye === "number" ? `payé ${euros(o.paye)}` : "prix payé inconnu";
-    const detail = { vu: [`vu le ${dateCourte(o.vuLe)}`, o.achatMax ? `max ${euros(o.achatMax)}` : ""], achete: [paye, o.juste ? `vaut ${euros(o.juste)}` : ""], vendu: [paye, `vendu ${euros(o.vendu ?? 0)}`, o.canal] }[o.statut].filter(Boolean).join(", ");
+    const detail = { vu: [`vu le ${dateCourte(o.vuLe)}`, max ? `max ${euros(max)}` : ""], achete: [paye, o.juste ? `vaut ${euros(o.juste)}` : ""], vendu: [paye, `vendu ${euros(o.vendu ?? 0)}`, o.canal] }[o.statut].filter(Boolean).join(", ");
     return h("li", null,
       h("button", { type: "button", class: "fiche-carnet", onclick: () => modifier(o) }, image(o), h("span", { class: "nom" }, h("b", null, o.nom), h("small", null, detail), enAttente && h("small", null, "pas encore dans ton compte")),
         o.statut === "vendu" ? h("span", { class: `gain ${gain < 0 ? "perte" : ""}` }, signe(gain)) : etiquette(o.juste)),
@@ -91,10 +97,10 @@ export function vueCarnet(app) {
 
   /** @returns l'objet une fois acheté, ou null si on renonce */
   async function acheter(o) {
-    const paye = await dialogue("Tu l'as payé combien ?", champEuros("paye", "Prix payé", undefined, "5"), { lire: (f) => lireMontant(f.get("paye")) ?? "Écris un montant, par exemple 5 ou 2,50." });
+    const paye = await dialogue("Tu l'as payé combien ?", [h("p", null, o.nom), champEuros("paye", "Prix payé", undefined, "5")], { lire: (f) => lireMontant(f.get("paye")) ?? "Écris un montant, par exemple 5 ou 2,50." });
     if (paye === null) return null;
     const achete = avancer(o, { vers: "achete", prix: paye, date: aujourdhui() });
-    app.corriger(o, achete);
+    app.corriger(o, achete, `Noté : payé ${euros(paye)}.`);
     return achete;
   }
 
@@ -107,7 +113,7 @@ export function vueCarnet(app) {
   async function vendre(o) {
     const conseille = app.plateformes.find((p) => p.id === o.conseil)?.nom;
     const inconnu = typeof o.paye !== "number";
-    const v = await dialogue("Bravo ! Vendu combien ?", h("div", null, champEuros("vendu", "Prix de vente", undefined, String(o.juste ?? "")), choixCanal(o.canal ?? conseille),
+    const v = await dialogue("Bravo ! Vendu combien ?", h("div", null, h("p", null, o.nom), champEuros("vendu", "Prix de vente", undefined, String(o.juste ?? "")), choixCanal(o.canal ?? conseille),
       champEuros("frais", "Tes frais (commission, emballage)", undefined, "0"), inconnu && champEuros("paye", "Prix payé à l'achat", undefined, "5")), {
       lire(f) {
         const [prix, frais, paye] = [lireMontant(f.get("vendu")), lireFrais(f.get("frais")), inconnu ? lireMontant(f.get("paye")) : o.paye];
@@ -117,7 +123,7 @@ export function vueCarnet(app) {
         return { prix, frais, paye, canal: f.get("canal") };
       },
     });
-    if (v) app.corriger(o, avancer({ ...o, paye: v.paye }, { vers: "vendu", prix: v.prix, frais: v.frais, canal: v.canal, date: aujourdhui() }));
+    if (v) app.corriger(o, avancer({ ...o, paye: v.paye }, { vers: "vendu", prix: v.prix, frais: v.frais, canal: v.canal, date: aujourdhui() }), `Noté : vendu ${euros(v.prix)}.`);
   }
 
   async function modifier(o) {

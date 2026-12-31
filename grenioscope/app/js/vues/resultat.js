@@ -5,9 +5,9 @@ import { arrondir, STATUTS } from "../coeur/prix.js";
 import { SEUILS } from "../coeur/controles.js";
 import { estPetitPrix } from "../coeur/boucle.js";
 import { STATUTS_CARNET } from "../coeur/carnet.js";
-import { dialogue, euros, h, icone, lien, lireMontant, moisCourt, nomPays, nomSite, prevenir } from "../dom.js";
+import { dialogue, euros, h, icone, lien, lireMontant, moisCourt, nomPays, nomSite, prevenir, saisieEuros } from "../dom.js";
 import { estDefinitif, expliquer } from "../services/claude.js";
-import { affiche, boutonPhoto, champEuros, etiquette, pourTout, zone } from "./composants.js";
+import { affiche, boutonPhoto, champEuros, etiquette, poidsDe, portee, pour, zone } from "./composants.js";
 
 const EN_COURS = { attente: "Connexion à Claude…", reconnaissance: "Je regarde l'objet de plus près…", recherche: "Je vérifie le prix sur le web…" };
 const STRATEGIES = {
@@ -28,12 +28,19 @@ const ARRETS = {
   coupee: "La recherche a été coupée. Tu peux la relancer.",
 };
 const IMPOT = 5000;
+const AVIS_EXPERT = { des: 100, familles: ["art", "bijoux-montres"] }; // là où se tromper coûte cher, et où l'œil d'un professionnel change tout
 const DEMANDE = { forte: "Très demandé", moyenne: "Demande normale", faible: "Peu demandé" };
 const VITESSE = { forte: "part souvent en moins d'une semaine", moyenne: "compte une à quatre semaines", faible: "compte plus d'un mois" };
 const FIABILITE = { A: "Prix recoupés sur plusieurs sources", B: "Prix recoupés en partie", C: "Prix à prendre avec prudence" };
 
 const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
 const apportDuTour = ({ illisible, nouveaux, ecartes }) => (illisible ? "réponse illisible" : nouveaux === undefined ? "interrompu" : [nouveaux && pluriel(nouveaux, "nouveau prix", "nouveaux prix"), ecartes && pluriel(ecartes, "écarté")].filter(Boolean).join(", ") || "rien de nouveau");
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+/** Les pages de résultats des sites où l'on compare le plus vite, avec les mots de l'objet. */
+function pagesAVoir({ recherche: [mots], nom }) {
+  const q = encodeURIComponent((mots ?? nom).split(/[,(:/]/)[0].trim());
+  return [["eBay (ventes réussies)", `https://www.ebay.fr/sch/i.html?_nkw=${q}&LH_Sold=1&LH_Complete=1`], ["Leboncoin", `https://www.leboncoin.fr/recherche?text=${q}`], ["Vinted", `https://www.vinted.fr/catalog?search_text=${q}`]];
+}
 const puces = (liste) => h("ul", { class: "puces" }, liste.map((t) => h("li", null, t)));
 const pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const avancement = () => h("div", { class: "avancement" }, h("i"));
@@ -48,10 +55,12 @@ export function attenteReconnaissance(e, app) {
     const image = enPhoto && h("img", { src: e.photos[0].url, alt: "Ta photo" });
     const reessayer = h("button", { type: "button", class: "bouton principal", onclick: () => app.reprendre(e) }, "Réessayer");
     const autre = h("a", { class: "bouton", href: "#analyser" }, enPhoto ? "Autre photo" : "Autre objet");
+    const versLaCote = h("a", { class: "bouton principal", href: "#cotes" }, icone("chercher"), "Ouvrir la cote");
+    const completer = h("a", { class: "bouton principal", href: "#analyser", onclick: () => { app.brouillon = { description: e.description, prix: saisieEuros(e.prixDemande) }; } }, icone("crayon"), "Modifier mon texte");
     const message = (titre, texte, ...actions) => h("div", { class: "carte" }, h("h1", null, titre), h("p", null, texte), h("div", { class: "rangee" }, actions));
-    if (sansClaude) return [image, message("Claude n'est pas disponible ici", "Cherche plutôt l'objet dans la cote : tu auras son prix et ta limite d'achat.", h("a", { class: "bouton principal", href: "#cotes" }, icone("chercher"), "Ouvrir la cote"))];
-    if (etape === "erreur") return [image, message("L'analyse n'a pas abouti", erreur.message, !erreur.definitif && reessayer, autre)];
-    if (etape === "vide") return [image, enPhoto ? message("Je ne vois pas d'objet à vendre", "Rapproche-toi, évite le contre-jour et cadre l'objet en entier.", autre, reessayer) : message("Je ne vois pas de quel objet tu parles", "Écris ce que c'est, sa marque, sa matière ou sa taille.", autre)];
+    if (sansClaude) return [image, message("Claude n'est pas disponible ici", "Cherche plutôt l'objet dans la cote : tu auras son prix et ta limite d'achat.", versLaCote)];
+    if (etape === "erreur") return [image, message("L'analyse n'a pas abouti", erreur.message, erreur.definitif ? versLaCote : reessayer, autre)];
+    if (etape === "vide") return [image, enPhoto ? message("Je ne vois pas d'objet à vendre", "Rapproche-toi, évite le contre-jour et cadre l'objet en entier.", autre, reessayer) : message("Je ne vois pas de quel objet tu parles", "Écris ce que c'est, sa marque, sa matière ou sa taille.", completer)];
     if (etape === "arretee") return [image, message("Analyse arrêtée", enPhoto ? "Ta photo est toujours là." : "Ce que tu as écrit est toujours là.", reessayer, autre)];
     return [image, h("div", { class: "carte", "aria-live": "polite" },
       h("h1", null, etape === "attente" ? EN_COURS.attente : enPhoto ? "Je regarde la photo…" : "Je réfléchis…"),
@@ -78,7 +87,7 @@ export function vueResultat(e, app) {
   // --- Le carnet
   let enNote = false; // le temps de voir que l'appui a compté, sans qu'un second tombe sur le lien qui prend la place du bouton
   const actions = ajouter(h("div", { class: "actions" }), () => {
-    const rang = app.ligneDe(e.id)?.statut ?? (e.range && app.carnet.etat !== "pret" ? "inconnu" : null);
+    const rang = app.ligneDe(e.range?.cle ?? e.id)?.statut ?? (e.range && !e.deLaCote && app.carnet.etat !== "pret" ? "inconnu" : null);
     return rang || !interdit() ? { rang, enNote, vain: interdit() } : null;
   }, ({ rang, vain }) => {
     const voir = () => h("a", { class: "bouton", href: "#carnet" }, icone("carnet"), rang === "inconnu" ? "Dans ton carnet" : `Dans ton carnet : ${STATUTS_CARNET[rang].toLowerCase()}`);
@@ -97,7 +106,7 @@ export function vueResultat(e, app) {
     maj();
   }
   async function acheter() {
-    const paye = await dialogue("Tu l'achètes combien ?", champEuros("prix-paye", pourTout("Prix payé", e.objet.quantite), e.prixDemande, "5"), {
+    const paye = await dialogue("Tu l'achètes combien ?", champEuros("prix-paye", pour("Prix payé", portee(e)), e.prixDemande, "5"), {
       valider: "Ajouter au stock",
       lire: (f) => lireMontant(f.get("prix-paye")) ?? "Écris un montant, par exemple 5 ou 2,50.",
     });
@@ -118,13 +127,14 @@ export function vueResultat(e, app) {
       valider: "Refaire l'analyse",
       lire: (f) => { const texte = f.get("texte").trim(); return texte.length < 3 ? "Écris au moins un mot." : { texte }; },
     });
-    if (description) e.completer({ description: description.texte });
+    if (description) app.completer(e, { description: description.texte });
   }
 
   // --- Avant de payer, puis d'où vient le prix
   const verifier = carte("verifier", () => {
     const { reference, objet } = e;
-    const gestes = [...new Set([...objet.aVerifier, ...(reference?.verifier ?? [])])].slice(0, 6);
+    const aFaireVoir = !interdit() && AVIS_EXPERT.familles.includes(objet.cat) && e.bilan.prix?.juste >= AVIS_EXPERT.des;
+    const gestes = [aFaireVoir && "Avant de payer cher, demande l'avis d'un commissaire-priseur : l'estimation est souvent gratuite.", ...new Set([...objet.aVerifier, ...(reference?.verifier ?? [])])].filter(Boolean).slice(0, 6);
     const pieges = interdit() ? [] : reference?.pieges ?? [];
     return gestes.length + objet.indices.length + objet.defauts.length + pieges.length ? { gestes, pieges, indices: objet.indices, defauts: objet.defauts, vain: interdit() } : null;
   }, ({ gestes, indices, defauts, pieges, vain }) => [
@@ -136,9 +146,9 @@ export function vueResultat(e, app) {
 
   const recherche = carte("recherche", siPermis(() => {
     const { etape, journal, arret, erreur, infos, bilan: { prix, controles } } = e;
-    const vide = !EN_COURS[etape] && !journal.length && !e.peutChercher && !erreur;
-    return vide ? null : { etape, journal, arret, infos, controles, erreur: erreur && expliquer(erreur), peut: e.peutChercher, chiffre: Boolean(prix), petit: estPetitPrix(prix) };
-  }), ({ etape, journal, arret, infos, controles, erreur, peut, chiffre, petit }) => {
+    return { etape, journal, arret, infos, controles, erreur: erreur && expliquer(erreur), peut: e.peutChercher, web: Boolean(app.claude?.web), chiffre: Boolean(prix), petit: estPetitPrix(prix), pages: pagesAVoir(e.objet) };
+  }), ({ etape, journal, arret, infos, controles, erreur, peut, web, chiffre, petit, pages }) => {
+    const aVoir = h("p", { class: "note" }, "Va voir toi-même : ", pages.map(([nom, url], i) => [i ? ", " : "", lien(url, nom)]), ".");
     const suivi = journal.length > 0 && h("ol", { class: "journal", "aria-live": "polite" }, journal.map((t) => (t.enCours
       ? h("li", { class: "en-cours" }, h("b", null, `${STRATEGIES[t.strategie][0]}…`))
       : h("li", null, icone(t.nouveaux || t.ecartes ? "oui" : "non", 20), h("span", null, h("b", null, STRATEGIES[t.strategie][1]), ` : ${apportDuTour(t)}`)))));
@@ -148,6 +158,12 @@ export function vueResultat(e, app) {
     ];
     const objetIncertain = controles.some((c) => c.id === "identification" && c.ok === false);
     const sansRecherche = e.deLaCote ? "Je peux chercher les ventes et les annonces du moment pour cet objet." : petit ? "C'est un petit prix, je n'ai pas lancé de recherche. Tu peux la demander." : "Je n'ai pas encore cherché de prix sur le web.";
+    if (!web && !journal.length) return [
+      h("h2", null, "Compare les prix toi-même"),
+      h("p", null, "La recherche automatique n'est pas disponible ici. Regarde surtout les ventes réussies : ce sont de vrais prix."),
+      erreur && h("p", { class: "erreur" }, erreur),
+      h("div", { class: "rangee" }, pages.map(([nom, url]) => h("a", { class: "bouton discret", href: url, target: "_blank", rel: "noopener noreferrer" }, nom))),
+    ];
     const bilan = arret === "controles_ok" && objetIncertain ? "Les prix se confirment, mais je ne suis pas sûr de l'objet." : ARRETS[arret] ?? (journal.length ? null : sansRecherche);
     return [
       h("h2", null, journal.length ? "Comment j'ai trouvé ce prix" : "Vérifier le prix sur le web"),
@@ -156,9 +172,14 @@ export function vueResultat(e, app) {
       journal.length > 0 && h("ul", { class: "controles" }, controles.filter((c) => c.ok !== null).map((c) => h("li", { class: c.ok ? "ok" : "rate" }, icone(c.ok ? "oui" : "attention", 20), c.texte))),
       infos.precision && h("p", null, h("b", null, "À savoir : "), infos.precision),
       infos.remarque && h("p", null, h("b", null, "Attention : "), infos.remarque),
-      peut && h("button", { type: "button", class: journal.length ? "bouton discret" : "bouton principal", onclick: () => e.chercher() }, icone("chercher"), journal.length ? "Relancer la recherche" : "Chercher les prix"),
+      peut && h("button", { type: "button", class: journal.length ? "bouton discret" : "bouton principal", onclick: chercher }, icone("chercher"), journal.length ? "Relancer la recherche" : "Chercher les prix"),
+      aVoir,
     ];
   });
+
+  async function chercher() {
+    if (await e.chercher()) prevenir("Rien de nouveau : le prix ne change pas.");
+  }
 
   const preuves = carte("preuves", siPermis(() => (e.comparables.length && e.bilan.prix ? { prix: e.bilan.prix } : null)), ({ prix }) => {
     const ligne = (c) => h("li", null, etiquette(c.prix, c.statut === "vendu" || c.statut === "cote" ? "jaune" : ""),
@@ -189,7 +210,7 @@ export function vueResultat(e, app) {
     const autres = canaux.filter((c) => !premiers.includes(c));
     return [
       h("h2", null, "Où le revendre"),
-      h("p", null, [DEMANDE[demande], delai ? `compte ${delai > 45 ? `${Math.round(delai / 30)} mois` : pluriel(delai, "jour")}` : VITESSE[demande], ENVOIS[envoi].toLowerCase()].filter(Boolean).join(", ") + "."),
+      h("p", null, majuscule([DEMANDE[demande], delai ? `compte ${delai > 45 ? `${Math.round(delai / 30)} mois` : pluriel(delai, "jour")}` : VITESSE[demande], ENVOIS[envoi].toLowerCase()].filter(Boolean).join(", ")), "."),
       h("ul", { class: "liste canaux" }, premiers.map(ligne)),
       autres.length > 0 && h("details", null, h("summary", null, "Les autres sites"), h("ul", { class: "liste canaux" }, autres.map(ligne))),
       refus.length > 0 && h("p", { class: "note" }, `${new Intl.ListFormat("fr").format(refus)} ${refus.length > 1 ? "n'acceptent" : "n'accepte"} pas ce genre d'objet.`),
@@ -197,16 +218,19 @@ export function vueResultat(e, app) {
     ];
   });
 
-  const cote = carte("cote", () => (e.reference ? { f: e.reference, avis: e.objet.estimation?.juste ?? null, loin: e.bilan.prix?.desaccord > SEUILS.desaccord, chacun: e.objet.quantite > 1 && (e.reference.pieces ?? 1) === 1, vain: interdit() } : null), ({ f, avis, loin, chacun, vain }) => {
+  const cote = carte("cote", () => (e.reference ? { f: e.reference, avis: e.objet.estimation?.juste ?? null, loin: e.bilan.prix?.desaccord > SEUILS.desaccord, etat: e.objet.etat, quantite: e.objet.quantite, vain: interdit() } : null), ({ f, avis, loin, etat, quantite, vain }) => {
+    // La cote parle d'une pièce, ou d'un poids, en bon état ; l'avis et l'affiche parlent de l'objet entier, tel qu'il est.
+    const unite = f.auPoids ? ` pour ${poidsDe(f)}` : quantite > 1 && (f.pieces ?? 1) === 1 ? " la pièce" : "";
+    const enBonEtat = etat === "bon" ? "" : ", en bon état";
     const [bas, juste, haut] = f.revente.map((v) => euros(arrondir(v)));
     const nom = !e.deLaCote && h("a", { href: `#fiche-${f.id}` }, f.nom);
     const sources = h("details", null, h("summary", null, `${vain ? "D'où vient la règle" : FIABILITE[f.fiab]} : ${pluriel(f.sources.length, "source")}`), h("ul", { class: "puces" }, f.sources.map((s) => h("li", null, lien(s.u, nomSite(s.u)), !vain && ` : ${s.p}`))));
     if (vain) return [h("h2", null, "Ce que dit la cote"), nom && h("p", null, nom), sources];
     return [
       h("h2", null, "Ce que dit la cote"),
-      nom && h("p", null, nom, ` : de ${bas} à ${haut}, prix juste ${juste}${chacun ? " la pièce" : ""}.`),
-      avis && h("p", null, `Mon avis à moi : ${euros(arrondir(avis))}.`, loin && " C'est loin de la cote, sans doute une version différente. Vérifie bien le modèle."),
-      h("p", null, `En vide-grenier, il part d'habitude entre ${euros(f.achat[0])} et ${euros(f.achat[1])}.`),
+      nom ? h("p", null, nom, ` : de ${bas} à ${haut}, prix juste ${juste}${unite}${enBonEtat}.`) : enBonEtat && h("p", null, `De ${bas} à ${haut}, prix juste ${juste}${unite}${enBonEtat}.`),
+      avis && h("p", null, `Mon avis à moi : ${pour(euros(arrondir(avis)), portee(e))}.`, loin && " C'est loin de la cote, sans doute une version différente. Vérifie bien le modèle."),
+      h("p", null, `En vide-grenier, il part d'habitude entre ${euros(f.achat[0])} et ${euros(f.achat[1])}${unite}.`),
       f.plus?.length > 0 && [h("h3", null, "Ça vaut plus si"), puces(f.plus)],
       f.moins?.length > 0 && [h("h3", null, "Ça vaut moins si"), puces(f.moins)],
       f.pepite && h("p", { class: "pepite" }, h("b", null, "La pépite : "), f.pepite.quoi, ` (${euros(f.pepite.prix[0])} à ${euros(f.pepite.prix[1])})`),
@@ -226,7 +250,7 @@ export function vueResultat(e, app) {
     h("button", { type: "button", class: "bouton", disabled: Boolean(a?.enCours), onclick: () => e.ecrireAnnonce({ canal: app.conseil(e).canaux[0]?.nom, complement: complement.value.trim() }) }, icone("crayon"), a?.enCours ? "J'écris…" : a?.texte ? "Réécrire" : "Écrire l'annonce"),
   ]));
 
-  const [vers, ou] = e.deLaCote ? ["cotes", "La cote"] : app.enquetes.has(e.origine) ? [`vu-${e.origine}`, "La table"] : ["analyser", "Retour"];
+  const [vers, ou] = app.precedente === "carnet" ? ["carnet", "Mon carnet"] : e.deLaCote ? ["cotes", "La cote"] : app.enquetes.has(e.origine) ? [`vu-${e.origine}`, "La table"] : ["analyser", "Retour"];
   const retour = h("div", { class: "rangee" }, h("a", { class: "retour", href: `#${vers}` }, icone("retour", 20), ou),
     !e.photos.length && e.miniature && h("img", { class: "miniature", src: e.miniature, alt: "" }));
   const el = h("article", { class: "resultat" }, retour, attente.el, h("div", { class: "deux-colonnes" },

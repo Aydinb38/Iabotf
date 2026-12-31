@@ -33,7 +33,7 @@ const JOURNAL = "grenioscope.attente/";
 /** Le carnet du compte, doublé d'un journal dans le navigateur : chaque geste y est noté avant de partir, et n'en sort
  *  qu'une fois reçu par le compte. Sans réseau, ou si la page se ferme trop tôt, rien n'est perdu. */
 function dansLeCompte() {
-  const journal = new Map(); // id → { tout, valeurs } ou { retire: true } ; « echec » si l'envoi a raté ou traîne
+  const journal = new Map(); // id → { tout, valeurs } ou { retire: true } ; « echec » : pourquoi l'envoi a raté, ou « lent » s'il traîne
   const notes = new Set(); // gestes que le navigateur garde vraiment
   const aLaSuite = fileParCle();
   let compte = "", carnet = null, reglages = null;
@@ -70,7 +70,8 @@ function dansLeCompte() {
   const lignes = () => [...journal].reduce((l, [id, geste]) => appliquer(l, id, geste), new Map(recus.map((o) => [o.id, o])));
   function publier() {
     const l = lignes();
-    prevenirListe([...l.values()], { provisoire, attente: [...journal.keys()].filter((id) => journal.get(id).echec && l.has(id)) });
+    const attente = [...journal.keys()].filter((id) => journal.get(id).echec && l.has(id));
+    prevenirListe([...l.values()], { provisoire, attente, plein: attente.some((id) => journal.get(id).echec === "quota_exceeded") });
   }
 
   const joint = (async () => {
@@ -101,7 +102,8 @@ function dansLeCompte() {
     publier();
   }
   function reporter(id, geste, code) { // le geste reste noté ici ; il partira plus tard
-    if (geste && journal.get(id) === geste && !geste.echec) { geste.echec = true; garder(id); publier(); }
+    const raison = code === "lent" ? geste?.echec || code : code ?? "inconnu"; // « trop lent » n'efface pas une raison plus précise
+    if (geste && journal.get(id) === geste && geste.echec !== raison) { geste.echec = raison; garder(id); publier(); }
     return { envoye: false, durable: notes.has(id), code };
   }
   async function faireSuivre(id) {
