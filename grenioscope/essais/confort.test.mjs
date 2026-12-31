@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, annonces, carnet, debordement, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, annonces, bouton, carnet, debordement, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -45,6 +45,67 @@ describe("confort", { concurrency: 3 }, () => {
     }, { largeur });
   }
 
+  for (const [largeur, hauteur] of [[360, 640], [390, 664], [1280, 800], [1366, 657]]) {
+    parcours(`${largeur} × ${hauteur} : le prix, le verdict et le prix demandé se lisent sans faire défiler`, { reponses: [reconnu(objet()), annonces, ventes] }, async (p) => {
+      await p.setInputFiles("#photo-objet", image);
+      await voir(p, "Tous les contrôles passent, je m'arrête là.");
+      await p.waitForTimeout(100);
+      const m = await p.evaluate(() => {
+        const barre = document.querySelector(".barre");
+        const bas = (s) => Math.round(document.querySelector(s).getBoundingClientRect().bottom);
+        return { visible: Math.round(barre.checkVisibility() ? barre.getBoundingClientRect().top : innerHeight), prix: bas(".prix.geant"), verdict: bas(".verdict p"), demande: bas("#prix-demande") };
+      });
+      assert.ok(Math.max(m.prix, m.verdict, m.demande) <= m.visible, JSON.stringify(m));
+      assert.match(await texte(p, ".affiche"), /Se revend environ\s+\d/, "on sait de quel prix il s'agit");
+    }, { largeur, hauteur });
+  }
+
+  const gros = { a: { nom: "Commode", cat: "mobilier", statut: "vendu", vuLe: "2026-01-02", paye: 0, vendu: 1500.5, canal: "Main propre", venduLe: "2026-02-02" }, b: { nom: "Montre", cat: "bijoux-montres", statut: "achete", vuLe: "2026-01-02", paye: 1500.5, juste: 3001 } };
+  for (const agrandi of [1, 1.3, 2]) {
+    parcours(`texte à ${100 * agrandi} % : les chiffres du carnet et le menu du bas restent lisibles`, { carnet: gros }, async (p) => {
+      await aller(p, "carnet");
+      await p.locator(".chiffres dd").first().waitFor();
+      const genes = await p.evaluate(() => {
+        const boite = (e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+        const dd = [...document.querySelectorAll(".chiffres dd, .chiffres dt")].map((e) => [e.textContent, boite(e)]);
+        const r = [];
+        for (const [nom, a] of dd) {
+          if (a.right > innerWidth + 1) r.push(`${nom} sort de l'écran`);
+          for (const [autre, b] of dd) if (nom !== autre && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) r.push(`${nom} recouvre ${autre}`);
+        }
+        for (const a of document.querySelectorAll(".barre a")) if (boite(a).width > a.getBoundingClientRect().width + 1) r.push(`${a.textContent} dépasse de sa case`);
+        for (const n of document.querySelectorAll(".nom")) if (n.getBoundingClientRect().width < 5 * parseFloat(getComputedStyle(n).fontSize)) r.push(`${n.textContent} est écrasé`);
+        return r;
+      });
+      assert.deepEqual(genes, []);
+    }, { largeur: 360, agrandi });
+  }
+
+  parcours("au clavier : filtrer le carnet garde la main sur le filtre, et la rangée ne revient pas au début", { carnet }, async (p) => {
+    await aller(p, "carnet");
+    const filtre = p.getByRole("button", { name: /^Revendu/ });
+    await filtre.focus();
+    await p.evaluate(() => { document.querySelector(".puces-choix").scrollLeft = 60; });
+    const avant = await p.evaluate(() => document.querySelector(".puces-choix").scrollLeft);
+    await p.keyboard.press("Enter");
+    await p.locator('.puces-choix [aria-pressed="true"]', { hasText: "Revendu" }).waitFor();
+    assert.match(await p.evaluate(() => document.activeElement.textContent), /^Revendu/);
+    assert.equal(await p.evaluate(() => document.querySelector(".puces-choix").scrollLeft), avant);
+  }, { largeur: 320 });
+
+  parcours("une famille oubliée dans la cote ne cache plus les résultats sans le dire", {}, async (p) => {
+    await aller(p, "cotes");
+    await bouton(p, "Outils et jardin");
+    await p.fill("#recherche", "game boy");
+    await voir(p, "Rien pour « game boy » dans « Outils et jardin »");
+    await bouton(p, "Chercher dans toute la cote");
+    await p.locator(".fiches a").first().waitFor();
+    assert.equal(await p.locator('.puces-choix [aria-pressed="true"]').count(), 0);
+    await p.fill("#recherche", "");
+    await bouton(p, "Outils et jardin");
+    await voir(p, /^\d+\sobjets dans «\sOutils et jardin\s»$/);
+  });
+
   // Contraste de chaque texte visible avec le fond sur lequel il est posé (WCAG AA).
   const contrastes = () => {
     const lire = (c) => { const t = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); t.fillStyle = c; t.fillRect(0, 0, 1, 1); const [r, v, b, a] = t.getImageData(0, 0, 1, 1).data; return [r, v, b, a / 255]; };
@@ -64,6 +125,17 @@ describe("confort", { concurrency: 3 }, () => {
       const taille = parseFloat(st.fontSize);
       const mini = taille >= 24 || (taille >= 18.66 && Number(st.fontWeight) >= 700) ? 3 : 4.5;
       if (rapport < mini) rates.add(`${marcheur.currentNode.data.trim().slice(0, 30)} (${e.className || e.tagName}) ${rapport.toFixed(2)}`);
+    }
+    // Le bord d'un champ, ou d'un bouton de la même couleur que sa carte : c'est ce qui dit où toucher. 3 pour 1.
+    for (const e of document.querySelectorAll("#ecran input:not([type=file], [type=checkbox]), #ecran select, #ecran textarea, #ecran .bouton")) {
+      if (!e.checkVisibility()) continue;
+      const st = getComputedStyle(e);
+      const bord = st.borderTopWidth === "0px" ? /(?:rgb|color|oklch|lab)[^)]*\)/.exec(st.boxShadow)?.[0] : st.borderTopColor;
+      const f = fond(e.parentElement);
+      if (e.matches(".bouton") && fond(e).join() !== f.join()) continue; // un bouton plein se reconnaît à sa couleur
+      const b = lum(f);
+      const rapport = Math.max(...[poser(lire(bord), f), fond(e)].map(lum).map((a) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)));
+      if (rapport < 3) rates.add(`bord de ${e.id || e.textContent.trim().slice(0, 20)} ${rapport.toFixed(2)}`);
     }
     return [...rates];
   };

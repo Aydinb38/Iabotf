@@ -24,12 +24,18 @@ export function alertesDe(objet, reference) {
   return Object.keys(ALERTES).map((niveau) => toutes.find((a) => a.niveau === niveau)).filter(Boolean);
 }
 
+export const estInterdit = (objet, reference) => alertesDe(objet, reference)[0]?.niveau === "interdit";
+
 /** Où revendre, ce qu'il reste, et ce qu'il faut répondre au prix demandé. */
 export function conseiller({ objet, bilan, reference, demande, reglages, plateformes, emballage }) {
-  if (!bilan.prix) return { canaux: [], refus: [], net: 0, decision: null };
+  const interdit = estInterdit(objet, reference);
+  // Aider à vendre ce que la loi interdit de vendre : jamais, même avec un prix.
+  if (interdit || !bilan.prix) return { canaux: [], refus: [], net: 0, decision: interdit ? { verdict: "laisse", raison: "interdit", achatMax: 0, benefice: 0 } : null };
   const refus = plateformes.filter((p) => objet.refus?.includes(p.id) || reference?.refus?.includes(p.id));
-  const canaux = classerCanaux({ cat: objet.cat, envoi: objet.envoi, prix: bilan.prix.juste, plateformes, emballage, conseilles: reference?.canaux, refus: refus.map((p) => p.id) });
+  const canaux = classerCanaux({ nom: objet.nom, cat: objet.cat, envoi: objet.envoi, prix: bilan.prix.juste, plateformes, emballage, conseilles: reference?.canaux, refus: refus.map((p) => p.id) });
   const net = canaux[0]?.net ?? bilan.prix.juste;
-  const interdit = alertesDe(objet, reference)[0]?.niveau === "interdit";
-  return { canaux, refus: refus.map((p) => p.nom), net, decision: decider({ prix: bilan.prix, confiance: bilan.confiance, net, demande, reglages, interdit }) };
+  // Une marque très copiée, ou un objet dangereux s'il est trop vieux : achetable, mais après un contrôle.
+  const prudence = alertesDe(objet, reference).some((a) => a.niveau === "copie") ? "copie" : reference?.avis === "verifie" ? "controle" : null;
+  const decision = decider({ prix: bilan.prix, confiance: bilan.confiance, net, demande, reglages, avis: reference?.avis ?? (prudence && "verifie") });
+  return { canaux, refus: refus.map((p) => p.nom), net, decision: { ...decision, prudence } };
 }

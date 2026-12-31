@@ -1,12 +1,12 @@
 // Une enquête : tout ce que l'appli sait d'un objet, de la photo au dernier tour de recherche.
 // Aucun affichage ici ; l'écran est prévenu par surChangement et se redessine.
 import { CATEGORIES, ENVOIS, ETATS } from "./categories.js";
-import { EFFET_ETAT } from "./prix.js";
+import { EFFET_ETAT, arrondir } from "./prix.js";
 import { consigneAnnonce, consigneReconnaitre } from "./consignes.js";
 import { extraireJson, lireAnnonce, lireObjets, lireTexte, objetsDuFlux } from "./lecture.js";
 import { analyserMarche, estConfirme, vautLaRecherche } from "./boucle.js";
-import { premierBilan, refaireBilan } from "./analyse.js";
-import { resumePourConsigne } from "./cote.js";
+import { estInterdit, premierBilan, refaireBilan } from "./analyse.js";
+import { normaliser, resumePourConsigne } from "./cote.js";
 
 const PHOTOS_MAX = 3;
 const SANS_INFOS = { demande: null, precision: null, remarque: null };
@@ -17,10 +17,16 @@ const nouvelId = () => `a${Date.now().toString(36)}${(compteur++).toString(36)}`
 /** Objet décrit par une fiche de la cote : l'utilisateur dit lui-même « c'est ça ». */
 export function objetDepuisFiche(fiche) {
   return {
-    nom: fiche.nom, cat: fiche.cat, marque: "", modele: "", piste: "", epoque: "", matiere: "", taille: "", quantite: 1, ancien: false, etat: "bon", defauts: [], confiance: 80,
+    nom: fiche.nom, cat: fiche.cat, marque: "", modele: "", piste: "", epoque: "", matiere: "", taille: "", quantite: fiche.pieces || 1, ancien: false, etat: "bon", defauts: [], confiance: 80,
     indices: [], aVerifier: fiche.verifier ?? [], recherche: [fiche.nom, ...(fiche.mots ?? []).slice(0, 2)], estimation: null,
-    envoi: fiche.envoi, fiche: fiche.id, prixAffiche: null, photoUtile: null, code: null, alerte: null, refus: [], cadre: null,
+    envoi: fiche.envoi, fiche: fiche.id, prixAffiche: null, photoUtile: null, code: null, alerte: null, refus: [], cadre: null, deLaCote: true,
   };
+}
+
+/** Les prix trouvés pour l'un valent-ils pour l'autre ? Claude peut changer un mot du nom sans changer d'avis. */
+function memeObjet(a, b) {
+  const memes = (...cles) => cles.every((k) => a[k] && normaliser(a[k]) === normaliser(b[k]));
+  return a.quantite === b.quantite && (memes("nom") || memes("marque", "modele"));
 }
 
 const estObjet = (o) => Boolean(o?.nom) && Object.hasOwn(CATEGORIES, o.cat) && Object.hasOwn(ETATS, o.etat) && Object.hasOwn(ENVOIS, o.envoi);
@@ -29,6 +35,7 @@ export class Enquete {
   #contexte;
   #arret = null; // interrompt le travail en cours
   #essais = 0;
+  #avant = null; // { journal, arret } des prix affichés, quand une nouvelle recherche n'a pas encore trouvé aussi bien
 
   /**
    * @param depart   { photos?, description?, mode?, prixDemande?, objet?, miniature?, origine? }  origine : la table d'où vient l'objet
@@ -44,9 +51,12 @@ export class Enquete {
     this.origine = depart.origine ?? null;
     this.description = depart.description ?? "";
     this.prixDemande = depart.prixDemande;
+    this.etatChoisi = depart.etatChoisi ?? null; // corrigé à la main : une nouvelle photo n'y touche plus
+    this.range = depart.range ?? null; // { nomLu } une fois au carnet : le nom qu'on lui a donné ce jour-là
     this.etape = "attente";
     this.enVue = [];
     this.objets = [];
+    this.incomplet = depart.incomplet ?? false; // table : la réponse a été coupée, il manque peut-être des objets
     this.erreur = null;
     this.annonce = null;
     this.#oublierMarche();
@@ -63,7 +73,12 @@ export class Enquete {
   }
 
   get peutChercher() {
-    return Boolean(this.#contexte.demander && this.#contexte.web && this.objet) && !this.enCours;
+    return Boolean(this.#contexte.demander && this.#contexte.web && this.objet) && !this.enCours && !estInterdit(this.objet, this.reference);
+  }
+
+  /** Prix à afficher dans l'annonce : un peu au-dessus du juste prix, les acheteurs négocient. */
+  get prixAnnonce() {
+    return this.bilan?.prix ? arrondir(this.bilan.prix.juste * 1.1) : null;
   }
 
   /** Reconnaît l'objet s'il y a de quoi, puis cherche son prix si ça en vaut la peine. */
@@ -76,7 +91,7 @@ export class Enquete {
     const signal = this.#nouveauTravail();
     const reussi = await this.#reconnaitre(signal);
     if (!reussi || signal.aborted || this.mode === "table") return;
-    if (web && reglages.rechercheAuto && vautLaRecherche(this.objet, this.bilan.prix)) await this.#chercher(signal);
+    if (web && reglages.rechercheAuto && !estInterdit(this.objet, this.reference) && vautLaRecherche(this.objet, this.bilan.prix)) await this.#chercher(signal);
     else this.#passer("fini");
   }
 
@@ -86,6 +101,7 @@ export class Enquete {
   }
 
   arreter() {
+    if (this.etape === "attente") this.#passer(this.objet ? "fini" : "arretee"); // Claude n'est pas encore joint : rien à interrompre
     this.#arret?.abort();
   }
 
@@ -98,35 +114,38 @@ export class Enquete {
 
   /** L'utilisateur corrige l'état : tout est recalculé sur place, sans rappeler Claude. */
   changerEtat(etat) {
-    const k = EFFET_ETAT[etat] / EFFET_ETAT[this.objet.etat];
-    const { estimation } = this.objet;
-    // La première estimation tenait déjà compte de l'état vu sur la photo.
-    if (estimation) this.objet.estimation = { bas: estimation.bas * k, juste: estimation.juste * k, haut: estimation.haut * k };
-    this.objet.etat = etat;
+    this.etatChoisi = etat;
+    this.#appliquerEtat(etat);
     this.#recalculer();
     this.#prevenir();
   }
 
   async ecrireAnnonce({ canal, complement }) {
-    const garde = this.annonce?.texte ?? null;
+    const { objet, annonce } = this;
+    const garde = annonce?.texte ?? null;
     this.annonce = { enCours: true, texte: garde, erreur: null };
     this.#prevenir();
+    let suite;
     try {
-      const { texte } = await this.#contexte.demander(consigneAnnonce({ objet: this.objet, prix: this.bilan.prix.juste, canal, complement }), { neuf: Boolean(garde) });
-      this.annonce = { enCours: false, texte: lireAnnonce(extraireJson(texte, "titre")), erreur: null };
+      const { texte } = await this.#contexte.demander(consigneAnnonce({ objet, prix: this.prixAnnonce, canal, complement }), { neuf: Boolean(annonce) });
+      suite = { enCours: false, texte: lireAnnonce(extraireJson(texte, "titre")), erreur: null };
     } catch (erreur) {
-      this.annonce = { enCours: false, texte: garde, erreur };
+      suite = { enCours: false, texte: garde, erreur };
     }
+    if (this.objet !== objet) return; // une nouvelle photo a changé l'objet : cette annonce parle de l'ancien
+    this.annonce = suite;
     this.#prevenir();
   }
 
   /** Copie en données simples, pour retrouver l'analyse après un rechargement. */
   instantane() {
-    const { id, creeLe, miniature, origine, description, prixDemande, objet, comparables, infos, journal, arret } = this;
-    if (this.mode === "table") return this.objets.length ? { id, creeLe, miniature, mode: "table", objets: this.objets.map(({ objet: o, enquete }) => ({ objet: o, enquete })) } : null;
+    const { id, creeLe, miniature, origine, description, prixDemande, etatChoisi, range, objet, comparables, infos, incomplet } = this;
+    const { journal, arret } = this.#avant ?? this;
+    if (this.mode === "table") return this.objets.length ? { id, creeLe, miniature, mode: "table", incomplet, objets: this.objets.map(({ objet: o, enquete }) => ({ objet: o, enquete })) } : null;
     if (!objet) return null;
     return {
-      id, creeLe, miniature, origine, description, prixDemande, objet, infos, arret,
+      id, creeLe, miniature, origine, description, prixDemande, etatChoisi, range, objet, infos,
+      arret: this.enCours ? "coupee" : arret, // cette copie ne servira que si la page se ferme maintenant
       comparables: comparables.map(({ titre, prix, statut, etat, ressemblance, site, date, pays, origine: affiche, url, recoupe, ecarte }) => ({ titre, prix, statut, etat, ressemblance, site, date, pays, origine: affiche, url, recoupe, ecarte })),
       journal: journal.filter((t) => !t.enCours),
     };
@@ -162,7 +181,16 @@ export class Enquete {
     this.#prevenir();
   }
 
+  #appliquerEtat(etat) {
+    const { estimation } = this.objet;
+    const k = EFFET_ETAT[etat] / EFFET_ETAT[this.objet.etat];
+    // L'estimation de Claude tient déjà compte de l'état qu'il a vu.
+    if (estimation) this.objet.estimation = { bas: estimation.bas * k, juste: estimation.juste * k, haut: estimation.haut * k };
+    this.objet.etat = etat;
+  }
+
   #oublierMarche() {
+    this.#avant = null;
     this.comparables = [];
     this.infos = { ...SANS_INFOS };
     this.journal = [];
@@ -171,14 +199,23 @@ export class Enquete {
 
   #nouveauTravail() {
     this.#arret?.abort();
+    // La recherche interrompue ici ne reprendra pas : ses prix restent, ou ceux d'avant elle s'ils sont encore affichés.
+    this.#revenir();
+    this.journal = this.journal.filter((t) => !t.enCours);
     this.#arret = new AbortController();
     this.erreur = null;
     this.#essais++;
     return this.#arret.signal;
   }
 
+  #revenir() {
+    Object.assign(this, this.#avant);
+    this.#avant = null;
+  }
+
   #recalculer() {
-    this.bilan = refaireBilan({ objet: this.objet, reference: this.reference, comparables: this.comparables, rabaisAnnonce: this.#contexte.rabaisAnnonce, confirme: estConfirme(this.journal) });
+    const { journal } = this.#avant ?? this;
+    this.bilan = refaireBilan({ objet: this.objet, reference: this.reference, comparables: this.comparables, rabaisAnnonce: this.#contexte.rabaisAnnonce, confirme: estConfirme(journal) });
   }
 
   /** @returns true si un objet est connu et qu'on peut continuer */
@@ -200,17 +237,20 @@ export class Enquete {
       });
       if (signal.aborted) return this.#abandonner(signal);
       const { largeur, hauteur } = this.photos[0] ?? {};
-      const trouves = lireObjets(extraireJson(texte, "objets"), { largeur, hauteur, ligne: index.parNom });
-      if (this.mode === "table") return this.#poserSurLaTable(trouves);
+      const reponse = extraireJson(texte, "objets");
+      const trouves = lireObjets(reponse, { largeur, hauteur, ligne: index.parNom });
+      if (this.mode === "table") return this.#poserSurLaTable(trouves, Boolean(reponse.coupee));
       if (!trouves.length) {
         this.#passer(connu ? "fini" : "vide");
         return false;
       }
       this.objet = trouves[0];
-      this.prixDemande ??= this.objet.prixAffiche ?? undefined;
-      this.#oublierMarche();
+      if (this.etatChoisi) this.#appliquerEtat(this.etatChoisi);
+      // Le prix écrit à la main reste. Celui qu'une photo précédente avait lu suit la nouvelle lecture.
+      if (this.prixDemande === undefined || this.prixDemande === connu?.prixAffiche) this.prixDemande = this.objet.prixAffiche ?? this.prixDemande;
+      if (!connu || !memeObjet(connu, this.objet)) this.#oublierMarche();
       this.annonce = null;
-      this.bilan = premierBilan(this.objet, this.reference);
+      this.#recalculer();
       this.#prevenir();
       return true;
     } catch (erreur) {
@@ -227,10 +267,9 @@ export class Enquete {
     return false;
   }
 
-  #poserSurLaTable(trouves) {
-    this.objets = trouves
-      .map((objet) => ({ objet, bilan: premierBilan(objet, this.#contexte.index.parId.get(objet.fiche)) }))
-      .sort((a, b) => (b.bilan.prix?.juste ?? 0) - (a.bilan.prix?.juste ?? 0));
+  #poserSurLaTable(trouves, incomplet) {
+    this.objets = trouves.map((objet) => ({ objet, bilan: premierBilan(objet, this.#contexte.index.parId.get(objet.fiche)) }));
+    this.incomplet = incomplet;
     this.#passer(trouves.length ? "table" : "vide");
     return Boolean(trouves.length);
   }
@@ -238,9 +277,18 @@ export class Enquete {
   async #chercher(signal) {
     const { demander, rabaisAnnonce } = this.#contexte;
     const relance = this.journal.length > 0;
-    this.#oublierMarche();
+    // Les prix déjà trouvés restent affichés et sauvés tant que cette recherche n'en a pas trouvé autant.
+    if (this.comparables.length) this.#avant = { journal: this.journal, arret: this.arret };
+    this.journal = [];
+    this.arret = null;
+    const adopter = ({ comparables, demande, precision, remarque }) => {
+      this.#avant = null;
+      this.comparables = comparables;
+      this.infos = { demande, precision, remarque };
+      this.#recalculer();
+    };
     this.#passer("recherche");
-    const { arret, erreur } = await analyserMarche({
+    const fin = await analyserMarche({
       objet: this.objet,
       reference: this.reference,
       signal,
@@ -250,18 +298,19 @@ export class Enquete {
         if (signal.aborted) return;
         if (e.type === "recherche") this.journal = [...this.journal, { tour: e.tour, strategie: e.strategie, enCours: true }];
         else {
-          this.journal = [...this.journal.slice(0, -1), { tour: e.tour, strategie: e.strategie, enCours: false, nouveaux: e.nouveaux, ecartes: e.ecartes, illisible: e.illisible }];
-          this.comparables = e.comparables;
-          this.infos = { demande: e.demande, precision: e.precision, remarque: e.remarque };
-          this.#recalculer();
+          this.journal = [...this.journal.slice(0, -1), { tour: e.tour, strategie: e.strategie, enCours: false, nouveaux: e.nouveaux, ecartes: e.ecartes, illisible: e.illisible, confirme: e.confirme }];
+          if (!this.#avant || e.comparables.length >= this.comparables.length) adopter(e);
         }
         this.#prevenir();
       },
-    });
+    }).catch((erreur) => ({ arret: "erreur", erreur }));
     if (this.#arret.signal !== signal) return;
     this.journal = this.journal.map((t) => ({ ...t, enCours: false }));
-    this.arret = arret;
-    this.erreur = erreur;
+    this.arret = fin.arret;
+    this.erreur = fin.erreur;
+    // Aboutie, une relance l'emporte même avec moins de prix. En panne, arrêtée ou vide, elle ne fait rien oublier.
+    if (this.#avant && !fin.erreur && fin.arret !== "annule" && fin.comparables.length) adopter(fin);
+    this.#revenir();
     this.#passer("fini");
   }
 }

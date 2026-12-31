@@ -1,94 +1,287 @@
-// Le carnet enregistré dans l'espace privé du compte, avec une fausse base dont on contrôle chaque réponse.
+// Le carnet du compte et son journal local, avec une fausse base dont on contrôle chaque réponse.
 import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { ouvrirStockage } from "../app/js/services/stockage.js";
 
 let ecritures; // { action, chemin, donnees, finir, rater } dans l'ordre où la base les reçoit
-let ecouteur;
-const laisserFaire = () => new Promise((ok) => setImmediate(ok));
+let ecoutes; // { ok, ko } de chaque écoute ouverte
+let local; // ce que garde le navigateur, d'une visite à l'autre
+const laisserFaire = async () => { for (let i = 0; i < 3; i++) await new Promise((ok) => setImmediate(ok)); };
 
-function installerCompte({ id = "moi", assets = null } = {}) {
+function installerCompte({ id = "moi", db = true } = {}) {
   ecritures = [];
+  ecoutes = [];
   const ecrire = (action, chemin, donnees) => new Promise((finir, rater) => { ecritures.push({ action, chemin, donnees, finir, rater }); });
-  const doc = (chemin) => ({ set: (d) => ecrire("set", chemin, d), delete: () => ecrire("delete", chemin), get: async () => ({ data: () => undefined }) });
-  const db = { doc, collection: (c) => ({ doc: (n) => doc(`${c}/${n}`), onSnapshot: (ok, ko) => { ecouteur = { ok, ko }; return () => {}; } }) };
-  const capacites = { db, user: { id: async () => id }, assets };
+  const doc = (chemin) => ({ set: (d) => ecrire("set", chemin, d), update: (d) => ecrire("update", chemin, d), delete: () => ecrire("delete", chemin), get: async () => ({ data: () => undefined }) });
+  const base = { doc, collection: (c) => ({ doc: (n) => doc(`${c}/${n}`), onSnapshot: (ok, ko) => { ecoutes.push({ ok, ko }); return () => {}; } }) };
+  const capacites = { db: db ? base : null, user: { id: async () => id } };
   globalThis.window = { claude: { use: async (nom) => capacites[nom] ?? null } };
 }
 const instantane = (docs, fromCache = false) => ({ metadata: { fromCache }, docs: Object.entries(docs).map(([id, d]) => ({ id, data: () => Object.freeze(d) })) });
 
-beforeEach(() => installerCompte());
-afterEach(() => { delete globalThis.window; mock.timers.reset(); });
-
-test("deux gestes rapides sur le même objet s'écrivent l'un après l'autre, même si le premier échoue", async () => {
+/** Ouvre le carnet et suit ce qu'il annonce. */
+async function visite() {
   const s = await ouvrirStockage();
-  const premier = s.enregistrer({ id: "a", statut: "vu" });
-  const second = s.enregistrer({ id: "a", statut: "achete" });
-  const autre = s.enregistrer({ id: "b", statut: "vu" });
+  const vu = { liste: null, infos: null, erreurs: [] };
+  s.ecouter((liste, infos) => { vu.liste = liste; vu.infos = infos; }, (e) => vu.erreurs.push(e.code));
   await laisserFaire();
-  assert.deepEqual(ecritures.map((e) => `${e.chemin} ${e.donnees.statut}`), ["data/users/moi/lists/carnet/a vu", "data/users/moi/lists/carnet/b vu"], "un autre objet n'attend pas");
-  ecritures[0].rater({ code: "unavailable" });
-  await assert.rejects(premier, { code: "unavailable" });
+  return { s, vu };
+}
+const gestes = () => ecritures.map((e) => [e.action, e.chemin.split("/").at(-1), e.donnees]);
+
+beforeEach(() => {
+  local = new Map();
+  // Comme un vrai localStorage : les clés gardées sont aussi ses propriétés.
+  globalThis.localStorage = new Proxy({}, {
+    get: (_, nom) => ({ getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)), removeItem: (k) => local.delete(k) })[nom],
+    ownKeys: () => [...local.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+  });
+  installerCompte();
+});
+afterEach(() => { delete globalThis.window; delete globalThis.localStorage; mock.timers.reset(); });
+
+test("deux gestes rapides sur le même objet s'écrivent l'un après l'autre, un autre objet n'attend pas", async () => {
+  const { s } = await visite();
+  const premier = s.enregistrer({ id: "a", statut: "vu", photo: undefined });
   await laisserFaire();
-  assert.equal(ecritures[2].donnees.statut, "achete");
-  ecritures[1].finir(); ecritures[2].finir();
-  await Promise.all([second, autre]);
+  const second = s.completer("a", { statut: "achete", paye: 0, vendu: undefined, canal: null });
+  s.enregistrer({ id: "b", statut: "vu" });
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["set", "a", { statut: "vu" }], ["set", "b", { statut: "vu" }]]);
+  assert.equal(ecritures[0].chemin, "data/users/moi/lists/carnet/a");
+  ecritures[0].finir();
+  assert.deepEqual(await premier, { envoye: true });
+  await laisserFaire();
+  assert.deepEqual(gestes()[2], ["set", "a", { statut: "achete", paye: 0, canal: null }], "le second geste contient tout ce que le premier n'avait pas encore confirmé");
+  ecritures[2].finir();
+  assert.deepEqual(await second, { envoye: true });
+  assert.deepEqual([...local.keys()].filter((k) => k.endsWith("/a")), []);
 });
 
-test("l'identifiant ne se répète pas dans l'objet et les champs vides ne partent pas", async () => {
-  const s = await ouvrirStockage();
-  s.enregistrer({ id: "a", nom: "Vase", photo: undefined, paye: 0 });
+test("deux gestes dans le même instant partent en une seule écriture", async () => {
+  const { s } = await visite();
+  const suites = [s.enregistrer({ id: "a", statut: "vu", juste: 40 }), s.completer("a", { statut: "achete", paye: 12 })];
   await laisserFaire();
-  assert.deepEqual(ecritures[0].donnees, { nom: "Vase", paye: 0 });
-  assert.ok(!("photo" in ecritures[0].donnees));
+  assert.deepEqual(gestes(), [["set", "a", { statut: "achete", juste: 40, paye: 12 }]]);
+  ecritures[0].finir();
+  assert.deepEqual(await Promise.all(suites), [{ envoye: true }, { envoye: true }]);
+});
+
+test("réseau muet : on répond au bout de 5 s que c'est noté ici, et l'envoi continue", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({}));
+  const achat = s.enregistrer({ id: "a", nom: "Cocotte" });
+  await laisserFaire();
+  assert.deepEqual(vu.infos.attente, [], "pas d'inquiétude tant que l'envoi est tout frais");
+  mock.timers.tick(5000);
+  assert.deepEqual(await achat, { envoye: false, durable: true, code: "lent" });
+  assert.deepEqual(vu.infos.attente, ["a"]);
+  ecritures[0].finir();
+  await laisserFaire();
+  assert.deepEqual([vu.infos.attente, local.size, ecritures.length], [[], 0, 1]);
+});
+
+test("un objet qu'on vient de retirer ne revient pas par une correction en retard", async () => {
+  const { s, vu } = await visite();
+  s.supprimer("a");
+  await assert.rejects(s.completer("a", { juste: 40 }), { code: "invalid_argument" });
+  await laisserFaire();
+  assert.deepEqual([gestes(), vu.liste], [[["delete", "a", undefined]], []]);
+});
+
+test("une fiche déjà rangée n'est jamais réécrite en entier : seules les valeurs changées partent", async () => {
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({ a: { nom: "Lampe", statut: "vendu", vendu: 210 } }));
+  s.completer("a", { notes: "Ampoule à changer" });
+  assert.deepEqual(vu.liste, [{ nom: "Lampe", statut: "vendu", vendu: 210, notes: "Ampoule à changer", id: "a" }], "visible tout de suite");
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["update", "a", { notes: "Ampoule à changer" }]]);
+});
+
+test("sans réseau, l'achat est gardé dans le navigateur et part à la visite suivante", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({}));
+  const achat = s.enregistrer({ id: "a", nom: "Cocotte", statut: "achete", paye: 12 });
+  assert.equal(local.size, 1, "noté avant même la réponse du compte : la page peut se fermer");
+  await laisserFaire();
+  ecritures[0].rater({ code: "unavailable" });
+  await laisserFaire();
+  mock.timers.tick(2000);
+  await laisserFaire();
+  assert.equal(ecritures.length, 2, "un second essai, après une courte pause");
+  ecritures[1].rater({ code: "unavailable" });
+  assert.deepEqual(await achat, { envoye: false, durable: true, code: "unavailable" });
+  assert.deepEqual([vu.liste.map((o) => o.paye), vu.infos.attente], [[12], ["a"]]);
+  mock.timers.reset();
+
+  installerCompte();
+  const retour = await visite();
+  assert.deepEqual([retour.vu.liste.map((o) => o.nom), retour.vu.infos], [["Cocotte"], { provisoire: true, attente: ["a"] }], "visible avant que le compte réponde");
+  assert.equal(ecritures.length, 0);
+  ecoutes[0].ok(instantane({ b: { nom: "Lampe" } }));
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["set", "a", { nom: "Cocotte", statut: "achete", paye: 12 }]]);
+  ecritures[0].finir();
+  await laisserFaire();
+  assert.deepEqual([local.size, retour.vu.infos.attente], [0, []]);
+});
+
+test("un échec ne tourne pas en boucle : on ne réessaie qu'au retour du réseau, ou à la demande", async () => {
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({}));
+  s.enregistrer({ id: "a", nom: "Cocotte" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "quota_exceeded" });
+  await laisserFaire();
+  assert.deepEqual([ecritures.length, vu.infos.attente], [1, ["a"]], "carnet plein : inutile d'insister");
+  ecoutes[0].ok(instantane({ b: { nom: "Lampe" } }));
+  await laisserFaire();
+  assert.equal(ecritures.length, 1);
+  const suite = s.reessayer();
+  await laisserFaire();
+  ecritures[1].finir();
+  await suite;
+  assert.deepEqual(vu.infos.attente, []);
+});
+
+test("objet retiré sur un autre appareil : le modifier ici ne le fait pas revenir", async () => {
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({ a: { nom: "Lampe" } }));
+  const geste = s.completer("a", { notes: "x" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "invalid_argument" });
+  await assert.rejects(geste, { code: "invalid_argument" });
+  assert.deepEqual([vu.liste, vu.infos.attente, local.size], [[{ nom: "Lampe", id: "a" }], [], 0]);
+  await assert.rejects(s.completer("parti", { juste: 40 }), { code: "invalid_argument" });
+  assert.equal(ecritures.length, 1, "inutile de demander au compte de compléter un objet qui n'est plus au carnet");
+});
+
+test("retirer sans réseau, puis annuler : l'objet revient avec tout son contenu", async () => {
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({ a: { nom: "Lampe", paye: 60 } }));
+  s.supprimer("a");
+  assert.deepEqual(vu.liste, []);
+  await laisserFaire();
+  ecritures[0].rater({ code: "revoked" });
+  await laisserFaire();
+  assert.deepEqual([vu.liste, vu.infos.attente], [[], []], "un retrait en attente n'est pas un objet à montrer");
+  s.enregistrer({ id: "a", nom: "Lampe", paye: 60 });
+  assert.deepEqual(vu.liste, [{ nom: "Lampe", paye: 60, id: "a" }]);
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["delete", "a", undefined], ["set", "a", { nom: "Lampe", paye: 60 }]]);
+});
+
+test("compte injoignable : on le dit, on note quand même, et tout rejoint le compte quand il revient", async () => {
+  installerCompte({ db: false });
+  const { s, vu } = await visite();
+  assert.deepEqual(vu.erreurs, ["injoignable"]);
+  assert.deepEqual(await s.enregistrer({ id: "a", nom: "Game Boy", paye: 15 }), { envoye: false, durable: true, code: "injoignable" });
+  assert.deepEqual(vu.liste, [{ nom: "Game Boy", paye: 15, id: "a" }]);
+  installerCompte();
+  await visite();
+  ecoutes[0].ok(instantane({}));
+  await laisserFaire();
+  assert.deepEqual(gestes(), [["set", "a", { nom: "Game Boy", paye: 15 }]]);
+});
+
+test("ce qu'une personne n'a pas pu envoyer ne part pas dans le compte d'une autre", async () => {
+  const { s } = await visite();
+  s.enregistrer({ id: "a", nom: "Cocotte" });
+  await laisserFaire();
+  ecritures[0].rater({ code: "revoked" });
+  await laisserFaire();
+  installerCompte({ id: "autre" });
+  const { vu } = await visite();
+  ecoutes[0].ok(instantane({}));
+  await laisserFaire();
+  assert.deepEqual([vu.liste, ecritures.length], [[], 0]);
+  installerCompte({ id: "moi" });
+  await visite();
+  ecoutes[0].ok(instantane({}));
+  await laisserFaire();
+  assert.equal(ecritures.length, 1);
+});
+
+test("deux onglets : celui qui ouvre ne renvoie pas un geste que l'autre a déjà fait passer", async () => {
+  const { s } = await visite();
+  s.enregistrer({ id: "a", statut: "vu" });
+  await laisserFaire();
+  const [enCours] = ecritures;
+  installerCompte();
+  await visite(); // le second onglet voit le geste encore en route
+  enCours.finir();
+  await laisserFaire();
+  ecoutes[0].ok(instantane({ a: { statut: "achete" } }));
+  await laisserFaire();
+  assert.deepEqual(gestes(), []);
+});
+
+test("navigateur qui refuse de garder : on le sait, pour le dire", async () => {
+  globalThis.localStorage = { get getItem() { throw new Error("interdit"); } };
+  installerCompte({ db: false });
+  const { s, vu } = await visite();
+  assert.deepEqual(await s.enregistrer({ id: "a", nom: "Vase" }), { envoye: false, durable: false, code: "injoignable" });
+  assert.equal(vu.liste.length, 1);
 });
 
 test("réseau muet : on prévient au bout de 10 s, et la liste s'affiche quand elle arrive enfin", async () => {
-  const s = await ouvrirStockage();
   mock.timers.enable({ apis: ["setTimeout"] });
-  const recu = [];
-  s.ecouter((liste, { provisoire }) => recu.push([liste, provisoire]), (e) => recu.push(e.code));
+  const { vu } = await visite();
   mock.timers.tick(9999);
-  assert.deepEqual(recu, []);
+  assert.deepEqual(vu.erreurs, []);
   mock.timers.tick(1);
-  assert.deepEqual(recu, ["lent"]);
-  ecouteur.ok(instantane({ a: { nom: "Vase" } }));
-  assert.deepEqual(recu[1], [[{ nom: "Vase", id: "a" }], false]);
+  assert.deepEqual(vu.erreurs, ["lent"]);
+  ecoutes[0].ok(instantane({ a: { nom: "Vase" } }));
+  assert.deepEqual([vu.liste, vu.infos], [[{ nom: "Vase", id: "a" }], { provisoire: false, attente: [] }]);
 });
 
-test("une copie locale s'affiche mais n'arrête pas l'alarme ; la vraie réponse, si", async () => {
-  for (const [fromCache, attendu] of [[true, ["liste", "lent"]], [false, ["liste"]]]) {
-    const s = await ouvrirStockage();
+test("le compte lui-même tarde à s'ouvrir : on prévient aussi", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  globalThis.window.claude.use = () => new Promise(() => {});
+  const { vu } = await visite();
+  mock.timers.tick(10_000);
+  assert.deepEqual(vu.erreurs, ["lent"]);
+});
+
+test("une vieille copie s'affiche mais n'arrête pas l'alarme ; la vraie réponse, si", async () => {
+  for (const [fromCache, attendu] of [[true, ["lent"]], [false, []]]) {
     mock.timers.enable({ apis: ["setTimeout"] });
-    const recu = [];
-    s.ecouter(() => recu.push("liste"), (e) => recu.push(e.code));
-    ecouteur.ok(instantane({}, fromCache));
+    installerCompte();
+    const { vu } = await visite();
+    ecoutes[0].ok(instantane({ a: { nom: "Vase" } }, fromCache));
+    assert.deepEqual([vu.liste.length, vu.infos.provisoire], [1, fromCache]);
     mock.timers.tick(20_000);
-    assert.deepEqual(recu, attendu);
+    assert.deepEqual(vu.erreurs, attendu);
     mock.timers.reset();
   }
 });
 
-test("photos : gardées dans le compte quand c'est possible, sinon simplement absentes", async () => {
-  assert.equal(await (await ouvrirStockage()).garderPhoto("blob"), null);
-  const efface = [];
-  installerCompte({ assets: { upload: async (b) => ({ id: `id-${b}` }), delete: async (id) => { efface.push(id); } } });
-  const s = await ouvrirStockage();
-  assert.equal(s.photos, true);
-  const ref = await s.garderPhoto("blob");
-  assert.equal(await s.urlPhoto(ref), "/_blob/id-blob");
-  await s.oublierPhoto(ref);
-  assert.deepEqual(efface, ["id-blob"]);
+test("l'écoute tombée en panne repart toute seule ; retirée, elle s'arrête", async () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const { s, vu } = await visite();
+  ecoutes[0].ok(instantane({ a: { nom: "Vase" } }));
+  assert.equal(vu.infos.provisoire, false);
+  ecoutes[0].ko({ code: "unavailable" });
+  assert.deepEqual(vu.erreurs, ["lent"]);
+  s.completer("a", { notes: "x" });
+  assert.equal(vu.infos.provisoire, true, "sans écoute, la liste n'est plus sûre");
+  mock.timers.tick(8000);
+  assert.equal(ecoutes.length, 2);
+  ecoutes[1].ko({ code: "revoked" });
+  mock.timers.tick(120_000);
+  assert.deepEqual([ecoutes.length, vu.erreurs], [2, ["lent", "revoked"]]);
 });
 
-test("sans compte ni base du navigateur, le carnet marche le temps de la visite", async () => {
-  installerCompte({ id: null });
-  const s = await ouvrirStockage();
+test("hors de Claude et sans base du navigateur, le carnet marche le temps de la visite", async () => {
+  delete globalThis.window.claude;
+  const { s, vu } = await visite();
   assert.equal(s.support, "memoire");
-  let liste;
-  s.ecouter((l) => { liste = l; }, () => {});
   await s.enregistrer({ id: "a", nom: "Vase" });
-  assert.deepEqual(liste, [{ nom: "Vase", id: "a" }]);
+  await s.completer("a", { juste: 40 });
+  assert.deepEqual(vu.liste, [{ nom: "Vase", juste: 40, id: "a" }]);
+  await assert.rejects(s.completer("parti", { juste: 40 }), { code: "invalid_argument" });
   await s.supprimer("a");
-  assert.deepEqual(liste, []);
+  assert.deepEqual(vu.liste, []);
 });

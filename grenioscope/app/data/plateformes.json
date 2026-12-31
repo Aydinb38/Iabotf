@@ -211,6 +211,18 @@
       "ideal": [
         "musique"
       ],
+      "seulement": [
+        "disque",
+        "vinyl",
+        "33 tours",
+        "45 tours",
+        "78 tours",
+        "33t",
+        "45t",
+        "cd",
+        "cassette",
+        "album"
+      ],
       "eviter": [
         "vaisselle",
         "cuisine",
@@ -250,6 +262,11 @@
       "remise_main_propre": false,
       "ideal": [
         "cartes-figurines"
+      ],
+      "seulement": [
+        "carte",
+        "booster",
+        "deck"
       ],
       "eviter": [
         "vaisselle",

@@ -1,5 +1,5 @@
 import { dateCourte, h, icone, lireMontant } from "../dom.js";
-import { boutonPhoto, couleurDe, etiquette, zone } from "./composants.js";
+import { boutonPhoto, couleurDe, etiquette, prixAffiche, zone } from "./composants.js";
 import { etal } from "./etal.js";
 
 const ETAPES = { attente: "Connexion…", reconnaissance: "Je regarde…", recherche: "Je cherche les prix…" };
@@ -33,15 +33,20 @@ export function vueAccueil(app) {
   const sansClaude = h("div", { class: "carte", hidden: true },
     h("h2", null, "L'analyse par photo n'est pas disponible ici"),
     h("p", null, "Elle a besoin de Claude. En attendant, la cote fonctionne : cherche l'objet, choisis son état, et tu as son prix et ta limite d'achat."),
-    h("a", { class: "bouton principal", href: "#cotes" }, icone("chercher"), "Chercher dans la cote"));
+    h("div", { class: "rangee" }, h("a", { class: "bouton principal", href: "#cotes" }, icone("chercher"), "Chercher dans la cote"),
+      h("button", { type: "button", class: "bouton discret", onclick: () => location.reload() }, "Réessayer")));
+  const aide = zone(h("p", { class: "aide" }), () => app.donnees === "erreur", (absente) => (absente ? "La cote n'a pas pu se charger, mais l'analyse marche quand même." : "Prix de revente tirés de la cote. Touche un objet pour voir sa fiche."));
 
   const vus = zone(h("section", { class: "vus" }), () => {
-    const liste = [...app.enquetes.values()].filter((e) => !e.deLaCote && e.etape !== "vide" && e.etape !== "arretee").sort((a, b) => b.creeLe - a.creeLe).slice(0, 15);
-    return liste.length ? liste.map((e) => ({
-      id: e.id, image: e.miniature, prix: e.bilan?.prix?.juste, couleur: e.bilan ? couleurDe(app.conseil(e).decision) : "blanc", creeLe: e.creeLe,
-      nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objets` : "Table") : e.description || "Objet"),
-      note: ETAPES[e.etape] ?? (e.etape === "erreur" ? "À réessayer" : ""),
-    })) : null;
+    const liste = app.recentes().filter((e) => e.etape !== "vide" && e.etape !== "arretee").slice(0, 15);
+    return liste.length ? liste.map((e) => {
+      const { decision } = e.bilan ? app.conseil(e) : {};
+      return {
+        id: e.id, image: e.miniature, prix: prixAffiche({ bilan: e.bilan, decision }), couleur: couleurDe(decision), creeLe: e.creeLe,
+        nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objets` : "Table") : e.description || "Objet"),
+        note: ETAPES[e.etape] ?? (e.etape === "erreur" ? "À réessayer" : ""),
+      };
+    }) : null;
   }, (liste) => [
     h("h2", null, "Vus récemment"),
     h("ul", { class: "liste" }, liste.map((v) => h("li", null, h("a", { href: `#vu-${v.id}` },
@@ -52,7 +57,7 @@ export function vueAccueil(app) {
   ]);
 
   const el = h("div", { class: "accueil" },
-    h("section", { class: "devant" }, h("h1", null, "Combien ça se revend ?"), dessin.el, h("p", { class: "aide" }, "Prix de revente tirés de la cote. Touche un objet pour voir sa fiche.")),
+    h("section", { class: "devant" }, h("h1", null, "Combien ça se revend ?"), dessin.el, aide.el),
     h("div", { class: "comptoir" }, avecClaude, sansClaude, vus.el));
 
   // Sur ordinateur : on peut aussi déposer ou coller une photo.
@@ -70,6 +75,7 @@ export function vueAccueil(app) {
     el,
     maj() {
       dessin.maj();
+      aide.maj();
       vus.maj();
       const absent = app.claude?.mode === "aucun";
       avecClaude.hidden = absent;

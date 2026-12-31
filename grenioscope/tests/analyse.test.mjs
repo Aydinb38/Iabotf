@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertesDe, premierBilan, refaireBilan, conseiller } from "../app/js/coeur/analyse.js";
+import { alertesDe, estInterdit, premierBilan, refaireBilan, conseiller } from "../app/js/coeur/analyse.js";
 import { objetsDuFlux } from "../app/js/coeur/lecture.js";
 
 const objet = { nom: "Cocotte", cat: "cuisine", etat: "bon", envoi: "lourd", confiance: 85, estimation: { bas: 40, juste: 60, haut: 90 }, alerte: null };
@@ -71,10 +71,44 @@ test("un objet interdit est refusé, que l'alerte vienne de Claude ou de la cote
   }
 });
 
-test("une marque souvent copiée reste achetable : on prévient, on ne refuse pas", () => {
-  const { decision, alertes } = conseil(null, alerte("copie"));
-  assert.equal(decision.verdict, "fonce");
-  assert.deepEqual(alertes, ["copie"]);
+test("un objet interdit n'a ni site, ni gain, ni prix d'achat, même quand on ne sait pas le chiffrer", () => {
+  const refuse = { canaux: [], refus: [], net: 0, decision: { verdict: "laisse", raison: "interdit", achatMax: 0, benefice: 0 } };
+  const { alertes, ...rendu } = conseil(alerte("interdit"), null);
+  assert.deepEqual(rendu, refuse);
+  const o = { ...objet, estimation: null, alerte: alerte("interdit") };
+  assert.deepEqual(conseiller({ objet: o, bilan: premierBilan(o), reglages, plateformes }), refuse);
+  assert.deepEqual([estInterdit(o), estInterdit(objet), estInterdit(objet, { alerte: alerte("interdit") }), estInterdit(objet, { alerte: alerte("regle") })], [true, false, true, false]);
+});
+
+test("une ligne de la cote au poids ne rend pas l'estimation plus sûre", () => {
+  const auKilo = { revente: [8, 12, 18], fiab: "A", pieces: 0, auPoids: true };
+  assert.equal(premierBilan(objet, auKilo).confiance, premierBilan(objet).confiance);
+  assert.ok(premierBilan({ ...objet, estimation: null }, auKilo).confiance > premierBilan(objet).confiance, "seule, elle garde sa valeur");
+});
+
+test("une marque souvent copiée reste achetable, mais seulement après vérification", () => {
+  const sans = conseil(null, null).decision;
+  assert.equal(sans.verdict, "fonce");
+  for (const [deClaude, deLaCote] of [[null, "copie"], ["copie", null], ["copie", "securite"]]) {
+    const { decision } = conseil(deClaude && alerte(deClaude), deLaCote && alerte(deLaCote));
+    assert.deepEqual(decision, { ...sans, verdict: "verifie", prudence: "copie" });
+  }
+  assert.equal(conseil(null, alerte("securite")).decision.verdict, "fonce", "une simple précaution d'usage");
+});
+
+test("l'avis de la fiche compte : mauvais achat, ou contrôle à faire avant de payer", () => {
+  const avec = (avis, demande) => { const reference = { revente: [35, 60, 110], fiab: "A", avis }; return conseiller({ objet, bilan: premierBilan(objet, reference), reference, demande, reglages, plateformes }).decision; };
+  assert.deepEqual([avec("laisse", 0).raison, avec("gratuit", 5).raison, avec("gratuit", 0).verdict], ["mauvais_achat", "mauvais_achat", "fonce"]);
+  assert.deepEqual([avec("verifie", 5).verdict, avec("verifie", 5).prudence, avec("verifie").prudence], ["verifie", "controle", "controle"]);
+  assert.equal(avec(undefined, 5).prudence, null);
+  const copiee = { ...objet, alerte: alerte("copie") };
+  assert.equal(conseiller({ objet: copiee, bilan: premierBilan(copiee), reference: { revente: [35, 60, 110], fiab: "A", avis: "laisse" }, demande: 5, reglages, plateformes }).decision.verdict, "laisse", "le mauvais achat l'emporte");
+});
+
+test("sans fiche, une guitare ne se vend pas sur Discogs", () => {
+  const sites = [...plateformes, { id: "discogs", nom: "Discogs", ideal: ["musique"], seulement: ["disque"] }];
+  const ids = (nom) => { const o = { ...objet, nom, cat: "musique", envoi: "petit" }; return conseiller({ objet: o, bilan: premierBilan(o), reglages, plateformes: sites }).canaux.map((c) => c.id); };
+  assert.deepEqual([ids("Guitare folk"), ids("Disque 45 tours")], [["leboncoin"], ["discogs", "leboncoin"]]);
 });
 
 test("deux alertes du même niveau n'en font qu'une, celle de Claude, qui a vu l'objet", () => {

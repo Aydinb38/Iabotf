@@ -49,6 +49,10 @@ test("reconnaître : chaque mode ne demande que ce qui sert à l'écran", () => 
   for (const champ of ["piste", "photo_utile", "code"]) { demandes(seul, champ); absents(table, champ); }
 });
 
+test("reconnaître : une étiquette « 1 € pièce » devant un lot donne le prix du lot entier", () => {
+  assert.match(consigneReconnaitre({ photos: [photo] }), /« prix_affiche » :[^\n]*pièce[^\n]*« quantite »[^\n]*multiplie/);
+});
+
 test("reconnaître : la ligne de la cote n'est demandée que si la cote est là", () => {
   assert.match(consigneReconnaitre({ photos: [photo], cote }), /« fiche »/);
   assert.doesNotMatch(consigneReconnaitre({ photos: [photo] }), /« fiche »/);
@@ -83,12 +87,51 @@ test("marché : avec une marque on cherche ce modèle, sans marque on cherche le
   for (const t of [avec, sans]) propre(t);
 });
 
+test("marché : un objet choisi dans la cote est connu par son nom, même sans marque", () => {
+  const t = consigneMarche({ objet: { ...connu, marque: "", modele: "", deLaCote: true, nom: "Lot de 6 verres à moutarde (Astérix, Goldorak)" } });
+  assert.doesNotMatch(t, /inconnue|Marque :/);
+  assert.match(t, /tel que son nom le décrit/);
+  assert.match(t, /1, même modèle/);
+  propre(t);
+});
+
+test("marché : reprendre les pages autorise à redonner les prix mal sourcés, et eux seuls", () => {
+  const mal = [{ ...releves[0], recoupe: false }, releves[1]];
+  const t = consigneMarche({ objet, strategie: "sourcer", prix, releves: mal });
+  assert.match(t, /1\. Baromètre ATCO.*page non retrouvée/);
+  assert.doesNotMatch(t, /2\. Baromètre Genia.*page non retrouvée/);
+  assert.match(t, /redonne[^\n]*« page non retrouvée »/);
+  assert.doesNotMatch(t, /ne les redonne pas/);
+  assert.match(consigneMarche({ objet, strategie: "elargir", prix, releves: mal }), /ne les redonne pas/);
+});
+
+test("marché : le deuxième avis compare des prix ramenés à notre objet, et le dit", () => {
+  const abime = calculerPrix({ comparables: [150, 155, 160].map((p) => ({ prix: p, statut: "vendu", etat: "bon", ressemblance: 1 })), etat: "abime", estimation: { bas: 10, juste: 20, haut: 30 } });
+  const t = consigneMarche({ objet: { ...objet, etat: "abime" }, strategie: "contredire", prix: abime, releves });
+  assert.match(t, /Ramenés à l'état de notre objet[^\n]*62 €/);
+});
+
+test("reconnaître : une longue description garde son début et ce qui vient d'être ajouté", () => {
+  const t = consigneReconnaitre({ description: `Lampe Jieldé ${"x".repeat(5000)} signée dessous` });
+  assert.match(t, /« Lampe Jieldé/);
+  assert.match(t, /signée dessous »/);
+  assert.ok(t.length < 14_000, String(t.length));
+});
+
 test("marché : la quantité et la taille suivent l'objet", () => {
   const t = consigneMarche({ objet });
   assert.match(t, /Quantité : 6/);
   assert.match(t, /Taille : 9 cm/);
   assert.match(t, /bord ébréché ; décor passé/, "séparés sans ambiguïté");
   assert.doesNotMatch(consigneMarche({ objet: connu }), /Quantité :/);
+});
+
+test("marché : un lot se compare à un lot, un service complet garde son prix entier", () => {
+  assert.match(consigneMarche({ objet }), /lot de 6 : ramène chaque prix à 6 pièces/);
+  const un = consigneMarche({ objet: connu });
+  assert.match(un, /un service complet/);
+  assert.match(un, /un autre poids/);
+  assert.doesNotMatch(un, /prix d'une seule/, "« une seule pièce » d'une ménagère de 37 pièces");
 });
 
 test("marché : les sites proposés dépendent de la famille", () => {

@@ -51,6 +51,22 @@ test("le prix neuf d'un autre modèle ne plafonne rien", () => {
   assert.ok(avec(0.5) >= 45, `${avec(0.5)}`);
 });
 
+test("un prix du neuf douteux n'écrase pas les vraies annonces : il est seulement signalé", () => {
+  const occasions = [annonce(60), annonce(62), annonce(58)];
+  const avec = (neuf, plus = {}) => calculerPrix({ comparables: [...occasions, { statut: "neuf", ressemblance: 1, ...neuf }], ...plus });
+  const { juste } = calculerPrix({ comparables: occasions });
+  const pieceDetachee = avec({ prix: 4, recoupe: true });
+  assert.equal(pieceDetachee.juste, juste, "quinze fois moins cher que l'occasion : ce n'est pas le même objet");
+  assert.deepEqual(pieceDetachee.neuf, { prix: 4, plafonne: false });
+  const inconnue = avec({ prix: 30, recoupe: false });
+  assert.deepEqual([inconnue.juste, inconnue.neuf], [juste, null], "page jamais consultée");
+  const vrai = avec({ prix: 30, recoupe: true });
+  assert.deepEqual([vrai.juste, vrai.neuf], [20, { prix: 30, plafonne: true }]);
+  // Rien à dire quand le neuf ne change rien au prix.
+  assert.equal(avec({ prix: 200, recoupe: true }).neuf, null);
+  assert.equal(avec({ prix: 4, recoupe: true }, { ancien: true }).neuf, null);
+});
+
 test("de vraies ventes ou un objet ancien passent au-dessus du prix neuf", () => {
   const neuf = { prix: 110, statut: "neuf", ressemblance: 1, recoupe: true };
   // Un Levi's des années 60 vaut plus qu'un jean neuf : le marché a raison.
@@ -103,6 +119,22 @@ test("plusieurs exemplaires : la cote compte chaque pièce, un lot de la cote re
   assert.equal(calculerPrix({ comparables: [], quantite: 5, estimation: { bas: 20, juste: 35, haut: 60 } }).juste, 35);
   const deux = calculerPrix({ comparables: [], quantite: 5, reference: { revente: [5, 10, 20], fiab: "A" }, estimation: { bas: 20, juste: 35, haut: 60 } });
   assert.ok(deux.juste > 35 && deux.juste < 50, `juste = ${deux.juste}`);
+});
+
+test("deux coffrets de six ne sont pas deux couteaux : l'estimation dit laquelle des deux lectures est la bonne", () => {
+  const juste = (quantite, centre) => calculerPrix({ quantite, reference: { revente: [20, 45, 80], fiab: "A", pieces: 6 }, estimation: centre && { bas: centre / 2, juste: centre, haut: centre * 2 } }).juste;
+  assert.equal(juste(2, 90), 90, "deux coffrets à 45 €");
+  assert.equal(juste(2, 15), 15, "deux couteaux seuls");
+  assert.equal(juste(2), 15, "sans autre avis, on compte les pièces");
+  assert.equal(juste(6, 270), 160, "six pièces pour une ligne de six : une seule lecture, même si l'estimation est folle");
+});
+
+test("un prix au kilo ne vaut pas pour l'objet entier : l'estimation passe devant", () => {
+  const reference = { revente: [8, 12, 18], fiab: "A", pieces: 0, auPoids: true };
+  const r = calculerPrix({ reference, estimation: { bas: 40, juste: 60, haut: 90 } });
+  assert.deepEqual([r.juste, r.origine, r.desaccord], [60, "estimation", null]);
+  assert.equal(calculerPrix({ reference }).juste, 12, "ouverte depuis la cote, la ligne donne le prix du kilo");
+  assert.equal(calculerPrix({ reference, quantite: 40 }).juste, 12);
 });
 
 test("les deux avis pèsent ensemble plus lourd qu'un seul face au marché", () => {
@@ -162,6 +194,14 @@ test("un prix non recoupé par une source pèse moins", () => {
   assert.ok(sur.juste <= 60, `juste = ${sur.juste}`);
 });
 
+test("deux prix très éloignés et aucun autre repère : on garde les deux, et l'écart se voit", () => {
+  for (const paire of [[0.5, 30], [1, 40], [2, 100]]) {
+    const r = calculerPrix({ comparables: paire.map((p) => vendu(p)) });
+    assert.deepEqual([r.retenus.length, r.ecartes.length], [2, 0], paire.join(" et "));
+    assert.ok(r.bas < r.juste && r.juste < r.haut && r.dispersion > 4);
+  }
+});
+
 test("le résultat est toujours fini, positif et croissant", () => {
   let graine = 7;
   const hasard = () => (graine = (graine * 16807) % 2147483647) / 2147483647;
@@ -173,7 +213,8 @@ test("le résultat est toujours fini, positif et croissant", () => {
       ressemblance: hasard(), recoupe: hasard() > 0.5,
     }));
     const juste = Math.exp(hasard() * 6);
-    const r = calculerPrix({ comparables, etat: etats[Math.floor(hasard() * 5)], reference: hasard() > 0.5 ? { revente: [juste / 2, juste, juste * 2], fiab: "B" } : undefined, estimation: { bas: juste / 3, juste, haut: juste * 3 } });
+    const r = calculerPrix({ comparables, etat: etats[Math.floor(hasard() * 5)], reference: hasard() > 0.5 ? { revente: [juste / 2, juste, juste * 2], fiab: "B" } : undefined, estimation: hasard() > 0.5 ? { bas: juste / 3, juste, haut: juste * 3 } : null });
+    if (!r) { assert.ok(comparables.every((c) => c.statut === "neuf" || c.ressemblance < 0.1), "un prix utilisable donne toujours un résultat"); continue; }
     assert.ok([r.bas, r.juste, r.haut].every((v) => Number.isFinite(v) && v > 0), JSON.stringify(r));
     assert.ok(r.bas <= r.juste && r.juste <= r.haut, `${r.bas} ${r.juste} ${r.haut}`);
   }

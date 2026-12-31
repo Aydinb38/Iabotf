@@ -61,11 +61,12 @@ const BONUS_FICHE = { A: 24, B: 16, C: 6 };
 /** Confiance de 0 à 100 dans le prix affiché. */
 export function calculerConfiance({ identification, prix, controles, reference }) {
   if (!prix) return 0;
+  const rate = (id) => controles.some((c) => c.id === id && c.ok === false);
   const reconnu = 0.35 * identification;
   let note;
   if (!prix.retenus.length) {
-    // Une cote qui contredit la photo ne rassure pas : l'une des deux se trompe d'objet ou de version.
-    const fiche = prix.desaccord > SEUILS.desaccord ? 0 : BONUS_FICHE[reference?.fiab] ?? 0;
+    // Une cote qui contredit la photo ne rassure pas : l'une des deux se trompe d'objet ou de version. Une cote qui n'a pas servi non plus.
+    const fiche = prix.origine === "estimation" || prix.desaccord > SEUILS.desaccord ? 0 : BONUS_FICHE[reference?.fiab] ?? 0;
     note = Math.min(reconnu + fiche, fiche ? 60 : 45);
   } else {
     const total = prix.retenus.reduce((s, c) => s + c.poids, 0);
@@ -74,10 +75,12 @@ export function calculerConfiance({ identification, prix, controles, reference }
     const quantite = Math.min(1, prix.force / 3);
     const accord = prix.dispersion ? Math.max(0, 1 - Math.log(prix.dispersion) / Math.log(4)) : 0.3;
     note = reconnu + 30 * quantite + 20 * accord + 15 * (0.6 * conclues + 0.4 * recoupees);
-    if (controles.some((c) => c.id === "coherence" && c.ok === false)) note *= 0.8;
+    if (rate("coherence")) note *= 0.8;
   }
+  // « Solide » veut dire que tous les contrôles passent. Des prix introuvables dans les pages lues ont pu être inventés : « fragile ».
+  const plafond = rate("sources") ? 44 : controles.some((c) => c.ok === false) ? 69 : 100;
   // Un prix bien établi pour le mauvais objet ne vaut rien.
-  return Math.round(Math.max(0, Math.min(100, note, identification + 15)));
+  return Math.round(Math.max(0, Math.min(plafond, note, identification + 15)));
 }
 
 export function niveauConfiance(note) {

@@ -3,7 +3,11 @@ import { CATEGORIES, ETATS } from "./categories.js";
 import { STATUTS } from "./prix.js";
 
 const date = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-const guillemets = (t) => `« ${String(t).replace(/[«»]/g, '"').slice(0, 400)} »`;
+/** Texte tapé par l'utilisateur. Trop long, il perd son milieu : la fin contient la dernière précision ajoutée. */
+const guillemets = (t) => {
+  const s = String(t).replace(/[«»]/g, '"');
+  return `« ${s.length > 2000 ? `${s.slice(0, 1000)} […] ${s.slice(-1000)}` : s} »`;
+};
 const euros = (v) => `${Math.round(v)} €`;
 const lignes = (...l) => l.filter(Boolean).join("\n");
 
@@ -56,7 +60,7 @@ RECONNAÎTRE
 - « confiance » : ta certitude sur l'IDENTITÉ de l'objet, pas sur son prix. 90 et plus : marque et modèle lus, ou type sûr et marque sans effet sur le prix (panier, pot, vieil outil). 80 : marque sûre, mais elle a fait plusieurs versions de prix différents. 70 : type et époque sûrs, mais une marque que tu ne lis pas changerait le prix. 55 : type sûr, le reste flou. 30 : hypothèse. Retire 10 si des copies ou des rééditions circulent et que rien sur la photo ne les écarte. Les notes intermédiaires sont permises.`,
     cote && `- « fiche » : la ligne de la cote maison qui couvre cet objet, recopiée mot pour mot, sinon null. Une ligne générale convient à un modèle précis du même type, et les noms entre parenthèses sont des exemples. Mais les mots qui font le prix sont des conditions : lot, complet, console nue, ancien, courant, cuir, une marque.
   Si la photo en contredit un, ou si l'objet vaut nettement plus ou moins que ce que la ligne décrit (édition limitée, miniature, copie de style) : null. Si la photo ne permet pas de trancher (taille, âge, boîte) : garde la ligne la plus probable et fais faire ce contrôle dans « a_verifier ». Plusieurs pièces pour une ligne à la pièce : recopie la ligne, l'appli multiplie par « quantite ».`,
-    photo && `- « prix_affiche » : le prix que le vendeur a écrit pour cet objet (étiquette, gommette, pancarte), en euros, si tu le lis sans doute possible. Il ne dit rien de la valeur : n'en tiens pas compte pour estimer. Sinon null.`,
+    photo && `- « prix_affiche » : le prix que le vendeur a écrit pour cet objet (étiquette, gommette, pancarte), en euros, si tu le lis sans doute possible. Écrit à la pièce alors que « quantite » dépasse 1 : multiplie, je veux le prix du tout. Il ne dit rien de la valeur : n'en tiens pas compte pour estimer. Sinon null.`,
     !table && `- « photo_utile » : la photo à faire tout de suite si elle peut changer le nom, ou le prix d'au moins un tiers (« le dessous de l'assiette, pour lire la marque »). Sinon null.
 - « code » : code-barres ou ISBN, seulement si tu lis tous ses chiffres. Sinon "".`,
     `
@@ -116,7 +120,9 @@ const SITES = {
 
 // Une mission par contrôle raté : c'est l'étape « ajustement » de la boucle.
 const MISSIONS = {
-  exacte: ({ objet, connu }) => connu
+  exacte: ({ objet, connu }) => objet.deLaCote
+    ? "Cherche cet objet, tel que son nom le décrit : marque, version, nombre de pièces. Les noms entre parenthèses sont des exemples."
+    : connu
     ? `Cherche cet objet précis : même marque, même modèle${objet.taille ? ", même taille" : ""}.`
     : `Marque inconnue : cherche le même type d'objet, de la même époque, de la même matière et de taille proche.${objet.piste ? " Si tu retrouves exactement cet objet sous la marque de la piste, dis-le dans « precision »." : ""}`,
   elargir: ({ prix }) => {
@@ -128,8 +134,8 @@ const MISSIONS = {
     const p = prix.retenus.map((c) => c.prix);
     return `Les prix trouvés vont de ${euros(Math.min(...p))} à ${euros(Math.max(...p))} : ce ne sont sans doute pas les mêmes objets. Trouve ce qui fait la différence (taille, version, époque, état, complet ou non, lot) et explique-le dans « precision ». Mets dans « a_ecarter » les prix déjà relevés qui ne sont pas notre objet, et n'ajoute que des objets vraiment semblables au nôtre.`;
   },
-  contredire: ({ prix }) => `Les prix trouvés tournent autour de ${euros(prix.mediane)}, loin de notre repère de ${euros(prix.repere)}. Joue l'avocat du diable : cherche à prouver que ${euros(prix.mediane)} est FAUX (autre version, lot, prix du neuf, annonce qui ne part pas, copie) et mets dans « a_ecarter » les prix qui ne tiennent pas. Si ce prix se confirme malgré tout, apporte de nouvelles ventes conclues.`,
-  sourcer: () => "Plusieurs prix précédents ne se retrouvent pas dans les pages consultées. Reprends la recherche et ne cite que des prix lus dans une page, avec son adresse exacte.",
+  contredire: ({ prix }) => `Ramenés à l'état de notre objet et à ce qu'un particulier obtient, les prix trouvés donnent environ ${euros(prix.mediane)}, loin de notre repère de ${euros(prix.repere)}. Joue l'avocat du diable : cherche à prouver que ${euros(prix.mediane)} est FAUX (autre version, lot, prix du neuf, annonce qui ne part pas, copie) et mets dans « a_ecarter » les prix qui ne tiennent pas. Si ce prix se confirme malgré tout, apporte de nouvelles ventes conclues.`,
+  sourcer: () => "Plusieurs prix précédents ne se retrouvent pas dans les pages consultées. Retrouve leurs pages, ou d'autres prix. Ne cite que des prix lus dans une page, avec son adresse exacte.",
 };
 
 /**
@@ -138,16 +144,16 @@ const MISSIONS = {
  * @param requetes recherches déjà faites
  */
 export function consigneMarche({ objet, strategie = "exacte", prix, releves = [], requetes = [], aujourdhui = new Date() }) {
-  const connu = Boolean(objet.marque || objet.modele);
+  const connu = Boolean(objet.marque || objet.modele || objet.deLaCote);
   const quantite = objet.quantite ?? 1;
-  const releve = (c, i) => [`${i + 1}. ${c.titre}`, euros(c.prix), STATUTS[c.statut].libelle.toLowerCase(), `ressemblance ${String(c.ressemblance).replace(".", ",")}`, c.ecarte && "déjà écarté", c.url].filter(Boolean).join(", ");
+  const releve = (c, i) => [`${i + 1}. ${c.titre}`, euros(c.prix), STATUTS[c.statut].libelle.toLowerCase(), `ressemblance ${String(c.ressemblance).replace(".", ",")}`, c.ecarte && "déjà écarté", c.recoupe === false && "page non retrouvée", c.url].filter(Boolean).join(", ");
 
   return lignes(
     `Tu cherches à quel prix cet objet d'occasion se REVEND vraiment en France quand le vendeur est un particulier. Nous sommes le ${date(aujourdhui)}. Sers-toi de la recherche web.
 
 OBJET
 ${decrire([
-    ["Objet", objet.nom], ["Famille", CATEGORIES[objet.cat]], ["Marque", objet.marque || "inconnue"], ["Piste non prouvée", objet.piste], ...identite(objet),
+    ["Objet", objet.nom], ["Famille", CATEGORIES[objet.cat]], ["Marque", objet.marque || (objet.deLaCote ? "" : "inconnue")], ["Piste non prouvée", objet.piste], ...identite(objet),
     ["Défauts", (objet.defauts ?? []).join(" ; ")], ["Code", objet.code], ["Recherches possibles", (objet.recherche ?? []).join(" ; ")],
   ])}
 
@@ -155,7 +161,7 @@ MISSION
 ${MISSIONS[strategie]({ objet, prix, connu })}
 Vise 5 prix ou plus, les ventes conclues d'abord. Moins, c'est accepté : ne complète jamais avec un prix douteux.`,
     releves.length > 0 && `
-DÉJÀ RELEVÉS, ne les redonne pas
+DÉJÀ RELEVÉS, ${strategie === "sourcer" ? "ne redonne que ceux marqués « page non retrouvée », si tu lis leur prix dans une page" : "ne les redonne pas"}
 ${releves.map(releve).join("\n")}`,
     requetes.length > 0 && `Recherches déjà faites : ${requetes.join(" ; ")}`,
     `
@@ -165,7 +171,7 @@ Ajoute « vendu », « adjugé », « prix » ou « cote » au nom de l'objet. S
 
 RÈGLES
 - Chaque prix vient d'une page trouvée pendant CETTE recherche, avec son adresse exacte. N'invente ni prix ni adresse. Si tu ne sais pas de quelle page vient un prix, ne le cite pas. 12 prix au plus, dont 3 de boutiques.
-- « prix » : le nombre lu sur la page, sans la livraison. ${quantite > 1 ? `Notre objet est un lot de ${quantite} : ramène chaque prix à ${quantite} pièces et dis-le dans « titre ».` : "Si l'annonce porte sur plusieurs pièces, ramène au prix d'une seule et dis-le dans « titre »."} « devise » : EUR, USD, GBP… sans convertir, l'appli s'en charge. « pays » : celui de la vente (FR, BE, US…).
+- « prix » : le nombre lu sur la page, sans la livraison. ${quantite > 1 ? `Notre objet est un lot de ${quantite} : ramène chaque prix à ${quantite} pièces et dis-le dans « titre ».` : "Notre objet compte pour un, même si c'est une paire, un coffret ou un service complet. Si l'annonce en vend plusieurs, ou un autre poids, ramène son prix au nôtre et dis-le dans « titre »."} « devise » : EUR, USD, GBP… sans convertir, l'appli s'en charge. « pays » : celui de la vente (FR, BE, US…).
 - Cherche d'abord en France. Une vente à l'étranger dépanne quand les prix français manquent.
 - « statut » : "vendu", vente conclue ou adjugée, sans les frais ; "cote", prix moyen donné par un guide ; "annonce", prix demandé par un particulier ; "boutique", prix d'un professionnel pour de l'occasion ou de l'ancien ; "neuf", le même produit vendu neuf.
 - « ressemblance » : ${connu

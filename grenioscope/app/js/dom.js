@@ -83,11 +83,13 @@ export function aujourdhui() {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
 }
 
+/** Montant tapé à la main : « 2,50 », « 2€50 », « 1 250 € », « 12 euros ». undefined si on ne peut pas en être sûr. */
 export function lireMontant(texte) {
-  const t = String(texte ?? "").trim().replace(/\s|€/g, "").replace(",", ".");
-  if (!t) return undefined;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 && n < 1e6 ? Math.round(n * 100) / 100 : undefined;
+  const t = String(texte ?? "").toLowerCase().replace(/\s/g, "").replace(/euros?$/, "€");
+  const [lu, entier, centimes] = /^€?(\d{1,3}(?:\.\d{3})+|\d*)(?:[,.€](\d{1,2}))?€?$/.exec(t) ?? [];
+  if (!lu || !(entier || centimes)) return undefined;
+  const n = Number(`${entier.replaceAll(".", "") || 0}.${centimes ?? 0}`);
+  return n < 1e6 ? n : undefined;
 }
 
 /** Lien externe sûr : seulement http(s), sinon simple texte. */
@@ -106,12 +108,12 @@ export function liensSources(urls) {
 }
 
 let minuteur;
-/** Petit message en bas d'écran, avec une action facultative (« Annuler »). */
+/** Petit message en bas d'écran, avec une action facultative (« Annuler »). Un message vide efface le précédent. */
 export function prevenir(message, action) {
   const zone = document.getElementById("message");
   clearTimeout(minuteur);
-  zone.replaceChildren(h("span", null, message), ...(action ? [h("button", { type: "button", onclick: () => { zone.replaceChildren(); action.faire(); } }, action.texte)] : []));
-  minuteur = setTimeout(() => zone.replaceChildren(), action ? 7000 : 4000);
+  zone.replaceChildren(...(message ? [h("span", null, message)] : []), ...(action ? [h("button", { type: "button", onclick: () => { zone.replaceChildren(); action.faire(); } }, action.texte)] : []));
+  minuteur = setTimeout(() => zone.replaceChildren(), Math.max(action ? 7000 : 4000, 80 * message.length)); // le temps de le lire
 }
 
 /** Fenêtre de saisie. Rend la valeur choisie, ou null si l'utilisateur ferme. */

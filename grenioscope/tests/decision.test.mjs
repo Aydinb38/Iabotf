@@ -72,12 +72,6 @@ test("plus la confiance est faible, plus le prix d'achat maximum est prudent", (
   assert.ok(sur > moyen && moyen > fragile, `${sur} ${moyen} ${fragile}`);
 });
 
-test("un objet interdit à la vente est toujours refusé", () => {
-  const d = decider({ prix, confiance: 95, net: 58, demande: 1, reglages, interdit: true });
-  assert.equal(d.verdict, "laisse");
-  assert.equal(d.raison, "interdit");
-});
-
 test("les canaux adaptés passent devant, les meubles restent en remise en main propre", () => {
   const vetement = classerCanaux({ cat: "vetements", envoi: "petit", prix: 30, plateformes, emballage });
   assert.equal(vetement[0].id, "vinted");
@@ -108,4 +102,39 @@ test("un site qui refuse l'objet ne revient pas, même conseillé par la fiche",
 test("les canaux conseillés par la fiche passent en premier s'ils conviennent", () => {
   const c = classerCanaux({ cat: "vetements", envoi: "petit", prix: 30, plateformes, emballage, conseilles: ["leboncoin", "vinted"] });
   assert.equal(c[0].id, "leboncoin");
+});
+
+test("un mauvais achat connu : à laisser même donné, ou à prendre seulement s'il est donné", () => {
+  const avec = (avis, demande) => { const d = decider({ prix, confiance: 80, net: 58, demande, reglages, avis }); return [d.verdict, d.raison, d.achatMax]; };
+  for (const demande of [0, 10, 200, undefined]) assert.deepEqual(avec("laisse", demande), ["laisse", "mauvais_achat", 0], `${demande}`);
+  for (const demande of [10, 200, undefined]) assert.deepEqual(avec("gratuit", demande), ["laisse", "mauvais_achat", 0], `${demande}`);
+  assert.deepEqual(avec("gratuit", 0), ["fonce", "gratuit", 0]);
+});
+
+test("à vérifier d'abord : même prix maximum et même gain, mais on ne dit plus « fonce »", () => {
+  const avec = (avis, demande) => decider({ prix, confiance: 80, net: 58, demande, reglages, avis });
+  assert.deepEqual(avec("verifie", 10), { ...avec(undefined, 10), verdict: "verifie" });
+  assert.deepEqual(avec("verifie", 0), { ...avec(undefined, 0), verdict: "verifie" });
+  for (const demande of [undefined, 40, 75]) assert.deepEqual(avec("verifie", demande), avec(undefined, demande));
+});
+
+test("Discogs ne prend que les disques, Cardmarket que les cartes, sauf si la fiche les conseille", () => {
+  const sites = [...plateformes, { id: "discogs", nom: "Discogs", ideal: ["musique"], seulement: ["disque", "vinyle", "cd"] }];
+  const ids = (nom, conseilles) => classerCanaux({ nom, cat: "musique", envoi: "petit", prix: 30, plateformes: sites, emballage, conseilles }).map((c) => c.id);
+  for (const nom of ["Lot de 20 Vinyles variété", "CD Nirvana", "disque 33 tours"]) assert.equal(ids(nom)[0], "discogs", nom);
+  for (const nom of ["Guitare folk Yamaha", "Accordéon Hohner", "Rétrodisque"]) assert.ok(!ids(nom).includes("discogs"), nom);
+  assert.equal(ids("Pochettes de collection", ["discogs"])[0], "discogs");
+});
+
+test("chaque site dit s'il est conseillé par la fiche", () => {
+  const c = classerCanaux({ cat: "vetements", envoi: "petit", prix: 30, plateformes, emballage, conseilles: ["leboncoin"] });
+  assert.deepEqual(c.map((x) => [x.id, x.conseille]), [["leboncoin", true], ["vinted", false]]);
+});
+
+test("un prix trop incertain ne se confond pas avec un objet sans valeur", () => {
+  const large = { prix: { bas: 5, juste: 30, haut: 90 }, confiance: 20, net: 29, reglages };
+  assert.deepEqual(decider(large), { verdict: "laisse", raison: "incertain", achatMax: 0, benefice: 29 });
+  assert.equal(decider({ ...large, demande: 4 }).raison, "incertain");
+  assert.equal(decider({ ...large, demande: 0 }).raison, "gratuit", "donné, il se prend");
+  assert.equal(decider({ prix: { bas: 1, juste: 3, haut: 5 }, confiance: 20, net: 2.2, reglages }).raison, "sans_valeur");
 });

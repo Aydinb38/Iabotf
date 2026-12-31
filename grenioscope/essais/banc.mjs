@@ -29,21 +29,30 @@ export function servir() {
   });
 }
 
-/** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste. */
+/** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste.
+ *  Pannes à la demande : muet (la base ne répond jamais), copie (ce que montre la copie locale avant la vraie réponse),
+ *  carnetDelai, ecritureDelai, reglagesDelai, claudeDelai en ms ; refuserEcriture, refuserReglages : code de l'erreur.
+ *  Elles se changent en cours de route dans window.__temoin.pannes. */
 function installer(c) {
-  const magasin = new Map(Object.entries(c.carnet));
+  // Le compte et les réponses déjà données survivent à un rechargement de la page, comme en vrai.
+  const garde = JSON.parse(sessionStorage.getItem("banc") ?? "null") ?? { carnet: c.carnet, reponses: 0 };
+  const garder = () => sessionStorage.setItem("banc", JSON.stringify({ carnet: Object.fromEntries(magasin), reponses: garde.reponses }));
+  const magasin = new Map(Object.entries(garde.carnet));
   const ecouteurs = new Set();
   const attendre = (ms, signal) => new Promise((ok, ko) => {
     const t = setTimeout(ok, ms);
     signal?.addEventListener("abort", () => { clearTimeout(t); ko({ code: "cancelled", message: "" }); });
   });
-  const suite = [...c.reponses];
-  const temoin = { appels: [], magasin, fichiers: [], telecharge: null, reglages: null };
+  const suite = c.reponses.slice(garde.reponses);
+  const pannes = c;
+  const temoin = { appels: [], magasin, telecharge: null, reglages: null, pannes };
   window.__temoin = temoin;
 
   const sample = async (consigne, o = {}) => {
     temoin.appels.push({ consigne, images: o.images?.length ?? 0, octets: o.images?.map((b) => b.size), web: Boolean(o.webSearch), cache: o.cache });
     const r = suite.shift() ?? { text: "{}" };
+    garde.reponses++;
+    garder();
     await attendre(r.delai ?? 30, o.signal);
     if (r.code) throw { ...r };
     if (o.onText) for (let i = 1; i <= 4; i++) { o.onText({ text: r.text.slice(0, (r.text.length * i) / 4), delta: "" }); await attendre(r.delai ? r.delai / 4 : 5, o.signal); }
@@ -55,30 +64,53 @@ function installer(c) {
     ...(c.web ? { webSearch: { maxSearches: 10 } } : {}),
   });
 
-  const annoncer = () => { if (c.muet) return; for (const f of ecouteurs) f({ docs: [...magasin].map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache: false, hasPendingWrites: false } }); };
-  const ecrire = async (f) => { await attendre(5); if (c.refuserEcriture) throw { code: c.refuserEcriture }; f(); annoncer(); };
+  const montrer = (docs, fromCache) => { for (const f of ecouteurs) f({ docs: Object.entries(docs).map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache, hasPendingWrites: false } }); };
+  let ouvert = false;
+  const annoncer = () => { if (ouvert && !pannes.muet) montrer(Object.fromEntries(magasin), false); };
+  const ecrire = async (f) => {
+    await attendre(pannes.ecritureDelai ?? 5);
+    while (pannes.muet) await attendre(20); // la vraie base garde l'envoi, et ne répond qu'au retour du réseau
+    if (pannes.refuserEcriture) throw { code: pannes.refuserEcriture };
+    f();
+    garder();
+    annoncer();
+  };
   const db = {
     collection: () => ({
-      onSnapshot(f) { ecouteurs.add(f); setTimeout(annoncer, 20); return () => ecouteurs.delete(f); },
-      doc: (id) => ({ set: (d) => ecrire(() => magasin.set(id, structuredClone(d))), delete: () => ecrire(() => magasin.delete(id)) }),
+      onSnapshot(f) {
+        ecouteurs.add(f);
+        if (c.copie) setTimeout(() => montrer(c.copie, true), 10);
+        setTimeout(() => { ouvert = true; annoncer(); }, c.carnetDelai ?? 20);
+        return () => ecouteurs.delete(f);
+      },
+      doc: (id) => ({
+        set: (d) => ecrire(() => magasin.set(id, structuredClone(d))),
+        update: (d) => ecrire(() => { if (!magasin.has(id)) throw { code: "invalid_argument" }; magasin.set(id, { ...magasin.get(id), ...structuredClone(d) }); }),
+        delete: () => ecrire(() => magasin.delete(id)),
+      }),
     }),
-    doc: () => ({ get: async () => ({ exists: Boolean(c.reglages), data: () => c.reglages }), set: async (r) => { temoin.reglages = r; } }),
+    doc: () => ({
+      get: async () => { await attendre(c.reglagesDelai ?? 0); if (c.refuserReglages) throw { code: c.refuserReglages }; return { exists: Boolean(c.reglages), data: () => c.reglages, metadata: { fromCache: false } }; },
+      set: async (r) => { temoin.reglages = r; },
+    }),
   };
+  // Ce que la personne fait sur un autre appareil.
+  temoin.ailleurs = (id, valeurs) => { if (valeurs) magasin.set(id, { ...magasin.get(id), ...valeurs }); else magasin.delete(id); garder(); annoncer(); };
   const capacites = {
     sample: c.claude ? sample : null,
     db: c.compte ? db : null,
     user: c.compte ? { id: async () => "moi" } : null,
-    assets: c.compte ? { upload: async (b) => { temoin.fichiers.push(b.size); return { id: `f${temoin.fichiers.length}`, url: "" }; }, delete: async () => ({ deleted: true }) } : null,
     downloads: { save: async (f) => { temoin.telecharge = f; return { status: "saved" }; } },
   };
   window.claude = {
-    use: async (nom) => capacites[nom] ?? null,
+    use: async (nom) => { if (nom === "sample") await attendre(c.claudeDelai ?? 0); return capacites[nom] ?? null; },
     ...(c.chaud ? { hot: { data: c.chaud, snapshot: (f) => { temoin.copier = f; }, ready: (f) => f(c.chaud) } } : {}),
   };
 }
 
-/** Ouvre l'appli. Les erreurs de la page sont gardées dans page.erreurs. */
-export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, hauteur = 780, sombre = false, theme, ancre = "", bloquer } = {}) {
+/** Ouvre l'appli. Les erreurs de la page sont gardées dans page.erreurs.
+ *  agrandi : texte grossi comme par les réglages du téléphone ; horloge : page.clock peut avancer le temps. */
+export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, hauteur = 780, sombre = false, theme, ancre = "", bloquer, agrandi, horloge = false } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, colorScheme: sombre ? "dark" : "light", hasTouch: largeur < 900, locale: "fr-FR", permissions: ["clipboard-read", "clipboard-write"] });
   const page = await contexte.newPage();
   page.erreurs = [];
@@ -86,13 +118,20 @@ export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, haut
   page.on("pageerror", (e) => page.erreurs.push(`exception : ${e.stack ?? e}`));
   if (claude) await page.addInitScript(installer, { reponses: [], claude: true, photos: true, web: true, compte: true, carnet: {}, ...claude });
   if (bloquer) await page.route(bloquer, (r) => r.abort());
+  if (agrandi) await page.route("**/css/style.css", async (r) => { const css = await readFile(join(APP, "css/style.css"), "utf8"); await r.fulfill({ contentType: "text/css", body: grossir(css, agrandi) }); });
+  if (horloge) await page.clock.install();
   await page.goto(url + ancre);
   if (theme) await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   return page;
 }
 
+/** Multiplie toutes les tailles de texte, et elles seules. */
+const grossir = (css, k) => css.replace(/(font-size:|font:)([^;}]*)/g, (_, cle, v) => cle + v.replace(/([\d.]+)(px|vw)/g, (__, n, unite) => `${n * k}${unite}`));
+
 const cote = JSON.parse(await readFile(join(APP, "data/cote.json"), "utf8"));
 export const nomFiche = (id) => cote.find((f) => f.id === id).nom;
+/** Une fiche choisie pour ce qu'elle a de particulier : un parcours ne dépend pas d'un prix qui changera. */
+export const fiche = (critere) => cote.find(critere) ?? assert.fail(`aucune fiche : ${critere}`);
 
 // Réponses de Claude, au format demandé par les consignes de l'appli.
 export const objet = (o = {}) => ({

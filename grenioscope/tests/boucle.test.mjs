@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { analyserMarche, vautLaRecherche } from "../app/js/coeur/boucle.js";
-import { controler, calculerConfiance } from "../app/js/coeur/controles.js";
+import { controler, calculerConfiance, niveauConfiance } from "../app/js/coeur/controles.js";
 import { calculerPrix } from "../app/js/coeur/prix.js";
 
 const objet = { nom: "Cocotte Le Creuset 24 cm", cat: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 85, recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 60, haut: 90 }, defauts: [] };
@@ -71,6 +71,23 @@ test("deuxième avis qui ne trouve rien : la contradiction reste signalée", asy
   assert.equal(r.controles.find((x) => x.id === "coherence").ok, false);
 });
 
+test("deuxième avis qui trouve l'inverse : ce n'est pas une confirmation", async () => {
+  const s = scenario(reponse(c(200), c(205), c(210), c(198)), reponse(c(58), c(62)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "contredire");
+  assert.equal(r.tours[1].confirme, false);
+  const coherence = r.controles.find((x) => x.id === "coherence");
+  assert.doesNotMatch(coherence.texte, /confirmé/);
+});
+
+test("deuxième avis : des prix du neuf, une seule vente ou des ventes à moitié d'accord ne confirment rien", async () => {
+  const confirme = async (...second) => (await analyserMarche({ objet, demander: scenario(reponse(c(300), c(310), c(320)), reponse(...second)).demander })).tours[1].confirme;
+  assert.equal(await confirme(c(300, "neuf"), c(310, "neuf"), c(305)), false);
+  assert.equal(await confirme(c(305), c(300), c(60), c(62)), false);
+  assert.equal(await confirme(c(305), c(300), c(60)), true);
+  assert.equal(await confirme(c(520, "annonce"), c(530, "annonce")), true, "un prix demandé se compare une fois baissé");
+});
+
 test("objet mal reconnu : on ne gaspille pas de recherches, seule une photo peut aider", async () => {
   const s = scenario(reponse(c(58), c(60), c(65)));
   const r = await analyserMarche({ objet: { ...objet, confiance: 40 }, demander: s.demander });
@@ -81,10 +98,28 @@ test("objet mal reconnu : on ne gaspille pas de recherches, seule une photo peut
 });
 
 test("prix introuvables dans les pages lues : on redemande des sources", async () => {
-  const s = scenario({ ...reponse(c(58), c(60), c(62), c(61)), sources: [] }, reponse(c(59), c(63), c(60), c(64)));
+  const s = scenario({ ...reponse(c(58), c(60), c(62), c(61)), sources: [{ url: "https://autre.fr/1" }] }, reponse(c(59), c(63), c(60), c(64)));
   const r = await analyserMarche({ objet, demander: s.demander });
   assert.equal(r.tours[1].strategie, "sourcer");
   assert.equal(r.arret, "controles_ok");
+});
+
+test("aucune page consultée : ces prix de mémoire ne comptent pas, et la recherche recommence", async () => {
+  const s = scenario({ ...reponse(c(185), c(186), c(187), c(184)), sources: [] }, { ...reponse(c(185), c(183)), sources: [] });
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 2);
+  assert.deepEqual([r.prix.juste, r.prix.origine, r.arret], [60, "estimation", "rien_de_nouveau"]);
+});
+
+test("un prix redonné avec sa vraie page remplace l'ancien : il ne compte pas deux fois", async () => {
+  const pages = (...urls) => ({ sources: urls.map((url) => ({ url })) });
+  const [a, b, d] = [c(58), c(60), c(62)];
+  const bonne = { ...a, titre: "le même, retrouvé", url: "https://www.ebay.fr/itm/retrouve" };
+  const s = scenario({ ...reponse(a, b, d), ...pages("https://autre.fr/1") }, { ...reponse(bonne, b, c(61, "annonce")), ...pages(bonne.url, b.url) });
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "sourcer");
+  assert.match(s.appels[1].consigne, /58 €, vendu, ressemblance 0,95, page non retrouvée/);
+  assert.deepEqual(r.comparables.map((x) => [x.prix, x.recoupe]), [[62, false], [58, true], [60, true], [61, false]]);
 });
 
 test("jamais plus de trois tours, quoi qu'il arrive", async () => {
@@ -242,6 +277,17 @@ test("une contradiction avec notre repère fait baisser la confiance", () => {
   const prix = calculerPrix({ comparables: ventes, estimation: objet.estimation });
   const note = (confirme) => calculerConfiance({ identification: 90, prix, controles: controler({ identification: 90, prix, confirme }) });
   assert.ok(note(false) < note(true));
+});
+
+test("un contrôle raté empêche un prix d'être dit « solide » ; sans page retrouvée, il reste « fragile »", () => {
+  const niveau = (identification, prix, estimation = { bas: 50, juste: 60, haut: 70 }, recoupe = true) => {
+    const p = calculerPrix({ comparables: Array.from({ length: 8 }, (_, i) => ({ prix: prix + i / 10, statut: "vendu", ressemblance: 1, recoupe })), estimation });
+    return niveauConfiance(calculerConfiance({ identification, prix: p, controles: controler({ identification, prix: p }) }));
+  };
+  assert.equal(niveau(95, 60), "solide");
+  assert.equal(niveau(59, 60), "correcte", "objet pas reconnu avec certitude");
+  assert.equal(niveau(95, 300), "correcte", "loin de notre repère");
+  assert.equal(niveau(95, 60, undefined, false), "fragile");
 });
 
 test("on n'use pas de recherche pour un objet à trois sous, sauf doute ou objet ancien", () => {

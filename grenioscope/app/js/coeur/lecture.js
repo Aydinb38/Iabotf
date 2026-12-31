@@ -14,7 +14,10 @@ const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 /** La valeur si elle fait partie du vocabulaire, sinon celle par défaut. */
 const parmi = (choix, v, defaut) => (typeof v === "string" && Object.hasOwn(choix, v) ? v : defaut);
 
-/** Trouve l'objet JSON d'une réponse, même entouré de phrases ou de balises de code. */
+/**
+ * Trouve l'objet JSON d'une réponse, même entouré de phrases ou de balises de code.
+ * Réponse coupée en route : on garde les éléments déjà complets de la liste attendue, marqués « coupee ».
+ */
 export function extraireJson(texte, cle) {
   const brut = String(texte ?? "");
   const convient = (v) => estObjet(v) && (!cle || cle in v);
@@ -31,6 +34,8 @@ export function extraireJson(texte, cle) {
     // Objet lisible mais sans la clé attendue : on saute par-dessus ; sinon on avance d'une accolade.
     debut = brut.indexOf("{", valeur !== undefined ? fin : debut + 1);
   }
+  const complets = cle ? objetsDuFlux(brut, cle) : [];
+  if (complets.length) return { [cle]: complets, coupee: true };
   throw new ErreurLecture("La réponse ne contient pas de données lisibles.");
 }
 
@@ -49,9 +54,9 @@ function finObjet(s, debut) {
   return -1;
 }
 
-/** Objets déjà complets dans une réponse encore en train de s'écrire, pour les afficher au fur et à mesure. */
-export function objetsDuFlux(texte) {
-  const liste = /"objets"\s*:\s*\[/.exec(String(texte ?? ""));
+/** Éléments déjà complets d'une liste encore en train de s'écrire, pour les afficher au fur et à mesure. */
+export function objetsDuFlux(texte, cle = "objets") {
+  const liste = new RegExp(`"${cle}"\\s*:\\s*\\[`).exec(String(texte ?? ""));
   if (!liste) return [];
   const objets = [];
   let i = texte.indexOf("{", liste.index + liste[0].length);
@@ -77,18 +82,17 @@ const borner = (v, min, max, defaut) => {
   return typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut;
 };
 
-/** Prix en euros, accepté en nombre ou en texte (« 1 250,50 € »). */
+// Un nombre avec ses milliers (« 1 250,50 », « 1,250.00 »), ou un nombre simple (« 45,5 »).
+const NOMBRES = /-?\d{1,3}(?:[\s.,]\d{3})+(?:[.,]\d{1,2})?(?!\d)|-?\d+(?:[.,]\d+)?/g;
+
+/** Prix accepté en nombre ou en texte (« 1 250,50 € », « 2€50 »). Deux nombres (« 12-15 € », « 3 pour 10 € ») ne font pas un prix. */
 export function lirePrix(v) {
   let n = v;
   if (typeof v === "string") {
-    const s = v.replace(/[^\d.,]/g, "");
-    if (!s) return null;
-    const virgule = s.lastIndexOf(",");
-    const point = s.lastIndexOf(".");
-    const decimale = Math.max(virgule, point);
-    // Trois chiffres après le dernier séparateur : c'est un séparateur de milliers.
-    const milliers = decimale !== -1 && s.length - decimale - 1 === 3;
-    n = decimale === -1 || milliers ? Number(s.replace(/[.,]/g, "")) : Number(`${s.slice(0, decimale).replace(/[.,]/g, "")}.${s.slice(decimale + 1)}`);
+    const trouves = v.replace(/(\d)\s*€\s*(\d\d)(?!\d)/, "$1,$2").match(NOMBRES);
+    if (trouves?.length !== 1) return null;
+    const [, entier, centimes = "0"] = /^(.*?)(?:[.,](\d{1,2}))?$/.exec(trouves[0]);
+    n = Number(`${entier.replace(/[\s.,]/g, "")}.${centimes}`);
   }
   return typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e6 ? n : null;
 }
@@ -124,9 +128,9 @@ function lireCadre(v, { largeur, hauteur } = {}) {
 }
 
 function lireEstimation(v) {
-  const valeurs = [v?.bas, v?.juste, v?.haut].map(lirePrix);
-  if (valeurs.some((x) => x === null)) return null;
-  const [bas, juste, haut] = valeurs.sort((a, b) => a - b);
+  const [b, j, t] = [v?.bas, v?.juste, v?.haut].map(lirePrix);
+  if (j === null) return null;
+  const [bas, juste, haut] = [b ?? j / 2, j, t ?? j * 1.5].sort((x, y) => x - y);
   return { bas, juste, haut };
 }
 
@@ -198,9 +202,11 @@ const SYMBOLES = { "€": "EUR", "$": "USD", "£": "GBP" };
 export function lireMarche(brut, sources) {
   if (!Array.isArray(brut?.comparables)) throw new ErreurLecture("La réponse ne contient pas de prix relevés.");
   const vues = Array.isArray(sources) ? new Set(sources.map((s) => cleUrl(s?.url ?? s)).filter(Boolean)) : null;
+  // Aucune page consultée : ces prix sortent de la mémoire de Claude, pas du marché. (Une réponse coupée perd parfois sa liste de pages.)
+  const deMemoire = vues?.size === 0 && !brut.coupee;
   const dejaVus = new Set();
   const comparables = [];
-  for (const c of brut.comparables.slice(0, 40)) {
+  for (const c of deMemoire ? [] : brut.comparables.slice(0, 40)) {
     const affiche = lirePrix(c?.prix);
     const code = lireTexte(c?.devise, 12).toUpperCase() || "EUR";
     const devise = SYMBOLES[code] ?? code;
@@ -208,7 +214,7 @@ export function lireMarche(brut, sources) {
     const prix = Math.round(affiche * TAUX[devise] * 100) / 100;
     const url = lireUrl(c.url);
     const cle = cleUrl(c.url);
-    const identite = `${cle ?? lireTexte(c.titre, 120).toLowerCase()}|${prix}`;
+    const identite = [cle, prix, lireTexte(c.titre, 120).toLowerCase(), c.date].join("|"); // une page de résultats montre plusieurs ventes au même prix
     if (dejaVus.has(identite)) continue;
     dejaVus.add(identite);
     comparables.push({

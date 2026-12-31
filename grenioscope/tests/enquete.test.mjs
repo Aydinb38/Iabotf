@@ -44,7 +44,7 @@ test("une photo suit tout le chemin : reconnaissance, recherche, contrôles, pri
   assert.equal(e.bilan.prix.origine, "marche");
   assert.equal(e.comparables.length, 5);
   assert.deepEqual(e.infos, { demande: "forte", precision: "Diamètre 24", remarque: null });
-  assert.deepEqual(e.journal, [{ tour: 1, strategie: "exacte", enCours: false, nouveaux: 5, ecartes: 0, illisible: false }]);
+  assert.deepEqual(e.journal, [{ tour: 1, strategie: "exacte", enCours: false, nouveaux: 5, ecartes: 0, illisible: false, confirme: false }]);
   assert.deepEqual(claude.appels[0].images, ["photo-1"]);
   assert.match(claude.appels[0].consigne, /^Cocotte en fonte émaillée$/m);
   assert.equal(claude.appels[1].web, true);
@@ -147,14 +147,76 @@ test("une erreur pendant la recherche garde le premier prix", async () => {
   assert.equal(claude.appels[2].neuf, true);
 });
 
-test("table : plusieurs objets chiffrés, du plus cher au moins cher, sans recherche web", async () => {
+test("relancer une recherche qui échoue ou qu'on arrête ne perd pas les prix déjà trouvés", async () => {
+  for (const [suite, arret] of [[{ code: "rate_limited" }, "controles_ok"], [ventes([]), "controles_ok"], ["stop", "controles_ok"]]) {
+    const claude = fauxClaude(reconnu(objetBrut()), ventes([55, 58, 60, 62, 65]), ...(suite === "stop" ? [jamais] : [suite, ventes([]), ventes([])]));
+    const { e } = enquete({ photos: [photo()] }, claude);
+    await e.demarrer();
+    const avant = structuredClone({ prix: e.bilan.prix, comparables: e.comparables, infos: e.infos, journal: e.journal });
+    const travail = e.chercher();
+    if (suite === "stop") { await new Promise((ok) => setImmediate(ok)); e.arreter(); }
+    await travail;
+    assert.deepEqual({ prix: e.bilan.prix, comparables: e.comparables, infos: e.infos, journal: e.journal }, avant);
+    assert.deepEqual([e.etape, e.arret], ["fini", arret]);
+    assert.equal(e.erreur?.code ?? null, suite.code ?? null, "l'échec se dit quand même");
+  }
+});
+
+test("pendant une relance, les prix déjà trouvés restent à l'écran et sauvés, avec leur journal", async () => {
+  let lacher;
+  const claude = fauxClaude(reconnu(objetBrut()), ventes([55, 58, 60, 62, 65]), ventes([]), () => new Promise((ok) => { lacher = () => ok(ventes([70, 71, 72])); }));
+  const { e } = enquete({ photos: [photo()] }, claude);
+  await e.demarrer();
+  const avant = structuredClone({ prix: e.bilan.prix, comparables: e.comparables, copie: e.instantane() });
+  const travail = e.chercher();
+  while (!lacher) await new Promise((ok) => setImmediate(ok));
+  assert.deepEqual([e.etape, e.journal.map((t) => t.enCours)], ["recherche", [false, true]], "l'avancement est celui de la nouvelle recherche");
+  assert.deepEqual({ prix: e.bilan.prix, comparables: e.comparables, copie: e.instantane() }, { ...avant, copie: { ...avant.copie, arret: "coupee" } });
+  lacher();
+  await travail;
+  assert.deepEqual([e.comparables.map((c) => c.prix), e.journal.length], [[70, 71, 72], 2]);
+});
+
+test("une panne imprévue pendant la recherche ne bloque pas l'écran", async () => {
+  let panne = true;
+  const { e } = enquete({ objet: objetDepuisFiche(fiche) }, fauxClaude(ventes([60, 61, 62])), { surChangement: () => { if (panne && e.journal.length) { panne = false; throw new TypeError("imprévu"); } } });
+  await e.chercher();
+  assert.deepEqual([e.etape, e.arret, e.erreur.message, e.bilan.prix.juste], ["fini", "erreur", "imprévu", 55]);
+});
+
+test("une recherche relancée qui aboutit remplace les anciens prix, même par moins de prix", async () => {
+  const { e } = enquete({ photos: [photo()] }, fauxClaude(reconnu(objetBrut()), ventes([55, 58, 60, 62, 65]), ventes([70, 71, 72])));
+  await e.demarrer();
+  await e.chercher();
+  assert.deepEqual(e.comparables.map((c) => c.prix), [70, 71, 72]);
+});
+
+test("un objet interdit à la vente ne lance aucune recherche de prix", async () => {
+  const interdite = creerIndex([{ ...fiche, alerte: { niveau: "interdit", texte: "Ivoire" } }]);
+  for (const [objet, plus] of [[objetBrut({ alerte: { niveau: "interdit", texte: "Contrefaçon évidente." } }), {}], [objetBrut(), { index: interdite }]]) {
+    const claude = fauxClaude(reconnu(objet));
+    const { e } = enquete({ photos: [photo()] }, claude, plus);
+    await e.demarrer();
+    assert.equal(claude.appels.length, 1);
+    assert.deepEqual([e.etape, e.peutChercher], ["fini", false]);
+  }
+});
+
+test("table : une réponse coupée garde les objets complets, et le dit", async () => {
+  const entier = JSON.stringify({ objets: [objetBrut(), objetBrut({ nom: "Verres" }), objetBrut({ nom: "Lampe" })] });
+  const { e } = enquete({ photos: [photo()], mode: "table" }, fauxClaude({ texte: entier.slice(0, -40) }));
+  await e.demarrer();
+  assert.deepEqual([e.etape, e.objets.length, e.incomplet], ["table", 2, true]);
+  assert.equal(Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), { index, reglages }).incomplet, true);
+});
+
+test("table : plusieurs objets chiffrés, sans recherche web", async () => {
   const claude = fauxClaude(reconnu(objetBrut({ nom: "Verres", fiche: null, estimation: { bas: 2, juste: 4, haut: 6 } }), objetBrut(), objetBrut({ nom: "Mystère", fiche: null, estimation: null })));
   const { e } = enquete({ photos: [photo()], mode: "table" }, claude);
   await e.demarrer();
   assert.equal(e.etape, "table");
-  assert.deepEqual(e.objets.map((o) => o.objet.nom), ["Cocotte Le Creuset 24 cm", "Verres", "Mystère"]);
-  assert.equal(e.objets[0].bilan.prix.juste, 60);
-  assert.equal(e.objets[2].bilan.prix, null);
+  assert.deepEqual(e.objets.map((o) => [o.objet.nom, o.bilan.prix?.juste]), [["Verres", 4], ["Cocotte Le Creuset 24 cm", 60], ["Mystère", undefined]]);
+  assert.equal(e.incomplet, false);
   assert.equal(claude.appels.length, 1);
 });
 
@@ -199,6 +261,15 @@ test("arrêter pendant la reconnaissance, puis pendant la recherche", async () =
   assert.ok(deux.journal.every((t) => !t.enCours));
 });
 
+test("arrêter avant même que Claude soit joint", () => {
+  const { e } = enquete({ photos: [photo()] }, fauxClaude());
+  e.arreter();
+  assert.equal(e.etape, "arretee");
+  const dejaVu = enquete({ photos: [photo()], objet: enqueteObjet() }, fauxClaude()).e;
+  dejaVu.arreter();
+  assert.equal(dejaVu.etape, "fini", "un objet venu de la table garde son premier prix");
+});
+
 test("changer l'état corrige aussi la première estimation, sans rappeler Claude", async () => {
   const claude = fauxClaude(reconnu(objetBrut({ fiche: null, confiance: 95, estimation: { bas: 40, juste: 60, haut: 100 } })));
   const { e } = enquete({ photos: [photo()] }, claude, { web: false });
@@ -221,6 +292,59 @@ test("une photo de plus relance la reconnaissance et oublie les anciens prix", a
   assert.equal(e.objet.nom, "Cocotte Staub 24 cm");
   assert.deepEqual(e.comparables.map((c) => c.prix), [90, 92, 95, 99]);
   assert.equal(e.journal.length, 1);
+});
+
+test("l'état choisi à la main reste après une photo de plus, et après un rechargement", async () => {
+  const claude = fauxClaude(reconnu(objetBrut({ etat: "bon" })), reconnu(objetBrut({ etat: "tres_bon", estimation: { bas: 44, juste: 66, haut: 110 } })), reconnu(objetBrut({ etat: "bon" })));
+  const { e } = enquete({ photos: [photo("a")] }, claude, { web: false });
+  await e.demarrer();
+  e.changerEtat("abime");
+  const { juste } = e.bilan.prix;
+  await e.completer({ photo: photo("b") });
+  assert.equal(e.objet.etat, "abime", "celui qui tient l'objet en main sait mieux");
+  assert.equal(e.bilan.prix.juste, juste, "66 € en très bon état, 60 € en bon état : le même prix une fois abîmé");
+  const r = Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), { demander: claude.demander, web: false, index, reglages, surChangement() {} });
+  await r.completer({ photo: photo("c") });
+  assert.equal(r.objet.etat, "abime");
+});
+
+test("une nouvelle photo relit l'étiquette, sans toucher au prix que tu as écrit", async () => {
+  const suite = async (avant, apres, ecrit) => {
+    const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut({ prix_affiche: avant })), reconnu(objetBrut({ prix_affiche: apres }))), { web: false });
+    await e.demarrer();
+    if (ecrit !== undefined) e.prixDemande = ecrit;
+    await e.completer({ photo: photo("b") });
+    return e.prixDemande;
+  };
+  assert.equal(await suite(1, 12), 12, "1 € pièce, douze pièces : la seconde photo corrige");
+  assert.equal(await suite(null, 12), 12);
+  assert.equal(await suite(5, null), 5, "la seconde photo ne montre plus l'étiquette");
+  assert.equal(await suite(5, 12, 8), 8);
+});
+
+test("une précision qui ne change pas l'objet garde les prix trouvés, même si le réseau coupe ensuite", async () => {
+  const suite = async (second, ...puis) => {
+    const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut()), ventes([80, 82, 84]), reconnu(objetBrut(second)), ...puis));
+    await e.demarrer();
+    await e.completer({ description: "avec son couvercle" });
+    return [e.etape, e.objet.nom, e.comparables.map((c) => c.prix), e.arret];
+  };
+  const coupe = { code: "upstream_error" };
+  assert.deepEqual(await suite({}, coupe), ["fini", "Cocotte Le Creuset 24 cm", [80, 82, 84], "controles_ok"]);
+  assert.deepEqual(await suite({ nom: "Cocotte ronde Le Creuset 24" }, coupe), ["fini", "Cocotte ronde Le Creuset 24", [80, 82, 84], "controles_ok"], "un mot du nom change, pas la marque ni le modèle");
+  assert.deepEqual(await suite({ quantite: 2 }, coupe), ["fini", "Cocotte Le Creuset 24 cm", [], "erreur"], "les prix trouvés valaient pour une seule");
+  assert.deepEqual(await suite({ nom: "Cocotte Staub", marque: "Staub" }, coupe), ["fini", "Cocotte Staub", [], "erreur"]);
+  assert.deepEqual((await suite({}, ventes([90, 91, 92])))[2], [90, 91, 92], "sinon la nouvelle recherche l'emporte");
+});
+
+test("une photo ajoutée en pleine recherche, puis refusée : aucun tour ne reste « en cours »", async () => {
+  const claude = fauxClaude(reconnu(objetBrut()), ventes([200, 210, 220]), jamais, { code: "upstream_error" });
+  const { e } = enquete({ photos: [photo("a")] }, claude);
+  const travail = e.demarrer();
+  while (e.journal.length < 2) await new Promise((ok) => setImmediate(ok));
+  await e.completer({ photo: photo("b") });
+  await travail;
+  assert.deepEqual([e.etape, e.journal.map((t) => [t.tour, t.enCours]), e.comparables.length], ["fini", [[1, false]], 3]);
 });
 
 test("trois photos au plus : la première et les deux dernières", async () => {
@@ -282,7 +406,7 @@ test("relancer pendant une recherche : même règle", async () => {
 });
 
 test("l'objet a changé et ne mérite plus de recherche : les prix de l'ancien disparaissent quand même", async () => {
-  const claude = fauxClaude(reconnu(objetBrut()), ventes([60, 61, 62]), reconnu(objetBrut({ nom: "Vieille casserole", fiche: null, estimation: { bas: 1, juste: 2, haut: 4 } })));
+  const claude = fauxClaude(reconnu(objetBrut()), ventes([60, 61, 62]), reconnu(objetBrut({ nom: "Vieille casserole", marque: "", modele: "", fiche: null, estimation: { bas: 1, juste: 2, haut: 4 } })));
   const { e } = enquete({ photos: [photo("a")] }, claude);
   await e.demarrer();
   await e.completer({ photo: photo("b") });
@@ -322,6 +446,16 @@ test("depuis une fiche, la recherche du moment part d'un clic", async () => {
   assert.equal(e.bilan.prix.origine, "marche");
 });
 
+test("une ligne « lot de 20 » ouverte depuis la cote cherche le prix de vingt pièces, pas d'une seule", async () => {
+  const lot = { ...fiche, id: "lot", nom: "Lot de 20 petites voitures", pieces: 20 };
+  const claude = fauxClaude(ventes([54, 55, 56]));
+  const { e } = enquete({ objet: objetDepuisFiche(lot) }, claude, { index: creerIndex([lot]) });
+  assert.equal(e.bilan.prix.juste, 55, "la ligne donne déjà le prix des vingt");
+  await e.chercher();
+  assert.match(claude.appels[0].consigne, /ramène chaque prix à 20 pièces/);
+  for (const pieces of [undefined, 0, 1]) assert.equal(objetDepuisFiche({ ...fiche, pieces }).quantite, 1);
+});
+
 test("sauver puis restaurer une analyse rend le même prix, sans les photos", async () => {
   const claude = fauxClaude(reconnu(objetBrut()), ventes([55, 58, 60, 62, 65]));
   const { e } = enquete({ photos: [photo()], prixDemande: 12, miniature: "data:image/jpeg;base64,AA" }, claude);
@@ -335,6 +469,20 @@ test("sauver puis restaurer une analyse rend le même prix, sans les photos", as
   assert.deepEqual(r.bilan.prix.juste, e.bilan.prix.juste);
   assert.equal(r.bilan.confiance, e.bilan.confiance);
   assert.equal(r.miniature, e.miniature);
+});
+
+test("sauvée en pleine recherche, puis page fermée : l'analyse dit qu'elle a été coupée, et sait qu'elle est au carnet", async () => {
+  let copie;
+  const claude = fauxClaude(reconnu(objetBrut()), ventes([55, 58, 60, 62, 65]), ventes([55]));
+  const { e } = enquete({ photos: [photo()] }, claude, { surChangement: (x) => { if (x.etape === "recherche") { x.range = { nomLu: "Cocotte" }; copie = JSON.parse(JSON.stringify(x.instantane())); } } });
+  await e.demarrer();
+  const contexte = { demander: claude.demander, web: true, index, reglages, surChangement() {} };
+  const r = Enquete.restaurer(copie, contexte);
+  assert.deepEqual([r.etape, r.arret, r.range], ["fini", "coupee", { nomLu: "Cocotte" }]);
+  assert.equal(Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), contexte).arret, "controles_ok");
+  e.chercher();
+  assert.equal(e.instantane().arret, "coupee");
+  assert.equal(e.instantane().comparables.length, 5, "les prix d'avant la relance sont dans la copie");
 });
 
 test("restaurer garde les prix mis de côté et le pays des ventes", async () => {
@@ -358,7 +506,7 @@ test("une table retrouvée garde ses objets, leurs prix et le lien vers ceux dé
   copie.objets.push({ objet: { nom: "Abîmé" } }, null);
   const r = Enquete.restaurer(copie, { demander: null, web: false, index, reglages, surChangement() {} });
   assert.equal(r.etape, "table");
-  assert.deepEqual(r.objets.map((o) => [o.objet.nom, o.bilan.prix.juste, o.enquete]), [["Cocotte Le Creuset 24 cm", 60, "zoom-1"], ["Verres", 4, undefined]]);
+  assert.deepEqual(r.objets.map((o) => [o.objet.nom, o.bilan.prix.juste, o.enquete]), [["Verres", 4, "zoom-1"], ["Cocotte Le Creuset 24 cm", 60, undefined]]);
   assert.equal(r.miniature, e.miniature);
   assert.equal(Enquete.restaurer({ ...copie, objets: [null] }, { index }), null);
 });
@@ -389,4 +537,28 @@ test("annonce : rédigée, puis erreur affichée sans perdre le reste", async ()
   assert.equal(e.annonce.erreur.code, "refused");
   assert.equal(e.annonce.texte.titre, "Cocotte Le Creuset 24 cm", "l'ancienne annonce reste");
   assert.equal(e.etape, "fini");
+});
+
+test("annonce : écrite au prix conseillé à l'écran, un peu au-dessus du prix juste", async () => {
+  const claude = fauxClaude(reconnu(objetBrut()), { texte: "illisible" }, { texte: "illisible" });
+  const { e } = enquete({ photos: [photo()] }, claude, { web: false });
+  assert.equal(e.prixAnnonce, null);
+  await e.demarrer();
+  assert.deepEqual([e.bilan.prix.juste, e.prixAnnonce], [60, 65]);
+  await e.ecrireAnnonce({ canal: "Vinted" });
+  await e.ecrireAnnonce({ canal: "Vinted" });
+  assert.match(claude.appels[1].consigne, /au prix de 65 €/);
+  assert.deepEqual([claude.appels[1].neuf, claude.appels[2].neuf], [false, true], "après une réponse illisible, on ne relit pas la même en mémoire");
+});
+
+test("annonce : une réponse en retard sur un objet remplacé ne s'affiche pas", async () => {
+  let lacher;
+  const claude = fauxClaude(reconnu(objetBrut()), () => new Promise((ok) => { lacher = () => ok({ texte: '{"titre":"Ancien","description":"x","mots_cles":[]}' }); }), reconnu(objetBrut({ nom: "Cocotte Staub", marque: "Staub" })));
+  const { e } = enquete({ photos: [photo()] }, claude, { web: false });
+  await e.demarrer();
+  const annonce = e.ecrireAnnonce({ canal: "Vinted" });
+  await e.completer({ photo: photo("b") });
+  lacher();
+  await annonce;
+  assert.equal(e.annonce, null);
 });

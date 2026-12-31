@@ -1,6 +1,5 @@
 import { h, icone } from "./dom.js";
 import { creerApp } from "./app.js";
-import { objetDepuisFiche } from "./coeur/enquete.js";
 import { vueAccueil } from "./vues/accueil.js";
 import { vueResultat } from "./vues/resultat.js";
 import { vueTable } from "./vues/table.js";
@@ -34,7 +33,7 @@ function demarrer(memo) {
     }
     if (nom.startsWith("fiche-")) {
       const fiche = app.index.parId.get(nom.slice(6));
-      if (fiche) return [nom, "cotes", () => vueResultat(app.depuisFiche(fiche, objetDepuisFiche), app)];
+      if (fiche) return [nom, "cotes", () => vueResultat(app.depuisFiche(fiche), app)];
       if (app.donnees === "chargement") return ["attente", "cotes", () => ({ el: h("p", { class: "attente" }, "J'ouvre la cote…") })];
     }
     if (nom === "cotes") return ["cotes", "cotes", () => vueCotes(app)];
@@ -66,6 +65,11 @@ function demarrer(memo) {
     }
   }
 
+  // Suivre un lien vers une fiche ouvre un autre exemplaire ; « précédent » retrouve celui qu'on a laissé.
+  document.addEventListener("click", (e) => {
+    const lien = e.target.closest?.("a")?.getAttribute("href");
+    if (lien?.startsWith("#fiche-")) app.nouvelExemplaire(lien.slice(7));
+  });
   addEventListener("hashchange", () => afficher(true));
   afficher(false);
   window.claude?.hot?.snapshot?.(() => app.memo());

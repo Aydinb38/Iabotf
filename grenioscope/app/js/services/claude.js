@@ -38,7 +38,7 @@ export const estDefinitif = (erreur) => DEFINITIFS.has(erreur?.code);
 export async function ouvrirClaude() {
   if (window.claude?.use) return depuisLaPage();
   try {
-    const r = await fetch("api/etat", { signal: AbortSignal.timeout(8000) });
+    const r = await fetch("api/etat", { signal: AbortSignal.timeout(25_000) }); // un réseau de champ de foire peut être très lent
     if (r.ok) return depuisLeServeur(await r.json());
   } catch { /* pas de serveur : version consultation */ }
   return ABSENT;

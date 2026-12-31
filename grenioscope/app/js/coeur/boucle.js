@@ -1,6 +1,6 @@
 // La boucle d'analyse : chercher, calculer, contrôler, ajuster, recommencer si c'est utile.
 // Elle s'arrête quand les contrôles passent, au bout de 3 tours, ou dès qu'un tour n'apporte plus rien.
-import { calculerPrix } from "./prix.js";
+import { calculerPrix, valeurDe } from "./prix.js";
 import { controler, calculerConfiance } from "./controles.js";
 import { consigneMarche } from "./consignes.js";
 import { extraireJson, lireMarche, cleUrl } from "./lecture.js";
@@ -11,12 +11,21 @@ const REMEDES = [["preuves", "elargir"], ["ventes", "ventes"], ["accord", "preci
 const identite = (c) => `${cleUrl(c.url) ?? c.titre.toLowerCase()}|${c.prix}`;
 
 /** Un deuxième avis a cherché à contredire les prix et en a trouvé d'autres semblables. */
-export const estConfirme = (tours) => tours.some((t) => t.strategie === "contredire" && t.nouveaux >= 2);
+export const estConfirme = (tours) => tours.some((t) => t.confirme);
+
+/** Au moins deux nouveaux prix du même ordre que ceux qu'on voulait contredire, et la majorité avec eux. */
+function confirment(nouveaux, mediane, objet, rabaisAnnonce) {
+  const utiles = nouveaux.filter((c) => c.statut !== "neuf").map((c) => valeurDe(c, { etat: objet.etat, rabaisAnnonce }));
+  const proches = utiles.filter((v) => Math.max(v / mediane, mediane / v) <= 1.6).length;
+  return proches >= 2 && proches > utiles.length / 2;
+}
 
 /** Chercher coûte du temps : inutile pour un objet à quelques euros, ou trop mal reconnu pour savoir quoi chercher. */
+export const estPetitPrix = (prix) => prix?.haut < 12;
+
 export function vautLaRecherche(objet, prix) {
   if (objet.confiance < 40) return false;
-  if (!prix || prix.haut >= 12) return true;
+  if (!estPetitPrix(prix)) return true;
   return objet.confiance < (objet.ancien ? 85 : 70);
 }
 
@@ -61,13 +70,17 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
     // Recherche en panne : recommencer plus large ne servirait à rien.
     if (releve.enPanne) return rendre("erreur", { code: "recherche_en_panne" });
 
-    const connus = new Set(comparables.map(identite));
-    const nouveaux = releve.comparables.filter((c) => !connus.has(identite(c)));
+    const connus = new Set(comparables.filter((c) => c.recoupe !== false).map(identite));
+    const douteux = new Set(comparables.filter((c) => c.recoupe === false).map(identite));
+    const nouveaux = releve.comparables.filter((c) => !connus.has(identite(c)) && !(c.recoupe === false && douteux.has(identite(c))));
+    // Un prix dont la page restait introuvable, redonné avec une page consultée : c'est le même, il prend sa place.
+    const retrouve = (a) => a.recoupe === false && nouveaux.some((c) => c.recoupe !== false && (identite(c) === identite(a) || (c.prix === a.prix && c.statut === a.statut)));
     const aEcarter = new Set(releve.aEcarter.filter((n) => comparables[n - 1] && !comparables[n - 1].ecarte));
-    comparables = [...comparables.map((c, i) => (aEcarter.has(i + 1) ? { ...c, ecarte: true } : c)), ...nouveaux];
+    comparables = [...comparables.map((c, i) => (aEcarter.has(i + 1) ? { ...c, ecarte: true } : c)).filter((c) => !retrouve(c)), ...nouveaux];
     requetes = [...new Set([...requetes, ...releve.requetes])];
     for (const cle of Object.keys(infos)) if (releve[cle]) infos = { ...infos, [cle]: releve[cle] };
-    const apport = { tour, strategie, nouveaux: nouveaux.length, ecartes: aEcarter.size, illisible };
+    const confirme = strategie === "contredire" && confirment(nouveaux, bilan.prix.mediane, objet, rabaisAnnonce);
+    const apport = { tour, strategie, nouveaux: nouveaux.length, ecartes: aEcarter.size, illisible, confirme };
     tours.push(apport);
     bilan = evaluer();
     surEvenement({ type: "bilan", ...apport, comparables, ...bilan, ...infos });

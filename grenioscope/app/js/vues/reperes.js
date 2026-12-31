@@ -3,18 +3,25 @@ import { euros, h, liensSources, lireMontant, saisieEuros } from "../dom.js";
 import { zone } from "./composants.js";
 
 const SUPPORTS = {
-  compte: "Ton carnet et tes photos sont rangés dans ton espace privé Claude. Tu les retrouves sur tous tes appareils.",
-  appareil: "Ton carnet est gardé dans ce navigateur, pour l'adresse de cette page. Si tu ouvres l'appli à une autre adresse ou ailleurs, il paraîtra vide. Pense à l'exporter de temps en temps.",
+  compte: "Ton carnet est rangé dans ton espace privé Claude. Tu le retrouves sur tous tes appareils.",
+  appareil: "Ton carnet est gardé dans ce navigateur, pour cette adresse seulement : si elle change, il paraît vide. Pense à l'exporter de temps en temps.",
   memoire: "Ton carnet ne peut pas être gardé ici : il disparaîtra à la fermeture. Exporte-le avant de partir.",
 };
 
 const pourcent = (n) => `${n.toLocaleString("fr-FR")} %`;
 
 export function vueReperes(app) {
-  const { reglages } = app;
-  const benefice = h("input", { id: "benefice", inputmode: "decimal", autocomplete: "off", value: saisieEuros(reglages.beneficeMin), onchange: (e) => { const v = lireMontant(e.target.value); if (v === undefined) e.target.value = saisieEuros(app.reglages.beneficeMin); else app.regler({ beneficeMin: v }); } });
-  const coef = h("select", { id: "coef", onchange: (e) => app.regler({ coef: Number(e.target.value) }) }, [[1.5, "une fois et demie"], [2, "deux fois"], [3, "trois fois"], [4, "quatre fois"]].map(([v, t]) => h("option", { value: v, selected: v === reglages.coef }, t)));
-  const auto = h("input", { id: "auto", type: "checkbox", checked: reglages.rechercheAuto, onchange: (e) => app.regler({ rechercheAuto: e.target.checked }) });
+  const benefice = h("input", { id: "benefice", inputmode: "decimal", autocomplete: "off", onchange: (e) => { const v = lireMontant(e.target.value); if (v === undefined) e.target.value = saisieEuros(app.reglages.beneficeMin); else app.regler({ beneficeMin: v }); } });
+  const coef = h("select", { id: "coef", onchange: (e) => app.regler({ coef: Number(e.target.value) }) }, [[1.5, "une fois et demie"], [2, "deux fois"], [3, "trois fois"], [4, "quatre fois"]].map(([v, t]) => h("option", { value: v }, `${t} le prix payé`)));
+  const auto = h("input", { id: "auto", type: "checkbox", onchange: (e) => app.regler({ rechercheAuto: e.target.checked }) });
+
+  /** Les réglages du compte peuvent arriver après l'écran : on les recopie, sauf dans le champ où l'on écrit. */
+  function relire() {
+    const { coef: fois, beneficeMin, rechercheAuto } = app.reglages;
+    if (document.activeElement !== benefice) benefice.value = saisieEuros(beneficeMin);
+    if (document.activeElement !== coef) coef.value = String(fois);
+    auto.checked = rechercheAuto;
+  }
 
   const frais = zone(h("section", { class: "carte" }), () => (app.plateformes.length ? app.plateformes : null), (sites) => [
     h("h2", null, "Ce que prennent les sites"),
@@ -52,5 +59,5 @@ export function vueReperes(app) {
         rangement.el),
       h("div", { class: "droite" }, frais.el, loi.el)));
 
-  return { el, maj() { frais.maj(); loi.maj(); rangement.maj(); } };
+  return { el, maj() { relire(); frais.maj(); loi.maj(); rangement.maj(); } };
 }

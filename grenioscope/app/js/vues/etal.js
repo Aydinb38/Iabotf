@@ -1,4 +1,5 @@
 // L'étal de l'accueil : de vrais objets de la cote, avec leur vrai prix. Toucher un objet ouvre sa fiche.
+import { arrondir } from "../coeur/prix.js";
 import { euros, s } from "../dom.js";
 
 // Lumière en haut à gauche : chaque objet a sa couleur, un pan d'ombre à droite et une arête claire à gauche.
@@ -67,11 +68,13 @@ export function etal(app) {
     maj() {
       for (const [id, { texte, etiquette, a, nom }] of etiquettes) {
         const fiche = app.index.parId.get(id);
-        a.toggleAttribute("hidden", app.donnees !== "chargement" && !fiche);
+        a.toggleAttribute("hidden", app.donnees === "pretes" && !fiche);
+        if (app.donnees === "erreur") a.removeAttribute("href"); // sans la cote, l'étal n'est plus qu'un dessin
         if (!fiche || texte.textContent) continue;
-        texte.textContent = euros(fiche.revente[1]);
+        const prix = euros(arrondir(fiche.revente[1]));
+        texte.textContent = prix;
         etiquette.removeAttribute("visibility");
-        a.setAttribute("aria-label", `${nom}, environ ${euros(fiche.revente[1])}`);
+        a.setAttribute("aria-label", `${nom}, environ ${prix}`);
       }
     },
   };

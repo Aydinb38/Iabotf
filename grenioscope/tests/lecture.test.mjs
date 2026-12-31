@@ -10,6 +10,13 @@ test("extraireJson lit du JSON nu, entre balises de code ou entouré de phrases"
   assert.throws(() => extraireJson('{"a":1,'), { code: "json_invalide" });
 });
 
+test("une réponse coupée en route garde les éléments déjà complets", () => {
+  assert.deepEqual(extraireJson('{"objets":[{"nom":"Vase"},{"nom":"Lampe","estimation":{"juste":3}},{"nom":"Coc', "objets"), { objets: [{ nom: "Vase" }, { nom: "Lampe", estimation: { juste: 3 } }], coupee: true });
+  assert.deepEqual(extraireJson('```json\n{"comparables": [{"prix":12},{"prix":1', "comparables"), { comparables: [{ prix: 12 }], coupee: true });
+  assert.equal(extraireJson('{"objets":[]}', "objets").coupee, undefined);
+  assert.throws(() => extraireJson('{"objets":[{"nom":"Coc', "objets"), { code: "json_invalide" });
+});
+
 const brut = {
   objets: [{
     nom: " Cocotte Le Creuset 24 ", categorie: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 88, envoi: "lourd",
@@ -82,6 +89,13 @@ test("une estimation absente ou nulle ne devient pas un prix", () => {
   assert.equal(lireObjets({ objets: [{ nom: "Vase", estimation: { bas: 0, juste: 0, haut: 0 } }] }, contexte)[0].estimation, null);
 });
 
+test("un « bas » à zéro ou un nombre oublié ne fait pas perdre le prix juste", () => {
+  const lire = (estimation) => lireObjets({ objets: [{ nom: "Carte postale", estimation }] }, contexte)[0].estimation;
+  assert.deepEqual(lire({ bas: 0, juste: 1, haut: 3 }), { bas: 0.5, juste: 1, haut: 3 });
+  assert.deepEqual(lire({ juste: 40 }), { bas: 20, juste: 40, haut: 60 });
+  assert.equal(lire({ bas: 10, haut: 20 }), null);
+});
+
 test("lireMarche ne garde que des prix exploitables", () => {
   const m = lireMarche({
     comparables: [
@@ -122,6 +136,7 @@ test("lireMarche recoupe chaque prix avec les pages vraiment consultées", () =>
 test("lirePrix comprend les écritures françaises et anglaises", () => {
   const attendus = { "45,50 €": 45.5, "12.50": 12.5, "1 250 €": 1250, "1.250 €": 1250, "1,250.00": 1250, "1 250,50 €": 1250.5, "≈ 30": 30, "0": null, "gratuit": null, "": null };
   for (const [texte, prix] of Object.entries(attendus)) assert.equal(lirePrix(texte), prix, texte);
+  for (const [texte, prix] of Object.entries({ "2€50": 2.5, "env. 45 €": 45, "120.00 USD": 120, "12-15 €": null, "entre 40 et 60 €": null, "3 pour 10€": null, "10 € (au lieu de 15 €)": null, "40 60": null, "-3 €": null })) assert.equal(lirePrix(texte), prix, texte);
   assert.equal(lirePrix(19.9), 19.9);
   assert.equal(lirePrix(NaN), null);
 });
@@ -161,6 +176,13 @@ test("lireMarche lit les recherches faites et les prix à écarter", () => {
 test("lireMarche élimine les doublons", () => {
   const c = { titre: "a", prix: 60, statut: "vendu", url: "https://www.ebay.fr/itm/1" };
   assert.equal(lireMarche({ comparables: [c, { ...c }, { ...c, url: "https://www.ebay.fr/itm/1?x=2" }] }).comparables.length, 1);
+  assert.equal(lireMarche({ comparables: [c, { ...c, titre: "b" }, { ...c, date: "2026-10" }] }).comparables.length, 3, "trois ventes au même prix sur une même page de résultats");
+});
+
+test("lireMarche ne croit pas des prix donnés sans avoir consulté une seule page", () => {
+  const donnees = { comparables: [{ titre: "a", prix: 185, statut: "vendu", url: "https://www.ebay.fr/itm/1" }], recherche: "faite" };
+  assert.deepEqual(lireMarche(donnees, []).comparables, []);
+  assert.equal(lireMarche(donnees, [{ url: "https://autre.fr/2" }]).comparables[0].recoupe, false);
 });
 
 test("codeValide vérifie la clé des codes-barres et ISBN", () => {

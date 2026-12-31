@@ -58,13 +58,9 @@ export async function preparerPhoto(fichier, cadre) {
   return { original: fichier, blob, largeur, hauteur, url: URL.createObjectURL(blob) };
 }
 
-export async function vignette(blob) {
-  return (await reduire(blob, { pixels: 200_000, qualite: 0.8 })).blob;
-}
-
-/** Toute petite image, assez légère pour la liste « vus récemment ». */
+/** Toute petite image en texte, assez légère (6 Ko) pour voyager avec l'objet : liste « vus récemment » et carnet. */
 export async function miniature(blob) {
-  const { blob: b } = await reduire(blob, { pixels: 9_000, qualite: 0.7 });
+  const { blob: b } = await reduire(blob, { pixels: 16_000, qualite: 0.7 });
   return new Promise((ok) => {
     const lecteur = new FileReader();
     lecteur.onload = () => ok(lecteur.result);

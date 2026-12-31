@@ -27,6 +27,7 @@ const POIDS_FICHE = { A: 0.75, B: 0.6, C: 0.4 };
 const POIDS_ESTIMATION = 0.6;
 const PART_FICHE = { A: 0.3, B: 0.2, C: 0.1 };
 const PART_DU_NEUF = 0.65; // au-delà, l'acheteur préfère le neuf
+const NEUF_CREDIBLE = 2.5; // un neuf encore moins cher que l'occasion divisée par 2,5 : une pièce détachée, une copie ou un autre modèle
 const PARTS = [["bas", 0.25], ["juste", 0.5], ["haut", 0.25]];
 
 const estPrix = (v) => typeof v === "number" && Number.isFinite(v) && v > 0;
@@ -62,6 +63,22 @@ function triplet(source) {
   return [bas, juste, haut].every(estPrix) ? { bas, juste, haut } : null;
 }
 
+/** Prix ramené à ce que notre objet, dans son état, rapporterait à un particulier. */
+export function valeurDe({ prix, statut, etat }, { etat: leNotre = "bon", rabaisAnnonce = STATUTS.annonce.facteur } = {}) {
+  const s = STATUTS[statut] ?? STATUTS.annonce;
+  return prix * (s === STATUTS.annonce ? rabaisAnnonce : s.facteur) * (effet(leNotre) / effet(etat));
+}
+
+/** Combien de fois compter le prix de la cote, qui vaut pour « pieces » objets ensemble. */
+function foisLaCote(quantite, pieces, fiche, idee) {
+  if (quantite <= 1 || !pieces) return 1;
+  const enPieces = quantite / pieces;
+  if (enPieces >= 1 || !idee) return enPieces;
+  // « 2 » devant un coffret de 6 : deux couteaux ou deux coffrets ? On garde la lecture la plus proche de l'autre avis.
+  const loin = (fois) => Math.abs(Math.log((fiche.juste * fois) / idee.juste));
+  return loin(quantite) < loin(enPieces) ? quantite : enPieces;
+}
+
 /** Moyenne pondérée de deux fourchettes, sur l'échelle des rapports. */
 function melanger(fourchettes) {
   const total = fourchettes.reduce((s, f) => s + f.poids, 0);
@@ -73,19 +90,20 @@ function melanger(fourchettes) {
  * @param comparables   [{ prix, statut, etat?, ressemblance 0..1, recoupe, pays?, ecarte? }]  ecarte : ce n'est pas notre objet
  * @param etat          état de l'objet analysé
  * @param quantite      nombre de pièces vendues ensemble
- * @param reference     fiche de la cote { revente: [bas, juste, haut], fiab, pieces? }  pieces : combien ce prix en couvre (1 si absent, 0 pour un lot en vrac)
+ * @param reference     fiche de la cote { revente: [bas, juste, haut], fiab, pieces?, auPoids? }  pieces : combien ce prix en couvre (1 si absent, 0 pour un lot en vrac)
  * @param estimation    première idée de l'IA { bas, juste, haut }, déjà ajustée à l'état vu sur la photo et à la quantité
  * @param ancien        objet ancien ou de collection : le prix du neuf ne le concerne pas
  * @param rabaisAnnonce part du prix demandé réellement obtenue
  * @returns null si rien ne permet de donner un prix. desaccord : rapport entre la cote et l'estimation (2 = du simple au double)
+ *          neuf : { prix, plafonne } quand le prix du neuf a compté, ou quand il est trop bas pour être cru ; sinon null
  */
 export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, reference, estimation, ancien = false, rabaisAnnonce = STATUTS.annonce.facteur }) {
-  const fiche = triplet(reference?.revente);
   const idee = triplet(estimation);
+  const fiche = reference?.auPoids && idee ? null : triplet(reference?.revente); // le prix d'un kilo ne dit rien de l'objet entier
   const ancres = [];
   if (fiche) {
     const { pieces = 1 } = reference;
-    const k = effet(etat) * (quantite > 1 && pieces ? quantite / pieces : 1);
+    const k = effet(etat) * foisLaCote(quantite, pieces, fiche, idee);
     ancres.push({ bas: fiche.bas * k, juste: fiche.juste * k, haut: fiche.haut * k, poids: POIDS_FICHE[reference.fiab] });
   }
   if (idee) ancres.push({ ...idee, poids: POIDS_ESTIMATION });
@@ -112,13 +130,13 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
     const ressemblance = Math.min(1, Math.max(0, c.ressemblance ?? 0.6));
     preuves.push({
       ...c,
-      valeur: c.prix * (statut === STATUTS.annonce ? rabaisAnnonce : statut.facteur) * (effet(etat) / effet(c.etat)),
+      valeur: valeurDe(c, { etat, rabaisAnnonce }),
       poids: statut.poids * ressemblance ** 2 * (c.recoupe === false ? 0.5 : 1) * (PAYS_PROCHES.has(c.pays ?? "") ? 1 : POIDS_ETRANGER),
     });
   }
   const utiles = preuves.filter((p) => p.poids > 0.001);
 
-  if (!utiles.length) return avis && finir({ ...sansMarche, ...avis, retenus: [], ecartes: misDeCote, neufs, force: 0, dispersion: null, mediane: null });
+  if (!utiles.length) return avis && finir({ ...sansMarche, ...avis, retenus: [], ecartes: misDeCote, neufs, neuf: null, force: 0, dispersion: null, mediane: null });
 
   // Valeurs aberrantes : trop loin du centre, sur l'échelle des rapports.
   const pointsAncres = ancres.flatMap((a) => PARTS.map(([k, part]) => ({ valeur: a[k], poids: a.poids * part })));
@@ -127,9 +145,12 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
   const ecart = (p) => Math.abs(Math.log(p.valeur / centre));
   const typique = quantile(tous.map((p) => ({ valeur: Math.exp(ecart(p)), poids: p.poids })), 0.5);
   const seuil = Math.min(Math.log(6), Math.max(Math.log(2.5), 3 * 1.4826 * Math.log(typique)));
-  const retenus = utiles.filter((p) => ecart(p) <= seuil);
-  const ecartes = [...misDeCote, ...utiles.filter((p) => ecart(p) > seuil)];
-  const points = [...retenus, ...pointsAncres.filter((p) => ecart(p) <= seuil)];
+  const proche = (p) => ecart(p) <= seuil;
+  // Deux prix très éloignés et rien d'autre : aucun n'est près du centre, donc aucun n'est l'intrus.
+  const garde = tous.some(proche) ? proche : () => true;
+  const retenus = utiles.filter(garde);
+  const ecartes = [...misDeCote, ...utiles.filter((p) => !garde(p))];
+  const points = tous.filter(garde);
 
   const force = retenus.reduce((s, p) => s + p.poids, 0);
   let bas = quantile(points, 0.25);
@@ -143,10 +164,14 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
 
   // Un objet courant encore vendu neuf ne se revend pas au prix du neuf, sauf si de vraies ventes le prouvent.
   const ventesSolides = retenus.filter((p) => p.statut === "vendu" && p.poids >= 0.5).length >= 2;
-  const memesNeufs = neufs.filter((n) => (n.ressemblance ?? 0.6) >= 0.8).map((n) => n.prix);
-  if (!ancien && !ventesSolides && memesNeufs.length) {
-    const plafond = Math.min(...memesNeufs) * PART_DU_NEUF;
-    if (juste > plafond) {
+  const memesNeufs = neufs.filter((n) => (n.ressemblance ?? 0.6) >= 0.8 && n.recoupe !== false).map((n) => n.prix);
+  const prixNeuf = Math.min(...memesNeufs);
+  const plafond = prixNeuf * PART_DU_NEUF;
+  let neuf = null;
+  if (!ancien && !ventesSolides && juste > plafond) {
+    const plafonne = prixNeuf >= juste / NEUF_CREDIBLE;
+    neuf = { prix: prixNeuf, plafonne };
+    if (plafonne) {
       const k = plafond / juste;
       bas *= k; juste *= k; haut *= k;
     }
@@ -154,7 +179,7 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
 
   return finir({
     ...sansMarche, ...(retenus.length ? { origine: "marche" } : null),
-    bas, juste, haut, retenus, ecartes, neufs, force,
+    bas, juste, haut, retenus, ecartes, neufs, neuf, force,
     dispersion: retenus.length > 1 ? quantile(retenus, 0.75) / quantile(retenus, 0.25) : null,
     mediane: retenus.length ? quantile(retenus, 0.5) : null,
   });
