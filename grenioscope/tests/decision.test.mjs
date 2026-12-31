@@ -17,6 +17,7 @@ test("le net vendeur retire commission et emballage", () => {
 });
 
 test("le net vendeur compte la commission minimale et les frais fixes", () => {
+  assert.equal(netVendeur(5000, { frais_pct: 5, frais_max: 100 }, "lettre"), 4900, "une commission plafonnée");
   const site = { frais_pct: 10, frais_min: 3, frais_fixe: 0.5 };
   assert.equal(netVendeur(10, site, "surplace", emballage), 6.5);
   assert.equal(netVendeur(100, site, "surplace", emballage), 89.5);

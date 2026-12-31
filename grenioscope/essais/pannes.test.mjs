@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, appels, bouton, marche, objet, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, appels, bouton, marche, objet, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -81,7 +81,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     assert.equal((await appels(p)).length, 2);
   });
 
-  parcours("photo ou précision ajoutée, puis panne : on le dit tout de suite, et « Réessayer » la renvoie", { web: false, reponses: [reconnu(objet({ confiance: 50 })), { code: "rate_limited" }, { text: '{"objets": []}' }, reconnu(objet({ nom: "Cocotte signée" })), { ...reconnu(objet()), retenue: true }] }, async (p) => {
+  parcours("photo ou précision ajoutée, puis panne : on le dit tout de suite, et « Réessayer » la renvoie", { web: false, reponses: [reconnu(objet({ confiance: 50 })), { code: "rate_limited" }, { text: '{"objets": []}' }, reconnu(objet({ nom: "Cocotte signée" })), { ...reconnu(objet()), retenue: true }, { code: "credit_epuise" }] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".prix.geant").waitFor();
     await p.setInputFiles("#photo-plus", image);
@@ -95,9 +95,14 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await p.fill("#precision", "marquée 24");
     await bouton(p, "Refaire l'analyse");
     await voir(p, "Je regarde de plus près. Le prix peut bouger.");
+    await p.locator(".verdict", { hasText: "Attends, je vérifie ce prix…" }).waitFor();
+    await p.locator(".doute").waitFor({ state: "hidden" }); // une seule chose à la fois
     await bouton(p, "Arrêter");
     await p.locator(".doute").waitFor();
     assert.doesNotMatch(await texte(p, "#message"), /rien tiré/, "arrêtée exprès : rien à redire");
+    await p.setInputFiles("#photo-plus", image);
+    await voir(p, "Ton accès à Claude n'a plus de crédit");
+    assert.equal(await p.locator("#message").getByRole("button").count(), 0, "réessayer n'y changerait rien");
   });
 
   parcours("arrêter pendant la recherche garde le premier prix", { reponses: [reconnu(objet()), { ...ventes, delai: 20000 }, ventes] }, async (p) => {
@@ -106,6 +111,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await bouton(p, "Arrêter");
     await p.getByRole("button", { name: "Relancer la recherche" }).or(p.getByRole("button", { name: "Chercher les prix" })).waitFor();
     assert.match(await texte(p, ".recherche"), /Recherche arrêtée/);
+    assert.match(await texte(p, ".verdict"), /Je n'ai pas fini de vérifier\.$/);
     await p.locator(".prix.geant").waitFor();
   });
 
@@ -127,8 +133,17 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
   });
 
-  parcours("rien pour donner un prix, puis seulement des prix du neuf : on le dit et l'écran tient", { reponses: [reconnu(objet({ fiche: null, estimation: null, ancien: false })), marche([[40, "neuf"], [45, "neuf"]]), marche([]), marche([])] }, async (p) => {
+  parcours("un refus définitif pendant la recherche : le premier prix reste, et on ne propose pas de relancer pour rien", { reponses: [reconnu(objet()), { code: "credit_epuise" }] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
+    await p.locator(".recherche .erreur", { hasText: "Ton accès à Claude n'a plus de crédit" }).waitFor();
+    await p.locator(".prix.geant").waitFor();
+    assert.equal(await p.getByRole("button", { name: /Relancer la recherche|Chercher les prix/ }).count(), 0);
+  });
+
+  parcours("rien pour donner un prix, puis seulement des prix du neuf : on le dit et l'écran tient", { reponses: [reconnu(objet({ fiche: null, estimation: null, ancien: false })), { ...marche([[40, "neuf"], [45, "neuf"]]), retenue: true }, marche([]), marche([])] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "Pas encore de prix : je cherche des ventes à comparer.");
+    await pannes(p, { livrer: true });
     await voir(p, "Pas assez d'indices pour donner un prix");
     await voir(p, /je m'arrête là|Plus rien de nouveau|Plus de piste/);
     assert.match(await texte(p, ".recherche"), /Aucun prix comparable trouvé/);

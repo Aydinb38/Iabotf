@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, bouton, carnet, objet, pannes, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, bouton, carnet, fiche, objet, pannes, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -39,11 +39,43 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     assert.match(await texte(p, ".frais"), /Refuse\s: \S/);
   });
 
+  parcours("sans Claude, objet retiré dans un autre onglet : un prix mis à jour ne le fait pas revenir, le modifier si", null, async (p) => {
+    const [suivi, refus, apres, remis] = await p.evaluate(async () => {
+      const { ouvrirStockage } = await import("./js/services/stockage.js");
+      const [ici, ailleurs] = [await ouvrirStockage(), await ouvrirStockage()];
+      let liste;
+      ici.ecouter((l) => { liste = l; }, () => {});
+      await ici.enregistrer({ id: "a", nom: "Vase", juste: 30 });
+      await ici.suivre("a", { juste: 40 });
+      const suivi = liste;
+      await ailleurs.supprimer("a");
+      const refus = await ici.suivre("a", { juste: 50 }).then(() => "reçu", (e) => e.code);
+      await ailleurs.enregistrer({ id: "b", nom: "Pichet" });
+      await ici.suivre("b", {});
+      const apres = liste;
+      await ici.completer("a", { paye: 5 }, suivi[0]);
+      return [suivi, refus, apres, liste];
+    });
+    assert.deepEqual(suivi, [{ nom: "Vase", juste: 40, id: "a" }]);
+    assert.deepEqual([refus, apres], ["invalid_argument", [{ nom: "Pichet", id: "b" }]]);
+    assert.deepEqual(remis[0], { nom: "Vase", juste: 40, paye: 5, id: "a" });
+  });
+
   parcours("ni Claude, ni place pour écrire : le carnet prévient qu'il disparaîtra", null, async (p) => {
     await p.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: undefined }));
     await p.reload();
     await voir(p, "Ce navigateur refuse de garder ton carnet : il disparaîtra à la fermeture.");
   }, { ancre: "#carnet" });
+
+  parcours("le navigateur ouvre sa base mais refuse d'y écrire : on ne dit pas que l'objet est au carnet", null, async (p) => {
+    await p.addInitScript(() => { IDBDatabase.prototype.transaction = () => { throw new DOMException("non", "UnknownError"); }; });
+    await aller(p, `fiche-${fiche((f) => !f.alerte && f.revente[1] >= 20).id}`);
+    await p.reload();
+    await bouton(p, "Garder");
+    await voir(p, "Pas enregistré. Réessaie.");
+    await p.getByRole("button", { name: "Garder" }).waitFor();
+    assert.equal(await p.getByText("Dans ton carnet").count(), 0);
+  });
 
   parcours("capacité « sample » refusée : même repli", { claude: false }, (p) => voir(p, "L'analyse par photo n'est pas disponible ici"));
 

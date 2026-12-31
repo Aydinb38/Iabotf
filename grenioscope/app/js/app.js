@@ -5,13 +5,15 @@ import { conseiller } from "./coeur/analyse.js";
 import { estDefinitif, expliquer, ouvrirClaude } from "./services/claude.js";
 import { ouvrirStockage } from "./services/stockage.js";
 import { miniature, preparerPhoto } from "./services/photo.js";
-import { aujourdhui, lireMontant, prevenir } from "./dom.js";
+import { aujourdhui, lireMontant, prevenir, saisieEuros } from "./dom.js";
 
 const CLE_VUS = "grenioscope.vus";
 const CLE_BROUILLON = "grenioscope.brouillon";
+const CLE_REGLES = "grenioscope.regles"; // les dernières lues, pour les jours où le compte ne répond pas
 const VUS_MAX = 15;
 const REGLAGES = { coef: 2, beneficeMin: 5, rechercheAuto: true };
 const PATIENCE_COTE = 6000;
+const PLEIN = "Ton carnet est plein. Supprime des objets pour en ajouter.";
 
 // Confort seulement : tant pis si le navigateur refuse de lire ou de garder.
 const lire = (boite, cle) => { try { return JSON.parse(window[boite].getItem(cle)); } catch { return null; } };
@@ -23,6 +25,9 @@ async function lireDonnees(nom) {
   if (!r.ok) throw new Error(`${nom} : ${r.status}`);
   return r.json();
 }
+
+/** Ce que la personne a tapé pour lancer cette analyse. */
+const ecritPour = (e) => ({ description: e.description, prix: saisieEuros(e.prixDemande) });
 
 /** Les valeurs de « apres » qui diffèrent de « avant ». null : valeur retirée. */
 function ecarts(avant, apres) {
@@ -40,11 +45,13 @@ export function creerApp(memo, annoncer) {
     donnees: "chargement", // puis "pretes" ou "erreur"
     claude: null, // null tant qu'on ne sait pas si Claude est joignable
     stockage: null,
-    reglages: { ...REGLAGES },
+    reglages: { ...REGLAGES, ...lire("localStorage", CLE_REGLES) },
+    reglesPerdues: null, // le compte ne les donne pas : on compte avec la « copie » d'ici, ou avec celles de « depart »
     enquetes: new Map(),
+    vusRetrouves: false, // les analyses d'une visite précédente sont rouvertes
     // etat : "chargement", puis "pret" quand la liste est sûre ; sinon "lent", "injoignable" ou "erreur".
-    // attente : notés ici, pas encore dans le compte ; plein : parce que le carnet du compte n'a plus de place
-    carnet: { objets: [], attente: [], plein: false, etat: "chargement" },
+    // attente : notés ici, pas encore dans le compte ; plein : parce que le compte n'a plus de place ; fragile : même le navigateur ne les garde pas
+    carnet: { objets: [], attente: [], plein: false, fragile: false, etat: "chargement" },
     brouillon: { description: "", prix: "", ...lire("sessionStorage", CLE_BROUILLON), ...memo.brouillon },
   };
 
@@ -56,22 +63,40 @@ export function creerApp(memo, annoncer) {
     get reglages() { return app.reglages; },
     get rabaisAnnonce() { return app.methode.rabais_annonce?.valeur; },
     surChangement(e) {
-      if (!e.enCours || e.objet) sauverVus();
+      e.retrouvee = false; // reprise ici : ce qu'elle dit maintenant fait foi
+      if (!e.enCours || e.objet) sauverVus(e);
       suivre(e);
       annoncer();
     },
   };
 
   // --- Les dernières analyses, gardées dans le navigateur
-  let aRestaurer = [].concat(memo.vus ?? [], lire("localStorage", CLE_VUS) ?? []);
+  const gardees = () => [].concat(lire("localStorage", CLE_VUS) ?? []).filter((c) => c?.id);
+  let aRestaurer = [].concat(memo.vus ?? [], gardees());
+  const touchees = new Set(); // changées dans cette page. Les autres, un autre onglet a pu les faire avancer : on n'y touche pas
+  const oubliees = new Set();
   const recentes = () => [...app.enquetes.values()].filter((e) => !e.deLaCote).sort((a, b) => b.creeLe - a.creeLe);
-  // Celles d'une visite précédente comptent aussi, tant que la cote dont leur prix dépend n'est pas là pour les rouvrir.
-  const copies = () => [...recentes().map((e) => e.instantane()).filter(Boolean), ...aRestaurer].slice(0, VUS_MAX);
+  const copies = () => recentes().map((e) => e.instantane()).filter(Boolean);
   let minuteur;
-  const sauver = () => { clearTimeout(minuteur); minuteur = undefined; garder("localStorage", CLE_VUS, copies()); };
-  function sauverVus() { minuteur ??= setTimeout(sauver, 250); }
+  function sauver() {
+    clearTimeout(minuteur);
+    minuteur = undefined;
+    const ici = copies().filter((c) => touchees.has(c.id));
+    const ailleurs = gardees().filter((c) => !oubliees.has(c.id) && !ici.some((i) => i.id === c.id));
+    garder("localStorage", CLE_VUS, [...ici, ...ailleurs].sort((a, b) => b.creeLe - a.creeLe).slice(0, VUS_MAX));
+  }
+  function sauverVus(e) {
+    touchees.add(e.id);
+    minuteur ??= setTimeout(sauver, 250);
+  }
+  /** Ce qu'on a écrit. Une fois l'analyse lancée, on le garde encore jusqu'à ce que l'objet soit reconnu : la page peut se fermer avant. */
+  function saisie() {
+    const [derniere] = recentes();
+    const { description, prix } = app.brouillon;
+    return description || prix || !derniere || derniere.objet || derniere.objets.length ? app.brouillon : ecritPour(derniere);
+  }
   // Un téléphone peut fermer la page dès qu'il ouvre l'appareil photo : on n'attend pas pour garder ce qui est en cours.
-  const partir = () => { garder("sessionStorage", CLE_BROUILLON, app.brouillon); if (minuteur) sauver(); };
+  const partir = () => { garder("sessionStorage", CLE_BROUILLON, saisie()); if (minuteur) sauver(); };
   addEventListener("pagehide", partir);
   document.addEventListener("visibilitychange", () => { if (document.hidden) partir(); });
 
@@ -79,53 +104,68 @@ export function creerApp(memo, annoncer) {
     lireDonnees("plateformes").then((p) => Object.assign(app, { plateformes: p.plateformes, loi: p.loi, methode: p.methode, verifieLe: p.verifie_le })),
     lireDonnees("cote").then((fiches) => { app.index = creerIndex(fiches); }),
   ]).then(() => { app.donnees = "pretes"; }, () => { app.donnees = "erreur"; }).then(() => {
+    for (const e of app.enquetes.values()) e.recalculer();
+    retrouverVus();
+  });
+  pause(PATIENCE_COTE).then(retrouverVus); // sans la cote, leurs prix trouvés sur le web valent encore
+
+  function retrouverVus() {
     for (const copie of aRestaurer) {
       if (app.enquetes.has(copie?.id)) continue;
       const e = Enquete.restaurer(copie, contexte);
-      if (e) app.enquetes.set(e.id, e);
+      if (e) app.enquetes.set(e.id, Object.assign(e, { retrouvee: true }));
     }
     aRestaurer = [];
+    app.vusRetrouves = true;
     toutSuivre();
     annoncer();
-  });
+  }
 
   const claudePret = ouvrirClaude().then((c) => { app.claude = c; annoncer(); });
 
   // --- Le carnet et les réglages
   const ligneDe = (id) => app.carnet.objets.find((o) => o.id === id);
+  let reglesSures = false;
   const stockagePret = ouvrirStockage().then((s) => {
     app.stockage = s;
-    s.ecouter((objets, { provisoire, attente, plein = false }) => {
+    s.ecouter((objets, { provisoire, attente, plein = false, fragile = false }) => {
       const { etat } = app.carnet;
-      app.carnet = { objets, attente, plein, etat: !provisoire ? "pret" : etat === "pret" ? "lent" : etat };
+      app.carnet = { objets, attente, plein, fragile, etat: !provisoire ? "pret" : etat === "pret" ? "lent" : etat };
       toutSuivre();
       annoncer();
     }, (e) => {
       app.carnet = { ...app.carnet, etat: ["lent", "injoignable"].includes(e?.code) ? e.code : "erreur" };
       annoncer();
     });
+    s.ecouterReglages((regles, sures) => {
+      reglesSures ||= sures;
+      if (sures) app.reglesPerdues = null;
+      app.reglages = { ...REGLAGES, ...(sures ? null : lire("localStorage", CLE_REGLES)), ...regles };
+      if (sures) garder("localStorage", CLE_REGLES, app.reglages);
+      toutSuivre();
+      annoncer();
+    }, () => {
+      app.reglesPerdues = lire("localStorage", CLE_REGLES) ? "copie" : "depart";
+      annoncer();
+    });
     return s;
   });
-  const changes = {}; // réglages touchés pendant cette visite : ils l'emportent sur ceux qu'on relit
-  let reglagesSurs = false;
-  const reglagesLus = stockagePret.then((s) => s.lireReglages()).then((gardes) => {
-    Object.assign(app.reglages, gardes, changes);
-    reglagesSurs = true;
-    toutSuivre();
-    annoncer();
-  }).catch(() => {});
 
+  /** Dit où est ce qu'on vient de noter, quand le compte ne l'a pas reçu. */
+  function direSuite({ durable, code }) {
+    if (code === "quota_exceeded") prevenir(PLEIN);
+    else if (!durable) prevenir("Ce navigateur ne garde rien, et ton compte n'a pas reçu ce que tu viens de noter. Ne ferme pas la page et ne la recharge pas, sinon ce sera perdu.", code === "lecture" ? undefined : { texte: "Réessayer", faire: () => app.renvoyer() });
+    else prevenir(code === "lecture" ? "Noté dans ce navigateur." : "Noté sur cet appareil, pas encore dans ton compte.");
+  }
   /** Attend la fin d'une écriture au carnet, et dit ce qui mérite de l'être. Rend false si rien n'est noté, même ici. */
   async function ecrire(ecriture, reussi) {
     try {
-      const { envoye, durable, code } = await ecriture;
-      if (code === "quota_exceeded") prevenir("Ton carnet est plein. Supprime des objets pour en ajouter.");
-      else if (!envoye && durable) prevenir("Noté sur cet appareil, pas encore dans ton compte.");
-      else if (!envoye) prevenir("Ton compte ne répond pas. Réessaie avant de fermer la page, sinon ce sera perdu.", { texte: "Réessayer", faire: () => app.stockage.reessayer() });
+      const suite = await ecriture;
+      if (!suite.envoye) direSuite(suite);
       else if (reussi) prevenir(reussi);
       return true;
     } catch (e) {
-      prevenir({ quota_exceeded: "Ton carnet est plein. Supprime des objets pour en ajouter.", invalid_argument: "Cet objet n'est plus dans ton carnet." }[e?.code] ?? "Pas enregistré. Réessaie.");
+      prevenir(e?.code === "quota_exceeded" ? PLEIN : "Pas enregistré. Réessaie.");
       return false;
     }
   }
@@ -141,18 +181,24 @@ export function creerApp(memo, annoncer) {
     };
   }
 
-  // Ce qu'on a déjà demandé au carnet pour chaque analyse : un refus ne tourne pas en boucle.
-  const demandes = new WeakMap();
-  /** Le carnet suit l'analyse (prix, conseil, nom) tant que l'objet n'est pas revendu. Un nom corrigé à la main reste. */
+  const empreinte = (resume, nom) => JSON.stringify({ ...resume, photo: resume.photo?.length, nom });
+
+  /** Le carnet suit l'analyse (prix, conseil, nom) tant que l'objet n'est pas revendu. Un nom corrigé à la main reste.
+   *  On ne lui donne que ce qui a changé depuis la dernière fois : un vieil onglet ne remet pas son ancien prix. */
   function suivre(e) {
-    const ligne = e.range && !e.enCours && ligneDe(e.range.cle ?? e.id);
-    if (!ligne || ligne.statut === "vendu" || app.donnees !== "pretes" || !reglagesSurs) return;
-    const suite = ecarts(ligne, { ...resumer(e), nom: ligne.nom === e.range.nomLu ? e.objet.nom : ligne.nom });
-    const cle = JSON.stringify(suite);
-    if (cle === "{}" || cle === demandes.get(e)) return;
-    demandes.set(e, cle);
-    if (suite.nom) e.range = { ...e.range, nomLu: suite.nom };
-    app.stockage.completer(ligne.id, suite).catch(() => {});
+    const ligne = e.range && !e.enCours && ligneDe(e.range.cle);
+    if (!ligne) return;
+    if (ligne.statut !== e.range.etape) { e.range = { ...e.range, etape: ligne.statut }; sauverVus(e); }
+    // Refait sans la cote ou sans mes règles, un prix d'une visite précédente vaudrait moins que celui du carnet.
+    if (ligne.statut === "vendu" || (e.retrouvee && (app.donnees !== "pretes" || !reglesSures))) return;
+    const resume = resumer(e);
+    const donne = empreinte(resume, e.objet.nom);
+    if (donne === e.range.donne) return;
+    const nom = ligne.nom === e.range.nomLu ? e.objet.nom : ligne.nom;
+    const suite = ecarts(ligne, { ...resume, nom });
+    e.range = { ...e.range, donne, ...(suite.nom && { nomLu: nom }) };
+    sauverVus(e);
+    if (Object.keys(suite).length) app.stockage.suivre(ligne.id, suite).catch(() => {}); // retiré ailleurs entre-temps : tant pis pour ce prix
   }
   function toutSuivre() { for (const e of app.enquetes.values()) suivre(e); }
 
@@ -172,6 +218,8 @@ export function creerApp(memo, annoncer) {
     await Promise.all([claudePret, Promise.race([donneesPretes, pause(PATIENCE_COTE)])]);
     if (e.etape !== "attente" || !app.enquetes.has(e.id)) return false;
     await e.demarrer();
+    // Rien reconnu dans un texte : on le rend, quel que soit le chemin du retour. Mais pas à qui est déjà passé à autre chose.
+    if (e.etape === "vide" && !e.photos.length && location.hash === `#vu-${e.id}`) app.brouillon = ecritPour(e);
     return true;
   }
 
@@ -202,8 +250,8 @@ export function creerApp(memo, annoncer) {
   return Object.assign(app, {
     recentes,
     ligneDe,
-    memo: () => ({ brouillon: app.brouillon, vus: copies() }),
-    actualiser() { sauverVus(); annoncer(); },
+    memo: () => ({ brouillon: saisie(), vus: [...copies(), ...aRestaurer] }),
+    actualiser(e) { sauverVus(e); annoncer(); },
 
     /** Une photo prise ou choisie : on la prépare puis on lance l'analyse. */
     async analyserPhoto(fichier, mode) {
@@ -238,7 +286,7 @@ export function creerApp(memo, annoncer) {
       enPreparation.delete(entree);
       const e = creer(depart);
       entree.enquete = e.id;
-      sauverVus();
+      sauverVus(table);
       const parti = await lancer(e);
       // Table retrouvée après un rechargement : la photo n'est plus là, on cherche directement les prix.
       if (parti && !original && e.peutChercher && app.reglages.rechercheAuto) await e.chercher();
@@ -278,59 +326,61 @@ export function creerApp(memo, annoncer) {
 
     /** Range l'objet dans le carnet, ou complète sa ligne s'il y est déjà. Un achat ou une vente déjà notés ne bougent pas. */
     async ranger(e, statut, prix) {
-      const { stockage } = app;
-      if (e.deLaCote) e.range ??= { cle: `f${Date.now().toString(36)}` }; // une fiche sert autant de fois qu'on veut : chaque exemplaire a sa ligne
-      const cle = e.range?.cle ?? e.id;
+      const cle = e.range?.cle ?? (e.deLaCote ? `f${Date.now().toString(36)}` : e.id); // une fiche sert autant de fois qu'on veut : chaque exemplaire a sa ligne
       const ligne = ligneDe(cle);
       if (ligne && ligne.statut !== "vu") { prevenir("Cet objet est déjà dans ton carnet."); return; }
       const date = aujourdhui();
-      const nouveau = { ...resumer(e), ...(statut === "achete" ? { statut, paye: prix, acheteLe: date } : null) };
-      const entier = { id: cle, nom: e.objet.nom, statut: "vu", vuLe: date, notes: "", ...nouveau };
-      if (!ligne) e.range = { nomLu: e.objet.nom, cle };
-      sauverVus();
-      const ecriture = !ligne ? stockage.enregistrer(entier) : stockage.completer(cle, ecarts(ligne, nouveau)).catch((erreur) => {
-        if (erreur?.code !== "invalid_argument") throw erreur;
-        return stockage.enregistrer({ ...entier, ...ligne, ...nouveau }); // retiré sur un autre appareil : l'acheter ici le remet
-      });
-      if (e.deLaCote && statut === "achete") { e.range = null; annoncer(); } // cet exemplaire est acheté : la fiche attend le suivant
-      const note = await ecrire(ecriture, e.deLaCote && (statut === "achete" ? "Ajouté à ton stock." : "Ajouté à ton carnet."));
+      const { nom } = e.objet;
+      const resume = resumer(e);
+      const achat = statut === "achete" ? { statut, paye: prix, acheteLe: date } : null;
+      const connu = ligne ?? { id: cle, nom, statut: "vu", vuLe: date, notes: "", ...resume };
+      const deja = Boolean(ligne || e.range); // la liste peut manquer : ce qu'on y a déjà noté ne se réécrit pas
+      e.range = { cle, nomLu: ligne ? e.range?.nomLu : nom, etape: statut, donne: empreinte(resume, nom) };
+      sauverVus(e);
+      const ecriture = stockagePret.then((s) => (deja ? s.completer(cle, ecarts(connu, { ...resume, ...achat }), connu) : s.enregistrer({ ...connu, ...achat })));
+      if (e.deLaCote && achat) e.range = null; // cet exemplaire est acheté : la fiche attend le suivant
+      annoncer();
+      const note = await ecrire(ecriture, e.deLaCote && (achat ? "Ajouté à ton stock." : "Ajouté à ton carnet."));
       if (!note && !ligneDe(cle)) e.range = null;
     },
 
     /** Écrit seulement ce qui a changé entre deux versions d'une ligne : le reste a pu bouger sur un autre appareil. */
     async corriger(avant, apres, reussi) {
       const suite = ecarts(avant, { ...Object.fromEntries(Object.keys(avant).map((k) => [k, null])), ...apres });
-      return !Object.keys(suite).length || ecrire(app.stockage.completer(avant.id, suite), reussi);
+      return !Object.keys(suite).length || ecrire(stockagePret.then((s) => s.completer(avant.id, suite, avant)), reussi);
     },
 
     /** Renvoie ce qui attend sur cet appareil, et dit toujours où ça en est. */
     async renvoyer() {
       prevenir("J'essaie…");
-      await Promise.race([app.stockage.reessayer(), pause(5000)]);
-      prevenir(app.carnet.attente.length ? "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu." : "C'est dans ton compte.");
+      await Promise.race([stockagePret.then((s) => s.reessayer()), pause(5000)]);
+      const { attente, fragile } = app.carnet;
+      prevenir(!attente.length ? "C'est dans ton compte." : fragile ? "Toujours pas dans ton compte. Garde cette page ouverte." : "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu.");
     },
 
     retirer(objet) {
-      prevenir("Objet retiré du carnet.", { texte: "Annuler", faire: () => ecrire(app.stockage.enregistrer(objet)) });
-      return app.stockage.supprimer(objet.id).catch(() => prevenir("Pas retiré. Réessaie."));
+      prevenir("Objet retiré du carnet.", { texte: "Annuler", faire: () => ecrire(stockagePret.then((s) => s.enregistrer(objet))) });
+      return stockagePret.then((s) => s.supprimer(objet.id)).catch(() => prevenir("Pas retiré. Réessaie."));
     },
 
     oublierVu(e) {
-      const poser = (la) => { if (la) app.enquetes.set(e.id, e); else app.enquetes.delete(e.id); sauverVus(); annoncer(); };
+      const poser = (la) => {
+        if (la) { app.enquetes.set(e.id, e); oubliees.delete(e.id); } else { app.enquetes.delete(e.id); oubliees.add(e.id); }
+        sauverVus(e);
+        annoncer();
+      };
       e.arreter();
       poser(false);
       prevenir("Analyse oubliée.", { texte: "Annuler", faire: () => poser(true) });
     },
 
     async regler(changement) {
-      Object.assign(changes, changement);
       Object.assign(app.reglages, changement);
-      annoncer();
-      await reglagesLus;
+      garder("localStorage", CLE_REGLES, app.reglages);
+      app.reglesPerdues &&= "copie";
       toutSuivre();
-      // Des réglages qu'on n'a pas pu lire ne sont pas réécrits : on effacerait ceux du compte.
-      const gardes = reglagesSurs && await app.stockage.ecrireReglages(app.reglages).then(() => true, () => false);
-      if (!gardes) prevenir("Réglage gardé seulement pour cette visite.");
+      annoncer();
+      await ecrire(stockagePret.then((s) => s.regler(changement)));
     },
 
     async telecharger(nom, texte) {

@@ -1,14 +1,15 @@
 // Le réseau d'un vide-grenier : lent, coupé, ou de retour plus tard. Rien de ce qui est noté ne doit se perdre.
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, appels, bouton, carnet, objet, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, appels, autreOnglet, bouton, carnet, nomFiche, objet, pannes, preparer, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
 
 const lignes = (p) => p.evaluate(() => [...window.__temoin.magasin.values()]);
-async function analyser(p) {
+async function analyser(p, nom) {
   await p.setInputFiles("#photo-objet", image);
+  if (nom) await p.locator(".affiche h1", { hasText: nom }).waitFor();
   await p.locator(".prix.geant").waitFor();
 }
 async function acheter(p, prix) {
@@ -49,11 +50,23 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.clock.fastForward(6000);
     await p.locator(".prix.geant").waitFor();
     await p.reload(); // la cote n'est toujours pas là
+    await voir(p, "Je retrouve ton analyse…");
+    await p.clock.fastForward(6000);
+    await p.locator(".prix.geant").waitFor(); // on n'attend pas plus longtemps
     arriver();
     await aller(p, "analyser");
     await p.locator(".vus li").nth(1).waitFor();
     assert.deepEqual(await p.locator(".vus b").allInnerTexts(), ["Cocotte Le Creuset ronde 24 cm", "Vase"]);
   }, { horloge: true });
+
+  parcours("l'appli est mise à jour pendant que la cote arrive : les analyses d'avant suivent", { chaud: {}, web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await analyser(p);
+    await p.waitForFunction(() => localStorage.getItem("grenioscope.vus"));
+    await p.route("**/data/cote.json", () => {}); // elle n'arrivera pas
+    await p.reload();
+    await voir(p, "Je retrouve ton analyse…");
+    assert.equal(await p.evaluate(() => window.__temoin.copier().vus[0].objet.nom), "Cocotte Le Creuset ronde 24 cm");
+  });
 
   parcours("« Arrêter » pendant la connexion : aucun appel ne part ; « Réessayer » reprend, même avant la réponse", { claudeMuet: true, web: false, reponses: [reconnu(objet())] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
@@ -105,7 +118,7 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await voir(p, ICI);
     await aller(p, "carnet");
     await p.locator(".carnet li", { hasText: "pas encore dans ton compte" }).waitFor();
-    await voir(p, "Un objet n'est pas encore dans ton compte.");
+    await voir(p, "Un changement n'est pas encore dans ton compte.");
     assert.equal((await lignes(p)).length, 0);
     await bouton(p, "Réessayer");
     await voir(p, "J'essaie…");
@@ -141,6 +154,9 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.waitForTimeout(200);
     const [{ statut, paye, vendu, etat }] = await lignes(p);
     assert.deepEqual([statut, paye, vendu, etat], ["vendu", 12, 90, "bon"], "une vente passée ne bouge plus");
+    await p.addInitScript(() => { window.__temoin.pannes.muet = true; });
+    await p.reload(); // cette fois, la liste n'arrive pas du tout
+    await voir(p, "Dans ton carnet : revendu");
   });
 
   parcours("vieille copie du carnet : une simple note n'efface pas une vente faite ailleurs", { copie: { a2: carnet.a2 }, carnet: { a2: { ...carnet.a2, statut: "vendu", vendu: 210 } }, muet: true }, async (p) => {
@@ -203,6 +219,151 @@ describe("réseau faible", { concurrency: 3 }, () => {
     assert.deepEqual([await p.inputValue("#description"), await p.inputValue("#prix-vu")], ["lampe grise", "12"]);
   });
 
+  parcours("page fermée pendant que Claude regarde : le texte et le prix sont toujours là, pour recommencer", { web: false, reponses: Array(4).fill({ ...reconnu(objet()), retenue: true }) }, async (p) => {
+    const ecrit = async () => [await p.inputValue("#description"), await p.inputValue("#prix-vu")];
+    await p.fill("#description", "lampe grise à deux bras");
+    await p.fill("#prix-vu", "12");
+    await bouton(p, "Estimer");
+    await voir(p, "Je réfléchis…");
+    await p.reload();
+    await p.locator("#description").waitFor();
+    assert.deepEqual(await ecrit(), ["lampe grise à deux bras", "12"]);
+    await p.setInputFiles("#photo-objet", image); // avec une photo aussi : elle est perdue, pas ce qu'on avait écrit
+    await voir(p, "Je regarde la photo…");
+    await p.reload();
+    await p.locator("#description").waitFor();
+    assert.deepEqual(await ecrit(), ["lampe grise à deux bras", "12"]);
+    await bouton(p, "Estimer");
+    await voir(p, "Je réfléchis…");
+    await aller(p, "analyser");
+    await p.fill("#description", "vase bleu"); // l'objet suivant, écrit sans attendre
+    await p.reload();
+    assert.deepEqual(await ecrit(), ["vase bleu", ""], "ce qu'on écrit maintenant passe avant ce qui était en cours");
+    await bouton(p, "Estimer");
+    await voir(p, "Je réfléchis…");
+    await pannes(p, { livrer: true });
+    await p.locator(".prix.geant").waitFor();
+    await aller(p, "analyser");
+    await p.reload();
+    assert.deepEqual(await ecrit(), ["", ""], "objet reconnu : la place est libre pour le suivant");
+  });
+
+  parcours("deux onglets : chacun garde ses analyses, sans effacer celles de l'autre", { web: false, reponses: [reconnu(objet({ nom: "Vase", fiche: null }))] }, async (p) => {
+    const vus = async (q) => { await aller(q, "analyser"); await q.locator(".vus li").first().waitFor(); return q.locator(".vus b").allInnerTexts(); };
+    await analyser(p, "Vase");
+    await p.waitForFunction(() => localStorage.getItem("grenioscope.vus")?.includes("Vase"));
+    const q = await autreOnglet(p, { web: false, reponses: [reconnu(objet({ nom: "Lampe", fiche: null }))] });
+    assert.deepEqual(await vus(q), ["Vase"]);
+    await analyser(q, "Lampe");
+    await q.waitForFunction(() => localStorage.getItem("grenioscope.vus")?.includes("Lampe"));
+    await p.fill("#prix-demande", "7");
+    await p.waitForFunction(() => localStorage.getItem("grenioscope.vus")?.includes('"prixDemande":7'));
+    await q.reload();
+    assert.deepEqual(await vus(q), ["Lampe", "Vase"]);
+    await q.locator(".vus a", { hasText: "Vase" }).click();
+    await q.locator("#prix-demande").waitFor();
+    assert.equal(await q.inputValue("#prix-demande"), "7", "et ce que l'autre y a changé");
+    assert.deepEqual(await vus(p), ["Vase"], "cet onglet-ci n'a pas été rechargé");
+    await bouton(p, "Oublier Vase");
+    await p.waitForFunction(() => !localStorage.getItem("grenioscope.vus").includes("Vase"));
+    await q.reload();
+    assert.deepEqual(await vus(q), ["Lampe"]);
+  });
+
+  parcours("la cote ou mes règles manquent à la visite suivante : le prix gardé au carnet ne bouge pas", { reglagesMuets: true, web: false, reponses: [reconnu(objet({ fiche: nomFiche("cocotte-le-creuset"), estimation: { bas: 90, juste: 140, haut: 200 } }))] }, async (p) => {
+    const prix = async () => { const [{ juste, achatMax }] = await lignes(p); return [juste, achatMax]; };
+    await analyser(p);
+    await bouton(p, "Garder");
+    await p.waitForFunction(() => window.__temoin.magasin.size === 1);
+    const garde = await prix();
+    await p.evaluate(() => localStorage.setItem("grenioscope.regles", '{"coef":4,"beneficeMin":5,"rechercheAuto":true}')); // d'anciennes règles, que le compte ne confirme pas
+    await p.reload();
+    await voir(p, "Dans ton carnet : à voir");
+    await p.waitForTimeout(200);
+    assert.ok(parseFloat(await texte(p, ".verdict strong")) < garde[1], "à l'écran, le maximum suit ces règles");
+    assert.deepEqual(await prix(), garde);
+    await p.evaluate(() => localStorage.setItem("grenioscope.regles", '{"coef":2,"beneficeMin":5,"rechercheAuto":true}'));
+    await p.route("**/data/cote.json", (r) => r.abort());
+    await p.reload();
+    await voir(p, "Dans ton carnet : à voir");
+    await p.waitForTimeout(200);
+    assert.notEqual(parseFloat(await texte(p, ".prix.geant")), garde[0], "sans la cote, le prix à l'écran est un autre");
+    assert.deepEqual(await prix(), garde);
+    await pannes(p, { reglagesMuets: false }); // mes règles arrivent, toujours pas la cote
+    await p.waitForFunction(() => window.__temoin.reglagesLus);
+    await p.waitForTimeout(200);
+    assert.deepEqual(await prix(), garde);
+    await p.selectOption("#etat-objet", "abime"); // la personne reprend l'analyse : le carnet la suit de nouveau
+    await p.waitForFunction((avant) => [...window.__temoin.magasin.values()][0].juste < avant, garde[0]);
+  });
+
+  parcours("la liste du carnet n'arrive pas : un objet gardé « à voir » s'achète quand même, sans rien perdre", { carnetDelai: 60_000, web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await analyser(p);
+    await bouton(p, "Garder");
+    await p.waitForFunction(() => window.__temoin.magasin.size === 1);
+    const [avant] = await lignes(p);
+    await p.evaluate(() => { const [id] = window.__temoin.magasin.keys(); window.__temoin.ailleurs(id, { notes: "fêlure au dos" }); });
+    await p.reload();
+    await voir(p, "Dans ton carnet : à voir");
+    await acheter(p, "15");
+    await voir(p, "Dans ton carnet : en stock");
+    await p.waitForFunction(() => [...window.__temoin.magasin.values()][0].paye === 15);
+    const [{ statut, photo, vuLe, juste, notes }] = await lignes(p);
+    assert.deepEqual([statut, photo, vuLe, juste, notes], ["achete", avant.photo, avant.vuLe, avant.juste, "fêlure au dos"]);
+  });
+
+  parcours("le prix refait sur un autre appareil reste, même si cette page garde une analyse plus vieille", { web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await analyser(p);
+    await bouton(p, "Garder");
+    await p.waitForFunction(() => window.__temoin.magasin.size === 1);
+    await p.evaluate(() => { const [id] = window.__temoin.magasin.keys(); window.__temoin.ailleurs(id, { juste: 99 }); });
+    await aller(p, "carnet");
+    await voir(p, "99 €");
+    await p.waitForTimeout(200);
+    assert.equal((await lignes(p))[0].juste, 99);
+  });
+
+  parcours("navigateur qui ne garde rien, et compte muet : on demande de laisser la page ouverte, et tout part au retour du réseau", { web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await analyser(p);
+    await p.evaluate(() => {
+      const { setItem } = Storage.prototype;
+      Storage.prototype.setItem = function garder(...a) { if (this === localStorage) throw new DOMException("plein", "QuotaExceededError"); return setItem.apply(this, a); };
+    });
+    await pannes(p, { muet: true });
+    await acheter(p, "15");
+    await p.clock.fastForward(5000);
+    await voir(p, "Ce navigateur ne garde rien, et ton compte n'a pas reçu ce que tu viens de noter.");
+    await aller(p, "carnet");
+    await voir(p, "Ne ferme pas cette page.");
+    await p.locator(".carnet li", { hasText: "Le Creuset" }).waitFor();
+    await p.locator("#message").getByRole("button", { name: "Réessayer" }).click();
+    await voir(p, "J'essaie…");
+    await p.clock.fastForward(5000);
+    await voir(p, "Toujours pas dans ton compte. Garde cette page ouverte.");
+    await pannes(p, { muet: false });
+    await p.getByText("Ne ferme pas cette page.").waitFor({ state: "detached" });
+    assert.equal((await lignes(p))[0].paye, 15);
+  }, { horloge: true });
+
+  // Le lien partagé avec quelqu'un qui ne peut que lire : le compte le dit d'avance, ou on le comprend à son refus.
+  for (const [comment, visiteur] of [["le compte le dit", { permis: false }], ["le compte refuse", { refuserEcriture: "invalid_argument" }]]) {
+    parcours(`visiteur qui ne peut rien écrire (${comment}) : son carnet reste dans ce navigateur, et l'appli ne promet pas d'envoi`, { ...visiteur, web: false, reponses: [reconnu(objet())] }, async (p) => {
+      await analyser(p);
+      await acheter(p, "8");
+      await voir(p, "Noté dans ce navigateur.");
+      await p.reload();
+      await voir(p, "Dans ton carnet : en stock");
+      await aller(p, "carnet");
+      await voir(p, "Ici, ton carnet reste dans ce navigateur.");
+      await p.locator(".carnet li", { hasText: "Le Creuset" }).waitFor();
+      assert.doesNotMatch(await texte(p, ".carnet"), /pas encore dans ton compte|Réessayer/);
+      assert.equal((await lignes(p)).length, 0);
+      await aller(p, "reperes");
+      await voir(p, "Ici, ton compte ne peut rien garder");
+      assert.doesNotMatch(await texte(p, "#ecran"), /tous tes appareils/);
+    });
+  }
+
   parcours("compte injoignable : on le dit, et ce qu'on note reste dans ce navigateur", { compte: false, web: false, reponses: [reconnu(objet())] }, async (p) => {
     await aller(p, "carnet");
     await voir(p, "Le carnet de ton compte est injoignable.");
@@ -230,9 +391,35 @@ describe("réseau faible", { concurrency: 3 }, () => {
     assert.deepEqual([statut, paye, nom, cat, /^\d{4}-\d\d-\d\d$/.test(vuLe)], ["achete", 15, "Cocotte Le Creuset ronde 24 cm", "cuisine", true]);
   });
 
-  parcours("réglages illisibles : le changement vaut pour la visite, et n'écrase pas ceux du compte", { refuserReglages: "unavailable" }, async (p) => {
+  parcours("règles d'achat illisibles : on dit avec quoi on compte, un changement se garde ici, et rejoint le compte sans toucher aux autres règles", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: false }, refuserReglages: "unavailable", web: false, reponses: [reconnu(objet()), reconnu(objet({ nom: "Statuette en ivoire", categorie: "art", fiche: null, alerte: { niveau: "interdit", texte: "Vente d'ivoire interdite sans certificat." } }))] }, async (p) => {
+    await p.clock.fastForward(5000);
+    await voir(p, "Je compte avec celles de départ");
     await p.selectOption("#coef", "4");
-    await voir(p, "Réglage gardé seulement pour cette visite.");
-    assert.equal(await p.evaluate(() => window.__temoin.reglages), null);
-  }, { ancre: "#reperes" });
+    await p.clock.fastForward(3000);
+    await voir(p, ICI);
+    await voir(p, "Je compte avec les dernières gardées dans ce navigateur.");
+    await aller(p, "analyser");
+    await analyser(p);
+    assert.match(await texte(p, ".verdict"), /Ton compte ne donne pas tes règles d'achat/, "le maximum ne passe pas pour celui de la personne");
+    const max = parseFloat(await texte(p, ".verdict strong"));
+    await pannes(p, { refuserReglages: null });
+    await p.clock.fastForward(25_000);
+    await p.waitForFunction(() => window.__temoin.reglages);
+    assert.deepEqual(await p.evaluate(() => window.__temoin.reglages), { coef: 4, beneficeMin: 12, rechercheAuto: false });
+    await p.getByText("Ton compte ne donne pas tes règles d'achat").waitFor({ state: "detached" });
+    assert.ok(parseFloat(await texte(p, ".verdict strong")) <= max);
+    await aller(p, "reperes");
+    await p.reload(); // et le compte ne les donne de nouveau plus
+    await p.clock.fastForward(5000);
+    await voir(p, "Je compte avec les dernières gardées dans ce navigateur.");
+    assert.deepEqual([await p.inputValue("#coef"), await p.inputValue("#benefice")], ["4", "12"]);
+    await p.selectOption("#coef", "2");
+    await p.clock.fastForward(3000);
+    await voir(p, ICI);
+    assert.deepEqual([await p.inputValue("#coef"), await p.inputValue("#benefice")], ["2", "12"], "en changer une n'oublie pas l'autre");
+    await aller(p, "analyser");
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "La vente de cet objet est interdite.");
+    assert.match(await texte(p, ".verdict"), /^Laisse\s+La vente de cet objet est interdite\.$/, "rien à calculer : peu importent les règles");
+  }, { ancre: "#reperes", horloge: true });
 });

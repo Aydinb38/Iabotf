@@ -43,7 +43,7 @@ export function vueAccueil(app) {
       const { decision } = e.bilan ? app.conseil(e) : {};
       return {
         id: e.id, image: e.miniature, prix: prixAffiche({ bilan: e.bilan, decision }), couleur: couleurDe(decision), creeLe: e.creeLe,
-        nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objets` : "Table") : e.description || "Objet"),
+        nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objet${e.objets.length > 1 ? "s" : ""}` : "Table") : e.description || "Objet"),
         note: ETAPES[e.etape] ?? (["erreur", "arretee"].includes(e.etape) ? "À réessayer" : ""),
       };
     }) : null;

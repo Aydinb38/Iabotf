@@ -94,9 +94,9 @@ test("une panne passagère de l'API ne retire pas l'analyse par photo, qui repar
   }
 });
 
-test("une première demande perdue est abandonnée puis refaite, sans relancer le serveur", async () => {
+for (const voulu of [undefined, "claude-opus-9"]) test(`une première demande perdue est abandonnée puis refaite, sans relancer le serveur (modèle ${voulu ? "choisi" : "au choix de l'appli"})`, async () => {
   modeles = "lent";
-  await avecServeur({ patience: 40, delaiModeles: 150 }, async ({ etat, analyser }) => {
+  await avecServeur({ patience: 40, delaiModeles: 150, voulu }, async ({ etat, analyser }) => {
     assert.equal((await etat()).pret, true);
     modeles = ["claude-opus-9"];
     await new Promise((ok) => setTimeout(ok, 250));
@@ -292,7 +292,7 @@ test("le modèle voulu est respecté ; sinon l'Opus le plus récent, sinon le pr
 
 test("un port déjà pris ou mal écrit est expliqué en clair", async () => {
   const pris = String(serveur.address().port);
-  await Promise.all([[pris, new RegExp(`^Le port ${pris} est déjà pris : Grenioscope tourne sans doute déjà, ouvre http://localhost:${pris}\\. .*PORT.*\\n$`)], ["abc", /^Le réglage PORT doit être un nombre entre 1 et 65535\.\n$/], ["99999", /entre 1 et 65535/], ["80.5", /entre 1 et 65535/]].map(async ([PORT, attendu]) => {
+  await Promise.all([[pris, new RegExp(`^Le port ${pris} est déjà pris : Grenioscope tourne sans doute déjà, ouvre http://localhost:${pris}\\. .*PORT.*\\n$`)], ["abc", /^Le réglage PORT doit être un nombre entre 1 et 65535\.\n$/], ["99999", /entre 1 et 65535/], ["80.5", /entre 1 et 65535/], ["0", /entre 1 et 65535/], ["-5", /entre 1 et 65535/]].map(async ([PORT, attendu]) => {
     const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, PORT, ANTHROPIC_API_KEY: "essai" } });
     let dit = "";
     p.stderr.on("data", (m) => { dit += m; });
@@ -302,15 +302,24 @@ test("un port déjà pris ou mal écrit est expliqué en clair", async () => {
   }));
 });
 
+test("un réglage PORT vide vaut 3000", async () => {
+  const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, PORT: "", ANTHROPIC_API_KEY: "essai", ANTHROPIC_BASE_URL: `http://127.0.0.1:${api.address().port}` } });
+  try {
+    const dit = await new Promise((ok) => { for (const flux of [p.stdout, p.stderr]) flux.once("data", (m) => ok(String(m))); });
+    assert.match(dit, /http:\/\/localhost:3000\b/); // ouvert, ou déjà pris par un autre
+  } finally { p.kill(); }
+});
+
 test("un réglage HOTE vide n'ouvre pas l'appli au réseau, et l'adresse affichée est celle qui marche", async () => {
   const libre = await new Promise((ok) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); }); });
   const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, HOTE: "", PORT: String(libre), ANTHROPIC_API_KEY: "essai", ANTHROPIC_BASE_URL: `http://127.0.0.1:${api.address().port}` } });
   try {
-    const dit = await new Promise((ok) => p.stdout.once("data", (m) => ok(String(m))));
-    assert.equal(dit, `Grenioscope est ouvert sur http://localhost:${libre}\n`);
+    let dit = "";
+    await new Promise((ok) => p.stdout.on("data", (m) => { dit += m; ok(); }));
     assert.equal((await fetch(`http://127.0.0.1:${libre}/`)).status, 200);
     const ailleurs = Object.values(networkInterfaces()).flat().find((r) => r.family === "IPv4" && !r.internal)?.address;
     if (ailleurs) await assert.rejects(fetch(`http://${ailleurs}:${libre}/`, { signal: AbortSignal.timeout(2000) }));
+    assert.equal(dit, `Grenioscope est ouvert sur http://localhost:${libre}\n`, "aucune adresse pour le téléphone : il n'y a pas accès");
   } finally { p.kill(); }
   for (const [address, attendue] of [["127.0.0.1", "localhost"], ["0.0.0.0", "localhost"], ["::", "localhost"], ["::1", "localhost"], ["192.0.2.2", "192.0.2.2"], ["2001:db8::2", "[2001:db8::2]"]])
     assert.equal(adresseAOuvrir({ address, port: 3000 }), `http://${attendue}:3000`);

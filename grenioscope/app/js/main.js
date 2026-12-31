@@ -29,7 +29,7 @@ function demarrer(memo) {
       const e = app.enquetes.get(nom.slice(3));
       if (e?.mode === "table") return [`table-${e.id}`, "analyser", () => vueTable(e, app)];
       if (e) return [nom, "analyser", () => vueResultat(e, app)];
-      if (app.donnees === "chargement") return ["attente", "analyser", () => ({ el: h("p", { class: "attente" }, "Je retrouve ton analyse…") })];
+      if (!app.vusRetrouves) return ["attente", "analyser", () => ({ el: h("p", { class: "attente" }, "Je retrouve ton analyse…") })];
     }
     if (nom.startsWith("fiche-")) {
       const fiche = app.index.parId.get(nom.slice(6));

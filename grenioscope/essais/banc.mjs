@@ -32,13 +32,14 @@ export function servir() {
 /** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste.
  *  Pannes à la demande : muet, reglagesMuets, claudeMuet (la base, les réglages, la connexion ne répondent pas),
  *  copie (ce que montre la copie locale avant la vraie réponse, ou à tout moment avec __temoin.copie), carnetDelai, ecritureDelai en ms ;
- *  refuserEcriture, refuserReglages, refuserFichier : code de l'erreur. Une réponse « retenue » n'arrive qu'une fois « livrer » posé.
- *  Elles se changent en cours de route avec pannes(). */
+ *  refuserEcriture, refuserReglages, refuserFichier : code de l'erreur ; permis: false pour un visiteur qui ne peut rien écrire.
+ *  Une réponse « retenue » n'arrive qu'une fois « livrer » posé. Elles se changent en cours de route avec pannes(). */
 function installer(c) {
   // Le compte et les réponses déjà données survivent à un rechargement de la page, comme en vrai.
-  const garde = JSON.parse(sessionStorage.getItem("banc") ?? "null") ?? { carnet: c.carnet, reponses: 0 };
-  const garder = () => sessionStorage.setItem("banc", JSON.stringify({ carnet: Object.fromEntries(magasin), reponses: garde.reponses }));
-  const magasin = new Map(Object.entries(garde.carnet));
+  const garde = JSON.parse(sessionStorage.getItem("banc") ?? "null") ?? { carnet: c.carnet, autres: c.reglages ? { reglages: c.reglages } : {}, reponses: 0 };
+  const garder = () => sessionStorage.setItem("banc", JSON.stringify({ carnet: Object.fromEntries(magasin), autres: Object.fromEntries(autres), reponses: garde.reponses }));
+  const magasin = new Map(Object.entries(garde.carnet)); // les lignes du carnet
+  const autres = new Map(Object.entries(garde.autres)); // les règles d'achat, et la trace des objets retirés
   const ecouteurs = new Set();
   const attendre = (ms, signal) => new Promise((ok, ko) => {
     const t = setTimeout(ok, ms);
@@ -70,7 +71,8 @@ function installer(c) {
     ...(c.web ? { webSearch: { maxSearches: 10 } } : {}),
   });
 
-  const montrer = (docs, fromCache) => { for (const f of ecouteurs) f({ docs: Object.entries(docs).map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache, hasPendingWrites: false } }); };
+  const lu = (id, d, fromCache = false) => ({ id, exists: d !== undefined, data: () => d && Object.freeze(structuredClone(d)), metadata: { fromCache, hasPendingWrites: false } });
+  const montrer = (docs, fromCache) => { for (const f of ecouteurs) f({ docs: Object.entries(docs).map(([id, d]) => lu(id, d, fromCache)), metadata: { fromCache, hasPendingWrites: false } }); };
   let ouvert = false;
   const annoncer = () => { if (ouvert && !pannes.muet) montrer(Object.fromEntries(magasin), false); };
   const ecrire = async (f) => {
@@ -81,8 +83,15 @@ function installer(c) {
     garder();
     annoncer();
   };
+  /** Comme la vraie base : « update » veut un document qui existe, et réunit les objets imbriqués. */
+  const fauxDocument = (ou, id) => ({
+    get: async () => { await attendre(5); await tantQue(() => pannes.muet); return lu(id, ou.get(id)); },
+    set: (d) => ecrire(() => ou.set(id, structuredClone(d))),
+    update: (d) => ecrire(() => { const la = ou.get(id); if (!la) throw { code: "invalid_argument" }; ou.set(id, { ...la, ...structuredClone(d), maj: { ...la.maj, ...d.maj } }); }),
+    delete: () => ecrire(() => ou.delete(id)),
+  });
   const db = {
-    collection: () => ({
+    collection: (chemin) => (chemin.endsWith("/retires") ? { doc: (id) => fauxDocument(autres, `retires/${id}`) } : {
       onSnapshot(f) {
         ecouteurs.add(f);
         temoin.copie = (docs) => montrer(docs, true);
@@ -90,29 +99,52 @@ function installer(c) {
         setTimeout(() => { ouvert = true; annoncer(); }, c.carnetDelai ?? 20);
         return () => ecouteurs.delete(f);
       },
-      doc: (id) => ({
-        set: (d) => ecrire(() => magasin.set(id, structuredClone(d))),
-        update: (d) => { temoin.modifie = Object.keys(d); return ecrire(() => { if (!magasin.has(id)) throw { code: "invalid_argument" }; magasin.set(id, { ...magasin.get(id), ...structuredClone(d) }); }); },
-        delete: () => ecrire(() => magasin.delete(id)),
-      }),
+      doc: (id) => {
+        const ligne = fauxDocument(magasin, id);
+        return { ...ligne, update: (d) => { temoin.modifie = Object.keys(d); return ligne.update(d); } };
+      },
     }),
-    doc: () => ({
-      get: async () => { await tantQue(() => pannes.reglagesMuets); temoin.reglagesLus = true; if (c.refuserReglages) throw { code: c.refuserReglages }; return { exists: Boolean(c.reglages), data: () => c.reglages, metadata: { fromCache: false } }; },
-      set: async (r) => { temoin.reglages = r; },
-    }),
+    doc(chemin) {
+      const nom = chemin.split("/").at(-1);
+      const doc = fauxDocument(autres, nom);
+      if (nom !== "reglages") return doc;
+      const lire = async () => { await tantQue(() => pannes.reglagesMuets); if (pannes.refuserReglages) throw { code: pannes.refuserReglages }; return doc.get(); };
+      const noter = (ecriture) => ecriture.then(() => { temoin.reglages = sansHeures(autres.get(nom)); });
+      return { get: lire, set: (d) => noter(doc.set(d)), update: (d) => noter(doc.update(d)), onSnapshot: (f, rate) => { lire().then((d) => { f(d); temoin.reglagesLus = true; }, rate); return () => {}; } };
+    },
   };
+  const sansHeures = ({ maj, touche, ...d }) => d;
   // Ce que la personne fait sur un autre appareil.
-  temoin.ailleurs = (id, valeurs) => { if (valeurs) magasin.set(id, { ...magasin.get(id), ...valeurs }); else magasin.delete(id); garder(); annoncer(); };
+  temoin.ailleurs = (id, valeurs) => {
+    const la = magasin.get(id);
+    const heure = Date.now();
+    const suite = { ...valeurs, touche: heure };
+    if (valeurs) magasin.set(id, { ...la, ...suite, maj: { ...la?.maj, ...Object.fromEntries(Object.keys(suite).map((k) => [k, heure])) } });
+    else { magasin.delete(id); autres.set(`retires/${id}`, { heure }); }
+    garder();
+    annoncer();
+  };
   const capacites = {
     sample: c.claude ? sample : null,
     db: c.compte ? db : null,
-    user: c.compte ? { id: async () => "moi" } : null,
+    user: c.compte ? { id: async () => "moi", can: async () => c.permis ?? null } : null,
     downloads: { save: async (f) => { if (pannes.refuserFichier) throw { code: pannes.refuserFichier }; temoin.telecharge = f; return { status: "saved" }; } },
   };
   window.claude = {
     use: async (nom) => { if (nom === "sample") await tantQue(() => pannes.claudeMuet); return capacites[nom] ?? null; },
     ...(c.chaud ? { hot: { data: c.chaud, snapshot: (f) => { temoin.copier = f; }, ready: (f) => f(c.chaud) } } : {}),
   };
+}
+
+const ORDINAIRE = { reponses: [], claude: true, photos: true, web: true, compte: true, carnet: {} };
+
+/** Un second onglet du même navigateur. Il partage ce que l'appli y garde, pas le faux compte. */
+export async function autreOnglet(page, claude) {
+  const autre = await page.context().newPage();
+  autre.setDefaultTimeout(6000);
+  await autre.addInitScript(installer, { ...ORDINAIRE, ...claude });
+  await autre.goto(new URL("/", page.url()).href);
+  return autre;
 }
 
 /** Ouvre l'appli. Les erreurs de la page sont gardées dans page.erreurs.
@@ -123,7 +155,7 @@ export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, haut
   page.erreurs = [];
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.erreurs.push(m.text()); });
   page.on("pageerror", (e) => page.erreurs.push(`exception : ${e.stack ?? e}`));
-  if (claude) await page.addInitScript(installer, { reponses: [], claude: true, photos: true, web: true, compte: true, carnet: {}, ...claude });
+  if (claude) await page.addInitScript(installer, { ...ORDINAIRE, ...claude });
   if (bloquer) await page.route(bloquer, (r) => r.abort());
   if (agrandi) await page.route("**/css/style.css", async (r) => { const css = await readFile(join(APP, "css/style.css"), "utf8"); await r.fulfill({ contentType: "text/css", body: grossir(css, agrandi) }); });
   if (horloge) await page.clock.install();

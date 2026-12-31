@@ -5,7 +5,7 @@ import { arrondir, STATUTS } from "../coeur/prix.js";
 import { SEUILS } from "../coeur/controles.js";
 import { estPetitPrix } from "../coeur/boucle.js";
 import { STATUTS_CARNET } from "../coeur/carnet.js";
-import { dialogue, euros, h, icone, lien, lireMontant, moisCourt, nomPays, nomSite, prevenir, saisieEuros } from "../dom.js";
+import { dialogue, euros, h, icone, lien, lireMontant, moisCourt, nomPays, nomSite, prevenir } from "../dom.js";
 import { estDefinitif, expliquer } from "../services/claude.js";
 import { affiche, boutonPhoto, champEuros, etiquette, poidsDe, portee, pour, zone } from "./composants.js";
 
@@ -56,7 +56,7 @@ export function attenteReconnaissance(e, app) {
     const reessayer = h("button", { type: "button", class: "bouton principal", onclick: () => app.reprendre(e) }, "Réessayer");
     const autre = h("a", { class: "bouton", href: "#analyser" }, enPhoto ? "Autre photo" : "Autre objet");
     const versLaCote = h("a", { class: "bouton principal", href: "#cotes" }, icone("chercher"), "Ouvrir la cote");
-    const completer = h("a", { class: "bouton principal", href: "#analyser", onclick: () => { app.brouillon = { description: e.description, prix: saisieEuros(e.prixDemande) }; } }, icone("crayon"), "Modifier mon texte");
+    const completer = h("a", { class: "bouton principal", href: "#analyser" }, icone("crayon"), "Modifier mon texte");
     const message = (titre, texte, ...actions) => h("div", { class: "carte" }, h("h1", null, titre), h("p", null, texte), h("div", { class: "rangee" }, actions));
     if (sansClaude) return [image, message("Claude n'est pas disponible ici", "Cherche plutôt l'objet dans la cote : tu auras son prix et ta limite d'achat.", versLaCote)];
     if (etape === "erreur") return [image, message("L'analyse n'a pas abouti", erreur.message, erreur.definitif ? versLaCote : reessayer, autre)];
@@ -87,10 +87,11 @@ export function vueResultat(e, app) {
   // --- Le carnet
   let enNote = false; // le temps de voir que l'appui a compté, sans qu'un second tombe sur le lien qui prend la place du bouton
   const actions = ajouter(h("div", { class: "actions" }), () => {
-    const rang = app.ligneDe(e.range?.cle ?? e.id)?.statut ?? (e.range && !e.deLaCote && app.carnet.etat !== "pret" ? "inconnu" : null);
+    // Sans la liste du carnet, on se fie à ce qu'on y a noté d'ici.
+    const rang = app.ligneDe(e.range?.cle ?? e.id)?.statut ?? (app.carnet.etat !== "pret" && e.range?.etape || null);
     return rang || !interdit() ? { rang, enNote, vain: interdit() } : null;
   }, ({ rang, vain }) => {
-    const voir = () => h("a", { class: "bouton", href: "#carnet" }, icone("carnet"), rang === "inconnu" ? "Dans ton carnet" : `Dans ton carnet : ${STATUTS_CARNET[rang].toLowerCase()}`);
+    const voir = () => h("a", { class: "bouton", href: "#carnet" }, icone("carnet"), `Dans ton carnet : ${STATUTS_CARNET[rang].toLowerCase()}`);
     if (vain || (rang && rang !== "vu")) return voir();
     return [
       h("button", { type: "button", class: "bouton principal", onclick: acheter }, icone("oui"), "Je l'achète"),
@@ -146,7 +147,7 @@ export function vueResultat(e, app) {
 
   const recherche = carte("recherche", siPermis(() => {
     const { etape, journal, arret, erreur, infos, bilan: { prix, controles } } = e;
-    return { etape, journal, arret, infos, controles, erreur: erreur && expliquer(erreur), peut: e.peutChercher, web: Boolean(app.claude?.web), chiffre: Boolean(prix), petit: estPetitPrix(prix), pages: pagesAVoir(e.objet) };
+    return { etape, journal, arret, infos, controles, erreur: erreur && expliquer(erreur), peut: e.peutChercher && !estDefinitif(erreur), web: Boolean(app.claude?.web), chiffre: Boolean(prix), petit: estPetitPrix(prix), pages: pagesAVoir(e.objet) };
   }), ({ etape, journal, arret, infos, controles, erreur, peut, web, chiffre, petit, pages }) => {
     const aVoir = h("p", { class: "note" }, "Va voir toi-même : ", pages.map(([nom, url], i) => [i ? ", " : "", lien(url, nom)]), ".");
     const suivi = journal.length > 0 && h("ol", { class: "journal", "aria-live": "polite" }, journal.map((t) => (t.enCours

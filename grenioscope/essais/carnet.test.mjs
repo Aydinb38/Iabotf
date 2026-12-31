@@ -53,7 +53,7 @@ describe("carnet", { concurrency: 3 }, () => {
     assert.match(range.photo, /^data:image\/jpeg;base64,/);
     assert.ok(range.photo.length < 15_000, `${range.photo.length} caractères`);
     assert.equal(range.statut, "vu");
-    assert.ok(range.juste > 0 && range.achatMax > 0);
+    assert.ok(range.juste > 0 && range.achatMax > 0 && range.net > range.achatMax, "de quoi refaire le maximum si les règles changent");
     await bouton(p, "Je l'achète"); // gardé d'abord, acheté ensuite, sans quitter l'écran
     assert.equal(await p.inputValue("#prix-paye"), "12");
     await bouton(p, "Ajouter au stock");
@@ -124,6 +124,21 @@ describe("carnet", { concurrency: 3 }, () => {
     await p.waitForFunction((avant) => [...window.__temoin.magasin.values()][0].achatMax < avant, max);
   });
 
+  parcours("gardé, puis reconnu interdit à la vente : le carnet n'affiche plus de prix, et ne propose plus de l'acheter", { web: false, reponses: [reconnu(objet({ nom: "Statuette blanche", categorie: "art", fiche: null })), reconnu(objet({ nom: "Statuette en ivoire", categorie: "art", fiche: null, alerte: { niveau: "interdit", texte: "Vente d'ivoire interdite sans certificat." } }))] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await p.locator(".prix.geant").waitFor();
+    await bouton(p, "Garder");
+    await p.waitForFunction(() => [...window.__temoin.magasin.values()][0]?.juste > 0);
+    await p.setInputFiles("#photo-plus", image);
+    await voir(p, "La vente de cet objet est interdite.");
+    await p.waitForFunction(() => [...window.__temoin.magasin.values()][0].nom === "Statuette en ivoire");
+    const { bas, juste, haut, achatMax } = await p.evaluate(() => [...window.__temoin.magasin.values()][0]);
+    assert.deepEqual([bas, juste, haut, achatMax], [null, null, null, 0]);
+    assert.equal(await texte(p, ".actions"), "Dans ton carnet\u00a0: à voir");
+    await aller(p, "carnet");
+    assert.doesNotMatch(await texte(p, ".carnet li"), /€/);
+  });
+
   parcours("changer d'étape dans « Modifier » demande les vrais montants", { carnet }, async (p) => {
     const lire = (id) => p.evaluate((i) => window.__temoin.magasin.get(i), id);
     await aller(p, "carnet");
@@ -168,6 +183,10 @@ describe("carnet", { concurrency: 3 }, () => {
     await voir(p, "+50 €");
     // Une correction illisible ne passe pas, et une perte se voit comme telle.
     await ouvrir("Game Boy");
+    await p.fill("#nom", " ");
+    await bouton(p, "Enregistrer");
+    await voir(p, "Donne-lui un nom.");
+    await p.fill("#nom", "Game Boy");
     await p.fill("#frais", "trois");
     await p.fill("#paye", "");
     await bouton(p, "Enregistrer");
@@ -208,7 +227,7 @@ describe("carnet", { concurrency: 3 }, () => {
     await bouton(p, "Enregistrer");
     await voir(p, "Ton carnet est plein.");
     assert.equal(await p.locator(".carnet li").count(), 3);
-    await p.locator(".avis", { hasText: "Supprime des objets, puis réessaie." }).waitFor();
+    await p.locator(".avis", { hasText: "Supprime des objets" }).waitFor();
     assert.doesNotMatch(await texte(p, ".avis"), /réseau/, "ce n'est pas le réseau");
     await bouton(p, "Réessayer");
     await voir(p, "Toujours pas dans ton compte. C'est noté ici, rien n'est perdu.");

@@ -359,7 +359,7 @@ test("une précision qui ne change pas l'objet garde les prix trouvés, même si
   assert.deepEqual((await suite({}, ventes([90, 91, 92])))[2], [90, 91, 92], "sinon la nouvelle recherche l'emporte");
 });
 
-test("quelques mots du nom changent : même objet, mêmes prix ; une marque, un modèle ou une taille qui change, non", async () => {
+test("quelques mots du nom changent : même objet, mêmes prix ; une marque, un modèle, une taille ou une valeur qui change, non", async () => {
   const garde = async (premier, second) => {
     const vase = { nom: "Vase boule en verre bleu", categorie: "deco", marque: "", modele: "", taille: "", fiche: null };
     const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut({ ...vase, ...premier })), ventes([118, 120, 122]), reconnu(objetBrut({ ...vase, ...premier, ...second })), { code: "upstream_error" }));
@@ -373,13 +373,18 @@ test("quelques mots du nom changent : même objet, mêmes prix ; une marque, un 
     [{}, { nom: "Vase boule en verre bleu, 20 cm", taille: "20 cm" }],
     [{ taille: "environ 20 cm" }, { nom: "Vase en verre bleu soufflé", taille: "environ 25 cm" }],
     [praktica, { nom: "Reflex Praktica MTL 5 B avec objectif", modele: "MTL 5 B, objectif Pentacon 1.8/50" }],
-  ]) assert.equal(await garde(premier, second), true, `${premier.nom ?? "vase"} puis ${second.nom}`);
+    [{}, { estimation: { bas: 80, juste: 120, haut: 200 } }],
+    [{}, { etat: "abime", estimation: { bas: 16, juste: 24, haut: 40 } }],
+    [{ estimation: null }, {}],
+  ]) assert.equal(await garde(premier, second), true, `${premier.nom ?? "vase"} puis ${JSON.stringify(second)}`);
   for (const [premier, second] of [
     [{}, { nom: "Vase boule Daum en verre bleu", marque: "Daum" }],
     [{}, { nom: "Carafe à vin" }],
     [cocotte, { nom: "Cocotte Le Creuset 28 cm", modele: "28", taille: "28 cm" }],
     [{ ...cocotte, nom: "Cocotte ronde", modele: "ronde" }, { taille: "28 cm" }],
-  ]) assert.equal(await garde(premier, second), false, `${premier.nom ?? "vase"} puis ${second.nom ?? second.taille}`);
+    [{}, { nom: "Vase boule en verre bleu, réédition", estimation: { bas: 3, juste: 6, haut: 10 } }],
+    [praktica, { estimation: { bas: 100, juste: 150, haut: 200 } }],
+  ]) assert.equal(await garde(premier, second), false, `${premier.nom ?? "vase"} puis ${JSON.stringify(second)}`);
 });
 
 test("photo d'origine perdue après un rechargement : Claude sait quand même de quel objet on parle", async () => {

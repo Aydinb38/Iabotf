@@ -84,12 +84,13 @@ test("limité par le neuf, un objet abîmé reste moins cher qu'un objet en bon 
   assert.deepEqual(justes, [33, 29, 26, 18, 10]);
 });
 
-test("plusieurs prix du neuf : celui du milieu compte, un faux ne fait pas la loi", () => {
+test("plusieurs prix du neuf : le moins cher compte, mais un faux ne fait pas la loi", () => {
   const neuf = (prix) => ({ prix, statut: "neuf", ressemblance: 1, recoupe: true });
   const avec = (...neufs) => calculerPrix({ comparables: [annonce(68), annonce(70), annonce(75), ...neufs.map(neuf)] });
   const { juste } = avec();
   assert.deepEqual([avec(119, 30, 129).juste, avec(119, 30, 129).neuf], [juste, null], "le faux neuf à 30 € ne coupe plus le prix en trois");
-  assert.deepEqual(avec(60, 64, 62).neuf, { prix: 62, plafonne: true });
+  assert.deepEqual(avec(80, 40, 60).neuf, { prix: 40, plafonne: true }, "c'est celui que l'acheteur compare");
+  assert.deepEqual(avec(4, 5, 60).neuf, { prix: 60, plafonne: true }, "les deux premiers sont trop bas pour être vrais");
   assert.deepEqual(avec(64, 60).neuf, { prix: 60, plafonne: true }, "deux seulement : le moins cher des deux");
 });
 

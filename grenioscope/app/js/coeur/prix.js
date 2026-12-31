@@ -89,17 +89,15 @@ function melanger(fourchettes) {
 
 /**
  * Un objet courant encore vendu neuf ne se revend pas au prix du neuf, même en patientant.
- * Plusieurs prix du neuf : celui du milieu, sans ceux trop bas pour être vrais.
+ * Plusieurs prix du neuf : le moins cher, c'est lui que l'acheteur compare. Sauf s'il est trop bas pour être vrai.
  * @param k effet de l'état : la part du neuf vaut pour un objet en bon état
  * @returns la fourchette, limitée si besoin, et neuf : { prix, plafonne } quand il y a quelque chose à en dire
  */
 function limiterParLeNeuf({ bas, juste, haut }, neufs, k) {
   const memes = neufs.filter((n) => (n.ressemblance ?? 0.6) >= 0.8 && n.recoupe !== false).map((n) => n.prix).sort((a, b) => a - b);
-  const credibles = memes.filter((p) => p >= juste / k / NEUF_CREDIBLE);
-  const milieu = (liste) => liste[(liste.length - 1) >> 1];
-  if (!memes.length) return { bas, juste, haut, neuf: null };
-  if (!credibles.length) return { bas, juste, haut, neuf: { prix: milieu(memes), plafonne: false } };
-  const prix = milieu(credibles);
+  const milieu = memes[(memes.length - 1) >> 1];
+  const prix = memes.find((p) => p >= juste / k / NEUF_CREDIBLE && p >= milieu / 2);
+  if (!prix) return { bas, juste, haut, neuf: memes.length ? { prix: milieu, plafonne: false } : null };
   const baisse = Math.min(1, (prix * PART_DU_NEUF * k) / juste);
   const limite = juste * baisse;
   return { bas: bas * baisse, juste: limite, haut: Math.max(limite, Math.min(haut * baisse, prix)), neuf: baisse < 1 ? { prix, plafonne: true } : null };

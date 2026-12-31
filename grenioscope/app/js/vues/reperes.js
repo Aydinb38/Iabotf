@@ -1,9 +1,11 @@
 // Repères : mes règles d'achat, les frais des sites, la loi en bref, et comment l'appli calcule.
 import { euros, h, liensSources, lireMontant, saisieEuros } from "../dom.js";
-import { zone } from "./composants.js";
+import { REGLES_PERDUES, zone } from "./composants.js";
 
 const SUPPORTS = {
   compte: "Ton carnet est rangé dans ton espace privé Claude. Tu le retrouves sur tous tes appareils.",
+  injoignable: "Le carnet de ton compte est injoignable. Ce que tu notes reste dans ce navigateur, et rejoindra ton compte quand tu ouvriras l'appli en étant connecté à Claude.",
+  navigateur: "Ici, ton compte ne peut rien garder : ton carnet reste dans ce navigateur, et tu ne le verras pas sur tes autres appareils. Pense à l'exporter de temps en temps.",
   appareil: "Ton carnet est gardé dans ce navigateur, pour cette adresse seulement : si elle change, il paraît vide. Pense à l'exporter de temps en temps.",
   memoire: "Ton carnet ne peut pas être gardé ici : il disparaîtra à la fermeture. Exporte-le avant de partir.",
 };
@@ -39,12 +41,13 @@ export function vueReperes(app) {
     regles.map((r) => h("details", null, h("summary", null, r.titre), h("p", null, r.texte), h("p", { class: "note" }, "Source : ", liensSources([r.source]), r.certitude === "incertain" ? " (à confirmer)" : ""))),
   ]);
 
-  const rangement = zone(h("p", { class: "note claire" }), () => app.stockage?.support ?? null, (support) => SUPPORTS[support]);
+  const rangement = zone(h("p", { class: "note claire" }), () => (app.carnet.etat === "injoignable" ? "injoignable" : app.stockage?.support ?? null), (support) => SUPPORTS[support]);
+  const perdues = zone(h("p", { class: "note claire" }), () => app.reglesPerdues, (cas) => REGLES_PERDUES[cas]);
 
   const el = h("div", { class: "reperes" }, h("h1", null, "Repères"),
     h("div", { class: "deux-colonnes" },
       h("div", { class: "gauche" },
-        h("section", { class: "carte" }, h("h2", null, "Mes règles d'achat"),
+        h("section", { class: "carte" }, h("h2", null, "Mes règles d'achat"), perdues.el,
           h("p", null, h("label", { for: "coef" }, "Je veux revendre au moins"), coef),
           h("p", null, h("label", { for: "benefice" }, "Et gagner au minimum"), h("span", { class: "avec-euro" }, benefice, "€")),
           h("p", { class: "coche" }, auto, h("label", { for: "auto" }, "Chercher les prix sur le web dès qu'un objet en vaut la peine")),
@@ -59,5 +62,5 @@ export function vueReperes(app) {
         rangement.el),
       h("div", { class: "droite" }, frais.el, loi.el)));
 
-  return { el, maj() { relire(); frais.maj(); loi.maj(); rangement.maj(); } };
+  return { el, maj() { relire(); perdues.maj(); frais.maj(); loi.maj(); rangement.maj(); } };
 }

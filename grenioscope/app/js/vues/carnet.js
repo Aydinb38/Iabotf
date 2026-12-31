@@ -17,19 +17,24 @@ const recharger = () => location.reload();
 export function vueCarnet(app) {
   /** Ce qui ne va pas entre ce qu'on voit ici et ce que garde le compte. */
   const avis = zone(h("div", { class: "avis" }), () => {
-    const { etat, objets, attente, plein } = app.carnet;
+    const { etat, objets, attente, plein, fragile } = app.carnet;
     const lent = etat === "lent" && objets.length > 0;
-    const memoire = app.stockage?.support === "memoire";
-    return ["injoignable", "erreur"].includes(etat) || lent || attente.length || memoire ? { etat, lent, memoire, plein, attente: attente.length } : null;
-  }, ({ etat, lent, memoire, plein, attente }) => {
-    const carte = (titre, texte, reessayer) => h("section", { class: "carte" }, h("h2", null, titre), h("p", null, texte), h("p", null, h("button", { type: "button", class: "bouton discret", onclick: reessayer }, "Réessayer")));
+    const support = app.stockage?.support;
+    const ici = support === "memoire" || support === "navigateur";
+    return ["injoignable", "erreur"].includes(etat) || lent || attente.length || ici || fragile ? { etat, lent, support, plein, fragile, attente: attente.length } : null;
+  }, ({ etat, lent, support, plein, fragile, attente }) => {
+    const carte = (titre, texte, reessayer) => h("section", { class: "carte" }, h("h2", null, titre), h("p", null, texte), reessayer && h("p", null, h("button", { type: "button", class: "bouton discret", onclick: reessayer }, "Réessayer")));
+    const injoignable = etat === "injoignable";
     return [
-      etat === "injoignable" ? carte("Le carnet de ton compte est injoignable.", "Ce que tu notes en attendant reste dans ce navigateur. Il partira dans ton compte dès qu'il répondra.", recharger)
-        : etat === "erreur" ? carte("Ton carnet ne répond pas.", "Rien n'est perdu.", recharger)
-          : plein ? carte("Ton carnet est plein.", "Ce que tu viens de noter attend sur cet appareil. Supprime des objets, puis réessaie.", app.renvoyer)
-            : attente > 0 && carte(attente > 1 ? `${attente} objets ne sont pas encore dans ton compte.` : "Un objet n'est pas encore dans ton compte.", "C'est noté sur cet appareil, et ça partira au retour du réseau.", app.renvoyer),
+      // Rien n'est gardé nulle part : surtout ne pas proposer de recharger.
+      fragile ? carte("Ne ferme pas cette page.", `Ce navigateur ne garde rien, et ton compte n'a pas reçu ce que tu viens de noter. Si tu fermes ou recharges la page, ce sera perdu.${injoignable ? " Exporte ton carnet avant de partir." : ""}`, !injoignable && support === "compte" && app.renvoyer)
+        : injoignable ? carte("Le carnet de ton compte est injoignable.", "Ce que tu notes en attendant reste dans ce navigateur. Ça rejoindra ton compte quand tu ouvriras l'appli en étant connecté à Claude.", recharger)
+          : etat === "erreur" ? carte("Ton carnet ne répond pas.", "Rien n'est perdu.", recharger)
+            : support === "navigateur" ? carte("Ici, ton carnet reste dans ce navigateur.", "Tu peux te servir de l'appli, mais ton compte ne peut rien y garder. Pense à exporter ton carnet de temps en temps.")
+              : plein ? carte("Ton carnet est plein.", "Ce que tu viens de noter attend sur cet appareil. Supprime des objets : ça partira tout seul.", app.renvoyer)
+                : attente > 0 && carte(attente > 1 ? `${attente} changements ne sont pas encore dans ton compte.` : "Un changement n'est pas encore dans ton compte.", "C'est noté sur cet appareil, et ça partira au retour du réseau.", app.renvoyer),
       lent && h("p", { class: "note claire" }, "Connexion difficile : ce que tu vois peut dater un peu."),
-      memoire && h("p", { class: "note claire" }, "Ce navigateur refuse de garder ton carnet : il disparaîtra à la fermeture. Exporte-le avant de partir."),
+      support === "memoire" && h("p", { class: "note claire" }, "Ce navigateur refuse de garder ton carnet : il disparaîtra à la fermeture. Exporte-le avant de partir."),
     ];
   });
 

@@ -4,7 +4,7 @@ import { arrondir } from "./prix.js";
 
 /** Ce qui reste au vendeur après commission et emballage (l'envoi est payé par l'acheteur). */
 export function netVendeur(prix, plateforme, envoi, emballage = {}) {
-  const commission = Math.max((prix * (plateforme.frais_pct ?? 0)) / 100, plateforme.frais_min ?? 0);
+  const commission = Math.min(Math.max((prix * (plateforme.frais_pct ?? 0)) / 100, plateforme.frais_min ?? 0), plateforme.frais_max ?? Infinity);
   return prix - commission - (plateforme.frais_fixe ?? 0) - (emballage[envoi] ?? 0);
 }
 

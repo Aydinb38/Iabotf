@@ -258,6 +258,7 @@
       "frais_pct": 5,
       "frais_fixe": 0,
       "frais_min": 0,
+      "frais_max": 100,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": false,
       "ideal": [

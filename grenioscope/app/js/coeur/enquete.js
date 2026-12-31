@@ -30,11 +30,15 @@ function enCommun(a, b, lettres = 1) {
   return petit.size ? [...petit].filter((m) => grand.has(m)).length / petit.size : 1;
 }
 const chiffres = (taille) => (/environ/i.test(taille) ? "" : String(taille ?? "").match(/\d+/g)?.join(" ")); // devinée à l'œil, elle change d'une fois à l'autre
+const avisNet = ({ estimation, etat }) => estimation && estimation.juste / EFFET_ETAT[etat]; // la première idée du prix, état mis à part
 
 /** Les prix trouvés pour l'un valent-ils pour l'autre ? D'une réponse à l'autre, Claude change souvent quelques mots sans changer d'avis. */
 function memeObjet(a, b) {
   const pareil = (k) => normaliser(a[k]) === normaliser(b[k]);
   if (a.quantite !== b.quantite || enCommun(chiffres(a.taille), chiffres(b.taille)) < 1) return false;
+  // Une réédition, une copie : le nom reste, l'avis s'effondre. À la même photo, deux avis ne vont jamais plus loin que du simple au double.
+  const [avant, apres] = [avisNet(a), avisNet(b)];
+  if (avant && apres && Math.max(avant / apres, apres / avant) > SEUILS.desaccord) return false;
   if (pareil("nom") || (a.marque && a.modele && pareil("marque") && pareil("modele"))) return true;
   return a.cat === b.cat && pareil("marque") && enCommun(a.modele, b.modele) === 1 && enCommun(a.nom, b.nom, 3) >= 0.5;
 }
@@ -66,7 +70,8 @@ export class Enquete {
     this.description = depart.description ?? "";
     this.prixDemande = depart.prixDemande;
     this.etatChoisi = depart.etatChoisi ?? null; // corrigé à la main : une nouvelle photo n'y touche plus
-    this.range = depart.range ?? null; // { nomLu, cle } une fois au carnet : sa ligne, et le nom qu'on lui a donné ce jour-là
+    // Une fois au carnet : { cle: sa ligne, nomLu: le nom donné ce jour-là, etape: son dernier statut connu, donne: ce que le carnet a reçu de l'analyse }
+    this.range = depart.range ?? null;
     this.etape = "attente";
     this.enVue = [];
     this.objets = [];
@@ -128,6 +133,12 @@ export class Enquete {
     await this.demarrer();
   }
 
+  /** La cote vient d'arriver, après coup : les prix en tiennent compte. */
+  recalculer() {
+    if (this.objet) this.#recalculer();
+    for (const o of this.objets) o.bilan = premierBilan(o.objet, this.#contexte.index.parId.get(o.objet.fiche));
+  }
+
   /** L'utilisateur corrige l'état : tout est recalculé sur place, sans rappeler Claude. */
   changerEtat(etat) {
     this.etatChoisi = etat;
@@ -173,7 +184,8 @@ export class Enquete {
       const lus = (Array.isArray(copie.objets) ? copie.objets : []).filter((x) => estObjet(x?.objet));
       if (!lus.length) return null;
       const t = new Enquete({ ...copie, photos: [] }, contexte);
-      t.objets = lus.map(({ objet, enquete }) => ({ objet, enquete, bilan: premierBilan(objet, contexte.index.parId.get(objet.fiche)) }));
+      t.objets = lus.map(({ objet, enquete }) => ({ objet, enquete }));
+      t.recalculer();
       t.etape = "table";
       return t;
     }
