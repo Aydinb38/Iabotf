@@ -1,0 +1,84 @@
+// Contrôles qualité d'un prix. C'est du code qui juge, pas l'IA : la boucle s'arrête quand tout passe.
+// ok : true (réussi), false (raté, on peut y remédier), null (pas encore évaluable).
+export const SEUILS = { identification: 60, preuves: 3, force: 1.2, dispersion: 2.5, ecartRepere: 2.5, sources: 0.5 };
+
+const euros = (v) => `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} €`;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+/** @param confirme un deuxième avis a déjà cherché à contredire ces prix et n'y est pas arrivé */
+export function controler({ identification, prix, confirme = false }) {
+  const retenus = prix?.retenus ?? [];
+  const n = retenus.length;
+  const ventes = retenus.filter((c) => c.statut === "vendu" || c.statut === "cote").length;
+  const recoupes = retenus.filter((c) => c.recoupe !== false).length;
+  const repere = prix?.repere ?? null;
+  const ecart = n && repere ? Math.max(prix.mediane / repere, repere / prix.mediane) : null;
+  const montants = retenus.map((c) => c.prix);
+
+  const liste = [
+    {
+      id: "identification",
+      ok: identification >= SEUILS.identification,
+      bon: "Objet bien reconnu",
+      mauvais: "Objet pas reconnu avec certitude",
+    },
+    {
+      id: "preuves",
+      ok: n >= SEUILS.preuves && prix.force >= SEUILS.force,
+      bon: `${pluriel(n, "prix comparable").replace("prix comparables", "prix comparables")} trouvés`,
+      mauvais: n === 0 ? "Aucun prix comparable trouvé" : n < SEUILS.preuves ? `Seulement ${n} prix comparable${n > 1 ? "s" : ""}` : "Prix trouvés trop peu ressemblants",
+    },
+    {
+      id: "ventes",
+      ok: n ? ventes > 0 : null,
+      bon: ventes > 1 ? `Dont ${ventes} ventes conclues ou cotes` : "Dont une vente conclue ou une cote",
+      mauvais: "Que des prix demandés, aucune vente conclue",
+    },
+    {
+      id: "accord",
+      ok: prix?.dispersion ? prix.dispersion <= SEUILS.dispersion : null,
+      bon: "Les prix se tiennent",
+      mauvais: n ? `Prix très écartés, de ${euros(Math.min(...montants))} à ${euros(Math.max(...montants))}` : "",
+    },
+    {
+      id: "coherence",
+      ok: ecart === null ? null : ecart <= SEUILS.ecartRepere || confirme,
+      bon: ecart > SEUILS.ecartRepere ? "Loin de notre repère, mais confirmé par un deuxième avis" : "En accord avec notre repère",
+      mauvais: repere ? `Loin de notre repère (${euros(Math.round(repere))})` : "",
+    },
+    {
+      id: "sources",
+      ok: n ? recoupes / n >= SEUILS.sources : null,
+      bon: "Prix retrouvés dans les pages consultées",
+      mauvais: "Prix pas assez retrouvés dans les pages consultées",
+    },
+  ];
+  return liste.map(({ bon, mauvais, ...c }) => ({ ...c, texte: c.ok === null ? "" : c.ok ? bon : mauvais }));
+}
+
+const BONUS_FICHE = { A: 24, B: 16, C: 6 };
+
+/** Confiance de 0 à 100 dans le prix affiché. */
+export function calculerConfiance({ identification, prix, controles, reference }) {
+  if (!prix) return 0;
+  const reconnu = 0.35 * identification;
+  let note;
+  if (!prix.retenus.length) {
+    const fiche = BONUS_FICHE[reference?.fiab] ?? 0;
+    note = Math.min(reconnu + fiche, fiche ? 60 : 45);
+  } else {
+    const total = prix.retenus.reduce((s, c) => s + c.poids, 0);
+    const conclues = prix.retenus.filter((c) => c.statut === "vendu" || c.statut === "cote").reduce((s, c) => s + c.poids, 0) / total;
+    const recoupees = prix.retenus.filter((c) => c.recoupe !== false).reduce((s, c) => s + c.poids, 0) / total;
+    const quantite = Math.min(1, prix.force / 3);
+    const accord = prix.dispersion ? Math.max(0, 1 - Math.log(prix.dispersion) / Math.log(4)) : 0.3;
+    note = reconnu + 30 * quantite + 20 * accord + 15 * (0.6 * conclues + 0.4 * recoupees);
+    if (controles.some((c) => c.id === "coherence" && c.ok === false)) note *= 0.8;
+  }
+  // Un prix bien établi pour le mauvais objet ne vaut rien.
+  return Math.round(Math.max(0, Math.min(100, note, identification + 15)));
+}
+
+export function niveauConfiance(note) {
+  return note >= 70 ? "solide" : note >= 45 ? "correcte" : "fragile";
+}

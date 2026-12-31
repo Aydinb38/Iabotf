@@ -1,0 +1,110 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { extraireJson, lireObjets, lireMarche, lireAnnonce, lirePrix, codeValide } from "../app/js/coeur/lecture.js";
+
+test("extraireJson lit du JSON nu, entre balises de code ou entouré de phrases", () => {
+  assert.deepEqual(extraireJson('{"a":1}'), { a: 1 });
+  assert.deepEqual(extraireJson('Voici :\n```json\n{"a":1}\n```\nVoilà.'), { a: 1 });
+  assert.deepEqual(extraireJson('Résultat {"a":[1,2]} terminé'), { a: [1, 2] });
+  assert.throws(() => extraireJson("désolé, je ne sais pas"), { code: "json_invalide" });
+  assert.throws(() => extraireJson('{"a":1,'), { code: "json_invalide" });
+});
+
+const brut = {
+  objets: [{
+    nom: " Cocotte Le Creuset 24 ", categorie: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 88, envoi: "lourd",
+    indices: ["logo sur le couvercle"], a_verifier: ["Retourne-la", "Regarde l'émail"], recherche: ["cocotte le creuset 24 volcanique"],
+    estimation: { bas: 40, juste: 65, haut: 100 }, cadre: [100, 50, 400, 380], fiche: "cocotte-le-creuset", photo_utile: null, code: "", alerte: null,
+  }],
+};
+const contexte = { largeur: 1000, hauteur: 800, fiches: new Set(["cocotte-le-creuset"]) };
+
+test("lireObjets nettoie et garde l'essentiel", () => {
+  const [o] = lireObjets(brut, contexte);
+  assert.equal(o.nom, "Cocotte Le Creuset 24");
+  assert.equal(o.cat, "cuisine");
+  assert.equal(o.fiche, "cocotte-le-creuset");
+  assert.deepEqual(o.cadre, { x: 0.1, y: 0.0625, l: 0.3, h: 0.4125 });
+  assert.equal(o.confiance, 88);
+});
+
+test("lireObjets corrige les valeurs farfelues au lieu de les propager", () => {
+  const [o] = lireObjets({ objets: [{ nom: "Truc", categorie: "n'importe quoi", etat: "???", confiance: 900, envoi: "fusée", estimation: { bas: 50, juste: 20, haut: 30 }, cadre: [900, 700, -5, 9999], fiche: "inventee", alerte: { niveau: "bizarre", texte: "x" } }] }, contexte);
+  assert.equal(o.cat, "divers");
+  assert.equal(o.etat, "bon");
+  assert.equal(o.confiance, 100);
+  assert.equal(o.envoi, "petit");
+  assert.equal(o.fiche, null);
+  assert.equal(o.alerte, null);
+  assert.ok(o.estimation.bas <= o.estimation.juste && o.estimation.juste <= o.estimation.haut);
+  assert.ok(o.cadre.x >= 0 && o.cadre.x + o.cadre.l <= 1 && o.cadre.y >= 0 && o.cadre.y + o.cadre.h <= 1);
+});
+
+test("lireObjets ignore les objets sans nom et refuse une réponse sans liste", () => {
+  assert.equal(lireObjets({ objets: [{ nom: "" }, null, { nom: "Vase" }] }, contexte).length, 1);
+  assert.deepEqual(lireObjets({ objets: [] }, contexte), []);
+  assert.throws(() => lireObjets({ autre: 1 }, contexte), { code: "json_invalide" });
+});
+
+test("une estimation absente ou nulle ne devient pas un prix", () => {
+  assert.equal(lireObjets({ objets: [{ nom: "Vase", estimation: null }] }, contexte)[0].estimation, null);
+  assert.equal(lireObjets({ objets: [{ nom: "Vase", estimation: { bas: 0, juste: 0, haut: 0 } }] }, contexte)[0].estimation, null);
+});
+
+test("lireMarche ne garde que des prix exploitables", () => {
+  const m = lireMarche({
+    comparables: [
+      { titre: "Vendu", prix: 60, statut: "vendu", site: "ebay.fr", url: "https://www.ebay.fr/itm/1", ressemblance: 0.9, etat: "bon" },
+      { titre: "Prix en texte", prix: "45,50 €", statut: "annonce", site: "leboncoin", url: "https://www.leboncoin.fr/2", ressemblance: 0.8 },
+      { titre: "Négatif", prix: -3, statut: "vendu" },
+      { titre: "Sans prix", statut: "vendu" },
+      { titre: "Lien piégé", prix: 30, statut: "vendu", url: "javascript:alert(1)" },
+      { titre: "Statut inconnu", prix: 30, statut: "peut-être", url: "https://x.fr/a" },
+    ],
+  }, [{ url: "https://www.ebay.fr/itm/1", title: "x" }]);
+  assert.equal(m.comparables.length, 4);
+  assert.equal(m.comparables[1].prix, 45.5);
+  assert.equal(m.comparables[2].url, null);
+  assert.equal(m.comparables[3].statut, "annonce");
+});
+
+test("lireMarche recoupe chaque prix avec les pages vraiment consultées", () => {
+  const donnees = { comparables: [
+    { titre: "a", prix: 60, statut: "vendu", url: "https://www.ebay.fr/itm/1?hash=abc" },
+    { titre: "b", prix: 61, statut: "vendu", url: "https://www.ebay.fr/itm/2" },
+    { titre: "c", prix: 62, statut: "vendu", url: "https://inventé.example/3" },
+  ] };
+  const m = lireMarche(donnees, [{ url: "https://ebay.fr/itm/1" }, { url: "https://www.ebay.fr/itm/9" }]);
+  assert.deepEqual(m.comparables.map((c) => c.recoupe), [true, false, false]);
+  // Sans liste de sources (version autonome ancienne, réponse en cache), on ne pénalise pas.
+  assert.ok(lireMarche(donnees, undefined).comparables.every((c) => c.recoupe));
+});
+
+test("lirePrix comprend les écritures françaises et anglaises", () => {
+  const attendus = { "45,50 €": 45.5, "12.50": 12.5, "1 250 €": 1250, "1.250 €": 1250, "1,250.00": 1250, "1 250,50 €": 1250.5, "≈ 30": 30, "0": null, "gratuit": null, "": null };
+  for (const [texte, prix] of Object.entries(attendus)) assert.equal(lirePrix(texte), prix, texte);
+  assert.equal(lirePrix(19.9), 19.9);
+  assert.equal(lirePrix(NaN), null);
+});
+
+test("lireMarche élimine les doublons", () => {
+  const c = { titre: "a", prix: 60, statut: "vendu", url: "https://www.ebay.fr/itm/1" };
+  assert.equal(lireMarche({ comparables: [c, { ...c }, { ...c, url: "https://www.ebay.fr/itm/1?x=2" }] }).comparables.length, 1);
+});
+
+test("codeValide vérifie la clé des codes-barres et ISBN", () => {
+  assert.equal(codeValide("978-2-203-00101-5"), "9782203001015");
+  assert.equal(codeValide("9782203001016"), null);
+  assert.equal(codeValide("2-203-00101-X"), null);
+  assert.equal(codeValide("080442957X"), "080442957X");
+  assert.equal(codeValide("5702015357197"), "5702015357197");
+  assert.equal(codeValide("lego 75192"), null);
+  assert.equal(codeValide(null), null);
+});
+
+test("lireAnnonce rend un titre et un texte utilisables", () => {
+  const a = lireAnnonce({ titre: "x".repeat(200), description: "Bon état", mots_cles: ["a", 3, "b"] });
+  assert.ok(a.titre.length <= 100);
+  assert.deepEqual(a.motsCles, ["a", "b"]);
+  assert.throws(() => lireAnnonce({ titre: "" }), { code: "json_invalide" });
+});

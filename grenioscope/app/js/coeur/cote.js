@@ -1,0 +1,81 @@
+// Recherche dans la cote de référence, sans réseau : tolère accents, pluriels, mots incomplets et fautes de frappe.
+import { CATEGORIES } from "./categories.js";
+
+const VIDES = new Set("a au aux avec d de des du en et l la le les ou par pour sans sur un une the of".split(" "));
+
+export function normaliser(texte) {
+  return String(texte ?? "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+const mots = (texte) => normaliser(texte).split(" ").filter((m) => m && !VIDES.has(m));
+const singulier = (m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m);
+
+/** Distance d'édition, abandonnée dès qu'elle dépasse max. */
+function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let ligne = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const suivante = [i];
+    for (let j = 1; j <= b.length; j++) suivante[j] = Math.min(ligne[j] + 1, suivante[j - 1] + 1, ligne[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (Math.min(...suivante) > max) return max + 1;
+    ligne = suivante;
+  }
+  return ligne[b.length];
+}
+
+function proximite(cherche, mot) {
+  if (cherche === mot) return 1;
+  if (singulier(cherche) === singulier(mot)) return 0.95;
+  if (cherche.length >= 3 && mot.startsWith(cherche)) return 0.7;
+  const max = cherche.length >= 9 ? 2 : cherche.length >= 5 ? 1 : 0;
+  return max && distance(singulier(cherche), singulier(mot), max) <= max ? 0.5 : 0;
+}
+
+export function creerIndex(fiches) {
+  const entrees = fiches.map((fiche) => {
+    const poids = new Map();
+    const ajouter = (texte, p) => { for (const m of mots(texte)) poids.set(m, Math.max(poids.get(m) ?? 0, p)); };
+    ajouter(CATEGORIES[fiche.cat], 0.6);
+    ajouter(fiche.pepite?.quoi, 0.8);
+    for (const m of fiche.mots) ajouter(m, 2);
+    ajouter(fiche.nom, 3);
+    return { fiche, poids: [...poids] };
+  });
+  const presence = new Map();
+  for (const { poids } of entrees) for (const [m] of poids) presence.set(m, (presence.get(m) ?? 0) + 1);
+  return { fiches, entrees, parId: new Map(fiches.map((f) => [f.id, f])), presence };
+}
+
+export function chercher(index, requete, { cat, max = Infinity } = {}) {
+  const demandes = mots(requete);
+  const candidats = cat ? index.entrees.filter((e) => e.fiche.cat === cat) : index.entrees;
+  if (!demandes.length) return normaliser(requete) ? [] : candidats.map((e) => e.fiche).slice(0, max);
+
+  const total = index.entrees.length;
+  const notes = [];
+  for (const { fiche, poids } of candidats) {
+    let note = 0;
+    let trouves = 0;
+    for (const d of demandes) {
+      let meilleur = 0;
+      for (const [m, p] of poids) {
+        const proche = proximite(d, m);
+        // Un mot rare (« jieldé ») en dit plus qu'un mot courant (« lampe »).
+        if (proche) meilleur = Math.max(meilleur, proche * p * Math.log(1 + total / index.presence.get(m)));
+      }
+      if (meilleur) trouves++;
+      note += meilleur;
+    }
+    if (trouves) notes.push({ fiche, note, trouves });
+  }
+  // On garde les fiches qui répondent au plus grand nombre de mots.
+  const mieux = Math.max(0, ...notes.map((n) => n.trouves));
+  return notes.filter((n) => n.trouves === mieux).sort((a, b) => b.note - a.note).map((n) => n.fiche).slice(0, max);
+}
+
+/** Cote condensée glissée dans la consigne de reconnaissance : une ligne par famille. */
+export function resumePourConsigne(fiches) {
+  const familles = Map.groupBy(fiches, (f) => f.cat);
+  return [...familles].map(([cat, liste]) => `${cat} : ${liste.map((f) => `${f.id} ${f.revente.join("/")}`).join(" ; ")}`).join("\n");
+}

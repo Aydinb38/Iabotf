@@ -1,0 +1,14 @@
+{
+  "name": "grenioscope",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Analyse les objets de vide-grenier et donne leur prix de revente",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node serveur.mjs",
+    "cote": "node outils/assembler-cote.mjs",
+    "verifier": "node outils/verifier-cote.mjs donnees",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

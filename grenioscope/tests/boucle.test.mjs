@@ -1,0 +1,193 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyserMarche, vautLaRecherche } from "../app/js/coeur/boucle.js";
+import { controler, calculerConfiance } from "../app/js/coeur/controles.js";
+import { calculerPrix } from "../app/js/coeur/prix.js";
+
+const objet = { nom: "Cocotte Le Creuset 24 cm", cat: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 85, recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 60, haut: 90 }, defauts: [] };
+let numero = 0;
+const c = (prix, statut = "vendu", plus = {}) => ({ titre: `lot ${++numero}`, prix, statut, ressemblance: 0.95, etat: "bon", site: "ebay.fr", url: `https://www.ebay.fr/itm/${numero}`, ...plus });
+const reponse = (...comparables) => ({ texte: JSON.stringify({ comparables, demande: "forte", delai_jours: 14 }), sources: comparables.map((x) => ({ url: x.url })) });
+
+/** Faux Claude : rend les réponses prévues dans l'ordre et note ce qu'on lui demande. */
+function scenario(...reponses) {
+  const appels = [];
+  const demander = async (consigne, options) => {
+    appels.push({ consigne, options });
+    const r = reponses[Math.min(appels.length, reponses.length) - 1];
+    if (r instanceof Error) throw r;
+    return typeof r === "function" ? r() : r;
+  };
+  return { appels, demander };
+}
+const erreur = (code) => Object.assign(new Error(code), { code });
+
+test("tout est bon du premier coup : un seul tour", async () => {
+  const s = scenario(reponse(c(58), c(60), c(65), c(80, "annonce")));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 1);
+  assert.equal(r.arret, "controles_ok");
+  assert.ok(r.prix.juste >= 55 && r.prix.juste <= 65);
+  assert.ok(r.confiance >= 70, `confiance = ${r.confiance}`);
+  assert.equal(s.appels[0].options.web, true);
+});
+
+test("trop peu de prix : la recherche s'élargit, et on ne redemande pas ce qu'on a déjà", async () => {
+  const premier = c(58);
+  const s = scenario(reponse(premier), reponse(c(60), c(62), c(66)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "elargir");
+  assert.ok(s.appels[1].consigne.includes(premier.url), "le deuxième tour doit citer les pages déjà vues");
+  assert.equal(r.comparables.length, 4);
+  assert.equal(r.arret, "controles_ok");
+});
+
+test("prix très dispersés : la recherche se précise", async () => {
+  const s = scenario(reponse(c(15), c(20), c(70), c(95), c(120)), reponse(c(60), c(62), c(64), c(61), c(63)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "preciser");
+});
+
+test("seulement des annonces : on cherche des ventes conclues", async () => {
+  const s = scenario(reponse(c(80, "annonce"), c(75, "annonce"), c(82, "annonce")), reponse(c(60), c(62)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "ventes");
+  assert.equal(r.arret, "controles_ok");
+});
+
+test("marché loin de la cote : on demande un deuxième avis", async () => {
+  const s = scenario(reponse(c(300), c(310), c(320)), reponse(c(305), c(315)));
+  const r = await analyserMarche({ objet, reference: { revente: [35, 60, 110], fiab: "A" }, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "contredire");
+  assert.ok(r.prix.juste >= 280, "des ventes répétées finissent par l'emporter");
+  assert.equal(r.arret, "controles_ok");
+  assert.match(r.controles.find((x) => x.id === "coherence").texte, /confirmé/);
+});
+
+test("deuxième avis qui ne trouve rien : la contradiction reste signalée", async () => {
+  const s = scenario(reponse(c(300), c(310), c(320)), reponse());
+  const r = await analyserMarche({ objet, reference: { revente: [35, 60, 110], fiab: "A" }, demander: s.demander });
+  assert.equal(r.controles.find((x) => x.id === "coherence").ok, false);
+});
+
+test("objet mal reconnu : on ne gaspille pas de recherches, seule une photo peut aider", async () => {
+  const s = scenario(reponse(c(58), c(60), c(65)));
+  const r = await analyserMarche({ objet: { ...objet, confiance: 40 }, demander: s.demander });
+  assert.equal(s.appels.length, 1);
+  assert.equal(r.controles.find((x) => x.id === "identification").ok, false);
+  assert.equal(r.arret, "controles_ok", "le marché, lui, est bien établi");
+  assert.ok(r.confiance <= 55);
+});
+
+test("prix introuvables dans les pages lues : on redemande des sources", async () => {
+  const s = scenario({ ...reponse(c(58), c(60), c(62), c(61)), sources: [] }, reponse(c(59), c(63), c(60), c(64)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "sourcer");
+  assert.equal(r.arret, "controles_ok");
+});
+
+test("jamais plus de trois tours, quoi qu'il arrive", async () => {
+  const s = scenario(() => reponse(c(5 + numero * 40, "annonce", { url: `https://inconnu.fr/${numero + 1}` })));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 3);
+  assert.equal(new Set(r.tours.map((t) => t.strategie)).size, 3, "la même recherche n'est jamais refaite");
+  assert.notEqual(r.arret, "controles_ok");
+  assert.ok(r.prix);
+});
+
+test("un tour qui n'apporte rien de nouveau arrête la boucle", async () => {
+  const unique = c(58);
+  const s = scenario(reponse(unique), reponse(unique), reponse(c(60)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 2);
+  assert.equal(r.arret, "rien_de_nouveau");
+});
+
+test("première recherche vide : on tente encore une fois plus large, pas davantage", async () => {
+  const s = scenario(reponse(), reponse(), reponse(c(60)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 2);
+  assert.equal(r.arret, "rien_de_nouveau");
+  assert.equal(r.prix.origine, "estimation");
+  assert.ok(r.confiance <= 45);
+});
+
+test("arrêt demandé : on rend ce qu'on a déjà trouvé", async () => {
+  const s = scenario(reponse(c(58)), erreur("cancelled"));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.arret, "annule");
+  assert.equal(r.erreur, null);
+  assert.equal(r.comparables.length, 1);
+  assert.ok(r.prix.juste > 0);
+});
+
+test("signal déjà coupé : aucun appel n'est fait", async () => {
+  const s = scenario(reponse(c(58)));
+  const r = await analyserMarche({ objet, demander: s.demander, signal: AbortSignal.abort() });
+  assert.equal(s.appels.length, 0);
+  assert.equal(r.arret, "annule");
+});
+
+test("quota épuisé : erreur signalée, prix de secours conservé, pas de nouvel essai", async () => {
+  const s = scenario(erreur("rate_limited"));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 1);
+  assert.equal(r.arret, "erreur");
+  assert.equal(r.erreur.code, "rate_limited");
+  assert.equal(r.prix.juste, 60);
+});
+
+test("réponse illisible : le tour est perdu mais la boucle continue, sans dépasser la limite", async () => {
+  const s = scenario({ texte: "Je n'ai rien trouvé, désolé." }, reponse(c(58), c(60), c(62)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 2);
+  assert.equal(r.arret, "controles_ok");
+  const t = scenario({ texte: "non" });
+  assert.ok((await analyserMarche({ objet, demander: t.demander }), t.appels.length) <= 3);
+});
+
+test("chaque étape est annoncée à l'interface", async () => {
+  const s = scenario(reponse(c(58)), reponse(c(60), c(62), c(66)));
+  const vus = [];
+  await analyserMarche({ objet, demander: s.demander, surEvenement: (e) => vus.push(e.type) });
+  assert.deepEqual(vus, ["recherche", "bilan", "recherche", "bilan"]);
+});
+
+test("les contrôles non évaluables ne sont ni bons ni mauvais", () => {
+  const prix = calculerPrix({ comparables: [], estimation: objet.estimation });
+  const bilan = Object.fromEntries(controler({ identification: 85, prix }).map((x) => [x.id, x.ok]));
+  assert.deepEqual(bilan, { identification: true, preuves: false, accord: null, ventes: null, coherence: null, sources: null });
+});
+
+test("la confiance dépend des preuves et ne dépasse jamais la reconnaissance de l'objet", () => {
+  const ventes = [58, 60, 62, 61, 59].map((p) => ({ prix: p, statut: "vendu", ressemblance: 1, recoupe: true }));
+  const note = (identification, comparables, plus = {}) => {
+    const prix = calculerPrix({ comparables, estimation: objet.estimation, ...plus });
+    return calculerConfiance({ identification, prix, controles: controler({ identification, prix }), reference: plus.reference });
+  };
+  assert.ok(note(95, ventes) >= 85);
+  assert.ok(note(30, ventes) <= 45);
+  assert.ok(note(95, []) <= 45);
+  assert.ok(note(95, [], { reference: { revente: [35, 60, 110], fiab: "A" } }) > note(95, []));
+  assert.ok(note(95, ventes) > note(95, ventes.map((v) => ({ ...v, recoupe: false }))));
+});
+
+test("des prix trop peu ressemblants ne suffisent pas", () => {
+  const vagues = [58, 60, 62].map((p) => ({ prix: p, statut: "annonce", ressemblance: 0.5, recoupe: true }));
+  const prix = calculerPrix({ comparables: vagues, estimation: objet.estimation });
+  assert.equal(controler({ identification: 90, prix }).find((x) => x.id === "preuves").ok, false);
+});
+
+test("une contradiction avec notre repère fait baisser la confiance", () => {
+  const ventes = [300, 305, 310].map((p) => ({ prix: p, statut: "vendu", ressemblance: 1, recoupe: true }));
+  const prix = calculerPrix({ comparables: ventes, estimation: objet.estimation });
+  const note = (confirme) => calculerConfiance({ identification: 90, prix, controles: controler({ identification: 90, prix, confirme }) });
+  assert.ok(note(false) < note(true));
+});
+
+test("on n'use pas de recherche pour un objet à trois sous, sauf doute ou objet ancien", () => {
+  assert.equal(vautLaRecherche({ ...objet, confiance: 90 }, { bas: 1, juste: 3, haut: 5 }), false);
+  assert.equal(vautLaRecherche({ ...objet, confiance: 90 }, { bas: 20, juste: 40, haut: 60 }), true);
+  assert.equal(vautLaRecherche({ ...objet, ancien: true, confiance: 50 }, { bas: 1, juste: 3, haut: 5 }), true);
+  assert.equal(vautLaRecherche(objet, null), true);
+});

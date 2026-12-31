@@ -1,0 +1,205 @@
+// Lecture des réponses de Claude. Tout ce qui arrive ici est considéré comme douteux : on nettoie, on borne, on jette.
+import { CATEGORIES, ENVOIS, ETATS } from "./categories.js";
+import { STATUTS } from "./prix.js";
+
+export class ErreurLecture extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "ErreurLecture";
+    this.code = "json_invalide";
+  }
+}
+
+const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** Trouve l'objet JSON d'une réponse, même entouré de phrases ou de balises de code. */
+export function extraireJson(texte, cle) {
+  const brut = String(texte ?? "");
+  const convient = (v) => estObjet(v) && (!cle || cle in v);
+  const essayer = (s) => { try { return JSON.parse(s); } catch { return undefined; } };
+
+  const direct = essayer(brut.trim());
+  if (convient(direct)) return direct;
+
+  let debut = brut.indexOf("{");
+  for (let essais = 0; debut !== -1 && essais < 200; essais++) {
+    const fin = finObjet(brut, debut);
+    const valeur = fin > 0 ? essayer(brut.slice(debut, fin)) : undefined;
+    if (convient(valeur)) return valeur;
+    // Objet lisible mais sans la clé attendue : on saute par-dessus ; sinon on avance d'une accolade.
+    debut = brut.indexOf("{", valeur !== undefined ? fin : debut + 1);
+  }
+  throw new ErreurLecture("La réponse ne contient pas de données lisibles.");
+}
+
+function finObjet(s, debut) {
+  let profondeur = 0;
+  let dansTexte = false;
+  for (let i = debut; i < s.length; i++) {
+    const c = s[i];
+    if (dansTexte) {
+      if (c === "\\") i++;
+      else if (c === '"') dansTexte = false;
+    } else if (c === '"') dansTexte = true;
+    else if (c === "{") profondeur++;
+    else if (c === "}" && --profondeur === 0) return i + 1;
+  }
+  return -1;
+}
+
+export function lireTexte(v, max = 200) {
+  if (typeof v !== "string" && typeof v !== "number") return "";
+  // eslint-disable-next-line no-control-regex
+  const propre = String(v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, " ").replace(/\s+/g, " ").trim();
+  return propre.length > max ? `${propre.slice(0, max - 1).trimEnd()}…` : propre;
+}
+
+const lireListe = (v, max, longueur) => (Array.isArray(v) ? v : []).filter((t) => typeof t === "string").map((t) => lireTexte(t, longueur)).filter(Boolean).slice(0, max);
+
+const borner = (v, min, max, defaut) => {
+  const n = typeof v === "string" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : defaut;
+};
+
+/** Prix en euros, accepté en nombre ou en texte (« 1 250,50 € »). */
+export function lirePrix(v) {
+  let n = v;
+  if (typeof v === "string") {
+    const s = v.replace(/[^\d.,]/g, "");
+    if (!s) return null;
+    const virgule = s.lastIndexOf(",");
+    const point = s.lastIndexOf(".");
+    const decimale = Math.max(virgule, point);
+    // Trois chiffres après le dernier séparateur : c'est un séparateur de milliers.
+    const milliers = decimale !== -1 && s.length - decimale - 1 === 3;
+    n = decimale === -1 || milliers ? Number(s.replace(/[.,]/g, "")) : Number(`${s.slice(0, decimale).replace(/[.,]/g, "")}.${s.slice(decimale + 1)}`);
+  }
+  return typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e6 ? n : null;
+}
+
+/** Vérifie la clé d'un code-barres (EAN-13, EAN-8, UPC) ou d'un ISBN-10. Rend le code nettoyé, ou null. */
+export function codeValide(v) {
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const code = String(v).toUpperCase().replace(/[\s-]/g, "");
+  if (/^(\d{8}|\d{12}|\d{13})$/.test(code)) {
+    const chiffres = [...code].map(Number);
+    const cle = chiffres.pop();
+    const somme = chiffres.reverse().reduce((s, d, i) => s + d * (i % 2 ? 1 : 3), 0);
+    return (10 - (somme % 10)) % 10 === cle ? code : null;
+  }
+  if (/^\d{9}[\dX]$/.test(code)) {
+    const somme = [...code].reduce((s, c, i) => s + (10 - i) * (c === "X" ? 10 : Number(c)), 0);
+    return somme % 11 === 0 ? code : null;
+  }
+  return null;
+}
+
+function lireCadre(v, { largeur, hauteur } = {}) {
+  if (!Array.isArray(v) || v.length !== 4 || !largeur || !hauteur) return null;
+  const n = v.map((x) => borner(x, -1e6, 1e6, NaN));
+  if (n.some(Number.isNaN)) return null;
+  const part = (x, total) => Math.min(1, Math.max(0, x / total));
+  const x1 = part(Math.min(n[0], n[2]), largeur);
+  const x2 = part(Math.max(n[0], n[2]), largeur);
+  const y1 = part(Math.min(n[1], n[3]), hauteur);
+  const y2 = part(Math.max(n[1], n[3]), hauteur);
+  const r = (x) => Math.round(x * 1e4) / 1e4;
+  return x2 - x1 < 0.005 || y2 - y1 < 0.005 ? null : { x: r(x1), y: r(y1), l: r(x2 - x1), h: r(y2 - y1) };
+}
+
+function lireEstimation(v) {
+  const valeurs = [v?.bas, v?.juste, v?.haut].map(lirePrix);
+  if (valeurs.some((x) => x === null)) return null;
+  const [bas, juste, haut] = valeurs.sort((a, b) => a - b);
+  return { bas, juste, haut };
+}
+
+function lireAlerte(v) {
+  const texte = lireTexte(v?.texte, 260);
+  return texte && ["interdit", "regle", "securite"].includes(v?.niveau) ? { niveau: v.niveau, texte } : null;
+}
+
+/** Objets reconnus sur une photo ou décrits par écrit. */
+export function lireObjets(brut, contexte = {}) {
+  if (!Array.isArray(brut?.objets)) throw new ErreurLecture("La réponse ne contient pas de liste d'objets.");
+  return brut.objets.filter((o) => estObjet(o) && lireTexte(o.nom)).slice(0, 25).map((o) => ({
+    nom: lireTexte(o.nom, 90),
+    cat: o.categorie in CATEGORIES ? o.categorie : "divers",
+    marque: lireTexte(o.marque, 60),
+    modele: lireTexte(o.modele, 80),
+    epoque: lireTexte(o.epoque, 60),
+    matiere: lireTexte(o.matiere, 80),
+    ancien: o.ancien === true,
+    etat: o.etat in ETATS ? o.etat : "bon",
+    defauts: lireListe(o.defauts, 5, 120),
+    confiance: Math.round(borner(o.confiance, 0, 100, 30)),
+    indices: lireListe(o.indices, 4, 160),
+    aVerifier: lireListe(o.a_verifier, 4, 180),
+    recherche: lireListe(o.recherche, 4, 90),
+    estimation: lireEstimation(o.estimation),
+    envoi: o.envoi in ENVOIS ? o.envoi : "petit",
+    fiche: contexte.fiches?.has(o.fiche) ? o.fiche : null,
+    photoUtile: lireTexte(o.photo_utile, 140) || null,
+    code: codeValide(o.code),
+    alerte: lireAlerte(o.alerte),
+    cadre: lireCadre(o.cadre, contexte),
+  }));
+}
+
+function lireUrl(v) {
+  try {
+    const u = new URL(String(v));
+    return u.protocol === "https:" || u.protocol === "http:" ? u : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Forme comparable d'une adresse : sans protocole, « www », paramètres ni barre finale. */
+export function cleUrl(v) {
+  const u = lireUrl(v);
+  return u ? `${u.hostname.replace(/^(www|m)\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase() : null;
+}
+
+/** Prix relevés sur le marché, recoupés avec les pages que la recherche a vraiment consultées. */
+export function lireMarche(brut, sources) {
+  if (!Array.isArray(brut?.comparables)) throw new ErreurLecture("La réponse ne contient pas de prix relevés.");
+  const vues = Array.isArray(sources) ? new Set(sources.map((s) => cleUrl(s?.url ?? s)).filter(Boolean)) : null;
+  const dejaVus = new Set();
+  const comparables = [];
+  for (const c of brut.comparables.slice(0, 40)) {
+    const prix = lirePrix(c?.prix);
+    if (prix === null) continue;
+    const url = lireUrl(c.url);
+    const cle = cleUrl(c.url);
+    const identite = `${cle ?? lireTexte(c.titre, 120).toLowerCase()}|${prix}`;
+    if (dejaVus.has(identite)) continue;
+    dejaVus.add(identite);
+    comparables.push({
+      titre: lireTexte(c.titre, 120) || "Sans titre",
+      prix,
+      statut: c.statut in STATUTS ? c.statut : "annonce",
+      etat: c.etat in ETATS ? c.etat : undefined,
+      ressemblance: borner(c.ressemblance, 0, 1, 0.6),
+      site: lireTexte(c.site, 40) || (url ? url.hostname.replace(/^www\./, "") : ""),
+      date: lireTexte(c.date, 30),
+      url: url ? url.href : null,
+      recoupe: vues ? cle !== null && vues.has(cle) : true,
+    });
+  }
+  return {
+    comparables,
+    demande: ["forte", "moyenne", "faible"].includes(brut.demande) ? brut.demande : null,
+    delai: borner(brut.delai_jours, 1, 365, null),
+    precision: lireTexte(brut.precision, 220) || null,
+    remarque: lireTexte(brut.remarque, 260) || null,
+  };
+}
+
+/** Annonce de revente prête à copier. */
+export function lireAnnonce(brut) {
+  const titre = lireTexte(brut?.titre, 100);
+  const description = typeof brut?.description === "string" ? brut.description.trim().slice(0, 3000) : "";
+  if (!titre || !description) throw new ErreurLecture("L'annonce reçue est incomplète.");
+  return { titre, description, motsCles: lireListe(brut.mots_cles, 12, 40) };
+}
