@@ -1,6 +1,6 @@
 import { after, describe } from "node:test";
 import assert from "node:assert/strict";
-import { aller, annonces, appels, bouton, debordement, marche, objet, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
+import { aller, annonces, appels, bouton, debordement, marche, nomFiche, objet, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
 
 const { parcours, image, fermer } = await preparer();
 after(fermer);
@@ -37,20 +37,78 @@ describe("analyser", { concurrency: 3 }, () => {
     assert.equal(await p.inputValue("#prix-demande"), "480", "l'analyse est retrouvée telle quelle après un rechargement");
   });
 
-  parcours("une table entière : objets triés, alerte visible, puis un objet de près", { reponses: [
-    reconnu(objet({ nom: "Petit lot de verres", categorie: "vaisselle", fiche: null, estimation: { bas: 2, juste: 4, haut: 8 }, cadre: [10, 10, 100, 100] }), objet({ cadre: [500, 200, 630, 300] }), objet({ nom: "Statuette en ivoire", categorie: "art", fiche: null, estimation: { bas: 20, juste: 50, haut: 90 }, alerte: { niveau: "interdit", texte: "Vente d'ivoire interdite sans certificat." }, cadre: [200, 100, 300, 300] })),
+  parcours("quand la cote et la photo se contredisent, les deux avis sont montrés et la confiance baisse", { web: false, reponses: [reconnu(objet({ estimation: { bas: 150, juste: 240, haut: 400 } })), reconnu(objet())] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "cote et première estimation");
+    assert.match(await texte(p, ".cote"), /Mon avis à moi\s: 240\s€\. C'est loin de la cote/);
+    const confiance = () => p.locator(".confiance meter").evaluate((m) => m.value);
+    const conflit = await confiance();
+    await aller(p, "analyser");
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "cote et première estimation");
+    assert.doesNotMatch(await texte(p, ".cote"), /loin de la cote/);
+    assert.ok(await confiance() > conflit, `${await confiance()} et ${conflit}`);
+  });
+
+  parcours("un lot sans marque prouvée : piste, quantité, pays et prix écartés sont dits clairement", { reponses: [
+    reconnu(objet({ nom: "Lot de 6 coupelles à tulipes", categorie: "vaisselle", marque: "", modele: "", piste: "Pyrex", taille: "9 cm", quantite: 6, fiche: null, confiance: 72, photo_utile: "le dessous d'une coupelle, pour lire la marque", estimation: { bas: 40, juste: 60, haut: 90 } })),
+    marche([[15, "vendu"], [20, "vendu"], [70, "vendu"], [95, "vendu"], [120, "vendu"]]),
+    { text: JSON.stringify({ comparables: [{ titre: "6 ramequins tulipes", prix: 100, devise: "USD", pays: "US", statut: "vendu", etat: "bon", ressemblance: 0.9, site: "ebay.com", url: "https://www.ebay.com/itm/9", date: "2026-10" }], a_ecarter: [1, 2], demande: "faible", precision: "", remarque: "", requetes: [], recherche: "faite" }), sources: [{ url: "https://www.ebay.com/itm/9" }] },
+  ] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    const affiche = await texte(p, ".affiche");
+    assert.match(affiche, /Peut-être Pyrex, à confirmer sur l'objet/);
+    assert.match(affiche, /Prix pour les 6 pièces ensemble/);
+    assert.match(await texte(p, ".journal"), /Ce qui change le prix.*1 nouveau prix, 2 écartés/);
+    assert.match(await texte(p, ".doute"), /Pour affiner le prix[\s\S]*le dessous d'une coupelle, pour lire la marque\./);
+    assert.match(await texte(p, ".preuves"), /États-Unis, affiché 100 USD, Bon état, oct\. 2026/);
+    await p.getByText("2 prix écartés").click();
+    assert.deepEqual(await p.locator(".preuves details .prix").allInnerTexts(), ["15\u00a0€", "20\u00a0€"]);
+    assert.match(await texte(p, ".vendre"), /Peu demandé, compte plus d'un mois/);
+    await p.getByRole("button", { name: "Écrire l'annonce" }).click();
+    await p.waitForFunction(() => window.__temoin.appels.length === 4);
+    assert.doesNotMatch((await appels(p)).at(-1).consigne, /Pyrex/, "une piste non prouvée ne devient pas une marque dans l'annonce");
+  });
+
+  parcours("l'étiquette du vendeur est lue : la décision arrive sans rien taper, et se corrige", { web: false, reponses: [reconnu(objet({ prix_affiche: 5 }))] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await p.locator(".prix.geant").waitFor();
+    assert.equal(await p.inputValue("#prix-demande"), "5");
+    assert.equal(await texte(p, ".verdict strong"), "Fonce");
+    assert.match(await texte(p, ".champs"), /lu sur l'étiquette/);
+    await p.fill("#prix-demande", "200");
+    assert.equal(await texte(p, ".verdict strong"), "Laisse");
+    assert.doesNotMatch(await texte(p, ".champs"), /étiquette/, "c'est maintenant le prix tapé par l'utilisateur");
+  });
+
+  parcours("plusieurs exemplaires : la cote donne le prix d'une pièce, l'appli celui du lot", { web: false, reponses: [reconnu(objet({ nom: "Lot de 5 boîtes Banania", categorie: "collection", quantite: 5, envoi: "petit", confiance: 90, fiche: nomFiche("boite-banania"), estimation: null }))] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await p.locator(".prix.geant").waitFor();
+    const [, piece] = /prix juste (\d+)\s€ la pièce/.exec(await texte(p, ".cote"));
+    const lot = Number((await texte(p, ".prix.geant")).replace(/\D/g, ""));
+    assert.ok(Math.abs(lot - 5 * piece) <= 5, `${lot} € pour 5 pièces à ${piece} €`);
+  });
+
+  parcours("une table entière : objets triés, décision pour chacun, alerte visible, puis un objet de près", { reponses: [
+    reconnu(objet({ nom: "Petit lot de verres", categorie: "vaisselle", fiche: null, estimation: { bas: 2, juste: 4, haut: 8 }, cadre: [10, 10, 100, 100] }), objet({ prix_affiche: 5, cadre: [500, 200, 630, 300] }), objet({ nom: "Lampe à pétrole", categorie: "deco", fiche: null, estimation: { bas: 18, juste: 30, haut: 45 }, cadre: [60, 180, 160, 300] }), objet({ nom: "Statuette en ivoire", categorie: "art", fiche: null, estimation: { bas: 20, juste: 50, haut: 90 }, alerte: { niveau: "interdit", texte: "Vente d'ivoire interdite sans certificat." }, cadre: [200, 100, 300, 300] })),
     reconnu(objet({ nom: "Cocotte Le Creuset 24 cm volcanique" })), ventes,
   ] }, async (p) => {
     await p.setInputFiles("#photo-table", image);
-    await voir(p, "3 objets repérés");
-    assert.deepEqual(await p.locator(".reperes-table .nom > b").allInnerTexts(), ["Cocotte Le Creuset ronde 24 cm", "Statuette en ivoire", "Petit lot de verres"]);
-    await voir(p, "Vente d'ivoire interdite sans certificat.");
-    assert.equal(await p.locator(".reperage").count(), 3);
+    await voir(p, "4 objets repérés");
+    assert.deepEqual(await p.locator(".reperes-table .nom > b").allInnerTexts(), ["Cocotte Le Creuset ronde 24 cm", "Statuette en ivoire", "Lampe à pétrole", "Petit lot de verres"]);
+    const lignes = await p.locator(".reperes-table .nom").allInnerTexts();
+    assert.match(lignes[0], /Demandé 5\s€\s: fonce/);
+    assert.match(lignes[1], /Vente d'ivoire interdite sans certificat\./);
+    assert.match(lignes[2], /Paie \d+\s€ au plus/);
+    assert.match(lignes[3], /À laisser/);
+    assert.equal(await p.locator(".reperage").count(), 4);
     assert.ok((await debordement(p)) <= 0);
     await p.locator(".reperes-table button").first().click();
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    assert.equal(await p.inputValue("#prix-demande"), "5", "le prix de l'étiquette suit l'objet");
     await p.locator(".retour").click();
-    await voir(p, "3 objets repérés");
+    await voir(p, "4 objets repérés");
     assert.equal(await texte(p, ".reperes-table .nom > b"), "Cocotte Le Creuset 24 cm volcanique", "la table suit ce qu'on a appris de près");
     await p.locator(".reperes-table button").first().click();
     const faits = await appels(p);
@@ -63,6 +121,15 @@ describe("analyser", { concurrency: 3 }, () => {
     await voir(p, "Vente d'ivoire interdite sans certificat.");
     await p.fill("#prix-demande", "0");
     assert.match(await texte(p, ".verdict"), /^Laisse\s+La vente de cet objet est interdite\.$/);
+  });
+
+  parcours("un couteau de marque : gare aux copies, mais achetable, et jamais Vinted, qui le refuse", { web: false, reponses: [reconnu(objet({ nom: "Couteau Laguiole en corne", fiche: null, envoi: "petit", refus: ["vinted"], alerte: { niveau: "copie", texte: "Souvent copié : cherche la signature sur la lame." } }))] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "Gare aux copies");
+    assert.match(await texte(p, ".verdict"), /maximum/);
+    assert.doesNotMatch((await p.locator(".vendre .canaux").allTextContents()).join(), /Vinted/);
+    await voir(p, "Vinted n'accepte pas ce genre d'objet.");
+    assert.match((await appels(p))[0].consigne, /vinted \(couteau tranchant/, "Claude connaît les règles de chaque site");
   });
 
   parcours("une description écrite suffit, prix demandé compris", { reponses: [reconnu(objet()), ventes] }, async (p) => {

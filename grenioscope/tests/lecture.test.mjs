@@ -14,10 +14,10 @@ const brut = {
   objets: [{
     nom: " Cocotte Le Creuset 24 ", categorie: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 88, envoi: "lourd",
     indices: ["logo sur le couvercle"], a_verifier: ["Retourne-la", "Regarde l'émail"], recherche: ["cocotte le creuset 24 volcanique"],
-    estimation: { bas: 40, juste: 65, haut: 100 }, cadre: [100, 50, 400, 380], fiche: "cocotte-le-creuset", photo_utile: null, code: "", alerte: null,
+    estimation: { bas: 40, juste: 65, haut: 100 }, cadre: [100, 50, 400, 380], fiche: "Cocotte Le Creuset en fonte", photo_utile: null, code: "", alerte: null,
   }],
 };
-const contexte = { largeur: 1000, hauteur: 800, fiches: new Set(["cocotte-le-creuset"]) };
+const contexte = { largeur: 1000, hauteur: 800, ligne: (nom) => (nom === "Cocotte Le Creuset en fonte" ? { id: "cocotte-le-creuset", cat: "cuisine" } : undefined) };
 
 test("lireObjets nettoie et garde l'essentiel", () => {
   const [o] = lireObjets(brut, contexte);
@@ -38,6 +38,33 @@ test("lireObjets corrige les valeurs farfelues au lieu de les propager", () => {
   assert.equal(o.alerte, null);
   assert.ok(o.estimation.bas <= o.estimation.juste && o.estimation.juste <= o.estimation.haut);
   assert.ok(o.cadre.x >= 0 && o.cadre.x + o.cadre.l <= 1 && o.cadre.y >= 0 && o.cadre.y + o.cadre.h <= 1);
+});
+
+test("lireObjets lit la quantité, la taille et la piste non prouvée", () => {
+  const lire = (o) => lireObjets({ objets: [{ nom: "Coupelles", ...o }] }, contexte)[0];
+  assert.deepEqual([lire({ quantite: 6 }).quantite, lire({}).quantite, lire({ quantite: "4" }).quantite, lire({ quantite: 0 }).quantite, lire({ quantite: 2.4 }).quantite], [6, 1, 4, 1, 2]);
+  const o = lire({ taille: "9 cm", piste: "Pyrex" });
+  assert.deepEqual([o.taille, o.piste], ["9 cm", "Pyrex"]);
+  assert.equal(lire({ marque: "Pyrex", piste: "pyrex" }).piste, "", "une marque prouvée n'est plus une piste");
+});
+
+test("lireObjets range l'objet dans la famille de sa fiche, plus sûre que celle devinée", () => {
+  const lire = (o) => lireObjets({ objets: [{ nom: "Cocotte", ...o }] }, contexte)[0].cat;
+  assert.equal(lire({ categorie: "deco", fiche: "Cocotte Le Creuset en fonte" }), "cuisine");
+  assert.equal(lire({ categorie: "deco", fiche: null }), "deco");
+});
+
+test("lireObjets lit le prix écrit par le vendeur", () => {
+  const lire = (prix_affiche) => lireObjets({ objets: [{ nom: "Vase", prix_affiche }] }, contexte)[0].prixAffiche;
+  assert.deepEqual([lire(5), lire("3,50 €"), lire(null), lire(undefined), lire("à débattre"), lire(-2)], [5, 3.5, null, null, null, null]);
+});
+
+test("lireObjets lit les alertes connues et les sites qui refusent l'objet", () => {
+  const lire = (o) => lireObjets({ objets: [{ nom: "Sac", ...o }] }, contexte)[0];
+  for (const niveau of ["interdit", "copie", "regle", "securite"]) assert.deepEqual(lire({ alerte: { niveau, texte: "Attention." } }).alerte, { niveau, texte: "Attention." });
+  assert.equal(lire({ alerte: { niveau: "toString", texte: "x" } }).alerte, null);
+  assert.deepEqual(lire({ refus: ["Vinted", " ebay ", 3, null] }).refus, ["vinted", "ebay"]);
+  assert.deepEqual([lire({}).refus, lire({ refus: "vinted" }).refus], [[], []]);
 });
 
 test("lireObjets ignore les objets sans nom et refuse une réponse sans liste", () => {
@@ -85,6 +112,37 @@ test("lirePrix comprend les écritures françaises et anglaises", () => {
   for (const [texte, prix] of Object.entries(attendus)) assert.equal(lirePrix(texte), prix, texte);
   assert.equal(lirePrix(19.9), 19.9);
   assert.equal(lirePrix(NaN), null);
+});
+
+test("lireMarche convertit les devises et garde le prix d'origine", () => {
+  const lire = (c) => lireMarche({ comparables: [{ titre: "x", statut: "vendu", url: "https://a.fr/1", ...c }] }).comparables[0];
+  const dollars = lire({ prix: 100, devise: "usd", pays: "us" });
+  assert.ok(dollars.prix > 80 && dollars.prix < 110, String(dollars.prix));
+  assert.equal(dollars.origine, "100 USD");
+  assert.equal(dollars.pays, "US");
+  const euros = lire({ prix: 40, devise: "EUR", pays: "FR" });
+  assert.deepEqual([euros.prix, euros.origine], [40, ""]);
+  assert.deepEqual([lire({ prix: 40 }).prix, lire({ prix: 40, devise: "€" }).prix, lire({ prix: 40, pays: "la France" }).pays], [40, 40, ""]);
+  assert.equal(lire({ prix: 4000, devise: "XYZ" }), undefined, "une monnaie inconnue ne devient pas des euros");
+});
+
+test("lireMarche : une vitesse de vente inconnue reste inconnue", () => {
+  assert.equal(lireMarche({ comparables: [], demande: "" }).demande, null);
+  assert.equal(lireMarche({ comparables: [], demande: "forte" }).demande, "forte");
+});
+
+test("lireMarche distingue « rien trouvé » de « recherche en panne »", () => {
+  assert.equal(lireMarche({ comparables: [], recherche: "faite" }).enPanne, false);
+  assert.equal(lireMarche({ comparables: [], recherche: "en_panne" }).enPanne, true);
+  const trouve = lireMarche({ comparables: [{ titre: "x", prix: 10, statut: "vendu", url: "https://a.fr/1" }], recherche: "en_panne" });
+  assert.equal(trouve.enPanne, false, "des prix ont quand même été trouvés");
+});
+
+test("lireMarche lit les recherches faites et les prix à écarter", () => {
+  const m = lireMarche({ comparables: [], requetes: ["cocotte 24 cm", 3, ""], a_ecarter: [1, "2", 0, -1, "x", 2.5] });
+  assert.deepEqual(m.requetes, ["cocotte 24 cm"]);
+  assert.deepEqual(m.aEcarter, [1, 2]);
+  assert.deepEqual(lireMarche({ comparables: [] }).aEcarter, []);
 });
 
 test("lireMarche élimine les doublons", () => {

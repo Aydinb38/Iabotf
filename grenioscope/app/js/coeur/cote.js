@@ -47,7 +47,8 @@ export function creerIndex(fiches) {
   });
   const presence = new Map();
   for (const { poids } of entrees) for (const [m] of poids) presence.set(m, (presence.get(m) ?? 0) + 1);
-  return { fiches, entrees, parId: new Map(fiches.map((f) => [f.id, f])), presence };
+  const noms = new Map(fiches.map((f) => [normaliser(f.nom), f]));
+  return { fiches, entrees, parId: new Map(fiches.map((f) => [f.id, f])), parNom: (nom) => noms.get(normaliser(nom)), presence };
 }
 
 export function chercher(index, requete, { cat, max = Infinity } = {}) {
@@ -78,9 +79,9 @@ export function chercher(index, requete, { cat, max = Infinity } = {}) {
   return notes.filter((n) => n.trouves === mieux).sort((a, b) => b.note - a.note).map((n) => n.fiche).slice(0, max);
 }
 
-/** Cote condensée glissée dans la consigne de reconnaissance : une ligne par famille. */
+/** Noms des fiches glissés dans la consigne de reconnaissance, rangés par famille. Claude recopie celui qui convient. */
 export function resumePourConsigne(fiches) {
   const familles = new Map();
-  for (const f of fiches) familles.set(f.cat, [...(familles.get(f.cat) ?? []), f]);
-  return [...familles].map(([cat, liste]) => `${cat} : ${liste.map((f) => `${f.id} ${f.revente.join("/")}`).join(" ; ")}`).join("\n");
+  for (const f of fiches) familles.set(f.cat, [...(familles.get(f.cat) ?? []), f.nom]);
+  return [...familles].map(([cat, noms]) => [`[${CATEGORIES[cat]}]`, ...noms].join("\n")).join("\n");
 }

@@ -8,10 +8,10 @@ const index = creerIndex([fiche]);
 const reglages = { coef: 2, beneficeMin: 5, rechercheAuto: true };
 const photo = (nom = "photo-1") => ({ blob: nom, largeur: 1200, hauteur: 900 });
 
-const objetBrut = (o = {}) => ({ nom: "Cocotte Le Creuset 24 cm", categorie: "cuisine", marque: "Le Creuset", modele: "24", etat: "bon", confiance: 88, estimation: { bas: 40, juste: 60, haut: 100 }, envoi: "lourd", fiche: "cocotte-fonte", cadre: [100, 100, 700, 800], ...o });
+const objetBrut = (o = {}) => ({ nom: "Cocotte Le Creuset 24 cm", categorie: "cuisine", marque: "Le Creuset", modele: "24", etat: "bon", confiance: 88, estimation: { bas: 40, juste: 60, haut: 100 }, envoi: "lourd", fiche: "Cocotte en fonte émaillée", cadre: [100, 100, 700, 800], ...o });
 const reconnu = (...objets) => ({ texte: JSON.stringify({ objets }) });
 const ventes = (prix, site = "ebay.fr") => ({
-  texte: JSON.stringify({ comparables: prix.map((p, i) => ({ titre: `Cocotte ${p}`, prix: p, statut: "vendu", etat: "bon", ressemblance: 1, site, url: `https://${site}/${p}-${i}` })), demande: "forte", delai_jours: 10, precision: "Diamètre 24", remarque: "" }),
+  texte: JSON.stringify({ comparables: prix.map((p, i) => ({ titre: `Cocotte ${p}`, prix: p, statut: "vendu", etat: "bon", ressemblance: 1, site, url: `https://${site}/${p}-${i}` })), demande: "forte", recherche: "faite", precision: "Diamètre 24", remarque: "" }),
   sources: prix.map((p, i) => ({ url: `https://${site}/${p}-${i}` })),
 });
 
@@ -43,10 +43,10 @@ test("une photo suit tout le chemin : reconnaissance, recherche, contrôles, pri
   assert.equal(e.reference.id, "cocotte-fonte");
   assert.equal(e.bilan.prix.origine, "marche");
   assert.equal(e.comparables.length, 5);
-  assert.deepEqual(e.infos, { demande: "forte", delai: 10, precision: "Diamètre 24", remarque: null });
-  assert.deepEqual(e.journal, [{ tour: 1, strategie: "exacte", enCours: false, nouveaux: 5, illisible: false }]);
+  assert.deepEqual(e.infos, { demande: "forte", precision: "Diamètre 24", remarque: null });
+  assert.deepEqual(e.journal, [{ tour: 1, strategie: "exacte", enCours: false, nouveaux: 5, ecartes: 0, illisible: false }]);
   assert.deepEqual(claude.appels[0].images, ["photo-1"]);
-  assert.match(claude.appels[0].consigne, /cocotte-fonte 35\/55\/110/);
+  assert.match(claude.appels[0].consigne, /^Cocotte en fonte émaillée$/m);
   assert.equal(claude.appels[1].web, true);
   assert.ok(changements() >= 4, "l'écran est prévenu à chaque étape");
 });
@@ -57,8 +57,20 @@ test("le premier prix s'affiche avant la recherche", async () => {
   const { e } = enquete({ photos: [photo()] }, claude);
   await e.demarrer();
   assert.equal(pendant.etape, "recherche");
-  assert.equal(pendant.prix.juste, 55);
+  assert.equal(pendant.prix.juste, 60);
   assert.deepEqual(pendant.journal, [{ tour: 1, strategie: "exacte", enCours: true }]);
+});
+
+test("le prix lu sur l'étiquette du vendeur sert de prix demandé, sauf si on en a déjà écrit un", async () => {
+  const lancer = async (prixDemande, prix_affiche) => {
+    const { e } = enquete({ photos: [photo()], prixDemande }, fauxClaude(reconnu(objetBrut({ prix_affiche }))), { web: false });
+    await e.demarrer();
+    return e.prixDemande;
+  };
+  assert.equal(await lancer(undefined, 5), 5);
+  assert.equal(await lancer(8, 5), 8);
+  assert.equal(await lancer(0, 5), 0, "gratuit, c'est un prix");
+  assert.equal(await lancer(undefined, null), undefined);
 });
 
 test("les noms apparaissent pendant que Claude écrit", async () => {
@@ -127,7 +139,7 @@ test("une erreur pendant la recherche garde le premier prix", async () => {
   assert.equal(e.etape, "fini");
   assert.equal(e.arret, "erreur");
   assert.equal(e.erreur.code, "web_search_unavailable");
-  assert.equal(e.bilan.prix.juste, 55);
+  assert.equal(e.bilan.prix.juste, 60);
   assert.equal(e.journal.at(-1).enCours, false);
   await e.chercher();
   assert.equal(e.erreur, null);
@@ -141,7 +153,7 @@ test("table : plusieurs objets chiffrés, du plus cher au moins cher, sans reche
   await e.demarrer();
   assert.equal(e.etape, "table");
   assert.deepEqual(e.objets.map((o) => o.objet.nom), ["Cocotte Le Creuset 24 cm", "Verres", "Mystère"]);
-  assert.equal(e.objets[0].bilan.prix.juste, 55);
+  assert.equal(e.objets[0].bilan.prix.juste, 60);
   assert.equal(e.objets[2].bilan.prix, null);
   assert.equal(claude.appels.length, 1);
 });
@@ -183,7 +195,7 @@ test("arrêter pendant la reconnaissance, puis pendant la recherche", async () =
   await suite;
   assert.equal(deux.etape, "fini");
   assert.equal(deux.arret, "annule");
-  assert.equal(deux.bilan.prix.juste, 55);
+  assert.equal(deux.bilan.prix.juste, 60);
   assert.ok(deux.journal.every((t) => !t.enCours));
 });
 
@@ -325,6 +337,18 @@ test("sauver puis restaurer une analyse rend le même prix, sans les photos", as
   assert.equal(r.miniature, e.miniature);
 });
 
+test("restaurer garde les prix mis de côté et le pays des ventes", async () => {
+  const etranger = { texte: JSON.stringify({ comparables: [[20, "FR"], [22, "FR"], [90, "FR"], [100, "US"], [95, "FR"]].map(([prix, pays], i) => ({ titre: `c${i}`, prix, pays, statut: "vendu", etat: "bon", ressemblance: 1, url: `https://ebay.fr/${i}` })), recherche: "faite" }), sources: [0, 1, 2, 3, 4].map((i) => ({ url: `https://ebay.fr/${i}` })) };
+  const claude = fauxClaude(ventes([]), etranger, { texte: JSON.stringify({ comparables: [], a_ecarter: [1, 2], recherche: "faite" }), sources: [] });
+  const { e } = enquete({ objet: { ...objetDepuisFiche(fiche), fiche: null, estimation: { bas: 60, juste: 90, haut: 120 } } }, claude);
+  await e.chercher();
+  assert.deepEqual(e.bilan.prix.ecartes.map((c) => c.prix), [20, 22]);
+  const r = Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), { demander: null, web: false, index, reglages, surChangement() {} });
+  assert.deepEqual(r.bilan.prix.ecartes.map((c) => c.prix), [20, 22]);
+  assert.equal(r.bilan.prix.juste, e.bilan.prix.juste);
+  assert.deepEqual(r.comparables.map((c) => c.pays), ["FR", "FR", "FR", "US", "FR"]);
+});
+
 test("une table retrouvée garde ses objets, leurs prix et le lien vers ceux déjà regardés de près", async () => {
   const claude = fauxClaude(reconnu(objetBrut({ nom: "Verres", fiche: null, estimation: { bas: 2, juste: 4, haut: 6 } }), objetBrut()));
   const { e } = enquete({ photos: [photo()], mode: "table", miniature: "data:image/jpeg;base64,AA" }, claude);
@@ -334,7 +358,7 @@ test("une table retrouvée garde ses objets, leurs prix et le lien vers ceux dé
   copie.objets.push({ objet: { nom: "Abîmé" } }, null);
   const r = Enquete.restaurer(copie, { demander: null, web: false, index, reglages, surChangement() {} });
   assert.equal(r.etape, "table");
-  assert.deepEqual(r.objets.map((o) => [o.objet.nom, o.bilan.prix.juste, o.enquete]), [["Cocotte Le Creuset 24 cm", 55, "zoom-1"], ["Verres", 4, undefined]]);
+  assert.deepEqual(r.objets.map((o) => [o.objet.nom, o.bilan.prix.juste, o.enquete]), [["Cocotte Le Creuset 24 cm", 60, "zoom-1"], ["Verres", 4, undefined]]);
   assert.equal(r.miniature, e.miniature);
   assert.equal(Enquete.restaurer({ ...copie, objets: [null] }, { index }), null);
 });

@@ -68,6 +68,40 @@ test("sans preuve, la fiche de cote fait foi", () => {
   assert.equal(r.origine, "cote");
 });
 
+test("sans preuve, la cote et l'avis de Claude comptent tous les deux", () => {
+  const reference = { revente: [15, 40, 80], fiab: "A" };
+  const estimation = { bas: 60, juste: 90, haut: 160 };
+  const r = calculerPrix({ comparables: [], reference, estimation });
+  assert.ok(r.juste > 60 && r.juste < 85, `entre les deux, plus près de Claude, qui a vu l'objet : ${r.juste}`);
+  assert.ok(r.bas > 15 && r.haut < 160, `${r.bas} à ${r.haut}`);
+  assert.equal(r.origine, "deux_avis");
+  assert.equal(r.desaccord, 2.25);
+  assert.equal(calculerPrix({ comparables: [], reference }).desaccord, null);
+  assert.ok(calculerPrix({ comparables: [], reference: { ...reference, fiab: "C" }, estimation }).juste > r.juste, "une fiche peu sûre pèse moins");
+});
+
+test("plusieurs exemplaires : la cote compte chaque pièce, un lot de la cote reste un lot", () => {
+  const juste = (quantite, pieces) => calculerPrix({ comparables: [], quantite, reference: { revente: [5, 10, 20], fiab: "A", pieces } }).juste;
+  assert.equal(juste(1), 10);
+  assert.equal(juste(5), 50, "cinq boîtes à 10 €");
+  assert.equal(juste(6, 6), 10, "six verres pour une ligne « lot de 6 »");
+  assert.equal(juste(12, 6), 20, "douze verres pour la même ligne");
+  assert.equal(juste(1, 6), 10, "un service compté comme un seul objet");
+  assert.equal(juste(30, 0), 10, "un lot en vrac, sans nombre précis");
+  // L'estimation porte déjà sur toute la quantité.
+  assert.equal(calculerPrix({ comparables: [], quantite: 5, estimation: { bas: 20, juste: 35, haut: 60 } }).juste, 35);
+  const deux = calculerPrix({ comparables: [], quantite: 5, reference: { revente: [5, 10, 20], fiab: "A" }, estimation: { bas: 20, juste: 35, haut: 60 } });
+  assert.ok(deux.juste > 35 && deux.juste < 50, `juste = ${deux.juste}`);
+});
+
+test("les deux avis pèsent ensemble plus lourd qu'un seul face au marché", () => {
+  const reference = { revente: [40, 60, 90], fiab: "A" };
+  const estimation = { bas: 40, juste: 60, haut: 90 };
+  const juste = (avis) => calculerPrix({ comparables: [vendu(100)], ...avis }).juste;
+  assert.ok(juste({ reference, estimation }) < juste({ estimation }), `${juste({ reference, estimation })} et ${juste({ estimation })}`);
+  assert.ok(juste({ reference }) < juste({}), "seule, la cote compte pleinement");
+});
+
 test("sans preuve ni fiche, on garde l'estimation de l'IA", () => {
   const r = calculerPrix({ comparables: [], estimation: { bas: 8, juste: 12, haut: 20 } });
   assert.deepEqual([r.bas, r.juste, r.haut], [8, 12, 20]);
@@ -93,6 +127,23 @@ test("une seule preuve ne donne pas une fourchette trompeusement serrée", () =>
 test("un comparable peu ressemblant pèse moins", () => {
   const r = calculerPrix({ comparables: [vendu(50), vendu(52), vendu(200, { ressemblance: 0.2 }), vendu(190, { ressemblance: 0.2 })] });
   assert.ok(r.juste < 70, `juste = ${r.juste}`);
+});
+
+test("une vente à l'étranger compte moins qu'une vente en France", () => {
+  const prix = (pays) => calculerPrix({ comparables: [vendu(50), vendu(52), vendu(95, { pays }), vendu(98, { pays })] });
+  assert.ok(prix("US").juste < prix("FR").juste, `${prix("US").juste} et ${prix("FR").juste}`);
+  assert.equal(prix("BE").juste, prix("FR").juste, "la Belgique et le Luxembourg achètent sur les mêmes sites");
+  assert.equal(prix("").juste, prix("FR").juste, "pays inconnu : on ne pénalise pas");
+});
+
+test("un prix mis de côté ne compte pas, mais reste visible", () => {
+  const r = calculerPrix({ comparables: [vendu(50), vendu(52), vendu(51), vendu(20, { ecarte: true })] });
+  assert.equal(r.juste, calculerPrix({ comparables: [vendu(50), vendu(52), vendu(51)] }).juste);
+  assert.deepEqual(r.ecartes.map((c) => c.prix), [20]);
+  const seul = calculerPrix({ comparables: [vendu(20, { ecarte: true })], estimation: { bas: 40, juste: 60, haut: 90 } });
+  assert.equal(seul.juste, 60);
+  assert.equal(seul.origine, "estimation");
+  assert.deepEqual(seul.ecartes.map((c) => c.prix), [20]);
 });
 
 test("un prix non recoupé par une source pèse moins", () => {

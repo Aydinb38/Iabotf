@@ -29,12 +29,13 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
   const tours = [];
   const essayees = new Set();
   let comparables = [];
-  let infos = { demande: null, delai: null, precision: null, remarque: null };
+  let requetes = [];
+  let infos = { demande: null, precision: null, remarque: null };
   let strategie = "exacte";
   let bilan = evaluer();
 
   function evaluer() {
-    const prix = calculerPrix({ comparables, etat: objet.etat, ancien: objet.ancien, reference, estimation: objet.estimation, rabaisAnnonce });
+    const prix = calculerPrix({ comparables, etat: objet.etat, quantite: objet.quantite, ancien: objet.ancien, reference, estimation: objet.estimation, rabaisAnnonce });
     const controles = controler({ identification: objet.confiance, prix, confirme: estConfirme(tours) });
     return { prix, controles, confiance: calculerConfiance({ identification: objet.confiance, prix, controles, reference }) };
   }
@@ -46,11 +47,10 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
     essayees.add(strategie);
     surEvenement({ type: "recherche", tour, strategie });
 
-    let releve = { comparables: [] };
+    let releve = { comparables: [], aEcarter: [], requetes: [] };
     let illisible = false;
     try {
-      const dejaVus = comparables.map((c) => c.url).filter(Boolean);
-      const reponse = await demander(consigneMarche({ objet, strategie, prix: bilan.prix, dejaVus, aujourdhui }), { web: true, signal });
+      const reponse = await demander(consigneMarche({ objet, strategie, prix: bilan.prix, releves: comparables, requetes, aujourdhui }), { web: true, signal });
       releve = lireMarche(extraireJson(reponse.texte, "comparables"), reponse.sources);
     } catch (e) {
       if (signal?.aborted || e?.code === "cancelled") return rendre("annule");
@@ -58,19 +58,25 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
       illisible = true;
     }
 
+    // Recherche en panne : recommencer plus large ne servirait à rien.
+    if (releve.enPanne) return rendre("erreur", { code: "recherche_en_panne" });
+
     const connus = new Set(comparables.map(identite));
     const nouveaux = releve.comparables.filter((c) => !connus.has(identite(c)));
-    comparables = [...comparables, ...nouveaux];
+    const aEcarter = new Set(releve.aEcarter.filter((n) => comparables[n - 1] && !comparables[n - 1].ecarte));
+    comparables = [...comparables.map((c, i) => (aEcarter.has(i + 1) ? { ...c, ecarte: true } : c)), ...nouveaux];
+    requetes = [...new Set([...requetes, ...releve.requetes])];
     for (const cle of Object.keys(infos)) if (releve[cle]) infos = { ...infos, [cle]: releve[cle] };
-    tours.push({ tour, strategie, nouveaux: nouveaux.length, illisible });
+    const apport = { tour, strategie, nouveaux: nouveaux.length, ecartes: aEcarter.size, illisible };
+    tours.push(apport);
     bilan = evaluer();
-    surEvenement({ type: "bilan", tour, strategie, nouveaux: nouveaux.length, illisible, comparables, ...bilan, ...infos });
+    surEvenement({ type: "bilan", ...apport, comparables, ...bilan, ...infos });
 
     // La reconnaissance de l'objet ne se corrige pas par une recherche : elle demande une autre photo.
     const rates = new Set(bilan.controles.filter((c) => c.ok === false && c.id !== "identification").map((c) => c.id));
     if (!rates.size) return rendre("controles_ok");
     if (tour >= toursMax) return rendre("tours_max");
-    if (tour > 1 && !nouveaux.length && !illisible) return rendre("rien_de_nouveau");
+    if (tour > 1 && !nouveaux.length && !aEcarter.size && !illisible) return rendre("rien_de_nouveau");
     const remede = REMEDES.find(([id, s]) => rates.has(id) && !essayees.has(s));
     if (!remede) return rendre("plus_de_piste");
     strategie = remede[1];

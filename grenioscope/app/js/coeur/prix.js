@@ -14,7 +14,18 @@ export const STATUTS = {
 // Effet de l'état sur le prix, par rapport à un objet en bon état d'usage.
 export const EFFET_ETAT = { neuf: 1.25, tres_bon: 1.1, bon: 1, moyen: 0.7, abime: 0.4 };
 
-const POIDS_FICHE = { A: 1.2, B: 0.9, C: 0.5 };
+// Ce que vaut une unité de chaque monnaie en euros, au 31 décembre 2026. Assez précis pour de l'occasion.
+export const TAUX = { EUR: 1, USD: 0.944, GBP: 1.198, CHF: 1.085, CAD: 0.654, JPY: 0.00581 };
+
+// Mêmes acheteurs et mêmes sites qu'en France. Ailleurs, un prix renseigne moins bien. Pays inconnu : pas de pénalité.
+const PAYS_PROCHES = new Set(["", "FR", "BE", "LU", "MC"]);
+const POIDS_ETRANGER = 0.6;
+
+// Deux avis avant toute vente trouvée : la cote (une ligne générale, appuyée sur des sources) et Claude (qui voit la version et l'état).
+// Leur poids face aux ventes trouvées, puis la part de la cote quand les deux existent. Réglée sur 60 photos : voir LOOP.md.
+const POIDS_FICHE = { A: 0.75, B: 0.6, C: 0.4 };
+const POIDS_ESTIMATION = 0.6;
+const PART_FICHE = { A: 0.3, B: 0.2, C: 0.1 };
 const PART_DU_NEUF = 0.65; // au-delà, l'acheteur préfère le neuf
 const PARTS = [["bas", 0.25], ["juste", 0.5], ["haut", 0.25]];
 
@@ -59,45 +70,55 @@ function melanger(fourchettes) {
 }
 
 /**
- * @param comparables   [{ prix, statut, etat?, ressemblance 0..1, recoupe }]
+ * @param comparables   [{ prix, statut, etat?, ressemblance 0..1, recoupe, pays?, ecarte? }]  ecarte : ce n'est pas notre objet
  * @param etat          état de l'objet analysé
- * @param reference     fiche de la cote { revente: [bas, juste, haut], fiab }
- * @param estimation    première idée de l'IA { bas, juste, haut }, déjà ajustée à l'état vu sur la photo
+ * @param quantite      nombre de pièces vendues ensemble
+ * @param reference     fiche de la cote { revente: [bas, juste, haut], fiab, pieces? }  pieces : combien ce prix en couvre (1 si absent, 0 pour un lot en vrac)
+ * @param estimation    première idée de l'IA { bas, juste, haut }, déjà ajustée à l'état vu sur la photo et à la quantité
  * @param ancien        objet ancien ou de collection : le prix du neuf ne le concerne pas
  * @param rabaisAnnonce part du prix demandé réellement obtenue
- * @returns null si rien ne permet de donner un prix
+ * @returns null si rien ne permet de donner un prix. desaccord : rapport entre la cote et l'estimation (2 = du simple au double)
  */
-export function calculerPrix({ comparables = [], etat = "bon", reference, estimation, ancien = false, rabaisAnnonce = STATUTS.annonce.facteur }) {
+export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, reference, estimation, ancien = false, rabaisAnnonce = STATUTS.annonce.facteur }) {
   const fiche = triplet(reference?.revente);
   const idee = triplet(estimation);
   const ancres = [];
   if (fiche) {
-    const k = effet(etat);
-    ancres.push({ bas: fiche.bas * k, juste: fiche.juste * k, haut: fiche.haut * k, poids: POIDS_FICHE[reference.fiab] ?? 0.5 });
+    const { pieces = 1 } = reference;
+    const k = effet(etat) * (quantite > 1 && pieces ? quantite / pieces : 1);
+    ancres.push({ bas: fiche.bas * k, juste: fiche.juste * k, haut: fiche.haut * k, poids: POIDS_FICHE[reference.fiab] });
   }
-  if (idee) ancres.push({ ...idee, poids: fiche ? 0.3 : 0.6 });
+  if (idee) ancres.push({ ...idee, poids: POIDS_ESTIMATION });
+  if (ancres.length > 1) {
+    const total = ancres[0].poids + ancres[1].poids;
+    ancres[0].poids = total * PART_FICHE[reference.fiab];
+    ancres[1].poids = total - ancres[0].poids;
+  }
+  const avis = ancres.length ? melanger(ancres) : null;
+  const sansMarche = {
+    origine: fiche && idee ? "deux_avis" : fiche ? "cote" : "estimation",
+    repere: avis?.juste ?? null,
+    desaccord: ancres.length > 1 ? Math.max(ancres[0].juste / ancres[1].juste, ancres[1].juste / ancres[0].juste) : null,
+  };
 
   const neufs = [];
+  const misDeCote = [];
   const preuves = [];
   for (const c of comparables) {
     if (!estPrix(c?.prix)) continue;
+    if (c.ecarte) { misDeCote.push(c); continue; }
     const statut = STATUTS[c.statut] ?? STATUTS.annonce;
     if (c.statut === "neuf") { neufs.push(c); continue; }
     const ressemblance = Math.min(1, Math.max(0, c.ressemblance ?? 0.6));
     preuves.push({
       ...c,
       valeur: c.prix * (statut === STATUTS.annonce ? rabaisAnnonce : statut.facteur) * (effet(etat) / effet(c.etat)),
-      poids: statut.poids * ressemblance ** 2 * (c.recoupe === false ? 0.5 : 1),
+      poids: statut.poids * ressemblance ** 2 * (c.recoupe === false ? 0.5 : 1) * (PAYS_PROCHES.has(c.pays ?? "") ? 1 : POIDS_ETRANGER),
     });
   }
   const utiles = preuves.filter((p) => p.poids > 0.001);
 
-  // Aucune preuve de marché : on s'en remet à la fiche, sinon à la première estimation.
-  if (!utiles.length) {
-    if (!ancres.length) return null;
-    const f = melanger(fiche ? ancres.slice(0, 1) : ancres);
-    return finir({ ...f, origine: fiche ? "cote" : "estimation", retenus: [], ecartes: [], neufs, force: 0, dispersion: null, mediane: null, repere: f.juste });
-  }
+  if (!utiles.length) return avis && finir({ ...sansMarche, ...avis, retenus: [], ecartes: misDeCote, neufs, force: 0, dispersion: null, mediane: null });
 
   // Valeurs aberrantes : trop loin du centre, sur l'échelle des rapports.
   const pointsAncres = ancres.flatMap((a) => PARTS.map(([k, part]) => ({ valeur: a[k], poids: a.poids * part })));
@@ -107,7 +128,7 @@ export function calculerPrix({ comparables = [], etat = "bon", reference, estima
   const typique = quantile(tous.map((p) => ({ valeur: Math.exp(ecart(p)), poids: p.poids })), 0.5);
   const seuil = Math.min(Math.log(6), Math.max(Math.log(2.5), 3 * 1.4826 * Math.log(typique)));
   const retenus = utiles.filter((p) => ecart(p) <= seuil);
-  const ecartes = utiles.filter((p) => ecart(p) > seuil);
+  const ecartes = [...misDeCote, ...utiles.filter((p) => ecart(p) > seuil)];
   const points = [...retenus, ...pointsAncres.filter((p) => ecart(p) <= seuil)];
 
   const force = retenus.reduce((s, p) => s + p.poids, 0);
@@ -132,11 +153,10 @@ export function calculerPrix({ comparables = [], etat = "bon", reference, estima
   }
 
   return finir({
-    bas, juste, haut, origine: retenus.length ? "marche" : fiche ? "cote" : "estimation",
-    retenus, ecartes, neufs, force,
+    ...sansMarche, ...(retenus.length ? { origine: "marche" } : null),
+    bas, juste, haut, retenus, ecartes, neufs, force,
     dispersion: retenus.length > 1 ? quantile(retenus, 0.75) / quantile(retenus, 0.25) : null,
     mediane: retenus.length ? quantile(retenus, 0.5) : null,
-    repere: ancres.length ? ancres[0].juste : null,
   });
 }
 

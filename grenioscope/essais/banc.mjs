@@ -91,16 +91,19 @@ export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, haut
   return page;
 }
 
+const cote = JSON.parse(await readFile(join(APP, "data/cote.json"), "utf8"));
+export const nomFiche = (id) => cote.find((f) => f.id === id).nom;
+
 // Réponses de Claude, au format demandé par les consignes de l'appli.
 export const objet = (o = {}) => ({
-  nom: "Cocotte Le Creuset ronde 24 cm", categorie: "cuisine", marque: "Le Creuset", modele: "ronde 24", epoque: "années 1990", matiere: "fonte émaillée", ancien: true,
+  nom: "Cocotte Le Creuset ronde 24 cm", categorie: "cuisine", marque: "Le Creuset", modele: "ronde 24", piste: "", epoque: "années 1990", matiere: "fonte émaillée", taille: "24 cm", quantite: 1, ancien: true,
   etat: "bon", defauts: ["petit éclat sur le couvercle"], confiance: 88, indices: ["« 24 » moulé dans la poignée"], a_verifier: ["Regarde l'émail du fond"],
-  recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 62, haut: 105 }, envoi: "lourd", fiche: "cocotte-le-creuset", photo_utile: null, code: "", alerte: null, cadre: [200, 150, 900, 760], ...o,
+  recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 62, haut: 105 }, envoi: "lourd", fiche: nomFiche("cocotte-le-creuset"), photo_utile: null, code: "", alerte: null, cadre: [200, 150, 900, 760], ...o,
 });
 export const reconnu = (...objets) => ({ text: JSON.stringify({ objets }) });
 export const marche = (prix, infos = {}) => {
-  const comparables = prix.map(([montant, statut, titre = "Cocotte Le Creuset 24 cm", site = "ebay.fr"], i) => ({ titre, prix: montant, statut, etat: "bon", ressemblance: 1, site, url: `https://www.${site}/itm/${i}-${montant}`, date: "nov. 2026" }));
-  return { text: JSON.stringify({ comparables, demande: "forte", delai_jours: 12, precision: "", remarque: "", ...infos }), sources: comparables.map((c) => ({ url: c.url, title: c.titre })) };
+  const comparables = prix.map(([montant, statut, titre = "Cocotte Le Creuset 24 cm", site = "ebay.fr"], i) => ({ titre, prix: montant, statut, etat: "bon", ressemblance: 1, site, pays: "FR", devise: "EUR", url: `https://www.${site}/itm/${i}-${montant}`, date: "2026-11" }));
+  return { text: JSON.stringify({ comparables, demande: "forte", precision: "", remarque: "", requetes: ["cocotte le creuset 24 prix"], recherche: "faite", ...infos }), sources: comparables.map((c) => ({ url: c.url, title: c.titre })) };
 };
 
 /** Prépare un fichier de parcours : le site, un navigateur, et une vraie photo JPEG (l'étal de la page d'accueil). */

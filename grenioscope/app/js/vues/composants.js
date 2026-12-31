@@ -33,6 +33,7 @@ export function boutonPhoto({ id, texte, dessin = "photo", classe = "bouton", ap
 
 export const etiquette = (prix, classe = "") => h("span", { class: `prix ${classe}` }, prix === undefined || prix === null ? "?" : euros(prix));
 
+const ORIGINES = { cote: "d'après la cote", deux_avis: "cote et première estimation", estimation: "première estimation" };
 const NOMS_CONFIANCE = { solide: "Prix solide", correcte: "Prix à peu près sûr", fragile: "Prix fragile" };
 
 function phraseVerdict({ decision, net }, demande) {
@@ -72,23 +73,26 @@ export function affiche(e, app) {
   const el = h("section", { class: "affiche" });
   const champ = h("input", { id: "prix-demande", inputmode: "decimal", autocomplete: "off", placeholder: "10", value: saisieEuros(e.prixDemande),
     oninput: (ev) => { e.prixDemande = lireMontant(ev.target.value); app.actualiser(); } });
+  const lu = zone(h("small"), () => (e.prixDemande !== undefined && e.prixDemande === e.objet.prixAffiche ? true : null), () => "lu sur l'étiquette");
   const etat = h("select", { id: "etat-objet", onchange: (ev) => e.changerEtat(ev.target.value) }, Object.entries(ETATS).map(([k, v]) => h("option", { value: k }, v)));
 
   const lire = () => ({ bilan: e.bilan, objet: e.objet, demande: e.prixDemande, reglages: app.reglages, reference: e.reference?.id, frais: app.plateformes.length });
   const haut = zone(h("div"), () => ({ ...lire(), demande: null }), ({ bilan, objet }) => {
     const { prix, confiance } = bilan;
-    const traits = [objet.marque, objet.modele, objet.epoque, objet.matiere].filter((t) => t && !objet.nom.toLowerCase().includes(t.toLowerCase()));
+    const traits = [objet.marque, objet.modele, objet.taille, objet.epoque, objet.matiere].filter((t) => t && !objet.nom.toLowerCase().includes(t.toLowerCase()));
     const niveau = niveauConfiance(confiance);
-    const origine = !prix ? "" : prix.origine === "marche" ? `${prix.retenus.length} prix trouvé${prix.retenus.length > 1 ? "s" : ""}` : prix.origine === "cote" ? "d'après la cote" : "première estimation";
+    const origine = !prix ? "" : prix.origine === "marche" ? `${prix.retenus.length} prix trouvé${prix.retenus.length > 1 ? "s" : ""}` : ORIGINES[prix.origine];
     return [
       h("h1", null, objet.nom),
       traits.length > 0 && h("p", { class: "traits" }, traits.join(", ")),
+      objet.piste && h("p", { class: "traits" }, h("b", null, `Peut-être ${objet.piste}`), ", à confirmer sur l'objet"),
       prix ? [
         h("div", { class: "montant" },
           h("p", null, h("span", { class: "sr" }, "Se revend environ "), etiquette(prix.juste, "geant")),
           h("p", { class: `confiance ${niveau}` }, h("b", null, NOMS_CONFIANCE[niveau]), h("span", null, origine), h("meter", { min: 0, max: 100, value: confiance, "aria-label": "Confiance" }), h("span", null, `${confiance} sur 100`))),
         bande(prix),
         h("dl", { class: "fourchette" }, h("div", null, h("dt", null, "Vente rapide"), h("dd", null, euros(prix.bas))), h("div", null, h("dt", null, "Prix juste"), h("dd", null, euros(prix.juste))), h("div", null, h("dt", null, "En patientant"), h("dd", null, euros(prix.haut)))),
+        objet.quantite > 1 && h("p", null, `Prix pour les ${objet.quantite} pièces ensemble.`),
       ] : h("p", { class: "sans-prix" }, "Pas assez d'indices pour donner un prix. Ajoute une photo, ou précise ce que c'est."),
     ];
   });
@@ -102,7 +106,14 @@ export function affiche(e, app) {
 
   el.append(haut.el, h("div", { class: "decision" }, verdict.el,
     h("div", { class: "champs" },
-      h("p", null, h("label", { for: "prix-demande" }, "Prix demandé"), h("span", { class: "avec-euro" }, champ, "€")),
+      h("p", null, h("label", { for: "prix-demande" }, "Prix demandé"), h("span", { class: "avec-euro" }, champ, "€"), lu.el),
       h("p", null, h("label", { for: "etat-objet" }, "État"), etat))));
-  return { el, maj() { haut.maj(); verdict.maj(); if (etat.value !== e.objet.etat) etat.value = e.objet.etat; } };
+  return {
+    el,
+    maj() {
+      haut.maj(); verdict.maj(); lu.maj();
+      if (etat.value !== e.objet.etat) etat.value = e.objet.etat;
+      if (lireMontant(champ.value) !== e.prixDemande) champ.value = saisieEuros(e.prixDemande); // une nouvelle photo a pu montrer l'étiquette
+    },
+  };
 }

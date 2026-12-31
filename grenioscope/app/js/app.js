@@ -42,6 +42,7 @@ export function creerApp(memo, annoncer) {
     get demander() { return app.claude?.demander ?? null; },
     get web() { return Boolean(app.claude?.web); },
     get index() { return app.index; },
+    get plateformes() { return app.plateformes; },
     get reglages() { return app.reglages; },
     get rabaisAnnonce() { return app.methode.rabais_annonce?.valeur; },
     surChangement(e) { if (!e.enCours) sauverVus(); annoncer(); },
@@ -124,7 +125,7 @@ export function creerApp(memo, annoncer) {
     async analyserDeLaTable(entree, table) {
       if (app.enquetes.has(entree.enquete)) { location.hash = `vu-${entree.enquete}`; return; }
       const original = table.photos[0]?.original;
-      const depart = { ...(original ? await ouvrirPhoto(original, entree.objet.cadre) : null), objet: { ...entree.objet, cadre: null }, origine: table.id };
+      const depart = { ...(original ? await ouvrirPhoto(original, entree.objet.cadre) : null), objet: { ...entree.objet, cadre: null }, prixDemande: entree.objet.prixAffiche ?? undefined, origine: table.id };
       const e = creer(depart);
       entree.enquete = e.id;
       sauverVus();

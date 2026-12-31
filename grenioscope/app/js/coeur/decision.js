@@ -8,9 +8,10 @@ export function netVendeur(prix, plateforme, envoi, emballage = {}) {
 }
 
 /** Classe les endroits où vendre : d'abord ceux que la fiche conseille, puis les spécialistes, puis le meilleur net. */
-export function classerCanaux({ cat, envoi, prix, plateformes, emballage, conseilles = [] }) {
+export function classerCanaux({ cat, envoi, prix, plateformes, emballage, conseilles = [], refus = [] }) {
   const rang = (id) => (conseilles.includes(id) ? conseilles.indexOf(id) : conseilles.length + 1);
   return plateformes
+    .filter((p) => !refus.includes(p.id))
     .filter((p) => (envoi === "surplace" ? p.remise_main_propre : true))
     .filter((p) => !(p.eviter ?? []).includes(cat) || conseilles.includes(p.id))
     .filter((p) => prix >= (p.prix_min ?? 0))
@@ -37,16 +38,17 @@ function arrondiBas(v) {
 const NEGOCIABLE = 0.6;
 
 /**
- * @param demande prix demandé par le vendeur ; absent si l'on ne sait pas
+ * @param demande  prix demandé par le vendeur ; absent si l'on ne sait pas
+ * @param interdit la loi interdit de revendre cet objet
  * @returns { verdict: "fonce" | "negocie" | "laisse" | "plafond", achatMax, benefice, raison }
  */
-export function decider({ prix, confiance, net, demande, reglages, alerte }) {
+export function decider({ prix, confiance, net, demande, reglages, interdit = false }) {
   const achatMax = prixMaximum({ prix, confiance, net, reglages });
   const connu = typeof demande === "number" && Number.isFinite(demande) && demande >= 0;
   const benefice = Math.round((net - (connu ? demande : achatMax)) * 100) / 100;
   const rendre = (verdict, raison) => ({ verdict, raison, achatMax, benefice });
 
-  if (alerte?.niveau === "interdit") return rendre("laisse", "interdit");
+  if (interdit) return rendre("laisse", "interdit");
   if (connu && demande === 0) return net >= reglages.beneficeMin ? rendre("fonce", "gratuit") : rendre("laisse", "sans_valeur");
   if (achatMax <= 0) return rendre("laisse", "sans_valeur");
   if (!connu) return rendre("plafond", "prix_inconnu");

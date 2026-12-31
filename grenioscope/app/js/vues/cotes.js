@@ -1,5 +1,5 @@
 // La cote de référence : utilisable sans Claude, et sans réseau une fois la page ouverte.
-import { CATEGORIES } from "../coeur/categories.js";
+import { ALERTES, CATEGORIES } from "../coeur/categories.js";
 import { chercher } from "../coeur/cote.js";
 import { euros, h, icone } from "../dom.js";
 import { etiquette, zone } from "./composants.js";
@@ -32,7 +32,7 @@ export function vueCotes(app) {
       h("div", { class: "rangee entete-liste" }, h("p", null, `${trouves.length} ${trouves.length > 1 ? "objets" : "objet"}`),
         !cherche && h("p", null, h("label", { for: "tri", class: "sr" }, "Trier"), h("select", { id: "tri", onchange: (e) => { filtre.tri = e.target.value; liste.maj(); } }, Object.entries(TRIS).map(([k, [nom]]) => h("option", { value: k, selected: k === tri }, nom))))),
       h("ul", { class: "liste fiches" }, trouves.slice(0, nombre).map((f) => h("li", null, h("a", { href: `#fiche-${f.id}` },
-        h("span", { class: "nom" }, h("b", null, f.nom), h("small", null, `de ${euros(f.revente[0])} à ${euros(f.revente[2])}`), f.alerte && h("small", { class: "alerte-courte" }, icone("attention", 16), { interdit: "Vente interdite", regle: "Vente encadrée", securite: "Sécurité" }[f.alerte.niveau])),
+        h("span", { class: "nom" }, h("b", null, f.nom), h("small", null, `de ${euros(f.revente[0])} à ${euros(f.revente[2])}`), f.alerte && h("small", { class: "alerte-courte" }, icone("attention", 16), ALERTES[f.alerte.niveau])),
         etiquette(f.revente[1], "jaune"))))),
       trouves.length > nombre && h("button", { type: "button", class: "bouton", onclick: () => { filtre.nombre += PAGE * 2; liste.maj(); } }, `Voir la suite (${trouves.length - nombre})`),
     ];

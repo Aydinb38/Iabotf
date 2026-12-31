@@ -14,6 +14,7 @@ const MESSAGES = {
   image_rejected: "Cette photo n'a pas pu être lue. Essaie avec une autre.",
   images_unavailable: "Les photos ne sont pas acceptées ici. Décris plutôt l'objet par écrit.",
   web_search_unavailable: "La recherche web n'est pas disponible ici.",
+  recherche_en_panne: "La recherche web ne répond pas en ce moment. Le prix affiché n'a pas pu être vérifié en ligne.",
   refused: "Claude n'a pas voulu analyser cette demande. Cadre seulement l'objet et réessaie.",
   empty_completion: "Claude n'a rien répondu. Réessaie.",
   json_invalide: "La réponse était illisible. Réessaie.",

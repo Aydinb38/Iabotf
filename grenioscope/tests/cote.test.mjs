@@ -44,8 +44,15 @@ test("les petits mots ne faussent pas la recherche", () => {
   assert.deepEqual(ids(chercher(index, "le vase")), ["vase-courant"]);
 });
 
-test("le résumé donné à Claude tient sur une ligne par famille", () => {
+test("le résumé donné à Claude nomme chaque ligne, sans prix ni identifiant", () => {
   const r = resumePourConsigne(index.fiches);
-  assert.ok(r.includes("cocotte-le-creuset 35/60/110"));
-  assert.equal(r.split("\n").length, 4);
+  assert.ok(r.split("\n").includes("Cocotte en fonte émaillée Le Creuset"));
+  assert.doesNotMatch(r, /35|60|110|cocotte-le-creuset/);
+  assert.equal(r.split("\n").length, 6 + 4, "une ligne par objet et une par famille");
+});
+
+test("une ligne recopiée par Claude est retrouvée malgré la casse, l'accent ou la ponctuation, et rien d'autre", () => {
+  assert.equal(index.parNom("Cocotte en fonte émaillée Le Creuset")?.id, "cocotte-le-creuset");
+  assert.equal(index.parNom("cocotte en fonte emaillee le creuset.")?.id, "cocotte-le-creuset");
+  for (const autre of ["Cocotte en fonte", "", null, undefined, 4]) assert.equal(index.parNom(autre), undefined);
 });

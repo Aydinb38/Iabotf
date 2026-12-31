@@ -1,6 +1,6 @@
 // Contrôles qualité d'un prix. C'est du code qui juge, pas l'IA : la boucle s'arrête quand tout passe.
 // ok : true (réussi), false (raté, on peut y remédier), null (pas encore évaluable).
-export const SEUILS = { identification: 60, preuves: 3, force: 1.2, dispersion: 2.5, ecartRepere: 2.5, sources: 0.5 };
+export const SEUILS = { identification: 60, preuves: 3, force: 1.2, dispersion: 2.5, ecartRepere: 2.5, desaccord: 2, sources: 0.5 };
 
 const euros = (v) => `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} €`;
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -64,7 +64,8 @@ export function calculerConfiance({ identification, prix, controles, reference }
   const reconnu = 0.35 * identification;
   let note;
   if (!prix.retenus.length) {
-    const fiche = BONUS_FICHE[reference?.fiab] ?? 0;
+    // Une cote qui contredit la photo ne rassure pas : l'une des deux se trompe d'objet ou de version.
+    const fiche = prix.desaccord > SEUILS.desaccord ? 0 : BONUS_FICHE[reference?.fiab] ?? 0;
     note = Math.min(reconnu + fiche, fiche ? 60 : 45);
   } else {
     const total = prix.retenus.reduce((s, c) => s + c.poids, 0);

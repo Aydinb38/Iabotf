@@ -37,7 +37,15 @@ export const ETATS = {
   tres_bon: "Très bon état",
   bon: "Bon état",
   moyen: "État moyen",
-  abime: "Abîmé",
+  abime: "Abîmé ou en panne",
 };
 
 export const DEMANDES = ["forte", "moyenne", "faible"];
+
+// De la plus grave à la moins grave. Seul « interdit » fait refuser l'achat : tous les objets de ce genre sont invendables.
+export const ALERTES = {
+  interdit: "Vente interdite",
+  copie: "Gare aux copies",
+  regle: "Vente encadrée",
+  securite: "Sécurité",
+};

@@ -91,6 +91,16 @@ test("une recherche en pause reprend, garde son conteneur et réunit les pages c
   assert.equal(recues[1].container, "c1");
 });
 
+test("une recherche web refusée est signalée, sauf si d'autres ont abouti", async () => {
+  const rate = (id) => ({ type: "web_search_tool_result", tool_use_id: id, content: { type: "web_search_tool_result_error", error_code: "unavailable" } });
+  const reussi = { type: "web_search_tool_result", tool_use_id: "s2", content: [{ type: "web_search_result", url: "https://exemple.fr/1", title: "Page 1", encrypted_content: "x", page_age: null }] };
+  const vide = { type: "text", text: '{"comparables": []}' };
+  reponses = [{ blocs: [rate("s1"), vide] }];
+  assert.equal((await lignes(await demander({ consigne: "Cherche", web: true }))).at(-1).erreur?.code, "recherche_en_panne");
+  reponses = [{ blocs: [rate("s1"), reussi, vide] }];
+  assert.equal((await lignes(await demander({ consigne: "Cherche", web: true }))).at(-1).fin, '{"comparables": []}');
+});
+
 test("après un changement de modèle en cours de route, seul le second texte compte", async () => {
   reponses = [{ blocs: [{ type: "text", text: "début abandonné" }, { type: "fallback", from: { model: "a" }, to: { model: "b" } }, { type: "text", text: '{"objets": []}' }] }];
   assert.equal((await lignes(await demander({ consigne: "Regarde" }))).at(-1).fin, '{"objets": []}');

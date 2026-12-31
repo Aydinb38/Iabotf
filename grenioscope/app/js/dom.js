@@ -68,6 +68,15 @@ export function dateCourte(iso) {
   return a && m && j ? new Date(a, m - 1, j).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
 }
 
+/** « 2026-11 » → « nov. 2026 ». Tout autre texte reste tel quel. */
+export function moisCourt(texte) {
+  const [, a, m] = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(texte ?? "") ?? [];
+  return a && m >= 1 && m <= 12 ? new Date(a, m - 1).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : texte ?? "";
+}
+
+/** « US » → « États-Unis ». Rien pour la France, ni pour un pays inconnu. */
+export const nomPays = (code) => (code && code !== "FR" ? new Intl.DisplayNames("fr", { type: "region" }).of(code) : "");
+
 /** Date du jour au format AAAA-MM-JJ, dans le fuseau de l'utilisateur. */
 export function aujourdhui() {
   const d = new Date();

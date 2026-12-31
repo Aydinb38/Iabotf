@@ -25,6 +25,7 @@
         "outils"
       ],
       "conseil": "Tu gardes tout le prix : l'acheteur paie le port et les Frais Vinted (environ 5 % + 0,70 €). Parfait pour ce qui tient dans un colis.",
+      "refuse": "couteau tranchant, lame et ciseaux, même de cuisine ; vélo ; meuble pour adulte ; matelas et couette ; casque et protection, sauf neufs avec étiquette ; parfum et cosmétique entamés ; alcool et nourriture ; tabac, pipe et cigarette électronique ; fourrure, peau de reptile, ivoire et animal empaillé ; caméra vidéo ; arme et fausse arme réaliste ; uniforme et insigne officiels, militaires compris ; lave-linge et lave-vaisselle ; objet nazi",
       "sources": [
         "https://www.vinted.fr/help/1653",
         "https://www.vinted.fr/pricelist",
@@ -56,10 +57,12 @@
       ],
       "eviter": [],
       "conseil": "Fait pour le lourd et le fragile, à remettre en main propre. Le paiement sécurisé est gratuit pour toi : l'acheteur règle les frais.",
+      "refuse": "cosmétique et médicament ; tabac et objets du tabac ; arme à feu et arme blanche de combat ; ivoire et espèce protégée ; objet nazi",
       "sources": [
         "https://assistance.leboncoin.info/hc/fr/articles/8864035377938-Vendeur-particulier-combien-co%C3%BBte-la-Transaction-s%C3%A9curis%C3%A9e",
         "https://assistance.leboncoin.info/hc/fr/articles/360000165649-Combien-co%C3%BBte-le-d%C3%A9p%C3%B4t-d-une-annonce",
-        "https://assistance.leboncoin.info/hc/fr/articles/6677544788370-A-quoi-correspond-la-commission-leboncoin"
+        "https://assistance.leboncoin.info/hc/fr/articles/6677544788370-A-quoi-correspond-la-commission-leboncoin",
+        "https://assistance.leboncoin.info/hc/fr/articles/360000030540-Quelles-r%C3%A8gles-doit-respecter-mon-annonce"
       ],
       "certitude": "officiel"
     },
@@ -86,9 +89,13 @@
         "mobilier"
       ],
       "conseil": "Gratuit pour les particuliers de l'EEE depuis le 1er septembre 2026 (150 annonces par mois). Des frais restent si tu livres hors zone euro.",
+      "refuse": "parfum entamé (le flacon vide est permis) ; siège auto, berceau et casque de vélo d'occasion ; vélo et trottinette électriques d'occasion ; épée, katana, poignard, machette et couteau à cran d'arrêt ; arme à feu ; ivoire ; objet nazi",
       "sources": [
         "https://www.ebay.fr/help/selling/fees-credits-invoices/frais-de-vente?id=4822",
-        "https://www.justgeek.fr/ebay-supprime-frais-vente-particuliers-157677/"
+        "https://www.justgeek.fr/ebay-supprime-frais-vente-particuliers-157677/",
+        "https://www.ebay.fr/help/policies/prohibited-restricted-items/used-cosmetics-policy?id=4290",
+        "https://www.ebay.fr/help/policies/prohibited-restricted-items/recalled-items-policy?id=4300",
+        "https://www.ebay.fr/help/policies/prohibited-restricted-items/knives-policy?id=5047"
       ],
       "certitude": "officiel"
     },
@@ -114,12 +121,14 @@
         "cuisine"
       ],
       "conseil": "Enchères triées par des experts, pour un objet estimé 50 à 100 € au moins selon la famille. 12,5 % + 1 à 10 €, plus TVA : ici 15 % + 1,20 €.",
+      "refuse": "arme moderne ou cachée, même en copie ; munition ; ivoire ; objet nazi",
       "sources": [
         "https://www.catawiki.com/en/help/seller-success-fee-vat/how-does-the-seller-success-fee-work-and-how-is-it-calculated",
         "https://www.briefmarkenmesse-essen.de/magazin/catawiki-verkaufen/",
         "https://www.catawiki.com/en/help/seller-success-fee-vat/what-is-the-seller-success-fee",
         "https://www.catawiki.com/en/help/pick-up-and-collection/offering-pick-up-for-your-object",
-        "https://www.catawiki.com/en/help/specific-guidelines-comics-animation/comics-submission-guidelines"
+        "https://www.catawiki.com/en/help/specific-guidelines-comics-animation/comics-submission-guidelines",
+        "https://www.catawiki.com/en/help/permitted-and-prohibited-items/what-objects-are-prohibited-from-selling-on-our-platform"
       ],
       "certitude": "recoupé"
     },
@@ -180,12 +189,14 @@
         "mobilier"
       ],
       "conseil": "Réservé au vintage de 20 ans et plus. Total TVA comprise, calculé aussi sur le port ; l'ouverture de la boutique est payante.",
+      "refuse": "alcool, cigarettes et tabac (la pipe est permise) ; arme à feu et arme blanche de combat, même anciennes ; fourrure ; ivoire et espèce protégée ; objet nazi",
       "sources": [
         "https://help.etsy.com/hc/fr/articles/360035902374",
         "https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy",
         "https://help.etsy.com/hc/en-us/articles/1500011073202-What-is-a-Regulatory-Operating-Fee",
         "https://help.etsy.com/hc/en-us/articles/360040584433-How-VAT-Is-Collected-on-Seller-Fees",
-        "https://help.etsy.com/hc/en-us/articles/360024112614-What-Can-I-Sell-on-Etsy"
+        "https://help.etsy.com/hc/en-us/articles/360024112614-What-Can-I-Sell-on-Etsy",
+        "https://www.etsy.com/legal/prohibited/"
       ],
       "certitude": "officiel"
     },
@@ -292,10 +303,12 @@
         "jeux-video"
       ],
       "conseil": "Cartes postales, timbres, monnaies, vieux papiers. Pas de commission : seulement les frais de paiement ; boutique gratuite jusqu'à 1 000 objets.",
+      "refuse": "animal empaillé, papillon et insecte, ivoire, écaille ; arme à feu d'après 1870 non neutralisée ; médicament ; objet nazi ; tout objet Guerlain, Dior, Givenchy ou Kenzo, même un flacon vide ; appareil électronique de moins de 10 ans",
       "sources": [
         "https://www.delcampe.net/fr/tarifs.html",
         "https://www.delcampe.net/fr/proximas-tarifas.html",
-        "https://blog.delcampe.net/?p=24131"
+        "https://blog.delcampe.net/?p=24131",
+        "https://www.delcampe.net/fr/document/charter/delcampe"
       ],
       "certitude": "officiel"
     },
@@ -439,14 +452,14 @@
     {
       "id": "contrefacon",
       "titre": "Contrefaçons",
-      "texte": "La contrefaçon est un délit : la douane peut confisquer l'objet, et tu risques jusqu'à 3 ans de prison et une forte amende. Si tu as un doute sur une marque, n'achète pas et ne revends pas.",
-      "source": "https://www.douane.gouv.fr/fiche/infractions-douanieres-en-matiere-de-contrefacon",
+      "texte": "Vendre une contrefaçon, ou même la garder chez toi, est un délit : jusqu'à 3 ans de prison et 300 000 € d'amende, et la douane peut confisquer l'objet. Si tu as un doute sur une marque, n'achète pas et ne revends pas.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F3161",
       "certitude": "officiel"
     },
     {
       "id": "armes",
       "titre": "Armes anciennes",
-      "texte": "Une arme à feu d'un modèle d'avant 1900 est en général en vente libre entre adultes (catégorie D), sauf quelques modèles jugés dangereux ; une arme à feu plus récente passe par un armurier ou un courtier agréé. N'en propose pas en vide-grenier, et sache qu'eBay, Vinted et Leboncoin refusent les armes à feu.",
+      "texte": "Une arme à feu d'un modèle d'avant 1900 est en général en vente libre entre adultes (catégorie D), sauf quelques modèles jugés dangereux ; une arme à feu plus récente passe par un armurier ou un courtier agréé. N'en propose pas en vide-grenier, et sache qu'eBay, Vinted, Leboncoin et Etsy refusent les armes à feu ; Delcampe n'accepte que celles d'avant 1870 ou neutralisées.",
       "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2248",
       "certitude": "officiel"
     },
@@ -460,21 +473,21 @@
     {
       "id": "objets-nazis",
       "titre": "Objets nazis",
-      "texte": "Montrer en public un uniforme ou un insigne nazi est puni d'une amende jusqu'à 1 500 € : ne l'expose pas sur un stand. À notre connaissance aucune loi n'interdit la vente elle-même (une proposition de 2025 veut le faire), mais eBay et Vinted la refusent.",
+      "texte": "Montrer en public un uniforme ou un insigne nazi est puni d'une amende jusqu'à 1 500 € : ne l'expose pas sur un stand. À notre connaissance aucune loi n'interdit la vente elle-même (une proposition de 2025 veut le faire), mais eBay, Vinted, Etsy, Delcampe et Catawiki la refusent.",
       "source": "https://www.senat.fr/leg/ppl14-082.html",
       "certitude": "recoupé"
     },
     {
       "id": "alcool",
       "titre": "Alcool",
-      "texte": "Un commerce qui vend de l'alcool, même à emporter, doit avoir une licence, et l'alcool est à éviter en vide-grenier. Pour un particulier qui vend une bouteille à l'occasion, nous n'avons pas trouvé de règle officielle claire (à confirmer) : Vinted la refuse, Leboncoin a une rubrique Vins.",
+      "texte": "Un commerce qui vend de l'alcool, même à emporter, doit avoir une licence, et l'alcool est à éviter en vide-grenier. Pour un particulier qui vend une bouteille à l'occasion, nous n'avons pas trouvé de règle officielle claire (à confirmer) : Vinted et Etsy la refusent, Leboncoin a une rubrique Vins.",
       "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22379",
       "certitude": "incertain"
     },
     {
       "id": "produits-interdits",
       "titre": "Médicaments, tabac, cosmétiques",
-      "texte": "Ne vends jamais de médicaments ni de tabac : leur vente est réservée aux pharmacies et aux buralistes. Vinted et eBay refusent les parfums entamés, Vinted refuse aussi le maquillage ouvert, et Leboncoin n'accepte aucun cosmétique.",
+      "texte": "Ne vends jamais de médicaments ni de tabac : leur vente est réservée aux pharmacies et aux buralistes. Vinted et eBay refusent les parfums entamés, Vinted refuse aussi le maquillage ouvert, Leboncoin n'accepte aucun cosmétique, et Delcampe aucun objet Guerlain, Dior, Givenchy ou Kenzo, même un flacon vide.",
       "source": "https://www.inc-conso.fr/content/les-vide-greniers",
       "certitude": "recoupé"
     },

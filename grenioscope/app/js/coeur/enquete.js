@@ -9,7 +9,7 @@ import { premierBilan, refaireBilan } from "./analyse.js";
 import { resumePourConsigne } from "./cote.js";
 
 const PHOTOS_MAX = 3;
-const SANS_INFOS = { demande: null, delai: null, precision: null, remarque: null };
+const SANS_INFOS = { demande: null, precision: null, remarque: null };
 
 let compteur = 0;
 const nouvelId = () => `a${Date.now().toString(36)}${(compteur++).toString(36)}`;
@@ -17,13 +17,13 @@ const nouvelId = () => `a${Date.now().toString(36)}${(compteur++).toString(36)}`
 /** Objet décrit par une fiche de la cote : l'utilisateur dit lui-même « c'est ça ». */
 export function objetDepuisFiche(fiche) {
   return {
-    nom: fiche.nom, cat: fiche.cat, marque: "", modele: "", epoque: "", matiere: "", ancien: false, etat: "bon", defauts: [], confiance: 80,
+    nom: fiche.nom, cat: fiche.cat, marque: "", modele: "", piste: "", epoque: "", matiere: "", taille: "", quantite: 1, ancien: false, etat: "bon", defauts: [], confiance: 80,
     indices: [], aVerifier: fiche.verifier ?? [], recherche: [fiche.nom, ...(fiche.mots ?? []).slice(0, 2)], estimation: null,
-    envoi: fiche.envoi, fiche: fiche.id, photoUtile: null, code: null, alerte: fiche.alerte ?? null, cadre: null,
+    envoi: fiche.envoi, fiche: fiche.id, prixAffiche: null, photoUtile: null, code: null, alerte: null, refus: [], cadre: null,
   };
 }
 
-const estObjet = (o) => Boolean(o?.nom) && o.cat in CATEGORIES && o.etat in ETATS && o.envoi in ENVOIS;
+const estObjet = (o) => Boolean(o?.nom) && Object.hasOwn(CATEGORIES, o.cat) && Object.hasOwn(ETATS, o.etat) && Object.hasOwn(ENVOIS, o.envoi);
 
 export class Enquete {
   #contexte;
@@ -32,7 +32,7 @@ export class Enquete {
 
   /**
    * @param depart   { photos?, description?, mode?, prixDemande?, objet?, miniature?, origine? }  origine : la table d'où vient l'objet
-   * @param contexte { demander | null, web, index, reglages, rabaisAnnonce?, surChangement }
+   * @param contexte { demander | null, web, index, plateformes?, reglages, rabaisAnnonce?, surChangement }
    */
   constructor(depart, contexte) {
     this.#contexte = contexte;
@@ -127,7 +127,7 @@ export class Enquete {
     if (!objet) return null;
     return {
       id, creeLe, miniature, origine, description, prixDemande, objet, infos, arret,
-      comparables: comparables.map(({ titre, prix, statut, etat, ressemblance, site, date, url, recoupe }) => ({ titre, prix, statut, etat, ressemblance, site, date, url, recoupe })),
+      comparables: comparables.map(({ titre, prix, statut, etat, ressemblance, site, date, pays, origine: affiche, url, recoupe, ecarte }) => ({ titre, prix, statut, etat, ressemblance, site, date, pays, origine: affiche, url, recoupe, ecarte })),
       journal: journal.filter((t) => !t.enCours),
     };
   }
@@ -183,12 +183,12 @@ export class Enquete {
 
   /** @returns true si un objet est connu et qu'on peut continuer */
   async #reconnaitre(signal) {
-    const { demander, index } = this.#contexte;
+    const { demander, index, plateformes } = this.#contexte;
     const connu = this.objet; // déjà repéré sur la table, ou reconnu une première fois
     this.enVue = [];
     this.#passer("reconnaissance");
     try {
-      const consigne = consigneReconnaitre({ photos: this.photos, mode: this.mode, description: this.description, cote: resumePourConsigne(index.fiches) });
+      const consigne = consigneReconnaitre({ photos: this.photos, mode: this.mode, description: this.description, cote: resumePourConsigne(index.fiches), plateformes });
       const { texte } = await demander(consigne, {
         images: this.photos.map((p) => p.blob),
         signal,
@@ -200,13 +200,14 @@ export class Enquete {
       });
       if (signal.aborted) return this.#abandonner(signal);
       const { largeur, hauteur } = this.photos[0] ?? {};
-      const trouves = lireObjets(extraireJson(texte, "objets"), { largeur, hauteur, fiches: index.parId });
+      const trouves = lireObjets(extraireJson(texte, "objets"), { largeur, hauteur, ligne: index.parNom });
       if (this.mode === "table") return this.#poserSurLaTable(trouves);
       if (!trouves.length) {
         this.#passer(connu ? "fini" : "vide");
         return false;
       }
       this.objet = trouves[0];
+      this.prixDemande ??= this.objet.prixAffiche ?? undefined;
       this.#oublierMarche();
       this.annonce = null;
       this.bilan = premierBilan(this.objet, this.reference);
@@ -249,9 +250,9 @@ export class Enquete {
         if (signal.aborted) return;
         if (e.type === "recherche") this.journal = [...this.journal, { tour: e.tour, strategie: e.strategie, enCours: true }];
         else {
-          this.journal = [...this.journal.slice(0, -1), { tour: e.tour, strategie: e.strategie, enCours: false, nouveaux: e.nouveaux, illisible: e.illisible }];
+          this.journal = [...this.journal.slice(0, -1), { tour: e.tour, strategie: e.strategie, enCours: false, nouveaux: e.nouveaux, ecartes: e.ecartes, illisible: e.illisible }];
           this.comparables = e.comparables;
-          this.infos = { demande: e.demande, delai: e.delai, precision: e.precision, remarque: e.remarque };
+          this.infos = { demande: e.demande, precision: e.precision, remarque: e.remarque };
           this.#recalculer();
         }
         this.#prevenir();

@@ -22,7 +22,7 @@ export function vueReperes(app) {
     h("ul", { class: "liste frais" }, sites.map((s) => {
       const parts = s.rachat ? ["Rachat", `tu touches environ ${pourcent(100 - s.frais_pct)} du prix`]
         : [s.frais_pct && pourcent(s.frais_pct), s.frais_fixe && `et ${euros(s.frais_fixe)}`, s.frais_min && `au moins ${euros(s.frais_min)}`].filter(Boolean);
-      return h("li", null, h("span", { class: "nom" }, h("b", null, s.nom), h("small", null, s.conseil), h("small", null, "Source : ", liensSources(s.sources), s.certitude === "incertain" ? " (à confirmer)" : "")), h("span", { class: "net" }, h("b", null, parts[0] ?? "Gratuit"), parts.length > 1 && h("small", null, parts.slice(1).join(", "))));
+      return h("li", null, h("span", { class: "nom" }, h("b", null, s.nom), h("small", null, s.conseil), s.refuse && h("small", null, h("b", null, "Refuse : "), `${s.refuse}.`), h("small", null, "Source : ", liensSources(s.sources), s.certitude === "incertain" ? " (à confirmer)" : "")), h("span", { class: "net" }, h("b", null, parts[0] ?? "Gratuit"), parts.length > 1 && h("small", null, parts.slice(1).join(", "))));
     })),
   ]);
 
@@ -44,7 +44,7 @@ export function vueReperes(app) {
           h("p", { class: "note" }, "Le prix d'achat maximum suit ces règles, frais et emballage déduits.")),
         h("section", { class: "carte" }, h("h2", null, "Comment je trouve un prix"),
           h("ol", { class: "etapes" },
-            h("li", null, h("b", null, "Je reconnais l'objet"), " et je donne tout de suite un premier prix, tiré de la cote si possible."),
+            h("li", null, h("b", null, "Je reconnais l'objet"), " et je donne tout de suite un premier prix : l'avis de la cote et le mien, faits chacun de leur côté."),
             h("li", null, h("b", null, "Je cherche des ventes réelles"), " et des annonces sur le web, avec leurs liens."),
             h("li", null, h("b", null, "Je contrôle"), " : assez de prix ? de vraies ventes ? des prix qui se tiennent ? des pages retrouvées ?"),
             h("li", null, h("b", null, "Si un contrôle rate, je recommence"), " avec une recherche qui vise ce point précis. Trois tours au plus, et tu peux arrêter quand tu veux.")),

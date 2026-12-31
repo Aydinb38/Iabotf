@@ -7,7 +7,8 @@ import { calculerPrix } from "../app/js/coeur/prix.js";
 const objet = { nom: "Cocotte Le Creuset 24 cm", cat: "cuisine", marque: "Le Creuset", etat: "bon", confiance: 85, recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 60, haut: 90 }, defauts: [] };
 let numero = 0;
 const c = (prix, statut = "vendu", plus = {}) => ({ titre: `lot ${++numero}`, prix, statut, ressemblance: 0.95, etat: "bon", site: "ebay.fr", url: `https://www.ebay.fr/itm/${numero}`, ...plus });
-const reponse = (...comparables) => ({ texte: JSON.stringify({ comparables, demande: "forte", delai_jours: 14 }), sources: comparables.map((x) => ({ url: x.url })) });
+const avec = (plus, ...comparables) => ({ texte: JSON.stringify({ comparables, demande: "forte", recherche: "faite", ...plus }), sources: comparables.map((x) => ({ url: x.url })) });
+const reponse = (...comparables) => avec({}, ...comparables);
 
 /** Faux Claude : rend les réponses prévues dans l'ordre et note ce qu'on lui demande. */
 function scenario(...reponses) {
@@ -110,6 +111,49 @@ test("première recherche vide : on tente encore une fois plus large, pas davant
   assert.equal(r.arret, "rien_de_nouveau");
   assert.equal(r.prix.origine, "estimation");
   assert.ok(r.confiance <= 45);
+});
+
+test("recherche en panne : on ne relance pas pour rien, on le dit, et le premier prix reste", async () => {
+  const s = scenario(avec({ recherche: "en_panne" }), reponse(c(60)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 1);
+  assert.equal(r.arret, "erreur");
+  assert.equal(r.erreur.code, "recherche_en_panne");
+  assert.equal(r.prix.juste, 60);
+});
+
+test("recherche en panne au deuxième tour : les prix du premier restent", async () => {
+  const s = scenario(reponse(c(58)), avec({ recherche: "en_panne" }));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 2);
+  assert.equal(r.erreur.code, "recherche_en_panne");
+  assert.equal(r.comparables.length, 1);
+  assert.equal(r.prix.origine, "marche");
+});
+
+test("le tour suivant reçoit les prix relevés et les recherches déjà faites", async () => {
+  const premier = c(58, "vendu", { titre: "Cocotte rouge" });
+  const s = scenario(avec({ requetes: ["cocotte creuset 24 vendu"] }, premier), avec({ requetes: ["le creuset dutch oven sold"] }, c(60)), reponse(c(61), c(62)));
+  await analyserMarche({ objet, demander: s.demander });
+  assert.match(s.appels[1].consigne, /1\. Cocotte rouge, 58 €, vendu/);
+  assert.match(s.appels[1].consigne, /cocotte creuset 24 vendu/);
+});
+
+test("un prix reconnu comme étranger à l'objet est mis de côté, pas compté", async () => {
+  const s = scenario(reponse(c(15), c(20), c(70), c(95), c(120)), avec({ a_ecarter: [1, 2, 99] }, c(92), c(97)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.tours[1].strategie, "preciser");
+  assert.deepEqual(r.prix.ecartes.map((x) => x.prix), [15, 20]);
+  assert.ok(r.prix.juste >= 75 && r.prix.juste <= 100, `juste = ${r.prix.juste}`);
+  assert.equal(r.comparables.length, 7, "rien n'est effacé, l'utilisateur peut vérifier");
+  assert.equal(r.arret, "controles_ok");
+});
+
+test("écarter des prix compte comme un progrès, même sans nouveau prix", async () => {
+  const s = scenario(reponse(c(15), c(20), c(70), c(95), c(120)), avec({ a_ecarter: [1, 2] }));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(r.arret, "controles_ok");
+  assert.equal(r.tours[1].ecartes, 2);
 });
 
 test("arrêt demandé : on rend ce qu'on a déjà trouvé", async () => {

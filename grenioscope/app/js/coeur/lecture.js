@@ -1,6 +1,6 @@
 // Lecture des réponses de Claude. Tout ce qui arrive ici est considéré comme douteux : on nettoie, on borne, on jette.
-import { CATEGORIES, ENVOIS, ETATS } from "./categories.js";
-import { STATUTS } from "./prix.js";
+import { ALERTES, CATEGORIES, DEMANDES, ENVOIS, ETATS } from "./categories.js";
+import { STATUTS, TAUX } from "./prix.js";
 
 export class ErreurLecture extends Error {
   constructor(message) {
@@ -11,6 +11,8 @@ export class ErreurLecture extends Error {
 }
 
 const estObjet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+/** La valeur si elle fait partie du vocabulaire, sinon celle par défaut. */
+const parmi = (choix, v, defaut) => (typeof v === "string" && Object.hasOwn(choix, v) ? v : defaut);
 
 /** Trouve l'objet JSON d'une réponse, même entouré de phrases ou de balises de code. */
 export function extraireJson(texte, cle) {
@@ -130,32 +132,47 @@ function lireEstimation(v) {
 
 function lireAlerte(v) {
   const texte = lireTexte(v?.texte, 260);
-  return texte && ["interdit", "regle", "securite"].includes(v?.niveau) ? { niveau: v.niveau, texte } : null;
+  const niveau = parmi(ALERTES, v?.niveau);
+  return texte && niveau ? { niveau, texte } : null;
 }
 
-/** Objets reconnus sur une photo ou décrits par écrit. */
+/** Marque ou modèle probable mais non prouvé. Déjà donné comme marque ou modèle, ce n'est plus une piste. */
+function lirePiste(o) {
+  const piste = lireTexte(o.piste, 60);
+  return [o.marque, o.modele].some((v) => lireTexte(v, 80).toLowerCase() === piste.toLowerCase()) ? "" : piste;
+}
+
+/**
+ * Objets reconnus sur une photo ou décrits par écrit.
+ * @param contexte { largeur, hauteur, ligne }  ligne(nom) : la fiche de la cote qui porte ce nom
+ */
 export function lireObjets(brut, contexte = {}) {
   if (!Array.isArray(brut?.objets)) throw new ErreurLecture("La réponse ne contient pas de liste d'objets.");
-  return brut.objets.filter((o) => estObjet(o) && lireTexte(o.nom)).slice(0, 25).map((o) => ({
+  return brut.objets.filter((o) => estObjet(o) && lireTexte(o.nom)).slice(0, 25).map((o) => [o, contexte.ligne?.(o.fiche)]).map(([o, fiche]) => ({
     nom: lireTexte(o.nom, 90),
-    cat: o.categorie in CATEGORIES ? o.categorie : "divers",
+    cat: fiche?.cat ?? parmi(CATEGORIES, o.categorie, "divers"),
     marque: lireTexte(o.marque, 60),
     modele: lireTexte(o.modele, 80),
+    piste: lirePiste(o),
     epoque: lireTexte(o.epoque, 60),
     matiere: lireTexte(o.matiere, 80),
+    taille: lireTexte(o.taille, 40),
+    quantite: Math.round(borner(o.quantite, 1, 999, 1)),
     ancien: o.ancien === true,
-    etat: o.etat in ETATS ? o.etat : "bon",
+    etat: parmi(ETATS, o.etat, "bon"),
     defauts: lireListe(o.defauts, 5, 120),
     confiance: Math.round(borner(o.confiance, 0, 100, 30)),
     indices: lireListe(o.indices, 4, 160),
     aVerifier: lireListe(o.a_verifier, 4, 180),
     recherche: lireListe(o.recherche, 4, 90),
     estimation: lireEstimation(o.estimation),
-    envoi: o.envoi in ENVOIS ? o.envoi : "petit",
-    fiche: contexte.fiches?.has(o.fiche) ? o.fiche : null,
+    envoi: parmi(ENVOIS, o.envoi, "petit"),
+    fiche: fiche?.id ?? null,
+    prixAffiche: lirePrix(o.prix_affiche),
     photoUtile: lireTexte(o.photo_utile, 140) || null,
     code: codeValide(o.code),
     alerte: lireAlerte(o.alerte),
+    refus: lireListe(o.refus, 12, 20).map((s) => s.toLowerCase()),
     cadre: lireCadre(o.cadre, contexte),
   }));
 }
@@ -175,6 +192,8 @@ export function cleUrl(v) {
   return u ? `${u.hostname.replace(/^(www|m)\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase() : null;
 }
 
+const SYMBOLES = { "€": "EUR", "$": "USD", "£": "GBP" };
+
 /** Prix relevés sur le marché, recoupés avec les pages que la recherche a vraiment consultées. */
 export function lireMarche(brut, sources) {
   if (!Array.isArray(brut?.comparables)) throw new ErreurLecture("La réponse ne contient pas de prix relevés.");
@@ -182,8 +201,11 @@ export function lireMarche(brut, sources) {
   const dejaVus = new Set();
   const comparables = [];
   for (const c of brut.comparables.slice(0, 40)) {
-    const prix = lirePrix(c?.prix);
-    if (prix === null) continue;
+    const affiche = lirePrix(c?.prix);
+    const code = lireTexte(c?.devise, 12).toUpperCase() || "EUR";
+    const devise = SYMBOLES[code] ?? code;
+    if (affiche === null || !parmi(TAUX, devise)) continue;
+    const prix = Math.round(affiche * TAUX[devise] * 100) / 100;
     const url = lireUrl(c.url);
     const cle = cleUrl(c.url);
     const identite = `${cle ?? lireTexte(c.titre, 120).toLowerCase()}|${prix}`;
@@ -192,19 +214,23 @@ export function lireMarche(brut, sources) {
     comparables.push({
       titre: lireTexte(c.titre, 120) || "Sans titre",
       prix,
-      statut: c.statut in STATUTS ? c.statut : "annonce",
-      etat: c.etat in ETATS ? c.etat : undefined,
+      statut: parmi(STATUTS, c.statut, "annonce"),
+      etat: parmi(ETATS, c.etat),
       ressemblance: borner(c.ressemblance, 0, 1, 0.6),
       site: lireTexte(c.site, 40) || (url ? url.hostname.replace(/^www\./, "") : ""),
       date: lireTexte(c.date, 30),
+      pays: /^[a-z]{2}$/i.test(c.pays) ? c.pays.toUpperCase() : "",
+      origine: devise === "EUR" ? "" : `${affiche} ${devise}`,
       url: url ? url.href : null,
       recoupe: vues ? cle !== null && vues.has(cle) : true,
     });
   }
   return {
     comparables,
-    demande: ["forte", "moyenne", "faible"].includes(brut.demande) ? brut.demande : null,
-    delai: borner(brut.delai_jours, 1, 365, null),
+    enPanne: brut.recherche === "en_panne" && !comparables.length,
+    aEcarter: (Array.isArray(brut.a_ecarter) ? brut.a_ecarter : []).map(Number).filter((n) => Number.isInteger(n) && n > 0),
+    requetes: lireListe(brut.requetes, 12, 90),
+    demande: DEMANDES.includes(brut.demande) ? brut.demande : null,
     precision: lireTexte(brut.precision, 220) || null,
     remarque: lireTexte(brut.remarque, 260) || null,
   };

@@ -29,6 +29,7 @@ export async function interroger(client, { modele, consigne, images = [], web = 
   const messages = [{ role: "user", content: [...images.map(({ type, donnees }) => ({ type: "image", source: { type: "base64", media_type: type, data: donnees } })), { type: "text", text: consigne }] }];
   const sources = new Map();
   const textes = [];
+  let recherchesRatees = 0;
   let conteneur;
   for (let reprise = 0; ; reprise++) {
     const flux = client.beta.messages.stream({
@@ -51,11 +52,15 @@ export async function interroger(client, { modele, consigne, images = [], web = 
         textes.push(bloc.text);
         for (const c of bloc.citations ?? []) if (c.url) sources.set(c.url, { url: c.url, title: c.title ?? "" });
       }
-      if (bloc.type === "web_search_tool_result" && Array.isArray(bloc.content)) for (const r of bloc.content) sources.set(r.url, { url: r.url, title: r.title });
+      if (bloc.type === "web_search_tool_result") {
+        if (Array.isArray(bloc.content)) for (const r of bloc.content) sources.set(r.url, { url: r.url, title: r.title });
+        else recherchesRatees++;
+      }
     }
     if (arret === "refusal") throw erreur("refused");
     // Une longue recherche peut se mettre en pause : on renvoie la réponse telle quelle pour qu'elle continue.
     if (arret === "pause_turn" && reprise < REPRISES_MAX) { messages.push({ role: "assistant", content }); continue; }
+    if (recherchesRatees && !sources.size) throw erreur("recherche_en_panne");
     const texte = textes.join("");
     if (!texte.trim()) throw erreur("empty_completion");
     return { texte, sources: [...sources.values()] };

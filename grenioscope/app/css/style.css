@@ -118,6 +118,8 @@ details > :not(summary) { margin-bottom: 10px; }
 .nom { flex: 1; display: grid; gap: 1px; overflow-wrap: anywhere; }
 .nom b { font-weight: 680; line-height: 1.25; }
 .nom small { font-size: 14px; color: var(--encre-2); line-height: 1.35; }
+.nom small.conseil-court { color: var(--encre); font-weight: 600; }
+.nom small:empty { display: none; }
 .nom small.alerte-courte { display: flex; gap: 5px; color: var(--rouge); font-weight: 600; }
 .alerte-courte .icone { margin-top: 1px; }
 
@@ -198,7 +200,9 @@ meter::-moz-meter-bar { background: var(--noir); }
 .champs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .champs input, .champs select { background: #fff; color: var(--noir); border-color: var(--noir); color-scheme: light; }
 .champs input::placeholder { color: #59616c; }
+.champs small { font-size: 14px; }
 .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.alertes { display: grid; gap: 12px; }
 .alerte { display: flex; gap: 12px; padding: 16px; border-radius: 4px; background: var(--rose); color: var(--noir); }
 .alerte p { margin-top: 4px; }
 .journal { display: grid; gap: 8px; }
@@ -225,9 +229,8 @@ meter::-moz-meter-bar { background: var(--noir); }
 .reperage.a-gauche { flex-direction: row-reverse; translate: calc(14px - 100%) -50%; }
 .reperage.a-gauche .prix { margin: 0 -4px 0 0; }
 .reperage > b, .numero { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--noir); color: #fff; font-weight: 800; box-shadow: 0 0 0 2px #fff; }
-.reperage .prix { background: var(--jaune); color: var(--noir); margin-left: -4px; box-shadow: 0 2px 3px rgb(0 0 0 / .4); }
+.reperage .prix { margin-left: -4px; box-shadow: 0 2px 3px rgb(0 0 0 / .4); }
 .reperes-table { padding: 4px 16px; border-radius: 4px; background: var(--carton); align-self: start; --anneau: light-dark(#1557c0, #a9c8ff); }
-.reperes-table .prix { background: var(--jaune); color: var(--noir); }
 .numero { box-shadow: none; }
 
 /* Cote */

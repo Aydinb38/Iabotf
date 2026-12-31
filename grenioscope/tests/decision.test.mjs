@@ -56,7 +56,7 @@ test("plus la confiance est faible, plus le prix d'achat maximum est prudent", (
 });
 
 test("un objet interdit à la vente est toujours refusé", () => {
-  const d = decider({ prix, confiance: 95, net: 58, demande: 1, reglages, alerte: { niveau: "interdit", texte: "Ivoire" } });
+  const d = decider({ prix, confiance: 95, net: 58, demande: 1, reglages, interdit: true });
   assert.equal(d.verdict, "laisse");
   assert.equal(d.raison, "interdit");
 });
@@ -74,6 +74,12 @@ test("un site fait pour les beaux objets n'est proposé qu'à partir de son prix
   const ids = (prix) => classerCanaux({ cat: "art", envoi: "colis", prix, plateformes: sites, emballage, conseilles: ["encheres"] }).map((c) => c.id);
   assert.ok(!ids(99).includes("encheres"));
   assert.equal(ids(100)[0], "encheres");
+});
+
+test("un site qui refuse l'objet ne revient pas, même conseillé par la fiche", () => {
+  const ids = (refus) => classerCanaux({ cat: "vetements", envoi: "petit", prix: 30, plateformes, emballage, conseilles: ["vinted"], refus }).map((c) => c.id);
+  assert.deepEqual(ids(undefined), ["vinted", "leboncoin"]);
+  assert.deepEqual(ids(["vinted"]), ["leboncoin"]);
 });
 
 test("les canaux conseillés par la fiche passent en premier s'ils conviennent", () => {

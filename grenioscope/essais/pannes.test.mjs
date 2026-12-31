@@ -53,6 +53,16 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await p.locator(".prix.geant").waitFor();
   });
 
+  parcours("la recherche web elle-même est en panne : on le dit, sans insister pour rien", { reponses: [reconnu(objet()), marche([], { recherche: "en_panne" }), ventes] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "La recherche web ne répond pas en ce moment.");
+    assert.equal((await appels(p)).length, 2);
+    assert.match(await texte(p, ".journal"), /Modèle précis\s: interrompu/);
+    await p.locator(".prix.geant").waitFor();
+    await bouton(p, "Relancer la recherche");
+    await voir(p, "3 prix trouvés");
+  });
+
   parcours("une panne pendant la recherche garde le premier prix", { reponses: [reconnu(objet()), { code: "upstream_error" }, ventes] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "L'analyse s'est interrompue. Réessaie.");
