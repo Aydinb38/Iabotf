@@ -92,9 +92,9 @@ async function lireCorps(req) {
   let taille = 0;
   for await (const m of req) {
     taille += m.length;
-    if (taille > CORPS_MAX) throw erreur("trop_gros");
-    morceaux.push(m);
+    if (taille <= CORPS_MAX) morceaux.push(m); // au-delà, on lit sans garder : le refus peut ainsi être reçu
   }
+  if (taille > CORPS_MAX) throw erreur("trop_gros");
   return JSON.parse(Buffer.concat(morceaux).toString("utf8"));
 }
 

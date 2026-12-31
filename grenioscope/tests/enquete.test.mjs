@@ -240,6 +240,56 @@ test("une réponse en retard d'une analyse remplacée ne change plus rien", asyn
   assert.equal(e.etape, "fini");
 });
 
+/** Réponse qui n'arrive jamais : seul un arrêt la termine. */
+const jamais = ({ signal }) => new Promise((_, ko) => signal.addEventListener("abort", () => ko({ code: "cancelled" })));
+
+test("relancer pendant une reconnaissance : l'ancien travail s'efface sans toucher au nouveau", async () => {
+  let lacher;
+  const claude = fauxClaude(jamais, () => new Promise((ok) => { lacher = () => ok(reconnu(objetBrut())); }));
+  const { e } = enquete({ photos: [photo()] }, claude, { web: false });
+  const premiere = e.demarrer();
+  const seconde = e.demarrer();
+  await premiere;
+  assert.equal(e.etape, "reconnaissance");
+  lacher();
+  await seconde;
+  assert.equal(e.etape, "fini");
+});
+
+test("relancer pendant une recherche : même règle", async () => {
+  let lacher;
+  const claude = fauxClaude(jamais, () => new Promise((ok) => { lacher = () => ok(ventes([60, 61, 62])); }));
+  const { e } = enquete({ objet: objetDepuisFiche(fiche) }, claude);
+  const premiere = e.chercher();
+  const seconde = e.chercher();
+  await premiere;
+  assert.deepEqual([e.etape, e.arret, e.journal.map((t) => t.enCours)], ["recherche", null, [true]]);
+  lacher();
+  await seconde;
+  assert.deepEqual([e.etape, e.arret], ["fini", "controles_ok"]);
+});
+
+test("l'objet a changé et ne mérite plus de recherche : les prix de l'ancien disparaissent quand même", async () => {
+  const claude = fauxClaude(reconnu(objetBrut()), ventes([60, 61, 62]), reconnu(objetBrut({ nom: "Vieille casserole", fiche: null, estimation: { bas: 1, juste: 2, haut: 4 } })));
+  const { e } = enquete({ photos: [photo("a")] }, claude);
+  await e.demarrer();
+  await e.completer({ photo: photo("b") });
+  assert.equal(claude.appels.length, 3);
+  assert.deepEqual([e.comparables, e.journal, e.arret], [[], [], null]);
+  assert.equal(e.bilan.prix.juste, 2);
+});
+
+test("analyse sauvée en pleine recherche : au retour, aucun tour ne reste « en cours »", async () => {
+  const claude = fauxClaude(ventes([200, 210, 220]), jamais);
+  const { e } = enquete({ objet: objetDepuisFiche(fiche) }, claude);
+  const travail = e.chercher();
+  await new Promise((ok) => setImmediate(ok));
+  assert.deepEqual(e.journal.map((t) => t.enCours), [false, true]);
+  assert.deepEqual(e.instantane().journal.map((t) => t.tour), [1]);
+  e.arreter();
+  await travail;
+});
+
 test("sans Claude, une fiche de la cote suffit à donner un prix", async () => {
   const { e } = enquete({ objet: objetDepuisFiche(fiche) }, null);
   await e.demarrer();
@@ -273,6 +323,25 @@ test("sauver puis restaurer une analyse rend le même prix, sans les photos", as
   assert.deepEqual(r.bilan.prix.juste, e.bilan.prix.juste);
   assert.equal(r.bilan.confiance, e.bilan.confiance);
   assert.equal(r.miniature, e.miniature);
+});
+
+test("une table retrouvée garde ses objets, leurs prix et le lien vers ceux déjà regardés de près", async () => {
+  const claude = fauxClaude(reconnu(objetBrut({ nom: "Verres", fiche: null, estimation: { bas: 2, juste: 4, haut: 6 } }), objetBrut()));
+  const { e } = enquete({ photos: [photo()], mode: "table", miniature: "data:image/jpeg;base64,AA" }, claude);
+  await e.demarrer();
+  e.objets[0].enquete = "zoom-1";
+  const copie = JSON.parse(JSON.stringify(e.instantane()));
+  copie.objets.push({ objet: { nom: "Abîmé" } }, null);
+  const r = Enquete.restaurer(copie, { demander: null, web: false, index, reglages, surChangement() {} });
+  assert.equal(r.etape, "table");
+  assert.deepEqual(r.objets.map((o) => [o.objet.nom, o.bilan.prix.juste, o.enquete]), [["Cocotte Le Creuset 24 cm", 55, "zoom-1"], ["Verres", 4, undefined]]);
+  assert.equal(r.miniature, e.miniature);
+  assert.equal(Enquete.restaurer({ ...copie, objets: [null] }, { index }), null);
+});
+
+test("un objet venu d'une table s'en souvient après un rechargement", () => {
+  const { e } = enquete({ objet: enqueteObjet(), origine: "table-1" });
+  assert.equal(Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), { demander: null, index, reglages, surChangement() {} }).origine, "table-1");
 });
 
 test("une analyse abîmée ou d'une ancienne version est ignorée au lieu de casser l'appli", () => {

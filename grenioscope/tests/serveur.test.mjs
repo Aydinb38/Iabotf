@@ -123,6 +123,7 @@ test("les demandes mal faites ou trop grosses sont refusées sans rien dépenser
   for (const corps of [{}, { consigne: "" }, { consigne: "x".repeat(262145) }, { consigne: "ok", images: [{ type: "image/svg+xml", donnees: "x" }] }, { consigne: "ok", images: Array(4).fill({ type: "image/png", donnees: "x" }) }]) assert.equal((await demander(corps)).status, 400);
   assert.equal((await fetch(`${adresse}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: "{" })).status, 400);
   assert.equal((await fetch(`${adresse}/api/claude`, { method: "DELETE" })).status, 405);
+  assert.equal((await demander({ consigne: "ok", images: [{ type: "image/png", donnees: "x".repeat(13e6) }] })).status, 413);
   assert.equal(recues.length, 0);
 });
 

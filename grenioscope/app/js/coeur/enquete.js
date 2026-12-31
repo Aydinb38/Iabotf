@@ -93,7 +93,6 @@ export class Enquete {
   async completer({ photo, description }) {
     if (photo) this.photos = [...this.photos.slice(0, 1), ...[...this.photos.slice(1), photo].slice(1 - PHOTOS_MAX)];
     if (description) this.description = [this.description, description].filter(Boolean).join(". ");
-    this.mode = "objet";
     await this.demarrer();
   }
 

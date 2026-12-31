@@ -21,6 +21,22 @@ test("corriger l'état change le prix sans nouvelle recherche", () => {
   assert.ok(abime < bon * 0.6, `${abime} pour ${bon}`);
 });
 
+test("bilan refait : le rabais sur les annonces et le deuxième avis comptent toujours", () => {
+  const annonces = [100, 100, 100, 100].map((prix, i) => ({ prix, titre: `${i}`, statut: "annonce", etat: "bon", ressemblance: 1, recoupe: true }));
+  const juste = (rabaisAnnonce) => refaireBilan({ objet: { ...objet, estimation: null }, comparables: annonces, rabaisAnnonce }).prix.juste;
+  assert.ok(juste(0.5) < juste(0.9), `${juste(0.5)} et ${juste(0.9)}`);
+  const loin = [200, 205, 210].map((prix) => ({ prix, statut: "vendu", etat: "bon", ressemblance: 1, recoupe: true }));
+  const coherence = (confirme) => refaireBilan({ objet, comparables: loin, confirme }).controles.find((c) => c.id === "coherence").ok;
+  assert.deepEqual([coherence(false), coherence(true)], [false, true]);
+});
+
+test("les endroits conseillés par la fiche passent devant", () => {
+  const sites = [...plateformes, { id: "ebay", nom: "eBay", frais_pct: 0, remise_main_propre: false, ideal: [], eviter: [] }];
+  const reference = { revente: [35, 60, 110], fiab: "A", canaux: ["ebay"] };
+  const bilan = premierBilan(objet, reference);
+  assert.deepEqual(conseiller({ objet, bilan, reference, reglages, plateformes: sites }).canaux.map((c) => c.id), ["ebay", "leboncoin"]);
+});
+
 test("conseiller relie le prix, les frais et la décision", () => {
   const bilan = premierBilan(objet, { revente: [35, 60, 110], fiab: "A" });
   const c = conseiller({ objet, bilan, demande: 5, reglages, plateformes, emballage: { lourd: 3 } });
