@@ -71,6 +71,13 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
   });
 
+  parcours("rien pour donner un prix, puis seulement des prix du neuf : on le dit et l'écran tient", { reponses: [reconnu(objet({ fiche: null, estimation: null, ancien: false })), marche([[40, "neuf"], [45, "neuf"]]), marche([]), marche([])] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await voir(p, "Pas assez d'indices pour donner un prix");
+    await voir(p, /je m'arrête là|Plus rien de nouveau|Plus de piste/);
+    assert.match(await texte(p, ".recherche"), /Aucun prix comparable trouvé/);
+  });
+
   parcours("un fichier qui n'est pas une photo", {}, async (p) => {
     await p.setInputFiles("#photo-objet", { name: "note.jpg", mimeType: "image/jpeg", buffer: Buffer.from("pas une image") });
     await voir(p, "Cette photo ne s'ouvre pas. Essaie avec une autre.");

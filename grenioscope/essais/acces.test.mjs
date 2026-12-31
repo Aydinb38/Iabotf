@@ -28,6 +28,7 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     await voir(p, "2 objets en stock"); // le même modèle acheté deux fois fait deux lignes
     await aller(p, "reperes");
     await voir(p, "Ton carnet est gardé dans ce navigateur");
+    assert.match(await texte(p, ".frais"), /Refuse\s: \S/);
   });
 
   parcours("capacité « sample » refusée : même repli", { claude: false }, (p) => voir(p, "L'analyse par photo n'est pas disponible ici"));

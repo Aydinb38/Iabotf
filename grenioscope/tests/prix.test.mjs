@@ -45,6 +45,12 @@ test("le prix neuf plafonne les annonces, sans jamais servir de référence", ()
   assert.equal(calculerPrix({ comparables: [neuf] }), null);
 });
 
+test("le prix neuf d'un autre modèle ne plafonne rien", () => {
+  const avec = (ressemblance) => calculerPrix({ comparables: [annonce(60), annonce(62), annonce(58), { prix: 30, statut: "neuf", ressemblance }] }).juste;
+  assert.equal(avec(0.9), 20);
+  assert.ok(avec(0.5) >= 45, `${avec(0.5)}`);
+});
+
 test("de vraies ventes ou un objet ancien passent au-dessus du prix neuf", () => {
   const neuf = { prix: 110, statut: "neuf", ressemblance: 1, recoupe: true };
   // Un Levi's des années 60 vaut plus qu'un jean neuf : le marché a raison.
@@ -78,6 +84,11 @@ test("sans preuve, la cote et l'avis de Claude comptent tous les deux", () => {
   assert.equal(r.desaccord, 2.25);
   assert.equal(calculerPrix({ comparables: [], reference }).desaccord, null);
   assert.ok(calculerPrix({ comparables: [], reference: { ...reference, fiab: "C" }, estimation }).juste > r.juste, "une fiche peu sûre pèse moins");
+});
+
+test("la part de la cote suit sa fiabilité : 30, 20 puis 10 %", () => {
+  const juste = (fiab) => calculerPrix({ reference: { revente: [100, 200, 400], fiab }, estimation: { bas: 200, juste: 400, haut: 800 } }).juste;
+  assert.deepEqual([juste("A"), juste("B"), juste("C")], [320, 350, 370], "200 et 400 €, mélangés sur l'échelle des rapports");
 });
 
 test("plusieurs exemplaires : la cote compte chaque pièce, un lot de la cote reste un lot", () => {

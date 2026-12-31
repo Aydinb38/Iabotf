@@ -73,6 +73,10 @@ test("lireObjets ignore les objets sans nom et refuse une réponse sans liste", 
   assert.throws(() => lireObjets({ autre: 1 }, contexte), { code: "json_invalide" });
 });
 
+test("lireObjets garde au plus 25 objets, même si la photo en montre plus", () => {
+  assert.equal(lireObjets({ objets: Array.from({ length: 40 }, (_, i) => ({ nom: `Objet ${i}` })) }).length, 25);
+});
+
 test("une estimation absente ou nulle ne devient pas un prix", () => {
   assert.equal(lireObjets({ objets: [{ nom: "Vase", estimation: null }] }, contexte)[0].estimation, null);
   assert.equal(lireObjets({ objets: [{ nom: "Vase", estimation: { bas: 0, juste: 0, haut: 0 } }] }, contexte)[0].estimation, null);
@@ -117,7 +121,8 @@ test("lirePrix comprend les écritures françaises et anglaises", () => {
 test("lireMarche convertit les devises et garde le prix d'origine", () => {
   const lire = (c) => lireMarche({ comparables: [{ titre: "x", statut: "vendu", url: "https://a.fr/1", ...c }] }).comparables[0];
   const dollars = lire({ prix: 100, devise: "usd", pays: "us" });
-  assert.ok(dollars.prix > 80 && dollars.prix < 110, String(dollars.prix));
+  assert.equal(dollars.prix, 94.4);
+  assert.equal(lire({ prix: 10000, devise: "JPY" }).prix, 58.1);
   assert.equal(dollars.origine, "100 USD");
   assert.equal(dollars.pays, "US");
   const euros = lire({ prix: 40, devise: "EUR", pays: "FR" });

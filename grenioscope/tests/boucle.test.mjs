@@ -144,6 +144,7 @@ test("un prix reconnu comme étranger à l'objet est mis de côté, pas compté"
   const r = await analyserMarche({ objet, demander: s.demander });
   assert.equal(r.tours[1].strategie, "preciser");
   assert.deepEqual(r.prix.ecartes.map((x) => x.prix), [15, 20]);
+  assert.equal(r.tours[1].ecartes, 2, "le numéro 99 n'existe pas : il ne compte pas");
   assert.ok(r.prix.juste >= 75 && r.prix.juste <= 100, `juste = ${r.prix.juste}`);
   assert.equal(r.comparables.length, 7, "rien n'est effacé, l'utilisateur peut vérifier");
   assert.equal(r.arret, "controles_ok");
@@ -154,6 +155,20 @@ test("écarter des prix compte comme un progrès, même sans nouveau prix", asyn
   const r = await analyserMarche({ objet, demander: s.demander });
   assert.equal(r.arret, "controles_ok");
   assert.equal(r.tours[1].ecartes, 2);
+});
+
+test("après des prix écartés, la recherche continue tant qu'un contrôle rate, et ne les redemande pas", async () => {
+  const s = scenario(reponse(c(15, "annonce"), c(60, "annonce"), c(300, "annonce")), avec({ a_ecarter: [1, 3] }), avec({ a_ecarter: [1, 3] }, c(62), c(58)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.equal(s.appels.length, 3, "écarter est un progrès : on ne s'arrête pas là");
+  assert.match(s.appels[2].consigne, /15 €, en annonce, ressemblance 0,95, déjà écarté/);
+  assert.deepEqual(r.tours.map((t) => t.ecartes), [0, 2, 0], "un prix déjà écarté ne compte pas deux fois");
+});
+
+test("plusieurs exemplaires : la boucle compte le prix du lot entier", async () => {
+  const s = scenario(reponse());
+  const r = await analyserMarche({ objet: { ...objet, quantite: 6, estimation: null }, reference: { revente: [1, 2, 4], fiab: "A" }, demander: s.demander });
+  assert.equal(r.prix.juste, 12);
 });
 
 test("arrêt demandé : on rend ce qu'on a déjà trouvé", async () => {
@@ -232,6 +247,7 @@ test("une contradiction avec notre repère fait baisser la confiance", () => {
 test("on n'use pas de recherche pour un objet à trois sous, sauf doute ou objet ancien", () => {
   assert.equal(vautLaRecherche({ ...objet, confiance: 90 }, { bas: 1, juste: 3, haut: 5 }), false);
   assert.equal(vautLaRecherche({ ...objet, confiance: 90 }, { bas: 20, juste: 40, haut: 60 }), true);
-  assert.equal(vautLaRecherche({ ...objet, ancien: true, confiance: 50 }, { bas: 1, juste: 3, haut: 5 }), true);
+  assert.equal(vautLaRecherche({ ...objet, ancien: true, confiance: 80 }, { bas: 1, juste: 3, haut: 5 }), true);
+  assert.equal(vautLaRecherche({ ...objet, confiance: 80 }, { bas: 1, juste: 3, haut: 5 }), false);
   assert.equal(vautLaRecherche(objet, null), true);
 });

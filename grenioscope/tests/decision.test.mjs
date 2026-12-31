@@ -16,6 +16,12 @@ test("le net vendeur retire commission et emballage", () => {
   assert.equal(netVendeur(100, plateformes[1], "surplace", emballage), 100);
 });
 
+test("le net vendeur compte la commission minimale et les frais fixes", () => {
+  const site = { frais_pct: 10, frais_min: 3, frais_fixe: 0.5 };
+  assert.equal(netVendeur(10, site, "surplace", emballage), 6.5);
+  assert.equal(netVendeur(100, site, "surplace", emballage), 89.5);
+});
+
 test("bonne affaire : on fonce, avec le bénéfice annoncé", () => {
   const d = decider({ prix, confiance: 80, net: 58, demande: 10, reglages });
   assert.equal(d.verdict, "fonce");
@@ -48,6 +54,17 @@ test("un objet donné vaut le coup dès que la revente couvre le bénéfice voul
   assert.equal(decider({ prix: { bas: 1, juste: 3, haut: 5 }, confiance: 80, net: 2.2, demande: 0, reglages }).verdict, "laisse");
 });
 
+test("un petit objet donné se prend même quand il ne vaudrait pas la peine d'être acheté", () => {
+  const petit = { prix: { bas: 4, juste: 6, haut: 8 }, confiance: 80, net: 5.3, reglages };
+  assert.equal(decider(petit).verdict, "laisse");
+  assert.deepEqual(decider({ ...petit, demande: 0 }), { verdict: "fonce", raison: "gratuit", achatMax: 0, benefice: 5.3 });
+});
+
+test("le prix maximum s'arrondit vers le bas : jamais un euro de trop", () => {
+  const max = (net) => decider({ prix, confiance: 80, net, reglages }).achatMax;
+  assert.deepEqual([max(58), max(59), max(119)], [29, 29, 55]);
+});
+
 test("plus la confiance est faible, plus le prix d'achat maximum est prudent", () => {
   const sur = decider({ prix, confiance: 85, net: 58, reglages }).achatMax;
   const moyen = decider({ prix, confiance: 55, net: 58, reglages }).achatMax;
@@ -67,6 +84,12 @@ test("les canaux adaptés passent devant, les meubles restent en remise en main 
   assert.ok(!vetement.some((c) => c.id === "catawiki"));
   const meuble = classerCanaux({ cat: "mobilier", envoi: "surplace", prix: 80, plateformes, emballage });
   assert.deepEqual(meuble.map((c) => c.id), ["leboncoin"]);
+});
+
+test("un site d'ordinaire à éviter reste proposé si la fiche le conseille", () => {
+  const ids = (conseilles) => classerCanaux({ cat: "vetements", envoi: "petit", prix: 90, plateformes, emballage, conseilles }).map((c) => c.id);
+  assert.ok(!ids([]).includes("catawiki"));
+  assert.equal(ids(["catawiki"])[0], "catawiki");
 });
 
 test("un site fait pour les beaux objets n'est proposé qu'à partir de son prix minimum, même conseillé", () => {

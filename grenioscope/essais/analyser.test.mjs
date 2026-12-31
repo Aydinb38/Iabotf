@@ -102,6 +102,10 @@ describe("analyser", { concurrency: 3 }, () => {
     assert.match(lignes[1], /Vente d'ivoire interdite sans certificat\./);
     assert.match(lignes[2], /Paie \d+\s€ au plus/);
     assert.match(lignes[3], /À laisser/);
+    for (const endroit of [".reperes-table", ".reperage"]) {
+      const couleurs = await p.locator(`${endroit} .prix`).evaluateAll((prix) => prix.map((e) => ["vert", "orange", "rose", "jaune"].find((c) => e.classList.contains(c))));
+      assert.deepEqual(couleurs, ["vert", "rose", "jaune", "rose"], "la couleur de l'étiquette dit la même chose que le conseil");
+    }
     assert.equal(await p.locator(".reperage").count(), 4);
     assert.ok((await debordement(p)) <= 0);
     await p.locator(".reperes-table button").first().click();
@@ -123,9 +127,10 @@ describe("analyser", { concurrency: 3 }, () => {
     assert.match(await texte(p, ".verdict"), /^Laisse\s+La vente de cet objet est interdite\.$/);
   });
 
-  parcours("un couteau de marque : gare aux copies, mais achetable, et jamais Vinted, qui le refuse", { web: false, reponses: [reconnu(objet({ nom: "Couteau Laguiole en corne", fiche: null, envoi: "petit", refus: ["vinted"], alerte: { niveau: "copie", texte: "Souvent copié : cherche la signature sur la lame." } }))] }, async (p) => {
+  parcours("un couteau de marque : gare aux copies, mais achetable, et jamais Vinted, qui le refuse", { web: false, reponses: [reconnu(objet({ nom: "Couteau Laguiole en corne", fiche: nomFiche("carafe-cristal"), envoi: "petit", refus: ["vinted"], alerte: { niveau: "copie", texte: "Souvent copié : cherche la signature sur la lame." } }))] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "Gare aux copies");
+    assert.equal(await p.locator(".alertes .alerte").count(), 2, "l'alerte de la photo et celle de la cote, qui ne disent pas la même chose");
     assert.match(await texte(p, ".verdict"), /maximum/);
     assert.doesNotMatch((await p.locator(".vendre .canaux").allTextContents()).join(), /Vinted/);
     await voir(p, "Vinted n'accepte pas ce genre d'objet.");
@@ -152,11 +157,12 @@ describe("analyser", { concurrency: 3 }, () => {
     assert.ok((await recherchesWeb(p)) >= 1);
   });
 
-  parcours("préciser par écrit ou par une photo refait l'analyse avec tout ce qu'on sait", { reponses: [reconnu(objet({ confiance: 30, photo_utile: "le dessous" })), reconnu(objet({ confiance: 45 })), marche([]), marche([]), reconnu(objet()), ventes] }, async (p) => {
+  parcours("préciser par écrit ou par une photo refait l'analyse avec tout ce qu'on sait", { reponses: [reconnu(objet({ confiance: 30, photo_utile: "le dessous" })), reconnu(objet({ confiance: 45 })), marche([]), marche([]), reconnu(objet({ prix_affiche: 15 })), ventes] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "La photo qui aiderait le plus : le dessous.");
     await bouton(p, "Écrire");
     await p.fill("#precision", "Marquée 24 dessous");
+    assert.equal(await p.inputValue("#prix-demande"), "");
     await bouton(p, "Refaire l'analyse");
     await p.waitForFunction(() => window.__temoin.appels.length >= 3);
     assert.match((await appels(p))[1].consigne, /Marquée 24 dessous/);
@@ -165,6 +171,7 @@ describe("analyser", { concurrency: 3 }, () => {
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
     const derniers = (await appels(p)).filter((a) => a.images);
     assert.equal(derniers.at(-1).images, 2);
+    assert.equal(await p.inputValue("#prix-demande"), "15", "la nouvelle photo montrait l'étiquette du vendeur");
     assert.match(derniers.at(-1).consigne, /Marquée 24 dessous/);
   });
 

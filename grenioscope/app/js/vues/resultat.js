@@ -125,7 +125,7 @@ export function vueResultat(e, app) {
     ];
   });
 
-  const preuves = carte("preuves", () => (e.comparables.length ? { prix: e.bilan.prix } : null), ({ prix }) => {
+  const preuves = carte("preuves", () => (e.comparables.length && e.bilan.prix ? { prix: e.bilan.prix } : null), ({ prix }) => {
     const ligne = (c) => h("li", null, etiquette(c.prix, c.statut === "vendu" || c.statut === "cote" ? "jaune" : ""),
       h("span", { class: "nom" }, h("b", null, lien(c.url, c.titre)), h("small", null, [STATUTS[c.statut].libelle, c.site, nomPays(c.pays), c.origine && `affiché ${c.origine}`, c.etat && ETATS[c.etat], moisCourt(c.date)].filter(Boolean).join(", ") + (c.recoupe === false ? ". Page non retrouvée, compte pour moitié" : ""))));
     const replier = (liste, titre) => liste.length > 0 && h("details", null, h("summary", null, titre), h("ul", { class: "liste" }, liste.map(ligne)));
