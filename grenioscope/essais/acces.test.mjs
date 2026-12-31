@@ -19,6 +19,7 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     await p.fill("#prix-paye", "1");
     await bouton(p, "Ajouter au stock");
     await voir(p, "Ajouté à ton stock.");
+    assert.equal(await texte(p, "#message"), "Ajouté à ton stock.");
     await bouton(p, "Je l'achète");
     await p.fill("#prix-paye", "2");
     await bouton(p, "Ajouter au stock");

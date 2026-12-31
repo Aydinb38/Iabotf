@@ -110,7 +110,7 @@ let minuteur;
 export function prevenir(message, action) {
   const zone = document.getElementById("message");
   clearTimeout(minuteur);
-  zone.replaceChildren(h("span", null, message), action ? h("button", { type: "button", onclick: () => { zone.replaceChildren(); action.faire(); } }, action.texte) : null);
+  zone.replaceChildren(h("span", null, message), ...(action ? [h("button", { type: "button", onclick: () => { zone.replaceChildren(); action.faire(); } }, action.texte)] : []));
   minuteur = setTimeout(() => zone.replaceChildren(), action ? 7000 : 4000);
 }
 

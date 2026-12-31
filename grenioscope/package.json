@@ -5,7 +5,7 @@
   "description": "Analyse les objets de vide-grenier et donne leur prix de revente",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node serveur.mjs",

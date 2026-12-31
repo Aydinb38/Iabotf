@@ -4,7 +4,7 @@ import { zone } from "./composants.js";
 
 const SUPPORTS = {
   compte: "Ton carnet et tes photos sont rangés dans ton espace privé Claude. Tu les retrouves sur tous tes appareils.",
-  appareil: "Ton carnet est gardé dans ce navigateur, sur cet appareil. Pense à l'exporter de temps en temps.",
+  appareil: "Ton carnet est gardé dans ce navigateur, pour l'adresse de cette page. Si tu ouvres l'appli à une autre adresse ou ailleurs, il paraîtra vide. Pense à l'exporter de temps en temps.",
   memoire: "Ton carnet ne peut pas être gardé ici : il disparaîtra à la fermeture. Exporte-le avant de partir.",
 };
 

@@ -3,10 +3,10 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { isIP } from "node:net";
-import { networkInterfaces } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
 import { DEBUT_VARIABLE } from "./app/js/coeur/consignes.js";
 
 const APP = fileURLToPath(new URL("app", import.meta.url));
@@ -21,6 +21,7 @@ const CORPS_MAX = 12e6; // trois photos, large
 const CONSIGNE_MAX = 262144;
 const PHOTOS_MAX = 3;
 const REPRISES_MAX = 5;
+const SANS_ACCES = "Pas d'accès à Claude. Lance « ant auth login » ou renseigne ANTHROPIC_API_KEY, puis recharge la page (voir README.md). La cote et le carnet marchent quand même.";
 const RECHERCHE = { type: "web_search_20260318", name: "web_search", max_uses: 8, user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" } };
 
 const erreur = (code, message = code) => Object.assign(new Error(message), { code });
@@ -77,7 +78,8 @@ export async function interroger(client, { modele, consigne, images = [], web = 
 }
 
 function traduire(e) {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return "cle_absente";
+  if (e instanceof Anthropic.PaymentRequiredError || e instanceof Anthropic.EnforcedSpendLimitReachedError || e instanceof Anthropic.ContractSpendLimitReachedError || /credit balance/i.test(e?.message)) return "credit_epuise";
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || e instanceof CredentialsError || e?.constructor?.name === "WorkloadIdentityError") return "cle_absente";
   if (e instanceof Anthropic.NotFoundError) return "modele_indisponible";
   if (e instanceof Anthropic.RateLimitError) return "rate_limited";
   return e instanceof Anthropic.APIError ? "upstream_error" : e?.code ?? "upstream_error";
@@ -97,7 +99,7 @@ export async function choisirModele(client, voulu) {
 /** Une page d'un autre site ne doit pas pouvoir faire dépenser cet accès, même en visant l'adresse locale. */
 export function origineSure({ host = "", origin }) {
   const nom = host.replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
-  const local = nom === "localhost" || nom.endsWith(".local") || isIP(nom) > 0;
+  const local = nom === "localhost" || nom === `${hostname().toLowerCase().replace(/\.local$/, "")}.local` || isIP(nom) > 0;
   return local && (origin === undefined || origin === `http://${host}`);
 }
 
@@ -118,9 +120,26 @@ function lireDemande({ consigne, web, images = [] }) {
   return { consigne, web: web === true, images };
 }
 
-export function creerServeur({ client, voulu, journal = console.error }) {
+/** « ouvrir » rend un client de l'API. Il est rappelé après un accès refusé : se reconnecter suffit, sans relancer le serveur. */
+export function creerServeur({ client, ouvrir = () => client, voulu, journal = console.error, patience = 3000 }) {
+  let acces = null;
   let modele = null;
-  const trouverModele = () => (modele ??= choisirModele(client, voulu).catch((e) => { modele = null; throw e; }));
+  const oublier = () => { acces = null; modele = null; };
+  const trouverModele = () => (modele ??= (async () => choisirModele(acces = ouvrir(), voulu))().catch((e) => { oublier(); throw e; }));
+  const signaler = (debut, e) => {
+    const code = traduire(e);
+    journal(code === "cle_absente" ? SANS_ACCES : `${debut} : ${e?.status ?? ""} ${e?.message ?? e}`);
+    if (code === "cle_absente") oublier();
+    return code;
+  };
+
+  /** Faux seulement si l'accès manque à coup sûr : une API lente ou surchargée ne doit pas faire disparaître la photo. */
+  function verifierAcces() {
+    let minuteur;
+    const attente = new Promise((ok) => { minuteur = setTimeout(ok, patience, true); });
+    const essai = trouverModele().then(Boolean, (e) => signaler("Claude injoignable", e) !== "cle_absente");
+    return Promise.race([essai, attente]).finally(() => clearTimeout(minuteur));
+  }
 
   async function relayer(req, res) {
     const demande = lireDemande(await lireCorps(req));
@@ -129,13 +148,11 @@ export function creerServeur({ client, voulu, journal = console.error }) {
     res.writeHead(200, { ...ENTETES, "content-type": "application/x-ndjson; charset=utf-8" }).flushHeaders();
     const ecrire = (ligne) => { if (!res.destroyed) res.write(`${JSON.stringify(ligne)}\n`); };
     try {
-      const { texte, sources } = await interroger(client, { ...demande, modele: await trouverModele(), signal: arret.signal, surTexte: (t) => ecrire({ texte: t }) });
+      const choisi = await trouverModele();
+      const { texte, sources } = await interroger(acces, { ...demande, modele: choisi, signal: arret.signal, surTexte: (t) => ecrire({ texte: t }) });
       ecrire({ fin: texte, sources });
     } catch (e) {
-      if (!arret.signal.aborted) {
-        journal(`Analyse interrompue : ${e?.status ?? ""} ${e?.message ?? e}`);
-        ecrire({ erreur: { code: traduire(e), message: "analyse interrompue" } });
-      }
+      if (!arret.signal.aborted) ecrire({ erreur: { code: signaler("Analyse interrompue", e), message: "analyse interrompue" } });
     }
     res.end();
   }
@@ -149,12 +166,11 @@ export function creerServeur({ client, voulu, journal = console.error }) {
 
   const repondre = (res, statut, corps) => { if (!res.headersSent) res.writeHead(statut, { ...ENTETES, "content-type": TYPES[".json"] }); res.end(JSON.stringify(corps)); };
 
-  return createServer(async (req, res) => {
+  const serveur = createServer(async (req, res) => {
     const chemin = req.url.split("?")[0];
     try {
       if (chemin === "/api/etat" && req.method === "GET") {
-        const pret = await trouverModele().then(Boolean, (e) => { journal(`Claude injoignable : ${e?.message ?? e}`); return false; });
-        repondre(res, 200, { pret, web: true });
+        repondre(res, 200, { pret: await verifierAcces(), web: true });
       } else if (chemin === "/api/claude" && req.method === "POST") {
         if (!origineSure(req.headers) || !/^application\/json\b/.test(req.headers["content-type"] ?? "")) repondre(res, 403, { code: "refuse", message: "Demande venue d'ailleurs." });
         else await relayer(req, res);
@@ -165,14 +181,20 @@ export function creerServeur({ client, voulu, journal = console.error }) {
       repondre(res, statut, { code: statut === 500 ? "upstream_error" : String(e.code ?? "demande_invalide"), message: statut === 404 ? "Introuvable." : "Demande refusée." });
     }
   });
+  return Object.assign(serveur, { verifierAcces });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
   const hote = process.env.HOTE ?? "127.0.0.1";
-  const serveur = creerServeur({ client: new Anthropic(), voulu: process.env.GRENIOSCOPE_MODELE });
+  const serveur = creerServeur({ ouvrir: () => new Anthropic(), voulu: process.env.GRENIOSCOPE_MODELE });
+  serveur.on("error", (e) => {
+    console.error(e.code === "EADDRINUSE" ? `Le port ${port} est déjà pris. Choisis-en un autre avec le réglage PORT, par exemple ${port + 1}.` : `Le serveur n'a pas pu démarrer : ${e.message}`);
+    process.exit(1);
+  });
   serveur.listen(port, hote, () => {
     console.log(`Grenioscope est ouvert sur http://localhost:${port}`);
     if (hote === "0.0.0.0") for (const { address } of Object.values(networkInterfaces()).flat().filter((r) => r.family === "IPv4" && !r.internal)) console.log(`Sur ton téléphone, même Wi-Fi : http://${address}:${port}`);
+    serveur.verifierAcces(); // prévient tout de suite si l'accès manque
   });
 }

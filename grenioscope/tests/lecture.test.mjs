@@ -99,6 +99,14 @@ test("lireMarche ne garde que des prix exploitables", () => {
   assert.equal(m.comparables[3].statut, "annonce");
 });
 
+test("lireMarche affiche le site où le lien mène vraiment, pas celui que la réponse annonce", () => {
+  const { comparables } = lireMarche({ comparables: [
+    { titre: "Piège", prix: 62, statut: "vendu", site: "leboncoin.fr", url: "https://www.leboncoin.fr.paiement-securise.example/ad/123" },
+    { titre: "Sans lien", prix: 62, statut: "vendu", site: "Drouot" },
+  ] });
+  assert.deepEqual(comparables.map((c) => c.site), ["leboncoin.fr.paiement-securise.example", "Drouot"]);
+});
+
 test("lireMarche recoupe chaque prix avec les pages vraiment consultées", () => {
   const donnees = { comparables: [
     { titre: "a", prix: 60, statut: "vendu", url: "https://www.ebay.fr/itm/1?hash=abc" },

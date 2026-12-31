@@ -28,7 +28,7 @@ Tu vois chaque tour en direct, et tu peux arrêter quand tu veux. L'appli elle-m
 
 ## Lancer la version autonome
 
-Il faut [Node.js](https://nodejs.org) 20 ou plus, et un accès à l'API Claude (payant, à l'usage).
+Il faut [Node.js](https://nodejs.org) 22 ou plus, et un accès à l'API Claude (payant, à l'usage).
 
 ```bash
 npm install
@@ -36,9 +36,11 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 npm start
 ```
 
-Ouvre ensuite http://localhost:3000. Sans accès à Claude, la cote et le carnet marchent quand même.
+Ouvre ensuite http://localhost:3000. Sans accès à Claude, la console le dit, et la cote et le carnet marchent quand même.
 
-**Sur ton téléphone**, connecté au même Wi-Fi : lance `HOTE=0.0.0.0 npm start` et ouvre l'adresse affichée. Toute personne connectée à ce réseau pourra alors utiliser ton accès : ne le fais que chez toi.
+**Sur ton téléphone**, connecté au même Wi-Fi : lance `HOTE=0.0.0.0 npm start` et ouvre l'adresse affichée (sous Windows, dans PowerShell : `$env:HOTE="0.0.0.0"; npm start`). Toute personne connectée à ce réseau pourra alors utiliser ton accès : ne le fais que chez toi.
+
+Le carnet reste dans le navigateur, pour cette adresse. Si ta box en donne une autre à l'ordinateur, il paraîtra vide : garde la même adresse, ou exporte le carnet avant.
 
 | Réglage | Effet |
 |---|---|

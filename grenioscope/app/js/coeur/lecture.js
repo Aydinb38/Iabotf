@@ -217,7 +217,7 @@ export function lireMarche(brut, sources) {
       statut: parmi(STATUTS, c.statut, "annonce"),
       etat: parmi(ETATS, c.etat),
       ressemblance: borner(c.ressemblance, 0, 1, 0.6),
-      site: lireTexte(c.site, 40) || (url ? url.hostname.replace(/^www\./, "") : ""),
+      site: url ? url.hostname.replace(/^www\./, "") : lireTexte(c.site, 40), // jamais un autre nom que celui où le lien mène
       date: lireTexte(c.date, 30),
       pays: /^[a-z]{2}$/i.test(c.pays) ? c.pays.toUpperCase() : "",
       origine: devise === "EUR" ? "" : `${affiche} ${devise}`,

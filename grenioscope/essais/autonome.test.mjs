@@ -57,3 +57,13 @@ test("photo, premier prix, recherche, achat, puis tout est retrouvé après un r
   assert.match((await telechargement).suggestedFilename(), /^carnet-.*\.csv$/);
   assert.deepEqual(p.erreurs, []); // la politique de sécurité du serveur ne bloque rien d'utile
 });
+
+test("réseau coupé : on le dit, au lieu de faire réessayer pour rien", async () => {
+  const p = await ouvrir(navigateur, url, null);
+  p.setDefaultTimeout(6000);
+  await p.locator("#description").waitFor();
+  await p.context().setOffline(true);
+  await p.fill("#description", "Cocotte Le Creuset rouge 24 cm");
+  await bouton(p, "Estimer");
+  await voir(p, "Pas de réseau. La cote reste consultable.");
+});

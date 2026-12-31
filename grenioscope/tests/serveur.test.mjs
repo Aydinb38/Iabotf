@@ -2,13 +2,16 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, request } from "node:http";
-import Anthropic from "@anthropic-ai/sdk";
+import { hostname } from "node:os";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
 import { choisirModele, creerServeur, origineSure } from "../serveur.mjs";
 
 const ecouter = (s) => new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s.address().port)));
 let recues; // demandes reçues par la fausse API
 let reponses; // ce qu'elle répond, dans l'ordre
-let modeles;
+let modeles; // null : accès refusé ; "lent" : pas de réponse ; "surcharge" : panne passagère
 let coupee;
 
 const evenements = ({ blocs, arret = "end_turn", conteneur }) => {
@@ -31,6 +34,8 @@ const api = createServer(async (req, res) => {
   for await (const m of req) corps += m;
   const url = new URL(req.url, "http://x");
   if (url.pathname.startsWith("/v1/models")) {
+    if (modeles === "lent") return undefined;
+    if (modeles === "surcharge") return res.writeHead(529, { "content-type": "application/json" }).end('{"type":"error","error":{"type":"overloaded_error","message":"non"}}');
     if (!modeles) return res.writeHead(401, { "content-type": "application/json" }).end('{"type":"error","error":{"type":"authentication_error","message":"non"}}');
     const [, , , id] = url.pathname.split("/");
     if (id) return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id, type: "model" }));
@@ -39,7 +44,7 @@ const api = createServer(async (req, res) => {
   recues.push({ beta: req.headers["anthropic-beta"], ...JSON.parse(corps) });
   const r = reponses.shift();
   if (r.attendre) { req.socket.on("close", () => { coupee = true; }); return undefined; }
-  if (r.statut) return res.writeHead(r.statut, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: r.genre, message: "non" } }));
+  if (r.statut) return res.writeHead(r.statut, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: r.genre, message: r.message ?? "non", ...(r.details ? { details: r.details } : {}) } }));
   return res.writeHead(200, { "content-type": "text/event-stream" }).end(evenements(r));
 });
 
@@ -61,6 +66,35 @@ test("sans accès à l'API, l'appli est prévenue ; dès qu'il revient, elle rep
   assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: false, web: true });
   modeles = ["claude-opus-9"];
   assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: true, web: true });
+});
+
+test("une panne passagère de l'API ne retire pas l'analyse par photo", async () => {
+  for (const panne of ["surcharge", "lent"]) {
+    const s = creerServeur({ client: new Anthropic({ apiKey: "essai", baseURL: `http://127.0.0.1:${api.address().port}`, maxRetries: 0 }), journal: () => {}, patience: 60 });
+    modeles = panne;
+    const r = await fetch(`http://127.0.0.1:${await ecouter(s)}/api/etat`);
+    assert.deepEqual(await r.json(), { pret: true, web: true }, panne);
+    s.closeAllConnections();
+    s.close();
+  }
+});
+
+test("un accès perdu en cours de route est reconnu, et une nouvelle connexion suffit à repartir", async () => {
+  let perdu = true;
+  const journal = [];
+  const bon = new Anthropic({ apiKey: "essai", baseURL: `http://127.0.0.1:${api.address().port}`, maxRetries: 0 });
+  const refuser = () => { throw new CredentialsError("jeton expiré"); };
+  const expire = { models: bon.models, beta: { messages: { stream: () => ({ on() {}, finalMessage: async () => refuser() }) } } };
+  const s = creerServeur({ ouvrir: () => (perdu ? expire : bon), journal: (l) => journal.push(l) });
+  const base = `http://127.0.0.1:${await ecouter(s)}`;
+  const analyser = async () => (await lignes(await fetch(`${base}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"consigne":"Regarde"}' }))).at(-1);
+  assert.equal((await analyser()).erreur?.code, "cle_absente");
+  assert.match(journal.join("\n"), /Pas d'accès à Claude.*ant auth login/);
+  perdu = false;
+  reponses = [{ blocs: [{ type: "text", text: "{}" }] }];
+  assert.equal((await analyser()).fin, "{}");
+  s.closeAllConnections();
+  s.close();
 });
 
 test("une photo part à Claude avec le modèle le plus récent, le texte revient au fil de l'eau", async () => {
@@ -121,6 +155,8 @@ test("chaque panne de l'API devient un code que l'appli sait expliquer", async (
   await fetch(`${adresse}/api/etat`);
   for (const [reponse, code] of [
     [{ statut: 429, genre: "rate_limit_error" }, "rate_limited"], [{ statut: 401, genre: "authentication_error" }, "cle_absente"], [{ statut: 404, genre: "not_found_error" }, "modele_indisponible"],
+    [{ statut: 400, genre: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }, "credit_epuise"], [{ statut: 402, genre: "billing_error" }, "credit_epuise"],
+    [{ statut: 429, genre: "rate_limit_error", details: { error_code: "enforced_spend_limit_reached" } }, "credit_epuise"],
     [{ statut: 529, genre: "overloaded_error" }, "upstream_error"], [{ blocs: [], arret: "refusal" }, "refused"], [{ blocs: [] }, "empty_completion"],
   ]) {
     reponses = [reponse];
@@ -151,7 +187,8 @@ test("les demandes mal faites ou trop grosses sont refusées sans rien dépenser
 test("un autre site ne peut pas utiliser l'accès, même en visant l'adresse locale", async () => {
   for (const entetes of [{ origin: "https://pirate.example" }, { "content-type": "text/plain" }]) assert.equal((await demander({ consigne: "Regarde" }, entetes)).status, 403);
   assert.equal(origineSure({ host: "pirate.example:3000", origin: "http://pirate.example:3000" }), false, "nom de domaine détourné vers l'adresse locale");
-  for (const host of ["localhost:3000", "127.0.0.1:3000", "192.168.1.20:3000", "[::1]:3000", "mon-pc.local:3000"]) assert.equal(origineSure({ host, origin: `http://${host}` }), true, host);
+  for (const host of ["localhost:3000", "127.0.0.1:3000", "192.168.1.20:3000", "[::1]:3000", `${hostname().toLowerCase().replace(/\.local$/, "")}.local:3000`]) assert.equal(origineSure({ host, origin: `http://${host}` }), true, host);
+  assert.equal(origineSure({ host: "pirate.local:3000", origin: "http://pirate.local:3000" }), false, "le nom d'une autre machine du réseau");
   assert.equal(recues.length, 0);
 });
 
@@ -171,4 +208,13 @@ test("le modèle voulu est respecté ; sinon l'Opus le plus récent, sinon le pr
   assert.equal(await choisirModele(client([]), "mon-modele"), "mon-modele");
   assert.equal(await choisirModele(client(["claude-haiku-9", "claude-opus-9", "claude-opus-8"])), "claude-opus-9");
   assert.equal(await choisirModele(client(["claude-sonnet-9"])), "claude-sonnet-9");
+});
+
+test("un port déjà pris est expliqué en clair", async () => {
+  const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, PORT: String(serveur.address().port), ANTHROPIC_API_KEY: "essai" } });
+  let dit = "";
+  p.stderr.on("data", (m) => { dit += m; });
+  const code = await new Promise((ok) => p.on("close", ok));
+  assert.equal(code, 1);
+  assert.match(dit, /^Le port \d+ est déjà pris\. .*PORT.*\n$/);
 });

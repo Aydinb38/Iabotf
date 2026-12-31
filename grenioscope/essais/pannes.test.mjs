@@ -11,6 +11,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     ["refused", "Claude n'a pas voulu analyser cette demande.", true], ["empty_completion", "Claude n'a rien répondu.", true], ["upstream_error", "L'analyse s'est interrompue.", true],
     ["images_unavailable", "Les photos ne sont pas acceptées ici.", true], ["un_code_inconnu", "L'analyse s'est interrompue.", true],
     ["not_granted", "Claude n'est pas autorisé pour cette page.", false], ["sampling_disabled", "Claude n'est pas disponible pour ce compte.", false],
+    ["credit_epuise", "Ton accès à Claude n'a plus de crédit", false], ["refuse", "Ouvre l'appli avec l'adresse affichée au lancement du serveur.", false],
   ];
   for (const [code, message, reessayer] of PANNES) {
     parcours(`panne « ${code} » : expliquée${reessayer ? ", et on peut réessayer" : ""}`, { reponses: [{ code }, reconnu(objet()), ventes] }, async (p) => {
