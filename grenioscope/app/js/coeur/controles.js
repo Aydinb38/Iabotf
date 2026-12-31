@@ -25,7 +25,7 @@ export function controler({ identification, prix, confirme = false }) {
     {
       id: "preuves",
       ok: n >= SEUILS.preuves && prix.force >= SEUILS.force,
-      bon: `${pluriel(n, "prix comparable").replace("prix comparables", "prix comparables")} trouvés`,
+      bon: `${pluriel(n, "prix comparable")} trouvés`,
       mauvais: n === 0 ? "Aucun prix comparable trouvé" : n < SEUILS.preuves ? `Seulement ${n} prix comparable${n > 1 ? "s" : ""}` : "Prix trouvés trop peu ressemblants",
     },
     {

@@ -1,7 +1,10 @@
 // Banc d'essai de l'interface : sert l'appli, installe un faux Claude et ouvre des pages comme un téléphone ou un ordinateur.
 // Playwright n'est pas une dépendance de l'appli : « npm install --no-save playwright » avant de lancer les parcours.
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { createRequire } from "node:module";
 
@@ -17,7 +20,8 @@ export function servir() {
       const chemin = new URL(req.url, "http://x").pathname;
       try {
         const f = join(APP, chemin === "/" ? "index.html" : chemin);
-        res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(await readFile(f));
+        const contenu = await readFile(f);
+        res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(contenu);
       } catch {
         res.writeHead(404).end("introuvable");
       }
@@ -41,7 +45,7 @@ function installer(c) {
     temoin.appels.push({ consigne, images: o.images?.length ?? 0, octets: o.images?.map((b) => b.size), web: Boolean(o.webSearch), cache: o.cache });
     const r = suite.shift() ?? { text: "{}" };
     await attendre(r.delai ?? 30, o.signal);
-    if (r.code) throw r;
+    if (r.code) throw { ...r };
     if (o.onText) for (let i = 1; i <= 4; i++) { o.onText({ text: r.text.slice(0, (r.text.length * i) / 4), delta: "" }); await attendre(r.delai ? r.delai / 4 : 5, o.signal); }
     return { text: r.text, truncated: false, ...(o.webSearch ? { sources: r.sources ?? [] } : {}) };
   };
@@ -51,7 +55,7 @@ function installer(c) {
     ...(c.web ? { webSearch: { maxSearches: 10 } } : {}),
   });
 
-  const annoncer = () => { for (const f of ecouteurs) f({ docs: [...magasin].map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache: false, hasPendingWrites: false } }); };
+  const annoncer = () => { if (c.muet) return; for (const f of ecouteurs) f({ docs: [...magasin].map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache: false, hasPendingWrites: false } }); };
   const ecrire = async (f) => { await attendre(5); if (c.refuserEcriture) throw { code: c.refuserEcriture }; f(); annoncer(); };
   const db = {
     collection: () => ({
@@ -67,7 +71,10 @@ function installer(c) {
     assets: c.compte ? { upload: async (b) => { temoin.fichiers.push(b.size); return { id: `f${temoin.fichiers.length}`, url: "" }; }, delete: async () => ({ deleted: true }) } : null,
     downloads: { save: async (f) => { temoin.telecharge = f; return { status: "saved" }; } },
   };
-  window.claude = { use: async (nom) => capacites[nom] ?? null };
+  window.claude = {
+    use: async (nom) => capacites[nom] ?? null,
+    ...(c.chaud ? { hot: { data: c.chaud, snapshot: (f) => { temoin.copier = f; }, ready: (f) => f(c.chaud) } } : {}),
+  };
 }
 
 /** Ouvre l'appli. Les erreurs de la page sont gardées dans page.erreurs. */
@@ -78,9 +85,9 @@ export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, haut
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.erreurs.push(m.text()); });
   page.on("pageerror", (e) => page.erreurs.push(`exception : ${e.stack ?? e}`));
   if (claude) await page.addInitScript(installer, { reponses: [], claude: true, photos: true, web: true, compte: true, carnet: {}, ...claude });
-  if (theme) await page.addInitScript((t) => { document.documentElement.dataset.theme = t; }, theme);
   if (bloquer) await page.route(bloquer, (r) => r.abort());
   await page.goto(url + ancre);
+  if (theme) await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   return page;
 }
 
@@ -94,4 +101,47 @@ export const reconnu = (...objets) => ({ text: JSON.stringify({ objets }) });
 export const marche = (prix, infos = {}) => {
   const comparables = prix.map(([montant, statut, titre = "Cocotte Le Creuset 24 cm", site = "ebay.fr"], i) => ({ titre, prix: montant, statut, etat: "bon", ressemblance: 1, site, url: `https://www.${site}/itm/${i}-${montant}`, date: "nov. 2026" }));
   return { text: JSON.stringify({ comparables, demande: "forte", delai_jours: 12, precision: "", remarque: "", ...infos }), sources: comparables.map((c) => ({ url: c.url, title: c.titre })) };
+};
+
+/** Prépare un fichier de parcours : le site, un navigateur, et une vraie photo JPEG (l'étal de la page d'accueil). */
+export async function preparer() {
+  const [site, navigateur, dossier] = await Promise.all([servir(), ouvrirNavigateur(), mkdtemp(join(tmpdir(), "parcours-"))]);
+  const page = await ouvrir(navigateur, site.url, {}, { largeur: 1280 });
+  const image = { name: "photo.jpg", mimeType: "image/jpeg", buffer: await page.locator(".etal").screenshot({ type: "jpeg" }) };
+  await page.context().close();
+
+  /** Un parcours : la page ne doit ni planter, ni déborder en largeur. */
+  const parcours = (nom, claude, jouer, options) => test(nom, async () => {
+    const p = await ouvrir(navigateur, site.url, claude, options);
+    p.setDefaultTimeout(6000);
+    try {
+      await jouer(p);
+      assert.deepEqual(p.erreurs, []);
+      assert.ok((await debordement(p)) <= 0, "la page déborde en largeur");
+    } catch (e) {
+      const capture = join(dossier, `${nom.replace(/[^a-zà-ÿ0-9]+/gi, "-").slice(0, 60)}.png`);
+      await p.screenshot({ path: capture }).catch(() => {});
+      e.message += `\nCapture : ${capture}`;
+      throw e;
+    } finally {
+      await p.context().close();
+    }
+  });
+  return { parcours, image, fermer: async () => { await navigateur.close(); site.fermer(); } };
+}
+
+export const debordement = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+export const texte = (page, selecteur) => page.locator(selecteur).first().innerText();
+export const voir = (page, t) => page.getByText(t).first().waitFor();
+export const bouton = (page, nom) => page.getByRole("button", { name: nom }).first().click();
+export const appels = (page) => page.evaluate(() => window.__temoin.appels);
+export const recherchesWeb = async (page) => (await appels(page)).filter((a) => a.web).length;
+export const aller = (page, ancre) => page.evaluate((a) => { location.hash = a; }, ancre);
+
+export const ventes = marche([[62, "vendu"], [70, "vendu"], [58, "vendu"]]);
+export const annonces = marche([[90, "annonce"], [110, "annonce"], [95, "annonce"], [85, "annonce"]]);
+export const carnet = {
+  a1: { nom: "Cocotte Le Creuset ronde 24 cm", cat: "cuisine", statut: "vu", vuLe: "2026-12-28", juste: 62, achatMax: 26 },
+  a2: { nom: "Lampe d'atelier Jieldé deux bras, grise", cat: "deco", statut: "achete", vuLe: "2026-12-20", acheteLe: "2026-12-20", paye: 60, juste: 220, conseil: "leboncoin" },
+  a3: { nom: "Game Boy classique avec Tetris", cat: "jeux-video", statut: "vendu", vuLe: "2026-11-10", acheteLe: "2026-11-10", venduLe: `${new Date().getFullYear()}-12-02`, paye: 15, vendu: 58, frais: 0, canal: "Vinted", juste: 55 },
 };

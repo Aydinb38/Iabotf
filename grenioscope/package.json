@@ -9,6 +9,7 @@
     "start": "node serveur.mjs",
     "cote": "node outils/assembler-cote.mjs",
     "verifier": "node outils/verifier-cote.mjs donnees",
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\"",
+    "parcours": "node --test \"essais/*.test.mjs\""
   }
 }

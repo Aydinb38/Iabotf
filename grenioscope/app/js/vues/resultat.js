@@ -107,7 +107,7 @@ export function vueResultat(e, app) {
       !enCours && !journal.length && !connexion && h("p", null, e.deLaCote ? "Je peux chercher les ventes et les annonces du moment pour cet objet." : "C'est un petit prix, je n'ai pas lancé de recherche. Tu peux la demander."),
       journal.length > 0 && h("ol", { class: "journal", "aria-live": "polite" }, journal.map((t) => (t.enCours
         ? h("li", { class: "en-cours" }, h("b", null, `${STRATEGIES[t.strategie][0]}…`))
-        : h("li", null, icone(t.nouveaux ? "oui" : "non", 20), h("b", null, STRATEGIES[t.strategie][1]), ` : ${t.illisible ? "réponse illisible" : t.nouveaux ? pluriel(t.nouveaux, "nouveau prix", "nouveaux prix") : "rien de nouveau"}`)))),
+        : h("li", null, icone(t.nouveaux ? "oui" : "non", 20), h("span", null, h("b", null, STRATEGIES[t.strategie][1]), ` : ${t.illisible ? "réponse illisible" : t.nouveaux ? pluriel(t.nouveaux, "nouveau prix", "nouveaux prix") : "rien de nouveau"}`))))),
       enCours && h("div", { class: "avancement" }, h("i")),
       enCours && h("div", { class: "rangee" }, h("p", { class: "note" }, "Le prix ci-dessus est déjà utilisable. Il s'affine tout seul."), h("button", { type: "button", class: "bouton discret", onclick: () => e.arreter() }, icone("arret", 20), "Arrêter")),
       !enCours && journal.length > 0 && [

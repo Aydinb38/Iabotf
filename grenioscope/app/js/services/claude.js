@@ -35,7 +35,7 @@ export const estDefinitif = (erreur) => DEFINITIFS.has(erreur?.code);
 export async function ouvrirClaude() {
   if (window.claude?.use) return depuisLaPage();
   try {
-    const r = await fetch("api/etat");
+    const r = await fetch("api/etat", { signal: AbortSignal.timeout(4000) });
     if (r.ok) return depuisLeServeur(await r.json());
   } catch { /* pas de serveur : version consultation */ }
   return ABSENT;

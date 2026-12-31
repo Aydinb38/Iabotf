@@ -1,0 +1,51 @@
+import { after, describe } from "node:test";
+import assert from "node:assert/strict";
+import { aller, bouton, carnet, objet, preparer, recherchesWeb, reconnu, texte, ventes, voir } from "./banc.mjs";
+
+const { parcours, image, fermer } = await preparer();
+after(fermer);
+
+describe("selon ce que Claude permet", { concurrency: 3 }, () => {
+  parcours("sans Claude : la cote donne le prix, la limite d'achat, et le carnet reste sur l'appareil", null, async (p) => {
+    await voir(p, "L'analyse par photo n'est pas disponible ici");
+    assert.equal(await p.locator("#photo-objet").isVisible(), false);
+    await p.getByRole("link", { name: "Chercher dans la cote" }).click();
+    await p.fill("#recherche", "game boy");
+    await p.locator(".fiches a").first().click();
+    await p.fill("#prix-demande", "1");
+    assert.equal(await texte(p, ".verdict strong"), "Fonce");
+    assert.equal(await p.getByRole("button", { name: /Chercher les prix|Écrire/ }).count(), 0);
+    await bouton(p, "Je l'achète");
+    await p.fill("#prix-paye", "1");
+    await bouton(p, "Ajouter au stock");
+    await voir(p, "Ajouté à ton stock.");
+    await p.reload();
+    await aller(p, "carnet");
+    await p.locator(".carnet li").first().waitFor();
+    await aller(p, "reperes");
+    await voir(p, "Ton carnet est gardé dans ce navigateur");
+  });
+
+  parcours("capacité « sample » refusée : même repli", { claude: false }, (p) => voir(p, "L'analyse par photo n'est pas disponible ici"));
+
+  parcours("sans photos : la description reste", { photos: false, reponses: [reconnu(objet()), ventes] }, async (p) => {
+    await p.locator(".photos").waitFor({ state: "hidden" });
+    await p.fill("#description", "cocotte le creuset");
+    await bouton(p, "Estimer");
+    await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    assert.equal(await p.locator("#photo-plus").count(), 0);
+  });
+
+  parcours("sans recherche web : premier prix seulement, sans bouton inutile", { web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await p.setInputFiles("#photo-objet", image);
+    await p.locator(".prix.geant").waitFor();
+    assert.equal(await recherchesWeb(p), 0);
+    assert.equal(await p.locator(".recherche").isVisible(), false);
+  });
+
+  parcours("rechargement à chaud : le brouillon et les analyses suivent", { chaud: { brouillon: { description: "Vase Vallauris", prix: "8" } } }, async (p) => {
+    assert.equal(await p.inputValue("#description"), "Vase Vallauris");
+    await p.fill("#prix-vu", "9");
+    assert.deepEqual(await p.evaluate(() => window.__temoin.copier().brouillon), { description: "Vase Vallauris", prix: "9" });
+  });
+});
