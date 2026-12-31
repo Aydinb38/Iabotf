@@ -30,9 +30,11 @@ function proximite(cherche, mot) {
   return cherche.length >= 3 && mot.startsWith(cherche) ? 0.5 : 0; // « vin » donne le vin avant les vinyles
 }
 
+const attaque = (m) => m.replace(/^h/, "")[0]; // on se trompe rarement sur la première lettre, sauf un h oublié
+
 function presque(cherche, mot) {
   const max = cherche.length >= 9 ? 2 : cherche.length >= 5 ? 1 : 0;
-  return max && distance(cherche, mot, max) <= max ? 0.5 : 0;
+  return max && attaque(cherche) === attaque(mot) && distance(cherche, mot, max) <= max ? 0.5 : 0;
 }
 
 export function creerIndex(fiches) {

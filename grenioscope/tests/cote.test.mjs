@@ -32,6 +32,13 @@ test("une faute de frappe n'est supposée que pour un mot inconnu de la cote", (
   assert.deepEqual(ids(chercher(deux, "pyrax")), ["pyrex"]);
 });
 
+test("une faute de frappe garde la première lettre, h muet mis à part", () => {
+  const deux = creerIndex([fiche("blouson", "Blouson aviateur en cuir", "vetements", ["pilote"]), fiche("horloge", "Horloge comtoise", "mobilier", ["comtoise"])]);
+  assert.deepEqual(chercher(deux, "radiateur"), [], "un radiateur n'est pas un blouson d'aviateur");
+  assert.deepEqual(ids(chercher(deux, "aviatteur")), ["blouson"]);
+  assert.deepEqual(ids(chercher(deux, "orloge")), ["horloge"]);
+});
+
 test("le mot exact passe avant les mots qui commencent pareil, même plus rares", () => {
   const cave = creerIndex([
     fiche("vinyles", "Lot de 20 vinyles 33 tours", "musique", ["vinyle", "disque"]),

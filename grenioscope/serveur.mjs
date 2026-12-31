@@ -24,7 +24,19 @@ const REPRISES_MAX = 5;
 const SANS_ACCES = "Pas d'accès à Claude. Lance « ant auth login » ou renseigne ANTHROPIC_API_KEY, puis recharge la page (voir README.md). La cote et le carnet marchent quand même.";
 const RECHERCHE = { type: "web_search_20260318", name: "web_search", max_uses: 8, user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" } };
 
+const ATTENTE_MAX = 10; // en secondes
+
 const erreur = (code, message = code) => Object.assign(new Error(message), { code });
+
+/** L'API peut demander d'attendre longtemps. Debout devant un stand, mieux vaut le savoir tout de suite que patienter en silence. */
+async function sansLongueAttente(...demande) {
+  const r = await fetch(...demande);
+  if (r.ok || !(Number(r.headers.get("retry-after")) > ATTENTE_MAX)) return r;
+  const headers = new Headers(r.headers);
+  headers.set("x-should-retry", "false"); // compris par le kit Anthropic
+  return new Response(r.body, { status: r.status, headers });
+}
+export const ouvrirClient = (reglages) => new Anthropic({ ...reglages, fetch: sansLongueAttente });
 
 /** Le long début de la consigne est le même à chaque photo : l'API le garde une heure et le relit pour dix fois moins cher. */
 function composer(consigne, images) {
@@ -187,7 +199,7 @@ export function creerServeur({ client, ouvrir = () => client, voulu, journal = c
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT ?? 3000);
   const hote = process.env.HOTE ?? "127.0.0.1";
-  const serveur = creerServeur({ ouvrir: () => new Anthropic(), voulu: process.env.GRENIOSCOPE_MODELE });
+  const serveur = creerServeur({ ouvrir: ouvrirClient, voulu: process.env.GRENIOSCOPE_MODELE });
   serveur.on("error", (e) => {
     console.error(e.code === "EADDRINUSE" ? `Le port ${port} est déjà pris. Choisis-en un autre avec le réglage PORT, par exemple ${port + 1}.` : `Le serveur n'a pas pu démarrer : ${e.message}`);
     process.exit(1);

@@ -6,7 +6,7 @@ import { hostname } from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
-import { choisirModele, creerServeur, origineSure } from "../serveur.mjs";
+import { choisirModele, creerServeur, origineSure, ouvrirClient } from "../serveur.mjs";
 
 const ecouter = (s) => new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s.address().port)));
 let recues; // demandes reçues par la fausse API
@@ -44,7 +44,7 @@ const api = createServer(async (req, res) => {
   recues.push({ beta: req.headers["anthropic-beta"], ...JSON.parse(corps) });
   const r = reponses.shift();
   if (r.attendre) { req.socket.on("close", () => { coupee = true; }); return undefined; }
-  if (r.statut) return res.writeHead(r.statut, { "content-type": "application/json" }).end(JSON.stringify({ type: "error", error: { type: r.genre, message: r.message ?? "non", ...(r.details ? { details: r.details } : {}) } }));
+  if (r.statut) return res.writeHead(r.statut, { "content-type": "application/json", ...r.entetes }).end(JSON.stringify({ type: "error", error: { type: r.genre, message: r.message ?? "non", ...(r.details ? { details: r.details } : {}) } }));
   return res.writeHead(200, { "content-type": "text/event-stream" }).end(evenements(r));
 });
 
@@ -162,6 +162,23 @@ test("chaque panne de l'API devient un code que l'appli sait expliquer", async (
     reponses = [reponse];
     assert.equal((await lignes(await demander({ consigne: "Regarde" }))).at(-1).erreur?.code, code);
   }
+});
+
+test("une courte attente demandée par l'API est respectée ; une longue est annoncée tout de suite", async () => {
+  const s = creerServeur({ client: ouvrirClient({ apiKey: "essai", baseURL: `http://127.0.0.1:${api.address().port}` }), journal: () => {} });
+  const adresseDe = `http://127.0.0.1:${await ecouter(s)}`;
+  const essayer = async () => lignes(await fetch(`${adresseDe}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ consigne: "Salut" }) }));
+  const trop = (attente) => ({ statut: 429, genre: "rate_limit_error", entetes: { "retry-after": attente } });
+  reponses = [trop("0.05"), { blocs: [{ type: "text", text: "Bonjour" }] }];
+  assert.equal((await essayer()).at(-1).fin, "Bonjour");
+  recues = [];
+  reponses = [trop("40"), { blocs: [{ type: "text", text: "trop tard" }] }];
+  const debut = Date.now();
+  assert.equal((await essayer()).at(-1).erreur.code, "rate_limited");
+  assert.ok(Date.now() - debut < 3000);
+  assert.equal(recues.length, 1);
+  s.closeAllConnections();
+  s.close();
 });
 
 test("fermer la page arrête l'analyse, donc la dépense", async () => {
