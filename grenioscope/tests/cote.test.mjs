@@ -72,6 +72,45 @@ test("avec plusieurs mots, seules restent les fiches qui en contiennent le plus,
   assert.equal(ids(chercher(lampes, "lampe jieldé"))[0], "applique", "aucune fiche n'a les deux mots : le mot rare en dit plus");
 });
 
+test("ancien, petit, rouge, homme… : ces mots départagent deux fiches, ils n'en écartent aucune", () => {
+  const cote = creerIndex([
+    fiche("enclume", "Enclume de forgeron ancienne", "outils", ["forge", "horloge de marine"]),
+    fiche("comtoise", "Horloge comtoise", "mobilier", ["horloge", "pendule"]),
+    fiche("coucou", "Horloge coucou ancienne", "deco", ["coucou"]),
+    fiche("livres", "Lot de livres reliés", "livres", ["livre"]),
+    fiche("action", "Action ou vieux papier", "livres", ["titre", "emprunt"]),
+    fiche("montre-homme", "Montre à quartz", "bijoux-montres", ["montre homme"]),
+    fiche("montre", "Montre mécanique Lip", "bijoux-montres", ["lip"]),
+  ]);
+  assert.deepEqual(ids(chercher(cote, "horloge ancienne")), ["coucou", "comtoise", "enclume"]);
+  assert.deepEqual(ids(chercher(cote, "Grandes horloges rouges années 70")).slice(0, 2).sort(), ["comtoise", "coucou"]);
+  assert.equal(ids(chercher(cote, "vieux livres"))[0], "livres");
+  assert.deepEqual(ids(chercher(cote, "montre homme")), ["montre-homme", "montre"]);
+  assert.deepEqual(ids(chercher(cote, "ancien")).sort(), ["coucou", "enclume"], "tapé seul, il cherche comme un autre mot");
+  assert.deepEqual(chercher(cote, "vieux zzzzqq"), [], "l'objet n'est pas dans la cote : rien vaut mieux que n'importe quoi");
+});
+
+test("le nom de la famille aide à trouver, mais ne vaut pas le mot de l'objet", () => {
+  const cote = creerIndex([
+    fiche("tsf", "Poste de radio TSF", "hifi-photo", ["radio", "transistor"]),
+    fiche("kodak", "Kodak Brownie en bakélite", "hifi-photo", ["kodak", "bakélite"]),
+  ]);
+  assert.deepEqual(ids(chercher(cote, "radio")), ["tsf", "kodak"]);
+  assert.equal(ids(chercher(cote, "radio bakélite"))[0], "tsf");
+  assert.deepEqual(ids(chercher(cote, "photo bakélite")), ["kodak"], "aucune fiche ne dit « photo » : la famille suffit");
+});
+
+test("plusieurs façons d'écrire la même chose", () => {
+  const cote = creerIndex([
+    fiche("tee", "T-shirt de concert", "vetements", ["tee shirt"]),
+    fiche("porte-cles", "Porte-clés publicitaires", "collection", ["porte clé"]),
+    fiche("vinyles", "Disque 33 tours", "musique", ["vinyle"]),
+    fiche("45", "Disques 45 tours", "musique", ["45t"]),
+    fiche("the", "Boîte à thé", "cuisine", ["thé"]),
+  ]);
+  for (const [requete, id] of [["tshirt", "tee"], ["t shirt", "tee"], ["tee-shirts", "tee"], ["porte-clefs", "porte-cles"], ["33t", "vinyles"], ["45 t", "45"], ["45 tours", "45"], ["thé", "the"]]) assert.equal(ids(chercher(cote, requete))[0], id, requete);
+});
+
 test("chercher filtre par famille et rend tout quand la recherche est vide", () => {
   assert.deepEqual(new Set(ids(chercher(index, "", { cat: "cuisine" }))), new Set(["cocotte-le-creuset", "cocotte-minute-seb"]));
   assert.equal(chercher(index, "").length, 6);

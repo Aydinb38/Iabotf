@@ -1,15 +1,21 @@
 // Recherche dans la cote de référence, sans réseau : tolère accents, pluriels, mots incomplets et fautes de frappe.
 import { CATEGORIES } from "./categories.js";
 
-const VIDES = new Set("a au aux avec d de des du en et l la le les ou par pour sans sur un une the of".split(" "));
+const VIDES = new Set("a au aux avec d de des du en et l la le les ou par pour sans sur un une of".split(" "));
+// Ils précisent l'objet sans dire lequel c'est : ils départagent deux fiches, jamais ils n'en écartent une.
+const VAGUES = new Set(("ancien ancienne vieux vieil vieille vintage retro antique petit petite grand grande gros grosse beau bel belle joli jolie neuf neuve complet complete "
+  + "signe signee decoratif decorative rond ronde carre carree bleu bleue rouge vert verte blanc blanche noir noire jaune rose gris grise marron dore doree "
+  + "homme femme enfant garcon fille annee lot paire pas cher chere").split(" "));
+const PAREILS = [[/\bclefs?\b/g, "cle"], [/\bt(?:ee)? ?shirts?\b/g, "tshirt"], [/\b(33|45|78) ?t\b/g, "$1 tours"]]; // plusieurs façons de l'écrire
 
 export function normaliser(texte) {
   return String(texte ?? "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
-const mots = (texte) => normaliser(texte).split(" ").filter((m) => m && !VIDES.has(m));
+const mots = (texte) => PAREILS.reduce((t, [ecrit, commun]) => t.replace(ecrit, commun), normaliser(texte)).split(" ").filter((m) => m && !VIDES.has(m));
 const singulier = (m) => (m.length > 3 ? m.replace(/s$|(?<=[aeo]u)x$/, "") : m); // jouets, bijoux, mais pas « pyrex »
+const estVague = (m) => VAGUES.has(m) || VAGUES.has(singulier(m)) || /^[2-9]0$/.test(m); // « années 70 »
 
 /** Distance d'édition, abandonnée dès qu'elle dépasse max. */
 function distance(a, b, max) {
@@ -37,11 +43,13 @@ function presque(cherche, mot) {
   return max && attaque(cherche) === attaque(mot) && distance(cherche, mot, max) <= max ? 0.5 : 0;
 }
 
+const FAMILLE = 0.6; // un mot du nom de la famille, qui ne vaut pas un mot de la fiche
+
 export function creerIndex(fiches) {
   const entrees = fiches.map((fiche) => {
     const poids = new Map();
     const ajouter = (texte, p) => { for (const m of mots(texte)) poids.set(m, Math.max(poids.get(m) ?? 0, p)); };
-    ajouter(CATEGORIES[fiche.cat], 0.6);
+    ajouter(CATEGORIES[fiche.cat], FAMILLE);
     ajouter(fiche.pepite?.quoi, 0.8);
     for (const m of fiche.mots) ajouter(m, 2);
     ajouter(fiche.nom, 3);
@@ -54,12 +62,17 @@ export function creerIndex(fiches) {
 
 export function chercher(index, requete, { cat, max = Infinity } = {}) {
   const total = index.entrees.length;
-  const compter = (d, comparer) => index.entrees.filter(({ poids }) => poids.some(([m]) => comparer(d, m))).length;
-  const demandes = mots(requete).map((d) => {
+  const compter = (d, comparer, minimum = 0) => index.entrees.filter(({ poids }) => poids.some(([m, p]) => p > minimum && comparer(d, m))).length;
+  const tapes = mots(requete);
+  const precis = tapes.filter((d) => !estVague(d));
+  const demandes = tapes.map((d) => {
     // On ne suppose une faute de frappe que si le mot n'existe nulle part : « pyrex » ne doit pas donner « père ».
     const comparer = compter(d, proximite) ? proximite : presque;
+    // « radio en bronze » : la famille « Hi-fi, photo et radio » ne fait pas d'un Kodak une radio, puisque la cote en a de vraies.
+    const minimum = precis.length > 1 && compter(d, comparer, FAMILLE) ? FAMILLE : 0;
+    const compte = !precis.length || precis.includes(d);
     // Un mot rare (« jieldé ») en dit plus qu'un mot courant (« lampe »).
-    return { d, comparer, rarete: Math.log(1 + total / Math.max(1, compter(d, comparer))) };
+    return { d, comparer, minimum, compte, rarete: Math.log(1 + total / Math.max(1, compter(d, comparer, minimum))) * (compte ? 1 : 0.3) };
   });
   const candidats = cat ? index.entrees.filter((e) => e.fiche.cat === cat) : index.entrees;
   if (!demandes.length) return normaliser(requete) ? [] : candidats.map((e) => e.fiche).slice(0, max);
@@ -68,9 +81,9 @@ export function chercher(index, requete, { cat, max = Infinity } = {}) {
   for (const { fiche, poids } of candidats) {
     let note = 0;
     let trouves = 0;
-    for (const { d, comparer, rarete } of demandes) {
-      const meilleur = Math.max(...poids.map(([m, p]) => comparer(d, m) * p));
-      if (meilleur) trouves++;
+    for (const { d, comparer, minimum, compte, rarete } of demandes) {
+      const meilleur = Math.max(0, ...poids.filter(([, p]) => p > minimum).map(([m, p]) => comparer(d, m) * p));
+      if (meilleur && compte) trouves++;
       note += meilleur * rarete;
     }
     if (trouves) notes.push({ fiche, note, trouves });

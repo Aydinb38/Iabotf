@@ -67,6 +67,39 @@ test("un prix du neuf douteux n'écrase pas les vraies annonces : il est seuleme
   assert.equal(avec({ prix: 4, recoupe: true }, { ancien: true }).neuf, null);
 });
 
+test("aucune occasion trouvée, mais le prix du neuf : il limite aussi les premiers avis", () => {
+  const estimation = { bas: 25, juste: 40, haut: 60 };
+  const neuf = { prix: 21, statut: "neuf", ressemblance: 1, recoupe: true };
+  const r = calculerPrix({ comparables: [neuf], estimation });
+  assert.deepEqual([r.juste, r.neuf], [14, { prix: 21, plafonne: true }], "personne ne paie 40 € ce qui se trouve neuf à 21 €");
+  assert.ok(r.haut <= 21, `${r.haut}`);
+  assert.equal(r.origine, "estimation");
+  assert.equal(calculerPrix({ comparables: [neuf], estimation, ancien: true }).juste, 40);
+  assert.deepEqual(calculerPrix({ comparables: [{ ...neuf, prix: 3 }], estimation }).neuf, { prix: 3, plafonne: false });
+});
+
+test("limité par le neuf, un objet abîmé reste moins cher qu'un objet en bon état", () => {
+  const comparables = [annonce(100), annonce(102), annonce(98), { prix: 30, statut: "neuf", ressemblance: 1, recoupe: true }];
+  const justes = ["neuf", "tres_bon", "bon", "moyen", "abime"].map((etat) => calculerPrix({ comparables: comparables.map((c) => (c.statut === "neuf" ? { ...c, prix: 40 } : c)), etat }).juste);
+  assert.deepEqual(justes, [33, 29, 26, 18, 10]);
+});
+
+test("plusieurs prix du neuf : celui du milieu compte, un faux ne fait pas la loi", () => {
+  const neuf = (prix) => ({ prix, statut: "neuf", ressemblance: 1, recoupe: true });
+  const avec = (...neufs) => calculerPrix({ comparables: [annonce(68), annonce(70), annonce(75), ...neufs.map(neuf)] });
+  const { juste } = avec();
+  assert.deepEqual([avec(119, 30, 129).juste, avec(119, 30, 129).neuf], [juste, null], "le faux neuf à 30 € ne coupe plus le prix en trois");
+  assert.deepEqual(avec(60, 64, 62).neuf, { prix: 62, plafonne: true });
+  assert.deepEqual(avec(64, 60).neuf, { prix: 60, plafonne: true }, "deux seulement : le moins cher des deux");
+});
+
+test("en patientant, on ne vend pas plus cher que le neuf", () => {
+  const neuf = { prix: 60, statut: "neuf", ressemblance: 1, recoupe: true };
+  const r = calculerPrix({ comparables: [annonce(30), annonce(45), annonce(110), neuf] });
+  assert.deepEqual([r.juste < 39, r.haut], [true, 60], `${r.bas} ${r.juste} ${r.haut}`);
+  assert.ok(calculerPrix({ comparables: [annonce(30), annonce(45), annonce(110), neuf], ancien: true }).haut > 60);
+});
+
 test("de vraies ventes ou un objet ancien passent au-dessus du prix neuf", () => {
   const neuf = { prix: 140, statut: "neuf", ressemblance: 1, recoupe: true };
   // Un Levi's des années 60 vaut plus qu'un jean neuf : le marché a raison.
@@ -127,6 +160,13 @@ test("deux coffrets de six ne sont pas deux couteaux : l'estimation dit laquelle
   assert.equal(juste(2, 15), 15, "deux couteaux seuls");
   assert.equal(juste(2), 15, "sans autre avis, on compte les pièces");
   assert.equal(juste(6, 270), 160, "six pièces pour une ligne de six : une seule lecture, même si l'estimation est folle");
+  // Une ligne vendue par paire : « 2 » peut vouloir dire une paire, ou deux paires.
+  const paire = (centre) => calculerPrix({ quantite: 2, reference: { revente: [20, 40, 80], fiab: "A", pieces: 2 }, estimation: centre && { bas: centre / 2, juste: centre, haut: centre * 2 } }).juste;
+  assert.deepEqual([paire(40), paire(80), paire()], [40, 80, 40]);
+});
+
+test("un seul avis ressort tel quel, sans un euro perdu dans les calculs", () => {
+  for (const juste of [105, 215, 255]) assert.equal(calculerPrix({ reference: { revente: [juste / 2, juste, juste * 2], fiab: "A" } }).juste, arrondir(juste));
 });
 
 test("un prix au kilo ne vaut pas pour l'objet entier : l'estimation passe devant", () => {

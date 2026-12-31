@@ -137,4 +137,7 @@ test("un prix trop incertain ne se confond pas avec un objet sans valeur", () =>
   assert.equal(decider({ ...large, demande: 4 }).raison, "incertain");
   assert.equal(decider({ ...large, demande: 0 }).raison, "gratuit", "donné, il se prend");
   assert.equal(decider({ prix: { bas: 1, juste: 3, haut: 5 }, confiance: 20, net: 2.2, reglages }).raison, "sans_valeur");
+  // Un petit prix « à peu près sûr » : dire qu'il est incertain contredirait l'affichette. C'est la marge qui manque.
+  const petit = { prix: { bas: 3, juste: 7, haut: 12 }, net: 7, reglages };
+  assert.deepEqual([44, 45, 60].map((confiance) => decider({ ...petit, confiance }).raison), ["incertain", "sans_valeur", "sans_valeur"]);
 });

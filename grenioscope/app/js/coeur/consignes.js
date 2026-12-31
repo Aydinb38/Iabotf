@@ -1,6 +1,7 @@
 // Consignes envoyées à Claude. Chacune demande un seul travail et une réponse en JSON.
 import { CATEGORIES, ETATS } from "./categories.js";
-import { STATUTS } from "./prix.js";
+import { STATUTS, TAUX } from "./prix.js";
+import { contestes } from "./controles.js";
 
 const date = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 /** Texte tapé par l'utilisateur. Trop long, il perd son milieu : la fin contient la dernière précision ajoutée. */
@@ -8,7 +9,8 @@ const guillemets = (t) => {
   const s = String(t).replace(/[«»]/g, '"');
   return `« ${s.length > 2000 ? `${s.slice(0, 1000)} […] ${s.slice(-1000)}` : s} »`;
 };
-const euros = (v) => `${Math.round(v)} €`;
+/** À cinquante centimes près : beaucoup d'objets de vide-grenier valent moins de 5 €. */
+const euros = (v) => { const arrondi = Math.round(v * 2) / 2; return `${Number.isInteger(arrondi) ? arrondi : arrondi.toFixed(2).replace(".", ",")} €`; };
 const lignes = (...l) => l.filter(Boolean).join("\n");
 
 /** Avant ce repère, la consigne est la même pour tous les objets : l'API peut la garder en mémoire (voir serveur.mjs). */
@@ -20,8 +22,10 @@ export const DEBUT_VARIABLE = "\nCETTE FOIS\n";
  * @param mode   "objet" (un seul) ou "table" (tout le stand, réponse plus courte)
  * @param cote   les noms des fiches de la cote, sans leurs prix : l'estimation de Claude reste un avis indépendant
  * @param plateformes sites de vente, avec ce qu'ils refusent quand on le sait
+ * @param repere objet choisi sur une table : la photo est une découpe, où ses voisins se voient aussi
+ * @param connu  objet déjà reconnu, dont la photo n'est plus là (page rechargée)
  */
-export function consigneReconnaitre({ photos = [], mode = "objet", description = "", cote = "", plateformes = [], aujourdhui = new Date() }) {
+export function consigneReconnaitre({ photos = [], mode = "objet", description = "", cote = "", plateformes = [], repere, connu, aujourdhui = new Date() }) {
   const table = mode === "table";
   const refus = plateformes.filter((p) => p.refuse).map((p) => `${p.id} (${p.refuse})`).join(" ; ");
   const [photo] = photos;
@@ -87,6 +91,9 @@ ${JSON.stringify({ objets: [modele] }).replace(/"(x1|y1|x2|y2)"/g, "$1")}
 ${DEBUT_VARIABLE}Nous sommes le ${date(aujourdhui)}.`,
     table && photo && `La photo mesure ${photo.largeur} × ${photo.hauteur} pixels : « cadre » en pixels, x de 0 à ${photo.largeur}, y de 0 à ${photo.hauteur}, coin haut gauche puis coin bas droit.`,
     photos.length > 1 && `Les ${photos.length} photos montrent le même objet.`,
+    repere && `La ${photos.length > 1 ? "première " : ""}photo est découpée dans celle d'une table. L'objet à décrire est ${guillemets(repere.nom)}, pas ses voisins. Corrige son nom si tu vois mieux.`,
+    connu && `Objet déjà reconnu une première fois ; tu n'as plus cette photo-là. Pars de ce qui suit, complète, et corrige si ce que tu vois ou lis maintenant le contredit.
+${decrire([["Objet", connu.nom], ["Marque", connu.marque], ["Piste non prouvée", connu.piste], ...identite(connu), ["Défauts vus", (connu.defauts ?? []).join(" ; ")], ["Indices vus", (connu.indices ?? []).join(" ; ")]])}`,
     description && `Le chineur précise : ${guillemets(description)}. Tiens-en compte.`,
   );
 }
@@ -131,7 +138,7 @@ const MISSIONS = {
   },
   ventes: () => "Je n'ai que des prix DEMANDÉS. Trouve des ventes CONCLUES : « vendu », « adjugé », « résultat de vente », « prix moyen », cote d'un site spécialisé.",
   preciser: ({ prix }) => {
-    const p = prix.retenus.map((c) => c.prix);
+    const p = [...prix.retenus, ...contestes(prix)].map((c) => c.prix);
     return `Les prix trouvés vont de ${euros(Math.min(...p))} à ${euros(Math.max(...p))} : ce ne sont sans doute pas les mêmes objets. Trouve ce qui fait la différence (taille, version, époque, état, complet ou non, lot) et explique-le dans « precision ». Mets dans « a_ecarter » les prix déjà relevés qui ne sont pas notre objet, et n'ajoute que des objets vraiment semblables au nôtre.`;
   },
   contredire: ({ prix }) => `Ramenés à l'état de notre objet et à ce qu'un particulier obtient, les prix trouvés donnent environ ${euros(prix.mediane)}, loin de notre repère de ${euros(prix.repere)}. Joue l'avocat du diable : cherche à prouver que ${euros(prix.mediane)} est FAUX (autre version, lot, prix du neuf, annonce qui ne part pas, copie) et mets dans « a_ecarter » les prix qui ne tiennent pas. Si ce prix se confirme malgré tout, apporte de nouvelles ventes conclues.`,
@@ -171,7 +178,7 @@ Ajoute « vendu », « adjugé », « prix » ou « cote » au nom de l'objet. S
 
 RÈGLES
 - Chaque prix vient d'une page trouvée pendant CETTE recherche, avec son adresse exacte. N'invente ni prix ni adresse. Si tu ne sais pas de quelle page vient un prix, ne le cite pas. 12 prix au plus, dont 3 de boutiques.
-- « prix » : le nombre lu sur la page, sans la livraison. ${quantite > 1 ? `Notre objet est un lot de ${quantite} : ramène chaque prix à ${quantite} pièces et dis-le dans « titre ».` : "Notre objet compte pour un, même si c'est une paire, un coffret ou un service complet. Si l'annonce en vend plusieurs, ou un autre poids, ramène son prix au nôtre et dis-le dans « titre »."} « devise » : EUR, USD, GBP… sans convertir, l'appli s'en charge. « pays » : celui de la vente (FR, BE, US…).
+- « prix » : le nombre lu sur la page, sans la livraison. ${quantite > 1 ? `Notre objet est un lot de ${quantite} : ramène chaque prix à ${quantite} pièces et dis-le dans « titre ».` : "Notre objet compte pour un, même si c'est une paire, un coffret ou un service complet. Si l'annonce en vend plusieurs, ou un autre poids, ramène son prix au nôtre et dis-le dans « titre »."} « devise » : ${Object.keys(TAUX).join(", ")}, sans convertir, l'appli s'en charge ; autre monnaie : convertis en euros et dis-le dans « titre ». « pays » : celui de la vente (FR, BE, US…).
 - Cherche d'abord en France. Une vente à l'étranger dépanne quand les prix français manquent.
 - « statut » : "vendu", vente conclue ou adjugée, sans les frais ; "cote", prix moyen donné par un guide ; "annonce", prix demandé par un particulier ; "boutique", prix d'un professionnel pour de l'occasion ou de l'ancien ; "neuf", le même produit vendu neuf.
 - « ressemblance » : ${connu

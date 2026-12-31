@@ -49,6 +49,26 @@ test("prix très dispersés : la recherche se précise", async () => {
   assert.equal(r.tours[1].strategie, "preciser");
 });
 
+test("deux versions du même objet : des ventes mises de côté en nombre empêchent de dire « les prix se tiennent »", async () => {
+  const vase = { ...objet, estimation: { bas: 200, juste: 260, haut: 320 } };
+  const [rares, courants] = [[219, 260, 275, 289, 209], [20, 24, 19, 20, 20]].map((liste) => liste.map((p) => c(p)));
+  const s = scenario(reponse(...rares, ...courants), avec({ a_ecarter: [1, 2, 3, 4, 5], precision: "La version signée vaut dix fois plus." }));
+  const bilans = [];
+  const r = await analyserMarche({ objet: vase, demander: s.demander, surEvenement: (e) => e.type === "bilan" && bilans.push(e) });
+  const [premier] = bilans;
+  const accord = premier.controles.find((x) => x.id === "accord");
+  assert.deepEqual([premier.prix.juste, accord.ok, accord.texte, niveauConfiance(premier.confiance)], [260, false, "Prix très écartés, de 19 € à 289 €", "fragile"]);
+  assert.equal(r.tours[1].strategie, "preciser");
+  assert.match(s.appels[1].consigne, /vont de 19 € à 289 €/);
+  assert.ok(r.prix.juste < 25, `le chineur n'avait pas la version signée : ${r.prix.juste} €`);
+});
+
+test("un intrus isolé parmi des ventes ordinaires ne change rien", async () => {
+  const s = scenario(reponse(c(58), c(60), c(62), c(61), c(900)));
+  const r = await analyserMarche({ objet, demander: s.demander });
+  assert.deepEqual([s.appels.length, r.arret, niveauConfiance(r.confiance), r.prix.ecartes.length], [1, "controles_ok", "solide", 1]);
+});
+
 test("seulement des annonces : on cherche des ventes conclues", async () => {
   const s = scenario(reponse(c(80, "annonce"), c(75, "annonce"), c(82, "annonce")), reponse(c(60), c(62)));
   const r = await analyserMarche({ objet, demander: s.demander });
@@ -87,6 +107,9 @@ test("deuxième avis : des prix du neuf, une seule vente ou des ventes à moiti�
   assert.equal(await confirme(c(305), c(300), c(60)), true);
   assert.equal(await confirme(c(520, "annonce"), c(530, "annonce")), true, "un prix demandé se compare une fois baissé");
   assert.equal(await confirme(c(305), c(300), c(400, "neuf"), c(410, "neuf")), true, "les prix du neuf n'entrent pas dans le compte");
+  const sansPage = { ...reponse(c(305), c(300)), sources: [{ url: "https://autre.fr/1" }] };
+  const r = await analyserMarche({ objet, demander: scenario(reponse(c(300), c(310), c(320)), sansPage).demander });
+  assert.equal(r.tours[1].confirme, false, "des prix dont la page est introuvable ne prouvent rien");
 });
 
 test("objet mal reconnu : on ne gaspille pas de recherches, seule une photo peut aider", async () => {
@@ -309,6 +332,14 @@ test("un contrôle raté empêche un prix d'être dit « solide » ; sans page r
   assert.equal(niveau(59, 60), "correcte", "objet pas reconnu avec certitude");
   assert.equal(niveau(95, 300), "correcte", "loin de notre repère");
   assert.equal(niveau(95, 60, undefined, false), "fragile");
+});
+
+test("des prix qui vont au moins du simple au quintuple ne donnent qu'un prix fragile", () => {
+  const niveau = (...montants) => {
+    const prix = calculerPrix({ comparables: montants.map((p) => ({ prix: p, statut: "vendu", ressemblance: 1, recoupe: true })), estimation: objet.estimation });
+    return niveauConfiance(calculerConfiance({ identification: 95, prix, controles: controler({ identification: 95, prix }) }));
+  };
+  assert.deepEqual([niveau(8, 9, 10, 348, 515, 624), niveau(8, 30, 110), niveau(30, 60, 110), niveau(58, 60, 62)], ["fragile", "fragile", "correcte", "solide"]);
 });
 
 test("on n'use pas de recherche pour un objet à trois sous, sauf doute ou objet ancien", () => {

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEBUT_VARIABLE, consigneAnnonce, consigneMarche, consigneReconnaitre } from "../app/js/coeur/consignes.js";
 import { resumePourConsigne } from "../app/js/coeur/cote.js";
-import { calculerPrix } from "../app/js/coeur/prix.js";
+import { TAUX, calculerPrix } from "../app/js/coeur/prix.js";
 
 const jour = new Date(2026, 11, 31);
 const photo = { largeur: 1024, hauteur: 768 };
@@ -128,6 +128,19 @@ test("marché : la quantité et la taille suivent l'objet", () => {
   assert.match(t, /Taille : 9 cm/);
   assert.match(t, /bord ébréché ; décor passé/, "séparés sans ambiguïté");
   assert.doesNotMatch(consigneMarche({ objet: connu }), /Quantité :/);
+});
+
+test("marché : les prix déjà relevés gardent leurs cinquante centimes", () => {
+  const t = consigneMarche({ objet: connu, strategie: "elargir", prix, releves: [{ ...releves[0], prix: 0.5 }, { ...releves[1], prix: 12.9 }, { ...releves[1], prix: 1.5 }], aujourdhui: jour });
+  assert.match(t, /1\. Baromètre ATCO, 0,50 €/);
+  assert.match(t, /2\. Baromètre Genia, 13 €/);
+  assert.match(t, /3\. Baromètre Genia, 1,50 €/);
+});
+
+test("marché : Claude sait quelles monnaies l'appli convertit, et quoi faire des autres", () => {
+  const t = consigneMarche({ objet: connu, aujourdhui: jour });
+  for (const devise of Object.keys(TAUX)) assert.ok(t.includes(devise), devise);
+  assert.match(t, /autre monnaie : convertis en euros/i);
 });
 
 test("marché : un lot se compare à un lot, un service complet garde son prix entier", () => {

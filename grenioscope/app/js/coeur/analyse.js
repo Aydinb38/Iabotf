@@ -1,7 +1,7 @@
 // Assemble le moteur : du premier coup d'œil au conseil d'achat.
 import { ALERTES } from "./categories.js";
 import { calculerPrix } from "./prix.js";
-import { controler, calculerConfiance } from "./controles.js";
+import { SEUILS, controler, calculerConfiance } from "./controles.js";
 import { classerCanaux, decider } from "./decision.js";
 
 /** Prix immédiat, sans recherche web : la cote si elle connaît l'objet, et l'estimation de Claude. */
@@ -26,6 +26,15 @@ export function alertesDe(objet, reference) {
 
 export const estInterdit = (objet, reference) => alertesDe(objet, reference)[0]?.niveau === "interdit";
 
+/** Ce qu'il faut contrôler avant de payer, même quand le prix est bon. Rien si tout est clair. */
+function prudenceDe({ objet, bilan, reference, demande }) {
+  if (alertesDe(objet, reference).some((a) => a.niveau === "copie")) return "copie"; // marque très copiée
+  if (reference?.avis === "verifie") return "controle"; // par exemple dangereux s'il est trop vieux
+  if (demande === 0) return null; // donné : se tromper d'objet ou de prix ne coûte rien
+  if (objet.confiance < SEUILS.identification) return "doute";
+  return bilan.prix.neuf?.plafonne === false ? "neuf" : null; // vendu neuf bien moins cher que les annonces d'occasion
+}
+
 /** Où revendre, ce qu'il reste, et ce qu'il faut répondre au prix demandé. */
 export function conseiller({ objet, bilan, reference, demande, reglages, plateformes, emballage }) {
   const interdit = estInterdit(objet, reference);
@@ -34,8 +43,7 @@ export function conseiller({ objet, bilan, reference, demande, reglages, platefo
   const refus = plateformes.filter((p) => objet.refus?.includes(p.id) || reference?.refus?.includes(p.id));
   const canaux = classerCanaux({ nom: objet.nom, cat: objet.cat, envoi: objet.envoi, prix: bilan.prix.juste, plateformes, emballage, conseilles: reference?.canaux, refus: refus.map((p) => p.id) });
   const net = canaux[0]?.net ?? bilan.prix.juste;
-  // Une marque très copiée, ou un objet dangereux s'il est trop vieux : achetable, mais après un contrôle.
-  const prudence = alertesDe(objet, reference).some((a) => a.niveau === "copie") ? "copie" : reference?.avis === "verifie" ? "controle" : null;
+  const prudence = prudenceDe({ objet, bilan, reference, demande });
   const decision = decider({ prix: bilan.prix, confiance: bilan.confiance, net, demande, reglages, avis: reference?.avis ?? (prudence && "verifie") });
   return { canaux, refus: refus.map((p) => p.nom), net, decision: { ...decision, prudence } };
 }

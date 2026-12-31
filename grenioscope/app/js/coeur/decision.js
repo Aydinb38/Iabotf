@@ -58,8 +58,8 @@ export function decider({ prix, confiance, net, demande, reglages, avis }) {
   if (mauvaisAchat) return rendre("laisse", "mauvais_achat");
 
   if (connu && demande === 0) return net >= reglages.beneficeMin ? rendre("fonce", "gratuit") : rendre("laisse", "sans_valeur");
-  // Rien à payer, mais pourquoi ? Il se vendrait trop peu, ou son prix est trop mal connu pour prendre un risque.
-  if (achatMax <= 0) return rendre("laisse", prixMaximum({ prix, confiance: 100, net, reglages }) > 0 ? "incertain" : "sans_valeur");
+  // Rien à payer, mais pourquoi ? Son prix est trop mal connu pour prendre un risque, ou il se vendrait trop peu.
+  if (achatMax <= 0) return rendre("laisse", confiance < 45 && prixMaximum({ prix, confiance: 100, net, reglages }) > 0 ? "incertain" : "sans_valeur");
   if (!connu) return rendre("plafond", "prix_inconnu");
   if (demande <= achatMax) return rendre("fonce", "marge");
   if (achatMax >= demande * NEGOCIABLE) return rendre("negocie", "trop_cher");

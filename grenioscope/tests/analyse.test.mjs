@@ -105,6 +105,23 @@ test("l'avis de la fiche compte : mauvais achat, ou contrôle à faire avant de 
   assert.equal(conseiller({ objet: copiee, bilan: premierBilan(copiee), reference: { revente: [35, 60, 110], fiab: "A", avis: "laisse" }, demande: 5, reglages, plateformes }).decision.verdict, "laisse", "le mauvais achat l'emporte");
 });
 
+test("objet pas reconnu avec certitude : on ne dit pas « fonce », sauf s'il est donné", () => {
+  const avec = (confiance, demande, plus = {}) => { const o = { ...objet, confiance, ...plus }; const { verdict, prudence } = conseiller({ objet: o, bilan: premierBilan(o), demande, reglages, plateformes }).decision; return [verdict, prudence]; };
+  assert.deepEqual([avec(58, 5), avec(60, 5)], [["verifie", "doute"], ["fonce", null]]);
+  assert.deepEqual(avec(58, undefined), ["plafond", "doute"]);
+  assert.deepEqual(avec(58, 0), ["fonce", null], "gratuit : se tromper d'objet ne coûte rien");
+  assert.deepEqual(avec(58, 0, { alerte: alerte("copie") }), ["verifie", "copie"], "une copie, même donnée, reste un ennui");
+});
+
+test("un neuf bien moins cher que les annonces : à vérifier avant de payer", () => {
+  const annonces = [58, 60, 62, 61].map((prix, i) => ({ prix, titre: `${i}`, statut: "annonce", ressemblance: 1, recoupe: true }));
+  const neuf = (prix) => ({ prix, titre: "neuf", statut: "neuf", ressemblance: 1, recoupe: true });
+  const decision = (demande, ...neufs) => conseiller({ objet, bilan: refaireBilan({ objet, comparables: [...annonces, ...neufs] }), demande, reglages, plateformes }).decision;
+  assert.deepEqual([decision(5, neuf(9)).verdict, decision(5, neuf(9)).prudence], ["verifie", "neuf"]);
+  assert.deepEqual([decision(5, neuf(80)).verdict, decision(5, neuf(80)).prudence], ["fonce", null]);
+  assert.equal(decision(0, neuf(9)).verdict, "fonce");
+});
+
 test("sans fiche, une guitare ne se vend pas sur Discogs", () => {
   const sites = [...plateformes, { id: "discogs", nom: "Discogs", ideal: ["musique"], seulement: ["disque"] }];
   const ids = (nom) => { const o = { ...objet, nom, cat: "musique", envoi: "petit" }; return conseiller({ objet: o, bilan: premierBilan(o), reglages, plateformes: sites }).canaux.map((c) => c.id); };

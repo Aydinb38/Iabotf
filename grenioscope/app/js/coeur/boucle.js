@@ -13,9 +13,9 @@ const identite = (c) => `${cleUrl(c.url) ?? c.titre.toLowerCase()}|${c.prix}`;
 /** Un deuxième avis a cherché à contredire les prix et en a trouvé d'autres semblables. */
 export const estConfirme = (tours) => tours.some((t) => t.confirme);
 
-/** Au moins deux nouveaux prix du même ordre que ceux qu'on voulait contredire, et la majorité avec eux. */
+/** Au moins deux nouveaux prix du même ordre que ceux qu'on voulait contredire, et la majorité avec eux. Un prix dont la page est introuvable ne prouve rien. */
 function confirment(nouveaux, mediane, objet, rabaisAnnonce) {
-  const utiles = nouveaux.filter((c) => c.statut !== "neuf").map((c) => valeurDe(c, { etat: objet.etat, rabaisAnnonce }));
+  const utiles = nouveaux.filter((c) => c.statut !== "neuf" && c.recoupe !== false).map((c) => valeurDe(c, { etat: objet.etat, rabaisAnnonce }));
   const proches = utiles.filter((v) => Math.max(v / mediane, mediane / v) <= 1.6).length;
   return proches >= 2 && proches > utiles.length / 2;
 }

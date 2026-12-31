@@ -15,7 +15,7 @@ export const STATUTS = {
 export const EFFET_ETAT = { neuf: 1.25, tres_bon: 1.1, bon: 1, moyen: 0.7, abime: 0.4 };
 
 // Ce que vaut une unité de chaque monnaie en euros, au 31 décembre 2026. Assez précis pour de l'occasion.
-export const TAUX = { EUR: 1, USD: 0.944, GBP: 1.198, CHF: 1.085, CAD: 0.654, JPY: 0.00581 };
+export const TAUX = { EUR: 1, USD: 0.944, GBP: 1.198, CHF: 1.085, CAD: 0.654, AUD: 0.613, SEK: 0.0892, DKK: 0.134, NOK: 0.0946, PLN: 0.225, CZK: 0.0408, JPY: 0.00581 };
 
 // Mêmes acheteurs et mêmes sites qu'en France. Ailleurs, un prix renseigne moins bien. Pays inconnu : pas de pénalité.
 const PAYS_PROCHES = new Set(["", "FR", "BE", "LU", "MC"]);
@@ -73,17 +73,36 @@ export function valeurDe({ prix, statut, etat }, { etat: leNotre = "bon", rabais
 function foisLaCote(quantite, pieces, fiche, idee) {
   if (quantite <= 1 || !pieces) return 1;
   const enPieces = quantite / pieces;
-  if (enPieces >= 1 || !idee) return enPieces;
-  // « 2 » devant un coffret de 6 : deux couteaux ou deux coffrets ? On garde la lecture la plus proche de l'autre avis.
+  if (!idee || enPieces > 1 || (enPieces === 1 && pieces > 2)) return enPieces;
+  // « 2 » devant un coffret de 6, ou une paire : deux couteaux ou deux coffrets ? une paire ou deux ? La lecture la plus proche de l'autre avis.
   const loin = (fois) => Math.abs(Math.log((fiche.juste * fois) / idee.juste));
   return loin(quantite) < loin(enPieces) ? quantite : enPieces;
 }
 
 /** Moyenne pondérée de deux fourchettes, sur l'échelle des rapports. */
 function melanger(fourchettes) {
+  if (fourchettes.length === 1) return triplet(fourchettes[0]); // l'aller-retour par les logarithmes changerait l'arrondi
   const total = fourchettes.reduce((s, f) => s + f.poids, 0);
   const cle = (k) => Math.exp(fourchettes.reduce((s, f) => s + f.poids * Math.log(f[k]), 0) / total);
   return { bas: cle("bas"), juste: cle("juste"), haut: cle("haut") };
+}
+
+/**
+ * Un objet courant encore vendu neuf ne se revend pas au prix du neuf, même en patientant.
+ * Plusieurs prix du neuf : celui du milieu, sans ceux trop bas pour être vrais.
+ * @param k effet de l'état : la part du neuf vaut pour un objet en bon état
+ * @returns la fourchette, limitée si besoin, et neuf : { prix, plafonne } quand il y a quelque chose à en dire
+ */
+function limiterParLeNeuf({ bas, juste, haut }, neufs, k) {
+  const memes = neufs.filter((n) => (n.ressemblance ?? 0.6) >= 0.8 && n.recoupe !== false).map((n) => n.prix).sort((a, b) => a - b);
+  const credibles = memes.filter((p) => p >= juste / k / NEUF_CREDIBLE);
+  const milieu = (liste) => liste[(liste.length - 1) >> 1];
+  if (!memes.length) return { bas, juste, haut, neuf: null };
+  if (!credibles.length) return { bas, juste, haut, neuf: { prix: milieu(memes), plafonne: false } };
+  const prix = milieu(credibles);
+  const baisse = Math.min(1, (prix * PART_DU_NEUF * k) / juste);
+  const limite = juste * baisse;
+  return { bas: bas * baisse, juste: limite, haut: Math.max(limite, Math.min(haut * baisse, prix)), neuf: baisse < 1 ? { prix, plafonne: true } : null };
 }
 
 /**
@@ -136,7 +155,8 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
   }
   const utiles = preuves.filter((p) => p.poids > 0.001);
 
-  if (!utiles.length) return avis && finir({ ...sansMarche, ...avis, retenus: [], ecartes: misDeCote, neufs, neuf: null, force: 0, dispersion: null, mediane: null });
+  const limiter = (fourchette) => (ancien ? { ...fourchette, neuf: null } : limiterParLeNeuf(fourchette, neufs, effet(etat)));
+  if (!utiles.length) return avis && finir({ ...sansMarche, ...limiter(avis), retenus: [], ecartes: misDeCote, neufs, force: 0, dispersion: null, mediane: null });
 
   // Valeurs aberrantes : trop loin du centre, sur l'échelle des rapports.
   const pointsAncres = ancres.flatMap((a) => PARTS.map(([k, part]) => ({ valeur: a[k], poids: a.poids * part })));
@@ -162,24 +182,13 @@ export function calculerPrix({ comparables = [], etat = "bon", quantite = 1, ref
   bas = Math.min(bas, juste / marge);
   haut = Math.max(haut, juste * marge);
 
-  // Un objet courant encore vendu neuf ne se revend pas au prix du neuf, sauf si de vraies ventes le prouvent.
+  // De vraies ventes prouvent mieux que le prix du neuf ce que les gens paient.
   const ventesSolides = retenus.filter((p) => p.statut === "vendu" && p.poids >= 0.5).length >= 2;
-  const memesNeufs = neufs.filter((n) => (n.ressemblance ?? 0.6) >= 0.8 && n.recoupe !== false).map((n) => n.prix);
-  const prixNeuf = Math.min(...memesNeufs);
-  const plafond = prixNeuf * PART_DU_NEUF;
-  let neuf = null;
-  if (!ancien && !ventesSolides && juste > plafond) {
-    const plafonne = prixNeuf >= juste / NEUF_CREDIBLE;
-    neuf = { prix: prixNeuf, plafonne };
-    if (plafonne) {
-      const k = plafond / juste;
-      bas *= k; juste *= k; haut *= k;
-    }
-  }
 
   return finir({
     ...sansMarche, ...(retenus.length ? { origine: "marche" } : null),
-    bas, juste, haut, retenus, ecartes, neufs, neuf, force,
+    ...(ventesSolides ? { bas, juste, haut, neuf: null } : limiter({ bas, juste, haut })),
+    retenus, ecartes, neufs, force,
     dispersion: retenus.length > 1 ? quantile(retenus, 0.75) / quantile(retenus, 0.25) : null,
     mediane: retenus.length ? quantile(retenus, 0.5) : null,
   });

@@ -1,9 +1,16 @@
 // Contrôles qualité d'un prix. C'est du code qui juge, pas l'IA : la boucle s'arrête quand tout passe.
 // ok : true (réussi), false (raté, on peut y remédier), null (pas encore évaluable).
-export const SEUILS = { identification: 60, preuves: 3, force: 1.2, dispersion: 2.5, ecartRepere: 2.5, desaccord: 2, sources: 0.5 };
+export const SEUILS = { identification: 60, preuves: 3, force: 1.2, dispersion: 2.5, eclatement: 5, contestes: 0.5, ecartRepere: 2.5, desaccord: 2, sources: 0.5 };
 
 const euros = (v) => `${Number.isInteger(v) ? v : v.toFixed(2).replace(".", ",")} €`;
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const peser = (liste) => liste.reduce((s, c) => s + c.poids, 0);
+
+/** Prix que le calcul a mis de côté tout seul, quand ils pèsent assez pour annoncer deux versions du même objet. */
+export function contestes({ retenus, ecartes, force }, seuil = SEUILS.contestes) {
+  const rejetes = ecartes.filter((c) => !c.ecarte);
+  return retenus.length && peser(rejetes) >= seuil * force ? rejetes : [];
+}
 
 /** @param confirme un deuxième avis a déjà cherché à contredire ces prix et n'y est pas arrivé */
 export function controler({ identification, prix, confirme = false }) {
@@ -13,7 +20,8 @@ export function controler({ identification, prix, confirme = false }) {
   const recoupes = retenus.filter((c) => c.recoupe !== false).length;
   const repere = prix?.repere ?? null;
   const ecart = n && repere ? Math.max(prix.mediane / repere, repere / prix.mediane) : null;
-  const montants = retenus.map((c) => c.prix);
+  const autres = prix ? contestes(prix) : [];
+  const montants = [...retenus, ...autres].map((c) => c.prix);
 
   const liste = [
     {
@@ -36,7 +44,7 @@ export function controler({ identification, prix, confirme = false }) {
     },
     {
       id: "accord",
-      ok: prix?.dispersion ? prix.dispersion <= SEUILS.dispersion : null,
+      ok: autres.length ? false : prix?.dispersion ? prix.dispersion <= SEUILS.dispersion : null,
       bon: "Les prix se tiennent",
       mauvais: n ? `Prix très écartés, de ${euros(Math.min(...montants))} à ${euros(Math.max(...montants))}` : "",
     },
@@ -69,16 +77,17 @@ export function calculerConfiance({ identification, prix, controles, reference }
     const fiche = prix.origine === "estimation" || prix.desaccord > SEUILS.desaccord ? 0 : BONUS_FICHE[reference?.fiab] ?? 0;
     note = Math.min(reconnu + fiche, fiche ? 60 : 45);
   } else {
-    const total = prix.retenus.reduce((s, c) => s + c.poids, 0);
-    const conclues = prix.retenus.filter((c) => c.statut === "vendu" || c.statut === "cote").reduce((s, c) => s + c.poids, 0) / total;
-    const recoupees = prix.retenus.filter((c) => c.recoupe !== false).reduce((s, c) => s + c.poids, 0) / total;
+    const conclues = peser(prix.retenus.filter((c) => c.statut === "vendu" || c.statut === "cote")) / prix.force;
+    const recoupees = peser(prix.retenus.filter((c) => c.recoupe !== false)) / prix.force;
     const quantite = Math.min(1, prix.force / 3);
     const accord = prix.dispersion ? Math.max(0, 1 - Math.log(prix.dispersion) / Math.log(4)) : 0.3;
     note = reconnu + 30 * quantite + 20 * accord + 15 * (0.6 * conclues + 0.4 * recoupees);
     if (rate("coherence")) note *= 0.8;
   }
-  // « Solide » veut dire que tous les contrôles passent. Des prix introuvables dans les pages lues ont pu être inventés : « fragile ».
-  const plafond = rate("sources") ? 44 : controles.some((c) => c.ok === false) ? 69 : 100;
+  // « Solide » veut dire que tous les contrôles passent. « Fragile » : des prix introuvables dans les pages lues, qui ont pu être inventés,
+  // des prix qui vont du simple au quintuple, ou autant de prix mis de côté que de prix gardés.
+  const fragile = rate("sources") || prix.dispersion > SEUILS.eclatement || contestes(prix, 1).length > 0;
+  const plafond = fragile ? 44 : controles.some((c) => c.ok === false) ? 69 : 100;
   // Un prix bien établi pour le mauvais objet ne vaut rien.
   return Math.round(Math.max(0, Math.min(plafond, note, identification + 15)));
 }

@@ -162,6 +162,8 @@ test("lireMarche convertit les devises et garde le prix d'origine", () => {
   assert.deepEqual([euros.prix, euros.origine], [40, ""]);
   assert.deepEqual([lire({ prix: 40 }).prix, lire({ prix: 40, devise: "€" }).prix, lire({ prix: 40, pays: "la France" }).pays], [40, 40, ""]);
   assert.equal(lire({ prix: 4000, devise: "XYZ" }), undefined, "une monnaie inconnue ne devient pas des euros");
+  assert.deepEqual(["euros", "Euro", "US $", "US$", "dollars"].map((devise) => lire({ prix: 100, devise })?.prix), [100, 100, dollars.prix, dollars.prix, undefined], "dollars de quel pays ?");
+  for (const devise of ["SEK", "DKK", "PLN", "AUD", "NOK", "CZK"]) assert.ok(lire({ prix: 1000, devise }).prix > 0, devise);
 });
 
 test("lireMarche : une vitesse de vente inconnue reste inconnue", () => {

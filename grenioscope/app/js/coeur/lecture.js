@@ -196,7 +196,7 @@ export function cleUrl(v) {
   return u ? `${u.hostname.replace(/^(www|m)\./, "")}${u.pathname.replace(/\/+$/, "")}`.toLowerCase() : null;
 }
 
-const SYMBOLES = { "€": "EUR", "$": "USD", "£": "GBP" };
+const SYMBOLES = { "€": "EUR", EURO: "EUR", EUROS: "EUR", "$": "USD", "US$": "USD", "£": "GBP" };
 
 /** Prix relevés sur le marché, recoupés avec les pages que la recherche a vraiment consultées. */
 export function lireMarche(brut, sources) {
@@ -208,7 +208,7 @@ export function lireMarche(brut, sources) {
   const comparables = [];
   for (const c of deMemoire ? [] : brut.comparables.slice(0, 40)) {
     const affiche = lirePrix(c?.prix);
-    const code = lireTexte(c?.devise, 12).toUpperCase() || "EUR";
+    const code = lireTexte(c?.devise, 12).toUpperCase().replace(/\s/g, "") || "EUR";
     const devise = SYMBOLES[code] ?? code;
     if (affiche === null || !parmi(TAUX, devise)) continue;
     const prix = Math.round(affiche * TAUX[devise] * 100) / 100;

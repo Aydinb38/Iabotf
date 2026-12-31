@@ -4,6 +4,7 @@ import { CATEGORIES, ENVOIS, ETATS } from "./categories.js";
 import { EFFET_ETAT, arrondir } from "./prix.js";
 import { consigneAnnonce, consigneReconnaitre } from "./consignes.js";
 import { extraireJson, lireAnnonce, lireObjets, lireTexte, objetsDuFlux } from "./lecture.js";
+import { SEUILS } from "./controles.js";
 import { analyserMarche, estConfirme, vautLaRecherche } from "./boucle.js";
 import { estInterdit, premierBilan, refaireBilan } from "./analyse.js";
 import { normaliser, resumePourConsigne } from "./cote.js";
@@ -23,11 +24,23 @@ export function objetDepuisFiche(fiche) {
   };
 }
 
-/** Les prix trouvés pour l'un valent-ils pour l'autre ? Claude peut changer un mot du nom sans changer d'avis. */
-function memeObjet(a, b) {
-  const memes = (...cles) => cles.every((k) => a[k] && normaliser(a[k]) === normaliser(b[k]));
-  return a.quantite === b.quantite && (memes("nom") || memes("marque", "modele"));
+/** Part des mots du texte le plus court qu'on retrouve dans l'autre. Rien d'écrit d'un côté : rien ne s'oppose. */
+function enCommun(a, b, lettres = 1) {
+  const [petit, grand] = [a, b].map((t) => new Set(normaliser(t).split(" ").filter((m) => m.length >= lettres))).sort((x, y) => x.size - y.size);
+  return petit.size ? [...petit].filter((m) => grand.has(m)).length / petit.size : 1;
 }
+const chiffres = (taille) => (/environ/i.test(taille) ? "" : String(taille ?? "").match(/\d+/g)?.join(" ")); // devinée à l'œil, elle change d'une fois à l'autre
+
+/** Les prix trouvés pour l'un valent-ils pour l'autre ? D'une réponse à l'autre, Claude change souvent quelques mots sans changer d'avis. */
+function memeObjet(a, b) {
+  const pareil = (k) => normaliser(a[k]) === normaliser(b[k]);
+  if (a.quantite !== b.quantite || enCommun(chiffres(a.taille), chiffres(b.taille)) < 1) return false;
+  if (pareil("nom") || (a.marque && a.modele && pareil("marque") && pareil("modele"))) return true;
+  return a.cat === b.cat && pareil("marque") && enCommun(a.modele, b.modele) === 1 && enCommun(a.nom, b.nom, 3) >= 0.5;
+}
+
+/** Les prix qui comptent vraiment : ni mis de côté, ni neufs, ni introuvables dans les pages lues. */
+const utiles = ({ prix }) => prix?.retenus.filter((c) => c.recoupe !== false).length ?? 0;
 
 const estObjet = (o) => Boolean(o?.nom) && Object.hasOwn(CATEGORIES, o.cat) && Object.hasOwn(ETATS, o.etat) && Object.hasOwn(ENVOIS, o.envoi);
 
@@ -35,6 +48,7 @@ export class Enquete {
   #contexte;
   #arret = null; // interrompt le travail en cours
   #essais = 0;
+  #connuPar = null; // objet connu avant tout regard : « repere » sur la photo d'une table, ou « connu » par une photo qu'on n'a plus
   #avant = null; // { journal, arret } des prix affichés, quand une nouvelle recherche n'a pas encore trouvé aussi bien
 
   /**
@@ -61,6 +75,7 @@ export class Enquete {
     this.annonce = null;
     this.#oublierMarche();
     this.objet = depart.objet ?? null;
+    if (this.objet) this.#connuPar = this.photos.length ? "repere" : "connu";
     this.bilan = this.objet ? premierBilan(this.objet, this.reference) : null;
   }
 
@@ -95,9 +110,9 @@ export class Enquete {
     else this.#passer("fini");
   }
 
-  /** Lance ou relance la recherche de prix à la demande. */
+  /** Lance ou relance la recherche de prix à la demande. @returns true quand une relance va au bout sans faire mieux que les prix déjà affichés */
   async chercher() {
-    if (this.objet) await this.#chercher(this.#nouveauTravail());
+    return Boolean(this.objet) && this.#chercher(this.#nouveauTravail());
   }
 
   arreter() {
@@ -225,7 +240,7 @@ export class Enquete {
     this.enVue = [];
     this.#passer("reconnaissance");
     try {
-      const consigne = consigneReconnaitre({ photos: this.photos, mode: this.mode, description: this.description, cote: resumePourConsigne(index.fiches), plateformes });
+      const consigne = consigneReconnaitre({ photos: this.photos, mode: this.mode, description: this.description, cote: resumePourConsigne(index.fiches), plateformes, ...(this.#connuPar && { [this.#connuPar]: connu }) });
       const { texte } = await demander(consigne, {
         images: this.photos.map((p) => p.blob),
         signal,
@@ -277,8 +292,10 @@ export class Enquete {
   async #chercher(signal) {
     const { demander, rabaisAnnonce } = this.#contexte;
     const relance = this.journal.length > 0;
-    // Les prix déjà trouvés restent affichés et sauvés tant que cette recherche n'en a pas trouvé autant.
+    // Les prix déjà trouvés restent affichés et sauvés tant que cette recherche n'en a pas trouvé autant de bons.
     if (this.comparables.length) this.#avant = { journal: this.journal, arret: this.arret };
+    const deja = utiles(this.bilan);
+    const faitMieux = (r, minimum) => !this.#avant || (r.comparables.length > 0 && utiles(r) >= minimum);
     this.journal = [];
     this.arret = null;
     const adopter = ({ comparables, demande, precision, remarque }) => {
@@ -299,18 +316,21 @@ export class Enquete {
         if (e.type === "recherche") this.journal = [...this.journal, { tour: e.tour, strategie: e.strategie, enCours: true }];
         else {
           this.journal = [...this.journal.slice(0, -1), { tour: e.tour, strategie: e.strategie, enCours: false, nouveaux: e.nouveaux, ecartes: e.ecartes, illisible: e.illisible, confirme: e.confirme }];
-          if (!this.#avant || e.comparables.length >= this.comparables.length) adopter(e);
+          if (faitMieux(e, deja)) adopter(e);
         }
         this.#prevenir();
       },
     }).catch((erreur) => ({ arret: "erreur", erreur }));
-    if (this.#arret.signal !== signal) return;
+    if (this.#arret.signal !== signal) return false;
     this.journal = this.journal.map((t) => ({ ...t, enCours: false }));
     this.arret = fin.arret;
     this.erreur = fin.erreur;
-    // Aboutie, une relance l'emporte même avec moins de prix. En panne, arrêtée ou vide, elle ne fait rien oublier.
-    if (this.#avant && !fin.erreur && fin.arret !== "annule" && fin.comparables.length) adopter(fin);
+    // Aboutie, une relance l'emporte dès trois bons prix, même s'il y en avait plus avant : ils sont plus frais. Sinon, elle ne fait rien oublier.
+    const aboutie = !fin.erreur && fin.arret !== "annule";
+    if (this.#avant && aboutie && faitMieux(fin, Math.min(SEUILS.preuves, deja))) adopter(fin);
+    const vaine = aboutie && this.#avant !== null;
     this.#revenir();
     this.#passer("fini");
+    return vaine;
   }
 }

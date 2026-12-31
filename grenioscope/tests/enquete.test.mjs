@@ -191,6 +191,27 @@ test("une recherche relancée qui aboutit remplace les anciens prix, même par m
   assert.deepEqual(e.comparables.map((c) => c.prix), [70, 71, 72]);
 });
 
+test("une relance qui trouve moins bien ne remplace pas de vraies ventes, et le dit", async () => {
+  const site = (prix, plus) => { const r = ventes(prix); const lu = JSON.parse(r.texte); return { ...r, texte: JSON.stringify({ ...lu, comparables: lu.comparables.map((c) => ({ ...c, ...plus })) }) }; };
+  const introuvables = { ...ventes([20, 21, 22, 23]), sources: [{ url: "https://autre.fr/1" }] };
+  const suite = async (...puis) => {
+    const { e } = enquete({ photos: [photo()] }, fauxClaude(reconnu(objetBrut()), ventes([118, 119, 120, 121, 122, 123]), ...puis));
+    await e.demarrer();
+    const vaine = await e.chercher();
+    return [e.comparables.length, e.bilan.prix.juste, vaine];
+  };
+  const rien = ventes([]);
+  assert.deepEqual(await suite(ventes([14]), rien, rien), [6, 120, true], "une seule vente contre six");
+  assert.deepEqual(await suite(site([19], { statut: "neuf" }), rien, rien), [6, 120, true], "un prix du neuf");
+  assert.deepEqual(await suite(introuvables, rien, rien), [6, 120, true], "des pages introuvables");
+  assert.deepEqual(await suite(introuvables, { code: "upstream_error" }), [6, 120, false], "coupée : l'erreur suffit à le dire");
+  assert.deepEqual(await suite(rien, rien, rien), [6, 120, true]);
+  assert.deepEqual((await suite(ventes([98, 100, 102]))).slice(0, 1), [3], "trois ventes fraîches suffisent");
+  const { e } = enquete({ photos: [photo()] }, fauxClaude(reconnu(objetBrut()), ventes([58]), rien, ventes([62, 64]), rien, rien));
+  await e.demarrer();
+  assert.deepEqual([await e.chercher(), e.comparables.map((c) => c.prix)], [false, [62, 64]], "il n'y en avait qu'une : deux font mieux");
+});
+
 test("un objet interdit à la vente ne lance aucune recherche de prix", async () => {
   const interdite = creerIndex([{ ...fiche, alerte: { niveau: "interdit", texte: "Ivoire" } }]);
   for (const [objet, plus] of [[objetBrut({ alerte: { niveau: "interdit", texte: "Contrefaçon évidente." } }), {}], [objetBrut(), { index: interdite }]]) {
@@ -336,6 +357,56 @@ test("une précision qui ne change pas l'objet garde les prix trouvés, même si
   assert.deepEqual(await suite({ quantite: 2 }, coupe), ["fini", "Cocotte Le Creuset 24 cm", [], "erreur"], "les prix trouvés valaient pour une seule");
   assert.deepEqual(await suite({ nom: "Cocotte Staub", marque: "Staub" }, coupe), ["fini", "Cocotte Staub", [], "erreur"]);
   assert.deepEqual((await suite({}, ventes([90, 91, 92])))[2], [90, 91, 92], "sinon la nouvelle recherche l'emporte");
+});
+
+test("quelques mots du nom changent : même objet, mêmes prix ; une marque, un modèle ou une taille qui change, non", async () => {
+  const garde = async (premier, second) => {
+    const vase = { nom: "Vase boule en verre bleu", categorie: "deco", marque: "", modele: "", taille: "", fiche: null };
+    const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut({ ...vase, ...premier })), ventes([118, 120, 122]), reconnu(objetBrut({ ...vase, ...premier, ...second })), { code: "upstream_error" }));
+    await e.demarrer();
+    await e.completer({ description: "une précision" });
+    return e.comparables.length === 3;
+  };
+  const praktica = { nom: "Appareil photo Praktica MTL 5 B", marque: "Praktica", modele: "MTL 5 B" };
+  const cocotte = { nom: "Cocotte Le Creuset 24 cm", marque: "Le Creuset", modele: "24", taille: "24 cm" };
+  for (const [premier, second] of [
+    [{}, { nom: "Vase boule en verre bleu, 20 cm", taille: "20 cm" }],
+    [{ taille: "environ 20 cm" }, { nom: "Vase en verre bleu soufflé", taille: "environ 25 cm" }],
+    [praktica, { nom: "Reflex Praktica MTL 5 B avec objectif", modele: "MTL 5 B, objectif Pentacon 1.8/50" }],
+  ]) assert.equal(await garde(premier, second), true, `${premier.nom ?? "vase"} puis ${second.nom}`);
+  for (const [premier, second] of [
+    [{}, { nom: "Vase boule Daum en verre bleu", marque: "Daum" }],
+    [{}, { nom: "Carafe à vin" }],
+    [cocotte, { nom: "Cocotte Le Creuset 28 cm", modele: "28", taille: "28 cm" }],
+    [{ ...cocotte, nom: "Cocotte ronde", modele: "ronde" }, { taille: "28 cm" }],
+  ]) assert.equal(await garde(premier, second), false, `${premier.nom ?? "vase"} puis ${second.nom ?? second.taille}`);
+});
+
+test("photo d'origine perdue après un rechargement : Claude sait quand même de quel objet on parle", async () => {
+  const claude = fauxClaude(reconnu(objetBrut({ defauts: ["émail écaillé"], indices: ["marque lue dessous"] })), reconnu(objetBrut()), reconnu(objetBrut()));
+  const { e } = enquete({ photos: [photo("a")] }, claude, { web: false });
+  await e.demarrer();
+  await e.completer({ description: "avec son couvercle" });
+  assert.doesNotMatch(claude.appels[1].consigne, /déjà reconnu/, "la photo est là : un regard neuf vaut mieux");
+  const r = Enquete.restaurer(JSON.parse(JSON.stringify(e.instantane())), { demander: claude.demander, web: false, index, reglages, surChangement() {} });
+  await r.completer({ photo: photo("dessous") });
+  const { consigne, images } = claude.appels[2];
+  const variable = consigne.slice(consigne.indexOf("CETTE FOIS"));
+  assert.deepEqual(images, ["dessous"]);
+  for (const su of ["Cocotte Le Creuset 24 cm", "Marque : Le Creuset", "avec son couvercle"]) assert.ok(variable.includes(su), `${su} : ${variable}`);
+});
+
+test("table : deux voisins sur la même découpe sont demandés chacun par leur nom", async () => {
+  const consigne = async (nom) => {
+    const claude = fauxClaude(reconnu(objetBrut({ nom })));
+    const { e } = enquete({ photos: [photo("zoom")], objet: { ...enqueteObjet(), nom, deLaCote: false } }, claude, { web: false });
+    await e.demarrer();
+    return claude.appels[0].consigne.split("CETTE FOIS")[1];
+  };
+  const [barbie, bratz] = [await consigne("Lot de 4 poupées Barbie"), await consigne("Lot de poupées Bratz")];
+  assert.match(barbie, /Lot de 4 poupées Barbie/);
+  assert.match(barbie, /pas ses voisins/);
+  assert.match(bratz, /Lot de poupées Bratz/);
 });
 
 test("une photo ajoutée en pleine recherche, puis refusée : aucun tour ne reste « en cours »", async () => {
