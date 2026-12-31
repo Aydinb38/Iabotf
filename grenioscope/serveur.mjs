@@ -7,6 +7,7 @@ import { networkInterfaces } from "node:os";
 import { extname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
+import { DEBUT_VARIABLE } from "./app/js/coeur/consignes.js";
 
 const APP = fileURLToPath(new URL("app", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
@@ -24,9 +25,17 @@ const RECHERCHE = { type: "web_search_20260318", name: "web_search", max_uses: 8
 
 const erreur = (code, message = code) => Object.assign(new Error(message), { code });
 
+/** Le long début de la consigne est le même à chaque photo : l'API le garde une heure et le relit pour dix fois moins cher. */
+function composer(consigne, images) {
+  const photos = images.map(({ type, donnees }) => ({ type: "image", source: { type: "base64", media_type: type, data: donnees } }));
+  const coupe = consigne.indexOf(DEBUT_VARIABLE);
+  if (coupe < 0) return [...photos, { type: "text", text: consigne }];
+  return [{ type: "text", text: consigne.slice(0, coupe), cache_control: { type: "ephemeral", ttl: "1h" } }, ...photos, { type: "text", text: consigne.slice(coupe + 1) }];
+}
+
 /** Pose une question à Claude et rend { texte, sources }. Le texte arrive aussi au fil de l'eau par surTexte. */
 export async function interroger(client, { modele, consigne, images = [], web = false, signal, surTexte = () => {} }) {
-  const messages = [{ role: "user", content: [...images.map(({ type, donnees }) => ({ type: "image", source: { type: "base64", media_type: type, data: donnees } })), { type: "text", text: consigne }] }];
+  const messages = [{ role: "user", content: composer(consigne, images) }];
   const sources = new Map();
   const textes = [];
   let recherchesRatees = 0;

@@ -1,5 +1,4 @@
 // Consignes envoyées à Claude. Chacune demande un seul travail et une réponse en JSON.
-// Ce qui ne change pas d'un objet à l'autre vient en premier : l'API peut alors le garder en mémoire.
 import { CATEGORIES, ETATS } from "./categories.js";
 import { STATUTS } from "./prix.js";
 
@@ -7,6 +6,9 @@ const date = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long
 const guillemets = (t) => `« ${String(t).replace(/[«»]/g, '"').slice(0, 400)} »`;
 const euros = (v) => `${Math.round(v)} €`;
 const lignes = (...l) => l.filter(Boolean).join("\n");
+
+/** Avant ce repère, la consigne est la même pour tous les objets : l'API peut la garder en mémoire (voir serveur.mjs). */
+export const DEBUT_VARIABLE = "\nCETTE FOIS\n";
 
 /**
  * Étape 1 : reconnaître ce qu'il y a sur la photo (ou dans la description écrite).
@@ -78,9 +80,7 @@ RÉPONSE
 Uniquement ce JSON, sans phrase autour :
 ${JSON.stringify({ objets: [modele] }).replace(/"(x1|y1|x2|y2)"/g, "$1")}
 « categorie » est une de ces clés, là où un vendeur rangerait l'objet : ${Object.entries(CATEGORIES).map(([k, v]) => `${k} (${v})`).join(", ")}.
-
-CETTE FOIS
-Nous sommes le ${date(aujourdhui)}.`,
+${DEBUT_VARIABLE}Nous sommes le ${date(aujourdhui)}.`,
     table && photo && `La photo mesure ${photo.largeur} × ${photo.hauteur} pixels : « cadre » en pixels, x de 0 à ${photo.largeur}, y de 0 à ${photo.hauteur}, coin haut gauche puis coin bas droit.`,
     photos.length > 1 && `Les ${photos.length} photos montrent le même objet.`,
     description && `Le chineur précise : ${guillemets(description)}. Tiens-en compte.`,

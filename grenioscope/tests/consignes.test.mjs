@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { consigneAnnonce, consigneMarche, consigneReconnaitre } from "../app/js/coeur/consignes.js";
+import { DEBUT_VARIABLE, consigneAnnonce, consigneMarche, consigneReconnaitre } from "../app/js/coeur/consignes.js";
 import { resumePourConsigne } from "../app/js/coeur/cote.js";
 import { calculerPrix } from "../app/js/coeur/prix.js";
 
@@ -130,4 +130,16 @@ test("annonce : une taille devinée à l'œil n'est pas annoncée à l'acheteur"
 test("annonce : la piste non prouvée ne s'y glisse jamais comme une marque", () => {
   assert.doesNotMatch(consigneAnnonce({ objet, prix: 14 }), /Pyrex/);
   assert.match(consigneAnnonce({ objet, prix: 14 }), /6 pièces/);
+});
+
+test("deux objets différents reçoivent exactement le même début : l'API peut le garder en mémoire", () => {
+  const debut = (o) => consigneReconnaitre({ cote: "Vase", plateformes: [{ id: "vinted", refuse: "couteaux" }], ...o }).split(DEBUT_VARIABLE);
+  const [a, b] = [
+    debut({ photos: [{ largeur: 1000, hauteur: 750 }], aujourdhui: new Date(2026, 11, 31) }),
+    debut({ photos: [{ largeur: 640, hauteur: 480 }], description: "un vase bleu", aujourdhui: new Date(2027, 0, 2) }),
+  ];
+  assert.equal(a.length, 2, "le repère n'apparaît qu'une fois");
+  assert.equal(a[0], b[0]);
+  assert.notEqual(a[1], b[1]);
+  assert.match(b[1], /un vase bleu/);
 });

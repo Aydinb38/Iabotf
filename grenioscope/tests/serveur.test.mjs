@@ -76,6 +76,17 @@ test("une photo part à Claude avec le modèle le plus récent, le texte revient
   assert.match(d.beta, /server-side-fallback-2026-07-01/);
 });
 
+test("la partie commune à toutes les photos passe en premier et reste une heure dans la mémoire de l'API", async () => {
+  reponses = [{ blocs: [{ type: "text", text: '{"objets": []}' }] }, { blocs: [{ type: "text", text: '{"comparables": []}' }] }];
+  await lignes(await demander({ consigne: "Règles et cote.\n\nCETTE FOIS\nUn vase bleu.", images: [{ type: "image/jpeg", donnees: "aGk=" }] }));
+  await lignes(await demander({ consigne: "Cherche le prix de ce vase.", web: true }));
+  const [photo, marche] = recues.map((r) => r.messages[0].content);
+  assert.deepEqual(photo.map((c) => c.type), ["text", "image", "text"]);
+  assert.deepEqual(photo[0], { type: "text", text: "Règles et cote.\n", cache_control: { type: "ephemeral", ttl: "1h" } });
+  assert.equal(photo[2].text, "CETTE FOIS\nUn vase bleu.");
+  assert.deepEqual(marche, [{ type: "text", text: "Cherche le prix de ce vase." }], "rien à garder : la recherche est propre à l'objet");
+});
+
 test("une recherche en pause reprend, garde son conteneur et réunit les pages consultées", async () => {
   const page = (n) => ({ type: "web_search_result", url: `https://exemple.fr/${n}`, title: `Page ${n}`, encrypted_content: "x", page_age: null });
   reponses = [
