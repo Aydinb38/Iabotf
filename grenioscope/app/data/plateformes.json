@@ -88,7 +88,7 @@
       "eviter": [
         "mobilier"
       ],
-      "conseil": "Gratuit pour les particuliers de l'EEE depuis le 1er septembre 2026 (150 annonces par mois). Des frais restent si tu livres hors zone euro.",
+      "conseil": "Gratuit pour les particuliers en France depuis le 1er septembre 2026 (150 annonces par mois). Des frais restent si tu livres hors zone euro.",
       "refuse": "parfum entamé (le flacon vide est permis) ; siège auto, berceau et casque de vélo d'occasion ; vélo et trottinette électriques d'occasion ; épée, katana, poignard, machette et couteau à cran d'arrêt ; arme à feu ; ivoire ; objet nazi",
       "sources": [
         "https://www.ebay.fr/help/selling/fees-credits-invoices/frais-de-vente?id=4822",
@@ -340,6 +340,16 @@
       "remise_main_propre": false,
       "ideal": [
         "livres"
+      ],
+      "seulement": [
+        "livre",
+        "roman",
+        "bd",
+        "manga",
+        "cd",
+        "dvd",
+        "blu ray",
+        "jeu"
       ],
       "eviter": [
         "vaisselle",

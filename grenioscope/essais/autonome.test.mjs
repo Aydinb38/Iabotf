@@ -1,6 +1,7 @@
 // La version autonome, de bout en bout : vrai navigateur, vrai serveur, seul Claude est joué.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import Anthropic from "@anthropic-ai/sdk";
 import { creerServeur } from "../serveur.mjs";
 import { annonces, bouton, objet, ouvrir, ouvrirNavigateur, reconnu, texte, ventes, voir } from "./banc.mjs";
 
@@ -10,7 +11,8 @@ const client = {
   models: { list: async function* liste() { yield { id: "claude-opus-essai" }; } },
   beta: { messages: { stream(demande) {
     demandes.push(demande);
-    const { text, sources = [] } = reponses.shift();
+    const { text, sources = [], erreur } = reponses.shift();
+    if (erreur) throw erreur;
     const ecouteurs = [];
     return {
       on: (_, f) => ecouteurs.push(f),
@@ -22,11 +24,16 @@ const client = {
   } } },
 };
 
-const serveur = creerServeur({ client, journal: () => {} });
-await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+const allumer = async () => {
+  const s = creerServeur({ client, journal: () => {} });
+  await new Promise((ok) => s.listen(0, "127.0.0.1", ok));
+  return s;
+};
+const eteindre = (s) => { s.closeAllConnections(); s.close(); };
+const serveur = await allumer();
 const url = `http://127.0.0.1:${serveur.address().port}/`;
 const navigateur = await ouvrirNavigateur();
-after(async () => { await navigateur.close(); serveur.closeAllConnections(); serveur.close(); });
+after(async () => { await navigateur.close(); eteindre(serveur); });
 
 test("photo, premier prix, recherche, achat, puis tout est retrouvé après un rechargement", async () => {
   reponses = [reconnu(objet()), annonces, ventes];
@@ -66,4 +73,24 @@ test("réseau coupé : on le dit, au lieu de faire réessayer pour rien", async 
   await p.fill("#description", "Cocotte Le Creuset rouge 24 cm");
   await bouton(p, "Estimer");
   await voir(p, "Pas de réseau. La cote reste consultable.");
+});
+
+test("serveur éteint : on dit où regarder ; demande refusée pour de bon : on ne fait pas réessayer", async (t) => {
+  const autre = await allumer();
+  t.after(() => eteindre(autre));
+  const p = await ouvrir(navigateur, `http://127.0.0.1:${autre.address().port}/`, null);
+  p.setDefaultTimeout(6000);
+  const estimer = async () => {
+    await p.fill("#description", "Cocotte Le Creuset rouge 24 cm");
+    await bouton(p, "Estimer");
+  };
+  reponses = [{ text: "", erreur: Anthropic.APIError.generate(400, { type: "error", error: { type: "invalid_request_error", message: "non" } }, undefined, new Headers()) }];
+  await estimer();
+  await voir(p, "Claude refuse cette demande, et réessayer n'y changera rien. La raison est écrite dans la fenêtre du serveur.");
+  assert.equal(await p.getByRole("button", { name: "Réessayer" }).count(), 0);
+  await p.locator(".resultat .retour").click();
+  eteindre(autre);
+  await estimer();
+  await voir(p, "Le serveur de l'appli ne répond plus. Vérifie qu'il tourne toujours sur ton ordinateur, puis réessaie.");
+  assert.equal(await p.getByRole("button", { name: "Réessayer" }).count(), 1);
 });

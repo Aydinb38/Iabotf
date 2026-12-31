@@ -2,11 +2,11 @@
 import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, request } from "node:http";
-import { hostname } from "node:os";
+import { hostname, networkInterfaces } from "node:os";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import Anthropic, { CredentialsError } from "@anthropic-ai/sdk";
-import { choisirModele, creerServeur, origineSure, ouvrirClient } from "../serveur.mjs";
+import { adresseAOuvrir, choisirModele, creerServeur, origineSure, ouvrirClient } from "../serveur.mjs";
 
 const ecouter = (s) => new Promise((ok) => s.listen(0, "127.0.0.1", () => ok(s.address().port)));
 let recues; // demandes reçues par la fausse API
@@ -61,6 +61,16 @@ beforeEach(() => { recues = []; reponses = []; modeles = ["claude-sonnet-9", "cl
 const demander = (corps, entetes = {}, signal = undefined) => fetch(`${adresse}/api/claude`, { method: "POST", headers: { "content-type": "application/json", ...entetes }, body: JSON.stringify(corps), signal });
 const lignes = async (r) => (await r.text()).trim().split("\n").map((l) => JSON.parse(l));
 
+/** Un serveur à part, avec ses propres réglages, refermé à la fin de l'essai. */
+async function avecServeur(reglages, essai) {
+  const journal = [];
+  const s = creerServeur({ client: new Anthropic({ apiKey: "essai", baseURL: `http://127.0.0.1:${api.address().port}`, maxRetries: 0 }), journal: (l) => journal.push(l), ...reglages });
+  const base = `http://127.0.0.1:${await ecouter(s)}`;
+  const etat = async () => (await fetch(`${base}/api/etat`)).json();
+  const analyser = async () => (await lignes(await fetch(`${base}/api/claude`, { method: "POST", headers: { "content-type": "application/json" }, body: '{"consigne":"Regarde"}' }))).at(-1);
+  try { await essai({ etat, analyser, dit: () => journal.join("\n") }); } finally { s.closeAllConnections(); s.close(); }
+}
+
 test("sans accès à l'API, l'appli est prévenue ; dès qu'il revient, elle repart", async () => {
   modeles = null;
   assert.deepEqual(await (await fetch(`${adresse}/api/etat`)).json(), { pret: false, web: true });
@@ -81,6 +91,53 @@ test("une panne passagère de l'API ne retire pas l'analyse par photo, qui repar
     }
     s.closeAllConnections();
     s.close();
+  }
+});
+
+test("une première demande perdue est abandonnée puis refaite, sans relancer le serveur", async () => {
+  modeles = "lent";
+  await avecServeur({ patience: 40, delaiModeles: 150 }, async ({ etat, analyser }) => {
+    assert.equal((await etat()).pret, true);
+    modeles = ["claude-opus-9"];
+    await new Promise((ok) => setTimeout(ok, 250));
+    reponses = [{ blocs: [{ type: "text", text: "{}" }] }];
+    assert.equal((await Promise.race([analyser(), new Promise((ok) => setTimeout(ok, 3000, null))]))?.fin, "{}");
+  });
+});
+
+test("quand l'accès manque, la console dit quoi faire et ce que l'API a répondu", async (t) => {
+  const cle = process.env.ANTHROPIC_API_KEY;
+  t.after(() => { if (cle === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = cle; });
+  modeles = null;
+  delete process.env.ANTHROPIC_API_KEY;
+  await avecServeur({}, async ({ etat, dit }) => {
+    await etat();
+    assert.match(dit(), /« ant auth login » et recharge la page, ou renseigne ANTHROPIC_API_KEY et relance le serveur/);
+    assert.match(dit(), /Réponse de l'API : 401\b.*non/);
+  });
+  process.env.ANTHROPIC_API_KEY = "vieille";
+  await avecServeur({}, async ({ etat, dit }) => {
+    await etat();
+    assert.match(dit(), /ANTHROPIC_API_KEY est refusée.*[Rr]emplace-la.*enlève-la.*relance le serveur/s, "se connecter ne servirait à rien : la clé passe avant");
+  });
+  for (const mauvaise of ["“essai”", "essai\u200b", "essai\ncle"]) {
+    const client = new Anthropic({ apiKey: mauvaise, baseURL: `http://127.0.0.1:${api.address().port}`, maxRetries: 0 });
+    await avecServeur({ client }, async ({ etat, analyser, dit }) => {
+      assert.equal((await etat()).pret, false, "l'analyse n'est pas proposée pour rien");
+      assert.equal((await analyser()).erreur.code, "cle_absente");
+      assert.match(dit(), /guillemet ou un caractère invisible/);
+      assert.doesNotMatch(dit(), /essai/, "la clé ne s'écrit jamais");
+    });
+  }
+});
+
+test("une panne passagère du service de connexion ne passe pas pour un accès perdu", async () => {
+  class WorkloadIdentityError extends Error {}
+  for (const [statusCode, pret, code] of [[503, true, "upstream_error"], [400, false, "cle_absente"]]) {
+    await avecServeur({ ouvrir: () => { throw Object.assign(new WorkloadIdentityError("non"), { statusCode }); } }, async ({ etat, analyser }) => {
+      assert.equal((await etat()).pret, pret, String(statusCode));
+      assert.equal((await analyser()).erreur.code, code);
+    });
   }
 });
 
@@ -162,6 +219,7 @@ test("chaque panne de l'API devient un code que l'appli sait expliquer", async (
     [{ statut: 429, genre: "rate_limit_error" }, "rate_limited"], [{ statut: 401, genre: "authentication_error" }, "cle_absente"], [{ statut: 404, genre: "not_found_error" }, "modele_indisponible"],
     [{ statut: 400, genre: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }, "credit_epuise"], [{ statut: 402, genre: "billing_error" }, "credit_epuise"],
     [{ statut: 429, genre: "rate_limit_error", details: { error_code: "enforced_spend_limit_reached" } }, "credit_epuise"],
+    [{ statut: 400, genre: "invalid_request_error", message: "This model does not support the effort parameter." }, "demande_refusee"],
     [{ statut: 529, genre: "overloaded_error" }, "upstream_error"], [{ blocs: [], arret: "refusal" }, "refused"], [{ blocs: [] }, "empty_completion"],
   ]) {
     reponses = [reponse];
@@ -232,11 +290,28 @@ test("le modèle voulu est respecté ; sinon l'Opus le plus récent, sinon le pr
   assert.equal(await choisirModele(client(["claude-sonnet-9"])), "claude-sonnet-9");
 });
 
-test("un port déjà pris est expliqué en clair", async () => {
-  const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, PORT: String(serveur.address().port), ANTHROPIC_API_KEY: "essai" } });
-  let dit = "";
-  p.stderr.on("data", (m) => { dit += m; });
-  const code = await new Promise((ok) => p.on("close", ok));
-  assert.equal(code, 1);
-  assert.match(dit, /^Le port \d+ est déjà pris\. .*PORT.*\n$/);
+test("un port déjà pris ou mal écrit est expliqué en clair", async () => {
+  const pris = String(serveur.address().port);
+  await Promise.all([[pris, new RegExp(`^Le port ${pris} est déjà pris : Grenioscope tourne sans doute déjà, ouvre http://localhost:${pris}\\. .*PORT.*\\n$`)], ["abc", /^Le réglage PORT doit être un nombre entre 1 et 65535\.\n$/], ["99999", /entre 1 et 65535/], ["80.5", /entre 1 et 65535/]].map(async ([PORT, attendu]) => {
+    const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, PORT, ANTHROPIC_API_KEY: "essai" } });
+    let dit = "";
+    p.stderr.on("data", (m) => { dit += m; });
+    const code = await new Promise((ok) => p.on("close", ok));
+    assert.equal(code, 1, PORT);
+    assert.match(dit, attendu);
+  }));
+});
+
+test("un réglage HOTE vide n'ouvre pas l'appli au réseau, et l'adresse affichée est celle qui marche", async () => {
+  const libre = await new Promise((ok) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+  const p = spawn(process.execPath, [fileURLToPath(new URL("../serveur.mjs", import.meta.url))], { env: { ...process.env, HOTE: "", PORT: String(libre), ANTHROPIC_API_KEY: "essai", ANTHROPIC_BASE_URL: `http://127.0.0.1:${api.address().port}` } });
+  try {
+    const dit = await new Promise((ok) => p.stdout.once("data", (m) => ok(String(m))));
+    assert.equal(dit, `Grenioscope est ouvert sur http://localhost:${libre}\n`);
+    assert.equal((await fetch(`http://127.0.0.1:${libre}/`)).status, 200);
+    const ailleurs = Object.values(networkInterfaces()).flat().find((r) => r.family === "IPv4" && !r.internal)?.address;
+    if (ailleurs) await assert.rejects(fetch(`http://${ailleurs}:${libre}/`, { signal: AbortSignal.timeout(2000) }));
+  } finally { p.kill(); }
+  for (const [address, attendue] of [["127.0.0.1", "localhost"], ["0.0.0.0", "localhost"], ["::", "localhost"], ["::1", "localhost"], ["192.0.2.2", "192.0.2.2"], ["2001:db8::2", "[2001:db8::2]"]])
+    assert.equal(adresseAOuvrir({ address, port: 3000 }), `http://${attendue}:3000`);
 });

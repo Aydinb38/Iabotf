@@ -6,7 +6,7 @@
 const ABSENT = { mode: "aucun", photos: 0, web: false, demander: null };
 
 // Codes après lesquels il ne sert à rien de reproposer l'analyse.
-const DEFINITIFS = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "cle_absente", "credit_epuise", "refuse"]);
+const DEFINITIFS = new Set(["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed", "cle_absente", "credit_epuise", "refuse", "demande_refusee"]);
 
 const MESSAGES = {
   rate_limited: "Trop de demandes d'un coup. Attends une minute puis réessaie.",
@@ -20,7 +20,9 @@ const MESSAGES = {
   json_invalide: "La réponse était illisible. Réessaie.",
   not_granted: "Claude n'est pas autorisé pour cette page. Recharge-la pour donner ton accord.",
   sampling_disabled: "Claude n'est pas disponible pour ce compte.",
-  cle_absente: "Le serveur n'a pas accès à Claude. Vois le fichier README pour le configurer.",
+  cle_absente: "Le serveur n'a pas accès à Claude. La raison et la marche à suivre sont écrites dans sa fenêtre.",
+  demande_refusee: "Claude refuse cette demande, et réessayer n'y changera rien. La raison est écrite dans la fenêtre du serveur.",
+  serveur_absent: "Le serveur de l'appli ne répond plus. Vérifie qu'il tourne toujours sur ton ordinateur, puis réessaie.",
   credit_epuise: "Ton accès à Claude n'a plus de crédit, ou a atteint son plafond de dépense. Vérifie la facturation dans ta Console Claude.",
   refuse: "Ouvre l'appli avec l'adresse affichée au lancement du serveur.",
   modele_indisponible: "Le modèle choisi n'est pas disponible avec cette clé.",
@@ -29,7 +31,7 @@ const MESSAGES = {
 
 export function expliquer(erreur) {
   if (erreur?.code === "rate_limited" && erreur.reason === "usage_limit") return "Ta limite d'utilisation de Claude est atteinte. Réessaie plus tard.";
-  if ((!erreur?.code || erreur.code === "upstream_error") && navigator.onLine === false) return MESSAGES.hors_ligne;
+  if ([undefined, "upstream_error", "serveur_absent"].includes(erreur?.code) && navigator.onLine === false) return MESSAGES.hors_ligne;
   return MESSAGES[erreur?.code] ?? "L'analyse s'est interrompue. Réessaie.";
 }
 
@@ -84,7 +86,7 @@ function depuisLeServeur({ pret, web }) {
       try {
         reponse = await fetch("api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: corps, signal });
       } catch (e) {
-        throw signal?.aborted ? { code: "cancelled", message: "arrêt demandé" } : { code: "upstream_error", message: String(e) };
+        throw signal?.aborted ? { code: "cancelled", message: "arrêt demandé" } : { code: "serveur_absent", message: String(e) };
       }
       if (!reponse.ok) throw await reponse.json().catch(() => ({ code: "upstream_error", message: `HTTP ${reponse.status}` }));
 

@@ -9,7 +9,7 @@ revendre ça, et donc combien je peux le payer ? »**, pour n'importe quel type 
 
 1. **Photographier un objet** : le reconnaître, donner son prix de revente (bas, juste, haut) et un prix d'achat maximum.
 2. **Scanner une table entière** : repérer plusieurs objets sur une seule photo et montrer lesquels valent le coup.
-3. **Trancher** face au prix demandé : *Fonce*, *Négocie à X €* ou *Laisse*. Un prix écrit sur une étiquette est lu sur la photo.
+3. **Trancher** face au prix demandé : *Fonce*, *Vérifie d'abord*, *Négocie* sans dépasser X €, ou *Laisse*. Un prix écrit sur une étiquette est lu sur la photo.
 4. **Montrer ses preuves** : annonces et ventes trouvées, avec liens, et un niveau de confiance honnête.
 5. **Marcher sans réseau** pour l'essentiel : une cote de référence consultable, page chargée.
 6. **Suivre les achats** : payé, revendu, bénéfice, et seuil de déclaration des plateformes.
@@ -18,7 +18,7 @@ revendre ça, et donc combien je peux le payer ? »**, pour n'importe quel type 
 
 ## Ce qu'elle ne doit pas faire
 
-- Inventer un prix : sans preuve trouvée, l'appli dit « estimation rapide » et baisse sa confiance.
+- Inventer un prix : sans preuve trouvée, l'appli dit « première estimation » et baisse sa confiance.
 - Affirmer une marque sans preuve : une supposition reste une « piste », jamais écrite dans le nom de l'objet ni dans l'annonce.
 - Se faire passer pour une expertise : œuvre d'art, bijou, objet rare → elle renvoie vers un professionnel.
 - Relancer Claude sans fin : chaque analyse a un nombre de tours limité.
@@ -38,7 +38,7 @@ et non par l'IA.
 | 5. Ajuster | code (`coeur/boucle.js`) | nouvelle recherche ciblée sur le contrôle raté, puis retour en 2 |
 
 Arrêt : tous les contrôles passent, **ou** 3 recherches faites, **ou** un tour n'apporte rien de nouveau, **ou** la recherche web
-est en panne, **ou** l'utilisateur arrête. Pour un objet à quelques euros, aucune recherche n'est lancée d'office. Si l'objet n'est pas reconnu assez sûrement, l'appli demande une photo précise (dessous, étiquette, signature).
+est en panne, **ou** l'utilisateur arrête. Pour un objet à quelques euros et bien reconnu, aucune recherche n'est lancée d'office. Si l'objet n'est pas reconnu assez sûrement, l'appli demande une photo précise (dessous, étiquette, signature).
 
 ## Approches étudiées
 

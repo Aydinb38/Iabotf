@@ -8,9 +8,9 @@ Elle marche pour tout : vaisselle, jouets, outils, disques, vêtements, meubles,
 
 - **Une photo, un prix.** Elle reconnaît l'objet et affiche tout de suite un premier prix, tiré de deux avis indépendants : la cote et Claude.
 - **Une table entière.** Une seule photo du stand : chaque objet repéré reçoit un numéro et un prix, du plus cher au moins cher.
-- **Une décision.** Tape le prix demandé, ou laisse l'appli lire l'étiquette : « Fonce », « Négocie » (avec le prix à proposer) ou « Laisse ».
+- **Une décision.** Tape le prix demandé, ou laisse l'appli lire l'étiquette : « Fonce », « Négocie » (avec le prix à ne pas dépasser), « Vérifie d'abord » (et pourquoi) ou « Laisse ».
 - **Des preuves.** Les prix trouvés sont listés avec leur lien, et les ventes conclues sont séparées des simples annonces.
-- **Où revendre.** Le site qui te laisse le plus d'argent, en écartant ceux qui refusent l'objet.
+- **Où revendre.** Les sites qui conviennent à l'objet, avec ce qu'il te reste après les frais. Ceux qui le refusent sont écartés.
 - **Des alertes** : vente interdite, marque souvent copiée, règle à respecter, danger.
 - **Une cote de référence** de plusieurs centaines d'objets, avec les pièges et ce qu'il faut vérifier. Elle se consulte sans Claude.
 - **Un carnet** : ce que tu as vu, acheté, revendu, ton vrai bénéfice, et l'export vers un tableur.
@@ -46,7 +46,7 @@ Le carnet reste dans le navigateur, pour cette adresse. Si ta box en donne une a
 |---|---|
 | `PORT` | Port d'écoute, 3000 par défaut |
 | `HOTE` | Adresse d'écoute, `127.0.0.1` par défaut (cet ordinateur seulement) |
-| `GRENIOSCOPE_MODELE` | Modèle Claude à utiliser. Par défaut, l'Opus le plus récent |
+| `GRENIOSCOPE_MODELE` | Modèle Claude à utiliser, 4.6 ou plus récent. Par défaut, l'Opus le plus récent |
 
 ## Vérifier et modifier
 

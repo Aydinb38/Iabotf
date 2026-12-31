@@ -21,7 +21,7 @@ const CORPS_MAX = 12e6; // trois photos, large
 const CONSIGNE_MAX = 262144;
 const PHOTOS_MAX = 3;
 const REPRISES_MAX = 5;
-const SANS_ACCES = "Pas d'accès à Claude. Lance « ant auth login » ou renseigne ANTHROPIC_API_KEY, puis recharge la page (voir README.md). La cote et le carnet marchent quand même.";
+const CLE_ILLISIBLE = /invalid character/; // ce que dit le kit quand la clé ne peut même pas partir
 const RECHERCHE = { type: "web_search_20260318", name: "web_search", max_uses: 8, user_location: { type: "approximate", country: "FR", timezone: "Europe/Paris" } };
 
 const ATTENTE_MAX = 10; // en secondes
@@ -89,19 +89,30 @@ export async function interroger(client, { modele, consigne, images = [], web = 
   }
 }
 
+/** Pourquoi Claude refuse l'accès, et quoi faire. Une clé passe avant une connexion : tant qu'elle est là, se connecter ne sert à rien. */
+function raisonAcces(e) {
+  const quoi = CLE_ILLISIBLE.test(e?.message) ? "La clé ANTHROPIC_API_KEY contient un guillemet ou un caractère invisible. Recopie-la, puis relance le serveur"
+    : e?.status === 401 && process.env.ANTHROPIC_API_KEY ? "La clé ANTHROPIC_API_KEY est refusée. Remplace-la, ou enlève-la pour passer par « ant auth login », puis relance le serveur"
+      : "Pas d'accès à Claude. Lance « ant auth login » et recharge la page, ou renseigne ANTHROPIC_API_KEY et relance le serveur";
+  return `${quoi} (voir README.md). La cote et le carnet marchent quand même.${e?.status ? `\nRéponse de l'API : ${e.message}` : ""}`;
+}
+
 function traduire(e) {
   if (e instanceof Anthropic.PaymentRequiredError || e instanceof Anthropic.EnforcedSpendLimitReachedError || e instanceof Anthropic.ContractSpendLimitReachedError || /credit balance/i.test(e?.message)) return "credit_epuise";
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || e instanceof CredentialsError || e?.constructor?.name === "WorkloadIdentityError") return "cle_absente";
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || e instanceof CredentialsError || CLE_ILLISIBLE.test(e?.message)) return "cle_absente";
+  if (e?.constructor?.name === "WorkloadIdentityError" && !(e.statusCode >= 500)) return "cle_absente";
+  if (e instanceof Anthropic.BadRequestError) return "demande_refusee";
   if (e instanceof Anthropic.NotFoundError) return "modele_indisponible";
   if (e instanceof Anthropic.RateLimitError) return "rate_limited";
   return e instanceof Anthropic.APIError ? "upstream_error" : e?.code ?? "upstream_error";
 }
 
-/** Modèle demandé, ou à défaut l'Opus le plus récent (l'API liste les plus récents d'abord). Vérifie l'accès au passage. */
-export async function choisirModele(client, voulu) {
-  if (voulu) return (await client.models.retrieve(voulu)).id;
+/** Modèle demandé, ou à défaut l'Opus le plus récent (l'API liste les plus récents d'abord). Vérifie l'accès au passage.
+ *  @param timeout au-delà, la demande est perdue : on la refait au lieu de bloquer toutes les analyses derrière elle */
+export async function choisirModele(client, voulu, timeout = 8000) {
+  if (voulu) return (await client.models.retrieve(voulu, {}, { timeout })).id;
   let premier;
-  for await (const { id } of client.models.list()) {
+  for await (const { id } of client.models.list({}, { timeout })) {
     if (id.startsWith("claude-opus-")) return id;
     premier ??= id;
   }
@@ -133,14 +144,14 @@ function lireDemande({ consigne, web, images = [] }) {
 }
 
 /** « ouvrir » rend un client de l'API. Il est rappelé après un accès refusé : se reconnecter suffit, sans relancer le serveur. */
-export function creerServeur({ client, ouvrir = () => client, voulu, journal = console.error, patience = 3000 }) {
+export function creerServeur({ client, ouvrir = () => client, voulu, journal = console.error, patience = 3000, delaiModeles }) {
   let acces = null;
   let modele = null;
   const oublier = () => { acces = null; modele = null; };
-  const trouverModele = () => (modele ??= (async () => choisirModele(acces = ouvrir(), voulu))().catch((e) => { oublier(); throw e; }));
+  const trouverModele = () => (modele ??= (async () => choisirModele(acces = ouvrir(), voulu, delaiModeles))().catch((e) => { oublier(); throw e; }));
   const signaler = (debut, e) => {
     const code = traduire(e);
-    journal(code === "cle_absente" ? SANS_ACCES : `${debut} : ${e?.status ?? ""} ${e?.message ?? e}`);
+    journal(code === "cle_absente" ? raisonAcces(e) : `${debut} : ${e?.message ?? e}`);
     if (code === "cle_absente") oublier();
     return code;
   };
@@ -196,17 +207,26 @@ export function creerServeur({ client, ouvrir = () => client, voulu, journal = c
   return Object.assign(serveur, { verifierAcces });
 }
 
+const PARTOUT = ["0.0.0.0", "::"]; // le serveur répond à toutes les adresses de l'ordinateur
+
+/** L'adresse à ouvrir dans le navigateur, d'après celle où le serveur écoute vraiment. */
+export function adresseAOuvrir({ address, port }) {
+  const nom = [...PARTOUT, "127.0.0.1", "::1"].includes(address) ? "localhost" : isIP(address) === 6 ? `[${address}]` : address;
+  return `http://${nom}:${port}`;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.env.PORT ?? 3000);
-  const hote = process.env.HOTE ?? "127.0.0.1";
-  const serveur = creerServeur({ ouvrir: ouvrirClient, voulu: process.env.GRENIOSCOPE_MODELE });
-  serveur.on("error", (e) => {
-    console.error(e.code === "EADDRINUSE" ? `Le port ${port} est déjà pris. Choisis-en un autre avec le réglage PORT, par exemple ${port + 1}.` : `Le serveur n'a pas pu démarrer : ${e.message}`);
-    process.exit(1);
-  });
-  serveur.listen(port, hote, () => {
-    console.log(`Grenioscope est ouvert sur http://localhost:${port}`);
-    if (hote === "0.0.0.0") for (const { address } of Object.values(networkInterfaces()).flat().filter((r) => r.family === "IPv4" && !r.internal)) console.log(`Sur ton téléphone, même Wi-Fi : http://${address}:${port}`);
+  const { PORT, HOTE, GRENIOSCOPE_MODELE } = process.env; // un réglage vide vaut le réglage par défaut
+  const port = Number(PORT || 3000);
+  const abandonner = (raison) => { console.error(raison); process.exit(1); };
+  if (!Number.isInteger(port) || port < 1 || port > 65535) abandonner("Le réglage PORT doit être un nombre entre 1 et 65535.");
+  const serveur = creerServeur({ ouvrir: ouvrirClient, voulu: GRENIOSCOPE_MODELE });
+  serveur.on("error", (e) => abandonner(e.code === "EADDRINUSE"
+    ? `Le port ${port} est déjà pris : Grenioscope tourne sans doute déjà, ouvre http://localhost:${port}. Sinon, choisis un autre port avec le réglage PORT.`
+    : `Le serveur n'a pas pu démarrer : ${e.message}`));
+  serveur.listen(port, HOTE || "127.0.0.1", () => {
+    console.log(`Grenioscope est ouvert sur ${adresseAOuvrir(serveur.address())}`);
+    if (PARTOUT.includes(serveur.address().address)) for (const { address } of Object.values(networkInterfaces()).flat().filter((r) => r.family === "IPv4" && !r.internal)) console.log(`Sur ton téléphone, même Wi-Fi : ${adresseAOuvrir({ address, port })}`);
     serveur.verifierAcces(); // prévient tout de suite si l'accès manque
   });
 }
