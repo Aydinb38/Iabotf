@@ -69,10 +69,16 @@ export function objetsDuFlux(texte, cle = "objets") {
   return objets;
 }
 
+/** Texte reçu : sans caractère invisible, et raccourci à la fin d'une phrase s'il en contient, sinon à la fin d'un mot. */
 export function lireTexte(v, max = 200) {
   if (typeof v !== "string" && typeof v !== "number") return "";
   const propre = String(v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, " ").replace(/\s+/g, " ").trim();
-  return propre.length > max ? `${propre.slice(0, max - 1).trimEnd()}…` : propre;
+  if (propre.length <= max) return propre;
+  const debut = propre.slice(0, max);
+  const phrase = max >= 200 ? debut.match(/^.*[.!?](?=\s)/)?.[0] ?? "" : "";
+  if (phrase.length > max * 0.6) return phrase;
+  const espace = debut.lastIndexOf(" ");
+  return `${debut.slice(0, espace > max * 0.6 ? espace : max - 1)}…`;
 }
 
 const lireListe = (v, max, longueur) => (Array.isArray(v) ? v : []).filter((t) => typeof t === "string").map((t) => lireTexte(t, longueur)).filter(Boolean).slice(0, max);

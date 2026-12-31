@@ -151,6 +151,20 @@ test("les caractères invisibles ou qui retournent le texte ne passent pas", () 
   assert.equal(lireTexte("Vase\u200b Gallé\u202egpj.exe\u0007 \n signé"), "Vase Gallé gpj.exe signé");
 });
 
+test("un texte trop long s'arrête à la fin d'une phrase, sinon à la fin d'un mot", () => {
+  const phrases = "Poupée de 1976 : tête datée 1976, corps daté 1975. Sans boîte, elle se vend autour de 75 à 85 $ sur eBay ; avec sa boîte, bien plus. Diadème, lasso, bracelets et bottes d'origine font monter le prix, comme la tenue de ville.";
+  assert.equal(lireTexte(phrases, 200), phrases.slice(0, phrases.indexOf(" Diadème")));
+  const sansPoint = "Le calibre existe en de nombreuses versions et la référence complète change le prix ".repeat(4).trim();
+  const coupe = lireTexte(sansPoint, 200);
+  assert.ok(coupe.length <= 200 && coupe.endsWith("…"));
+  assert.ok(sansPoint.startsWith(`${coupe.slice(0, -1)} `), `mot coupé : ${coupe}`);
+  assert.equal(lireTexte("Lampe de bureau Jieldé réf. 1000 à quatre bras", 38), "Lampe de bureau Jieldé réf. 1000 à…");
+  assert.equal(lireTexte("x".repeat(50), 20), `${"x".repeat(19)}…`);
+  assert.equal(lireTexte(`Voir ${"x".repeat(50)}`, 20), `Voir ${"x".repeat(14)}…`, "un seul mot très long : on ne garde pas que le premier");
+  const courte = `Attention. ${sansPoint}`;
+  assert.ok(lireTexte(courte, 200).length > 150, "une première phrase très courte ne résume pas le reste");
+});
+
 test("lireMarche convertit les devises et garde le prix d'origine", () => {
   const lire = (c) => lireMarche({ comparables: [{ titre: "x", statut: "vendu", url: "https://a.fr/1", ...c }] }).comparables[0];
   const dollars = lire({ prix: 100, devise: "usd", pays: "us" });

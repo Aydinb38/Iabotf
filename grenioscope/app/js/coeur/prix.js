@@ -17,15 +17,18 @@ export const EFFET_ETAT = { neuf: 1.25, tres_bon: 1.1, bon: 1, moyen: 0.7, abime
 // Ce que vaut une unité de chaque monnaie en euros, au 31 décembre 2026. Assez précis pour de l'occasion.
 export const TAUX = { EUR: 1, USD: 0.944, GBP: 1.198, CHF: 1.085, CAD: 0.654, AUD: 0.613, SEK: 0.0892, DKK: 0.134, NOK: 0.0946, PLN: 0.225, CZK: 0.0408, JPY: 0.00581 };
 
+// Métal pur, en euros le gramme, le même jour. Il fait le prix d'un bijou, d'une pièce ou d'un couvert.
+export const METAUX = { or: 108, argent: 1.28 };
+
 // Mêmes acheteurs et mêmes sites qu'en France. Ailleurs, un prix renseigne moins bien. Pays inconnu : pas de pénalité.
 const PAYS_PROCHES = new Set(["", "FR", "BE", "LU", "MC"]);
 const POIDS_ETRANGER = 0.6;
 
 // Deux avis avant toute vente trouvée : la cote (une ligne générale, appuyée sur des sources) et Claude (qui voit la version et l'état).
-// Leur poids face aux ventes trouvées, puis la part de la cote quand les deux existent. Réglée sur 60 photos : voir LOOP.md.
+// Leur poids face aux ventes trouvées, puis la part de la cote quand les deux existent. Réglée sur 102 photos : voir LOOP.md.
 const POIDS_FICHE = { A: 0.75, B: 0.6, C: 0.4 };
 const POIDS_ESTIMATION = 0.6;
-const PART_FICHE = { A: 0.3, B: 0.2, C: 0.1 };
+const PART_FICHE = { A: 0.15, B: 0.1, C: 0.05 };
 const PART_DU_NEUF = 0.65; // au-delà, l'acheteur préfère le neuf
 const NEUF_CREDIBLE = 2.5; // un neuf encore moins cher que l'occasion divisée par 2,5 : une pièce détachée, une copie ou un autre modèle
 const PARTS = [["bas", 0.25], ["juste", 0.5], ["haut", 0.25]];

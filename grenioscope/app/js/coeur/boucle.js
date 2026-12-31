@@ -59,7 +59,7 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
     let releve = { comparables: [], aEcarter: [], requetes: [] };
     let illisible = false;
     try {
-      const reponse = await demander(consigneMarche({ objet, strategie, prix: bilan.prix, releves: comparables, requetes, aujourdhui }), { web: true, signal });
+      const reponse = await demander(consigneMarche({ objet, strategie, prix: bilan.prix, releves: comparables, requetes, infos, aujourdhui }), { web: true, signal });
       releve = lireMarche(extraireJson(reponse.texte, "comparables"), reponse.sources);
     } catch (e) {
       if (signal?.aborted || e?.code === "cancelled") return rendre("annule");
@@ -86,12 +86,14 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
     surEvenement({ type: "bilan", ...apport, comparables, ...bilan, ...infos });
 
     // La reconnaissance de l'objet ne se corrige pas par une recherche : elle demande une autre photo.
+    // Une dernière réponse illisible n'a rien vérifié : ça se dit, et ça se retente.
+    const finir = (raison) => (illisible ? rendre("erreur", { code: "json_invalide" }) : rendre(raison));
     const rates = new Set(bilan.controles.filter((c) => c.ok === false && c.id !== "identification").map((c) => c.id));
     if (!rates.size) return rendre("controles_ok");
-    if (tour >= toursMax) return rendre("tours_max");
+    if (tour >= toursMax) return finir("tours_max");
     if (tour > 1 && !nouveaux.length && !aEcarter.size && !illisible) return rendre("rien_de_nouveau");
     const remede = REMEDES.find(([id, s]) => rates.has(id) && !essayees.has(s));
-    if (!remede) return rendre("plus_de_piste");
+    if (!remede) return finir("plus_de_piste");
     strategie = remede[1];
   }
 }

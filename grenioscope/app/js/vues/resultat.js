@@ -34,6 +34,8 @@ const VITESSE = { forte: "part souvent en moins d'une semaine", moyenne: "compte
 const FIABILITE = { A: "Prix recoupés sur plusieurs sources", B: "Prix recoupés en partie", C: "Prix à prendre avec prudence" };
 
 const pluriel = (n, un, plusieurs = `${un}s`) => `${n} ${n > 1 ? plusieurs : un}`;
+/** D'où vient le prix d'une fiche. Avec une seule source, on ne parle pas de recoupement. */
+const origineDuPrix = ({ fiab, sources: { length: n } }) => (n === 1 ? "Prix tiré d'une seule source" : `${FIABILITE[fiab]} : ${pluriel(n, "source")}`);
 const apportDuTour = ({ illisible, nouveaux, ecartes }) => (illisible ? "réponse illisible" : nouveaux === undefined ? "interrompu" : [nouveaux && pluriel(nouveaux, "nouveau prix", "nouveaux prix"), ecartes && pluriel(ecartes, "écarté")].filter(Boolean).join(", ") || "rien de nouveau");
 const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** Les pages de résultats des sites où l'on compare le plus vite, avec les mots de l'objet. */
@@ -157,7 +159,6 @@ export function vueResultat(e, app) {
       h("h2", null, EN_COURS[etape]), suivi, avancement(),
       h("div", { class: "rangee" }, h("p", { class: "note" }, chiffre ? "Le premier prix est déjà utilisable. Il s'affine tout seul." : "Pas encore de prix : il me faut des ventes à comparer."), boutonArreter(e)),
     ];
-    const objetIncertain = controles.some((c) => c.id === "identification" && c.ok === false);
     const sansRecherche = e.deLaCote ? "Je peux chercher les ventes et les annonces du moment pour cet objet." : petit ? "C'est un petit prix, je n'ai pas lancé de recherche. Tu peux la demander." : "Je n'ai pas encore cherché de prix sur le web.";
     if (!web && !journal.length) return [
       h("h2", null, "Compare les prix toi-même"),
@@ -165,7 +166,10 @@ export function vueResultat(e, app) {
       erreur && h("p", { class: "erreur" }, erreur),
       h("div", { class: "rangee" }, pages.map(([nom, url]) => h("a", { class: "bouton discret", href: url, target: "_blank", rel: "noopener noreferrer" }, nom))),
     ];
-    const bilan = arret === "controles_ok" && objetIncertain ? "Les prix se confirment, mais je ne suis pas sûr de l'objet." : ARRETS[arret] ?? (journal.length ? null : sansRecherche);
+    const rates = arret === "controles_ok" ? controles.filter((c) => c.ok === false) : [];
+    const bilan = rates.some((c) => c.id !== "identification") ? null // une précision a fait rater un contrôle depuis : ne pas dire le contraire juste au-dessus
+      : rates.length ? "Les prix se confirment, mais je ne suis pas sûr de l'objet."
+        : ARRETS[arret] ?? (journal.length ? null : sansRecherche);
     return [
       h("h2", null, journal.length ? "Comment j'ai trouvé ce prix" : "Vérifier le prix sur le web"),
       suivi,
@@ -225,7 +229,9 @@ export function vueResultat(e, app) {
     const enBonEtat = etat === "bon" ? "" : ", en bon état";
     const [bas, juste, haut] = f.revente.map((v) => euros(arrondir(v)));
     const nom = !e.deLaCote && h("a", { href: `#fiche-${f.id}` }, f.nom);
-    const sources = h("details", null, h("summary", null, `${vain ? "D'où vient la règle" : FIABILITE[f.fiab]} : ${pluriel(f.sources.length, "source")}`), h("ul", { class: "puces" }, f.sources.map((s) => h("li", null, lien(s.u, nomSite(s.u)), !vain && ` : ${s.p}`))));
+    const sources = f.sources.length
+      ? h("details", null, h("summary", null, vain ? `D'où vient la règle : ${pluriel(f.sources.length, "source")}` : origineDuPrix(f)), h("ul", { class: "puces" }, f.sources.map((s) => h("li", null, lien(s.u, nomSite(s.u)), !vain && ` : ${s.p}`))))
+      : h("p", null, "Prix estimé, sans source à te montrer.");
     if (vain) return [h("h2", null, "Ce que dit la cote"), nom && h("p", null, nom), sources];
     return [
       h("h2", null, "Ce que dit la cote"),
@@ -248,7 +254,7 @@ export function vueResultat(e, app) {
     ],
     a?.erreur && h("p", { class: "erreur" }, expliquer(a.erreur)),
     h("p", null, h("label", { for: "complement" }, "À préciser dans l'annonce (facultatif)"), complement),
-    h("button", { type: "button", class: "bouton", disabled: Boolean(a?.enCours), onclick: () => e.ecrireAnnonce({ canal: app.conseil(e).canaux[0]?.nom, complement: complement.value.trim() }) }, icone("crayon"), a?.enCours ? "J'écris…" : a?.texte ? "Réécrire" : "Écrire l'annonce"),
+    h("button", { type: "button", class: "bouton", disabled: Boolean(a?.enCours), onclick: () => e.ecrireAnnonce({ canal: app.conseil(e).canaux.find((c) => c.annonce !== false)?.nom, complement: complement.value.trim() }) }, icone("crayon"), a?.enCours ? "J'écris…" : a?.texte ? "Réécrire" : "Écrire l'annonce"),
   ]));
 
   const [vers, ou] = app.precedente === "carnet" ? ["carnet", "Mon carnet"] : e.deLaCote ? ["cotes", "La cote"] : app.enquetes.has(e.origine) ? [`vu-${e.origine}`, "La table"] : ["analyser", "Retour"];

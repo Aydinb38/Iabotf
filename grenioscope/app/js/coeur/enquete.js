@@ -44,7 +44,8 @@ function memeObjet(a, b) {
 }
 
 /** Les prix qui comptent vraiment : ni mis de côté, ni neufs, ni introuvables dans les pages lues. */
-const utiles = ({ prix }) => prix?.retenus.filter((c) => c.recoupe !== false).length ?? 0;
+const utiles = ({ prix }) => prix?.retenus.filter((c) => c.recoupe !== false) ?? [];
+const aDesVentes = (bilan) => utiles(bilan).some((c) => c.statut === "vendu" || c.statut === "cote");
 
 const estObjet = (o) => Boolean(o?.nom) && Object.hasOwn(CATEGORIES, o.cat) && Object.hasOwn(ETATS, o.etat) && Object.hasOwn(ENVOIS, o.envoi);
 
@@ -91,6 +92,11 @@ export class Enquete {
 
   get enCours() {
     return this.etape === "reconnaissance" || this.etape === "recherche";
+  }
+
+  /** La dernière recherche n'est pas allée au bout : les prix affichés n'ont pas été vérifiés jusqu'à la fin. */
+  get inachevee() {
+    return ["annule", "erreur", "coupee"].includes(this.arret);
   }
 
   get peutChercher() {
@@ -229,6 +235,7 @@ export class Enquete {
     this.#arret?.abort();
     // La recherche interrompue ici ne reprendra pas : ses prix restent, ou ceux d'avant elle s'ils sont encore affichés.
     this.#revenir();
+    if (this.journal.some((t) => t.enCours)) this.arret = "coupee";
     this.journal = this.journal.filter((t) => !t.enCours);
     this.#arret = new AbortController();
     this.erreur = null;
@@ -309,8 +316,10 @@ export class Enquete {
     const relance = this.journal.length > 0;
     // Les prix déjà trouvés restent affichés et sauvés tant que cette recherche n'en a pas trouvé autant de bons.
     if (this.comparables.length) this.#avant = { journal: this.journal, arret: this.arret };
-    const deja = utiles(this.bilan);
-    const faitMieux = (r, minimum) => !this.#avant || (r.comparables.length > 0 && utiles(r) >= minimum);
+    const ancien = this.bilan;
+    const deja = utiles(ancien).length;
+    // De simples annonces ne font oublier des ventes conclues que si l'ensemble est plus fiable.
+    const faitMieux = (r, minimum) => !this.#avant || (r.comparables.length > 0 && utiles(r).length >= minimum && (aDesVentes(r) || !aDesVentes(ancien) || r.confiance > ancien.confiance));
     this.journal = [];
     this.arret = null;
     const adopter = ({ comparables, demande, precision, remarque }) => {
@@ -345,6 +354,7 @@ export class Enquete {
     if (this.#avant && aboutie && faitMieux(fin, Math.min(SEUILS.preuves, deja))) adopter(fin);
     const vaine = aboutie && this.#avant !== null;
     this.#revenir();
+    if (vaine && this.inachevee) this.arret = "rien_de_nouveau"; // l'ancienne recherche avait été coupée, celle-ci est allée au bout
     this.#passer("fini");
     return vaine;
   }

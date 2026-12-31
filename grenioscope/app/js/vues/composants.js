@@ -61,31 +61,33 @@ const ORIGINES = { cote: "d'après la cote", deux_avis: "cote et mon avis", esti
 const NOMS_CONFIANCE = { solide: "Prix solide", correcte: "Prix à peu près sûr", fragile: "Prix fragile" };
 
 /** Le prix est bon, mais quelque chose reste à lever d'abord. */
-function phrasePrudence({ prudence, gain, demande, reference, neuf }) {
-  if (prudence === "copie") return `S'il est vrai, il te restera ${gain}. ${demande >= reference?.achat[0] ? "Cet objet est souvent copié." : "À ce prix, c'est souvent une copie."}`;
+function phrasePrudence({ prudence, gain, demande, reference, neuf, achatMax }) {
+  const normal = reference?.achat[0] ?? achatMax / 4; // sans fiche, on ne connaît pas son prix de vide-grenier : bien en dessous du maximum, il est louche
+  if (prudence === "copie") return `S'il est vrai, il te restera ${gain}. ${demande >= normal ? "Cet objet est souvent copié." : "À ce prix, c'est souvent une copie."}`;
   if (prudence === "doute") return `Je ne suis pas sûr de l'objet. Si c'est bien ça, il te restera ${gain}.`;
   if (prudence === "neuf") return `On le trouve neuf à ${euros(neuf.prix)}. Si c'est bien le même, laisse-le. Sinon, il te restera ${gain}.`;
   return `Si tout est bon, il te restera ${gain}. Commence par « À vérifier avant de payer ».`;
 }
 
-function phraseVerdict({ decision, net }, { demande, reference, quoi, neuf }) {
+function phraseVerdict({ decision, net }, { demande, reference, quoi, neuf, cherche }) {
   const { verdict, raison, achatMax, benefice, prudence } = decision;
   const reste = (n) => (n >= 1 ? `environ ${euros(Math.round(n))}` : "presque rien");
-  const si = { copie: ", et seulement s'il est vrai", controle: ", et seulement après vérification", doute: ", et seulement si c'est bien lui", neuf: ", et seulement après vérification" }[prudence] ?? "";
+  const si = { copie: ", et seulement s'il est vrai", controle: ", et seulement après vérification", doute: ", et seulement si c'est bien lui", neuf: neuf && `, et seulement si ce n'est pas celui qu'on trouve neuf à ${euros(neuf.prix)}` }[prudence] ?? "";
   if (raison === "interdit") return ["Laisse", "La vente de cet objet est interdite."];
   if (raison === "mauvais_achat") return ["Laisse", reference?.avis === "gratuit" ? "Ça ne vaut le coup que si c'est donné : lis les pièges." : "D'habitude un mauvais achat, même donné : lis les pièges."];
   if (raison === "sans_valeur") return ["Laisse", "Il se revend trop peu pour que ça vaille le coup."];
   if (raison === "incertain") return ["Laisse", "Son prix est trop incertain pour payer. Prends-le seulement s'il est donné."];
-  if (verdict === "verifie") return ["Vérifie d'abord", phrasePrudence({ prudence, gain: reste(benefice), demande, reference, neuf })];
+  if (verdict === "verifie") return ["Vérifie d'abord", phrasePrudence({ prudence, gain: reste(benefice), demande, reference, neuf, achatMax })];
   if (raison === "gratuit") return ["Prends-le", `C'est gratuit et ça se revend : ${reste(benefice)} pour toi.`];
   if (verdict === "plafond") return [`${euros(achatMax)} maximum`, `${pour("C'est ton prix d'achat à ne pas dépasser", quoi)}${si}. Il te restera ${reste(net - achatMax)} après la revente.`];
-  if (verdict === "fonce") return ["Fonce", `À ${pour(euros(demande), quoi)}, il te restera ${reste(benefice)} après la revente.`];
+  if (verdict === "fonce") return [cherche ? "Bon signe" : "Fonce", `À ${pour(euros(demande), quoi)}, il te restera ${reste(benefice)} après la revente.`];
   if (verdict === "negocie") return ["Négocie", `Propose moins, et ne dépasse pas ${pour(euros(achatMax), quoi)}${si}. À ce prix, il te restera ${reste(net - achatMax)} après la revente.`];
   return ["Laisse", `Trop cher : il faudrait descendre à ${pour(euros(achatMax), quoi)}${si}.`];
 }
 
 const COULEURS = { fonce: "vert", verifie: "orange", negocie: "orange", laisse: "rose", plafond: "jaune" };
-export const couleurDe = (decision) => COULEURS[decision?.verdict] ?? "blanc";
+/** Pas de feu vert tant que la recherche, qui peut encore tout changer, n'est pas finie. Donné, on ne risque rien. */
+export const couleurDe = (decision, cherche) => (cherche && decision?.verdict === "fonce" && decision.raison !== "gratuit" ? "jaune" : COULEURS[decision?.verdict] ?? "blanc");
 
 /** Les prix trouvés, sur une échelle où doubler compte toujours autant (5 → 10 comme 50 → 100).
  *  @param attente ce qu'on écrit à la place de la légende tant qu'il n'y a aucun prix à montrer : l'écran ne saute pas quand ils arrivent */
@@ -108,12 +110,12 @@ function bande(prix, attente) {
 
 const phraseNeuf = ({ neuf, retenus }) => (neuf.plafonne ? `On le trouve neuf à ${euros(neuf.prix)} : j'ai limité son prix d'occasion.` : `On le trouve neuf à ${euros(neuf.prix)}, bien moins que ${retenus.length ? "les annonces d'occasion" : "mon estimation"}. Vérifie que c'est le même.`);
 
-const occupe = (e) => e.enCours || e.etape === "attente";
+export const occupe = (e) => e.enCours || e.etape === "attente";
 /** Peut-on se fier au verdict, ou va-t-il encore bouger ? Toujours une ligne, pour que l'écran ne saute pas quand la recherche finit. */
 function suiviDuPrix(e) {
   if (occupe(e)) return "Attends, je vérifie ce prix…";
   if (!e.journal.length) return null;
-  return ["annule", "erreur", "coupee"].includes(e.arret) ? "Je n'ai pas fini de vérifier." : "J'ai fini de vérifier.";
+  return e.inachevee ? "Je n'ai pas fini de chercher les prix." : "J'ai fini de chercher les prix.";
 }
 
 /** Un « maximum » calculé avec d'autres règles que les siennes doit se savoir. */
@@ -151,9 +153,9 @@ export function affiche(e, app) {
   });
   const verdict = zone(h("div", { class: "verdict", role: "status" }), () => ({ bilan: e.bilan, objet: e.objet, demande: e.prixDemande, reglages: app.reglages, perdues: app.reglesPerdues, reference: e.reference?.id, sites: app.plateformes.length, suivi: suiviDuPrix(e) }), ({ perdues, suivi }) => {
     const conseil = app.conseil(e);
-    el.dataset.couleur = couleurDe(conseil.decision);
+    el.dataset.couleur = couleurDe(conseil.decision, occupe(e));
     if (!conseil.decision) return e.prixDemande ? h("p", null, `Je ne peux pas encore dire si ${euros(e.prixDemande)} est un bon prix.`) : null;
-    const [mot, phrase] = phraseVerdict(conseil, { demande: e.prixDemande, reference: e.reference, quoi: portee(e), neuf: e.bilan.prix?.neuf });
+    const [mot, phrase] = phraseVerdict(conseil, { demande: e.prixDemande, reference: e.reference, quoi: portee(e), neuf: e.bilan.prix?.neuf, cherche: occupe(e) });
     if (conseil.decision.raison === "interdit") return [h("strong", null, mot), h("p", null, phrase)];
     return [h("strong", null, mot), h("p", null, phrase), suivi && h("p", null, h("b", null, suivi)), perdues && h("p", { class: "note" }, REGLES_PERDUES[perdues])];
   });

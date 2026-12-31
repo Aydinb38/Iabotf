@@ -6,7 +6,9 @@ const VIDES = new Set("a au aux avec d de des du en et l la le les ou par pour s
 const VAGUES = new Set(("ancien ancienne vieux vieil vieille vintage retro antique petit petite grand grande gros grosse beau bel belle joli jolie neuf neuve complet complete "
   + "signe signee decoratif decorative rond ronde carre carree bleu bleue rouge vert verte blanc blanche noir noire jaune rose gris grise marron dore doree "
   + "homme femme enfant garcon fille annee lot paire pas cher chere").split(" "));
-const PAREILS = [[/\bclefs?\b/g, "cle"], [/\bt(?:ee)? ?shirts?\b/g, "tshirt"], [/\b(33|45|78) ?t\b/g, "$1 tours"]]; // plusieurs façons de l'écrire
+// Plusieurs façons d'écrire la même chose, justes ou non.
+const PAREILS = [[/\bclefs?\b/g, "cle"], [/\bt(?:ee)? ?shirts?\b/g, "tshirt"], [/\b(33|45|78) ?t\b/g, "$1 tours"], [/\bv[iy]n[iy]l(?:es?|s)?\b/g, "vinyle"], [/\bcds\b/g, "cd"],
+  [/\bplay stations?\b/g, "playstation"], [/\bpoucet+es?\b/g, "poussette"]];
 
 export function normaliser(texte) {
   return String(texte ?? "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -40,19 +42,20 @@ const attaque = (m) => m.replace(/^h/, "")[0]; // on se trompe rarement sur la p
 
 function presque(cherche, mot) {
   const max = cherche.length >= 9 ? 2 : cherche.length >= 5 ? 1 : 0;
-  return max && attaque(cherche) === attaque(mot) && distance(cherche, mot, max) <= max ? 0.5 : 0;
+  return max && attaque(cherche) === attaque(mot) && distance(singulier(cherche), singulier(mot), max) <= max ? 0.5 : 0;
 }
 
-const FAMILLE = 0.6; // un mot du nom de la famille, qui ne vaut pas un mot de la fiche
+const FAMILLE = 0.6; // un mot du nom de la famille, qui ne vaut pas un mot de la fiche…
+const UNE_SORTE = new Set(["jeux-video", "mobilier", "cuisine"]); // … sauf si la famille ne nomme qu'une sorte d'objet : toutes ses fiches y répondent
 
 export function creerIndex(fiches) {
   const entrees = fiches.map((fiche) => {
     const poids = new Map();
     const ajouter = (texte, p) => { for (const m of mots(texte)) poids.set(m, Math.max(poids.get(m) ?? 0, p)); };
-    ajouter(CATEGORIES[fiche.cat], FAMILLE);
+    ajouter(CATEGORIES[fiche.cat], UNE_SORTE.has(fiche.cat) ? 0.7 : FAMILLE);
     ajouter(fiche.pepite?.quoi, 0.8);
     for (const m of fiche.mots) ajouter(m, 2);
-    ajouter(fiche.nom, 3);
+    ajouter(fiche.nom.replace("la pièce", ""), 3); // « (la pièce) » dit la quantité, pas l'objet
     ajouter(mots(fiche.nom)[0], 3.5); // « vélo » donne le vélo avant le siège pour vélo
     return { fiche, poids: [...poids] };
   });

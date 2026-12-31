@@ -24,7 +24,7 @@
         "mobilier",
         "outils"
       ],
-      "conseil": "Tu gardes tout le prix : l'acheteur paie le port et les Frais Vinted (environ 5 % + 0,70 €). Parfait pour ce qui tient dans un colis.",
+      "conseil": "Tu gardes tout le prix, moins l'emballage : l'acheteur paie le port et les Frais Vinted (environ 5 % + 0,70 €). Parfait pour ce qui tient dans un colis.",
       "refuse": "couteau tranchant, lame et ciseaux, même de cuisine ; vélo ; meuble pour adulte ; matelas et couette ; casque et protection, sauf neufs avec étiquette ; parfum et cosmétique entamés ; alcool et nourriture ; tabac, pipe et cigarette électronique ; fourrure, peau de reptile, ivoire et animal empaillé ; caméra vidéo ; arme et fausse arme réaliste ; uniforme et insigne officiels, militaires compris ; lave-linge et lave-vaisselle ; objet nazi",
       "sources": [
         "https://www.vinted.fr/help/1653",
@@ -333,6 +333,7 @@
     {
       "id": "momox",
       "nom": "momox",
+      "annonce": false,
       "frais_pct": 75,
       "frais_fixe": 0,
       "frais_min": 0,
@@ -382,6 +383,7 @@
     {
       "id": "depot-vente",
       "nom": "Dépôt-vente",
+      "annonce": false,
       "frais_pct": 40,
       "frais_fixe": 0,
       "frais_min": 0,
@@ -411,6 +413,7 @@
     {
       "id": "encheres",
       "nom": "Commissaire-priseur",
+      "annonce": false,
       "frais_pct": 20,
       "frais_fixe": 0,
       "frais_min": 0,

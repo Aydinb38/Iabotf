@@ -62,12 +62,73 @@ test("reconnaître : Claude sait ce que chaque site refuse, et l'appli peut s'en
   const plateformes = [{ id: "vinted", refuse: "couteau et vélo" }, { id: "leboncoin" }];
   for (const mode of ["objet", "table"]) {
     const t = consigneReconnaitre({ photos: [photo], mode, plateformes });
-    assert.match(t, /vinted \(couteau et vélo\)/);
+    assert.match(t, /\n {2}vinted : couteau et vélo\n/, "chaque site sur sa ligne");
     assert.match(t, /"refus":\[\]/);
     assert.doesNotMatch(t, /leboncoin/, "rien à dire d'un site sans règle connue");
     propre(t);
   }
   assert.doesNotMatch(consigneReconnaitre({ photos: [photo] }), /refus/);
+});
+
+test("reconnaître : chaque case demandée est expliquée, dans chaque mode", () => {
+  for (const options of [{ photos: [photo] }, { photos: [photo], mode: "table" }, { description: "vieux moulin à café" }]) {
+    const t = consigneReconnaitre({ cote, plateformes: [{ id: "vinted", refuse: "couteau" }], ...options });
+    const modele = JSON.parse(t.match(/^\{"objets":\[\{.*$/m)[0].replace("[x1,y1,x2,y2]", "[]"));
+    for (const champ of Object.keys(modele.objets[0])) assert.match(t.split("RÉPONSE\n")[0] + t.split("RÉPONSE\n")[1].split("\n").slice(2).join("\n"), new RegExp(`« ${champ} »`), champ);
+  }
+});
+
+test("reconnaître : devant un tas mélangé, un seul lot pour un objet, un lot par marque pour une table", () => {
+  const seul = consigneReconnaitre({ photos: [photo] });
+  assert.doesNotMatch(seul, /un lot par marque/, "il faudrait rendre plusieurs objets");
+  assert.match(seul, /tas mélangé/);
+  assert.match(consigneReconnaitre({ photos: [photo], mode: "table" }), /un lot par marque/);
+});
+
+test("reconnaître : les prix de la cote sont cachés, donc l'écart se juge sur un exemplaire ordinaire", () => {
+  assert.match(consigneReconnaitre({ photos: [photo], cote }), /plus du double ou moins de la moitié d'un exemplaire ordinaire/);
+});
+
+test("reconnaître : quand on hésite sur la ligne de la cote, on la garde", () => {
+  const t = consigneReconnaitre({ photos: [photo], cote });
+  assert.match(t, /Si c'est serré, ou si la photo ne permet pas de trancher[^\n]*garde la ligne/);
+});
+
+test("reconnaître : une photo déjà demandée ne prend pas la place d'un geste à faire", () => {
+  assert.match(consigneReconnaitre({ photos: [photo] }), /« photo_utile » :[^\n]*[Nn]e redemande pas dans « a_verifier »/);
+  assert.doesNotMatch(consigneReconnaitre({ photos: [photo], mode: "table" }), /redemande pas/);
+});
+
+test("reconnaître : une version bien plus chère se dit avec son prix, pour savoir ce qu'on gagne à la chercher", () => {
+  for (const mode of ["objet", "table"]) assert.match(consigneReconnaitre({ photos: [photo], mode }), /autre version plus chère : celle-là, dis-la dans « a_verifier » avec son prix/);
+});
+
+test("reconnaître : un appareil en 110 V perd le prix du transformateur, pas la moitié du sien", () => {
+  const t = consigneReconnaitre({ photos: [photo] });
+  assert.match(t, /110 V[^\n]*transformateur[^\n]*30 €/);
+  assert.doesNotMatch(t, /nettement moins en France/);
+});
+
+test("reconnaître : sur une table, les champs vides sont inutiles et font attendre", () => {
+  assert.match(consigneReconnaitre({ photos: [photo], mode: "table" }), /Laisse de côté les champs vides/);
+  assert.doesNotMatch(consigneReconnaitre({ photos: [photo] }), /Laisse de côté les champs vides/);
+});
+
+test("reconnaître : une photo seule se dit, pour qu'on ne croie pas la demande coupée", () => {
+  const seule = /Une photo, sans précision du chineur\./;
+  assert.match(consigneReconnaitre({ photos: [photo] }), seule);
+  assert.doesNotMatch(consigneReconnaitre({ photos: [photo], description: "vase" }), seule);
+  assert.doesNotMatch(consigneReconnaitre({ description: "vase" }), seule);
+  assert.doesNotMatch(consigneReconnaitre({ photos: [photo], connu }), seule);
+  assert.doesNotMatch(consigneReconnaitre({ photos: [photo], repere: { nom: "Vase" } }), seule);
+});
+
+test("reconnaître : une pointure ne se devine pas sur une photo", () => {
+  assert.match(consigneReconnaitre({ photos: [photo] }), /« taille » :[^\n]*Jamais[^\n]*vêtement/);
+});
+
+test("reconnaître : Claude connaît le cours de l'or et de l'argent, qui font le prix d'un bijou ou d'une pièce", () => {
+  for (const mode of ["objet", "table"]) assert.match(consigneReconnaitre({ photos: [photo], mode }), /31 décembre 2026 : or 108 € le gramme, argent 1,28 €/);
 });
 
 test("reconnaître : le prix haut est celui d'un vendeur patient", () => {
@@ -151,9 +212,47 @@ test("marché : un lot se compare à un lot, un service complet garde son prix e
   assert.doesNotMatch(un, /prix d'une seule/, "« une seule pièce » d'une ménagère de 37 pièces");
 });
 
-test("marché : les sites proposés dépendent de la famille", () => {
+test("marché : les sites proposés dépendent de la famille, et disent pour quels objets", () => {
   assert.match(consigneMarche({ objet: connu }), /PriceCharting/);
   assert.doesNotMatch(consigneMarche({ objet }), /PriceCharting|Discogs|Cardmarket/);
+  assert.match(consigneMarche({ objet: { ...connu, cat: "musique" } }), /Discogs pour les disques, Reverb pour les instruments/);
+  assert.match(consigneMarche({ objet: { ...connu, cat: "divers" } }), /vins et alcools/);
+  assert.doesNotMatch(consigneMarche({ objet: { ...connu, cat: "enfant" } }), /l'objet s'y prête/);
+});
+
+test("marché : une page de résultats, une version non précisée, une date sans année : chaque cas courant a sa règle", () => {
+  const t = consigneMarche({ objet: connu, aujourdhui: jour });
+  assert.match(t, /page de résultats[^\n]*adresse de cette page/);
+  assert.match(t, /0\.7, la page ne précise pas/);
+  assert.match(t, /Sans l'année, déduis-la/);
+  assert.match(t, /« pays » : celui du vendeur/);
+  assert.match(t, /"pays":""/, "« FR » écrit d'avance ferait passer une vente étrangère pour française");
+  assert.match(t, /Vendeur non précisé : "annonce"/);
+  assert.match(t, /plus de 12[^\n]*ventes conclues, puis[^\n]*sans choisir les plus chers ni les moins chers/);
+});
+
+test("marché : chaque relance dit ce qui manque vraiment", () => {
+  const nombreux = calculerPrix({ comparables: [10, 11, 12, 13].map((p) => ({ prix: p, statut: "annonce", ressemblance: 0.5 })), estimation: { bas: 5, juste: 10, haut: 20 } });
+  const t = consigneMarche({ objet: connu, strategie: "elargir", prix: nombreux, releves });
+  assert.match(t, /a donné 4 prix, mais trop peu ressemblants/);
+  assert.doesNotMatch(t, /que 4 prix/);
+  const ventes = consigneMarche({ objet: connu, strategie: "ventes", prix, releves });
+  assert.match(ventes, /Ne rends que des ventes conclues ou des cotes, même s'il n'y en a qu'une/);
+  assert.doesNotMatch(ventes, /Vise 5 prix/);
+  assert.match(consigneMarche({ objet: connu, strategie: "preciser", prix, releves }), /Un état différent n'est pas une raison d'écarter/);
+});
+
+test("marché : ce que l'appli a déjà noté sur l'objet se complète, il ne se perd pas", () => {
+  const infos = { precision: "Version de 1995, sans le tube.", remarque: "Copies fréquentes." };
+  const t = consigneMarche({ objet: connu, strategie: "elargir", prix, releves, infos });
+  assert.match(t, /« precision » : Version de 1995, sans le tube\. « remarque » : Copies fréquentes\./);
+  assert.match(t, /laisse ""/);
+  assert.doesNotMatch(consigneMarche({ objet: connu, infos: { precision: null, remarque: null } }), /DÉJÀ NOTÉ/);
+});
+
+test("marché : une piste non prouvée se tranche avant de relever des prix", () => {
+  assert.match(consigneMarche({ objet: { ...connu, piste: "Game Boy Pocket" } }), /cherche d'abord ce qui distingue les versions/);
+  assert.doesNotMatch(consigneMarche({ objet: connu }), /ce qui distingue les versions/);
 });
 
 test("marché : le tour suivant sait ce qui a été trouvé et cherché", () => {
@@ -185,6 +284,19 @@ test("annonce : une taille devinée à l'œil n'est pas annoncée à l'acheteur"
   assert.match(taille("9 cm"), /Taille : 9 cm/);
   assert.doesNotMatch(taille("environ 26 cm"), /26 cm/);
   assert.match(consigneMarche({ objet: { ...objet, taille: "environ 26 cm" } }), /Taille : environ 26 cm/, "elle aide quand même à chercher");
+});
+
+test("marché : les deux phrases qui s'affichent ont une longueur et un ton", () => {
+  const phrases = consigneMarche({ objet }).split("\n").find((l) => l.startsWith("- « precision »"));
+  assert.match(phrases, /200 caractères au plus/);
+  assert.match(phrases, /tutoie/);
+});
+
+test("annonce : une matière seulement probable n'est pas promise à l'acheteur", () => {
+  const matiere = (m) => consigneAnnonce({ objet: { ...objet, matiere: m }, prix: 14 });
+  assert.match(matiere("verre"), /Matière : verre/);
+  assert.doesNotMatch(matiere("argent massif probable"), /argent massif/);
+  assert.match(consigneMarche({ objet: { ...objet, matiere: "argent massif probable" } }), /Matière : argent massif probable/, "elle aide quand même à chercher");
 });
 
 test("annonce : la piste non prouvée ne s'y glisse jamais comme une marque", () => {

@@ -136,9 +136,9 @@ test("sans preuve, la cote et l'avis de Claude comptent tous les deux", () => {
   assert.ok(calculerPrix({ comparables: [], reference: { ...reference, fiab: "C" }, estimation }).juste > r.juste, "une fiche peu sûre pèse moins");
 });
 
-test("la part de la cote suit sa fiabilité : 30, 20 puis 10 %", () => {
+test("la part de la cote suit sa fiabilité : 15, 10 puis 5 %", () => {
   const juste = (fiab) => calculerPrix({ reference: { revente: [100, 200, 400], fiab }, estimation: { bas: 200, juste: 400, haut: 800 } }).juste;
-  assert.deepEqual([juste("A"), juste("B"), juste("C")], [320, 350, 370], "200 et 400 €, mélangés sur l'échelle des rapports");
+  assert.deepEqual([juste("A"), juste("B"), juste("C")], [360, 370, 390], "200 et 400 €, mélangés sur l'échelle des rapports");
 });
 
 test("plusieurs exemplaires : la cote compte chaque pièce, un lot de la cote reste un lot", () => {
@@ -160,7 +160,7 @@ test("deux coffrets de six ne sont pas deux couteaux : l'estimation dit laquelle
   assert.equal(juste(2, 90), 90, "deux coffrets à 45 €");
   assert.equal(juste(2, 15), 15, "deux couteaux seuls");
   assert.equal(juste(2), 15, "sans autre avis, on compte les pièces");
-  assert.equal(juste(6, 270), 160, "six pièces pour une ligne de six : une seule lecture, même si l'estimation est folle");
+  assert.equal(juste(6, 270), 210, "six pièces pour une ligne de six : une seule lecture, même si l'estimation est folle");
   // Une ligne vendue par paire : « 2 » peut vouloir dire une paire, ou deux paires.
   const paire = (centre) => calculerPrix({ quantite: 2, reference: { revente: [20, 40, 80], fiab: "A", pieces: 2 }, estimation: centre && { bas: centre / 2, juste: centre, haut: centre * 2 } }).juste;
   assert.deepEqual([paire(40), paire(80), paire()], [40, 80, 40]);

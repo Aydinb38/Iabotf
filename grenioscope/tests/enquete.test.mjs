@@ -212,6 +212,59 @@ test("une relance qui trouve moins bien ne remplace pas de vraies ventes, et le 
   assert.deepEqual([await e.chercher(), e.comparables.map((c) => c.prix)], [false, [62, 64]], "il n'y en avait qu'une : deux font mieux");
 });
 
+test("de simples annonces ne font pas oublier des ventes conclues, sauf si l'ensemble est plus fiable", async () => {
+  const annonces = (...prix) => { const r = ventes(prix, "leboncoin.fr"); return { ...r, texte: r.texte.replaceAll('"vendu"', '"annonce"') }; };
+  const rien = ventes([]);
+  const relancer = async (avant, puis, geste = (e) => e.chercher()) => {
+    const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut()), ...avant, ...puis));
+    await e.demarrer();
+    await geste(e);
+    return [e.comparables.map((c) => c.prix), e.arret];
+  };
+  const trois = [ventes([58, 60, 62])];
+  assert.deepEqual(await relancer(trois, [annonces(140, 150, 160), rien, rien]), [[58, 60, 62], "controles_ok"]);
+  assert.deepEqual(await relancer(trois, [annonces(70, 72, 75, 78, 80, 82), rien, rien]), [[58, 60, 62], "controles_ok"], "même deux fois plus d'annonces");
+  const uneAutrePhoto = (e) => e.completer({ photo: photo("b") });
+  assert.deepEqual(await relancer(trois, [reconnu(objetBrut()), annonces(140, 150, 160), { code: "upstream_error" }], uneAutrePhoto), [[58, 60, 62], "controles_ok"], "après une photo du même objet");
+  assert.deepEqual((await relancer([ventes([58, 60]), rien, rien], [annonces(70, 75, 80), rien, rien]))[0], [58, 60], "deux ventes suffisent");
+  assert.deepEqual((await relancer([ventes([60]), rien, rien], [annonces(70, 75, 80), rien, rien]))[0], [70, 75, 80], "une seule vente pèse moins que trois annonces");
+  assert.deepEqual((await relancer(trois, [annonces(70, 75, 80), ventes([64]), rien]))[0], [70, 75, 80, 64], "des annonces et une vente toute fraîche : la relance l'emporte");
+  const cote = (...prix) => { const r = ventes(prix); return { ...r, texte: r.texte.replaceAll('"vendu"', '"cote"') }; };
+  assert.deepEqual((await relancer([cote(58, 60, 62)], [annonces(140, 150, 160), rien, rien]))[0], [58, 60, 62], "la cote d'un guide compte comme une vente");
+  assert.deepEqual((await relancer([annonces(70, 72, 75, 78, 80), rien, rien], [annonces(74, 76, 81), rien, rien]))[0], [74, 76, 81], "annonces contre annonces : les plus fraîches");
+});
+
+test("recherche coupée par une photo ou une précision de plus : les prix gardés ne passent pas pour vérifiés", async () => {
+  const suites = { "réseau coupé": { code: "upstream_error" }, "rien reconnu": reconnu(), "nouvelle recherche en panne": [reconnu(objetBrut()), { code: "upstream_error" }] };
+  for (const [cas, suite] of Object.entries(suites)) {
+    const { e } = enquete({ photos: [photo("a")] }, fauxClaude(reconnu(objetBrut()), ventes([62]), jamais, ...[suite].flat()));
+    const travail = e.demarrer();
+    while (e.journal.length < 2) await new Promise((ok) => setImmediate(ok));
+    await e.completer({ photo: photo("b") });
+    await travail;
+    assert.deepEqual([e.comparables.length, e.arret, e.instantane().arret], [1, "coupee", "coupee"], cas);
+  }
+});
+
+test("une relance menée jusqu'au bout efface l'ancienne interruption, même sans rien trouver de mieux", async () => {
+  const rien = ventes([]);
+  const enDeuxieme = async (e) => { while (e.journal.length < 2) await new Promise((ok) => setImmediate(ok)); };
+  const coupures = {
+    erreur: [[{ code: "upstream_error" }]],
+    annule: [[jamais], async (e) => { await enDeuxieme(e); e.arreter(); }],
+    coupee: [[jamais, { code: "upstream_error" }], async (e) => { await enDeuxieme(e); await e.completer({ photo: photo("b") }); }],
+  };
+  for (const [arret, [suite, couper]] of Object.entries(coupures)) {
+    const { e } = enquete({ photos: [photo()] }, fauxClaude(reconnu(objetBrut()), ventes([62, 70]), ...suite, rien, rien, rien));
+    const travail = e.demarrer();
+    await couper?.(e);
+    await travail;
+    assert.equal(e.arret, arret);
+    assert.equal(await e.chercher(), true);
+    assert.deepEqual([e.comparables.map((c) => c.prix), e.arret, e.erreur], [[62, 70], "rien_de_nouveau", null]);
+  }
+});
+
 test("un objet interdit à la vente ne lance aucune recherche de prix", async () => {
   const interdite = creerIndex([{ ...fiche, alerte: { niveau: "interdit", texte: "Ivoire" } }]);
   for (const [objet, plus] of [[objetBrut({ alerte: { niveau: "interdit", texte: "Contrefaçon évidente." } }), {}], [objetBrut(), { index: interdite }]]) {

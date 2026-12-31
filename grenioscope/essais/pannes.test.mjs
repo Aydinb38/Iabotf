@@ -111,14 +111,15 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await bouton(p, "Arrêter");
     await p.getByRole("button", { name: "Relancer la recherche" }).or(p.getByRole("button", { name: "Chercher les prix" })).waitFor();
     assert.match(await texte(p, ".recherche"), /Recherche arrêtée/);
-    assert.match(await texte(p, ".verdict"), /Je n'ai pas fini de vérifier\.$/);
+    assert.match(await texte(p, ".verdict"), /Je n'ai pas fini de chercher les prix\.$/);
     await p.locator(".prix.geant").waitFor();
   });
 
   parcours("la recherche web elle-même est en panne : on le dit, sans insister pour rien", { reponses: [reconnu(objet()), marche([], { recherche: "en_panne" }), ventes] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
-    await voir(p, "La recherche web ne répond pas en ce moment.");
+    await voir(p, "La recherche web ne répond pas en ce moment. Réessaie plus tard.");
     assert.equal((await appels(p)).length, 2);
+    assert.match(await texte(p, ".verdict"), /Je n'ai pas fini de chercher les prix\.$/);
     assert.match(await texte(p, ".journal"), /Modèle précis\s: interrompu/);
     await p.locator(".prix.geant").waitFor();
     await bouton(p, "Relancer la recherche");

@@ -100,6 +100,41 @@ test("le nom de la famille aide à trouver, mais ne vaut pas le mot de l'objet",
   assert.deepEqual(ids(chercher(cote, "photo bakélite")), ["kodak"], "aucune fiche ne dit « photo » : la famille suffit");
 });
 
+test("une famille qui ne nomme qu'une sorte d'objet compte comme un mot de la fiche : « jeux vidéo », « meuble en pin »", () => {
+  const cote = creerIndex([
+    fiche("borne", "Borne d'arcade", "jeux-video", ["jeu vidéo", "arcade"]),
+    fiche("game-boy", "Game Boy classique", "jeux-video", ["nintendo", "console"]),
+    fiche("mado", "Buffet Mado", "mobilier", ["buffet de cuisine", "formica"]),
+    fiche("chaussures", "Meuble à chaussures", "mobilier", ["meuble", "entrée"]),
+    fiche("balance", "Balance Terraillon", "cuisine", ["balance"]),
+    fiche("plateau", "Plateau en formica", "cuisine", ["plateau"]),
+  ]);
+  assert.deepEqual(ids(chercher(cote, "jeux video")), ["borne", "game-boy"]);
+  assert.deepEqual(ids(chercher(cote, "console de jeux")), ["game-boy"]);
+  assert.deepEqual(ids(chercher(cote, "meuble de cuisine")), ["mado"]);
+  assert.deepEqual(ids(chercher(cote, "meuble formica")), ["mado"]);
+  assert.deepEqual(ids(chercher(cote, "balance de cuisine")), ["balance"]);
+});
+
+test("« la pièce » dans un nom dit la quantité, pas l'objet", () => {
+  const cote = creerIndex([fiche("figurine", "Figurine en or des Chevaliers du Zodiaque (la pièce)", "cartes-figurines", ["bandai"]), fiche("monnaies", "Pièces en francs", "collection", ["monnaie"])]);
+  assert.deepEqual(ids(chercher(cote, "pièces")), ["monnaies"]);
+});
+
+test("les fautes les plus courantes, même sur un mot au pluriel dans la cote", () => {
+  const cote = creerIndex([
+    fiche("disques", "Lot de disques", "musique", ["vinyles"]),
+    fiche("cd", "Lot de CD", "musique", ["cd"]),
+    fiche("marche", "Chaussures de marche", "sport", ["randonnée"]),
+    fiche("landau", "Poussettes et landaus", "enfant", ["landau"]),
+    fiche("ps1", "PlayStation 1", "jeux-video", ["playstation", "sony"]),
+    fiche("meteo", "Station météo", "tech", ["station"]),
+  ]);
+  for (const [requete, id] of [["vynile", "disques"], ["vynil", "disques"], ["lot de vynils", "disques"], ["vinyl", "disques"], ["cds", "cd"], ["chausure", "marche"], ["poucette", "landau"], ["play station", "ps1"]]) {
+    assert.equal(ids(chercher(cote, requete))[0], id, requete);
+  }
+});
+
 test("plusieurs façons d'écrire la même chose", () => {
   const cote = creerIndex([
     fiche("tee", "T-shirt de concert", "vetements", ["tee shirt"]),

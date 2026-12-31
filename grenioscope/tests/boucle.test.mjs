@@ -156,6 +156,7 @@ test("ce qu'un tour a appris reste, même si le suivant n'en dit rien", async ()
   const s = scenario(avec({ precision: "Version de 1995" }, c(58)), avec({ demande: "", precision: "", remarque: "Copies fréquentes" }, c(60), c(62), c(61)));
   const { demande, precision, remarque } = await analyserMarche({ objet, demander: s.demander });
   assert.deepEqual([demande, precision, remarque], ["forte", "Version de 1995", "Copies fréquentes"]);
+  assert.match(s.appels[1].consigne, /« precision » : Version de 1995/, "la suite de la recherche sait ce qui est déjà noté");
 });
 
 test("jamais plus de trois tours, quoi qu'il arrive", async () => {
@@ -163,8 +164,14 @@ test("jamais plus de trois tours, quoi qu'il arrive", async () => {
   const r = await analyserMarche({ objet, demander: s.demander });
   assert.equal(s.appels.length, 3);
   assert.equal(new Set(r.tours.map((t) => t.strategie)).size, 3, "la même recherche n'est jamais refaite");
-  assert.notEqual(r.arret, "controles_ok");
+  assert.deepEqual([r.arret, r.erreur], ["tours_max", null]);
   assert.ok(r.prix);
+});
+
+test("que des annonces, même après avoir cherché des ventes : plus de piste, on le dit", async () => {
+  const annonces = (...prix) => reponse(...prix.map((p) => c(p, "annonce")));
+  const r = await analyserMarche({ objet, demander: scenario(annonces(70, 72, 75, 78, 80), annonces(74, 76)).demander });
+  assert.deepEqual([r.arret, r.erreur, r.tours.map((t) => t.strategie)], ["plus_de_piste", null, ["exacte", "ventes"]]);
 });
 
 test("un tour qui n'apporte rien de nouveau arrête la boucle", async () => {
@@ -273,8 +280,18 @@ test("réponse illisible : le tour est perdu mais la boucle continue, sans dépa
   const r = await analyserMarche({ objet, demander: s.demander });
   assert.equal(s.appels.length, 2);
   assert.equal(r.arret, "controles_ok");
-  const t = scenario({ texte: "non" });
-  assert.ok((await analyserMarche({ objet, demander: t.demander }), t.appels.length) <= 3);
+});
+
+test("une dernière réponse illisible se dit, au lieu de passer pour une recherche finie", async () => {
+  const jamaisLisible = scenario({ texte: "non" });
+  const r = await analyserMarche({ objet, demander: jamaisLisible.demander });
+  assert.ok(jamaisLisible.appels.length <= 3);
+  assert.deepEqual([r.arret, r.erreur.code, r.prix.juste], ["erreur", "json_invalide", 60]);
+  const auDebut = scenario(reponse(c(58), c(62)), { texte: "non" }, { texte: "non" });
+  const s = await analyserMarche({ objet, demander: auDebut.demander });
+  assert.deepEqual([s.arret, s.erreur.code, s.comparables.length], ["erreur", "json_invalide", 2], "les prix trouvés avant restent");
+  const auTroisieme = await analyserMarche({ objet, demander: scenario(reponse(c(15, "annonce")), reponse(c(300, "annonce")), { texte: "non" }).demander });
+  assert.deepEqual([auTroisieme.tours.length, auTroisieme.arret, auTroisieme.erreur.code], [3, "erreur", "json_invalide"]);
 });
 
 test("chaque étape est annoncée à l'interface", async () => {

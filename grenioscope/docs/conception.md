@@ -56,13 +56,28 @@ Le même code tourne des deux façons : `services/claude.js` parle soit à la pa
 - `app/data/cote.json` : la version assemblée (`npm run cote`).
 - Le carnet de l'utilisateur reste privé : espace personnel de la page Claude, ou stockage du navigateur en version autonome.
 
+## Le carnet : le dernier geste gagne
+
+On note un achat sur le téléphone, on le corrige le soir sur l'ordinateur, parfois sans réseau. Une seule règle : **valeur par valeur
+(prix payé, prix de vente, note…), le dernier geste de la personne gagne**, quel que soit l'appareil ou l'onglet.
+
+- Chaque valeur porte l'heure du geste qui l'a écrite (`coeur/versions.js`). Corriger une note sur un appareil n'efface donc pas le
+  prix noté sur l'autre.
+- Un geste est noté dans le navigateur avant de partir vers le compte, et n'en sort qu'une fois reçu (`services/compte.js`). Sans
+  réseau, ou si la page se ferme trop tôt, rien n'est perdu : l'appli dit ce qui attend encore et réessaie d'elle-même.
+- Un objet retiré laisse une trace, l'heure du retrait. Un geste plus ancien, resté sur un autre appareil, ne le fait pas revenir. Un
+  geste plus récent, si.
+- Un prix recalculé tout seul n'est pas un geste : il ne ramène jamais un objet retiré.
+
+En version autonome, le carnet reste dans le navigateur (`services/stockage.js`).
+
 ## Règles de calcul
 
 **Deux avis indépendants avant toute recherche.** Claude reçoit le nom des fiches de la cote, jamais leurs prix : son estimation est
-donc un vrai deuxième avis. L'appli mélange les deux. La cote compte pour 30 % si sa fiche est sûre (A), 20 % si elle a une seule
-source (B), 10 % si elle n'en a pas (C) : une fiche est générale, alors que Claude voit la version et l'état. Ces parts ont été
-réglées sur des photos (mesures dans [LOOP.md](../LOOP.md)). L'appli montre toujours les deux avis. S'ils vont du simple au double,
-elle le signale et baisse sa confiance.
+donc un vrai deuxième avis. L'appli mélange les deux. La cote compte pour 15 % si sa fiche est sûre (A), 10 % si elle l'est moins (B),
+5 % si elle n'a pas de source (C) : une fiche est générale, alors que Claude voit la version et l'état. Ces parts ont été réglées sur
+des photos (mesures dans [LOOP.md](../LOOP.md)). Si peu, à quoi sert la cote ? À donner un prix sans Claude, à repérer une erreur, et à
+dire les pièges. L'appli montre toujours les deux avis. S'ils vont du simple au double, elle le signale et baisse sa confiance.
 
 **Les prix trouvés sur le web**
 - Un prix **demandé** n'est pas un prix **obtenu** : une annonce compte moins qu'une vente conclue, et elle est ramenée vers le bas.

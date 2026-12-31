@@ -1,5 +1,5 @@
 import { dateCourte, h, icone, lireMontant } from "../dom.js";
-import { boutonPhoto, couleurDe, etiquette, prixAffiche, zone } from "./composants.js";
+import { boutonPhoto, couleurDe, etiquette, occupe, prixAffiche, zone } from "./composants.js";
 import { etal } from "./etal.js";
 
 const ETAPES = { attente: "Connexion…", reconnaissance: "Je regarde…", recherche: "Je cherche les prix…" };
@@ -42,7 +42,7 @@ export function vueAccueil(app) {
     return liste.length ? liste.map((e) => {
       const { decision } = e.bilan ? app.conseil(e) : {};
       return {
-        id: e.id, image: e.miniature, prix: prixAffiche({ bilan: e.bilan, decision }), couleur: couleurDe(decision), creeLe: e.creeLe,
+        id: e.id, image: e.miniature, prix: prixAffiche({ bilan: e.bilan, decision }), couleur: couleurDe(decision, occupe(e)), creeLe: e.creeLe,
         nom: e.objet?.nom ?? (e.mode === "table" ? (e.objets.length ? `Table : ${e.objets.length} objet${e.objets.length > 1 ? "s" : ""}` : "Table") : e.description || "Objet"),
         note: ETAPES[e.etape] ?? (["erreur", "arretee"].includes(e.etape) ? "À réessayer" : ""),
       };
