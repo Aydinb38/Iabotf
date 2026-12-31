@@ -92,7 +92,7 @@ function installer(c) {
       },
       doc: (id) => ({
         set: (d) => ecrire(() => magasin.set(id, structuredClone(d))),
-        update: (d) => ecrire(() => { if (!magasin.has(id)) throw { code: "invalid_argument" }; magasin.set(id, { ...magasin.get(id), ...structuredClone(d) }); }),
+        update: (d) => { temoin.modifie = Object.keys(d); return ecrire(() => { if (!magasin.has(id)) throw { code: "invalid_argument" }; magasin.set(id, { ...magasin.get(id), ...structuredClone(d) }); }); },
         delete: () => ecrire(() => magasin.delete(id)),
       }),
     }),
@@ -209,7 +209,7 @@ export async function ouvrirEcran(page, ecran) {
 export const ventes = marche([[62, "vendu"], [70, "vendu"], [58, "vendu"]]);
 export const annonces = marche([[90, "annonce"], [110, "annonce"], [95, "annonce"], [85, "annonce"]]);
 export const carnet = {
-  a1: { nom: "Cocotte Le Creuset ronde 24 cm", cat: "cuisine", statut: "vu", vuLe: "2026-12-28", juste: 62, achatMax: 26 },
-  a2: { nom: "Lampe d'atelier Jieldé deux bras, grise", cat: "deco", statut: "achete", vuLe: "2026-12-20", acheteLe: "2026-12-20", paye: 60, juste: 220, conseil: "leboncoin" },
-  a3: { nom: "Game Boy classique avec Tetris", cat: "jeux-video", statut: "vendu", vuLe: "2026-11-10", acheteLe: "2026-11-10", venduLe: `${new Date().getFullYear()}-12-02`, paye: 15, vendu: 58, frais: 0, canal: "Vinted", juste: 55 },
+  a1: { nom: "Cocotte Le Creuset ronde 24 cm", cat: "cuisine", statut: "vu", vuLe: "2026-12-28", juste: 62, achatMax: 26, notes: "" },
+  a2: { nom: "Lampe d'atelier Jieldé deux bras, grise", cat: "deco", statut: "achete", vuLe: "2026-12-20", acheteLe: "2026-12-20", paye: 60, juste: 220, conseil: "leboncoin", notes: "" },
+  a3: { nom: "Game Boy classique avec Tetris", cat: "jeux-video", statut: "vendu", vuLe: "2026-11-10", acheteLe: "2026-11-10", venduLe: `${new Date().getFullYear()}-12-02`, paye: 15, vendu: 58, frais: 0, canal: "Vinted", juste: 55, notes: "" },
 };

@@ -156,9 +156,27 @@ describe("confort", { concurrency: 3 }, () => {
     await bouton(p, "Chercher dans toute la cote");
     await p.locator(".fiches a").first().waitFor();
     assert.equal(await p.locator('.puces-choix [aria-pressed="true"]').count(), 0);
+    await p.press("#recherche", "Enter");
+    assert.notEqual(await p.evaluate(() => document.activeElement.id), "recherche", "Entrée range le clavier du téléphone");
     await p.fill("#recherche", "");
     await bouton(p, "Outils et jardin");
     await voir(p, /^\d+\sobjets dans «\sOutils et jardin\s»$/);
+    const total = parseInt(await texte(p, ".entete-liste p"), 10);
+    await p.selectOption("#tri", "prix");
+    const prix = (await p.locator(".fiches .prix").allInnerTexts()).map((t) => Number(t.replace(/[^\d,]/g, "").replace(",", ".")));
+    assert.ok(prix[0] > prix.at(-1) && prix.every((v, i) => !i || v <= prix[i - 1]), `du plus cher au moins cher : ${prix.join(", ")}`);
+    await bouton(p, /^Voir la suite/);
+    assert.equal(await p.locator(".fiches li").count(), Math.min(total, 120));
+  });
+
+  parcours("revenir à la liste la retrouve où on l'avait laissée ; un écran neuf s'ouvre en haut", {}, async (p) => {
+    await ouvrirEcran(p, "cotes");
+    await p.evaluate(() => window.scrollTo(0, 1500));
+    await ouvrirEcran(p, "fiche-game-boy-classique");
+    assert.equal(await p.evaluate(() => scrollY), 0);
+    await p.goBack();
+    await p.locator(".fiches a").first().waitFor();
+    assert.equal(await p.evaluate(() => scrollY), 1500);
   });
 
   // Contraste de chaque texte visible avec le fond sur lequel il est posé (WCAG AA).

@@ -142,7 +142,7 @@ export function vueCarnet(app) {
       lire(f) {
         const nouveau = { ...o, nom: f.get("nom").trim(), notes: f.get("notes").trim() };
         if (!nouveau.nom) return "Donne-lui un nom.";
-        for (const cle of ["acheteLe", "venduLe", "canal"]) if (f.has(cle)) nouveau[cle] = f.get(cle);
+        for (const cle of ["acheteLe", "venduLe", "canal"]) if (f.has(cle)) nouveau[cle] = f.get(cle) || null;
         for (const cle of ["paye", "vendu"]) if (f.has(cle)) nouveau[cle] = lireMontant(f.get(cle));
         if (f.has("frais")) nouveau.frais = lireFrais(f.get("frais"));
         if (f.has("paye") && nouveau.paye === undefined) return "Écris ce que tu l'as payé, ou 0 s'il était donné.";

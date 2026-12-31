@@ -38,6 +38,12 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
   });
 
   parcours("arrêter pendant la reconnaissance, puis reprendre", { reponses: [{ ...reconnu(objet()), delai: 20000 }, reconnu(objet()), ventes] }, async (p) => {
+    await p.evaluate(() => { // on compte les minuteurs qui tournent
+      const [poser, oter] = [setInterval, clearInterval];
+      window.__minuteurs = new Set();
+      window.setInterval = (...a) => { const id = poser(...a); window.__minuteurs.add(id); return id; };
+      window.clearInterval = (id) => { window.__minuteurs.delete(id); oter(id); };
+    });
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "Je regarde la photo…");
     await p.locator(".attente-photo .note", { hasText: /minute\.\s\d+\ss$/ }).waitFor(); // le temps passé s'affiche
@@ -53,6 +59,26 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await p.locator(".vus li a").click();
     await bouton(p, "Réessayer");
     await p.locator(".prix.geant").waitFor();
+    await aller(p, "carnet");
+    assert.equal(await p.evaluate(() => window.__minuteurs.size), 0, "aucun écran quitté ne travaille encore");
+  });
+
+  parcours("une photo collée ou déposée part à l'analyse, mais seulement depuis l'accueil", { web: false, reponses: [reconnu(objet()), reconnu(objet({ nom: "Vase" }))] }, async (p) => {
+    const donner = (type) => p.evaluate(async ([t, octets]) => {
+      const sac = new DataTransfer();
+      sac.items.add(new File([new Uint8Array(octets)], "photo.jpg", { type: "image/jpeg" }));
+      document.dispatchEvent(t === "paste" ? new ClipboardEvent(t, { clipboardData: sac, cancelable: true }) : new DragEvent(t, { dataTransfer: sac, cancelable: true }));
+    }, [type, [...image.buffer]]);
+    await donner("paste");
+    await voir(p, "Cocotte Le Creuset ronde 24 cm");
+    await aller(p, "carnet");
+    await donner("paste");
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator("#message").textContent(), "");
+    await aller(p, "analyser");
+    await donner("drop");
+    await p.locator(".affiche h1", { hasText: "Vase" }).waitFor();
+    assert.equal((await appels(p)).length, 2);
   });
 
   parcours("photo ou précision ajoutée, puis panne : on le dit tout de suite, et « Réessayer » la renvoie", { web: false, reponses: [reconnu(objet({ confiance: 50 })), { code: "rate_limited" }, { text: '{"objets": []}' }, reconnu(objet({ nom: "Cocotte signée" })), { ...reconnu(objet()), retenue: true }] }, async (p) => {
@@ -123,12 +149,14 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
     await p.locator(".prix.geant").waitFor();
   }, { bloquer: "**/data/cote.json" });
 
-  parcours("une réponse piégée reste du texte", { reponses: [reconnu(objet({ nom: "<img src=x onerror=alert(1)>", indices: ["<script>window.pirate=1</script>"] })), marche([[62, "vendu", "<b onmouseover=alert(1)>x</b>"], [60, "vendu", "[clic](javascript:alert(1))"], [65, "vendu"]])] }, async (p) => {
+  const piege = marche([[62, "vendu", "<b onmouseover=alert(1)>x</b>"], [60, "vendu", "[clic](javascript:alert(1))"], [65, "vendu"]]);
+  parcours("une réponse piégée reste du texte", { reponses: [reconnu(objet({ nom: "<img src=x onerror=alert(1)>", indices: ["<script>window.pirate=1</script>"] })), { ...piege, text: piege.text.replace("https://www.ebay.fr/itm/2-65", "javascript:window.pirate=2") }] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await p.locator(".preuves li").first().waitFor();
     assert.equal(await texte(p, ".affiche h1"), "<img src=x onerror=alert(1)>");
     assert.equal(await p.evaluate(() => window.pirate), undefined);
     assert.equal(await p.locator("#ecran img[src=x], #ecran a[href^=javascript]").count(), 0);
+    assert.deepEqual([await p.locator(".preuves .nom").count(), await p.locator(".preuves .nom a").count()], [3, 2], "un prix sans vraie page n'a pas de lien");
   });
 
   parcours("adresse inconnue : retour à l'accueil", {}, (p) => voir(p, "Combien ça se revend ?"), { ancre: "#vu-inconnu" });

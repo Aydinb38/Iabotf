@@ -274,6 +274,9 @@ describe("analyser", { concurrency: 3 }, () => {
     await p.locator(".fiches a").first().click();
     await p.locator("#prix-demande").waitFor();
     assert.deepEqual([await p.inputValue("#prix-demande"), await p.inputValue("#etat-objet"), await texte(p, ".prix.geant")], ["", "bon", annonce]);
+    await aller(p, "cotes");
+    await p.fill("#recherche", fiche((f) => (2 * f.revente[0]) % 1 !== 0).nom); // au centime près dans la cote, arrondi à l'écran
+    assert.doesNotMatch(await texte(p, ".fiches a"), /,(?!50)\d\d/);
   });
 
   parcours("un couteau de marque : gare aux copies, mais achetable, et jamais Vinted, qui le refuse", { web: false, reponses: [reconnu(objet({ nom: "Couteau Laguiole en corne", fiche: nomFiche("carafe-cristal"), envoi: "petit", refus: ["vinted"], alerte: { niveau: "copie", texte: "Souvent copié : cherche la signature sur la lame." } }))] }, async (p) => {
@@ -383,6 +386,7 @@ describe("analyser", { concurrency: 3 }, () => {
     await bouton(p, "Estimer");
     await voir(p, "Je ne vois pas de quel objet tu parles");
     await p.getByRole("link", { name: "Modifier mon texte" }).click();
+    assert.equal(await p.locator(".vus").isVisible(), false, "rien n'a été vu : rien à revoir");
     assert.deepEqual([await p.inputValue("#description"), await p.inputValue("#prix-vu")], ["un truc trouvé chez ma grand-mère", "12,50"]);
     await p.fill("#description", "Cocotte en fonte rouge");
     await bouton(p, "Estimer");

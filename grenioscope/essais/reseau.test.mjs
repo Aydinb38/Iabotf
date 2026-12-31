@@ -26,6 +26,7 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.reload();
     await voir(p, "La recherche a été coupée. Tu peux la relancer.");
     assert.equal(await texte(p, ".prix.geant"), prix);
+    await p.locator(".miniature").waitFor(); // la photo elle-même est perdue, sa vignette non
     assert.doesNotMatch(await texte(p, ".recherche"), /petit prix/);
     await bouton(p, /Chercher les prix|Relancer la recherche/);
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
@@ -166,11 +167,26 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.getByText("ce que tu vois peut dater").waitFor({ state: "detached" });
   }, { horloge: true });
 
+  parcours("acheté sur un autre appareil pendant qu'on tape le prix ici : le premier achat reste", { web: false, reponses: [reconnu(objet())] }, async (p) => {
+    await analyser(p);
+    const enNote = await p.evaluate(() => { [...document.querySelectorAll(".actions button")].find((b) => b.textContent === "Garder").click(); return document.querySelector(".actions button:disabled")?.textContent; });
+    assert.equal(enNote, "Je note…", "un second appui ne compte pas");
+    await p.waitForFunction(() => window.__temoin.magasin.size === 1);
+    await bouton(p, "Je l'achète");
+    await p.fill("#prix-paye", "15");
+    await p.evaluate(() => { const [id] = window.__temoin.magasin.keys(); window.__temoin.ailleurs(id, { statut: "achete", paye: 3 }); });
+    await bouton(p, "Ajouter au stock");
+    await voir(p, "Cet objet est déjà dans ton carnet.");
+    assert.equal((await lignes(p))[0].paye, 3);
+  });
+
   parcours("une copie vide n'est pas un carnet vide ; une copie qui arrive après coup prévient qu'elle peut dater", { muet: true, carnet }, async (p) => {
     await aller(p, "carnet");
     await p.waitForFunction(() => window.__temoin.copie);
     await p.evaluate(() => window.__temoin.copie({}));
     await voir(p, "J'ouvre ton carnet…");
+    await p.clock.fastForward(10_000);
+    await voir(p, "La connexion est lente");
     assert.equal(await p.getByText("Ton carnet est vide").count(), 0);
     await pannes(p, { muet: false });
     await p.evaluate(() => window.__temoin.ailleurs("a1", { juste: 63 })); // la vraie liste arrive
@@ -178,7 +194,7 @@ describe("réseau faible", { concurrency: 3 }, () => {
     assert.equal(await p.getByText("ce que tu vois peut dater").count(), 0);
     await p.evaluate((c) => window.__temoin.copie(c), carnet);
     await voir(p, "Connexion difficile : ce que tu vois peut dater un peu.");
-  });
+  }, { horloge: true });
 
   parcours("page rechargée avant l'envoi : ce qu'on avait écrit sur l'objet est toujours là", {}, async (p) => {
     await p.fill("#description", "lampe grise");

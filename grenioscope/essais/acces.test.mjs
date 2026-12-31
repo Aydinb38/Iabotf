@@ -28,10 +28,22 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     await p.reload();
     await aller(p, "carnet");
     await voir(p, "2 objets en stock"); // le même modèle acheté deux fois fait deux lignes
+    await p.locator(".fiche-carnet").first().click();
+    await p.fill("#nom", "Console de Paul");
+    await bouton(p, "Enregistrer");
+    await voir(p, "Console de Paul");
+    await p.reload();
+    await voir(p, "2 objets en stock"); // corriger un nom n'efface pas le reste
     await aller(p, "reperes");
     await voir(p, "Ton carnet est gardé dans ce navigateur");
     assert.match(await texte(p, ".frais"), /Refuse\s: \S/);
   });
+
+  parcours("ni Claude, ni place pour écrire : le carnet prévient qu'il disparaîtra", null, async (p) => {
+    await p.addInitScript(() => Object.defineProperty(window, "indexedDB", { value: undefined }));
+    await p.reload();
+    await voir(p, "Ce navigateur refuse de garder ton carnet : il disparaîtra à la fermeture.");
+  }, { ancre: "#carnet" });
 
   parcours("capacité « sample » refusée : même repli", { claude: false }, (p) => voir(p, "L'analyse par photo n'est pas disponible ici"));
 

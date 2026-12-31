@@ -8,6 +8,8 @@ after(fermer);
 describe("carnet", { concurrency: 3 }, () => {
   parcours("acheter, revendre, modifier, retirer, annuler, exporter", { carnet }, async (p) => {
     await aller(p, "carnet");
+    const dernier = (o) => o.venduLe ?? o.acheteLe ?? o.vuLe;
+    assert.deepEqual(await p.locator(".fiche-carnet .nom > b").allInnerTexts(), Object.values(carnet).sort((a, b) => dernier(b).localeCompare(dernier(a))).map((o) => o.nom), "le plus récent d'abord");
     await bouton(p, "Je l'ai acheté");
     await bouton(p, "Enregistrer");
     await voir(p, "Écris un montant, par exemple 5 ou 2,50.");
@@ -58,6 +60,7 @@ describe("carnet", { concurrency: 3 }, () => {
     await voir(p, "Dans ton carnet : en stock");
     await p.waitForFunction(() => [...window.__temoin.magasin.values()][0].paye === 12);
     assert.deepEqual([(await rangee()).photo, await p.evaluate(() => window.__temoin.magasin.size)], [range.photo, 1]);
+    assert.ok(!(await p.evaluate(() => window.__temoin.modifie)).includes("photo"), "la photo n'est pas renvoyée pour rien");
     await aller(p, "carnet");
     assert.ok(await p.locator(".carnet img").evaluate((i) => i.decode().then(() => i.naturalWidth > 60)), "la photo se voit dans le carnet");
     await p.locator(".fiche-carnet").click();
@@ -155,6 +158,7 @@ describe("carnet", { concurrency: 3 }, () => {
     assert.deepEqual([paye, acheteLe, vendu, canal], [15, "2026-11-10", null, null]);
     // Vendu sans que le prix payé soit connu : on le demande, on ne l'invente pas.
     await p.evaluate(() => window.__temoin.ailleurs("a3", { paye: null }));
+    await voir(p, "prix payé inconnu");
     await p.locator(".carnet li", { hasText: "Game Boy" }).getByRole("button", { name: "Je l'ai vendu" }).click();
     await p.fill("#vendu", "50");
     await bouton(p, "Enregistrer");
@@ -162,19 +166,43 @@ describe("carnet", { concurrency: 3 }, () => {
     await p.fill("#paye", "0");
     await bouton(p, "Enregistrer");
     await voir(p, "+50 €");
+    // Une correction illisible ne passe pas, et une perte se voit comme telle.
+    await ouvrir("Game Boy");
+    await p.fill("#frais", "trois");
+    await p.fill("#paye", "");
+    await bouton(p, "Enregistrer");
+    await voir(p, "Écris ce que tu l'as payé, ou 0 s'il était donné.");
+    await p.fill("#paye", "60");
+    await bouton(p, "Enregistrer");
+    await voir(p, "Les frais ne sont pas lisibles. Exemple : 3,50.");
+    await p.fill("#frais", "3");
+    await bouton(p, "Enregistrer");
+    await p.locator(".gain.perte", { hasText: /^−13\s€$/ }).waitFor();
+    await ouvrir("Game Boy");
+    await p.fill("#venduLe", "");
+    await bouton(p, "Enregistrer");
+    await p.waitForFunction(() => window.__temoin.magasin.get("a3").venduLe === null); // une date effacée n'est pas une date vide
   });
 
-  parcours("seuil des impôts : 2 000 € tout rond ne le dépassent pas, un euro de plus si ; un dépôt-vente n'est pas une vente en ligne", { carnet: { b3: { nom: "Miroir", cat: "deco", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 10, vendu: 3000, canal: "Dépôt-vente" }, b1: { nom: "Commode", cat: "mobilier", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 100, vendu: 2000, canal: "Vinted" }, b2: { nom: "Lampe", cat: "deco", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 100, vendu: 2001, canal: "eBay" } } }, async (p) => {
+  const trente = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`e${i}`, { nom: `Vase ${i}`, cat: "deco", statut: "vendu", vuLe: "2026-01-01", venduLe: `${new Date().getFullYear()}-01-01`, paye: 1, vendu: 5, canal: "Etsy", photo: "https://exemple.test/espion.png" }]));
+  parcours("seuil des impôts : 2 000 € tout rond ne le dépassent pas, un euro de plus si, trente petites ventes aussi ; un dépôt-vente n'est pas une vente en ligne", { carnet: { ...trente, b3: { nom: "Miroir", cat: "deco", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 10, vendu: 3000, canal: "Dépôt-vente" }, b1: { nom: "Commode", cat: "mobilier", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 100, vendu: 2000, canal: "Vinted" }, b2: { nom: "Lampe", cat: "deco", statut: "vendu", vuLe: "2026-01-02", venduLe: `${new Date().getFullYear()}-01-02`, paye: 100, vendu: 2001, canal: "eBay" } } }, async (p) => {
     await aller(p, "carnet");
     const seuils = await p.locator(".seuil").allInnerTexts();
-    const [vinted, ebay] = [seuils.find((t) => t.includes("Vinted")), seuils.find((t) => t.includes("eBay"))];
-    assert.equal(seuils.length, 2);
+    const [vinted, ebay, etsy] = ["Vinted", "eBay", "Etsy"].map((site) => seuils.find((t) => t.includes(site)));
+    assert.equal(seuils.length, 3);
     assert.doesNotMatch(vinted, /Seuil atteint/);
     assert.match(ebay, /Seuil atteint/);
+    assert.match(etsy, /30 ventes, 150\s€\s+Seuil atteint/);
+    assert.equal(await p.locator(".carnet img").count(), 0, "une photo ne se charge jamais depuis un autre site");
   });
 
   parcours("écriture refusée : on le dit, rien ne se perd", { carnet, refuserEcriture: "quota_exceeded" }, async (p) => {
     await aller(p, "carnet");
+    await p.locator(".fiche-carnet").first().click();
+    await bouton(p, "Enregistrer"); // rien n'a changé : rien à envoyer, donc rien à dire
+    await p.locator("dialog").waitFor({ state: "detached" });
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator("#message").textContent(), "");
     await bouton(p, "Je l'ai acheté");
     await p.fill("#paye", "20");
     await bouton(p, "Enregistrer");
@@ -235,12 +263,24 @@ describe("carnet", { concurrency: 3 }, () => {
   });
 
   parcours("mes règles gardées s'affichent, et un changement fait avant leur arrivée n'est pas perdu", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: false }, reglagesMuets: true }, async (p) => {
-    assert.equal(await p.inputValue("#benefice"), "5");
+    assert.deepEqual([await p.inputValue("#benefice"), await p.inputValue("#coef"), await p.isChecked("#auto")], ["5", "2", true]);
     await p.selectOption("#coef", "4");
     await pannes(p, { reglagesMuets: false });
     await p.waitForFunction(() => document.getElementById("benefice").value === "12");
     assert.deepEqual([await p.inputValue("#coef"), await p.isChecked("#auto")], ["4", false]);
     await p.waitForFunction(() => window.__temoin.reglages);
     assert.deepEqual(await p.evaluate(() => window.__temoin.reglages), { coef: 4, beneficeMin: 12, rechercheAuto: false });
+  }, { ancre: "#reperes" });
+
+  parcours("mes règles gardées arrivent pendant qu'on écrit : la saisie reste ; un montant illisible reprend l'ancien", { reglages: { coef: 3, beneficeMin: 12, rechercheAuto: true }, reglagesMuets: true }, async (p) => {
+    await p.fill("#benefice", "8");
+    await pannes(p, { reglagesMuets: false });
+    await p.waitForFunction(() => document.getElementById("coef").value === "3");
+    assert.equal(await p.inputValue("#benefice"), "8");
+    await p.press("#benefice", "Tab");
+    await p.waitForFunction(() => window.__temoin.reglages?.beneficeMin === 8);
+    await p.fill("#benefice", "beaucoup");
+    await p.press("#benefice", "Tab");
+    assert.equal(await p.inputValue("#benefice"), "8");
   }, { ancre: "#reperes" });
 });

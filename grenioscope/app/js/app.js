@@ -211,7 +211,7 @@ export function creerApp(memo, annoncer) {
       if (!lue) return;
       const { description, prix } = app.brouillon;
       app.brouillon = { description: "", prix: "" };
-      await lancer(creer({ ...lue, mode, description, prixDemande: mode === "table" ? undefined : lireMontant(prix) }));
+      await lancer(creer({ ...lue, mode, description, prixDemande: lireMontant(prix) }));
     },
 
     analyserTexte(description, prixDemande) {
