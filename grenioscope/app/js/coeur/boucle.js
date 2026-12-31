@@ -10,8 +10,12 @@ const REMEDES = [["preuves", "elargir"], ["ventes", "ventes"], ["accord", "preci
 
 const identite = (c) => `${cleUrl(c.url) ?? c.titre.toLowerCase()}|${c.prix}`;
 
-/** Un objet reconnu qui se revend quelques euros ne mérite pas une recherche automatique. */
+/** Un deuxième avis a cherché à contredire les prix et en a trouvé d'autres semblables. */
+export const estConfirme = (tours) => tours.some((t) => t.strategie === "contredire" && t.nouveaux >= 2);
+
+/** Chercher coûte du temps : inutile pour un objet à quelques euros, ou trop mal reconnu pour savoir quoi chercher. */
 export function vautLaRecherche(objet, prix) {
+  if (objet.confiance < 40) return false;
   if (!prix || prix.haut >= 12) return true;
   return objet.confiance < (objet.ancien ? 85 : 70);
 }
@@ -31,8 +35,7 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
 
   function evaluer() {
     const prix = calculerPrix({ comparables, etat: objet.etat, ancien: objet.ancien, reference, estimation: objet.estimation, rabaisAnnonce });
-    const confirme = tours.some((t) => t.strategie === "contredire" && t.nouveaux >= 2);
-    const controles = controler({ identification: objet.confiance, prix, confirme });
+    const controles = controler({ identification: objet.confiance, prix, confirme: estConfirme(tours) });
     return { prix, controles, confiance: calculerConfiance({ identification: objet.confiance, prix, controles, reference }) };
   }
   const rendre = (arret, erreur = null) => ({ ...bilan, ...infos, comparables, tours, arret, erreur });
@@ -61,7 +64,7 @@ export async function analyserMarche({ objet, reference, demander, signal, surEv
     for (const cle of Object.keys(infos)) if (releve[cle]) infos = { ...infos, [cle]: releve[cle] };
     tours.push({ tour, strategie, nouveaux: nouveaux.length, illisible });
     bilan = evaluer();
-    surEvenement({ type: "bilan", tour, strategie, nouveaux: nouveaux.length, illisible, ...bilan, ...infos });
+    surEvenement({ type: "bilan", tour, strategie, nouveaux: nouveaux.length, illisible, comparables, ...bilan, ...infos });
 
     // La reconnaissance de l'objet ne se corrige pas par une recherche : elle demande une autre photo.
     const rates = new Set(bilan.controles.filter((c) => c.ok === false && c.id !== "identification").map((c) => c.id));

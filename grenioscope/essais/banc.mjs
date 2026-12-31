@@ -1,0 +1,97 @@
+// Banc d'essai de l'interface : sert l'appli, installe un faux Claude et ouvre des pages comme un téléphone ou un ordinateur.
+// Playwright n'est pas une dépendance de l'appli : « npm install --no-save playwright » avant de lancer les parcours.
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const APP = join(import.meta.dirname, "../app");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+
+export const ouvrirNavigateur = () => chromium.launch();
+
+export function servir() {
+  return new Promise((ok) => {
+    const s = createServer(async (req, res) => {
+      const chemin = new URL(req.url, "http://x").pathname;
+      try {
+        const f = join(APP, chemin === "/" ? "index.html" : chemin);
+        res.writeHead(200, { "content-type": TYPES[extname(f)] ?? "application/octet-stream" }).end(await readFile(f));
+      } catch {
+        res.writeHead(404).end("introuvable");
+      }
+    }).listen(0, "127.0.0.1", () => ok({ url: `http://127.0.0.1:${s.address().port}/`, fermer: () => s.close() }));
+  });
+}
+
+/** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste. */
+function installer(c) {
+  const magasin = new Map(Object.entries(c.carnet));
+  const ecouteurs = new Set();
+  const attendre = (ms, signal) => new Promise((ok, ko) => {
+    const t = setTimeout(ok, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(t); ko({ code: "cancelled", message: "" }); });
+  });
+  const suite = [...c.reponses];
+  const temoin = { appels: [], magasin, fichiers: [], telecharge: null, reglages: null };
+  window.__temoin = temoin;
+
+  const sample = async (consigne, o = {}) => {
+    temoin.appels.push({ consigne, images: o.images?.length ?? 0, octets: o.images?.map((b) => b.size), web: Boolean(o.webSearch), cache: o.cache });
+    const r = suite.shift() ?? { text: "{}" };
+    await attendre(r.delai ?? 30, o.signal);
+    if (r.code) throw r;
+    if (o.onText) for (let i = 1; i <= 4; i++) { o.onText({ text: r.text.slice(0, (r.text.length * i) / 4), delta: "" }); await attendre(r.delai ? r.delai / 4 : 5, o.signal); }
+    return { text: r.text, truncated: false, ...(o.webSearch ? { sources: r.sources ?? [] } : {}) };
+  };
+  sample.limits = async () => ({
+    maxPromptBytes: 262144,
+    ...(c.photos ? { images: { maxCount: 20, maxInputBytes: 2e7, mediaTypes: ["image/jpeg"] } } : {}),
+    ...(c.web ? { webSearch: { maxSearches: 10 } } : {}),
+  });
+
+  const annoncer = () => { for (const f of ecouteurs) f({ docs: [...magasin].map(([id, d]) => ({ id, exists: true, data: () => Object.freeze({ ...d }) })), metadata: { fromCache: false, hasPendingWrites: false } }); };
+  const ecrire = async (f) => { await attendre(5); if (c.refuserEcriture) throw { code: c.refuserEcriture }; f(); annoncer(); };
+  const db = {
+    collection: () => ({
+      onSnapshot(f) { ecouteurs.add(f); setTimeout(annoncer, 20); return () => ecouteurs.delete(f); },
+      doc: (id) => ({ set: (d) => ecrire(() => magasin.set(id, structuredClone(d))), delete: () => ecrire(() => magasin.delete(id)) }),
+    }),
+    doc: () => ({ get: async () => ({ exists: Boolean(c.reglages), data: () => c.reglages }), set: async (r) => { temoin.reglages = r; } }),
+  };
+  const capacites = {
+    sample: c.claude ? sample : null,
+    db: c.compte ? db : null,
+    user: c.compte ? { id: async () => "moi" } : null,
+    assets: c.compte ? { upload: async (b) => { temoin.fichiers.push(b.size); return { id: `f${temoin.fichiers.length}`, url: "" }; }, delete: async () => ({ deleted: true }) } : null,
+    downloads: { save: async (f) => { temoin.telecharge = f; return { status: "saved" }; } },
+  };
+  window.claude = { use: async (nom) => capacites[nom] ?? null };
+}
+
+/** Ouvre l'appli. Les erreurs de la page sont gardées dans page.erreurs. */
+export async function ouvrir(navigateur, url, claude = {}, { largeur = 390, hauteur = 780, sombre = false, theme, ancre = "", bloquer } = {}) {
+  const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, colorScheme: sombre ? "dark" : "light", hasTouch: largeur < 900, locale: "fr-FR", permissions: ["clipboard-read", "clipboard-write"] });
+  const page = await contexte.newPage();
+  page.erreurs = [];
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.erreurs.push(m.text()); });
+  page.on("pageerror", (e) => page.erreurs.push(`exception : ${e.stack ?? e}`));
+  if (claude) await page.addInitScript(installer, { reponses: [], claude: true, photos: true, web: true, compte: true, carnet: {}, ...claude });
+  if (theme) await page.addInitScript((t) => { document.documentElement.dataset.theme = t; }, theme);
+  if (bloquer) await page.route(bloquer, (r) => r.abort());
+  await page.goto(url + ancre);
+  return page;
+}
+
+// Réponses de Claude, au format demandé par les consignes de l'appli.
+export const objet = (o = {}) => ({
+  nom: "Cocotte Le Creuset ronde 24 cm", categorie: "cuisine", marque: "Le Creuset", modele: "ronde 24", epoque: "années 1990", matiere: "fonte émaillée", ancien: true,
+  etat: "bon", defauts: ["petit éclat sur le couvercle"], confiance: 88, indices: ["« 24 » moulé dans la poignée"], a_verifier: ["Regarde l'émail du fond"],
+  recherche: ["cocotte le creuset 24"], estimation: { bas: 40, juste: 62, haut: 105 }, envoi: "lourd", fiche: "cocotte-le-creuset", photo_utile: null, code: "", alerte: null, cadre: [200, 150, 900, 760], ...o,
+});
+export const reconnu = (...objets) => ({ text: JSON.stringify({ objets }) });
+export const marche = (prix, infos = {}) => {
+  const comparables = prix.map(([montant, statut, titre = "Cocotte Le Creuset 24 cm", site = "ebay.fr"], i) => ({ titre, prix: montant, statut, etat: "bon", ressemblance: 1, site, url: `https://www.${site}/itm/${i}-${montant}`, date: "nov. 2026" }));
+  return { text: JSON.stringify({ comparables, demande: "forte", delai_jours: 12, precision: "", remarque: "", ...infos }), sources: comparables.map((c) => ({ url: c.url, title: c.titre })) };
+};

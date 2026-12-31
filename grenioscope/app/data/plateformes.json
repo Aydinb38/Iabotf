@@ -1,0 +1,525 @@
+{
+  "verifie_le": "2026-12-31",
+  "plateformes": [
+    {
+      "id": "vinted",
+      "nom": "Vinted",
+      "frais_pct": 0,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "vetements",
+        "enfant",
+        "jouets",
+        "livres",
+        "jeux-video",
+        "linge"
+      ],
+      "eviter": [
+        "mobilier",
+        "art"
+      ],
+      "conseil": "Tu gardes tout le prix : l'acheteur paie le port et les Frais Vinted (environ 5 % + 0,70 €). Parfait pour ce qui tient dans un colis.",
+      "sources": [
+        "https://www.vinted.fr/help/1653",
+        "https://www.vinted.fr/pricelist",
+        "https://www.vinted.fr/our-platform"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "leboncoin",
+      "nom": "Leboncoin",
+      "frais_pct": 0,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": true,
+      "ideal": [
+        "mobilier",
+        "outils",
+        "deco",
+        "hifi-photo",
+        "tech",
+        "sport",
+        "enfant",
+        "divers"
+      ],
+      "eviter": [
+        "cartes-figurines"
+      ],
+      "conseil": "Fait pour le lourd et le fragile, à remettre en main propre. Le paiement sécurisé est gratuit pour toi : l'acheteur règle les frais.",
+      "sources": [
+        "https://assistance.leboncoin.info/hc/fr/articles/8864035377938-Vendeur-particulier-combien-co%C3%BBte-la-Transaction-s%C3%A9curis%C3%A9e",
+        "https://assistance.leboncoin.info/hc/fr/articles/360000165649-Combien-co%C3%BBte-le-d%C3%A9p%C3%B4t-d-une-annonce",
+        "https://assistance.leboncoin.info/hc/fr/articles/6677544788370-A-quoi-correspond-la-commission-leboncoin"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "ebay",
+      "nom": "eBay",
+      "frais_pct": 0,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "selon annonce",
+      "remise_main_propre": true,
+      "ideal": [
+        "collection",
+        "cartes-figurines",
+        "hifi-photo",
+        "jeux-video",
+        "musique",
+        "jouets",
+        "bijoux-montres",
+        "art"
+      ],
+      "eviter": [
+        "mobilier"
+      ],
+      "conseil": "Gratuit pour les particuliers de l'EEE depuis le 1er septembre 2026 (150 annonces par mois). Des frais restent si tu livres hors zone euro.",
+      "sources": [
+        "https://www.ebay.fr/help/selling/fees-credits-invoices/frais-de-vente?id=4822",
+        "https://www.justgeek.fr/ebay-supprime-frais-vente-particuliers-157677/"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "catawiki",
+      "nom": "Catawiki",
+      "frais_pct": 15,
+      "frais_fixe": 1.2,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "art",
+        "collection",
+        "bijoux-montres"
+      ],
+      "eviter": [
+        "vetements",
+        "enfant",
+        "tech",
+        "outils"
+      ],
+      "conseil": "Enchères triées par des experts. 12,5 % + 1 à 10 € selon le prix, plus la TVA : ici 15 % + 1,20 €, le tarif d'un objet de 2 à 149 €.",
+      "sources": [
+        "https://www.catawiki.com/en/help/seller-success-fee-vat/how-does-the-seller-success-fee-work-and-how-is-it-calculated",
+        "https://www.catawiki.com/en/help/seller-success-fee-vat/what-is-the-seller-success-fee",
+        "https://www.briefmarkenmesse-essen.de/magazin/catawiki-verkaufen/"
+      ],
+      "certitude": "recoupé"
+    },
+    {
+      "id": "selency",
+      "nom": "Selency",
+      "frais_pct": 25,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": true,
+      "ideal": [
+        "mobilier",
+        "deco",
+        "art"
+      ],
+      "eviter": [
+        "vetements",
+        "tech",
+        "jeux-video",
+        "cartes-figurines",
+        "enfant",
+        "sport",
+        "outils"
+      ],
+      "conseil": "Meubles et déco de caractère. Taux affiché au dépôt de l'annonce, non publié : 25 % est celui des conditions de 2021, vérifie-le.",
+      "sources": [
+        "https://help.selency.com/fr/articles/6061506",
+        "https://share.selency.com/CGV/cgv.pdf",
+        "https://share.selency.com/CGV/cgv-2021-03.pdf"
+      ],
+      "certitude": "incertain"
+    },
+    {
+      "id": "etsy",
+      "nom": "Etsy",
+      "frais_pct": 13.97,
+      "frais_fixe": 0.58,
+      "frais_min": 0,
+      "envoi_paye_par": "selon annonce",
+      "remise_main_propre": false,
+      "ideal": [
+        "deco",
+        "vaisselle",
+        "linge",
+        "bijoux-montres"
+      ],
+      "eviter": [
+        "tech",
+        "jeux-video",
+        "outils",
+        "sport",
+        "enfant"
+      ],
+      "conseil": "Réservé au vintage de 20 ans et plus. Total TVA comprise, calculé aussi sur le port ; l'ouverture de la boutique est payante.",
+      "sources": [
+        "https://help.etsy.com/hc/fr/articles/360035902374",
+        "https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy",
+        "https://help.etsy.com/hc/en-us/articles/1500011073202-What-is-a-Regulatory-Operating-Fee",
+        "https://help.etsy.com/hc/en-us/articles/360040584433-How-VAT-Is-Collected-on-Seller-Fees"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "discogs",
+      "nom": "Discogs",
+      "frais_pct": 10.8,
+      "frais_fixe": 0,
+      "frais_min": 0.1,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "musique"
+      ],
+      "eviter": [
+        "vaisselle",
+        "cuisine",
+        "deco",
+        "mobilier",
+        "jouets",
+        "enfant",
+        "jeux-video",
+        "cartes-figurines",
+        "livres",
+        "hifi-photo",
+        "tech",
+        "vetements",
+        "bijoux-montres",
+        "linge",
+        "outils",
+        "sport",
+        "collection",
+        "art",
+        "divers"
+      ],
+      "conseil": "Pour les disques, CD et cassettes. 9 % + TVA sur le prix et le port, plus les frais PayPal que tu paies de ton côté.",
+      "sources": [
+        "https://support.discogs.com/hc/articles/4409783155981",
+        "https://www.lilachbullock.com/how-much-discogs-sellers-get-paid-after-fees/"
+      ],
+      "certitude": "recoupé"
+    },
+    {
+      "id": "cardmarket",
+      "nom": "Cardmarket",
+      "frais_pct": 5,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "cartes-figurines"
+      ],
+      "eviter": [
+        "vaisselle",
+        "cuisine",
+        "deco",
+        "mobilier",
+        "jouets",
+        "enfant",
+        "jeux-video",
+        "livres",
+        "musique",
+        "hifi-photo",
+        "tech",
+        "vetements",
+        "bijoux-montres",
+        "linge",
+        "outils",
+        "sport",
+        "collection",
+        "art",
+        "divers"
+      ],
+      "conseil": "Pour les cartes à collectionner à l'unité. 5 % du prix de la carte, 100 € au plus ; l'acheteur paie le port.",
+      "sources": [
+        "https://www.cardmarket.com/en/Policies/Fees",
+        "https://help.cardmarket.com/en/TrusteeService"
+      ],
+      "certitude": "recoupé"
+    },
+    {
+      "id": "delcampe",
+      "nom": "Delcampe",
+      "frais_pct": 1.6,
+      "frais_fixe": 0.15,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "collection",
+        "livres"
+      ],
+      "eviter": [
+        "mobilier",
+        "vetements",
+        "tech",
+        "outils",
+        "cuisine",
+        "enfant",
+        "sport"
+      ],
+      "conseil": "Cartes postales, timbres, monnaies, vieux papiers. Pas de commission : seulement les frais de paiement ; boutique gratuite jusqu'à 1 000 objets.",
+      "sources": [
+        "https://www.delcampe.net/fr/tarifs.html",
+        "https://www.delcampe.net/fr/proximas-tarifas.html",
+        "https://blog.delcampe.net/?p=24131"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "rakuten",
+      "nom": "Rakuten (fermé)",
+      "frais_pct": 0,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [],
+      "eviter": [
+        "vaisselle",
+        "cuisine",
+        "deco",
+        "mobilier",
+        "jouets",
+        "enfant",
+        "jeux-video",
+        "cartes-figurines",
+        "livres",
+        "musique",
+        "hifi-photo",
+        "tech",
+        "vetements",
+        "bijoux-montres",
+        "linge",
+        "outils",
+        "sport",
+        "collection",
+        "art",
+        "divers"
+      ],
+      "conseil": "Fermée : la place de marché a cessé son activité le 30 septembre 2026. Tu ne peux plus rien y vendre.",
+      "sources": [
+        "https://fr.shopping.rakuten.com/",
+        "https://next.ink/259045/rakuten-france-ferme-ses-portes-ce-soir-a-minuit/"
+      ],
+      "certitude": "officiel"
+    },
+    {
+      "id": "momox",
+      "nom": "momox",
+      "frais_pct": 75,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": false,
+      "ideal": [
+        "livres"
+      ],
+      "eviter": [
+        "vaisselle",
+        "cuisine",
+        "deco",
+        "mobilier",
+        "jouets",
+        "enfant",
+        "cartes-figurines",
+        "hifi-photo",
+        "tech",
+        "vetements",
+        "bijoux-montres",
+        "linge",
+        "outils",
+        "sport",
+        "collection",
+        "art",
+        "divers"
+      ],
+      "conseil": "Rachat immédiat, port offert, sans commission, mais à un prix fixé par momox : souvent moins d'un tiers d'une vente directe.",
+      "sources": [
+        "https://margeoapp.com/blog/momox-avis-vendeur",
+        "https://rotek.fr/?p=38372",
+        "https://friptadium.com/blogs/actualites/momox-fashion-avis"
+      ],
+      "certitude": "incertain"
+    },
+    {
+      "id": "depot-vente",
+      "nom": "Dépôt-vente",
+      "frais_pct": 40,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": true,
+      "ideal": [
+        "mobilier",
+        "vetements",
+        "deco"
+      ],
+      "eviter": [
+        "livres",
+        "cartes-figurines",
+        "jeux-video",
+        "musique"
+      ],
+      "conseil": "Tu touches en général 50 à 70 % du prix de vente, une fois l'objet vendu. Le taux se négocie : fais-le écrire au contrat.",
+      "sources": [
+        "https://www.l-expert-comptable.com/a/7466-comment-ouvrir-un-depot-vente-en.html",
+        "https://www.legalstart.fr/fiches-pratiques/relations-commerciales/contrat-depot-vente/",
+        "https://friptadium.com/blogs/actualites/commission-depot-vente-vinted-taux"
+      ],
+      "certitude": "recoupé"
+    },
+    {
+      "id": "encheres",
+      "nom": "Commissaire-priseur",
+      "frais_pct": 20,
+      "frais_fixe": 0,
+      "frais_min": 0,
+      "envoi_paye_par": "acheteur",
+      "remise_main_propre": true,
+      "ideal": [
+        "art",
+        "bijoux-montres",
+        "collection",
+        "mobilier"
+      ],
+      "eviter": [
+        "vetements",
+        "enfant",
+        "jeux-video",
+        "tech",
+        "outils"
+      ],
+      "conseil": "Frais libres, fixés dans le mandat de vente : demande le total, frais d'expert compris. Paiement sous deux mois au plus.",
+      "sources": [
+        "https://conseilmaisonsdevente.fr/fr/vendre-aux-encheres",
+        "https://kohenavocats.fr/2026/12/08/frais-vente-aux-encheres-pour-le-vendeur-paiement-deux-mois-objet-sous-estime-recours/"
+      ],
+      "certitude": "incertain"
+    }
+  ],
+  "loi": [
+    {
+      "id": "achat-revente",
+      "titre": "Acheter pour revendre",
+      "texte": "Revendre tes propres affaires n'est pas imposable, mais acheter pour revendre de façon régulière est une activité commerciale : tes gains sont imposables et tu dois créer une entreprise (une micro-entreprise suffit souvent). Il faut aussi te déclarer en préfecture et tenir un registre des objets achetés.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "certitude": "officiel"
+    },
+    {
+      "id": "seuil-declaration",
+      "titre": "Quand le site prévient le fisc",
+      "texte": "Un site transmet tes ventes de l'année au fisc dès que tu atteins 30 ventes ou que tu dépasses 2 000 € : un seul des deux suffit. Ce n'est pas un impôt : tes propres affaires d'occasion restent non imposables, seul l'achat pour revendre l'est.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "certitude": "officiel"
+    },
+    {
+      "id": "vide-grenier-vendeur",
+      "titre": "Tenir un stand de vide-grenier",
+      "texte": "Un particulier peut vendre à 2 vide-greniers par an au plus, et seulement des objets personnels et usagés. Ce que tu achètes pour le revendre n'y a donc pas sa place.",
+      "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22397",
+      "certitude": "officiel"
+    },
+    {
+      "id": "plus-value",
+      "titre": "Objet vendu plus de 5 000 €",
+      "texte": "Au-delà de 5 000 € par objet, ton gain est taxé à 36,2 % (19 % d'impôt et 17,2 % de prélèvements sociaux), et plus du tout après 22 ans de possession. Les meubles, l'électroménager et les voitures ne sont pas concernés.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "certitude": "recoupé"
+    },
+    {
+      "id": "or-bijoux",
+      "titre": "Or, bijoux et objets d'art",
+      "texte": "L'or et les métaux précieux (pièces, lingots, or à fondre) sont taxés à 11,5 % du prix de vente dès le premier euro. Les bijoux, objets d'art, de collection et antiquités le sont à 6,5 %, mais seulement au-dessus de 5 000 €.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "certitude": "recoupé"
+    },
+    {
+      "id": "contrefacon",
+      "titre": "Contrefaçons",
+      "texte": "Vendre une copie de marque est un délit, même d'occasion et même sans le savoir au départ : la douane peut saisir l'objet. Tu risques jusqu'à 3 ans de prison et une amende d'une à deux fois la valeur de l'objet authentique.",
+      "source": "https://www.douane.gouv.fr/fiche/infractions-douanieres-en-matiere-de-contrefacon",
+      "certitude": "officiel"
+    },
+    {
+      "id": "armes",
+      "titre": "Armes anciennes",
+      "texte": "Une arme d'un modèle d'avant 1900 est en général en vente libre pour un adulte (catégorie D), sauf quelques modèles jugés dangereux. Une arme plus récente doit passer par un armurier.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2248",
+      "certitude": "officiel"
+    },
+    {
+      "id": "ivoire-especes",
+      "titre": "Ivoire et animaux protégés",
+      "texte": "Vendre de l'ivoire ou un animal protégé (écaille, fourrure, oiseau empaillé) est interdit sans certificat, même pour un objet ancien. Tu risques jusqu'à 3 ans de prison et 150 000 € d'amende.",
+      "source": "https://ofb.gouv.fr/hauts-de-france/bilan-des-objets-issus-especes-protegees-saisis-lors-de-la-braderie-de-lille",
+      "certitude": "officiel"
+    },
+    {
+      "id": "objets-nazis",
+      "titre": "Objets nazis",
+      "texte": "Montrer en public un insigne ou un uniforme nazi est puni d'une amende jusqu'à 1 500 €, donc évite de l'exposer sur un stand. La vente elle-même n'est pas interdite par un texte précis à notre connaissance, mais une loi est en discussion et les sites la refusent (point à confirmer).",
+      "source": "https://www.senat.fr/leg/ppl14-082.html",
+      "certitude": "incertain"
+    },
+    {
+      "id": "alcool",
+      "titre": "Alcool",
+      "texte": "Vendre de l'alcool, même à emporter, demande une licence, et il est à proscrire en vide-grenier. Pour la vente occasionnelle d'une bouteille par un particulier, nous n'avons pas trouvé de règle officielle claire : passe par une vente aux enchères ou un professionnel.",
+      "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22379",
+      "certitude": "incertain"
+    },
+    {
+      "id": "produits-interdits",
+      "titre": "Médicaments, tabac, cosmétiques",
+      "texte": "Ne vends jamais de médicaments ni de tabac : leur vente est réservée aux pharmacies et aux buralistes. Les cosmétiques ouverts et les aliments sont aussi à laisser : les sites les refusent.",
+      "source": "https://www.inc-conso.fr/content/les-vide-greniers",
+      "certitude": "recoupé"
+    },
+    {
+      "id": "puericulture",
+      "titre": "Sièges auto et lits de bébé",
+      "texte": "Un siège auto doit porter la norme R44/03, R44/04 ou R129 pour être encore utilisé, et rien ne prouve qu'il n'a pas subi de choc. Nous n'avons pas trouvé de loi qui interdise de le revendre, mais eBay refuse les sièges auto et les berceaux d'occasion.",
+      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F628",
+      "certitude": "incertain"
+    },
+    {
+      "id": "casque",
+      "titre": "Casques d'occasion",
+      "texte": "Un casque qui a pris un choc ne protège plus, et cela ne se voit pas toujours. Nous n'avons pas trouvé de loi qui interdise de le revendre, mais eBay refuse les casques de vélo d'occasion et Vinted n'accepte que le neuf étiqueté.",
+      "source": "https://www.ebay.fr/help/policies/prohibited-restricted-items/recalled-items-policy?id=4300",
+      "certitude": "incertain"
+    }
+  ],
+  "methode": {
+    "rabais_annonce": {
+      "valeur": 0.8,
+      "explication": "rapport typique entre prix obtenu et prix demandé dans une annonce entre particuliers : 0,83 en moyenne sur des millions d'annonces eBay ouvertes aux offres, 0,73 quand l'acheteur a négocié (étude américaine, 2012-2013) ; un guide français de 2026 parle de 10 à 20 % sous le prix demandé",
+      "sources": [
+        "https://faculty.haas.berkeley.edu/stadelis/sequentialbargaining.pdf",
+        "https://friptadium.com/blogs/actualites/estimer-prix-revente-vetement-seconde-main"
+      ]
+    },
+    "frais_emballage": {
+      "lettre": 0.3,
+      "petit": 0.8,
+      "colis": 1.5,
+      "lourd": 3,
+      "surplace": 0
+    }
+  }
+}

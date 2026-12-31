@@ -1,0 +1,47 @@
+// La cote de référence : utilisable sans Claude, et sans réseau une fois la page ouverte.
+import { CATEGORIES } from "../coeur/categories.js";
+import { chercher } from "../coeur/cote.js";
+import { euros, h, icone } from "../dom.js";
+import { etiquette, zone } from "./composants.js";
+
+const PAGE = 40;
+const filtre = { texte: "", cat: "", tri: "nom", nombre: PAGE }; // gardé quand on revient d'une fiche
+
+const TRIS = {
+  nom: ["Par nom", (a, b) => a.nom.localeCompare(b.nom, "fr")],
+  prix: ["Les plus chers", (a, b) => b.revente[1] - a.revente[1]],
+  marge: ["Les meilleures marges", (a, b) => marge(b) - marge(a)],
+};
+const marge = (f) => f.revente[1] - (f.achat[0] + f.achat[1]) / 2;
+
+export function vueCotes(app) {
+  const recherche = h("input", { id: "recherche", type: "search", autocomplete: "off", placeholder: "Pyrex, Game Boy, commode…", value: filtre.texte, oninput: (e) => { filtre.texte = e.target.value; filtre.nombre = PAGE; liste.maj(); } });
+  const choisir = (cat) => { filtre.cat = filtre.cat === cat ? "" : cat; filtre.nombre = PAGE; familles.maj(); liste.maj(); };
+
+  const familles = zone(h("div", { class: "puces-choix", role: "group", "aria-label": "Familles d'objets" }), () => ({ cat: filtre.cat, presentes: [...new Set(app.index.fiches.map((f) => f.cat))] }), ({ cat, presentes }) =>
+    Object.entries(CATEGORIES).filter(([id]) => presentes.includes(id)).map(([id, nom]) => h("button", { type: "button", "aria-pressed": String(cat === id), onclick: () => choisir(id) }, nom)));
+
+  const liste = zone(h("div"), () => ({ ...filtre, donnees: app.donnees, total: app.index.fiches.length }), ({ texte, cat, tri, nombre, donnees }) => {
+    if (donnees === "chargement") return h("p", { class: "attente" }, "La cote arrive…");
+    if (donnees === "erreur") return h("div", { class: "carte" }, h("h2", null, "La cote n'a pas pu se charger"), h("p", null, "Vérifie ta connexion, puis recharge la page."));
+    const cherche = texte.trim();
+    const trouves = chercher(app.index, texte, { cat: cat || undefined });
+    if (!cherche) trouves.sort(TRIS[tri][1]);
+    if (!trouves.length) return h("div", { class: "carte" }, h("h2", null, `Rien pour « ${cherche} »`), h("p", null, "Essaie un mot plus général, ou photographie l'objet : l'analyse marche aussi pour ce qui n'est pas dans la cote."), h("a", { class: "bouton principal", href: "#analyser" }, icone("photo"), "Analyser une photo"));
+    return [
+      h("div", { class: "rangee entete-liste" }, h("p", null, `${trouves.length} ${trouves.length > 1 ? "objets" : "objet"}`),
+        !cherche && h("p", null, h("label", { for: "tri", class: "sr" }, "Trier"), h("select", { id: "tri", onchange: (e) => { filtre.tri = e.target.value; liste.maj(); } }, Object.entries(TRIS).map(([k, [nom]]) => h("option", { value: k, selected: k === tri }, nom))))),
+      h("ul", { class: "liste fiches" }, trouves.slice(0, nombre).map((f) => h("li", null, h("a", { href: `#fiche-${f.id}` },
+        h("span", { class: "nom" }, h("b", null, f.nom), h("small", null, `de ${euros(f.revente[0])} à ${euros(f.revente[2])}`), f.alerte && h("small", { class: "alerte-courte" }, icone("attention", 16), { interdit: "Vente interdite", regle: "Vente encadrée", securite: "Sécurité" }[f.alerte.niveau])),
+        etiquette(f.revente[1], "jaune"))))),
+      trouves.length > nombre && h("button", { type: "button", class: "bouton", onclick: () => { filtre.nombre += PAGE * 2; liste.maj(); } }, `Voir la suite (${trouves.length - nombre})`),
+    ];
+  });
+
+  return {
+    el: h("div", { class: "cotes" }, h("h1", null, "La cote"),
+      h("p", { class: "sous-titre" }, "Prix de revente entre particuliers en France, en bon état."),
+      h("p", { class: "champ-recherche" }, h("label", { for: "recherche", class: "sr" }, "Chercher un objet"), icone("chercher"), recherche), familles.el, liste.el),
+    maj() { familles.maj(); liste.maj(); },
+  };
+}

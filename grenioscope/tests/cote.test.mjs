@@ -26,6 +26,12 @@ test("chercher trouve sans accent, au pluriel, au début d'un mot et avec une fa
   assert.equal(ids(chercher(index, "cocotte creuset"))[0], "cocotte-le-creuset");
 });
 
+test("une faute de frappe n'est supposée que pour un mot inconnu de la cote", () => {
+  const deux = creerIndex([{ id: "pyrex", nom: "Plat Pyrex", cat: "cuisine", mots: ["pyrex"] }, { id: "castor", nom: "Album du Père Castor", cat: "livres", mots: ["pyre"] }]);
+  assert.deepEqual(ids(chercher(deux, "pyrex")), ["pyrex"]);
+  assert.deepEqual(ids(chercher(deux, "pyrax")), ["pyrex"]);
+});
+
 test("chercher filtre par famille et rend tout quand la recherche est vide", () => {
   assert.deepEqual(new Set(ids(chercher(index, "", { cat: "cuisine" }))), new Set(["cocotte-le-creuset", "cocotte-minute-seb"]));
   assert.equal(chercher(index, "").length, 6);

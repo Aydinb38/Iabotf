@@ -1,0 +1,55 @@
+// Repères : mes règles d'achat, les frais des sites, la loi en bref, et comment l'appli calcule.
+import { euros, h, liensSources, lireMontant, saisieEuros } from "../dom.js";
+import { zone } from "./composants.js";
+
+const SUPPORTS = {
+  compte: "Ton carnet et tes photos sont rangés dans ton espace privé Claude. Tu les retrouves sur tous tes appareils.",
+  appareil: "Ton carnet est gardé dans ce navigateur, sur cet appareil. Pense à l'exporter de temps en temps.",
+  memoire: "Ton carnet ne peut pas être gardé ici : il disparaîtra à la fermeture. Exporte-le avant de partir.",
+};
+
+const pourcent = (n) => `${n.toLocaleString("fr-FR")} %`;
+
+export function vueReperes(app) {
+  const { reglages } = app;
+  const benefice = h("input", { id: "benefice", inputmode: "decimal", autocomplete: "off", value: saisieEuros(reglages.beneficeMin), onchange: (e) => { const v = lireMontant(e.target.value); if (v === undefined) e.target.value = saisieEuros(app.reglages.beneficeMin); else app.regler({ beneficeMin: v }); } });
+  const coef = h("select", { id: "coef", onchange: (e) => app.regler({ coef: Number(e.target.value) }) }, [[1.5, "une fois et demie"], [2, "deux fois"], [3, "trois fois"], [4, "quatre fois"]].map(([v, t]) => h("option", { value: v, selected: v === reglages.coef }, t)));
+  const auto = h("input", { id: "auto", type: "checkbox", checked: reglages.rechercheAuto, onchange: (e) => app.regler({ rechercheAuto: e.target.checked }) });
+
+  const frais = zone(h("section", { class: "carte" }), () => (app.plateformes.length ? app.plateformes : null), (sites) => [
+    h("h2", null, "Ce que prennent les sites"),
+    h("p", { class: "note" }, `Pour un vendeur particulier. Vérifié le ${app.verifieLe.split("-").reverse().join("/")}.`),
+    h("ul", { class: "liste frais" }, sites.map((s) => {
+      const parts = [s.frais_pct && pourcent(s.frais_pct), s.frais_fixe && euros(s.frais_fixe), s.frais_min && `au moins ${euros(s.frais_min)}`].filter(Boolean);
+      return h("li", null, h("span", { class: "nom" }, h("b", null, s.nom), h("small", null, s.conseil), h("small", null, "Source : ", liensSources(s.sources), s.certitude === "incertain" ? " (à confirmer)" : "")), h("span", { class: "net" }, h("b", null, parts[0] ?? "Gratuit"), parts.length > 1 && h("small", null, `et ${parts.slice(1).join(", ")}`)));
+    })),
+  ]);
+
+  const loi = zone(h("section", { class: "carte" }), () => (app.loi.length ? app.loi : null), (regles) => [
+    h("h2", null, "La loi en bref"),
+    h("p", { class: "note" }, "Un résumé pour t'orienter, pas un conseil juridique."),
+    regles.map((r) => h("details", null, h("summary", null, r.titre), h("p", null, r.texte), h("p", { class: "note" }, "Source : ", liensSources([r.source]), r.certitude === "incertain" ? " (à confirmer)" : ""))),
+  ]);
+
+  const rangement = zone(h("p", { class: "note claire" }), () => app.stockage?.support ?? null, (support) => SUPPORTS[support]);
+
+  const el = h("div", { class: "reperes" }, h("h1", null, "Repères"),
+    h("div", { class: "deux-colonnes" },
+      h("div", { class: "gauche" },
+        h("section", { class: "carte" }, h("h2", null, "Mes règles d'achat"),
+          h("p", null, h("label", { for: "coef" }, "Je veux revendre au moins"), coef),
+          h("p", null, h("label", { for: "benefice" }, "Et gagner au minimum"), h("span", { class: "avec-euro" }, benefice, "€")),
+          h("p", { class: "coche" }, auto, h("label", { for: "auto" }, "Chercher les prix sur le web dès qu'un objet en vaut la peine")),
+          h("p", { class: "note" }, "Le prix d'achat maximum suit ces règles, frais et emballage déduits.")),
+        h("section", { class: "carte" }, h("h2", null, "Comment je trouve un prix"),
+          h("ol", { class: "etapes" },
+            h("li", null, h("b", null, "Je reconnais l'objet"), " et je donne tout de suite un premier prix, tiré de la cote si possible."),
+            h("li", null, h("b", null, "Je cherche des ventes réelles"), " et des annonces sur le web, avec leurs liens."),
+            h("li", null, h("b", null, "Je contrôle"), " : assez de prix ? de vraies ventes ? des prix qui se tiennent ? des pages retrouvées ?"),
+            h("li", null, h("b", null, "Si un contrôle rate, je recommence"), " avec une recherche qui vise ce point précis. Trois tours au plus, et tu peux arrêter quand tu veux.")),
+          h("p", { class: "note" }, "Ce sont des estimations. Pour un bijou, un tableau ou un objet rare, demande l'avis d'un commissaire-priseur : l'estimation est souvent gratuite.")),
+        rangement.el),
+      h("div", { class: "droite" }, frais.el, loi.el)));
+
+  return { el, maj() { frais.maj(); loi.maj(); rangement.maj(); } };
+}

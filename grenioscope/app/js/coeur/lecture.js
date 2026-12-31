@@ -47,9 +47,23 @@ function finObjet(s, debut) {
   return -1;
 }
 
+/** Objets déjà complets dans une réponse encore en train de s'écrire, pour les afficher au fur et à mesure. */
+export function objetsDuFlux(texte) {
+  const liste = /"objets"\s*:\s*\[/.exec(String(texte ?? ""));
+  if (!liste) return [];
+  const objets = [];
+  let i = texte.indexOf("{", liste.index + liste[0].length);
+  while (i !== -1) {
+    const fin = finObjet(texte, i);
+    if (fin < 0) break;
+    try { objets.push(JSON.parse(texte.slice(i, fin))); } catch { break; }
+    i = texte.indexOf("{", fin);
+  }
+  return objets;
+}
+
 export function lireTexte(v, max = 200) {
   if (typeof v !== "string" && typeof v !== "number") return "";
-  // eslint-disable-next-line no-control-regex
   const propre = String(v).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, " ").replace(/\s+/g, " ").trim();
   return propre.length > max ? `${propre.slice(0, max - 1).trimEnd()}…` : propre;
 }

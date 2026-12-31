@@ -9,7 +9,7 @@ export function normaliser(texte) {
 }
 
 const mots = (texte) => normaliser(texte).split(" ").filter((m) => m && !VIDES.has(m));
-const singulier = (m) => (m.length > 3 ? m.replace(/[sx]$/, "") : m);
+const singulier = (m) => (m.length > 3 ? m.replace(/s$|(?<=[aeo]u)x$/, "") : m); // jouets, bijoux, mais pas « pyrex »
 
 /** Distance d'édition, abandonnée dès qu'elle dépasse max. */
 function distance(a, b, max) {
@@ -27,9 +27,12 @@ function distance(a, b, max) {
 function proximite(cherche, mot) {
   if (cherche === mot) return 1;
   if (singulier(cherche) === singulier(mot)) return 0.95;
-  if (cherche.length >= 3 && mot.startsWith(cherche)) return 0.7;
+  return cherche.length >= 3 && mot.startsWith(cherche) ? 0.7 : 0;
+}
+
+function presque(cherche, mot) {
   const max = cherche.length >= 9 ? 2 : cherche.length >= 5 ? 1 : 0;
-  return max && distance(singulier(cherche), singulier(mot), max) <= max ? 0.5 : 0;
+  return max && distance(cherche, mot, max) <= max ? 0.5 : 0;
 }
 
 export function creerIndex(fiches) {
@@ -48,7 +51,8 @@ export function creerIndex(fiches) {
 }
 
 export function chercher(index, requete, { cat, max = Infinity } = {}) {
-  const demandes = mots(requete);
+  // On ne suppose une faute de frappe que si le mot n'existe nulle part : « pyrex » ne doit pas donner « père ».
+  const demandes = mots(requete).map((d) => ({ d, comparer: [...index.presence.keys()].some((m) => proximite(d, m)) ? proximite : presque }));
   const candidats = cat ? index.entrees.filter((e) => e.fiche.cat === cat) : index.entrees;
   if (!demandes.length) return normaliser(requete) ? [] : candidats.map((e) => e.fiche).slice(0, max);
 
@@ -57,10 +61,10 @@ export function chercher(index, requete, { cat, max = Infinity } = {}) {
   for (const { fiche, poids } of candidats) {
     let note = 0;
     let trouves = 0;
-    for (const d of demandes) {
+    for (const { d, comparer } of demandes) {
       let meilleur = 0;
       for (const [m, p] of poids) {
-        const proche = proximite(d, m);
+        const proche = comparer(d, m);
         // Un mot rare (« jieldé ») en dit plus qu'un mot courant (« lampe »).
         if (proche) meilleur = Math.max(meilleur, proche * p * Math.log(1 + total / index.presence.get(m)));
       }
@@ -76,6 +80,7 @@ export function chercher(index, requete, { cat, max = Infinity } = {}) {
 
 /** Cote condensée glissée dans la consigne de reconnaissance : une ligne par famille. */
 export function resumePourConsigne(fiches) {
-  const familles = Map.groupBy(fiches, (f) => f.cat);
+  const familles = new Map();
+  for (const f of fiches) familles.set(f.cat, [...(familles.get(f.cat) ?? []), f]);
   return [...familles].map(([cat, liste]) => `${cat} : ${liste.map((f) => `${f.id} ${f.revente.join("/")}`).join(" ; ")}`).join("\n");
 }
