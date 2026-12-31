@@ -161,6 +161,27 @@ describe("réseau faible", { concurrency: 3 }, () => {
     await p.getByText("ce que tu vois peut dater").waitFor({ state: "detached" });
   }, { horloge: true });
 
+  parcours("une copie vide n'est pas un carnet vide ; une copie qui arrive après coup prévient qu'elle peut dater", { muet: true, carnet }, async (p) => {
+    await aller(p, "carnet");
+    await p.waitForFunction(() => window.__temoin.copie);
+    await p.evaluate(() => window.__temoin.copie({}));
+    await voir(p, "J'ouvre ton carnet…");
+    assert.equal(await p.getByText("Ton carnet est vide").count(), 0);
+    await pannes(p, { muet: false });
+    await p.evaluate(() => window.__temoin.ailleurs("a1", { juste: 63 })); // la vraie liste arrive
+    await voir(p, "Lampe d'atelier Jieldé");
+    assert.equal(await p.getByText("ce que tu vois peut dater").count(), 0);
+    await p.evaluate((c) => window.__temoin.copie(c), carnet);
+    await voir(p, "Connexion difficile : ce que tu vois peut dater un peu.");
+  });
+
+  parcours("page rechargée avant l'envoi : ce qu'on avait écrit sur l'objet est toujours là", {}, async (p) => {
+    await p.fill("#description", "lampe grise");
+    await p.fill("#prix-vu", "12");
+    await p.reload();
+    assert.deepEqual([await p.inputValue("#description"), await p.inputValue("#prix-vu")], ["lampe grise", "12"]);
+  });
+
   parcours("compte injoignable : on le dit, et ce qu'on note reste dans ce navigateur", { compte: false, web: false, reponses: [reconnu(objet())] }, async (p) => {
     await aller(p, "carnet");
     await voir(p, "Le carnet de ton compte est injoignable.");

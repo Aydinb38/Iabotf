@@ -39,6 +39,7 @@ describe("quand ça se passe mal", { concurrency: 3 }, () => {
   parcours("arrêter pendant la reconnaissance, puis reprendre", { reponses: [{ ...reconnu(objet()), delai: 20000 }, reconnu(objet()), ventes] }, async (p) => {
     await p.setInputFiles("#photo-objet", image);
     await voir(p, "Je regarde la photo…");
+    await p.locator(".attente-photo .note", { hasText: /minute\.\s\d+\ss$/ }).waitFor(); // le temps passé s'affiche
     await bouton(p, "Arrêter");
     await voir(p, "Analyse arrêtée");
     await bouton(p, "Réessayer");

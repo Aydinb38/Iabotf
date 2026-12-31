@@ -111,16 +111,45 @@ describe("analyser", { concurrency: 3 }, () => {
     assert.equal(await p.locator(".reperage").count(), 4);
     assert.equal(await texte(p, ".reperes-table li:last-child .prix"), "Interdit");
     assert.ok((await debordement(p)) <= 0);
-    await p.locator(".reperes-table button").first().click();
+    await p.locator(".reperes-table button").first().dblclick();
     await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    const adresse = p.url();
     assert.equal(await p.inputValue("#prix-demande"), "5", "le prix de l'étiquette suit l'objet");
     await p.locator(".retour").click();
     await voir(p, "4 objets repérés");
     assert.equal(await texte(p, ".reperes-table .nom > b"), "Cocotte Le Creuset 24 cm volcanique", "la table suit ce qu'on a appris de près");
     await p.locator(".reperes-table button").first().click();
+    await p.locator(".prix.geant").waitFor();
+    assert.equal(p.url(), adresse, "la même analyse se rouvre");
     const faits = await appels(p);
-    assert.equal(faits.length, 3, "un objet déjà regardé ne relance rien");
+    assert.equal(faits.length, 3, "un double appui ou un objet déjà regardé ne relance rien");
     assert.ok(faits[1].octets[0] < faits[0].octets[0] / 2, `on zoome sur l'objet : ${faits[1].octets} octets pour ${faits[0].octets}`);
+  });
+
+  parcours("une table rouverte plus tard : sa photo n'est plus là, l'objet touché part directement en recherche de prix", { reponses: [reconnu(objet({ cadre: [500, 200, 630, 300] }), objet({ nom: "Lampe à pétrole", categorie: "deco", fiche: null, cadre: [60, 180, 160, 300] })), ventes] }, async (p) => {
+    await p.setInputFiles("#photo-table", image);
+    await voir(p, "2 objets repérés");
+    await p.reload();
+    await voir(p, "2 objets repérés");
+    assert.equal(await p.locator(".table-photo").count(), 0);
+    await p.locator(".reperes-table button").first().click();
+    await voir(p, "Tous les contrôles passent, je m'arrête là.");
+    assert.deepEqual((await appels(p)).map((a) => [a.images, a.web]), [[0, true]], "sans photo, il n'y a rien à reconnaître de nouveau");
+  });
+
+  parcours("décrit par écrit, puis photographié : l'objet est revu avec la photo, qui le suit dans le carnet", { web: false, reponses: [reconnu(objet({ nom: "Cocotte en fonte", confiance: 45 })), reconnu(objet())] }, async (p) => {
+    await p.fill("#description", "cocotte en fonte rouge");
+    await bouton(p, "Estimer");
+    await p.locator(".prix.geant").waitFor();
+    assert.equal(await p.locator(".photo img").count(), 0);
+    await p.setInputFiles("#photo-plus", image);
+    await voir(p, "Cocotte Le Creuset ronde 24 cm");
+    assert.equal(await p.locator(".photo img").count(), 1);
+    const [, revu] = await appels(p);
+    assert.equal(revu.images, 1);
+    assert.match(revu.consigne, /cocotte en fonte rouge/, "ce qui a été écrit compte toujours");
+    await bouton(p, "Garder");
+    await p.waitForFunction(() => [...window.__temoin.magasin.values()][0]?.photo?.startsWith("data:image/jpeg"));
   });
 
   parcours("un objet interdit à la vente est refusé, même donné", { web: false, reponses: [reconnu(objet({ nom: "Statuette en ivoire", categorie: "art", fiche: null, alerte: { niveau: "interdit", texte: "Vente d'ivoire interdite sans certificat." } }))] }, async (p) => {

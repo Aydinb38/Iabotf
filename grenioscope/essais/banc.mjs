@@ -31,7 +31,7 @@ export function servir() {
 
 /** Remplace window.claude avant le chargement de la page. Chaque appel consomme une réponse de la liste.
  *  Pannes à la demande : muet, reglagesMuets, claudeMuet (la base, les réglages, la connexion ne répondent pas),
- *  copie (ce que montre la copie locale avant la vraie réponse), carnetDelai, ecritureDelai en ms ;
+ *  copie (ce que montre la copie locale avant la vraie réponse, ou à tout moment avec __temoin.copie), carnetDelai, ecritureDelai en ms ;
  *  refuserEcriture, refuserReglages : code de l'erreur. Une réponse « retenue » n'arrive qu'une fois « livrer » posé.
  *  Elles se changent en cours de route avec pannes(). */
 function installer(c) {
@@ -85,7 +85,8 @@ function installer(c) {
     collection: () => ({
       onSnapshot(f) {
         ecouteurs.add(f);
-        if (c.copie) setTimeout(() => montrer(c.copie, true), 10);
+        temoin.copie = (docs) => montrer(docs, true);
+        if (c.copie) setTimeout(() => temoin.copie(c.copie), 10);
         setTimeout(() => { ouvert = true; annoncer(); }, c.carnetDelai ?? 20);
         return () => ecouteurs.delete(f);
       },
