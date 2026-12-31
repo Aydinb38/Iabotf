@@ -3,6 +3,9 @@
 
 const ATTRIBUTS_DIRECTS = new Set(["value", "checked", "disabled", "hidden", "open", "selected"]);
 
+/** « 5 000 € », « 15 % », « Combien ? » : ces espaces ne doivent pas se couper en fin de ligne. */
+export const insecable = (t) => t.replace(/ (?=[:;?!%€»])|(?<=«) |(?<=\d) (?=\d{3}(?!\d))/g, "\u00a0");
+
 export function h(balise, props, ...enfants) {
   const el = document.createElement(balise);
   for (const [cle, v] of Object.entries(props ?? {})) {
@@ -13,7 +16,8 @@ export function h(balise, props, ...enfants) {
     else if (ATTRIBUTS_DIRECTS.has(cle)) el[cle] = v;
     else el.setAttribute(cle, v === true ? "" : v);
   }
-  el.append(...enfants.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false && x !== ""));
+  const contenu = enfants.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false && x !== "");
+  el.append(...contenu.map((x) => (typeof x === "string" && balise !== "textarea" ? insecable(x) : x)));
   return el;
 }
 

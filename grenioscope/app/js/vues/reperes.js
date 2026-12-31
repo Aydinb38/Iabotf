@@ -20,8 +20,9 @@ export function vueReperes(app) {
     h("h2", null, "Ce que prennent les sites"),
     h("p", { class: "note" }, `Pour un vendeur particulier. Vérifié le ${app.verifieLe.split("-").reverse().join("/")}.`),
     h("ul", { class: "liste frais" }, sites.map((s) => {
-      const parts = [s.frais_pct && pourcent(s.frais_pct), s.frais_fixe && euros(s.frais_fixe), s.frais_min && `au moins ${euros(s.frais_min)}`].filter(Boolean);
-      return h("li", null, h("span", { class: "nom" }, h("b", null, s.nom), h("small", null, s.conseil), h("small", null, "Source : ", liensSources(s.sources), s.certitude === "incertain" ? " (à confirmer)" : "")), h("span", { class: "net" }, h("b", null, parts[0] ?? "Gratuit"), parts.length > 1 && h("small", null, `et ${parts.slice(1).join(", ")}`)));
+      const parts = s.rachat ? ["Rachat", `tu touches environ ${pourcent(100 - s.frais_pct)} du prix`]
+        : [s.frais_pct && pourcent(s.frais_pct), s.frais_fixe && `et ${euros(s.frais_fixe)}`, s.frais_min && `au moins ${euros(s.frais_min)}`].filter(Boolean);
+      return h("li", null, h("span", { class: "nom" }, h("b", null, s.nom), h("small", null, s.conseil), h("small", null, "Source : ", liensSources(s.sources), s.certitude === "incertain" ? " (à confirmer)" : "")), h("span", { class: "net" }, h("b", null, parts[0] ?? "Gratuit"), parts.length > 1 && h("small", null, parts.slice(1).join(", "))));
     })),
   ]);
 

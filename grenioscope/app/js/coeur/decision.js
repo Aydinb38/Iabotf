@@ -13,7 +13,7 @@ export function classerCanaux({ cat, envoi, prix, plateformes, emballage, consei
   return plateformes
     .filter((p) => (envoi === "surplace" ? p.remise_main_propre : true))
     .filter((p) => !(p.eviter ?? []).includes(cat) || conseilles.includes(p.id))
-    .filter((p) => !p.professionnel || conseilles.includes(p.id))
+    .filter((p) => prix >= (p.prix_min ?? 0))
     .map((p) => ({ ...p, net: netVendeur(prix, p, envoi, emballage), specialiste: (p.ideal ?? []).includes(cat) }))
     .sort((a, b) => rang(a.id) - rang(b.id) || b.specialiste - a.specialiste || b.net - a.net);
 }

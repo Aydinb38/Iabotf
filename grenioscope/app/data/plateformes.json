@@ -15,17 +15,21 @@
         "jouets",
         "livres",
         "jeux-video",
-        "linge"
+        "linge",
+        "cartes-figurines",
+        "bijoux-montres",
+        "vaisselle"
       ],
       "eviter": [
         "mobilier",
-        "art"
+        "outils"
       ],
       "conseil": "Tu gardes tout le prix : l'acheteur paie le port et les Frais Vinted (environ 5 % + 0,70 €). Parfait pour ce qui tient dans un colis.",
       "sources": [
         "https://www.vinted.fr/help/1653",
         "https://www.vinted.fr/pricelist",
-        "https://www.vinted.fr/our-platform"
+        "https://www.vinted.fr/our-platform",
+        "https://www.vinted.fr/catalog-rules"
       ],
       "certitude": "officiel"
     },
@@ -41,15 +45,16 @@
         "mobilier",
         "outils",
         "deco",
+        "cuisine",
+        "vaisselle",
         "hifi-photo",
         "tech",
         "sport",
         "enfant",
+        "musique",
         "divers"
       ],
-      "eviter": [
-        "cartes-figurines"
-      ],
+      "eviter": [],
       "conseil": "Fait pour le lourd et le fragile, à remettre en main propre. Le paiement sécurisé est gratuit pour toi : l'acheteur règle les frais.",
       "sources": [
         "https://assistance.leboncoin.info/hc/fr/articles/8864035377938-Vendeur-particulier-combien-co%C3%BBte-la-Transaction-s%C3%A9curis%C3%A9e",
@@ -73,6 +78,7 @@
         "jeux-video",
         "musique",
         "jouets",
+        "livres",
         "bijoux-montres",
         "art"
       ],
@@ -92,24 +98,28 @@
       "frais_pct": 15,
       "frais_fixe": 1.2,
       "frais_min": 0,
+      "prix_min": 75,
       "envoi_paye_par": "acheteur",
-      "remise_main_propre": false,
+      "remise_main_propre": true,
       "ideal": [
         "art",
         "collection",
         "bijoux-montres"
       ],
       "eviter": [
-        "vetements",
         "enfant",
         "tech",
-        "outils"
+        "outils",
+        "linge",
+        "cuisine"
       ],
-      "conseil": "Enchères triées par des experts. 12,5 % + 1 à 10 € selon le prix, plus la TVA : ici 15 % + 1,20 €, le tarif d'un objet de 2 à 149 €.",
+      "conseil": "Enchères triées par des experts, pour un objet estimé 50 à 100 € au moins selon la famille. 12,5 % + 1 à 10 €, plus TVA : ici 15 % + 1,20 €.",
       "sources": [
         "https://www.catawiki.com/en/help/seller-success-fee-vat/how-does-the-seller-success-fee-work-and-how-is-it-calculated",
+        "https://www.briefmarkenmesse-essen.de/magazin/catawiki-verkaufen/",
         "https://www.catawiki.com/en/help/seller-success-fee-vat/what-is-the-seller-success-fee",
-        "https://www.briefmarkenmesse-essen.de/magazin/catawiki-verkaufen/"
+        "https://www.catawiki.com/en/help/pick-up-and-collection/offering-pick-up-for-your-object",
+        "https://www.catawiki.com/en/help/specific-guidelines-comics-animation/comics-submission-guidelines"
       ],
       "certitude": "recoupé"
     },
@@ -119,6 +129,7 @@
       "frais_pct": 25,
       "frais_fixe": 0,
       "frais_min": 0,
+      "prix_min": 50,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": true,
       "ideal": [
@@ -133,13 +144,15 @@
         "cartes-figurines",
         "enfant",
         "sport",
-        "outils"
+        "outils",
+        "livres",
+        "musique"
       ],
       "conseil": "Meubles et déco de caractère. Taux affiché au dépôt de l'annonce, non publié : 25 % est celui des conditions de 2021, vérifie-le.",
       "sources": [
         "https://help.selency.com/fr/articles/6061506",
-        "https://share.selency.com/CGV/cgv.pdf",
-        "https://share.selency.com/CGV/cgv-2021-03.pdf"
+        "https://share.selency.com/CGV/cgv-2021-03.pdf",
+        "https://share.selency.com/CGV/cgv.pdf"
       ],
       "certitude": "incertain"
     },
@@ -149,12 +162,13 @@
       "frais_pct": 13.97,
       "frais_fixe": 0.58,
       "frais_min": 0,
+      "prix_min": 20,
       "envoi_paye_par": "selon annonce",
       "remise_main_propre": false,
       "ideal": [
+        "linge",
         "deco",
         "vaisselle",
-        "linge",
         "bijoux-montres"
       ],
       "eviter": [
@@ -162,22 +176,24 @@
         "jeux-video",
         "outils",
         "sport",
-        "enfant"
+        "enfant",
+        "mobilier"
       ],
       "conseil": "Réservé au vintage de 20 ans et plus. Total TVA comprise, calculé aussi sur le port ; l'ouverture de la boutique est payante.",
       "sources": [
         "https://help.etsy.com/hc/fr/articles/360035902374",
         "https://help.etsy.com/hc/en-us/articles/115015628847-What-are-Payment-Processing-Fees-for-Selling-on-Etsy",
         "https://help.etsy.com/hc/en-us/articles/1500011073202-What-is-a-Regulatory-Operating-Fee",
-        "https://help.etsy.com/hc/en-us/articles/360040584433-How-VAT-Is-Collected-on-Seller-Fees"
+        "https://help.etsy.com/hc/en-us/articles/360040584433-How-VAT-Is-Collected-on-Seller-Fees",
+        "https://help.etsy.com/hc/en-us/articles/360024112614-What-Can-I-Sell-on-Etsy"
       ],
       "certitude": "officiel"
     },
     {
       "id": "discogs",
       "nom": "Discogs",
-      "frais_pct": 10.8,
-      "frais_fixe": 0,
+      "frais_pct": 13.7,
+      "frais_fixe": 0.35,
       "frais_min": 0.1,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": false,
@@ -205,9 +221,10 @@
         "art",
         "divers"
       ],
-      "conseil": "Pour les disques, CD et cassettes. 9 % + TVA sur le prix et le port, plus les frais PayPal que tu paies de ton côté.",
+      "conseil": "Pour les disques, CD et cassettes. Total Discogs (9 % + TVA) et PayPal (2,9 % + 0,35 €), calculé aussi sur le port.",
       "sources": [
         "https://support.discogs.com/hc/articles/4409783155981",
+        "https://www.paypalobjects.com/marketing/ua/pdf/FR/fr/fr-fr-merchant-fees-4-nov-2026.pdf",
         "https://www.lilachbullock.com/how-much-discogs-sellers-get-paid-after-fees/"
       ],
       "certitude": "recoupé"
@@ -270,7 +287,9 @@
         "outils",
         "cuisine",
         "enfant",
-        "sport"
+        "sport",
+        "linge",
+        "jeux-video"
       ],
       "conseil": "Cartes postales, timbres, monnaies, vieux papiers. Pas de commission : seulement les frais de paiement ; boutique gratuite jusqu'à 1 000 objets.",
       "sources": [
@@ -281,49 +300,12 @@
       "certitude": "officiel"
     },
     {
-      "id": "rakuten",
-      "nom": "Rakuten (fermé)",
-      "frais_pct": 0,
-      "frais_fixe": 0,
-      "frais_min": 0,
-      "envoi_paye_par": "acheteur",
-      "remise_main_propre": false,
-      "ideal": [],
-      "eviter": [
-        "vaisselle",
-        "cuisine",
-        "deco",
-        "mobilier",
-        "jouets",
-        "enfant",
-        "jeux-video",
-        "cartes-figurines",
-        "livres",
-        "musique",
-        "hifi-photo",
-        "tech",
-        "vetements",
-        "bijoux-montres",
-        "linge",
-        "outils",
-        "sport",
-        "collection",
-        "art",
-        "divers"
-      ],
-      "conseil": "Fermée : la place de marché a cessé son activité le 30 septembre 2026. Tu ne peux plus rien y vendre.",
-      "sources": [
-        "https://fr.shopping.rakuten.com/",
-        "https://next.ink/259045/rakuten-france-ferme-ses-portes-ce-soir-a-minuit/"
-      ],
-      "certitude": "officiel"
-    },
-    {
       "id": "momox",
       "nom": "momox",
       "frais_pct": 75,
       "frais_fixe": 0,
       "frais_min": 0,
+      "rachat": true,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": false,
       "ideal": [
@@ -348,7 +330,7 @@
         "art",
         "divers"
       ],
-      "conseil": "Rachat immédiat, port offert, sans commission, mais à un prix fixé par momox : souvent moins d'un tiers d'une vente directe.",
+      "conseil": "Rachat immédiat, port offert. Pas de commission, mais un prix imposé : tu touches environ un quart d'une vente directe (75 % de moins), parfois moins.",
       "sources": [
         "https://margeoapp.com/blog/momox-avis-vendeur",
         "https://rotek.fr/?p=38372",
@@ -362,6 +344,7 @@
       "frais_pct": 40,
       "frais_fixe": 0,
       "frais_min": 0,
+      "prix_min": 20,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": true,
       "ideal": [
@@ -373,7 +356,8 @@
         "livres",
         "cartes-figurines",
         "jeux-video",
-        "musique"
+        "musique",
+        "collection"
       ],
       "conseil": "Tu touches en général 50 à 70 % du prix de vente, une fois l'objet vendu. Le taux se négocie : fais-le écrire au contrat.",
       "sources": [
@@ -389,6 +373,7 @@
       "frais_pct": 20,
       "frais_fixe": 0,
       "frais_min": 0,
+      "prix_min": 100,
       "envoi_paye_par": "acheteur",
       "remise_main_propre": true,
       "ideal": [
@@ -402,12 +387,15 @@
         "enfant",
         "jeux-video",
         "tech",
-        "outils"
+        "outils",
+        "linge",
+        "cuisine"
       ],
-      "conseil": "Frais libres, fixés dans le mandat de vente : demande le total, frais d'expert compris. Paiement sous deux mois au plus.",
+      "conseil": "Frais libres, écrits dans le mandat de vente : demande le total, expert et TVA compris. Tu es payé sous deux mois au plus.",
       "sources": [
         "https://conseilmaisonsdevente.fr/fr/vendre-aux-encheres",
-        "https://kohenavocats.fr/2026/12/08/frais-vente-aux-encheres-pour-le-vendeur-paiement-deux-mois-objet-sous-estime-recours/"
+        "https://kohenavocats.fr/2026/12/08/frais-vente-aux-encheres-pour-le-vendeur-paiement-deux-mois-objet-sous-estime-recours/",
+        "https://www.myartbroker.com/fr/auction/articles/guide-des-frais-de-vente-aux-encheres"
       ],
       "certitude": "incertain"
     }
@@ -416,15 +404,15 @@
     {
       "id": "achat-revente",
       "titre": "Acheter pour revendre",
-      "texte": "Revendre tes propres affaires n'est pas imposable, mais acheter pour revendre de façon régulière est une activité commerciale : tes gains sont imposables et tu dois créer une entreprise (une micro-entreprise suffit souvent). Il faut aussi te déclarer en préfecture et tenir un registre des objets achetés.",
-      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "texte": "Acheter pour revendre régulièrement est une activité commerciale : il faut créer une entreprise (la micro-entreprise est possible), déclarer tes gains, te déclarer en préfecture et tenir un registre des objets. Revendre tes propres affaires, celles dont tu te sépares, n'est en général pas imposable.",
+      "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F23207",
       "certitude": "officiel"
     },
     {
       "id": "seuil-declaration",
-      "titre": "Quand le site prévient le fisc",
-      "texte": "Un site transmet tes ventes de l'année au fisc dès que tu atteins 30 ventes ou que tu dépasses 2 000 € : un seul des deux suffit. Ce n'est pas un impôt : tes propres affaires d'occasion restent non imposables, seul l'achat pour revendre l'est.",
-      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
+      "titre": "Quand un site prévient le fisc",
+      "texte": "Chaque site transmet tes ventes de l'année au fisc dès 30 ventes ou plus de 2 000 € : un seul des deux suffit. Ce n'est pas un impôt : vendre tes propres affaires d'occasion reste en général non imposable.",
+      "source": "https://www.impots.gouv.fr/revenus-de-plateformes-collaboratives",
       "certitude": "officiel"
     },
     {
@@ -437,70 +425,70 @@
     {
       "id": "plus-value",
       "titre": "Objet vendu plus de 5 000 €",
-      "texte": "Au-delà de 5 000 € par objet, ton gain est taxé à 36,2 % (19 % d'impôt et 17,2 % de prélèvements sociaux), et plus du tout après 22 ans de possession. Les meubles, l'électroménager et les voitures ne sont pas concernés.",
+      "texte": "Si tu vends un objet plus de 5 000 €, ton gain est taxé à 36,2 % (19 % d'impôt et 17,2 % de prélèvements sociaux), sauf si tu le possèdes depuis plus de 22 ans. Les meubles, l'électroménager et les voitures d'occasion ne sont pas concernés.",
       "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
       "certitude": "recoupé"
     },
     {
       "id": "or-bijoux",
       "titre": "Or, bijoux et objets d'art",
-      "texte": "L'or et les métaux précieux (pièces, lingots, or à fondre) sont taxés à 11,5 % du prix de vente dès le premier euro. Les bijoux, objets d'art, de collection et antiquités le sont à 6,5 %, mais seulement au-dessus de 5 000 €.",
+      "texte": "L'or et les autres métaux précieux (lingots, pièces) sont taxés à 11,5 % du prix de vente, quel que soit le montant. Les bijoux, objets d'art, de collection et antiquités le sont à 6,5 %, mais seulement s'ils sont vendus plus de 5 000 €.",
       "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F31725",
       "certitude": "recoupé"
     },
     {
       "id": "contrefacon",
       "titre": "Contrefaçons",
-      "texte": "Vendre une copie de marque est un délit, même d'occasion et même sans le savoir au départ : la douane peut saisir l'objet. Tu risques jusqu'à 3 ans de prison et une amende d'une à deux fois la valeur de l'objet authentique.",
+      "texte": "La contrefaçon est un délit : la douane peut confisquer l'objet, et tu risques jusqu'à 3 ans de prison et une forte amende. Si tu as un doute sur une marque, n'achète pas et ne revends pas.",
       "source": "https://www.douane.gouv.fr/fiche/infractions-douanieres-en-matiere-de-contrefacon",
       "certitude": "officiel"
     },
     {
       "id": "armes",
       "titre": "Armes anciennes",
-      "texte": "Une arme d'un modèle d'avant 1900 est en général en vente libre pour un adulte (catégorie D), sauf quelques modèles jugés dangereux. Une arme plus récente doit passer par un armurier.",
+      "texte": "Une arme à feu d'un modèle d'avant 1900 est en général en vente libre entre adultes (catégorie D), sauf quelques modèles jugés dangereux ; une arme à feu plus récente passe par un armurier ou un courtier agréé. N'en propose pas en vide-grenier, et sache qu'eBay, Vinted et Leboncoin refusent les armes à feu.",
       "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2248",
       "certitude": "officiel"
     },
     {
       "id": "ivoire-especes",
       "titre": "Ivoire et animaux protégés",
-      "texte": "Vendre de l'ivoire ou un animal protégé (écaille, fourrure, oiseau empaillé) est interdit sans certificat, même pour un objet ancien. Tu risques jusqu'à 3 ans de prison et 150 000 € d'amende.",
-      "source": "https://ofb.gouv.fr/hauts-de-france/bilan-des-objets-issus-especes-protegees-saisis-lors-de-la-braderie-de-lille",
+      "texte": "L'ivoire, quel que soit son âge, ne se vend qu'avec un certificat demandé d'avance à la Dreal, l'administration de l'environnement. Même règle ou interdiction pour l'écaille, la peau de python ou un animal protégé empaillé : sans preuve d'origine légale, tu risques jusqu'à 3 ans de prison et 150 000 € d'amende.",
+      "source": "https://ofb.gouv.fr/sites/ofb-gouv-fr/files/2025-10/communique-ofb-regional_brocante-objets-especes-protegees_2025-05-13.pdf",
       "certitude": "officiel"
     },
     {
       "id": "objets-nazis",
       "titre": "Objets nazis",
-      "texte": "Montrer en public un insigne ou un uniforme nazi est puni d'une amende jusqu'à 1 500 €, donc évite de l'exposer sur un stand. La vente elle-même n'est pas interdite par un texte précis à notre connaissance, mais une loi est en discussion et les sites la refusent (point à confirmer).",
+      "texte": "Montrer en public un uniforme ou un insigne nazi est puni d'une amende jusqu'à 1 500 € : ne l'expose pas sur un stand. À notre connaissance aucune loi n'interdit la vente elle-même (une proposition de 2025 veut le faire), mais eBay et Vinted la refusent.",
       "source": "https://www.senat.fr/leg/ppl14-082.html",
-      "certitude": "incertain"
+      "certitude": "recoupé"
     },
     {
       "id": "alcool",
       "titre": "Alcool",
-      "texte": "Vendre de l'alcool, même à emporter, demande une licence, et il est à proscrire en vide-grenier. Pour la vente occasionnelle d'une bouteille par un particulier, nous n'avons pas trouvé de règle officielle claire : passe par une vente aux enchères ou un professionnel.",
+      "texte": "Un commerce qui vend de l'alcool, même à emporter, doit avoir une licence, et l'alcool est à éviter en vide-grenier. Pour un particulier qui vend une bouteille à l'occasion, nous n'avons pas trouvé de règle officielle claire (à confirmer) : Vinted la refuse, Leboncoin a une rubrique Vins.",
       "source": "https://entreprendre.service-public.gouv.fr/vosdroits/F22379",
       "certitude": "incertain"
     },
     {
       "id": "produits-interdits",
       "titre": "Médicaments, tabac, cosmétiques",
-      "texte": "Ne vends jamais de médicaments ni de tabac : leur vente est réservée aux pharmacies et aux buralistes. Les cosmétiques ouverts et les aliments sont aussi à laisser : les sites les refusent.",
+      "texte": "Ne vends jamais de médicaments ni de tabac : leur vente est réservée aux pharmacies et aux buralistes. Vinted et eBay refusent les parfums entamés, Vinted refuse aussi le maquillage ouvert, et Leboncoin n'accepte aucun cosmétique.",
       "source": "https://www.inc-conso.fr/content/les-vide-greniers",
       "certitude": "recoupé"
     },
     {
       "id": "puericulture",
       "titre": "Sièges auto et lits de bébé",
-      "texte": "Un siège auto doit porter la norme R44/03, R44/04 ou R129 pour être encore utilisé, et rien ne prouve qu'il n'a pas subi de choc. Nous n'avons pas trouvé de loi qui interdise de le revendre, mais eBay refuse les sièges auto et les berceaux d'occasion.",
-      "source": "https://www.service-public.gouv.fr/particuliers/vosdroits/F628",
+      "texte": "L'Institut national de la consommation déconseille de revendre des articles de bébé usagés, et eBay refuse les sièges auto et les berceaux d'occasion. Les sièges auto à la norme R44 ne sont plus commercialisés depuis le 1er septembre 2024 ; nous n'avons pas trouvé si cela vaut aussi entre particuliers (à confirmer).",
+      "source": "https://www.securite-routiere.gouv.fr/sites/default/files/2024-11/depliant_siege_auto.pdf",
       "certitude": "incertain"
     },
     {
       "id": "casque",
       "titre": "Casques d'occasion",
-      "texte": "Un casque qui a pris un choc ne protège plus, et cela ne se voit pas toujours. Nous n'avons pas trouvé de loi qui interdise de le revendre, mais eBay refuse les casques de vélo d'occasion et Vinted n'accepte que le neuf étiqueté.",
+      "texte": "Nous n'avons trouvé aucune loi qui interdise de revendre un casque d'occasion (à confirmer), mais eBay refuse les casques de vélo d'occasion et Vinted n'accepte que les casques neufs avec étiquette. Mieux vaut le laisser : un choc peut abîmer un casque sans que cela se voie.",
       "source": "https://www.ebay.fr/help/policies/prohibited-restricted-items/recalled-items-policy?id=4300",
       "certitude": "incertain"
     }
@@ -508,7 +496,7 @@
   "methode": {
     "rabais_annonce": {
       "valeur": 0.8,
-      "explication": "rapport typique entre prix obtenu et prix demandé dans une annonce entre particuliers : 0,83 en moyenne sur des millions d'annonces eBay ouvertes aux offres, 0,73 quand l'acheteur a négocié (étude américaine, 2012-2013) ; un guide français de 2026 parle de 10 à 20 % sous le prix demandé",
+      "explication": "rapport typique entre prix obtenu et prix demandé dans une annonce entre particuliers. Repères : sur eBay aux États-Unis (2012-2013, 88 millions d'annonces ouvertes aux offres, neuf et occasion mêlés), un objet vendu part en moyenne à 83 % du prix affiché, et à 73 % quand l'acheteur a négocié ; un guide français de 2026 parle de 10 à 20 % sous le prix demandé.",
       "sources": [
         "https://faculty.haas.berkeley.edu/stadelis/sequentialbargaining.pdf",
         "https://friptadium.com/blogs/actualites/estimer-prix-revente-vetement-seconde-main"
@@ -520,6 +508,7 @@
       "colis": 1.5,
       "lourd": 3,
       "surplace": 0
-    }
+    },
+    "prix_min": "En dessous de ce prix de revente, l'appli ne propose pas le site. Catawiki impose un minimum (50 à 100 € selon la famille) ; pour les autres, c'est une règle de l'appli : le temps et les frais ne valent pas la peine."
   }
 }

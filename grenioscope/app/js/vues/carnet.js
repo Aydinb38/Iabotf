@@ -69,7 +69,7 @@ export function vueCarnet(app) {
   }
 
   const choixCanal = (valeur) => {
-    const noms = ["Main propre", ...app.plateformes.filter((p) => !p.professionnel).map((p) => p.nom)];
+    const noms = ["Main propre", ...app.plateformes.map((p) => p.nom)];
     if (valeur && !noms.includes(valeur)) noms.push(valeur);
     return h("p", null, h("label", { for: "canal" }, "Vendu où"), h("select", { id: "canal", name: "canal" }, noms.map((n) => h("option", { value: n, selected: n === valeur }, n))));
   };

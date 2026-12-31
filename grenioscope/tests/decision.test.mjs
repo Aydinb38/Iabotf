@@ -69,6 +69,13 @@ test("les canaux adaptés passent devant, les meubles restent en remise en main 
   assert.deepEqual(meuble.map((c) => c.id), ["leboncoin"]);
 });
 
+test("un site fait pour les beaux objets n'est proposé qu'à partir de son prix minimum, même conseillé", () => {
+  const sites = [...plateformes, { id: "encheres", nom: "Commissaire-priseur", frais_pct: 20, remise_main_propre: true, prix_min: 100, ideal: ["art"], eviter: [] }];
+  const ids = (prix) => classerCanaux({ cat: "art", envoi: "colis", prix, plateformes: sites, emballage, conseilles: ["encheres"] }).map((c) => c.id);
+  assert.ok(!ids(99).includes("encheres"));
+  assert.equal(ids(100)[0], "encheres");
+});
+
 test("les canaux conseillés par la fiche passent en premier s'ils conviennent", () => {
   const c = classerCanaux({ cat: "vetements", envoi: "petit", prix: 30, plateformes, emballage, conseilles: ["leboncoin", "vinted"] });
   assert.equal(c[0].id, "leboncoin");

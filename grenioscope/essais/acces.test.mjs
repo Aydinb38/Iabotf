@@ -19,9 +19,13 @@ describe("selon ce que Claude permet", { concurrency: 3 }, () => {
     await p.fill("#prix-paye", "1");
     await bouton(p, "Ajouter au stock");
     await voir(p, "Ajouté à ton stock.");
+    await bouton(p, "Je l'achète");
+    await p.fill("#prix-paye", "2");
+    await bouton(p, "Ajouter au stock");
+    await p.waitForTimeout(100);
     await p.reload();
     await aller(p, "carnet");
-    await p.locator(".carnet li").first().waitFor();
+    await voir(p, "2 objets en stock"); // le même modèle acheté deux fois fait deux lignes
     await aller(p, "reperes");
     await voir(p, "Ton carnet est gardé dans ce navigateur");
   });

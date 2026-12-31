@@ -10,7 +10,16 @@ describe("confort", { concurrency: 3 }, () => {
 
   parcours("au clavier : tout s'atteint, le focus suit la navigation, Échap ferme", { carnet }, async (p) => {
     const vus = new Set();
-    for (let i = 0; i < 20; i++) { await p.keyboard.press("Tab"); vus.add(await p.evaluate(() => document.activeElement.id || document.activeElement.textContent.trim())); }
+    for (let i = 0; i < 20; i++) {
+      await p.keyboard.press("Tab");
+      const [nom, anneau] = await p.evaluate(() => {
+        const e = document.activeElement;
+        const s = getComputedStyle(e.type === "file" ? e.closest("label") : e);
+        return [e.id || e.textContent.trim(), s.outlineStyle === "none" ? 0 : parseFloat(s.outlineWidth)];
+      });
+      vus.add(nom);
+      assert.ok(anneau >= 2, `${nom} : on ne voit pas qu'il est sélectionné`);
+    }
     for (const cible of ["photo-objet", "photo-table", "description"]) assert.ok(vus.has(cible), `${cible} : hors d'atteinte (${[...vus].join(", ")})`);
     await aller(p, "carnet");
     await voir(p, "Mon carnet");
@@ -31,6 +40,7 @@ describe("confort", { concurrency: 3 }, () => {
         const petits = await p.evaluate(() => [...document.querySelectorAll("#ecran button, #ecran .bouton, #ecran select, #ecran input:not([type=file], [type=checkbox]), #ecran summary, .barre a")]
           .filter((e) => e.checkVisibility()).map((e) => [e.id || e.className || e.textContent, Math.round(e.getBoundingClientRect().height)]).filter(([, h]) => h < 43));
         assert.deepEqual(petits, [], `${ecran} : cibles trop petites`);
+        assert.equal(await p.locator("svg:empty").count(), 0, `${ecran} : icône vide`);
       }
     }, { largeur });
   }
