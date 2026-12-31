@@ -36,7 +36,10 @@ test("photo, premier prix, recherche, achat, puis tout est retrouvé après un r
   await p.setInputFiles("#photo-objet", image);
   await voir(p, "Tous les contrôles passent, je m'arrête là.");
   assert.equal(await p.locator(".controles .rate").count(), 0, "les pages consultées sont bien transmises");
-  assert.equal(demandes[0].messages[0].content[0].source.media_type, "image/jpeg");
+  const [commun, photo, propre] = demandes[0].messages[0].content;
+  assert.equal(commun.cache_control?.ttl, "1h", "la vraie consigne contient le repère qui sépare la partie commune");
+  assert.equal(photo.source.media_type, "image/jpeg");
+  assert.ok(commun.text.length > 5 * propre.text.length, "l'essentiel de la consigne est dans la partie commune");
   assert.deepEqual(demandes.map((d) => Boolean(d.tools)), [false, true, true]);
   await bouton(p, "Je l'achète");
   await p.fill("#prix-paye", "12");
